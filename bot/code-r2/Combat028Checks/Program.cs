@@ -31,5 +31,10 @@ Check(Combat028Adapter.Break("break",1,"subject",actor,target,"episode",false,nu
 Check(Combat028Adapter.CampMembership("camp",[target],"native source")["members"]![0]!.AsObject().Count==2,"camp members exact index+generation shape");
 bool rejected=false;try{Combat028Adapter.CampMembership("camp",[],"native");}catch(ArgumentException){rejected=true;}Check(rejected,"empty camp membership rejected");
 var first=Decide([new(1,2,new(50,0,0),true,true)]);var warm=Combat028Warmup.Run();var after=Decide([new(1,2,new(50,0,0),true,true)]);
-Check(warm.FirstFrameEqual && first==after && warm.Branches.Count==5,"all 028 prewarm entries first-frame equality and no state leak");
+Check(warm.FirstFrameEqual && first==after && warm.Branches.Count==6,"all 028 prewarm entries first-frame equality and no state leak");
+var sideways=OpponentScalarInput.Compose(Vector3.Zero,Vector3.Zero,new(80,0,0),new(0,100,0));
+Check(MathF.Abs(sideways.Forward)<.01f && sideways.Left<-.99f,"scalar aim rotation preserves world movement");
+var stationary=OpponentScalarInput.Compose(Vector3.Zero,Vector3.Zero,Vector3.Zero,new(100,0,0));
+Check(stationary.Forward==0 && stationary.Left==0,"scalar hold never drifts toward aim");
+Combat028AllocationProof.Run();
 Console.WriteLine($"{checks} pure checks passed; runtimeProof=false");

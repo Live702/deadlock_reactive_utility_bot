@@ -23,12 +23,12 @@ public sealed class Combat028IdentityArchive
     public Combat028Identity? Resolve(int index)=>index is >=0 and <16384 && !_ambiguous[index]?_known[index]:null;
     public void Deleted(Combat028Identity id){Observe(id);} // preserve saved pair
 }
-public sealed record Combat028RewardProof(Combat028Identity SourceEntity,Combat028Identity Recipient,Combat028Identity Breaker,
+public readonly record struct Combat028RewardProof(Combat028Identity SourceEntity,Combat028Identity Recipient,Combat028Identity Breaker,
     bool HeavyMelee,bool PostOriginal,string CurrencySource,int Requested,int BalanceBefore,int BalanceAfter,string BreakEvent);
 public static class Combat028Adapter
 {
     public static readonly string[] Branches=["028-opponent-visible-hidden-nearest-strafe-hold-yield","028-damage-positive-pre-only-unknown-source",
-        "028-kill-saved-deleted-reused-unknown","028-camp-sourced-complete-partial-unknown","028-box-heavy-break-reward-unknown"];
+        "028-kill-saved-deleted-reused-unknown","028-camp-sourced-complete-partial-unknown","028-box-heavy-break-reward-unknown","028-fixed-packet-worker-format-and-scalar-input"];
     private static JsonNode? Node<T>(T value)=>JsonSerializer.SerializeToNode(value);
     public static JsonObject Identity(Combat028Identity? id)=>id is {} value && value.Valid?new(){["index"]=value.index,["generation"]=value.generation}:new();
     public static JsonObject Record(string id,int tick,string kind,string channel,string role,Combat028Identity? actor,Combat028Identity? target,string? episode,string source)

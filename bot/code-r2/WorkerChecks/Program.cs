@@ -26,6 +26,18 @@ try
     EvidenceJournalWorker.Attach();EvidenceJournalWorker.EnqueueDeferred(Path.Combine(root,"failed.jsonl"),()=>throw new InvalidOperationException("synthetic formatter failure"));
     bool formatterFailed=false;try{EvidenceJournalWorker.Detach();}catch(InvalidOperationException){formatterFailed=true;}
     if(!formatterFailed || !EvidenceJournalWorker.Invalid || File.ReadAllLines(completion).Any(l=>l.Contains("\"kind\":\"record\"")))throw new Exception("Failed deferred formatting must invalidate without a completion marker");
+    completion=Path.Combine(root,"typed-completed.jsonl");Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",completion);
+    EvidenceJournalWorker.Attach();string typed=Path.Combine(root,"typed.jsonl");
+    var typedPacket=new MetaBot.Model.Combat028Packet(MetaBot.Model.Combat028PacketKind.Damage,1,1,"subject",new(10,2),new(30,2),"episode","executed",10,"bullet");
+    for(int i=0;i<1000;i++){while(EvidenceJournalWorker.PendingRecords>0)Thread.Yield();EvidenceJournalWorker.Enqueue028(typed,in typedPacket);}
+    while(EvidenceJournalWorker.PendingRecords>0)Thread.Yield();
+    long beforeTyped=GC.GetAllocatedBytesForCurrentThread();
+    for(int i=0;i<1000;i++){while(EvidenceJournalWorker.PendingRecords>0)Thread.Yield();var value=typedPacket with {Kind=(MetaBot.Model.Combat028PacketKind)(i%6),Sequence=i+1001};EvidenceJournalWorker.Enqueue028(typed,in value);}
+    long typedBytes=GC.GetAllocatedBytesForCurrentThread()-beforeTyped;
+    EvidenceJournalWorker.Detach();
+    if(typedBytes!=0)throw new Exception($"Typed game-thread enqueue allocated {typedBytes} bytes for1000 events");
+    if(File.ReadAllLines(typed).Length!=2000)throw new Exception("Typed worker records lost");
+    Console.WriteLine($"ALLOCATION typedWorkerEnqueue N=1000 bytes={typedBytes}; formatting/hash/JSON on worker excluded; fixed256-entry ring preallocated");
     completion=Path.Combine(root,"overflow-completed.jsonl");Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",completion);EvidenceJournalWorker.Attach();
     bool overflow=false;
     try{for(int i=0;i<10000;i++)EvidenceJournalWorker.Enqueue(Path.Combine(root,"overflow.jsonl"),i.ToString(),"overflow-marker");}

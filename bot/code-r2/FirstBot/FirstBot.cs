@@ -418,6 +418,7 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)
     {
+        OpponentFixtureController.Deleted(e.Entity.EntityHandle);
         foreach(int slot in _inputs.Where(p=>p.Value.Actor==e.Entity.EntityHandle || p.Value.Controller==e.Entity.EntityHandle).Select(p=>p.Key).ToArray())_inputs.Remove(slot);
         _owned.Remove(e.Entity.EntityHandle);
         BotOwnership.Remove(e.Entity.EntityHandle);

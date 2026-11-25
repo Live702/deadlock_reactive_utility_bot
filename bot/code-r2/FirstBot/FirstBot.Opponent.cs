@@ -3,6 +3,7 @@ using MetaBot.Model;
 
 public sealed partial class FirstBot
 {
+    protected override void OnEntityCreatedCore(EntityCreatedEvent e)=>OpponentFixtureController.Created(e.Entity);
     [Command("meta_028_opponent",Description="Opt in an existing initialized team3 owned fixture; ordinary inputs only")]
     public void ConfigureOpponent(Caller caller,uint actor)
     {

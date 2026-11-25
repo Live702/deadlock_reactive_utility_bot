@@ -18,8 +18,9 @@ public static class OpponentFixtureModel
         if(!catalogKnown || enemies.Count>MaximumCandidates || structures.Count>MaximumCandidates)
             return new(true,self,null,false,"hold-unknown-catalog-or-budget");
         var destination=Vector3.DistanceSquared(self,spot)>250*250?spot:spot+new Vector3(((int)(time/.75f)&1)==0?80:-80,0,0);
-        foreach(var structure in structures)
+        for(int index=0;index<structures.Count;index++)
         {
+            var structure=structures[index];
             if(!structure.Alive || !structure.Enemy)continue;
             if(!Finite(structure.Position) || !float.IsFinite(structure.Range) || structure.Range<=0)
                 return new(true,self,null,false,"hold-unknown-structure-range");
@@ -30,8 +31,9 @@ public static class OpponentFixtureModel
                 return new(true,self,null,false,"structure-range-hold");
         }
         uint? target=null;float best=range*range;
-        foreach(var candidate in enemies)
+        for(int index=0;index<enemies.Count;index++)
         {
+            var candidate=enemies[index];
             if(candidate.Team==team || !candidate.Alive || !candidate.OwnVisible || !Finite(candidate.Position))continue;
             float distance=Vector3.DistanceSquared(self,candidate.Position);
             if(distance<=best && (distance<best || target==null || candidate.Handle<target)) {best=distance;target=candidate.Handle;}
@@ -39,4 +41,19 @@ public static class OpponentFixtureModel
         return new(true,destination,target,target!=null,target==null?"hold-strafe-no-own-visible-target":"strafe-nearest-own-visible");
     }
     private static bool Finite(Vector3 p)=>float.IsFinite(p.X)&&float.IsFinite(p.Y)&&float.IsFinite(p.Z);
+}
+
+public readonly record struct OpponentScalars(float Forward,float Left,float Pitch,float Yaw);
+public static class OpponentScalarInput
+{
+    // SDK SetMoveInput.WriteMove creates a fresh angle message. This pure equivalent
+    // lets the controller overwrite FirstBot's preallocated scratch fields instead.
+    public static OpponentScalars Compose(Vector3 self,Vector3 eye,Vector3 goal,Vector3 aim)
+    {
+        var move=new Vector2(goal.X-self.X,goal.Y-self.Y);var look=aim-eye;
+        float moveYaw=MathF.Atan2(move.Y,move.X),yaw=MathF.Atan2(look.Y,look.X);
+        float pitch=-MathF.Atan2(look.Z,MathF.Sqrt(look.X*look.X+look.Y*look.Y));
+        float forward=move.LengthSquared()>1?MathF.Cos(moveYaw-yaw):0,left=move.LengthSquared()>1?MathF.Sin(moveYaw-yaw):0;
+        return new(MathF.Abs(forward)<.01f?0:forward,MathF.Abs(left)<.01f?0:left,pitch*180/MathF.PI,yaw*180/MathF.PI);
+    }
 }

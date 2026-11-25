@@ -543,4 +543,5 @@ var approvedStrip=new ActorGroundReference(250,new Dictionary<int,ActorGroundLan
 Require(approvedStrip.MatchingApprovedLevel(1,2,new(100,0,850)).Level==850,"v3 approved strip may admit its own floor");
 Require(thirdLevel.MatchingApprovedLevel(1,3,new(100,0,376)).Level==null,"v3 enemy guardian cannot authorize own floor");
 Require(thirdLevel.MatchingApprovedLevel(1,2,new(401,0,376)).Level==null,"v3 reference outside300XY does not admit");
+Combat028AllocationProof.Run();
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

@@ -18,7 +18,7 @@ def scan(text):
 
 def guard(root):
     root=Path(root)
-    changed=subprocess.check_output(['git','-C',str(root),'diff','--unified=0','ca409b1','--','FirstBot','Combat028Checks','WorkerChecks'],text=True)
+    changed=subprocess.check_output(['git','-C',str(root),'diff','--unified=0','ca409b1','--','FirstBot','Checks','Combat028Checks','WorkerChecks'],text=True)
     added='\n'.join(line[1:] for line in changed.splitlines() if line.startswith('+') and not line.startswith('+++'))
     findings=scan(added)
     files=subprocess.check_output(['git','-C',str(root),'ls-files','--others','--exclude-standard'],text=True).splitlines()

@@ -8,7 +8,7 @@ public static class Combat028Warmup
         [new(1,2,new(100,0,0),true,true)],[],true));
     public static Combat028WarmupReport Run()
     {
-        string before=FirstFrame();var actor=new Combat028Identity(10,2);var target=new Combat028Identity(30,2);
+        string before=FirstFrame();_=OpponentScalarInput.Compose(Vector3.Zero,new(0,0,50),new(80,0,0),new(100,0,50));var actor=new Combat028Identity(10,2);var target=new Combat028Identity(30,2);
         foreach(bool visible in new[]{false,true})foreach(bool ai in new[]{false,true})foreach(bool catalog in new[]{false,true})
             _=OpponentFixtureModel.Decide(3,ai,true,.9f,Vector3.Zero,Vector3.Zero,[new(1,2,new(100,0,0),true,visible)],[],catalog);
         _=OpponentFixtureModel.Decide(3,false,true,0,Vector3.Zero,Vector3.Zero,[],[new(new(10,0,9000),1300,true,true)],true);
@@ -32,6 +32,11 @@ public static class Combat028Warmup
         }
         _=Combat028Adapter.Reward("warm",0,"subject",actor,target,"warm","break",10,"synthetic explicit native proof",
             new(target,actor,actor,true,true,"EBreakablePickup",10,100,110,"break")).ToJsonString();
+        foreach(var kind in Enum.GetValues<Combat028PacketKind>())
+        {
+            var packet=new Combat028Packet(kind,1,1,"subject",actor,target,"warm","exec",10,"bullet",true,"camp",CampMembers:new Combat028Identity[]{target});
+            _=packet.FormatOnWorker();
+        }
         return new(Combat028Adapter.Branches,before==FirstFrame());
     }
 }
