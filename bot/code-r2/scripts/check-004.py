@@ -8,7 +8,13 @@ def iter_frames(path):
  with Path(path).open() as stream:
   for line in stream:yield from json.loads(json.loads(line)['payload'])['frames']
 
-def run(prefix,profile):
+def output_prefix(prefix,out=None):
+ if out is None:return str(prefix)
+ directory=Path(out);directory.mkdir(parents=True,exist_ok=True)
+ return str(directory/Path(prefix).name)
+
+def run(prefix,profile,out=None):
+ destination=output_prefix(prefix,out)
  prefix=str(prefix);minimum=610 if profile=='004-diagnostic' else 600;failures=[];checks={}
  for name,script in [('laning','check-laning.py'),('snapshots','check-snapshots.py'),('safety','check-owned-safety.py')]:
   args=[sys.executable,str(ROOT/'scripts'/script),prefix+'-snapshots.jsonl',prefix+'-server.log']
@@ -16,7 +22,7 @@ def run(prefix,profile):
   result=subprocess.run(args,capture_output=True,text=True)
   if result.returncode not in [0,1]:raise ValueError(name+' checker error: '+result.stderr[-500:])
   data=json.loads(result.stdout);checks[name]=data
-  Path(prefix+'-'+profile+'-'+name+'.json').write_text(json.dumps(data,indent=2))
+  Path(destination+'-'+profile+'-'+name+'.json').write_text(json.dumps(data,indent=2))
   failures.extend(name+': '+f for f in data['failures'])
  snapshots=[json.loads(json.loads(l)['payload']) for l in Path(prefix+'-snapshots.jsonl').read_text().splitlines()]
  raw=Path(prefix+'-server.log').read_text();manifest=json.loads(Path(prefix+'-manifest.json').read_text())
@@ -39,7 +45,7 @@ def run(prefix,profile):
              extra=extra,actors=checks['laning']['actors'],alonePastEnemySamples=checks['laning']['alonePastEnemySamples'],ownedSafety=checks['safety']['pass_'],worker=checks['snapshots']['workerEvidence']['stats'][-1],
              scope='automated gates only; n2 manual raw recomputation and series signoff still required')
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('prefix');p.add_argument('--profile',required=True,choices=['004-counted','004-diagnostic']);a=p.parse_args()
- try:result=run(a.prefix,a.profile)
+ p=argparse.ArgumentParser();p.add_argument('prefix');p.add_argument('--profile',required=True,choices=['004-counted','004-diagnostic']);p.add_argument('--out',type=Path,help='write all acceptance reports here; inputs remain read-only (default: beside input prefix)');a=p.parse_args()
+ try:result=run(a.prefix,a.profile,a.out)
  except Exception as e:result=dict(profile=a.profile,pass_=False,failures=['acceptance evidence error: '+str(e)])
- Path(a.prefix+'-'+a.profile+'.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2));raise SystemExit(not result['pass_'])
+ Path(output_prefix(a.prefix,a.out)+'-'+a.profile+'.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2));raise SystemExit(not result['pass_'])

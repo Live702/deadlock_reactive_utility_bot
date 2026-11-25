@@ -30,7 +30,22 @@ class Gates(unittest.TestCase):
    data=dict(failures=[],pass_=True,actors=[],alonePastEnemySamples=[],workerEvidence=dict(stats=[dict(dropped=0,drainComplete=True)]))
    def git(args,**kw):return 'config/test.json\n' if 'ls-tree' in args else b'{}'
    with patch.object(module,'capture',return_value=pins),patch.object(module.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=json.dumps(data))),patch.object(module.subprocess,'check_output',side_effect=git):
-    self.assertTrue(module.run(p,'004-counted')['pass_']);lane.write_text('');self.assertIn('lane journal absent or empty',module.run(p,'004-counted')['failures'])
+    self.assertTrue(module.run(p,'004-counted')['pass_'])
+    before={path.name:path.read_bytes() for path in Path(d).glob('fixture*')}
+    out=Path(d)/'review'
+    self.assertTrue(module.run(p,'004-counted',out)['pass_'])
+    self.assertEqual(len(list(out.glob('fixture-004-counted-*.json'))),3)
+    self.assertEqual(before,{path.name:path.read_bytes() for path in Path(d).glob('fixture*')})
+    lane.write_text('');self.assertIn('lane journal absent or empty',module.run(p,'004-counted')['failures'])
+ def test_cli_error_report_uses_out_without_writing_input_directory(self):
+  with tempfile.TemporaryDirectory() as d:
+   source=Path(d)/'sealed';source.mkdir();(source/'sentinel').write_text('unchanged')
+   out=Path(d)/'review'
+   result=subprocess.run([sys.executable,str(Path(__file__).with_name('check-004.py')),str(source/'missing'),'--profile','004-counted','--out',str(out)],capture_output=True,text=True)
+   self.assertEqual(result.returncode,1,result.stderr)
+   self.assertFalse(json.loads((out/'missing-004-counted.json').read_text())['pass_'])
+   self.assertEqual([p.name for p in source.iterdir()],['sentinel'])
+
  def test_standalone_safety_merges_worker_only_marker(self):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d)/'fixture';Path(str(p)+'-snapshots.jsonl').write_text('');Path(str(p)+'-server.log').write_text('')
