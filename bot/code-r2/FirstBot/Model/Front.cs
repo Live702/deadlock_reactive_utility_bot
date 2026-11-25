@@ -88,6 +88,6 @@ public static class ThreeLaneFront
             ?null:path.AtProgress(MathF.Max(0,node.Progress.Value-behind),front.Team);
     }
     public static ObservedEntity? ChooseFarm(FrontFrame front,PolicyFrame policy,bool restrictToFront=true)
-        => policy.VisibleEntities.Where(e=>e.Kind=="neutral-unit" && e.Team!=policy.Self.Team && (!restrictToFront || Area(front,e.Position)=="inside-friendly-front"))
+        => policy.AdmittedEntities.Where(e=>e.Kind=="NeutralUnit" && e.Team!=policy.Self.Team && (!restrictToFront || Area(front,e.Position)=="inside-friendly-front"))
             .OrderBy(e=>Vector3.DistanceSquared(e.Position,policy.Self.Position)).FirstOrDefault();
 }

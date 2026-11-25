@@ -86,11 +86,8 @@ public sealed class RuneObserver : DeadworksPluginBase
                 Log("site-selection",new{actor,site=chosen.Site.Id,routeLength=chosen.Cost,authority="developer nearest complete native route"});
             }
             var near=pickups.Where(e=>e.IsValid && Vector3.Distance(e.Position,plan.Site.Position)<=200).ToArray();
-            var evidence=near.ToDictionary(e=>e.EntityHandle,e=>DeveloperPerception.Observe(pawn,e));
-            var rawFrame=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
-                .Concat(near.Select(e=>new ObservedEntity(e.EntityHandle,e.TeamNum,e.Position,"rune-pickup"))).ToArray());
-            var admitted=PerceptionBoundary.Project(rawFrame,actor,evidence,0);
-            var pickup=admitted.VisibleEntities.OrderBy(e=>Vector3.Distance(e.Position,pawn.Position)).FirstOrDefault();
+            var admitted=PolicyPerception.Capture(pawn,near,"rune-plan");
+            var pickup=admitted.AdmittedEntities.OrderBy(e=>Vector3.Distance(e.Position,pawn.Position)).FirstOrDefault();
             var destination=plan.State=="returning" && plan.ReturnPoint is {} returning?returning:plan.Site.Position;
             var currentStart=Nav.GetNearestPoint(pawn.Position);
             var currentGoal=Nav.GetNearestPoint(destination);

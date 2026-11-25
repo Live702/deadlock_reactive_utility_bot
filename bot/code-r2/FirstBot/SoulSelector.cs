@@ -8,6 +8,7 @@ internal static class SoulSelector
 {
     private static readonly Dictionary<uint,OriginCorrelation> Origins=new();
     private static readonly Dictionary<uint,(uint Target,string Action,float At)> LastSelection=new();
+    internal static OriginCorrelation? Origin(uint handle)=>Origins.GetValueOrDefault(handle);
     internal static void Clear() {Origins.Clear();LastSelection.Clear();}
     internal static void Observe(CBaseEntity entity,bool firstSeen)
     {
@@ -35,12 +36,8 @@ internal static class SoulSelector
                 if(ranges==null || ranges.Length==0) continue;
                 float range=ranges.Min(v=>v.Range);
                 var nearby=available.Where(e=>Vector3.Distance(pawn.EyePosition,e.Position)<=range).ToArray();
-                var evidence=nearby.ToDictionary(e=>e.EntityHandle,e=>DeveloperPerception.Observe(pawn,e));
-                var raw=new DiagnosticFrame(GlobalVars.CurTime,
-                    new[]{new ObservedEntity(owned,pawn.TeamNum,pawn.Position)}.Concat(nearby.Select(e=>new ObservedEntity(e.EntityHandle,e.TeamNum,e.Position))).ToArray());
-                var policy=PerceptionBoundary.Project(raw,owned,evidence,.25f);
-                var targets=policy.VisibleEntities.Where(e=>Origins.TryGetValue(e.Handle,out var origin) && origin.Death is {} death &&
-                    death.Lane==lane && death.Team is 2 or 3)
+                var policy=PolicyPerception.Capture(pawn,nearby,"soul-select");
+                var targets=policy.AdmittedEntities.Where(e=>e.Soul is {OriginLane: {} originLane,OriginTeam: {} originTeam} && originLane==lane && originTeam is 2 or 3)
                     .OrderBy(e=>Vector3.DistanceSquared(pawn.EyePosition,e.Position)).ToArray();
                 if(targets.Length==0) continue;
                 foreach(var selected in targets)
@@ -48,15 +45,16 @@ internal static class SoulSelector
                 var entity=CBaseEntity.FromHandle(selected.Handle);
                 if(entity?.Schema is not Schema.CCitadelItemPickup pickup) continue;
                 var correlation=Origins[selected.Handle];
-                string action=correlation.Death!.Team==pawn.TeamNum?"deny":"secure";
-                if(action=="deny" && pickup.m_bOnGround) continue; // ground-deny semantics not established
-                if(!pickup.m_bOnGround && (weapon.m_bInReload || weapon.m_iClip<=0)) continue;
-                bool submitted=SoulActuator.Submit(policy,selected.Handle,!pickup.m_bOnGround,collectGround:pickup.m_bOnGround);
+                string action=selected.Soul!.OriginTeam==policy.Self.Team?"deny":"secure";
+                if(selected.Soul?.OnGround==null) continue;
+                if(action=="deny" && selected.Soul!.OnGround==true) continue; // ground-deny semantics not established
+                if(selected.Soul!.OnGround!=true && (weapon.m_bInReload || weapon.m_iClip<=0)) continue;
+                bool submitted=SoulActuator.Submit(policy,selected.Handle,selected.Soul!.OnGround==false,collectGround:selected.Soul!.OnGround==true);
                 bool changed=!LastSelection.TryGetValue(owned,out var previous) || previous.Target!=selected.Handle ||
                     previous.Action!=action || GlobalVars.CurTime-previous.At>=1;
                 if(changed) Console.WriteLine("N5_SOUL_SELECTION "+JsonSerializer.Serialize(new {
                     time=GlobalVars.CurTime,actor=owned,target=selected.Handle,lane,submitted,
-                    action,originHandle=correlation.Death.Handle,originTeam=correlation.Death.Team,
+                    action,originHandle=correlation.Death!.Handle,originTeam=correlation.Death.Team,
                     originConfidence=correlation.Evidence,correlation.CandidateCount,correlation.TimeDelta,correlation.DistanceDelta,
                     pickupTeam=entity.TeamNum,pickupTargetPlayer=pickup.m_hTargetPlayer?.Entity?.EntityHandle,
                     pickupKillingTeamRaw=pickup.m_nKillingTeamNumber,

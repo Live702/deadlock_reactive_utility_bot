@@ -17,7 +17,7 @@ public static class SoulActuator
     public static bool Submit(PolicyFrame frame, uint targetHandle, bool fire,bool collectGround=false)
     {
         if (!BotOwnership.IsInitialized(frame.Self.Handle) || !float.IsFinite(frame.Time)) return false;
-        var admitted = frame.VisibleEntities.SingleOrDefault(e => e.Handle == targetHandle);
+        var admitted = frame.AdmittedEntities.SingleOrDefault(e => e.Handle == targetHandle);
         if (admitted == null) return false;
         var entity = CBaseEntity.FromHandle(targetHandle);
         if (entity == null || !entity.IsValid || entity.DesignerName is not ("citadel_item_punchable_gold" or "citadel_pickup_gold")) return false;
@@ -70,14 +70,10 @@ public static class SoulActuator
                 // Fresh server coordinates are consumed by the producer only. The actuator uses
                 // the coordinate returned by PerceptionBoundary, never the raw live.Position.
                 var cost=Stopwatch.StartNew();
-                var evidence=DeveloperPerception.Observe(pawn,live);
-                var raw=new DiagnosticFrame(GlobalVars.CurTime,[
-                    new(pawn.EntityHandle,pawn.TeamNum,pawn.Position),new(live.EntityHandle,live.TeamNum,live.Position)]);
-                var policy=PerceptionBoundary.Project(raw,pawn.EntityHandle,
-                    new Dictionary<uint,VisibilityEvidence> {[live.EntityHandle]=evidence},0);
+                var policy=PolicyPerception.Capture(pawn,[live],"soul-command",true);
                 var admission=AimAdmission.Evaluate(policy,target.Handle,target.AdmittedAt,GlobalVars.CurTime,
                     MaximumAdmissionAge,DeveloperPerception.Enabled,live.IsValid);
-                active=admission.Allowed;
+                active=admission.Allowed && PolicyPerception.Use(policy,"soul-command",target.Handle);
                 stopReason=admission.Reason;
                 observedPoint=admission.ObservedPoint;
                 admissionMs=cost.Elapsed.TotalMilliseconds;

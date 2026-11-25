@@ -37,19 +37,19 @@ internal static class FrontObserver
             var candidates=DeveloperPerception.Enabled && DeveloperPerception.FieldOfView is {} fov
                 ?neutralUnits.Where(c=>Vector3.DistanceSquared(pawn.Position,c.Position)<=candidateRange*candidateRange &&
                     VisibilityRules.InFieldOfView(pawn.EyePosition,c.Position,pawn.EyeAngles,fov)).ToArray():[];
-            var evidence=candidates.ToDictionary(c=>c.EntityHandle,c=>DeveloperPerception.Observe(pawn,c));
-            var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
-                .Concat(candidates.Select(c=>new ObservedEntity(c.EntityHandle,c.TeamNum,c.Position,"neutral-unit"))).ToArray());
-            var policy=PerceptionBoundary.Project(raw,actor,evidence,0);
-            var farm=ThreeLaneFront.ChooseFarm(front,policy);
+            var policy=PolicyPerception.Capture(pawn,candidates.Concat(nativeTroops),"front-farm-choice");
+            var admittedTroops=policy.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Alive==true && e.Dormant==false && e.Lane!=null)
+                .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).ToArray();
+            var admittedFront=ThreeLaneFront.Build(pawn.TeamNum,LaneGeometryCatalog.Current,admittedTroops,new(0,y,420),Vector3.UnitY,source);
+            var farm=ThreeLaneFront.ChooseFarm(admittedFront,policy);
             int lane=(int)pawn.Controller.AssignedLane;
-            var retreat=ThreeLaneFront.Retreat(front,lane,LaneGeometryCatalog.Current);
+            var retreat=ThreeLaneFront.Retreat(admittedFront,lane,LaneGeometryCatalog.Current);
             Console.WriteLine("N5_FRONT_POLICY_CHOICE "+JsonSerializer.Serialize(new {
-                time=GlobalVars.CurTime,actor,lane,front.Complete,farmTarget=farm?.Handle,retreatDestination=retreat,
+                time=GlobalVars.CurTime,actor,lane,admittedFront.Complete,farmTarget=farm?.Handle,retreatDestination=retreat,
                 candidateRange,rangeAuthority="developer default before FOV and LOS",retreatBehind=200,retreatAuthority="developer default",
                 farmRestriction="029 developer default inside front; caller may override for 017/018 policy",
-                actorArea=ThreeLaneFront.Area(front,pawn.Position),
-                reason=front.Complete?"nearest admitted farm candidate inside the connected front; retreat behind assigned wave":"no choice from an incomplete front; missing-wave policy pending",
+                actorArea=ThreeLaneFront.Area(admittedFront,policy.Self.Position),
+                reason=admittedFront.Complete?"nearest admitted farm candidate inside the connected front; retreat behind assigned wave":"no choice from an incomplete front; missing-wave policy pending",
                 authority="developer spatial constraints; not sufficient combat safety; no grant, damage or movement completion claimed",
                 integration="choice record for farm/retreat controller; ordinary farm-combat execution belongs to 028"
             },Json));

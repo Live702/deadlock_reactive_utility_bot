@@ -1,0 +1,22 @@
+namespace MetaBot.Model;
+[Flags]
+public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024 }
+public static class PolicyFields
+{
+    public const PolicyField Spatial=PolicyField.Position|PolicyField.Team|PolicyField.Kind|PolicyField.Alive;
+    public const PolicyField TeamKnown=Spatial|PolicyField.Lane|PolicyField.Dormant;
+    public const PolicyField MapPublic=Spatial|PolicyField.Lane|PolicyField.StructureRange|PolicyField.StructureIdentity;
+    public const PolicyField Seen=TeamKnown|PolicyField.AttackEligibility|PolicyField.SoulObservation;
+    public static ObservedEntity Scope(ObservedEntity e,VisibilityEvidence v)
+    {
+        var f=v.Fields;
+        return e with {Team=f.HasFlag(PolicyField.Team)?e.Team:0,Kind=f.HasFlag(PolicyField.Kind)?e.Kind:"unknown",
+            Alive=f.HasFlag(PolicyField.Alive)?e.Alive:null,Lane=f.HasFlag(PolicyField.Lane)?e.Lane:null,
+            Dormant=f.HasFlag(PolicyField.Dormant)?e.Dormant:null,NativeAttack=f.HasFlag(PolicyField.AttackEligibility)?e.NativeAttack:null,
+            StructureRange=f.HasFlag(PolicyField.StructureRange)?e.StructureRange:null,
+            StructureType=f.HasFlag(PolicyField.StructureIdentity)?e.StructureType:null,
+            Soul=f.HasFlag(PolicyField.SoulObservation)?e.Soul:null,
+            SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,
+            Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
+    }
+}

@@ -38,10 +38,10 @@ Require(WaveClassifier.Classify(curve,1,2,new(1,0,0),[],new()).Status=="unknown"
 Require(WaveClassifier.Classify(null,1,2,default,troops,new()).Status=="unknown","absent map calibration is unknown");
 Require(NativeLanes.EnumNames[3]=="Green" && NativeLanes.EnumNames[6]=="Purple","no silent green-purple alias");
 var raw = new DiagnosticFrame(10,[new(1,2,default),new(2,3,new(1,2,3)),new(3,2,new(3,4,5))]);
-Require(PerceptionBoundary.Project(raw,1,new Dictionary<uint,VisibilityEvidence>(),1).VisibleEntities.Count==0,"unknown visibility is excluded");
+Require(PerceptionBoundary.Project(raw,1,new Dictionary<uint,VisibilityEvidence>(),1).AdmittedEntities.Count==0,"unknown visibility is excluded");
 var evidence = new Dictionary<uint,VisibilityEvidence> { [2] = new(Visibility.Visible,10,"synthetic-test-sensor"),[3] = new(Visibility.Visible,1,"stale-test-sensor") };
 var policy = PerceptionBoundary.Project(raw,1,evidence,1);
-Require(policy.VisibleEntities.Count==1 && policy.UnknownVisibilityCount==1,"only current explicit visibility enters policy");
+Require(policy.AdmittedEntities.Count==1 && policy.UnknownVisibilityCount==1,"only current explicit visibility enters policy");
 var aim = Aim.At(Vector3.Zero,new(0,100,0),0,1,0);
 Near(aim.Yaw,90,"aim turns ninety degrees");
 Near(aim.Forward,0,"world movement preserved as side input");
@@ -80,7 +80,7 @@ Require(VisibilityRules.InFieldOfView(Vector3.Zero,new(100,0,0),Vector3.Zero,120
 Require(!VisibilityRules.InFieldOfView(Vector3.Zero,new(-100,0,0),Vector3.Zero,120),"behind target outside developer FOV");
 Near(ResourceReadiness.ClipFraction(5,10)!.Value,.5f,"clip fraction uses known capacity");
 Require(ResourceReadiness.ClipFraction(5,null)==null,"missing clip capacity is unknown");
-var visibleEvidence=new Dictionary<uint,VisibilityEvidence> {[2]=new(Visibility.Visible,10,"synthetic fresh producer")};
+var visibleEvidence=new Dictionary<uint,VisibilityEvidence> {[2]=new(Visibility.Visible,10,"synthetic fresh producer",PolicyFields.Seen|PolicyField.SelfLineOfFire,SelfLineOfFire:true)};
 var freshPolicy=PerceptionBoundary.Project(raw,1,visibleEvidence,0);
 Require(AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,true,true).Allowed,"visible target actuates through current boundary");
 foreach(var revoked in new[]{Visibility.Hidden,Visibility.Unknown})
@@ -123,7 +123,7 @@ var zigzag=new LaneGeometry(1,2,new[]{new Vector3(0,-100,0),new Vector3(0,100,0)
 Require(zigzag.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2)==null,"multiple river crossings remain unknown");
 Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,100,0),new Vector3(0,100,0),new Vector3(100,0,0)}),"self-crossing envelope cannot certify friendly operating area");
 Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,0,0),new Vector3(200,0,0)}),"zero-area envelope stays unknown");
-var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"neutral-unit"),new ObservedEntity(21,3,new(0,-60,0),"hero")},0,"synthetic visibility fixture");
+var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"NeutralUnit"),new ObservedEntity(21,3,new(0,-60,0),"hero")},0,"synthetic visibility fixture");
 Require(ThreeLaneFront.ChooseFarm(front,farmPolicy)?.Handle==20,"farm selector excludes heroes even if nearer");
 Require(ThreeLaneFront.ChooseFarm(missingFront,farmPolicy)==null,"missing-wave front never invents a farming permission");
 var abandoned=new RuneRotation(1,new("fixture",new(100,0,0),"synthetic rune fixture"));
@@ -162,5 +162,18 @@ Require(!continuedYield.Controls && !continuedYield.ReleaseHeld && !continuedYie
 Require(ownershipFixture.Evaluate(false).Controls && ownershipFixture.Evaluate(true).ReleaseHeld,"second AI on transition re-arms one release");
 Require(!CombatReach.CanMove(true,false) && CombatReach.CanAttack(true,true,true,100,600),"no route prevents movement but not in-range ranged attack");
 Require(!CombatReach.CanAttack(true,false,true,100,600),"admitted dead target cannot be attacked");
-Require(TargetCombat.Nearest(seenCombat with {VisibleEntities=new[]{seenCombat.VisibleEntities[0] with {Alive=null}}},"Trooper",100)==null,"unknown liveness cannot enter combat selection");
+Require(TargetCombat.Nearest(seenCombat with {AdmittedEntities=new[]{seenCombat.AdmittedEntities[0] with {Alive=null}}},"Trooper",100)==null,"unknown liveness cannot enter combat selection");
+var scopedRaw=new DiagnosticFrame(80,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(9,2,new(0,50,0),"Trooper",AttackKind.Gun,true,1,false,123,"fixture",new(false,3,1,"fixture"))});
+var teamKnown=PerceptionBoundary.Project(scopedRaw,1,new Dictionary<uint,VisibilityEvidence>{[9]=new(Visibility.Visible,80,"team-known fixture",PolicyFields.TeamKnown)},0);
+Require(teamKnown.AdmittedEntities[0].Position.Y==50 && teamKnown.AdmittedEntities[0].Alive==true,"team-known scope retains justified position and life");
+Require(teamKnown.AdmittedEntities[0].NativeAttack==null && teamKnown.AdmittedEntities[0].StructureRange==null && teamKnown.AdmittedEntities[0].Soul==null,"team-known admission cannot disclose unrelated native fields");
+Require(!AimAdmission.Evaluate(teamKnown,9,80,80,.25f,true,true).Allowed,"team knowledge never certifies a shot");
+var auditFixture=new PerceptionAudit();var issued=auditFixture.Issue(teamKnown,"fixture-consumer");
+var observedPosition=issued.AdmittedEntities[0].Position;
+Require(auditFixture.Use(issued,"fixture-consumer",new uint[]{9},80),"audit accepts admitted entity use");
+Require(!auditFixture.Use(issued,"fixture-consumer",new uint[]{99},80),"audit rejects non-admitted handle");
+Require(!auditFixture.Use(issued with {},"fixture-consumer",new uint[]{9},80),"audit refuses forged frame copy");
+var auditRows=auditFixture.Drain();
+Require(auditRows[0].FieldReads.Any(r=>r.Handle==9 && r.Field=="Position" && r.Allowed && r.Count==1),"audit counts actual field getter reads by source");
+Require(auditRows[0].Rejected.Contains(99u),"audit retains rejected raw reference for review");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

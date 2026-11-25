@@ -11,8 +11,8 @@ public static class AimAdmission
         if(!float.IsFinite(now) || !float.IsFinite(admittedAt) || !float.IsFinite(maximumAge) || maximumAge<0 ||
             now<admittedAt || now-admittedAt>maximumAge) return new(false,"admission-expired-or-invalid-clock");
         if(current.Time!=now) return new(false,"policy-frame-not-current-command");
-        var target=current.VisibleEntities.SingleOrDefault(e=>e.Handle==expectedHandle);
-        if(target==null) return new(false,"target-hidden-or-unknown-in-current-policy-frame");
+        var target=current.AdmittedEntities.SingleOrDefault(e=>e.Handle==expectedHandle);
+        if(target==null || !target.SelfLineOfFire) return new(false,"target-hidden-or-unknown-in-current-policy-frame");
         if(!float.IsFinite(target.Position.LengthSquared())) return new(false,"invalid-observed-position");
         return new(true,"fresh-LOS-FOV-and-perception-boundary-per-command",target.Position);
     }

@@ -66,10 +66,7 @@ public sealed class CombatController : DeadworksPluginBase
                 var candidates=Candidates(state.Kind).Where(e=>e.IsValid && e.EntityHandle!=actor &&
                     Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500 &&
                     NativeTargetFacts.Classify(e,pawn.TeamNum).ToString()==state.Kind).ToArray();
-                var evidence=candidates.ToDictionary(e=>e.EntityHandle,e=>DeveloperPerception.Observe(pawn,e));
-                var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
-                    .Concat(candidates.Select(e=>NativeTargetFacts.Observe(e,pawn.TeamNum))).ToArray());
-                var policy=PerceptionBoundary.Project(raw,actor,evidence,0);
+                var policy=PolicyPerception.Capture(pawn,candidates,"combat-select");
                 var target=TargetCombat.Nearest(policy,state.Kind,2500);
                 if(state.Target!=target?.Handle)
                 {
@@ -133,12 +130,9 @@ public sealed class CombatController : DeadworksPluginBase
         string reason="no current admission";
         if(state.Kind!="off" && !Bots.AiEnabled && state.Target is {} handle && CBaseEntity.FromHandle(handle) is {IsValid:true} target)
         {
-            var observation=DeveloperPerception.Observe(pawn,target);
-            var policy=PerceptionBoundary.Project(new(GlobalVars.CurTime,[new(pawn.EntityHandle,pawn.TeamNum,pawn.Position),
-                NativeTargetFacts.Observe(target,pawn.TeamNum)]),pawn.EntityHandle,
-                new Dictionary<uint,VisibilityEvidence>{[handle]=observation},0);
-            var admitted=policy.VisibleEntities.SingleOrDefault(e=>e.Handle==handle && e.Kind==state.Kind);
-            if(admitted is {Alive:true})
+            var policy=PolicyPerception.Capture(pawn,[target],"combat-command",true);
+            var admitted=policy.AdmittedEntities.SingleOrDefault(e=>e.Handle==handle && e.Kind==state.Kind);
+            if(admitted is {Alive:true,SelfLineOfFire:true} && PolicyPerception.Use(policy,"combat-command",admitted.Handle))
             {
                 float distance=Vector3.Distance(policy.Self.Position,admitted.Position);
                 var attack=admitted.NativeAttack??AttackKind.None;

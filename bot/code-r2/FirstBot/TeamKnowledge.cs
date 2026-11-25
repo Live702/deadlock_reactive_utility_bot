@@ -1,0 +1,91 @@
+using System.Numerics;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using MetaBot.Model;
+internal static class TeamKnowledge
+{
+    private sealed record Transmission(bool Visible,float Time);
+    private static readonly Dictionary<(uint Actor,uint Target),Transmission> Transmit=new();
+    private static readonly Dictionary<uint,float> Tracked=new();
+    private static CBaseEntity[] Allies=[];
+    private static float _alliesAt=-1,_traceTime=-1;
+    private static int _traces,_capped;
+    internal const float ObserverRange=2500,MaximumNativeAge=.25f;
+    internal const int MaximumTracesPerTick=64,MaximumAlliesPerTarget=16;
+    private static float _nextTransmitLog;
+    internal static object Counters()=>new{tracesThisTick=_traces,capped=_capped,MaximumTracesPerTick,MaximumAlliesPerTarget,ObserverRange,MaximumNativeAge,
+        nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
+    internal static void Clear(){Transmit.Clear();Tracked.Clear();Allies=[];_alliesAt=-1;_traceTime=-1;_traces=0;_capped=0;}
+    internal static void Remove(uint h)
+    {Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
+    internal static void RecordTransmit(CheckTransmitEvent e)
+    {
+        var pawn=e.Player?.GetHeroPawn();
+        if(pawn==null || !BotOwnership.Contains(pawn.EntityHandle)) return;
+        var records=new List<object>();
+        foreach(var pair in Tracked.ToArray())
+        {
+            var entity=CBaseEntity.FromHandle(pair.Key);
+            if(entity==null || !entity.IsValid || GlobalVars.CurTime-pair.Value>5){Remove(pair.Key);continue;}
+            if(entity.EntityIndex is >=0 and <16384)
+            {
+                bool transmitting=e.IsTransmitting(entity);
+                Transmit[(pawn.EntityHandle,pair.Key)]=new(transmitting,GlobalVars.CurTime);
+                records.Add(new{target=pair.Key,generation=pair.Key,transmitting});
+            }
+        }
+        if(GlobalVars.CurTime>=_nextTransmitLog && records.Count>0)
+        {
+            _nextTransmitLog=GlobalVars.CurTime+1;
+            Console.WriteLine("N5_NETWORK_TRANSMISSION_DIAGNOSTIC "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,actor=pawn.EntityHandle,
+                records,source="network-transmission evidence; not fog visibility; never a policy admission"}));
+        }
+    }
+    private static VisibilityEvidence Check(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,string source)
+    {
+        float now=GlobalVars.CurTime;
+        if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
+        if(_traceTime!=now){_traceTime=now;_traces=0;}
+        if(Vector3.DistanceSquared(eye,target.Position)>ObserverRange*ObserverRange)
+            return new(Visibility.Hidden,now,source+"; outside developer observer range");
+        if(_traces>=MaximumTracesPerTick){_capped++;return new(Visibility.Unknown,now,"team LOS trace budget exhausted");}
+        _traces++;
+        var result=DeveloperPerception.ObserveFrom(observer,eye,angles,target);
+        bool self=source=="self-LOS";
+        return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
+            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=DeveloperPerception.FieldOfView};
+    }
+    internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target)
+        =>Check(pawn,pawn.EyePosition,pawn.EyeAngles,target,"self-LOS");
+    internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts)
+    {
+        float now=GlobalVars.CurTime;
+        if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
+        if(facts.Kind=="Structure") return new(Visibility.Visible,now,"map-public: public map/HUD knowledge, developer default; static range from boss VData",PolicyFields.MapPublic);
+        if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))
+            return new(Visibility.Visible,now,"team-known: team-shared knowledge (minimap), developer default; USER perception rule pending",PolicyFields.TeamKnown);
+        Tracked[entity.EntityHandle]=now;
+        bool unknown=false;
+        var self=Check(pawn,pawn.EyePosition,pawn.EyeAngles,entity,"self-LOS");
+        if(self.State==Visibility.Visible) return self;
+        unknown=self.State==Visibility.Unknown;
+        if(now<_alliesAt || now-_alliesAt>.2f)
+        {
+            Allies=Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().Concat(Entities.ByClass<CNPC_Trooper>()).ToArray();
+            _alliesAt=now;
+        }
+        var possible=Allies.Where(a=>a.IsValid && a.EntityHandle!=pawn.EntityHandle && a.TeamNum==pawn.TeamNum && a.IsAlive &&
+            Vector3.DistanceSquared(a.Position,entity.Position)<=ObserverRange*ObserverRange)
+            .OrderBy(a=>Vector3.DistanceSquared(a.Position,entity.Position)).ToArray();
+        foreach(var ally in possible.Take(MaximumAlliesPerTarget))
+        {
+            var hero=ally.As<CCitadelPlayerPawn>();
+            var result=Check(ally,hero?.EyePosition??ally.Position+new Vector3(0,0,50),hero?.EyeAngles??ally.Rotation,entity,
+                "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional");
+            if(result.State==Visibility.Visible) return result;
+            unknown|=result.State==Visibility.Unknown;
+        }
+        if(possible.Length>MaximumAlliesPerTarget) unknown=true;
+        return new(unknown?Visibility.Unknown:Visibility.Hidden,now,"team-shared LOS union, developer default; no admitting observer; coverage bounded");
+    }
+}

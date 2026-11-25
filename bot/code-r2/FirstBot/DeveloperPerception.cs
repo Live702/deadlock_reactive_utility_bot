@@ -23,17 +23,19 @@ internal static class DeveloperPerception
         _enabledOverride=enabled;
         if(!enabled) SoulActuator.RevokeTargets();
     }
-    internal static unsafe VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity target)
+    internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity target)
+        =>ObserveFrom(pawn,pawn.EyePosition,pawn.EyeAngles,target);
+    internal static unsafe VisibilityEvidence ObserveFrom(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target)
     {
         if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled; USER perception rule pending");
         if(FieldOfView is not {} fov) return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid FOV configuration");
-        if(!VisibilityRules.InFieldOfView(pawn.EyePosition,target.Position,pawn.EyeAngles,fov))
+        if(!VisibilityRules.InFieldOfView(eye,target.Position,angles,fov))
             return new(Visibility.Hidden,GlobalVars.CurTime,Authority+"; outside developer FOV");
         var trace=CGameTrace.Create();
         trace.Fraction=float.NaN;
-        Trace.SimpleTrace(pawn.EyePosition,target.Position,RayType_t.Line,RnQueryObjectSet.All,
+        Trace.SimpleTrace(eye,target.Position,RayType_t.Line,RnQueryObjectSet.All,
             InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
-            CollisionGroup.Always,ref trace,pawn);
+            CollisionGroup.Always,ref trace,observer);
         // SimpleTrace is a no-op before native physics is ready; a sentinel prevents false clear LOS.
         if(!float.IsFinite(trace.Fraction) || trace.Fraction<0 || trace.Fraction>1)
             return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; physics-unready-or-invalid");
