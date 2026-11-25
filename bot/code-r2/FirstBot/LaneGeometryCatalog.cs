@@ -20,6 +20,15 @@ internal static class LaneGeometryCatalog
         if (_complete || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+5;
         _attempts++;
+        if(_attempts==1)
+        {
+            try
+            {
+                var selected=SelectedLaneGeometry.Load();
+                if(selected!=null){foreach(var lane in selected)Lanes.Add(lane.Key,lane.Value);_complete=true;return;}
+            }
+            catch(Exception ex){Console.WriteLine("N5_LANE_GEOMETRY_SELECTION_ERROR "+JsonSerializer.Serialize(new{error=ex.GetType().Name,ex.Message}));}
+        }
         try
         {
             var spawns=GameEntities.OfType<Schema.CInfoTrooperSpawn>()
