@@ -125,7 +125,10 @@ def main():
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
-    manifest=dict(utc=utc(),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    candidate=os.environ.get('N5_CANDIDATE_COMMIT',git('rev-parse','HEAD'))
+    for tree in ('FirstBot','config'):
+        if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
+    manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
@@ -135,7 +138,7 @@ def main():
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
     manifest['expectedPlugins']=sorted(set(name for source in (ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
-    manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer]}
+    manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,ROOT/'scripts/resolve-allowed-dns.ps1',ROOT/'scripts/steam-reresolution.py']}
     guard_file=Path(str(prefix)+'-guard.json')
     invocation=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',win(exe),'-OutputFile',win(guard_file)]
     manifest['guardInvocation']=invocation;record(manifest_path,manifest)
@@ -150,15 +153,22 @@ def main():
     plugin=exe.parent/'managed/plugins/FirstBot.dll';plugin.parent.mkdir(exist_ok=True,parents=True)
     plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
-    dns={}
-    # Only a sourced hostname, never a reverse-DNS guess or arbitrary log URL.
-    for hostname in ['api.steampowered.com','api.deadworks.net']:
-        dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
+    import importlib.util
+    resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',ROOT/'scripts/steam-reresolution.py')
+    resolver_module=importlib.util.module_from_spec(resolver_spec);resolver_spec.loader.exec_module(resolver_module)
+    chain=certificate_hosts()
+    allowed_names=sorted(set(['api.steampowered.com',*chain['hosts']]))
+    names_file=Path(str(prefix)+'-dns-allowed-names.json');record(names_file,allowed_names)
+    windows_dns=resolver_module.WindowsDnsResolver(win(ROOT/'scripts/resolve-allowed-dns.ps1'),win(names_file),allowed_names)
+    dns={};dns_launch={}
+    for hostname in ['api.steampowered.com','api.deadworks.net',*chain['hosts']]:
+        answer=windows_dns.launch(hostname);dns_launch[hostname]=answer
+        dns[hostname]=sorted({ip for row in answer['answers'] for ip in row['addresses']})
+        if not dns[hostname]:raise RuntimeError('Windows launch DNS has no addresses: '+hostname)
+    manifest['windowsDNSAtLaunch']=dns_launch
+    manifest['dnsResolverScript']=dict(path='scripts/resolve-allowed-dns.ps1',sha256=digest(ROOT/'scripts/resolve-allowed-dns.ps1'))
     manifest['valveAnnouncedPrefixes']=valve_prefixes(prefix)
     valve_networks=[ipaddress.ip_network(network) for network in manifest['valveAnnouncedPrefixes']['prefixes']]
-    chain=certificate_hosts()
-    for hostname in chain['hosts']:
-        dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
     manifest['steamCertificateChainAtLaunch']=chain
     certificate_addresses=set(address for hostname in chain['hosts'] for address in dns[hostname])
     manifest['endpointDNSAtLaunch']=dns
@@ -176,11 +186,8 @@ def main():
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
-    import importlib.util
-    resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',ROOT/'scripts/steam-reresolution.py')
-    resolver_module=importlib.util.module_from_spec(resolver_spec);resolver_spec.loader.exec_module(resolver_module)
-    fresh_dns=resolver_module.SteamReResolution()
-    manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,ttl=None,ttlSource='not exposed by resolver API')
+    fresh_dns=resolver_module.SteamReResolution(probe=windows_dns.probe,allowed_names=allowed_names)
+    manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,resolver='Windows Resolve-DnsName for launch and fresh checks',cache='allowed names only; other names counted, never logged',ttl='Windows TTL where provided; null otherwise')
     process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
         process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
