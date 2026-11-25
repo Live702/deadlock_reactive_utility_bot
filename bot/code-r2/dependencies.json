@@ -1,0 +1,10 @@
+{
+  "framework": "Deadworks",
+  "version": "v0.6.5",
+  "sourceCommit": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+  "releaseURL": "https://github.com/Deadworks-net/deadworks/releases/tag/v0.6.5",
+  "assetURL": "https://github.com/Deadworks-net/deadworks/releases/download/v0.6.5/deadworks-v0.6.5.zip",
+  "downloadSHA256": "22ec7f593c1d8fa52dfc76caf6f50f0acdbcf4eec260dcb0fd678380b4ae0722",
+  "downloadBytes": 5488929,
+  "integrityScope": "Locally measured download digest; not an upstream signature verification."
+}
