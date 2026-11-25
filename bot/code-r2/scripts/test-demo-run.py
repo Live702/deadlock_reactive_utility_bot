@@ -25,6 +25,13 @@ class Demo(unittest.TestCase):
    def read_text(self):return 'ClientVersion=2\nServerVersion=2\n'
   with patch.object(demo,'ROOT',File()),patch.object(demo,'live_versions',return_value=dict(ClientVersion='1',ServerVersion='1')):
    with self.assertRaises(RuntimeError):demo.build_parity()
+ def test_full_environment_cleanup_and_wslenv_guard(self):
+  env=demo.pinned_environment(dict(N5_DEV_FOV='1',N5_EVIL='yes',N5_NATIVE_BUILD_KV3='bad',WSLENV='WT_SESSION:N5_EVIL/u:N5_DEV_FOV/p'),dict(N5_DEV_FOV=None,N5_COLLISION_DIAGNOSTIC='1',N5_RUN_SECONDS='612'))
+  self.assertNotIn('N5_DEV_FOV',env);self.assertNotIn('N5_EVIL',env);self.assertNotIn('N5_NATIVE_BUILD_KV3',env)
+  self.assertEqual(env['N5_COLLISION_DIAGNOSTIC'],'1');self.assertEqual(env['WSLENV'],'WT_SESSION')
+ def test_config_is_enforced_against_candidate(self):
+  with patch.object(demo,'git',return_value='config/missing.json'),patch.object(demo.subprocess,'check_output',return_value=b'expected'):
+   with self.assertRaises(RuntimeError):demo.verify_config()
  def test_no_ledger_or_deployment_calls(self):
   tree=ast.parse(Path(__file__).with_name('demo-run.py').read_text())
   names=[n.func.id for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]

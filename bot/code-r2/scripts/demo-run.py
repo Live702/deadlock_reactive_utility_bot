@@ -137,6 +137,22 @@ def build_parity():
         raise RuntimeError('Live/isolated build mismatch; no launch')
     return dict(live=live,isolated=isolated,matching=True)
 
+def pinned_environment(inherited,baseline):
+    env={k:v for k,v in inherited.items() if not k.upper().startswith('N5_')}
+    for key,value in baseline.items():
+        if key.startswith('N5_') and value is not None and not key.endswith('_FILE'):
+            env[key]=str(value)
+    env['WSLENV']=':'.join(token for token in inherited.get('WSLENV','').split(':') if token and not token.split('/')[0].upper().startswith('N5_'))
+    return env
+
+def verify_config():
+    expected={}
+    for name in git('ls-tree','-r','--name-only',EXPECTED_CANDIDATE,'--','config').splitlines():
+        sha=hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',EXPECTED_CANDIDATE+':'+name])).hexdigest()
+        if not (ROOT/name).is_file() or digest(ROOT/name)!=sha:raise RuntimeError('Effective config mismatch: '+name)
+        expected[name]=sha
+    return expected
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['demo'],default='demo');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if a.seconds!=1800 or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
@@ -149,11 +165,11 @@ def main():
     logs=ROOT/'logs'/a.label;logs.mkdir(exist_ok=False);prefix=logs/'demo'
     manifest_path=Path(str(prefix)+'-manifest.json')
     if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
-    env=os.environ.copy();
-    for key in ('N5_004_PROFILE','N5_028_RECORD_FILE','N5_GUARDIAN_NAV_PROBE','N5_LANE_DIAGNOSTIC','N5_COLLISION_DIAGNOSTIC'):env.pop(key,None)
+    baseline_environment=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())['env']
+    env=pinned_environment(os.environ,baseline_environment)
     env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='demo' else '0')
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
-    env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
+    env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*(k for k in sorted(env) if k.startswith('N5_'))]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
@@ -171,7 +187,12 @@ def main():
         from frozen_004 import capture
         manifest['frozenClassifierSHA256']=capture()
         manifest['acceptanceProfile']=acceptance_profile
-        manifest['configSHA256']={str(p.relative_to(ROOT)):digest(p) for p in sorted((ROOT/'config').rglob('*')) if p.is_file()}
+        manifest['configSHA256']=verify_config()
+        manifest['effectiveN5']={k:v for k,v in sorted(env.items()) if k.startswith('N5_')}
+        manifest['effectiveWSLENV']=env['WSLENV']
+        manifest['environmentBaseline']='s08-004-43 diagnostic; output paths and1800s duration are authorized demo differences'
+        kv3=ROOT/'downloads/native/cfg/valve_builds.kv3'
+        manifest['nativeBuildKV3']=dict(path=str(kv3),sha256=digest(kv3),source='unchanged NativeShopProbe fallback; embedded lane/config resources stay pinned in installed DLL')
     for source in (ROOT/'FirstBot').glob('*.cs'):
         for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
@@ -250,7 +271,17 @@ def main():
         manifest['buildParityAtLaunch']=build_parity()
         if digest(plugin)!=EXPECTED_PLUGIN:raise RuntimeError('Installed plugin changed during preflight; STOP')
         record(manifest_path,manifest)
-        process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
+        if verify_config()!=manifest['configSHA256']:raise RuntimeError('Config changed during preflight; no launch')
+        if digest(kv3)!=manifest['nativeBuildKV3']['sha256']:raise RuntimeError('Native build source changed during preflight')
+        native_plan=logs/'native-launch-plan.json'
+        record(native_plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV']))
+        native_script=Path(__file__).with_name('demo-native-env.ps1')
+        def ps_quote(value):return "'"+value.replace("'","''")+"'"
+        inline='& {'+native_script.read_text()+'} -ExpectedExecutable '+ps_quote(win(exe))+' -PlanPath '+ps_quote(win(native_plan))+' -ProofPath '+ps_quote(win(logs/'native-effective-environment.json'))
+        native_invocation=['powershell.exe','-NoProfile','-Command',inline]
+        manifest['nativeInvocation']=native_invocation;manifest['nativeEnvironmentScriptSHA256']=digest(native_script)
+        record(manifest_path,manifest)
+        process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
         def capture_output():
             with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):
