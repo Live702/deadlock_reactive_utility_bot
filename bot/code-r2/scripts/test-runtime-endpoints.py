@@ -32,6 +32,11 @@ for remote,expected in [('1.1.1.1',False),('2.2.2.2',False),('3.3.3.3',True)]:
     check('10.0.0.2',50001,remote,80,5,expected,unknown_http=unknown,sdr_window=True)
 check('10.0.0.2',50001,'1.1.1.1',80,5,False,unknown_http=unknown,sdr_window=False)
 check('10.0.0.2',50001,'1.1.1.1',80,5,True,forbidden={'1.1.1.1'},unknown_http=set(),sdr_window=True)
+first_seen={}
+admitted=set()
+check('10.0.0.2',50001,'1.1.1.1',80,5,False,unknown_http=admitted,sdr_window=True,http_first_seen=first_seen,observed_monotonic=1)
+check('10.0.0.2',50001,'1.1.1.1',80,5,False,unknown_http=admitted,sdr_window=False,http_first_seen=first_seen,observed_monotonic=121)
+check('10.0.0.2',50001,'1.1.1.1',80,5,True,unknown_http=admitted,sdr_window=False,http_first_seen=first_seen,observed_monotonic=121.1)
 for port,expected in [(27067,False),(49151,True),(49152,False),(65535,False)]:
     assert bool(runtime.endpoint_errors(dict(udp=[dict(LocalAddress='0.0.0.0',LocalPort=port)],tcp=[]),set()))==expected
     checks+=1

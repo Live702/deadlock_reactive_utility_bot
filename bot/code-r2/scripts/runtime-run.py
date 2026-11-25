@@ -45,7 +45,7 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
-def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=()):
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None):
     errors=[];labels=[]
     for row in sample['udp']:
         if row['LocalPort']==27067:continue
@@ -72,6 +72,10 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
             if remoteport==80 and unknown_http is not None:
                 key=(remote,remoteport)
                 if key in unknown_http or (sdr_window and len(unknown_http)<2):
+                    if http_first_seen is not None and observed_monotonic is not None:
+                        first=http_first_seen.setdefault(key,observed_monotonic)
+                        if state==5 and observed_monotonic-first>120:
+                            errors.append(dict(reason='off-list HTTP established beyond120s developer keepalive cap',socket=row));continue
                     unknown_http.add(key);labels.append(dict(label='likely CRL/OCSP (unverified)',socket=row));continue
             errors.append(dict(reason='remote outside USER allowed set or SDR exception window/count',socket=row))
         else:errors.append(dict(reason='unknown TCP state',socket=row))
@@ -129,6 +133,8 @@ def main():
     manifest['browserAdvertisingDisabledSource']='Deadworks d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d managed/ServerBrowser.cs:40: -nomaster returns before heartbeat and credentials initialization; not Steam offline'
     manifest['tcpVisibilityLimitation']='Polling detector only; short-lived flows between completed samples may be missed. None observed does not mean no other traffic.'
     manifest['socketPollSleepSeconds']=1
+    manifest['offListHTTPLifetimeCapSeconds']=120
+    manifest['offListHTTPLifetimeCapSource']='n2 00.51.46 developer default; established unknown HTTP capped from first observation, certificate-derived hosts exempt'
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
     manifest['vconcomm29000Identity']='TCP0.0.0.0:29000 VConComm (vconcomm.dll), inbound Block-covered, local reachability; never connected to or used; n2 00.35.08 native strings identification'
     manifest['loopbackListenerIdentity']='deadworks.exe-owned TCP127.0.0.1:any loopback; identity unverified; n2 00.44.36 class-based allowance'
@@ -138,7 +144,7 @@ def main():
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
-    process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None
+    process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
         with Path(str(prefix)+'-server.log').open('w') as out:
             process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
@@ -161,7 +167,7 @@ def main():
                 sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
                 snapshot['sdrExceptionWindow']=sdr_window
                 snapshot['sdrFetchCapture']=dict(sdr_capture)
-                snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports)
+                snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic())
                 samples.append(snapshot)
                 with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
                 if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')

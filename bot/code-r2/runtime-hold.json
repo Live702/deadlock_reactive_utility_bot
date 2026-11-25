@@ -1,6 +1,6 @@
 {
-  "status": "lifted",
-  "authority": "n2 00.51.13: first-observed SDR window, admitted HTTP flows may persist; run001starts1-3, prior Block/nomaster/bounded conditions retained",
+  "status": "hold",
+  "authority": "STOP s08-001-06 unallowlisted205.196.6.132:27018; pending n2 review",
   "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
   "evidence": [
     "logs/run02-endpoint.json",
@@ -19,11 +19,11 @@
     "Only isolated clients stop; USER live client listing expected. Live hash changes pause and mail n1 with both steam versions.",
     "n2 00.44.36: loopback TCP any, ephemeral wildcard UDP logged; only443/27018 Steam destinations; certificate AIA/CRL80 or <=2 unknown80 within SDR10swindow."
   ],
-  "stoppedRun": "s08-001-04",
+  "stoppedRun": "s08-001-06",
   "stopEvidence": [
-    "logs/s08-001-04-manifest.json",
-    "logs/s08-001-04-sockets.jsonl",
-    "logs/s08-001-04-stop-owned.log"
+    "logs/s08-001-06-manifest.json",
+    "logs/s08-001-06-sockets.jsonl",
+    "logs/s08-001-06-stop-owned.log"
   ],
-  "stopReason": "Unverified HTTP connection beyond launch-relative10s; not proof of exceeding SDR-relative window"
+  "stopReason": "RemoteTCP205.196.6.132:27018 outside approved address set"
 }
