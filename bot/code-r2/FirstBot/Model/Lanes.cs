@@ -156,6 +156,8 @@ public static class WaveClassifier
         float? rail=groundReference?.RailDistance(lane,original.Point);bool underRail=rail<=100;
         var reference=underRail?groundReference!.Level(lane,bot,xy.Point):(original.Point.Z,"fitted curve z; not in rail mode");
         var hero=underRail?xy:original;
+        if(groundReference?.MatchingApprovedLevel(lane,team,bot) is {Level:not null} approved &&
+            (reference.Item1==null || MathF.Abs(bot.Z-reference.Item1.Value)>150))reference=approved;
         WaveClassification Result(WaveClassification value)=>value with{OriginalBotProgress=original.Progress,ActorXYProgress=xy.Progress,
             ActorProjectionMode=underRail?"XY nearest segment; original 3D arclength coordinate":"original 3D",LevelReference=reference.Item1,LevelReferenceSource=reference.Item2,
             ActorLateralDistance=hero.LateralDistance,OriginalLateralDistance=original.LateralDistance,RailChordDistance=rail is{} r && float.IsFinite(r)?r:null};

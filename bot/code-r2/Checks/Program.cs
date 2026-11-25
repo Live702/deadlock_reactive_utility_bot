@@ -437,4 +437,14 @@ Require(!WaveFrontDefinition.Grounded(friendlyRiding,transitReference).Any(),"co
 var transitPolicy=new PolicyFrame(1,new ObservedEntity(999,2,new(100,0,200),"Self",Lane:1),new[]{new ObservedEntity(31,2,new(300,0,1000),"Trooper",Alive:true,Lane:1,Dormant:false),new ObservedEntity(998,2,new(200,0,200),"Structure",Alive:true,Lane:1,StructureRange:600){StructureRole="guardian"}},0,"synthetic public wave/guardian");
 var transitPlan=new LanePositioning().Plan(transitPolicy,1,new Dictionary<int,LaneGeometry>{{1,railGeometry}},groundReference:transitReference);
 Require(transitPlan.FriendlyFront==null && transitPlan.Reason.Contains("friendly-wave-in-transit"),"lane controller holds guardian rather than chasing riders to base");
+var floorGeometry=new LaneGeometry(1,2,[new(0,0,200),new(2000,0,200)],"synthetic floor");
+var levelData=new ActorGroundLane([],new Dictionary<int,float>(),[],new Dictionary<int,Vector3>{{2,new(100,0,376)}});
+var thirdLevel=new ActorGroundReference(250,new Dictionary<int,ActorGroundLane>{{1,levelData}},true,true);
+Require(WaveClassifier.Classify(floorGeometry,1,2,new(100,0,376),[new(1,2,1,new(500,0,200),true,false)],new(),thirdLevel).Status=="known","v3 own guardian floor admitted beyond v2 fit mismatch");
+Require(WaveClassifier.Classify(floorGeometry,1,2,new(100,0,600),[],new(),thirdLevel).Reason=="off-level","v3 between floors stays off-level");
+Require(WaveClassifier.Classify(floorGeometry,1,2,new(100,0,850),[],new(),thirdLevel).Reason=="off-level","v3 unapproved strip stays off-level");
+var approvedStrip=new ActorGroundReference(250,new Dictionary<int,ActorGroundLane>{{1,levelData with {ClusterAnchors=[new(new(100,0,850),"synthetic approved strip")]}}},true,true);
+Require(approvedStrip.MatchingApprovedLevel(1,2,new(100,0,850)).Level==850,"v3 approved strip may admit its own floor");
+Require(thirdLevel.MatchingApprovedLevel(1,3,new(100,0,376)).Level==null,"v3 enemy guardian cannot authorize own floor");
+Require(thirdLevel.MatchingApprovedLevel(1,2,new(401,0,376)).Level==null,"v3 reference outside300XY does not admit");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
