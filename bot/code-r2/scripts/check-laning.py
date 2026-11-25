@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """004 buckets count every owned actor's sampled laning second, including missing/unknown."""
-import argparse,collections,json,hashlib
+import argparse,collections,json,hashlib,gzip,base64,binascii
 from pathlib import Path
 
 def check(snapshots,raw,minimum_seconds=600):
@@ -49,13 +49,32 @@ if __name__=='__main__':
  raw=Path(a.log).read_text();result=check(rows,raw,a.seconds)
  audit_path=Path(a.journal.replace('-snapshots.jsonl','-perception-audit.jsonl'))
  markers=[json.loads(line.split('N5_PERCEPTION_AUDIT_MARKER ',1)[1]) for line in raw.splitlines() if 'N5_PERCEPTION_AUDIT_MARKER ' in line]
- audit_lines=audit_path.read_text().splitlines() if audit_path.exists() else []
- if not audit_lines or len(audit_lines)!=len(markers):result['failures'].append('perception journal/marker evidence missing or count mismatch')
- for sequence,line in enumerate(audit_lines,1):
-  try:
-   record=json.loads(line);sha=hashlib.sha256(record['payload'].encode()).hexdigest()
-   if record['sequence']!=sequence or sha!=record['sha256'] or sequence>len(markers) or markers[sequence-1]['sequence']!=sequence or markers[sequence-1]['sha256']!=sha:result['failures'].append('perception journal integrity mismatch')
-   json.loads(record['payload'])
-  except (ValueError,KeyError,TypeError):result['failures'].append('malformed perception journal')
- result['perceptionAuditRecords']=len(audit_lines);result['structuralPass']=not result['failures']
+ audit_count=0
+ if audit_path.exists():
+  with audit_path.open() as stream:
+   for sequence,line in enumerate(stream,1):
+    audit_count=sequence
+    try:
+     record=json.loads(line)
+     plain=gzip.decompress(base64.b64decode(record['payload'],validate=True)) if record.get('payloadEncoding')=='gzip-base64' else record['payload'].encode()
+     sha=hashlib.sha256(plain).hexdigest()
+     if record['sequence']!=sequence or sha!=record['sha256'] or sequence>len(markers) or markers[sequence-1]['sequence']!=sequence or markers[sequence-1]['sha256']!=sha:result['failures'].append('perception journal integrity mismatch')
+     json.loads(plain)
+    except (ValueError,KeyError,TypeError,OSError,binascii.Error):result['failures'].append('malformed perception journal')
+ if audit_count==0 or audit_count!=len(markers):result['failures'].append('perception journal/marker evidence missing or count mismatch')
+ lane_path=Path(a.journal.replace('-snapshots.jsonl','-lane-events.jsonl'))
+ lane_markers=[json.loads(line.split('N5_LANING_JOURNAL_MARKER ',1)[1]) for line in raw.splitlines() if 'N5_LANING_JOURNAL_MARKER ' in line]
+ lane_count=0
+ if lane_path.exists():
+  with lane_path.open() as stream:
+   for sequence,line in enumerate(stream,1):
+    lane_count=sequence
+    try:
+     record=json.loads(line);plain=gzip.decompress(base64.b64decode(record['payload'],validate=True));sha=hashlib.sha256(plain).hexdigest();event=json.loads(plain)
+     marker=lane_markers[sequence-1]
+     if record['sequence']!=sequence or sha!=record['sha256'] or marker['sequence']!=sequence or marker['sha256']!=sha or marker['kind']!=event['kind']:result['failures'].append('lane journal integrity mismatch')
+    except (ValueError,KeyError,TypeError,OSError,binascii.Error,IndexError):result['failures'].append('malformed lane journal or missing marker')
+ if lane_count!=len(lane_markers):result['failures'].append('lane journal/marker count mismatch')
+ result['laneJournalRecords']=lane_count
+ result['perceptionAuditRecords']=audit_count;result['structuralPass']=not result['failures']
  print(json.dumps(result,indent=2));raise SystemExit(not result['structuralPass'])

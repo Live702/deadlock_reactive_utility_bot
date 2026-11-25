@@ -31,16 +31,22 @@ public sealed class PerceptionAudit
         if(!_leases.TryGetValue(id,out var lease)) return;
         var key=(handle,field);lease.Reads[key]=lease.Reads.GetValueOrDefault(key)+1;
     }
-    public IReadOnlyList<PerceptionAuditRow> Drain()
+    public IReadOnlyList<PerceptionAuditRow> Drain(int maximumRows=int.MaxValue)
     {
-        var rows=_leases.Select(p=>new PerceptionAuditRow(p.Key,p.Value.Frame.Time,p.Value.Frame.Self.Handle,p.Value.Consumer,
-            p.Value.Frame.AdmittedEntities.Select(e=>e.Handle).Append(p.Value.Frame.Self.Handle).ToArray(),
-            p.Value.Used.ToArray(),p.Value.Rejected.ToArray(),p.Value.Frame.AdmittedEntities.ToDictionary(e=>e.Handle,e=>e.KnowledgeSource),
-            p.Value.Reads.Select(r=>{
-                var entity=p.Value.Frame.AdmittedEntities.Append(p.Value.Frame.Self).Single(e=>e.Handle==r.Key.Handle);
-                return new PolicyFieldRead(r.Key.Handle,r.Key.Field.ToString(),entity.FieldSources?.GetValueOrDefault(r.Key.Field)??entity.KnowledgeSource??"self",r.Value,entity.Fields.HasFlag(r.Key.Field));
-            }).ToArray(),p.Value.Frame.AdmittedEntities.Select(e=>(object)new{handle=e.Handle,e.Observer,e.EvidenceAt,e.VisionRange,e.VisionFov,
-                fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Frame.UnknownEnemyLaneCandidates,p.Value.Frame.UnknownEnemyHeroCandidates)).ToArray();
-        _leases.Clear();return rows;
+        if(maximumRows<1)throw new ArgumentOutOfRangeException(nameof(maximumRows));
+        var selected=_leases.Take(maximumRows).ToArray();
+        var rows=selected.Select(p=>{
+            var entities=p.Value.Frame.AdmittedEntities.Append(p.Value.Frame.Self).ToDictionary(e=>e.Handle);
+            return new PerceptionAuditRow(p.Key,p.Value.Frame.Time,p.Value.Frame.Self.Handle,p.Value.Consumer,
+                p.Value.Frame.AdmittedEntities.Select(e=>e.Handle).Append(p.Value.Frame.Self.Handle).ToArray(),
+                p.Value.Used.ToArray(),p.Value.Rejected.ToArray(),p.Value.Frame.AdmittedEntities.ToDictionary(e=>e.Handle,e=>e.KnowledgeSource),
+                p.Value.Reads.Select(r=>{
+                    var entity=entities[r.Key.Handle];
+                    return new PolicyFieldRead(r.Key.Handle,r.Key.Field.ToString(),entity.FieldSources?.GetValueOrDefault(r.Key.Field)??entity.KnowledgeSource??"self",r.Value,entity.Fields.HasFlag(r.Key.Field));
+                }).ToArray(),p.Value.Frame.AdmittedEntities.Select(e=>(object)new{handle=e.Handle,e.Observer,e.EvidenceAt,e.VisionRange,e.VisionFov,
+                    fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Frame.UnknownEnemyLaneCandidates,p.Value.Frame.UnknownEnemyHeroCandidates);
+        }).ToArray();
+        foreach(var entry in selected)_leases.Remove(entry.Key);
+        return rows;
     }
 }

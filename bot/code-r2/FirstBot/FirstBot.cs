@@ -1,5 +1,6 @@
 using MetaBot.Model;
 using System.Numerics;
+using System.Diagnostics;
 using System.Text.Json;
 using DeadworksManaged.Api;
 
@@ -28,6 +29,8 @@ public sealed class FirstBot : N5PluginBase
         public bool Stalled;
         public long Commands;
         public long Applied;
+        public long InputsApplied,InputsExpired;public int MaximumInputLag;
+        public readonly CCitadelUserCmdPB Scratch=new(){Base=new CBaseUserCmdPB{Viewangles=new CMsgQAngle(),ButtonsPb=new CInButtonStatePB()}};
         public float BestDistance;
         public float LastProgress;
         public bool? FirstApply;
@@ -40,6 +43,8 @@ public sealed class FirstBot : N5PluginBase
         public float LastBrakeScale = 1f;
     }
     private readonly Dictionary<uint, Motion> _owned = new();
+    private sealed record InputSlot(uint Actor,uint Controller,Motion Motion,ScalarCommandIntent Intent);
+    private readonly Dictionary<int,InputSlot> _inputs=new();
     private readonly HashSet<uint> _initialized = new();
     private bool? _previousAi;
     private float _nextReport;
@@ -145,32 +150,44 @@ public sealed class FirstBot : N5PluginBase
         LaneGeometryCatalog.Update();
         if(!new[]{1,4,6}.All(lane=>LaneGeometryCatalog.Current.ContainsKey(lane)))
         {Log("refused",new{reason="three selected lane geometries required"});return false;}
-        _previousAi ??= Bots.AiEnabled;
-        bool previous=Bots.AiEnabled,result=Bots.SetAiEnabled(false),observed=Bots.AiEnabled;
-        Log("ai-state",new{previous,requested=false,result,observed});
-        if(!result || observed)return false;
+        var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance)>();
         foreach(int lane in new[]{1,4,6})
         {
             if(_owned.Values.Any(state=>state.IntendedLane==lane))continue;
             var geometry=LaneGeometryCatalog.Current[lane];
-            var river=geometry.UniquePlaneProgress(new Vector3(0,0,0),Vector3.UnitY,2);
-            if(river==null){Log("refused",new{reason="lane fixture needs unique sourced river crossing",lane});return false;}
-            // Scenario setup only: a spawned test actor behind the river, not a policy target or a teleport.
-            var fixture=geometry.AtProgress(MathF.Max(0,river.Value-2500),2);
-            var start=Nav.GetNearestPoint(fixture,maxDistance:200,hull:0);
-            if(start==null || geometry.Project(start.Value,2).LateralDistance>500)
-            {Log("refused",new{reason="lane fixture lacks a nearby on-lane native spawn snap",lane});return false;}
-            var pawn=Bots.Add(Heroes.Inferno,2,start.Value,BotDifficulty.Easy,assignLane:false);
-            if(pawn==null){Log("refused",new{reason="lane fixture native bot creation failed",lane});return false;}
-            _owned[pawn.EntityHandle]=new(){Start=start.Value,Goal=start.Value,Mode="lane-"+lane,IntendedLane=lane,
+            var river=geometry.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2);
+            if(river==null){Log("refused",new{reason="lane fixture needs unique river crossing",lane});return false;}
+            bool found=false;
+            foreach(float behind in new[]{2500f,3000,2000,3500,1500,4000,1000,4500})
+            {
+                var fixture=geometry.AtProgress(MathF.Max(0,river.Value-behind),2);
+                var snap=Nav.GetNearestPoint(fixture,maxDistance:500,hull:0);
+                if(snap==null || geometry.Project(snap.Value,2).LateralDistance>500)continue;
+                plans.Add((lane,fixture,snap.Value,behind,geometry.Provenance));found=true;break;
+            }
+            if(!found){Log("refused",new{reason="lane fixture lacks valid native snap across labelled behind-river search",lane});return false;}
+        }
+        // Plan every required initial position before creating any actor.
+        _previousAi ??= Bots.AiEnabled;
+        bool previous=Bots.AiEnabled,result=Bots.SetAiEnabled(false),observed=Bots.AiEnabled;
+        Log("ai-state",new{previous,requested=false,result,observed});
+        if(!result || observed)return false;
+        foreach(var plan in plans)
+        {
+            long addStart=Stopwatch.GetTimestamp();
+            var pawn=Bots.Add(Heroes.Inferno,2,plan.Spawn,BotDifficulty.Easy,assignLane:false);
+            Log("native-add-cost",new{lane=plan.Lane,elapsedMs=Stopwatch.GetElapsedTime(addStart).TotalMilliseconds,handle=pawn?.EntityHandle,
+                scope="native initial bot creation; warmup setup only"});
+            if(pawn==null){Log("refused",new{reason="lane fixture native creation failed",lane=plan.Lane});return false;}
+            _owned[pawn.EntityHandle]=new(){Start=plan.Spawn,Goal=plan.Spawn,Mode="lane-"+plan.Lane,IntendedLane=plan.Lane,
                 BestDistance=0,LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
             BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
-            bool assigned=pawn.SetBotLane((LaneColor)lane);
-            Log("lane-fixture-created",new{handle=pawn.EntityHandle,lane,assigned,observedBotLane=(int)pawn.BotLane,
+            bool assigned=pawn.SetBotLane((LaneColor)plan.Lane);
+            Log("lane-fixture-created",new{handle=pawn.EntityHandle,lane=plan.Lane,assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
-                fixture=Point(fixture),spawn=Point(start.Value),geometry=geometry.Provenance,
-                setup="native initial spawn on selected lane;2500units behind river is a developer fixture, not USER distance rule; no relocation after creation",
-                movement="lane policy uses native path follower; native brain movement not used"});
+                fixture=Point(plan.Fixture),spawn=Point(plan.Spawn),behindRiver=plan.Behind,nativeSnapLimit=500,geometry=plan.Provenance,
+                setup="developer initial fixture on approved fit, native hull0 snap; all positions planned before adds; no relocation after creation",
+                movement="lane policy native path follower; native brain movement not used"});
         }
         return true;
     }
@@ -192,26 +209,41 @@ public sealed class FirstBot : N5PluginBase
 
     protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
-        if (e.Paused) return;
-        var pawn = e.Controller?.GetHeroPawn();
-        if (pawn == null || !pawn.IsValid || pawn.Health <= 0 ||
-            !_owned.TryGetValue(pawn.EntityHandle, out var state) || !state.Ready) return;
-        // Clear held movement on arrival. Never alter commands for unowned handles.
-        foreach (var cmd in e.Usercmds)
+        if(e.Paused || !_inputs.TryGetValue(e.PlayerSlot,out var input))return;
+        int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
+        foreach(var command in e.Usercmds)
         {
-            state.Commands++;
-            if(LaningController.Apply(pawn,cmd)) continue;
-            if(CombatController.Apply(pawn,cmd)) continue;
+            input.Motion.Commands++;
+            if(!input.Intent.Controls)continue;
+            bool fresh=input.Intent.Fresh(tick);
+            var value=input.Intent;
+            var target=command.Base??=new CBaseUserCmdPB();
+            target.Forwardmove=fresh?value.Forward:0;target.Leftmove=fresh?value.Left:0;
+            var buttons=target.ButtonsPb??=new CInButtonStatePB();
+            buttons.Buttonstate1=fresh?value.Buttons1:0;buttons.Buttonstate2=fresh?value.Buttons2:0;buttons.Buttonstate3=fresh?value.Buttons3:0;
+            if(fresh)
+            {
+                var angles=target.Viewangles??=new CMsgQAngle();angles.X=value.Pitch;angles.Y=value.Yaw;angles.Z=value.Roll;
+                input.Motion.InputsApplied++;input.Motion.MaximumInputLag=Math.Max(input.Motion.MaximumInputLag,tick-value.DecisionTick);
+            }
+            else input.Motion.InputsExpired++;
+        }
+    }
+    private void ComposeForFrame(CCitadelPlayerPawn pawn,Motion state,CCitadelUserCmdPB cmd)
+    {
+
+            if(LaningController.Apply(pawn,cmd)) return;
+            if(CombatController.Apply(pawn,cmd)) return;
             if (state.Arrived || state.Stalled)
             {
                 Bots.SetMoveInput(cmd, pawn, pawn.Position, lookAt: state.Goal);
                 SoulActuator.Apply(pawn,cmd);
-                continue;
+                return;
             }
             if (state.Mode == "brain")
             {
                 var brain = pawn.BotBrain;
-                if (brain == null) continue;
+                if (brain == null) return;
                 if (!state.Ordered)
                 {
                     brain.MoveTo(state.Goal, run: true, tolerance: 40f);
@@ -262,6 +294,22 @@ public sealed class FirstBot : N5PluginBase
                 }
             }
             SoulActuator.Apply(pawn,cmd);
+    }
+    private void PlanCommandIntents()
+    {
+        int tick=GlobalVars.TickCount;bool controls=!Bots.AiEnabled;
+        foreach(var entry in _owned)
+        {
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(entry.Key);
+            if(pawn is not {IsValid:true,IsAlive:true} || !entry.Value.Ready || pawn.Controller is not{} controller)continue;
+            var state=entry.Value;var scratch=state.Scratch;var cmd=scratch.Base!;
+            cmd.Forwardmove=0;cmd.Leftmove=0;cmd.Viewangles!.X=0;cmd.Viewangles.Y=0;cmd.Viewangles.Z=0;
+            cmd.ButtonsPb!.Buttonstate1=0;cmd.ButtonsPb.Buttonstate2=0;cmd.ButtonsPb.Buttonstate3=0;
+            if(controls)ComposeForFrame(pawn,state,scratch);
+            var angles=cmd.Viewangles!;var buttons=cmd.ButtonsPb!;
+            var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
+                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3);
+            _inputs[controller.Slot]=new(entry.Key,controller.EntityHandle,state,intent);
         }
     }
 
@@ -285,6 +333,7 @@ public sealed class FirstBot : N5PluginBase
             Log("trigger", new { source = "autostart", attempt = ++_attempts });
             _autostartDone = TryAdd("both") || _attempts >= 12;
         }
+        PlanCommandIntents();
         if (GlobalVars.CurTime < _nextReport) return;
         _nextReport = PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.1875f);
         foreach (var id in _owned.Keys.ToArray())
@@ -299,7 +348,8 @@ public sealed class FirstBot : N5PluginBase
             Log("sample", new { handle = id, mode = state.Mode, position = Point(pawn.Position),
                 velocity = Point(pawn.AbsVelocity), brainSchedule=state.Mode=="brain" ? pawn.BotBrain?.Schedule : null,
                 brainPosition=state.Mode=="brain" && pawn.BotBrain is { } sampledBrain ? Point(sampledBrain.Position) : null,
-                brainRetries=state.BrainRetries,brakeCommands=state.BrakeCommands,lastBrakeScale=state.LastBrakeScale,
+                inputsApplied=state.InputsApplied,inputsExpired=state.InputsExpired,maxInputLagTicks=state.MaximumInputLag,
+                inputScope="game-frame composition; scalar usercmd apply only; max2-tick intent age",brainRetries=state.BrainRetries,brakeCommands=state.BrakeCommands,lastBrakeScale=state.LastBrakeScale,
                 distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
             if(state.IntendedLane!=null)continue; // Movement-probe terminals do not apply to the lane fixture.
             if (state.Arrived && distance > ArrivalRadius3D)
@@ -331,6 +381,7 @@ public sealed class FirstBot : N5PluginBase
 
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)
     {
+        foreach(int slot in _inputs.Where(p=>p.Value.Actor==e.Entity.EntityHandle || p.Value.Controller==e.Entity.EntityHandle).Select(p=>p.Key).ToArray())_inputs.Remove(slot);
         _owned.Remove(e.Entity.EntityHandle);
         BotOwnership.Remove(e.Entity.EntityHandle);
         _initialized.Remove(e.Entity.EntityHandle);
@@ -352,7 +403,7 @@ public sealed class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
-        _owned.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
+        _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
     }
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
@@ -360,6 +411,7 @@ public sealed class FirstBot : N5PluginBase
         using var callbackCost=PluginFrameCosts.Measure(Name,"Clear"); Cleanup(); caller.Reply("Probe bots removed."); }
     private void Cleanup()
     {
+        _inputs.Clear();
         foreach (var id in _owned.Keys.ToArray())
         {
             var controller = CBaseEntity.FromHandle<CCitadelPlayerPawn>(id)?.Controller;

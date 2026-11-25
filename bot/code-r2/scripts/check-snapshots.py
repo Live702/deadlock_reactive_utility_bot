@@ -104,6 +104,7 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
     distribution=dict(count=len(values),median=statistics.median(values),p95=values[math.ceil(.95*len(values))-1],max=max(values)) if values else None
     if not distribution:failures.append('no post-initialization aggregate frames')
     elif distribution['p95']>5 or distribution['max']>15.6:failures.append('per-frame aggregate exceeds p95<=5ms/max<=15.6ms')
+    expensive_frames=[dict(tick=frame['tick'],time=frame['time'],totalMs=frame['totalMs'],topPlugin=max(frame['parts'],key=lambda p:p['elapsedMs'])['plugin'],topCallback=max(frame['parts'],key=lambda p:p['elapsedMs'])['callback'],topCost=max(frame['parts'],key=lambda p:p['elapsedMs'])['elapsedMs']) for frame in frames if frame['totalMs']>5 and frame['parts']]
     warning_attribution=[]
     for line in receipts.splitlines():
         try:
@@ -123,7 +124,7 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
     expected_plugins=set(expected_plugins) if expected_plugins is not None else {'CombatController','EngagementObserver','FirstBot','LaningController','NativeShopProbe','PhaseController','PolicyPerception','ReadinessObserver','RuneObserver','SoulObserver','WorldSnapshot','FrameCostReporter'}
     missing=expected_plugins-set(observed_plugins)
     if missing:failures.append('aggregate plugin coverage missing: '+','.join(sorted(missing)))
-    return dict(frameWarningAttribution=warning_attribution,structuralPass=not failures,failures=failures,postInitializationMs=distribution,frameCount=len(frames),firstTick=ticks[0] if ticks else None,lastTick=ticks[-1] if ticks else None,plugins=observed_plugins,initializationExcludedSeconds=initialization_seconds,scope='sum of root callback wall times by native tick; nested callbacks charged once; every instrumented override, command and event handler; callback gate overhead included')
+    return dict(framesOver5ms=expensive_frames,frameWarningAttribution=warning_attribution,structuralPass=not failures,failures=failures,postInitializationMs=distribution,frameCount=len(frames),firstTick=ticks[0] if ticks else None,lastTick=ticks[-1] if ticks else None,plugins=observed_plugins,initializationExcludedSeconds=initialization_seconds,scope='sum of root callback wall times by native tick; nested callbacks charged once; every instrumented override, command and event handler; callback gate overhead included')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);p.add_argument('--receipts');p.add_argument('--frames');a=p.parse_args()

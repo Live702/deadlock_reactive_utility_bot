@@ -1,5 +1,8 @@
 using System.Numerics;
 using System.Text.Json;
+using System.Text;
+using System.Security.Cryptography;
+using System.IO.Compression;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
@@ -9,6 +12,8 @@ public sealed class LaningController : N5PluginBase
     private sealed class State
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
+        public float PlanAt,IntentAt;public bool HasIntent,IntentMove;
+        public Vector3 IntentPoint,IntentLook;public Func<Vector3,bool>? IntentGate;
         public NavPathFollower? Route;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
     }
     private static readonly Dictionary<uint,State> Actors=new();
@@ -27,7 +32,17 @@ public sealed class LaningController : N5PluginBase
     }
     private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
     private static readonly List<object> BoundDecisions=new();private static float _nextBoundLog;
-    private static void Log(string kind,object value)=>Console.WriteLine("N5_LANING "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value},Json));
+    private static StreamWriter? EventJournal;private static long EventSequence;
+    private static void Log(string kind,object value)
+    {
+        string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value},Json);
+        if(payload.Length<1400){Console.WriteLine("N5_LANING "+payload);return;}
+        EventJournal ??=new(new FileStream(Environment.GetEnvironmentVariable("N5_LANE_EVENT_FILE")??throw new InvalidOperationException("Lane event journal required"),FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
+        byte[] bytes=Encoding.UTF8.GetBytes(payload);string sha256=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        using var buffer=new MemoryStream();using(var gzip=new GZipStream(buffer,CompressionLevel.Fastest,true))gzip.Write(bytes);
+        EventJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++EventSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(buffer.ToArray())}));
+        Console.WriteLine("N5_LANING_JOURNAL_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,sequence=EventSequence,sha256}));
+    }
     private static void RecordBounds(uint actor,long frame,LaneEnvelope envelope,LanePositionPlan plan)
     {
         var decisions=envelope.BoundExclusions.Concat(plan.BoundExclusions??[]).Distinct().ToArray();
@@ -54,7 +69,31 @@ public sealed class LaningController : N5PluginBase
         return Context.Where(e=>e.IsValid && (e.TeamNum==pawn.TeamNum || e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_Boss_Tier3 or Schema.CNPC_BarrackBoss || e.DesignerName=="destroyable_building" ||
             Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500));
     }
+    private static Func<Vector3,bool> DetachedGate(LaneEnvelope envelope,bool farm,Vector3 actorPoint)=>
+        point=>farm?envelope.FarmSafe(actorPoint)&&envelope.FarmSafe(point):envelope.Opportunity(point);
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    {
+        if(!BotOwnership.IsInitialized(pawn.EntityHandle)||!Actors.TryGetValue(pawn.EntityHandle,out var state))return false;
+        if(Bots.AiEnabled){state.HasIntent=false;return PlanAndApply(pawn,command);}
+        float now=GlobalVars.CurTime;
+        if(!state.HasIntent || now<state.IntentAt || now>=state.PlanAt)
+        {
+            int lane=NativeBotLane.Read(pawn)??1,index=lane==1?0:lane==4?1:2;
+            state.PlanAt=PeriodicWorkSchedule.Next(now,.2f,.015625f+index*.0625f);
+            state.HasIntent=true;state.IntentAt=now;state.IntentMove=false;state.IntentPoint=pawn.Position;state.IntentLook=pawn.Position;state.IntentGate=null;
+            return PlanAndApply(pawn,command);
+        }
+        // Execute only a short-lived derived intent; never retain/re-read a scoped PolicyFrame.
+        bool move=state.IntentMove && now>=state.IntentAt && now-state.IntentAt<=.25f && Vector3.Distance(pawn.Position,state.IntentPoint)>25;
+        Bots.SetMoveInput(command,pawn,move?state.IntentPoint:pawn.Position,lookAt:state.IntentLook);
+        if(state.IntentGate==null){CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
+        if(SoulActuator.HasRequest(pawn.EntityHandle))
+        {CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true,state.IntentGate);}
+        else CombatController.Apply(pawn,command,true,(_,target)=>state.IntentGate(target.Position));
+        return true;
+    }
+    private static bool PlanAndApply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+
     {
         if(!BotOwnership.IsInitialized(pawn.EntityHandle) || !Actors.TryGetValue(pawn.EntityHandle,out var state)) return false;
         var ownership=state.Ownership.Evaluate(Bots.AiEnabled);
@@ -90,7 +129,9 @@ public sealed class LaningController : N5PluginBase
             var rotateTarget=proactiveTarget??farm;
             Vector3 destination=rotateTarget?.Position??plan.Destination;
             var actorPoint=frame.Self.Position;
-            bool Gate(Vector3 point)=>rotateFarm?envelope.FarmSafe(actorPoint) && envelope.FarmSafe(point):envelope.Opportunity(point);
+            var gate=DetachedGate(envelope,rotateFarm,actorPoint);
+            bool Gate(Vector3 point)=>gate(point);
+            state.IntentGate=gate;
             if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
@@ -106,6 +147,7 @@ public sealed class LaningController : N5PluginBase
             var next=state.Route?.Update(frame.Self.Position)??destination;
             bool move=state.Route!=null && (rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next) || envelope.RetreatStep(next));
             if(rotateTarget!=null && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
+            state.IntentMove=move;state.IntentPoint=next;state.IntentLook=destination;state.IntentAt=GlobalVars.CurTime;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination);
             var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
@@ -133,7 +175,8 @@ public sealed class LaningController : N5PluginBase
             {
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
                 Log("movement-source",new{actor=pawn.EntityHandle,lane,move,
-                    laneGoalSource=geometry.Provenance,nativeHull=0,nativeRouteLength=state.Route?.Path.Length,
+                    laneGoalSource=geometry.Provenance,planningTick=GlobalVars.TickCount,intentTime=state.IntentAt,planningPeriod=.2f,
+                    intentScope="pure derived values, no retained PolicyFrame; attack admission fresh per command",nativeHull=0,nativeRouteLength=state.Route?.Path.Length,
                     routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
                     nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,

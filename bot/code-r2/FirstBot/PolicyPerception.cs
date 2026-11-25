@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using DeadworksManaged.Api;
@@ -11,7 +12,7 @@ public sealed class PolicyPerception : N5PluginBase
     public override string Name=>"PolicyPerception";
     private static readonly PerceptionAudit Audit=new();
     private static readonly List<double> Costs=new();
-    private static float _nextFlush;
+    private static int _auditTick=-1;
     private static StreamWriter? AuditJournal;
     private static long AuditSequence;
     private static long _rejectedTotal;
@@ -31,7 +32,6 @@ public sealed class PolicyPerception : N5PluginBase
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> entities,string consumer,bool requireSelfShot=false)
     {
         if(!GlobalVars.IsValid || !BotOwnership.IsInitialized(pawn.EntityHandle)) throw new InvalidOperationException("Owned initialized policy actor required.");
-        Flush();
         var timer=Stopwatch.StartNew();
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
             Lane:NativeBotLane.Read(pawn))};
@@ -72,9 +72,9 @@ public sealed class PolicyPerception : N5PluginBase
     }
     internal static void Flush(bool force=false)
     {
-        if(!force && GlobalVars.CurTime<_nextFlush && Costs.Count<256) return;
-        _nextFlush=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.875f);
-        var records=Audit.Drain();
+        if(!force && GlobalVars.TickCount==_auditTick)return;
+        _auditTick=GlobalVars.TickCount;
+        var records=Audit.Drain(force?int.MaxValue:1);
         if(records.Count==0) return;
         string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
             rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
@@ -84,14 +84,18 @@ public sealed class PolicyPerception : N5PluginBase
             string path=Environment.GetEnvironmentVariable("N5_POLICY_AUDIT_FILE")??throw new InvalidOperationException("Perception audit journal required");
             AuditJournal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
         }
-        string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
-        AuditJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payload}));
+        byte[] plain=Encoding.UTF8.GetBytes(payload);
+        string sha256=Convert.ToHexString(SHA256.HashData(plain)).ToLowerInvariant();
+        using var compressed=new MemoryStream();
+        using(var gzip=new GZipStream(compressed,CompressionLevel.Fastest,leaveOpen:true))gzip.Write(plain);
+        AuditJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(compressed.ToArray()),
+            scope=force?"final pending admission leases; original Time retained; hash uncompressed UTF8":"one completed admission lease per tick; original record.Time retained; hash uncompressed UTF8"}));
         Console.WriteLine("N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,recordCount=records.Count}));
         Costs.Clear();
     }
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    protected override void OnStartupServerCore(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_nextFlush=0;_rejectedTotal=0;}
+    protected override void OnStartupServerCore(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }

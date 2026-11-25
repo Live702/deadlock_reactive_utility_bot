@@ -328,4 +328,14 @@ var phases=new[]{0,.03125f,.125f,.1875f,.375f,.5f,.625f,.75f,.875f};
 Require(phases.Select(phase=>(int)MathF.Ceiling(PeriodicWorkSchedule.Next(1.17f,1,phase)*64)).Distinct().Count()==phases.Length,"periodic observers occupy distinct native ticks");
 foreach(float now in new[]{0f,1.25f,15.6f,660f,3600f})
     Require(PeriodicWorkSchedule.Next(now,.2f,.05f)>now && PeriodicWorkSchedule.Next(now,.2f,.05f)<=now+.201f,"periodic schedule never repeats or drops a polling period");
+var partialAudit=new PerceptionAudit();
+var partialFirst=partialAudit.Issue(policy,"first-partial");
+var partialSecond=partialAudit.Issue(policy,"second-partial");
+Require(partialAudit.Drain(1).Count==1,"bounded audit drain emits exactly one completed lease");
+Require(partialAudit.Use(partialSecond,"second-partial",new[]{partialSecond.Self.Handle},partialSecond.Time),"bounded drain retains other leases without relaxing strict frame age");
+Require(partialAudit.Drain().Count==1 && partialAudit.Drain().Count==0,"bounded drain loses no rows and emits no duplicates");
+var scalarIntent=new ScalarCommandIntent(20,22,true,1,0,0,90,0,1,1,0);
+Require(scalarIntent.Fresh(20) && scalarIntent.Fresh(22),"scalar command intent accepts decision tick through explicit expiry");
+Require(!scalarIntent.Fresh(19) && !scalarIntent.Fresh(23),"scalar command intent rejects clock reversal and stale input");
+Require(!(scalarIntent with {Controls=false}).Fresh(21),"native AI ownership yields without copying cached input");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

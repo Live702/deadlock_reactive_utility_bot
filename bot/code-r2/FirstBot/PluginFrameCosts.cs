@@ -9,6 +9,8 @@ using MetaBot.Model;
 internal static class PluginFrameCosts
 {
     [ThreadStatic] private static int Depth;
+    [ThreadStatic] private static int TickForCallback;
+    internal static int MeasuredTick=>TickForCallback;
     private sealed class Frame
     {
         internal int Tick;internal float Time;internal DateTime StartedUTC,EndedUTC;
@@ -30,7 +32,7 @@ internal static class PluginFrameCosts
         {
             _start=Stopwatch.GetTimestamp();_utc=DateTime.UtcNow;
             _root=Depth++==0;_valid=_root && GlobalVars.IsValid;
-            _tick=_valid?GlobalVars.TickCount:0;_time=_valid?GlobalVars.CurTime:0;
+            _tick=_valid?GlobalVars.TickCount:0;if(_root)TickForCallback=_tick;_time=_valid?GlobalVars.CurTime:0;
             _plugin=plugin;_callback=callback;
         }
         public void Dispose()
@@ -53,7 +55,7 @@ internal static class PluginFrameCosts
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
             protocol="UTF8 envelope sequence/SHA256/payload plus console marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
             precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
-            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit.875; soul period.2 phase.05"}));
+            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit one lease/tick; soul period.2 phase.05; lane planning period.2 with per-lane phase, detached intents only"}));
     }
     internal static void Flush(bool all=false)
     {
