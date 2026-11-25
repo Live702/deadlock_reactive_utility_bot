@@ -74,7 +74,9 @@ public sealed class PolicyPerception : N5PluginBase
     {
         if(!force && GlobalVars.TickCount==_auditTick)return;
         _auditTick=GlobalVars.TickCount;
+        long flushStart=Stopwatch.GetTimestamp(),stageStart=flushStart;
         var records=Audit.Drain(force?int.MaxValue:1);
+        double drainMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         if(records.Count==0) return;
         string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
             rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
@@ -84,13 +86,17 @@ public sealed class PolicyPerception : N5PluginBase
             string path=Environment.GetEnvironmentVariable("N5_POLICY_AUDIT_FILE")??throw new InvalidOperationException("Perception audit journal required");
             AuditJournal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
         }
+        double serializeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         byte[] plain=Encoding.UTF8.GetBytes(payload);
         string sha256=Convert.ToHexString(SHA256.HashData(plain)).ToLowerInvariant();
         using var compressed=new MemoryStream();
         using(var gzip=new GZipStream(compressed,CompressionLevel.Fastest,leaveOpen:true))gzip.Write(plain);
+        double encodeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         AuditJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(compressed.ToArray()),
             scope=force?"final pending admission leases; original Time retained; hash uncompressed UTF8":"one completed admission lease per tick; original record.Time retained; hash uncompressed UTF8"}));
         Console.WriteLine("N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,recordCount=records.Count}));
+        double writeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
+        if(Stopwatch.GetElapsedTime(flushStart).TotalMilliseconds>5)Console.WriteLine("N5_PERCEPTION_FLUSH_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,drainMs,serializeMs,encodeMs,writeMs,rows=records.Count,plainBytes=plain.Length}));
         Costs.Clear();
     }
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
