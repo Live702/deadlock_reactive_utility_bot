@@ -1,6 +1,6 @@
 {
-  "status": "lifted",
-  "authority": "n1 00.12.09 firewall Block; n1 00.28.19 anonymous Steam; n2 00.28.55,00.32.46,00.35.08 named VConComm listener and bounded visibility",
+  "status": "hold",
+  "authority": "n2 unexpected endpoint STOP conditions; pending review s08-001-03",
   "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
   "evidence": [
     "logs/run02-endpoint.json",
@@ -18,11 +18,11 @@
     "TCP0.0.0.0:29000 named VConComm listener accepted; connections to it STOP. TCP polling has gaps; UDP remote peers invisible, bounded visibility explicitly accepted by n2.",
     "Only isolated clients stop; USER live client listing expected. Live hash changes pause and mail n1 with both steam versions."
   ],
-  "stoppedRun": "s08-001-02",
+  "stoppedRun": "s08-001-03",
   "stopEvidence": [
-    "logs/s08-001-02-manifest.json",
-    "logs/s08-001-02-sockets.jsonl",
-    "logs/s08-001-02-stop-owned.log"
+    "logs/s08-001-03-manifest.json",
+    "logs/s08-001-03-sockets.jsonl",
+    "logs/s08-001-03-stop-owned.log"
   ],
-  "stopReason": "TCP0.0.0.0:29000 observed without -dev; scoped process stopped; await n2 listener ruling"
+  "stopReason": "UDP53746, loopback54839, unallowlisted23.206.188.10:80; owned server stopped"
 }
