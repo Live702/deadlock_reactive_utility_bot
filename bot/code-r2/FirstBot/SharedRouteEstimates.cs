@@ -23,7 +23,7 @@ internal static class SharedRouteEstimates
             try
             {
                 var start=Nav.GetNearestPoint(a);var end=Nav.GetNearestPoint(b);
-                var path=start==null || end==null?null:Nav.FindPath(start.Value,end.Value,hull:0,allowPartial:false);
+                var path=start==null || end==null?null:GlobalNav.FindPath(start.Value,end.Value,hull:0,allowPartial:false);
                 return path!=null && Vector3.Distance(path.End,end!.Value)<=40?path.Length:(float?)null;
             }
             finally{Costs.Add(cost.Elapsed.TotalMilliseconds);}

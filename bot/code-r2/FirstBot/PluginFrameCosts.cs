@@ -13,7 +13,7 @@ internal static class PluginFrameCosts
     internal static int MeasuredTick=>TickForCallback;
     private sealed class Frame
     {
-        internal int Tick;internal float Time;internal DateTime StartedUTC,EndedUTC;
+        internal int Tick;internal int NavCalls;internal float Time;internal DateTime StartedUTC,EndedUTC;
         internal double TotalMs;internal int Calls,Gc0,Gc1,Gc2;internal double GcPauseMs;
         internal readonly Dictionary<(string Plugin,string Callback),double> Parts=new();
     }
@@ -55,10 +55,19 @@ internal static class PluginFrameCosts
             }
         }
     }
+    internal static void RecordNavCall()
+    {
+        int tick=GlobalVars.TickCount;
+        lock(Gate)
+        {
+            if(!Pending.TryGetValue(tick,out var frame))Pending[tick]=frame=new(){Tick=tick,Time=GlobalVars.CurTime,StartedUTC=DateTime.UtcNow};
+            if(++frame.NavCalls>1)throw new InvalidOperationException("Global native path budget exceeded");
+        }
+    }
     internal static void Initialize()
     {
         string path=Environment.GetEnvironmentVariable("N5_FRAME_COST_FILE")??throw new InvalidOperationException("Aggregate frame journal required");
-        Journal=path;WindowClosed=false;
+        Journal=path;WindowClosed=false;GlobalNav.Clear();
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
             protocol="UTF8 envelope sequence/SHA256/payload plus durable worker completion marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
             precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
@@ -79,7 +88,7 @@ internal static class PluginFrameCosts
         var distribution=new{count=totals.Length,p95=totals[(int)Math.Ceiling(totals.Length*.95)-1],max=totals[^1]};
         string payload=JsonSerializer.Serialize(new{sequence=++Sequence,mode="tick-deltas",distribution,distributionScope="this flush; checker merges any final tick deltas before applying frame bar",
             gc=new{gen0=GC.CollectionCount(0),gen1=GC.CollectionCount(1),gen2=GC.CollectionCount(2),totalPauseMs=GC.GetTotalPauseDuration().TotalMilliseconds,scope="cumulative counters at frame-cost record emission; pauses inside callbacks included in measured wall time"},
-            frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,gc=new{gen0=f.Gc0,gen1=f.Gc1,gen2=f.Gc2,totalPauseMs=f.GcPauseMs},
+            frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,navFindPathCalls=f.NavCalls,gc=new{gen0=f.Gc0,gen1=f.Gc1,gen2=f.Gc2,totalPauseMs=f.GcPauseMs},
                 parts=f.Parts.Select(p=>new{plugin=p.Key.Plugin,callback=p.Key.Callback,elapsedMs=p.Value}).ToArray()}).ToArray()});
         string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
         EvidenceJournalWorker.Enqueue(Journal,JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}),

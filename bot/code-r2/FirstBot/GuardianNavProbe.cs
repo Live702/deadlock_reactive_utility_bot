@@ -123,7 +123,7 @@ public sealed class GuardianNavProbe:N5PluginBase
     private void PathToCandidate(Lane lane,Candidate candidate)
     {
         if(lane.GuardianArea is not{} guardian){Record("path-skipped",new{lane=lane.Id,candidateId=candidate.Id,reason="guardian snap unavailable"});return;}
-        long start=Stopwatch.GetTimestamp();var path=Nav.FindPath(guardian.NearestPoint,candidate.Area.NearestPoint,hull:0,allowPartial:false);double cost=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        long start=Stopwatch.GetTimestamp();var path=GlobalNav.FindPath(guardian.NearestPoint,candidate.Area.NearestPoint,hull:0,allowPartial:false);double cost=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         candidate.Complete=path!=null;candidate.Length=path?.Length;candidate.EndGap=path==null?null:Vector3.Distance(path.End,candidate.Area.NearestPoint);
         Record("path",new{navCall=++Calls,lane=lane.Id,candidateId=candidate.Id,from=Point(guardian.NearestPoint),to=Point(candidate.Area.NearestPoint),fromAreaId=guardian.Id,toAreaId=candidate.Area.Id,
             costMs=cost,complete=candidate.Complete,allowPartial=false,pointCount=path?.Waypoints.Count,pathLength=candidate.Length,endGap=candidate.EndGap,

@@ -29,6 +29,13 @@ if(args.Length==4 && args[0]=="--recheck-ground")
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
+var navBudget=new NativePathBudget();
+Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
+Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");
+Require(navBudget.Admit(2,Vector3.Zero,new(1001,0,0),0,false,true)=="leg-over-1000-or-invalid" && navBudget.Calls==0,"whole-map path refused without token consumption");
+Require(navBudget.Admit(2,Vector3.Zero,new(800,0,0),0,false,true)=="admitted","next tick admits deferred short leg");
+navBudget.Failed(Vector3.Zero,new(800,0,0),0,false,true);
+Require(navBudget.Admit(999,Vector3.Zero,new(800,0,0),0,false,true)=="failed-pair-cached" && navBudget.Calls==0,"failed endpoint pair persists for run");
 var curve = new LaneGeometry(1, 2, [new(0,0,0),new(100,0,0),new(100,100,0),new(0,100,0)], "synthetic-test-fixture-only");
 Near(curve.Project(new(10,100,0),2).Progress,290,"curved lane uses arclength rather than X");
 Near(curve.Project(new(10,100,0),3).Progress,10,"opposing team reverses progress");

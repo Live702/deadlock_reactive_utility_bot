@@ -93,10 +93,13 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
             prior=merged[tick]
             if abs(prior['time']-frame['time'])>.001:failures.append('same aggregate tick has inconsistent simulation time')
             prior['totalMs']+=frame['totalMs'];prior['parts'].extend(frame['parts'])
+            if 'navFindPathCalls' in frame:prior['navFindPathCalls']=prior.get('navFindPathCalls',0)+frame['navFindPathCalls']
             if 'startedUTC' in frame:prior['startedUTC']=min(prior.get('startedUTC',frame['startedUTC']),frame['startedUTC'])
             if 'endedUTC' in frame:prior['endedUTC']=max(prior.get('endedUTC',frame['endedUTC']),frame['endedUTC'])
     frames=[merged[tick] for tick in sorted(merged)]
     ticks=[frame['tick'] for frame in frames]
+    nav_counts=[frame.get('navFindPathCalls') for frame in frames]
+    if any(n is not None for n in nav_counts) and any(type(n) is not int or n<0 or n>1 for n in nav_counts):failures.append('global nav count missing or exceeds one FindPath per frame')
     if frames:
         start=min(frame['time'] for frame in frames)
         post=[frame for frame in frames if frame['time']>=start+initialization_seconds]
@@ -125,7 +128,7 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
     expected_plugins=set(expected_plugins) if expected_plugins is not None else {'CombatController','EngagementObserver','FirstBot','LaningController','NativeShopProbe','PhaseController','PolicyPerception','ReadinessObserver','RuneObserver','SoulObserver','WorldSnapshot','FrameCostReporter'}
     missing=expected_plugins-set(observed_plugins)
     if missing:failures.append('aggregate plugin coverage missing: '+','.join(sorted(missing)))
-    return dict(framesOver5ms=expensive_frames,frameWarningAttribution=warning_attribution,structuralPass=not failures,failures=failures,postInitializationMs=distribution,frameCount=len(frames),firstTick=ticks[0] if ticks else None,lastTick=ticks[-1] if ticks else None,plugins=observed_plugins,initializationExcludedSeconds=initialization_seconds,scope='sum of root callback wall times by native tick; nested callbacks charged once; every instrumented override, command and event handler; callback gate overhead included')
+    return dict(navFindPathMaximum=max((n for n in nav_counts if n is not None),default=None),framesOver5ms=expensive_frames,frameWarningAttribution=warning_attribution,structuralPass=not failures,failures=failures,postInitializationMs=distribution,frameCount=len(frames),firstTick=ticks[0] if ticks else None,lastTick=ticks[-1] if ticks else None,plugins=observed_plugins,initializationExcludedSeconds=initialization_seconds,scope='sum of root callback wall times by native tick; nested callbacks charged once; every instrumented override, command and event handler; callback gate overhead included')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);p.add_argument('--receipts');p.add_argument('--frames');a=p.parse_args()

@@ -33,7 +33,7 @@ public static class SoulActuator
                 var start=Nav.GetNearestPoint(pawn.Position);
                 var goal=Nav.GetNearestPoint(admitted.Position);
                 if(start==null || goal==null) return false;
-                var path=Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                var path=GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
                 if(path==null || Vector3.Distance(path.End,goal.Value)>40f) return false;
                 route=new NavPathFollower(path,arriveRadius:25f);
             }

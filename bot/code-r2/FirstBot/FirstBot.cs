@@ -101,7 +101,7 @@ public sealed class FirstBot : N5PluginBase
                 var start = Nav.GetNearestPoint(anchor.Value + new Vector3(index * 140f, 0, 0));
                 if (start == null || plans.Any(p => Vector3.Distance(p.Start, start.Value) < MinimumStartSeparation)) break;
                 if (Vector3.Distance(start.Value, goal.Value) < (longRoute ? 1500f : 250f)) break;
-                var path = Nav.FindPath(start.Value, goal.Value, hull: 0, allowPartial: false);
+                var path = GlobalNav.FindPath(start.Value, goal.Value, hull: 0, allowPartial: false);
                 if (path == null || Vector3.Distance(path.End, goal.Value) > 40f) break;
                 if (longRoute && !HasTurnOrHeightChange(path)) break;
                 plans.Add((modes[index], start.Value, path));

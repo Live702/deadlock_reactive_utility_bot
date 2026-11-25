@@ -69,40 +69,15 @@ public sealed class RuneObserver : N5PluginBase
             if(pawn.Controller==null) continue;
             int lane=(int)pawn.Controller.AssignedLane;
             if(!NativeLanes.EnumNames.ContainsKey(lane)) continue;
-            if(!_plans.ContainsKey(actor) && GameRules.GameClock<RuneRotation.DepartureSeconds) continue;
-            if(!_plans.TryGetValue(actor,out var plan))
+            var admitted=PolicyPerception.Capture(pawn,pickups,"rune-observation");
+            foreach(var site in NativeRuneFacts.Sites)
             {
-                var candidates=new List<(RuneSite Site,float Cost)>();
-                var start=Nav.GetNearestPoint(pawn.Position);
-                if(start!=null) foreach(var site in NativeRuneFacts.Sites)
-                {
-                    var goal=Nav.GetNearestPoint(site.Position);
-                    var route=goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
-                    if(route!=null && Vector3.Distance(route.End,goal!.Value)<=40) candidates.Add((site,route.Length));
-                }
-                if(candidates.Count==0){Log("plan-unknown",new{actor,reason="no complete route to either sourced rune site"});continue;}
-                var chosen=candidates.MinBy(c=>c.Cost);
-                plan=new(actor,chosen.Site);_plans[actor]=plan;
-                Log("site-selection",new{actor,site=chosen.Site.Id,routeLength=chosen.Cost,authority="developer nearest complete native route"});
+                var observed=admitted.AdmittedEntities.Where(e=>Vector3.Distance(e.Position,site.Position)<=200).Select(e=>e.Handle).ToArray();
+                Log("site-observation",new{actor,lane,site=site.Id,distance=Vector3.Distance(pawn.Position,site.Position),
+                    distanceSource="straight-line 3D estimate; not a native route or travel-time guarantee",admittedPickups=observed,
+                    presence=observed.Length==0?"unknown-or-no-admitted-pickup":"admitted-pickup-present",
+                    execution="observation only; pathing deferred until an authorized roaming decision; no rune movement or pickup credited"});
             }
-            var near=pickups.Where(e=>e.IsValid && Vector3.Distance(e.Position,plan.Site.Position)<=200).ToArray();
-            var admitted=PolicyPerception.Capture(pawn,near,"rune-plan");
-            var pickup=admitted.AdmittedEntities.OrderBy(e=>Vector3.Distance(e.Position,pawn.Position)).FirstOrDefault();
-            var destination=plan.State=="returning" && plan.ReturnPoint is {} returning?returning:plan.Site.Position;
-            var currentStart=Nav.GetNearestPoint(pawn.Position);
-            var currentGoal=Nav.GetNearestPoint(destination);
-            var currentRoute=currentStart==null || currentGoal==null?null:Nav.FindPath(currentStart.Value,currentGoal.Value,hull:0,allowPartial:false);
-            bool routeAvailable=currentRoute!=null && Vector3.Distance(currentRoute.End,currentGoal!.Value)<=40;
-            _confirmed.TryGetValue(actor,out var confirmation);
-            bool confirmed=confirmation.Actor==actor && confirmation.Time>=NativeRuneFacts.InitialSpawnSeconds;
-            bool inLane=LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry) && geometry.Project(pawn.Position,pawn.TeamNum).LateralDistance<=new LaneThresholds().CorridorWidth;
-            var intent=plan.Tick(new(GameRules.GameClock,pawn.Position,routeAvailable,pickup==null?(bool?)null:true,pickup?.Handle,
-                NativeTargetFacts.NativePunchBindingKnown(pawn),inLane,confirmed?actor:null,confirmed?confirmation.Source:null));
-            Log("rotation-plan",new {actor,lane,intent.State,intent.Action,
-                destination=intent.Destination is {} p?new{x=p.X,y=p.Y,z=p.Z}:null,
-                intent.Reason,intent.Authority,plan.PickupConfirmed,plan.Abandoned,
-                perception=DeveloperPerception.Authority,unknownOrHiddenOrOffMeans="wait-unknown",
-                execution="not actuated until integrated movement controller is validated; punch input candidate is sourced but runtime-unverified"});
             }
             catch(Exception ex){Log("actor-plan-error",new{actor,error=ex.GetType().Name,ex.Message});}
         }

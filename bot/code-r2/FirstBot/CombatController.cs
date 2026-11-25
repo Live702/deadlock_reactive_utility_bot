@@ -81,7 +81,7 @@ public sealed class CombatController : N5PluginBase
                 {
                     state.RepathAt=GlobalVars.CurTime+1;
                     var start=Nav.GetNearestPoint(policy.Self.Position);var end=Nav.GetNearestPoint(target.Position);
-                    var path=start==null || end==null?null:Nav.FindPath(start.Value,end.Value,hull:0,allowPartial:false);
+                    var path=start==null || end==null?null:GlobalNav.FindPath(start.Value,end.Value,hull:0,allowPartial:false);
                     state.Route=path!=null && Vector3.Distance(path.End,end!.Value)<=40?new(path,arriveRadius:25):null;
                     state.RouteGoal=target.Position;
                     Log("path",new{actor,target=target.Handle,complete=state.Route!=null,length=path?.Length,

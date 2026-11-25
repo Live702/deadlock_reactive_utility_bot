@@ -46,7 +46,7 @@ internal static class LaneGeometryCatalog
                 {
                     var start=Nav.GetNearestPoint(from.Entity.Position,maxDistance:1000f,hull:1);
                     var end=Nav.GetNearestPoint(to.Entity.Position,maxDistance:1000f,hull:1);
-                    var route=start==null || end==null?null:Nav.FindPath(start.Value,end.Value,hull:1,allowPartial:false,simplify:false);
+                    var route=start==null || end==null?null:GlobalNav.FindPath(start.Value,end.Value,hull:1,allowPartial:false,simplify:false);
                     bool complete=route!=null && end!=null && Vector3.Distance(route.End,end.Value)<=40f;
                     Console.WriteLine("N5_LANE_PAIR "+JsonSerializer.Serialize(new {
                         time=GlobalVars.CurTime,lane=group.Key,fromHandle=from.Entity.EntityHandle,

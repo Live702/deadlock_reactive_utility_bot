@@ -178,9 +178,9 @@ public sealed class LaningController : N5PluginBase
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
                 double setupMs=Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                var route=start==null || goal==null || repeatedFailure?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                if(start!=null && goal!=null && route==null && !repeatedFailure){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
+                if(start!=null && goal!=null && route==null && !repeatedFailure && GlobalNav.LastNativeFailed){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
                 else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;
                 double resultProcessingMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;

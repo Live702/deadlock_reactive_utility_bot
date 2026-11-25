@@ -27,5 +27,12 @@ class AggregateTests(unittest.TestCase):
   journal+='\n'+json.dumps(dict(sequence=2,sha256=sha,payload=payload));raw+='\nN5_PLUGIN_FRAME_COST_MARKER '+json.dumps(dict(sequence=2,sha256=sha))
   result=check.check_aggregate(journal,raw,initialization_seconds=0)
   self.assertFalse(result['structuralPass']);self.assertGreater(result['postInitializationMs']['max'],15.6)
+ def test_global_nav_budget_violation_fails(self):
+  journal,raw=fixture();data=json.loads(json.loads(journal)['payload'])
+  for frame in data['frames']:frame['navFindPathCalls']=1
+  data['frames'][-1]['navFindPathCalls']=2
+  payload=json.dumps(data);sha=hashlib.sha256(payload.encode()).hexdigest()
+  result=check.check_aggregate(json.dumps(dict(sequence=1,sha256=sha,payload=payload)),'N5_PLUGIN_FRAME_COST_MARKER '+json.dumps(dict(sequence=1,sha256=sha)))
+  self.assertIn('global nav count missing or exceeds one FindPath per frame',result['failures'])
  def test_no_evidence_fails(self):self.assertFalse(check.check_aggregate('','')['structuralPass'])
 if __name__=='__main__':unittest.main()

@@ -60,7 +60,7 @@ public sealed class LaneRouteDiagnostic : N5PluginBase
                     foreach(bool partial in new[]{false,true})
                     foreach(bool simplify in new[]{false,true})
                         _queries.Enqueue(()=>{
-                            var path=Nav.FindPath(a.Value,b.Value,hull:hull,allowPartial:partial,simplify:simplify);
+                            var path=GlobalNav.FindPath(a.Value,b.Value,hull:hull,allowPartial:partial,simplify:simplify);
                             float? endDistance=path==null?null:Vector3.Distance(path.End,b.Value);
                             Record("path",new{lane,fromHandle,toHandle,hull,observedFromHull=fromArea?.Hull,observedToHull=toArea?.Hull,allowPartial=partial,simplify,
                                 found=path!=null,complete=endDistance<=40f,routeLength=path?.Length,
