@@ -123,7 +123,16 @@ var zigzag=new LaneGeometry(1,2,new[]{new Vector3(0,-100,0),new Vector3(0,100,0)
 Require(zigzag.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2)==null,"multiple river crossings remain unknown");
 Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,100,0),new Vector3(0,100,0),new Vector3(100,0,0)}),"self-crossing envelope cannot certify friendly operating area");
 Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,0,0),new Vector3(200,0,0)}),"zero-area envelope stays unknown");
-var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"neutral-camp"),new ObservedEntity(21,3,new(0,-60,0),"hero")},0,"synthetic visibility fixture");
+var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"neutral-unit"),new ObservedEntity(21,3,new(0,-60,0),"hero")},0,"synthetic visibility fixture");
 Require(ThreeLaneFront.ChooseFarm(front,farmPolicy)?.Handle==20,"farm selector excludes heroes even if nearer");
 Require(ThreeLaneFront.ChooseFarm(missingFront,farmPolicy)==null,"missing-wave front never invents a farming permission");
+var abandoned=new RuneRotation(1,new("fixture",new(100,0,0),"synthetic rune fixture"));
+abandoned.Tick(new(280,Vector3.Zero,true,false,null,false,true,null,null));
+Require(abandoned.Tick(new(331,new(100,0,0),true,false,null,false,false,null,null)).Action=="move-return" && abandoned.Abandoned && !abandoned.PickupConfirmed,"bounded rune abandonment returns without pickup credit");
+Require(ThreeLaneFront.ChooseFarm(missingFront,farmPolicy,false)?.Handle==20,"caller can override developer inside-front farm restriction");
+var denseLane=new LaneGeometry(1,2,Enumerable.Range(0,101).Select(i=>new Vector3(0,i*10,0)),"synthetic dense lane");
+Require(denseLane.FromStartTo(750,2,true).Count==2 && denseLane.FromStartTo(750,3,true).Count==2,"cached rear geometry reduces collinear vertices in both orientations");
+Near(denseLane.FromStartTo(750,3,true)[^1].Y,250,"simplified envelope preserves exact reverse cut point");
+var deferred=new BuildProgress(buildFixture);deferred.DeferUnprovenStep();
+Require(deferred.Next?.AbilityId==11,"unproven deferral advances order without claiming purchase");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

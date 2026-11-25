@@ -23,6 +23,27 @@ public sealed class LaneGeometry
 {
     private readonly Vector3[] _points;
     private readonly float[] _prefix;
+    private int[]? _envelopeIndices;
+    public const float EnvelopeTolerance=30; // developer approximation, native projections remain exact
+    private int[] EnvelopeIndices()
+    {
+        if(_envelopeIndices!=null) return _envelopeIndices;
+        var keep=new SortedSet<int>{0,_points.Length-1};
+        var pending=new Stack<(int A,int B)>();pending.Push((0,_points.Length-1));
+        while(pending.TryPop(out var pair))
+        {
+            var a=_points[pair.A];var delta=_points[pair.B]-a;
+            float best=EnvelopeTolerance*EnvelopeTolerance;int found=-1;
+            for(int i=pair.A+1;i<pair.B;i++)
+            {
+                float t=delta.LengthSquared()>0?Math.Clamp(Vector3.Dot(_points[i]-a,delta)/delta.LengthSquared(),0,1):0;
+                float d=Vector3.DistanceSquared(_points[i],a+t*delta);
+                if(d>best){best=d;found=i;}
+            }
+            if(found>=0){keep.Add(found);pending.Push((pair.A,found));pending.Push((found,pair.B));}
+        }
+        return _envelopeIndices=keep.ToArray();
+    }
     public int Lane { get; }
     public int TeamAtStart { get; }
     public string Provenance { get; }
@@ -70,10 +91,11 @@ public sealed class LaneGeometry
             if(native<=_prefix[i]) return Vector3.Lerp(_points[i-1],_points[i],(native-_prefix[i-1])/(_prefix[i]-_prefix[i-1]));
         return _points[^1];
     }
-    public IReadOnlyList<Vector3> FromStartTo(float progress,int team)
+    public IReadOnlyList<Vector3> FromStartTo(float progress,int team,bool simplifyEnvelope=false)
     {
         var output=new List<Vector3>{AtProgress(0,team)};
-        var ordered=team==TeamAtStart?Enumerable.Range(1,_points.Length-1):Enumerable.Range(0,_points.Length-1).Reverse();
+        IEnumerable<int> indices=simplifyEnvelope?EnvelopeIndices():Enumerable.Range(0,_points.Length);
+        var ordered=team==TeamAtStart?indices:indices.Reverse();
         foreach(int i in ordered)
         {
             float along=team==TeamAtStart?_prefix[i]:Length-_prefix[i];

@@ -34,8 +34,8 @@ public static class ThreeLaneFront
         if(complete)
         {
             polygon.AddRange(nodes.Select(n=>n.Position!.Value));
-            polygon.AddRange(geometry[LaneOrder[^1]].FromStartTo(nodes[^1].Progress!.Value,team).Reverse());
-            polygon.AddRange(geometry[LaneOrder[0]].FromStartTo(nodes[0].Progress!.Value,team));
+            polygon.AddRange(geometry[LaneOrder[^1]].FromStartTo(nodes[^1].Progress!.Value,team,true).Reverse());
+            polygon.AddRange(geometry[LaneOrder[0]].FromStartTo(nodes[0].Progress!.Value,team,true));
             for(int i=polygon.Count-1;i>0;i--) if(Vector3.Distance(polygon[i],polygon[i-1])<.01f) polygon.RemoveAt(i);
             if(polygon.Count>1 && Vector3.Distance(polygon[0],polygon[^1])<.01f) polygon.RemoveAt(polygon.Count-1);
         }
@@ -87,7 +87,7 @@ public static class ThreeLaneFront
         return !front.Complete || node?.Progress==null || !geometry.TryGetValue(lane,out var path)
             ?null:path.AtProgress(MathF.Max(0,node.Progress.Value-behind),front.Team);
     }
-    public static ObservedEntity? ChooseFarm(FrontFrame front,PolicyFrame policy)
-        => policy.VisibleEntities.Where(e=>e.Kind=="neutral-camp" && e.Team!=policy.Self.Team && Area(front,e.Position)=="inside-friendly-front")
+    public static ObservedEntity? ChooseFarm(FrontFrame front,PolicyFrame policy,bool restrictToFront=true)
+        => policy.VisibleEntities.Where(e=>e.Kind=="neutral-unit" && e.Team!=policy.Self.Team && (!restrictToFront || Area(front,e.Position)=="inside-friendly-front"))
             .OrderBy(e=>Vector3.DistanceSquared(e.Position,policy.Self.Position)).FirstOrDefault();
 }

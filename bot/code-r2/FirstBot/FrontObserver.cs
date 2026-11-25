@@ -24,23 +24,30 @@ internal static class FrontObserver
             var frame=ThreeLaneFront.Build(team,LaneGeometryCatalog.Current,troops,new(0,y,420),Vector3.UnitY,source);
             frames[team]=frame;
             Console.WriteLine("N5_FRONT "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,frame,
+                envelopeTolerance=LaneGeometry.EnvelopeTolerance,envelopeAuthority="developer cached rear-path approximation; front nodes exact",
                 source="full friendly-team diagnostic; missing-wave behavior remains unresolved"},Json));
         }
-        var camps=GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(n=>n.Entity).Where(e=>e is {IsValid:true,IsAlive:true}).Select(e=>e!).ToArray();
+        var neutralUnits=GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(n=>n.Entity).Where(e=>e is {IsValid:true,IsAlive:true}).Select(e=>e!).ToArray();
         foreach(uint actor in BotOwnership.Snapshot())
         {
             if(!BotOwnership.IsInitialized(actor)) continue;
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
             if(pawn?.Controller==null || !frames.TryGetValue(pawn.TeamNum,out var front)) continue;
-            var evidence=camps.ToDictionary(c=>c.EntityHandle,c=>DeveloperPerception.Observe(pawn,c));
+            const float candidateRange=2500; // developer default; prefilter before LOS
+            var candidates=DeveloperPerception.Enabled && DeveloperPerception.FieldOfView is {} fov
+                ?neutralUnits.Where(c=>Vector3.DistanceSquared(pawn.Position,c.Position)<=candidateRange*candidateRange &&
+                    VisibilityRules.InFieldOfView(pawn.EyePosition,c.Position,pawn.EyeAngles,fov)).ToArray():[];
+            var evidence=candidates.ToDictionary(c=>c.EntityHandle,c=>DeveloperPerception.Observe(pawn,c));
             var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
-                .Concat(camps.Select(c=>new ObservedEntity(c.EntityHandle,c.TeamNum,c.Position,"neutral-camp"))).ToArray());
+                .Concat(candidates.Select(c=>new ObservedEntity(c.EntityHandle,c.TeamNum,c.Position,"neutral-unit"))).ToArray());
             var policy=PerceptionBoundary.Project(raw,actor,evidence,0);
             var farm=ThreeLaneFront.ChooseFarm(front,policy);
             int lane=(int)pawn.Controller.AssignedLane;
             var retreat=ThreeLaneFront.Retreat(front,lane,LaneGeometryCatalog.Current);
             Console.WriteLine("N5_FRONT_POLICY_CHOICE "+JsonSerializer.Serialize(new {
                 time=GlobalVars.CurTime,actor,lane,front.Complete,farmTarget=farm?.Handle,retreatDestination=retreat,
+                candidateRange,rangeAuthority="developer default before FOV and LOS",retreatBehind=200,retreatAuthority="developer default",
+                farmRestriction="029 developer default inside front; caller may override for 017/018 policy",
                 actorArea=ThreeLaneFront.Area(front,pawn.Position),
                 reason=front.Complete?"nearest admitted farm candidate inside the connected front; retreat behind assigned wave":"no choice from an incomplete front; missing-wave policy pending",
                 authority="developer spatial constraints; not sufficient combat safety; no grant, damage or movement completion claimed",
