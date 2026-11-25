@@ -11,12 +11,15 @@ internal static class LaneGeometryCatalog
     private static readonly Dictionary<int,LaneGeometry> Lanes=new();
     private static float _next;
     private static bool _complete;
+    private static int _attempts;
+    private const int MaximumAttempts=3;
     internal static IReadOnlyDictionary<int,LaneGeometry> Current => Lanes;
-    internal static void Reset() { Lanes.Clear();_next=0;_complete=false; }
+    internal static void Reset() { Lanes.Clear();_next=0;_complete=false;_attempts=0; }
     internal static void Update()
     {
         if (_complete || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+5;
+        _attempts++;
         try
         {
             var spawns=GameEntities.OfType<Schema.CInfoTrooperSpawn>()
@@ -70,7 +73,17 @@ internal static class LaneGeometryCatalog
                 }));
             }
             _complete=groups.Length>0 && groups.All(g=>Lanes.ContainsKey(g.Key));
+            if(!_complete && _attempts>=MaximumAttempts)
+            {
+                _complete=true; // Terminal UNKNOWN is not a successful geometry catalogue.
+                Console.WriteLine("N5_LANE_GEOMETRY_RETRY_EXHAUSTED "+JsonSerializer.Serialize(new {
+                    time=GlobalVars.CurTime,attempts=_attempts,maximumAttempts=MaximumAttempts,
+                    unresolved=groups.Where(g=>!Lanes.ContainsKey(g.Key)).Select(g=>g.Key).ToArray(),
+                    reason=groups.Length==0?"no-native-lane-spawns":"no-complete-native-route-after-bounded-attempts",
+                    status="unknown for this world; no invented geometry; reset only on next world"
+                }));
+            }
         }
-        catch(Exception ex) { Console.WriteLine("N5_LANE_GEOMETRY_ERROR "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,error=ex.GetType().Name,ex.Message})); }
+        catch(Exception ex) { if(_attempts>=MaximumAttempts) _complete=true; Console.WriteLine("N5_LANE_GEOMETRY_ERROR "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,error=ex.GetType().Name,ex.Message})); }
     }
 }

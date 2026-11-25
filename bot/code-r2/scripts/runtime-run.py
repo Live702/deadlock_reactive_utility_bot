@@ -175,12 +175,16 @@ def main():
         with Path(str(prefix)+'-server.log').open('w') as out:
             process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
             def capture_output():
-                for line in process.stdout:
+                for lineNumber,line in enumerate(process.stdout,1):
                     received=time.monotonic()
                     if 'https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in line and not sdr_capture:
                         sdr_capture.update(monotonic=received,utc=utc(),precision='host stdout line receipt; native buffering delay unknown')
+                    if 'N5_OBSERVATION_PASS_COST ' in line or ('frame' in line.lower() and any(word in line.lower() for word in ('warning','long frame','slow frame','spike'))):
+                        with Path(str(prefix)+'-timing-receipts.jsonl').open('a') as receipt:
+                            receipt.write(json.dumps(dict(utc=utc(),monotonic=received,lineNumber=lineNumber,text=line.rstrip(),precision='host stdout receipt; native buffering latency unknown'))+'\n')
                     out.write(line);out.flush()
             reader=threading.Thread(target=capture_output,daemon=True);reader.start()
+            manifest['frameReceiptEvidence']=str(prefix)+'-timing-receipts.jsonl'
             manifest['launcherPID']=process.pid;record(manifest_path,manifest)
             deadline=time.monotonic()+a.seconds+180
             while process.poll() is None:

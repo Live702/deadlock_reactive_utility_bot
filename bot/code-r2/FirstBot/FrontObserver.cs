@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Diagnostics;
 using System.Text.Json;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
@@ -7,14 +8,15 @@ using MetaBot.Model;
 internal static class FrontObserver
 {
     private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
-    internal static void Record(IReadOnlyList<CNPC_Trooper> nativeTroops)
+    internal static double Record(IReadOnlyList<CNPC_Trooper> nativeTroops)
     {
+        double perceptionMs=0;
         if(Server.MapName!="dl_midtown")
-        {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="river reference not sourced for this map",map=Server.MapName}));return;}
+        {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="river reference not sourced for this map",map=Server.MapName}));return 0;}
         string? configured=Environment.GetEnvironmentVariable("N5_RIVER_Y");
         if(configured!=null && (!float.TryParse(configured,System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture,out var parsed) || !float.IsFinite(parsed)))
-        {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="invalid developer river-plane configuration"}));return;}
+        {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="invalid developer river-plane configuration"}));return 0;}
         float y=configured==null?0:float.Parse(configured,System.Globalization.CultureInfo.InvariantCulture);
         string source="n2-approved configurable developer plane y="+y+"; static info_koth_spawn_location (+/-7648,0,420), n3 CRC-checked dl_midtown entity extraction";
         var troops=nativeTroops.Select(t=>new TrooperObservation(t.EntityHandle,t.TeamNum,t.Lane,t.Position,t.IsAlive,t.IsDormant)).ToArray();
@@ -37,7 +39,9 @@ internal static class FrontObserver
             var candidates=DeveloperPerception.Enabled && DeveloperPerception.FieldOfView is {} fov
                 ?neutralUnits.Where(c=>Vector3.DistanceSquared(pawn.Position,c.Position)<=candidateRange*candidateRange &&
                     VisibilityRules.InFieldOfView(pawn.EyePosition,c.Position,pawn.EyeAngles,fov)).ToArray():[];
+            long perceptionStart=Stopwatch.GetTimestamp();
             var policy=PolicyPerception.Capture(pawn,candidates.Concat(nativeTroops),"front-farm-choice");
+            perceptionMs+=Stopwatch.GetElapsedTime(perceptionStart).TotalMilliseconds;
             var admittedTroops=policy.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Alive==true && e.Dormant==false && e.Lane!=null)
                 .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).ToArray();
             var admittedFront=ThreeLaneFront.Build(pawn.TeamNum,LaneGeometryCatalog.Current,admittedTroops,new(0,y,420),Vector3.UnitY,source);
@@ -54,5 +58,6 @@ internal static class FrontObserver
                 integration="choice record for farm/retreat controller; ordinary farm-combat execution belongs to 028"
             },Json));
         }
+        return perceptionMs;
     }
 }
