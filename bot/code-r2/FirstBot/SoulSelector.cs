@@ -20,6 +20,7 @@ internal static class SoulSelector
         var available=candidates.Where(e=>e.IsValid).ToArray();
         foreach(var owned in BotOwnership.Snapshot())
         {
+            if(!BotOwnership.IsInitialized(owned)) continue;
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(owned);
             if(pawn==null || !pawn.IsValid || !pawn.IsAlive || pawn.Controller==null) continue;
             int lane=(int)pawn.Controller.AssignedLane;

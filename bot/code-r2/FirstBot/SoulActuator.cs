@@ -15,7 +15,7 @@ public static class SoulActuator
 
     public static bool Submit(PolicyFrame frame, uint targetHandle, bool fire,bool collectGround=false)
     {
-        if (!BotOwnership.Contains(frame.Self.Handle) || !float.IsFinite(frame.Time)) return false;
+        if (!BotOwnership.IsInitialized(frame.Self.Handle) || !float.IsFinite(frame.Time)) return false;
         var admitted = frame.VisibleEntities.SingleOrDefault(e => e.Handle == targetHandle);
         if (admitted == null) return false;
         var entity = CBaseEntity.FromHandle(targetHandle);
