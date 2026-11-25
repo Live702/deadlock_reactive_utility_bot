@@ -24,12 +24,11 @@ internal static class ProactiveExitObserver
         var candidates=new List<ProactiveOpportunity>();
         if(assessment!=null && assessment.UnknownThreats==0 && frame.UnknownEnemyHeroCandidates==0 && (frame.UnknownEnemyLaneCandidates?.Values.Sum()??1)==0)
         foreach(var target in frame.AdmittedEntities.Where(e=>e.Kind is "NeutralUnit" or "EnemyHero" && e.Alive==true &&
-            path.Project(e.Position,frame.Self.Team).LateralDistance>500 && envelope.FarmSafe(e.Position)))
+            path.Project(e.Position,frame.Self.Team).LateralDistance>500 && envelope.FarmSafe(e.Position)).OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)))
         {
-            var start=Nav.GetNearestPoint(frame.Self.Position);var goal=Nav.GetNearestPoint(target.Position);
-            var route=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
-            if(route==null || Vector3.Distance(route.End,goal!.Value)>40) continue;
-            float arrival=route.Length/225f; // 300 developer speed with -25% uncertainty, not a native movement ability prediction
+            var route=SharedRouteEstimates.Get(frame.Self.Handle,frame.Self.Team,frame.Self.Handle,target.Handle,frame.Self.Position,target.Position,"proactive-exit");
+            if(route.Length is not {} length) continue;
+            float arrival=length/225f; // shared ETA-only cache; 300 developer speed with -25% uncertainty
             float utility;
             if(target.Kind=="EnemyHero")
             {
@@ -49,6 +48,8 @@ internal static class ProactiveExitObserver
         bool changed=phase.ObserveProactive(decision);
         Console.WriteLine("N5_PROACTIVE_EXIT_DECISION "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,actor=frame.Self.Handle,lane,sourceFrame=frame.AuditId,
             guardians=map,candidates,decision,changed,assessment,phase.Phase,phase.NextAction,
+            effectiveFullReadinessFarmEtaLimit=ProactiveExit.MaximumArrival*(1/ProactiveExit.Threshold-1),
+            farmUtilityNote="with readiness1, threshold .65 makes effective ETA limit about6.46s; 12s remains an outer hard cap",
             coverage="admitted map-public structures plus scoped native death events; unknown local enemy coverage withholds attraction"}));
         if(changed) Console.WriteLine("N5_PHASE_TRANSITION "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,actor=frame.Self.Handle,
             phase.Phase,phase.ExitKind,phase.NextAction,phase.OpportunityTarget,phase.OpportunityKind,sourceFrame=frame.AuditId,
