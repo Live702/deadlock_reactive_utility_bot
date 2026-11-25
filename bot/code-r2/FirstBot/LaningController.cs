@@ -64,10 +64,15 @@ public sealed class LaningController : DeadworksPluginBase
             {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
             if(state.Lane!=lane || state.Team!=frame.Self.Team)
             {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.LastReason=null;}
+            var phase=PhaseController.Observe(frame);
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY);
             var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY);
-            Vector3 destination=plan.Destination;
-            bool Gate(Vector3 point)=>envelope.Opportunity(point);
+            bool rotateFarm=phase.Phase=="roaming" && phase.Cause?.Team==frame.Self.Team;
+            var farm=rotateFarm?frame.AdmittedEntities.Where(e=>e.Kind=="NeutralUnit" && e.Alive==true && envelope.FarmSafe(e.Position))
+                .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault():null;
+            Vector3 destination=farm?.Position??plan.Destination;
+            var actorPoint=frame.Self.Position;
+            bool Gate(Vector3 point)=>rotateFarm?envelope.FarmSafe(actorPoint) && envelope.FarmSafe(point):envelope.Opportunity(point);
             if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
             if(state.Route==null || GlobalVars.CurTime>=state.RepathAt || Vector3.Distance(destination,state.Goal)>80)
@@ -78,11 +83,12 @@ public sealed class LaningController : DeadworksPluginBase
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
             }
             var next=state.Route?.Update(frame.Self.Position)??destination;
-            bool move=state.Route!=null && (envelope.Safe(next) || envelope.RetreatStep(next));
+            bool move=state.Route!=null && (rotateFarm?farm!=null && envelope.FarmSafe(next):envelope.Safe(next) || envelope.RetreatStep(next));
+            if(farm!=null && Vector3.Distance(frame.Self.Position,farm.Position)<=350) move=false;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination);
             var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
-            var attackTarget=trooper;
+            var attackTarget=rotateFarm?farm:trooper;
             CombatController.OfferLaneTarget(pawn.EntityHandle,attackTarget?.Handle,attackTarget?.Kind??"Trooper");
             if(SoulActuator.HasRequest(pawn.EntityHandle))
             {
@@ -93,10 +99,11 @@ public sealed class LaningController : DeadworksPluginBase
             if(GlobalVars.CurTime>=state.LogAt || state.LastReason!=plan.Reason)
             {
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
-                Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
+                Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.NextAction,phase.Cause,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
                     state.Position.LastFrontObservedAt,plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
                     destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=trooper?.Handle,
                     structureExclusion=envelope.Structures,structureRangeSource="guardian VData player-autoattack range; walker/tier3 max authored weapon range; developer exclusion, not exhaustive ability reach",
+                    nextActionLimit=rotateFarm && farm==null?"no admitted safe farm; hold/fallback pending opportunity":null,
                 opportunities="admitted target and actor inside assigned-lane front/structure envelope; ordinary attack opportunity, no hidden HP last-hit timing",
                     fallback=plan.WavePresent?null:"developer 400 behind last admitted front, else native lane start; unknown is not safe"});
             }

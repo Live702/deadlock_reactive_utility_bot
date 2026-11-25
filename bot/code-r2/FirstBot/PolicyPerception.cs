@@ -11,8 +11,22 @@ public sealed class PolicyPerception : DeadworksPluginBase
     private static readonly List<double> Costs=new();
     private static float _nextFlush;
     private static long _rejectedTotal;
+    private static readonly List<GuardianDeath> PublicDeaths=new();
+    internal static IReadOnlyList<GuardianDeath> ObjectiveDeaths=>PublicDeaths;
+    internal static void ClearObjectives()=>PublicDeaths.Clear();
+    internal static void PublishObjective(GuardianDeath death)
+    {
+        if(death.Team is not (2 or 3) || death.Lane is not (1 or 4 or 6) || string.IsNullOrWhiteSpace(death.Evidence)) return;
+        if(PublicDeaths.Any(d=>d.Handle==death.Handle)) return;
+        PublicDeaths.Add(death);
+        Console.WriteLine("N5_PUBLIC_OBJECTIVE_ADMISSION "+JsonSerializer.Serialize(new{death,
+            fields=new[]{"identity","team","assigned lane","guardian destroyed"},source="map-public native objective-death event; no position, health, inventory or cooldown grant"}));
+    }
+    internal static void ReadObjective(uint actor,GuardianDeath death)=>Console.WriteLine("N5_PERCEPTION_PUBLIC_EVENT_READ "+JsonSerializer.Serialize(new{
+        actor,death.Handle,death.Time,fields=new[]{"team","assigned lane","guardian destroyed"},source=death.Evidence}));
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> entities,string consumer,bool requireSelfShot=false)
     {
+        if(!GlobalVars.IsValid || !BotOwnership.IsInitialized(pawn.EntityHandle)) throw new InvalidOperationException("Owned initialized policy actor required.");
         Flush();
         var timer=Stopwatch.StartNew();
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
@@ -59,7 +73,7 @@ public sealed class PolicyPerception : DeadworksPluginBase
     }
     public override void OnCheckTransmit(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     public override void OnEntityDeleted(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick){if(simulating) Flush();}
-    public override void OnStartupServer(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();_nextFlush=0;_rejectedTotal=0;}
+    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
+    public override void OnStartupServer(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_nextFlush=0;_rejectedTotal=0;}
     public override void OnUnload()=>Flush(true);
 }

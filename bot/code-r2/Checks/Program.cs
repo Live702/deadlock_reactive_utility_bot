@@ -200,4 +200,11 @@ var guarded=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==30?e 
 Require(!LanePositioning.Envelope(guarded,4,lanePaths).Safe(new(0,200,0)),"enemy structure range excludes a position without allied wave cover");
 var unknownRange=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==30?e with {StructureRange=null}:e).ToArray()};
 Require(!LanePositioning.Envelope(unknownRange,4,lanePaths).Safe(new(0,200,0)),"unknown structure range is not claimed safe");
+var phaseFixture=new HeroPhase();
+Require(!phaseFixture.Observe(new(100,3,1,1,"native fixture"),2,4) && phaseFixture.Phase=="laning","other-lane guardian death does not exit assigned lane");
+Require(phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4) && phaseFixture.Phase=="roaming" && phaseFixture.NextAction.Contains("walker"),"enemy assigned guardian loss opens conservative wave push");
+Require(!phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4),"duplicate guardian event never repeats phase transition");
+var ownLoss=new HeroPhase();
+Require(ownLoss.Observe(new(102,2,4,3,"native fixture"),2,4) && ownLoss.NextAction.Contains("farm"),"own assigned guardian loss requests admitted farm rotation");
+Require(!new HeroPhase().Observe(new(103,3,4,4,""),2,4),"unsourced disappearance never becomes guardian loss");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
