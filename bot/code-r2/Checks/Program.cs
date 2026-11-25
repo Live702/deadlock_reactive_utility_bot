@@ -135,4 +135,11 @@ Require(denseLane.FromStartTo(750,2,true).Count==2 && denseLane.FromStartTo(750,
 Near(denseLane.FromStartTo(750,3,true)[^1].Y,250,"simplified envelope preserves exact reverse cut point");
 var deferred=new BuildProgress(buildFixture);deferred.DeferUnprovenStep();
 Require(deferred.Next?.AbilityId==11,"unproven deferral advances order without claiming purchase");
+foreach(var forbidden in new[]{AttackKind.Gun,AttackKind.LightMelee,AttackKind.Slide,AttackKind.Ability})
+    Require(!TargetCombat.Allows(TargetKind.HeavyBox,forbidden),$"heavy box rejects {forbidden}");
+Require(TargetCombat.Allows(TargetKind.HeavyBox,AttackKind.HeavyMelee),"heavy box permits heavy melee only");
+Require(!TargetCombat.Allows(TargetKind.Unknown,AttackKind.Gun),"unknown target cannot be attacked");
+var pulse=new MeleePulse();
+Require(pulse.Held(1,true) && pulse.Held(1.5f,true) && !pulse.Held(1.9f,true),"heavy input candidate holds then releases");
+pulse.Reset();Require(pulse.Held(5,false) && !pulse.Held(5.1f,false),"light input candidate taps then releases");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

@@ -1,0 +1,32 @@
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+internal static class NativeTargetFacts
+{
+    internal const string Source="Deadworks d210ecf2 generated schema; isolated build 6868 misc.vdata and abilities.vdata matched GameTracking e835dad";
+    internal static TargetKind Classify(CBaseEntity target,int ownTeam)
+    {
+        if(target.Schema is Schema.CCitadel_BreakableProp box)
+            return box.VData==null?TargetKind.Unknown:box.VData.m_bHeavyMeleeOnly?TargetKind.HeavyBox:TargetKind.Breakable;
+        if(target.Schema is Schema.CNPC_TrooperNeutral) return TargetKind.NeutralUnit;
+        if(target is CCitadelPlayerPawn) return target.TeamNum is 2 or 3 && target.TeamNum!=ownTeam?TargetKind.EnemyHero:TargetKind.Unknown;
+        if(target is CNPC_Trooper) return target.TeamNum is 2 or 3 && target.TeamNum!=ownTeam?TargetKind.Trooper:TargetKind.Unknown;
+        if(target.DesignerName=="citadel_pickup_modifier" && NativeRuneFacts.Pickups.Contains(target.SubclassVData?.Name??"")) return TargetKind.RunePickup;
+        return TargetKind.Unknown;
+    }
+    internal static ObservedEntity Observe(CBaseEntity entity,int ownTeam)
+    {
+        var kind=Classify(entity,ownTeam);
+        var attack=kind switch {
+            TargetKind.HeavyBox=>AttackKind.HeavyMelee,
+            TargetKind.RunePickup=>AttackKind.LightMelee,
+            TargetKind.EnemyHero or TargetKind.Trooper or TargetKind.NeutralUnit=>AttackKind.Gun,
+            TargetKind.Breakable when entity.Schema is Schema.CCitadel_BreakableProp b && b.VData is {} data
+                =>data.m_bDamagedByMelee?AttackKind.LightMelee:data.m_bDamagedByBullets?AttackKind.Gun:AttackKind.None,
+            _=>AttackKind.None};
+        return new(entity.EntityHandle,entity.TeamNum,entity.Position,kind.ToString(),attack);
+    }
+    internal static CCitadelBaseAbility? Melee(CCitadelPlayerPawn pawn)=>pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponMelee);
+    internal static bool NativePunchBindingKnown(CCitadelPlayerPawn pawn)=>Melee(pawn)?.Schema is Schema.CCitadel_Ability_HoldMelee;
+    internal const string PunchSource="native abilities.vdata citadel_hold_melee HUD MeleePowerUp and MeleeHeavyPunchDestroy use IN_WEAPON1; InputButton.Weapon1=0x100000000; tap/hold durations developer candidates, runtime-unverified";
+}

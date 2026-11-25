@@ -22,7 +22,7 @@ public sealed class RuneObserver : DeadworksPluginBase
         isReload,NativeRuneFacts.InitialSpawnSeconds,NativeRuneFacts.SpawnIntervalSeconds,
         sites=NativeRuneFacts.Sites.Select(s=>new{s.Id,position=new{x=s.Position.X,y=s.Position.Y,z=s.Position.Z},s.Provenance}),
         pickupSubclasses=NativeRuneFacts.Pickups,collectionMethod="Punch (native misc.vdata)",
-        nativeInputBinding=(string?)null,activeSpawnOverrides=(object?)null,
+        nativeInputBinding=NativeTargetFacts.PunchSource,activeSpawnOverrides=(object?)null,
         eventCandidate="game.gameevents item_pickup(userid player_controller,item string); rune delivery unverified",
         scope="static facts plus plan/observation, not executed or validated rotation",
         abandonmentSecondsAfterExpectedSpawn=RuneRotation.AbandonAfterExpectedSpawn,
@@ -100,12 +100,12 @@ public sealed class RuneObserver : DeadworksPluginBase
             bool confirmed=confirmation.Actor==actor && confirmation.Time>=NativeRuneFacts.InitialSpawnSeconds;
             bool inLane=LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry) && geometry.Project(pawn.Position,pawn.TeamNum).LateralDistance<=new LaneThresholds().CorridorWidth;
             var intent=plan.Tick(new(GameRules.GameClock,pawn.Position,routeAvailable,pickup==null?(bool?)null:true,pickup?.Handle,
-                false,inLane,confirmed?actor:null,confirmed?confirmation.Source:null));
+                NativeTargetFacts.NativePunchBindingKnown(pawn),inLane,confirmed?actor:null,confirmed?confirmation.Source:null));
             Log("rotation-plan",new {actor,lane,intent.State,intent.Action,
                 destination=intent.Destination is {} p?new{x=p.X,y=p.Y,z=p.Z}:null,
                 intent.Reason,intent.Authority,plan.PickupConfirmed,plan.Abandoned,
                 perception=DeveloperPerception.Authority,unknownOrHiddenOrOffMeans="wait-unknown",
-                execution="not actuated until ordinary punch mapping and integrated movement controller are validated"});
+                execution="not actuated until integrated movement controller is validated; punch input candidate is sourced but runtime-unverified"});
             }
             catch(Exception ex){Log("actor-plan-error",new{actor,error=ex.GetType().Name,ex.Message});}
         }
