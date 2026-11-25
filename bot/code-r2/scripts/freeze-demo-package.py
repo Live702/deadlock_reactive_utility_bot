@@ -46,6 +46,7 @@ def prepare(package):
  template=Path(__file__).with_name('demo-run.py').read_text()
  template=replace_once(template,'ROOT=Path('+repr(str(SOURCE))+')','ROOT=Path(__file__).resolve().parents[1]')
  template=template.replace("(ROOT/'logs').glob('*-manifest.json')","(ROOT/'policy-cache').glob('*-manifest.json')")
+ template=replace_once(template,'ENV_KEYS=[',"ENV_KEYS=['N5_BOT_PHASE',")
  template=template.replace("ROOT/'logs/s08-004-43-manifest.json'","ROOT/'baseline-diagnostic-manifest.json'")
  start=template.index('def verify_config():');end=template.index('\ndef main():',start)
  template=template[:start]+'''def package_manifest():
