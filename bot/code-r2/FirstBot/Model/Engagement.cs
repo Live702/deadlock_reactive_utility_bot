@@ -21,6 +21,8 @@ public sealed record EngagementDecision(string Action,string Reason,Interval Rat
     public float? PostureAdvantage {get;init;}
     public float DecisionQuantile {get;init;}=.5f;
     public float DecisionMargin {get;init;}=.05f;
+    public float? AllyQuantilePower {get;init;}
+    public float? EnemyQuantilePower {get;init;}
 }
 public static class EngagementScore
 {
@@ -81,11 +83,13 @@ public static class EngagementScore
         float enemyHi=values.Where(v=>v.Team!=frame.Self.Team).Sum(v=>v.Power.Maximum);
         var ratio=new Interval(MathF.Min(1e6f,allyLo/MathF.Max(.001f,enemyHi)),MathF.Min(1e6f,allyHi/MathF.Max(.001f,enemyLo)));
         float quantile=Math.Clamp(ownWeights.DecisionQuantile,0,1);
-        float estimate=ratio.Minimum+quantile*ratio.Width;
+        float allyQ=allyLo+quantile*(allyHi-allyLo);
+        float enemyQ=enemyLo+quantile*(enemyHi-enemyLo);
+        float estimate=MathF.Min(1e6f,allyQ/MathF.Max(.001f,enemyQ));
         bool unboundedFarm=values.Any(v=>v.Farm.Maximum==float.MaxValue);
         string action=unknownThreats>0 || unboundedFarm || arrivals.GetValueOrDefault(frame.Self.Handle)?.Seconds==null?"hold-unknown":estimate>=ownWeights.AcceptMargin?"accept":"decline";
-        string reason=unknownThreats>0?"unadmitted local candidates; no claim of isolated fight":action=="accept"?"interval-quantile estimate clears labelled margin":
-            action=="decline"?(ratio.Maximum<1?"disadvantage persists even at optimistic readiness":"interval-quantile estimate below labelled margin; unknown readiness retained"):"uncertainty interval crosses decision threshold";
-        return new(action,reason,ratio,values,unknownThreats,bonus){PostureAdvantage=estimate,DecisionQuantile=quantile,DecisionMargin=ownWeights.AcceptMargin-1};
+        string reason=unknownThreats>0?"unadmitted local candidates; no claim of isolated fight":action=="accept"?"side-power quantile estimate clears labelled margin":
+            action=="decline"?(ratio.Maximum<1?"disadvantage persists even at optimistic readiness":"side-power quantile estimate below labelled margin; unknown readiness retained"):"uncertainty interval crosses decision threshold";
+        return new(action,reason,ratio,values,unknownThreats,bonus){PostureAdvantage=estimate,DecisionQuantile=quantile,DecisionMargin=ownWeights.AcceptMargin-1,AllyQuantilePower=allyQ,EnemyQuantilePower=enemyQ};
     }
 }

@@ -261,7 +261,7 @@ Require(EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,1).Act
 var midpointDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,scoreProfiles,scoreArrivals,0);
 var worstProfiles=new Dictionary<uint,HeroWeights>{[1]=scoreWeights with {DecisionQuantile=0}};
 var worstDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,worstProfiles,scoreArrivals,0);
-Require(midpointDecision.PostureAdvantage>worstDecision.PostureAdvantage && midpointDecision.DecisionQuantile==.5f,"posture quantile is explicit and configurable with midpoint default");
+Require(MathF.Abs(midpointDecision.PostureAdvantage!.Value-worstDecision.PostureAdvantage!.Value)>.01f && midpointDecision.DecisionQuantile==.5f,"posture quantile is explicit and configurable with midpoint default");
 var nearbySupport=scoreTarget with {Handle=3,Hero=Hero(20000,unknownEnemyResources)};
 var supportedFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport}};
 var nearArrivals=new Dictionary<uint,ArrivalEstimate>(scoreArrivals){[3]=new(3,0,Interval.Known(0),"near support fixture")};
@@ -304,4 +304,21 @@ var marginalSelf=scoreSelf with {Hero=Hero(10000,Resources(.8f))};
 var marginalFrame=scoreFrame with {Self=marginalSelf,AdmittedEntities=new[]{balancedEnemy}};
 Require(EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,0,ordinarySupport.Bonus).Action=="accept" &&
     EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,0,unmatchedSupport.Bonus).Action=="decline","ordinary versus unmatched structure term can change a marginal engagement decision");
+var symmetric=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resources(null))},AdmittedEntities=new[]{scoreTarget with {Hero=Hero(10000,Resources(null))}}};
+var symmetricDecision=EngagementScore.Evaluate(symmetric,2,scoreProfiles,scoreArrivals,0);
+Near(symmetricDecision.PostureAdvantage!.Value,1,"per-side quantiles keep symmetric unknowns neutral instead of convex ratio bias");
+Require(symmetricDecision.Action=="decline","neutral estimate does not clear engagement margin");
+var halfVsUnknown=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resources(.5f))},AdmittedEntities=new[]{scoreTarget with {Hero=Hero(10000,Resources(null))}}};
+Near(EngagementScore.Evaluate(halfVsUnknown,2,scoreProfiles,scoreArrivals,0).PostureAdvantage!.Value,1,"half known readiness matches midpoint unknown readiness at equal farm");
+var routeCache=new RouteEstimateCache();routeCache.Begin(400,new uint[]{1,2});int routeQueries=0;
+float? RouteFixture(Vector3 a,Vector3 b){routeQueries++;return Vector3.Distance(a,b);}
+routeCache.Get(1,2,10,20,Vector3.Zero,new(100,0,0),400,RouteFixture);
+var reusedRoute=routeCache.Get(2,2,10,20,new(5,0,0),new(105,0,0),400.5f,RouteFixture);
+Require(routeQueries==1 && reusedRoute.RecordedAt==400,"route pair is shared across actors with explicit old endpoint anchor");
+routeCache.Get(2,3,10,20,Vector3.Zero,new(100,0,0),400.5f,RouteFixture);
+Require(routeQueries==2,"route cache isolates opposing teams' observation history");
+routeCache.Begin(401,Enumerable.Range(1,12).Select(i=>(uint)i));
+foreach(uint actor in Enumerable.Range(1,12).Select(i=>(uint)i)) for(uint j=0;j<100;j++) routeCache.Get(actor,2,actor,j+1000,Vector3.Zero,new(100,0,0),401,RouteFixture);
+foreach(uint actor in Enumerable.Range(1,12).Select(i=>(uint)i)) routeCache.Get(actor,2,actor,actor+9000,Vector3.Zero,new(100,0,0),401,RouteFixture,"proactive-exit");
+Require(routeCache.Statistics().Queries==RouteEstimateCache.GlobalLimit && routeCache.Statistics().Capped>0,"route queries stay under shared global pass ceiling at twelve actors");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

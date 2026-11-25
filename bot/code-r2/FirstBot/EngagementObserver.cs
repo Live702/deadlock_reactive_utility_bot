@@ -1,5 +1,7 @@
 using System.Numerics;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using DeadworksManaged.Api;
 using MetaBot.Model;
@@ -11,12 +13,14 @@ public sealed class EngagementObserver : DeadworksPluginBase
     private static readonly Dictionary<uint,OwnAssessment> Own=new();
     internal static OwnAssessment? Assessment(uint actor)=>Own.TryGetValue(actor,out var a) && GlobalVars.CurTime>=a.Time && GlobalVars.CurTime-a.Time<=1.25f?a:null;
     private static readonly Dictionary<(uint Actor,uint Target),Snapshot> Latest=new();
+    private static readonly Dictionary<(uint Actor,uint Target),(string Hash,long InputId)> LoggedInputs=new();
     private static long _sequence;private float _next;
     private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
     internal static Snapshot? Decision(uint actor,uint target)=>Latest.TryGetValue((actor,target),out var s) && GlobalVars.CurTime>=s.Time && GlobalVars.CurTime-s.Time<=1.25f?s:null;
-    internal static void Remove(uint actor){Own.Remove(actor);foreach(var k in Latest.Keys.Where(k=>k.Actor==actor || k.Target==actor).ToArray()) Latest.Remove(k);}
-    internal static void ClearActors(){Latest.Clear();Own.Clear();}
-    public override void OnStartupServer(){ClearActors();_sequence=0;_next=0;}
+    internal static void Remove(uint actor){Own.Remove(actor);foreach(var k in Latest.Keys.Where(k=>k.Actor==actor || k.Target==actor).ToArray()){Latest.Remove(k);LoggedInputs.Remove(k);}}
+    internal static void ClearActors(){Latest.Clear();Own.Clear();LoggedInputs.Clear();}
+    public override void OnStartupServer(){ClearActors();SharedRouteEstimates.Clear();_sequence=0;_next=0;}
+    public override void OnUnload()=>SharedRouteEstimates.Flush();
     public override void OnEntityDeleted(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
@@ -46,18 +50,29 @@ public sealed class EngagementObserver : DeadworksPluginBase
                     {
                         if(hero.Handle==target.Handle || Vector3.Distance(hero.Position,target.Position)<=600)
                         {arrivals[hero.Handle]=new(hero.Handle,0,Interval.Known(0),"already inside developer 600-unit engagement radius; no movement required");continue;}
-                        var start=Nav.GetNearestPoint(hero.Position);var goal=Nav.GetNearestPoint(target.Position);
-                        var path=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                        var route=SharedRouteEstimates.Get(actor,frame.Self.Team,hero.Handle,target.Handle,hero.Position,target.Position);
                         float speed=profiles[hero.Hero!.HeroId].MoveSpeed;
-                        arrivals[hero.Handle]=path==null?new(hero.Handle,null,null,"no complete route; arrival unknown"):
-                            new(hero.Handle,path.Length,new(path.Length/(speed*1.25f),path.Length/(speed*.75f)),"complete native path / per-hero developer speed +/-25%; no zipline or movement ability prediction");
+                        arrivals[hero.Handle]=route.Length is not {} length?new(hero.Handle,null,null,route.Reason):
+                            new(hero.Handle,length,new(length/(speed*1.25f),length/(speed*.75f)),"shared native route estimate anchored at "+route.RecordedAt+" / per-hero developer speed +/-25%; stale endpoints labelled, no movement-ability prediction");
                     }
                     var structureSupport=StructureSupport.Evaluate(frame,target.Handle,arrivals,profiles[frame.Self.Hero.HeroId].ArrivalHorizon);
                     var decision=EngagementScore.Evaluate(frame,target.Handle,profiles,arrivals,frame.UnknownEnemyHeroCandidates,structureSupport.Bonus);
                     var snapshot=new Snapshot(++_sequence,GlobalVars.CurTime,actor,target.Handle,decision);Latest[(actor,target.Handle)]=snapshot;
-                    Console.WriteLine("N5_ENGAGEMENT_DECISION "+JsonSerializer.Serialize(new{snapshot,sourceFrame=frame.AuditId,
-                        structureSupport,inputs=all.Select(e=>new{e.Handle,e.Team,e.Position,e.Hero}),profiles,authority=HeroWeightProfiles.Authority,
-                        scope="earned net worth + level power proxy; inventory/build inputs logged, independent weights explicitly zero until comparable; unknown readiness intervals retained; candidate radius2500 is not global absence proof"},Json));
+                    var inputs=all.Select(e=>new{e.Handle,e.Team,e.Position,e.Hero}).ToArray();
+                    var canonical=new{inputs,profiles,structureSupport,decision.Action,decision.DecisionQuantile,
+                        arrivals=arrivals.OrderBy(p=>p.Key).Select(p=>new{p.Key,p.Value.RouteLength,p.Value.Seconds}).ToArray()};
+                    string hash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonical,Json))));
+                    var key=(actor,target.Handle);bool changed=!LoggedInputs.TryGetValue(key,out var prior) || prior.Hash!=hash;
+                    if(changed)
+                    {
+                        LoggedInputs[key]=(hash,snapshot.Id);
+                        Console.WriteLine("N5_ENGAGEMENT_DECISION "+JsonSerializer.Serialize(new{snapshot,sourceFrame=frame.AuditId,
+                            inputsFingerprint=hash,inputs,profiles,structureSupport,authority=HeroWeightProfiles.Authority,
+                            scope="per-side power quantiles; full inputs on change; repeated decisions reference unchanged inputs; candidate scope is not global absence proof"},Json));
+                    }
+                    Console.WriteLine("N5_ENGAGEMENT_DECISION_SUMMARY "+JsonSerializer.Serialize(new{snapshot.Id,snapshot.Time,actor,target=target.Handle,
+                        inputsId=LoggedInputs[key].InputId,inputsFingerprint=hash,changed,sourceFrame=frame.AuditId,
+                        decision.Action,decision.Reason,decision.Ratio,decision.PostureAdvantage,decision.AllyQuantilePower,decision.EnemyQuantilePower,decision.DecisionQuantile,decision.DecisionMargin}));
                 }
             }
             catch(Exception ex){Remove(actor);Console.WriteLine("N5_ENGAGEMENT_UNKNOWN "+JsonSerializer.Serialize(new{actor,error=ex.GetType().Name,ex.Message}));}
