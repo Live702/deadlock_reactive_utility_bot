@@ -1,0 +1,48 @@
+using System.Numerics;
+using System.Text.Json;
+using MetaBot.Model;
+
+if (args.Length >= 2 && args[0] == "--replay")
+{
+    IReadOnlyDictionary<int,LaneGeometry> geometry = args.Length == 4 && args[2] == "--geometry"
+        ? SnapshotClassifier.LoadGeometry(args[3]) : new Dictionary<int,LaneGeometry>();
+    foreach (var line in File.ReadLines(args[1]))
+    {
+        int marker = line.IndexOf("N5_SNAPSHOT ", StringComparison.Ordinal);
+        if (marker < 0) continue;
+        using var doc = JsonDocument.Parse(line[(marker + "N5_SNAPSHOT ".Length)..]);
+        foreach (var result in SnapshotClassifier.Classify(doc.RootElement,geometry,new()))
+            Console.WriteLine(JsonSerializer.Serialize(result));
+    }
+    return;
+}
+int count = 0;
+void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
+void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
+var curve = new LaneGeometry(1, 2, [new(0,0,0),new(100,0,0),new(100,100,0),new(0,100,0)], "synthetic-test-fixture-only");
+Near(curve.Project(new(10,100,0),2).Progress,290,"curved lane uses arclength rather than X");
+Near(curve.Project(new(10,100,0),3).Progress,10,"opposing team reverses progress");
+Near(curve.Project(new(50,-10,0),2).LateralDistance,10,"lateral distance");
+var troops = new[] { new TrooperObservation(10,2,1,new(100,50,0),true,false),new TrooperObservation(11,3,1,new(50,100,0),true,false),new TrooperObservation(12,2,1,new(0,100,0),true,true) };
+var c = WaveClassifier.Classify(curve,1,2,new(100,20,0),troops,new(50,0));
+Require(c.WithOrBehind==true && c.PastEnemyWave==false,"friendly front excludes pooled dormant trooper");
+c = WaveClassifier.Classify(curve,1,2,new(10,100,0),troops,new(50,0));
+Require(c.WithOrBehind==false && c.PastEnemyWave==true,"ahead of both wave fronts");
+Require(WaveClassifier.Classify(curve,1,2,new(1,0,0),[],new()).Status=="unknown","empty wave is unknown");
+Require(WaveClassifier.Classify(null,1,2,default,troops,new()).Status=="unknown","absent map calibration is unknown");
+Require(NativeLanes.Colors[3]=="Green" && NativeLanes.Colors[6]=="Purple","no silent green-purple alias");
+var raw = new DiagnosticFrame(10,[new(1,2,default),new(2,3,new(1,2,3)),new(3,2,new(3,4,5))]);
+Require(PerceptionBoundary.Project(raw,1,new Dictionary<uint,VisibilityEvidence>(),1).VisibleEntities.Count==0,"unknown visibility is excluded");
+var evidence = new Dictionary<uint,VisibilityEvidence> { [2] = new(Visibility.Visible,10,"synthetic-test-sensor"),[3] = new(Visibility.Visible,1,"stale-test-sensor") };
+var policy = PerceptionBoundary.Project(raw,1,evidence,1);
+Require(policy.VisibleEntities.Count==1 && policy.UnknownVisibilityCount==1,"only current explicit visibility enters policy");
+using (var frame = JsonDocument.Parse("""
+{"time":1,"heroes":[{"handle":1,"team":2,"assignedLane":1,"position":{"x":100,"y":20,"z":0}}],
+"trooperEntities":[{"handle":10,"team":2,"lane":1,"position":{"x":100,"y":50,"z":0},"health":100,"dormant":false},
+{"handle":11,"team":3,"lane":1,"position":{"x":50,"y":100,"z":0},"health":100,"dormant":false}]}
+"""))
+{
+    var classified = SnapshotClassifier.Classify(frame.RootElement,new Dictionary<int,LaneGeometry> { [1] = curve },new(50,0));
+    Require(classified.Single().Classification.WithOrBehind==true,"recorded snapshot passes through real lane classifier");
+}
+Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

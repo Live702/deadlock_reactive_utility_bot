@@ -28,16 +28,24 @@ public sealed class WorldSnapshot : DeadworksPluginBase
                 .Where(p => p.IsValid)
                 .Select(p => new {
                     handle = p.EntityHandle, team = p.TeamNum,
+                    assignedLane = p.Controller == null ? (int?)null : (int)p.Controller.AssignedLane,
                     position = new { x = p.Position.X, y = p.Position.Y, z = p.Position.Z },
                     health = p.Health, souls = p.GetCurrency(ECurrencyType.EGold)
                 }).ToArray();
-            var troopers = Entities.ByClass<CNPC_Trooper>()
+            var liveTroopers = Entities.ByClass<CNPC_Trooper>()
                 .Where(p => p.IsValid && p.IsAlive && p.Health > 0 && !p.IsDormant)
+                .ToArray();
+            var trooperEntities = liveTroopers.Select(p => new {
+                handle = p.EntityHandle, team = p.TeamNum, lane = p.Lane,
+                position = new { x = p.Position.X, y = p.Position.Y, z = p.Position.Z },
+                health = p.Health, dormant = p.IsDormant
+            }).ToArray();
+            var troopers = liveTroopers
                 .GroupBy(p => (lane: p.Lane, team: p.TeamNum))
                 .Select(g => new { g.Key.lane, g.Key.team, count = g.Count() }).ToArray();
             Console.WriteLine("N5_SNAPSHOT " + JsonSerializer.Serialize(new {
                 time, sequence = ++_sequence, source = "full-server-state",
-                matchState = GameRules.GameState.ToString(), heroes, troopers,
+                matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,
                 captureMs = timer.Elapsed.TotalMilliseconds
             }));
         }
