@@ -14,14 +14,16 @@ public sealed class LaningController : N5PluginBase
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
         public float PlanAt,IntentAt;public bool HasIntent,IntentMove,IntentJump;
-        public Vector3 IntentPoint,IntentLook;public Func<Vector3,bool>? IntentGate;
+        public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
+        public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
+        public Func<Vector3,bool>? GroundThreatGate;public bool SideValid,RoutePinnedRetreat;public PublicGroundObstacle? EpisodeObstacle;public Func<Vector3,bool>? IntentGate;
         public NavPathFollower? Route;public Vector3? FailedStart,FailedGoal;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
     }
     private static readonly Dictionary<uint,State> Actors=new();
     private static CBaseEntity[] Context=[];private static float _contextAt=-1;private static int LastPlanningTick=-1;
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
     internal static void Remove(uint actor)=>Actors.Remove(actor);
-    internal static void Clear(){Actors.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
+    internal static void Clear(){Actors.Clear();CollisionRadii.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
@@ -84,16 +86,16 @@ public sealed class LaningController : N5PluginBase
             int lane=NativeBotLane.Read(pawn)??1,index=lane==1?0:lane==4?1:2;
             state.PlanAt=PeriodicWorkSchedule.Next(now,.2f,.015625f+index*.0625f);
             state.HasIntent=true;state.IntentAt=now;state.IntentMove=false;state.IntentPoint=pawn.Position;state.IntentLook=pawn.Position;state.IntentGate=null;
-            return PlanAndApply(pawn,command);
+            bool planned=PlanAndApply(pawn,command);ApplyRecovery(pawn,command,state);return planned;
         }
         // Execute only a short-lived derived intent; never retain/re-read a scoped PolicyFrame.
         bool move=state.IntentMove && now>=state.IntentAt && now-state.IntentAt<=.25f && Vector3.Distance(pawn.Position,state.IntentPoint)>25;
         Bots.SetMoveInput(command,pawn,move?state.IntentPoint:pawn.Position,lookAt:state.IntentLook,jump:move && state.IntentJump);
-        if(state.IntentGate==null){CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
+        if(state.IntentGate==null){CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);ApplyRecovery(pawn,command,state);return true;}
         if(SoulActuator.HasRequest(pawn.EntityHandle))
         {CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true,state.IntentGate);}
         else CombatController.Apply(pawn,command,true,(_,target)=>state.IntentGate(target.Position));
-        return true;
+        ApplyRecovery(pawn,command,state);return true;
     }
     private static bool PlanAndApply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
 
@@ -144,15 +146,16 @@ public sealed class LaningController : N5PluginBase
             if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
             Vector3 classifiedDestination=destination;
-            var groundDestination=ApprovedGroundMovement.Resolve(lane,destination);
+            var groundDestination=state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
             destination=groundDestination.Point;
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
-            {state.Goal=destination;state.HasGoal=true;state.Route=null;}
+            {state.Goal=destination;state.HasGoal=true;}
             else destination=state.Goal; // developer 50-unit hold-goal deadband; changed exclusions override it
             var actorProjection=geometry.Project(frame.Self.Position,frame.Self.Team);
             bool classifierOffLevel=MathF.Abs(frame.Self.Position.Z-actorProjection.Point.Z)>150;
             // Classifier remains unchanged. Native approved ground movement may start under a rail.
             double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
+            if(state.Route!=null && state.RoutePinnedRetreat!=groundDestination.PinnedRetreat){state.Route=null;state.RepathAt=0;}
             if(GlobalVars.CurTime>=state.RepathAt)
             {
                 long setupStart=Stopwatch.GetTimestamp();
@@ -176,7 +179,7 @@ public sealed class LaningController : N5PluginBase
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 if(start!=null && goal!=null && route==null && !repeatedFailure){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
                 else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
-                state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
+                state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;
                 double resultProcessingMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 Log("native-leg-query",new{actor=pawn.EntityHandle,setupMs,startSnapMs,goalSnapMs,findPathMs,resultProcessingMs,
                     latencyScope="FindPath public SDK wrapper includes native compute, interop and returned NavPath construction; exact engine-only duration unavailable without bridge instrumentation",attempted=start!=null && goal!=null && !repeatedFailure,
@@ -184,12 +187,24 @@ public sealed class LaningController : N5PluginBase
                     snappedDistance=start!=null && goal!=null?Vector3.Distance(start.Value,goal.Value):(float?)null});
             }
             double routeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
-            var next=state.Route?.Update(frame.Self.Position)??destination;
+            UpdateObstacles(pawn,frame,state);
+            state.GroundThreatGate=envelope.GroundRetreatStep;
+            var routeNext=state.Route?.Update(frame.Self.Position);
+            var next=routeNext??state.Route?.Path.End??frame.Self.Position;
+            foreach(var obstacle in state.Obstacles)
+            {
+                var adjusted=GroundStuckRecovery.Clear(next,frame.Self.Position,obstacle,state.OwnRadius);
+                if(Vector3.DistanceSquared(adjusted,next)<.01f)continue;
+                var snapped=Nav.GetNearestPoint(adjusted,maxDistance:200,hull:0);
+                bool clear=snapped!=null && MathF.Abs(snapped.Value.Z-adjusted.Z)<=150;
+                Log("waypoint-clearance",new{actor=pawn.EntityHandle,obstacle=obstacle.Handle,obstacle.Position,obstacle.Radius,obstacle.RadiusSource,state.OwnRadius,state.OwnRadiusSource,margin=16,original=next,adjusted,snapped,clear});
+                if(!clear){state.Route=null;break;}next=snapped!.Value;
+            }
             bool safeStep=rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next);
             bool retreatStep=!rotateFarm && !safeStep && envelope.RetreatStep(next);
-            bool groundRetreatStep=!rotateFarm && groundDestination.PinnedRetreat && envelope.GroundRetreatStep(next);
+            bool groundRetreatStep=!rotateFarm && groundDestination.PinnedRetreat && state.RoutePinnedRetreat && envelope.GroundRetreatStep(next);
             bool groundRejoinStep=!rotateFarm && !groundDestination.PinnedRetreat && envelope.GroundRejoinStep(next);
-            bool move=state.Route!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
+            bool move=state.Route!=null && routeNext!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
             if(rotateTarget!=null && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
             state.IntentMove=move;state.IntentPoint=next;state.IntentLook=destination;state.IntentAt=GlobalVars.CurTime;state.IntentJump=move && state.Route?.ShouldJump(frame.Self.Position)==true;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination,jump:state.IntentJump);
@@ -247,6 +262,85 @@ public sealed class LaningController : N5PluginBase
         }
         catch(Exception ex)
         {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);Log("error",new{actor=pawn.EntityHandle,error=ex.GetType().Name,ex.Message});return true;}
+    }
+    private static readonly Dictionary<uint,(float Radius,string Source)> CollisionRadii=new();
+    private static (float Radius,string Source) Radius(CBaseEntity entity,float fallback)
+    {
+        if(CollisionRadii.TryGetValue(entity.EntityHandle,out var value))return value;
+        var collision=entity.Collision;
+        if(collision!=null)
+        {
+            var a=collision.Mins;var b=collision.Maxs;float x=MathF.Max(MathF.Abs(a.X),MathF.Abs(b.X)),y=MathF.Max(MathF.Abs(a.Y),MathF.Abs(b.Y));
+            float radius=MathF.Sqrt(x*x+y*y);
+            if(float.IsFinite(radius) && radius>0)value=(radius,"native local collision OBB XY circumradius; conservative under rotation");
+            else value=(fallback,"developer fallback: native XY bounds absent/zero/nonfinite");
+        }
+        else value=(fallback,"developer fallback: no native collision representation");
+        CollisionRadii[entity.EntityHandle]=value;
+        Log("public-collision-geometry",new{handle=entity.EntityHandle,radius=value.Radius,source=value.Source,fallback,
+            authority="n2 04.56.07 public structure collision geometry / owned self hull; separate explicit map/self geometry authority, not enemy hero knowledge"});
+        return value;
+    }
+    private static void UpdateObstacles(CCitadelPlayerPawn pawn,PolicyFrame frame,State state)
+    {
+        var own=Radius(pawn,24);state.OwnRadius=own.Radius;state.OwnRadiusSource=own.Source;
+        state.Obstacles=frame.AdmittedEntities.Where(e=>e.Kind=="Structure" && e.Alive==true).Select(e=>{
+            var native=CBaseEntity.FromHandle(e.Handle);var radius=native is{IsValid:true}?Radius(native,64):(64f,"developer fallback64: native handle unavailable");
+            return new PublicGroundObstacle(e.Handle,e.Position,radius.Item1,radius.Item2);
+        }).ToArray();
+    }
+    private static void ApplyRecovery(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command,State state)
+    {
+        float now=GlobalVars.CurTime;var position=pawn.Position;
+        if(state.Recovery.Unresolved && Vector3.Distance(position,ApprovedGroundMovement.Pinned(state.Lane))<=25)state.Recovery.ReachedPin();
+        string action=state.Recovery.Observe(now,position,state.IntentMove && Vector3.Distance(position,state.IntentPoint)>25,state.Route!=null);
+        if(action=="sidestep-started")state.EpisodeObstacle=state.Obstacles.MinBy(o=>Vector3.DistanceSquared(o.Position,position));
+        var nearest=state.EpisodeObstacle;
+        if(action=="sidestep-started")
+        {
+            var seed=GroundStuckRecovery.Side(position,state.IntentPoint,nearest?.Position);var snapped=Nav.GetNearestPoint(seed,maxDistance:200,hull:0);
+            state.SideValid=snapped!=null && MathF.Abs(snapped.Value.Z-seed.Z)<=150 && ApprovedGroundMovement.RailDistance(state.Lane,snapped.Value)>100;
+            state.SidePoint=snapped??position;
+            Log("stuck-episode",new{actor=pawn.EntityHandle,state.Recovery.Episode,action,position,obstacle=nearest,displacement=Vector3.Distance(position,state.Recovery.EpisodeOrigin),seed,snapped,state.SideValid,until=state.Recovery.Until,
+                requestedSeconds=.45,maximumSeconds=.5,maximumTries=3,windowSeconds=10,state.OwnRadius,state.OwnRadiusSource});
+        }
+        if(action=="sidestep-ended" || action=="stuck-unresolved")
+        {
+            state.Route=null;state.RepathAt=0;state.HasIntent=false;
+            Log("stuck-episode",new{actor=pawn.EntityHandle,state.Recovery.Episode,action,position,obstacle=nearest,displacement=Vector3.Distance(position,state.Recovery.EpisodeOrigin),
+                outcome=action=="stuck-unresolved"?"hold at pin":Vector3.Distance(position,state.Recovery.EpisodeOrigin)>=20?"sidestep moved; replan, recovery not yet proven":"sidestep no progress; replan"});
+        }
+        if(state.Recovery.Active)
+        {
+            bool move=state.SideValid && now>=state.IntentAt && now-state.IntentAt<=.25f && state.GroundThreatGate?.Invoke(state.SidePoint)==true;
+            Bots.SetMoveInput(command,pawn,move?state.SidePoint:position,lookAt:state.IntentLook);
+        }
+    }
+    private static int LastCollisionTraceTick=-1;
+    internal static void ObserveStationaryRoute(CCitadelPlayerPawn pawn)
+    {
+        if(Environment.GetEnvironmentVariable("N5_COLLISION_DIAGNOSTIC")!="1" || !Actors.TryGetValue(pawn.EntityHandle,out var state) ||
+            !state.IntentMove || !state.HasIntent || Vector3.Distance(pawn.Position,state.IntentPoint)<=50 || pawn.AbsVelocity.LengthSquared()>=100 || LastCollisionTraceTick==GlobalVars.TickCount)return;
+        LastCollisionTraceTick=GlobalVars.TickCount;
+        try
+        {
+            var collision=pawn.Collision;if(collision==null)return;
+            var origin=pawn.Position;var direction=Vector3.Normalize(state.IntentPoint-origin);
+            var center=origin+(collision.Mins+collision.Maxs)*.5f;var end=center+direction*MathF.Min(200,Vector3.Distance(origin,state.IntentPoint));
+            var trace=CGameTrace.Create();trace.Fraction=float.NaN;long start=Stopwatch.GetTimestamp();
+            DeadworksManaged.Api.Trace.SimpleTrace(center,end,RayType_t.Line,RnQueryObjectSet.All,collision.InteractsWith,collision.InteractsExclude,collision.InteractsAs,collision.CollisionGroup,ref trace,pawn);
+            double traceMs=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var guardians=GameEntities.OfType<Schema.CNPC_TrooperBoss>().Where(b=>b.m_iLane==state.Lane && b.Entity is{IsValid:true} e && e.TeamNum==pawn.TeamNum && e.SubclassVData?.Name is "npc_boss_tier1" or "alt_npc_boss_tier1")
+                .Select(b=>b.Entity!).Where(e=>Vector3.DistanceSquared(origin,e.Position)<=500*500).Select(e=>new{handle=e.EntityHandle,position=e.Position,rotation=e.Rotation,
+                    localMins=e.Collision?.Mins,localMaxs=e.Collision?.Maxs,boundingRadius=e.Collision?.BoundingRadius}).ToArray();
+            Log("collision-diagnostic",new{actor=pawn.EntityHandle,lane=state.Lane,origin,velocity=pawn.AbsVelocity,next=state.IntentPoint,goal=state.Goal,
+                actorLocalMins=collision.Mins,actorLocalMaxs=collision.Maxs,actorRadius=collision.BoundingRadius,collisionGroup=collision.CollisionGroup.ToString(),
+                maskAs=(ulong)collision.InteractsAs,maskWith=(ulong)collision.InteractsWith,maskExclude=(ulong)collision.InteractsExclude,
+                center,end,traceMs,fraction=float.IsFinite(trace.Fraction)?trace.Fraction:(float?)null,trace.StartInSolid,
+                hit=trace.HitEntity?.EntityHandle,hitClass=trace.HitEntity?.DesignerName,guardians,
+                diagnosticOnly=true,policyInput=false,scope="one line trace/native tick maximum, only1Hz stationary route samples; actual actor collision masks; local OBB bounds not rotated/world-transformed; no avoidance or actuation"});
+        }
+        catch(Exception error){Log("collision-diagnostic-error",new{actor=pawn.EntityHandle,error=error.GetType().Name,error.Message,policyInput=false});}
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {

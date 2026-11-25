@@ -6,6 +6,8 @@ public static class LaneModelWarmup
     public static void Run(IReadOnlyDictionary<int,LaneGeometry> paths)
     {
         if(!new[]{1,4,6}.All(paths.ContainsKey))return;
+        var recovery=new GroundStuckRecovery();recovery.Observe(0,Vector3.Zero,true,true);recovery.Observe(1,Vector3.Zero,true,true);recovery.Observe(1.5f,Vector3.Zero,true,true);
+        _=GroundStuckRecovery.Side(Vector3.Zero,Vector3.UnitY,Vector3.UnitX);_=GroundStuckRecovery.Clear(Vector3.Zero,Vector3.UnitX,new(1,Vector3.Zero,64,"synthetic"),24);
         var troops=paths.Values.SelectMany(path=>new[]{
             new ObservedEntity((uint)(path.Lane*10+2),2,path.AtProgress(path.Length*.45f,2),"Trooper",Alive:true,Lane:path.Lane,Dormant:false),
             new ObservedEntity((uint)(path.Lane*10+3),3,path.AtProgress(path.Length*.55f,2),"Trooper",Alive:true,Lane:path.Lane,Dormant:false)}).ToArray();

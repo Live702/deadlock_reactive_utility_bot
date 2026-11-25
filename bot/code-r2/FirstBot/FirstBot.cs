@@ -370,7 +370,7 @@ public sealed class FirstBot : N5PluginBase
                 inputsApplied=state.InputsApplied,inputsExpired=state.InputsExpired,maxInputLagTicks=state.MaximumInputLag,
                 inputScope="game-frame composition; scalar usercmd apply only; max2-tick intent age",brainRetries=state.BrainRetries,brakeCommands=state.BrakeCommands,lastBrakeScale=state.LastBrakeScale,
                 distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
-            if(state.IntendedLane!=null)continue; // Movement-probe terminals do not apply to the lane fixture.
+            if(state.IntendedLane!=null){LaningController.ObserveStationaryRoute(pawn);continue;} // Movement-probe terminals do not apply to the lane fixture.
             if (state.Arrived && distance > ArrivalRadius3D)
             {
                 state.Arrived = false; state.WithinSince = null; state.Ordered = false;

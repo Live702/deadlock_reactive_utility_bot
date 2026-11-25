@@ -368,4 +368,13 @@ Require(!groundGate.GroundRejoinStep(new(2200,400,0)) && !groundGate.Opportunity
 var groundThreatGate=new LaneEnvelope(2,1,new(2000,0,0),groundPaths,groundTroops,new[]{new LaneStructure(99,new(3000,0,0),1000,1,"guardian","guardian")},groundFront,true,0);
 Require(groundThreatGate.GroundRetreatStep(new(1900,0,0)),"pinned ground retreat may increase distance from an enemy threat");
 Require(!groundThreatGate.GroundRetreatStep(new(2100,0,0)),"pinned ground retreat cannot approach an uncovered enemy threat inside its range");
+var stuckModel=new GroundStuckRecovery();
+Require(stuckModel.Observe(0,Vector3.Zero,true,true)=="none" && stuckModel.Observe(.99f,Vector3.Zero,true,true)=="none","stuck detector waits a full second");
+Require(stuckModel.Observe(1,Vector3.Zero,true,true)=="sidestep-started" && stuckModel.Until<1.5f,"stuck sidestep requested duration stays under halfsecond");
+Require(stuckModel.Observe(1.5f,Vector3.Zero,true,true)=="sidestep-ended","sidestep expires and requests replan");
+for(int attempt=0;attempt<2;attempt++){float t=2+attempt*2;stuckModel.Observe(t,Vector3.Zero,true,true);Require(stuckModel.Observe(t+1,Vector3.Zero,true,true)=="sidestep-started","rolling-window next stuck attempt allowed");stuckModel.Observe(t+1.5f,Vector3.Zero,true,true);}
+stuckModel.Observe(6,Vector3.Zero,true,true);Require(stuckModel.Observe(7,Vector3.Zero,true,true)=="stuck-unresolved","fourth attempt in ten seconds holds at pin");
+var clearance=GroundStuckRecovery.Clear(Vector3.Zero,new(-100,0,0),new PublicGroundObstacle(1,Vector3.Zero,50,"fixture native bounds"),24);
+Near(Vector2.Distance(new(clearance.X,clearance.Y),Vector2.Zero),90,"waypoint uses sourced obstacle plus own hull plus16 clearance");
+var side=GroundStuckRecovery.Side(new(20,-75,0),new(20,1000,0),Vector3.Zero);Require(side.X>20,"sidestep goes to perpendicular side away from obstacle centre");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
