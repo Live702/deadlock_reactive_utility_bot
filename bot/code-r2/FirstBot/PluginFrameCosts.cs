@@ -19,7 +19,12 @@ internal static class PluginFrameCosts
     }
     private static readonly SortedDictionary<int,Frame> Pending=new();
     private static string? Journal;
-    private static long Sequence;
+    private static long Sequence;private static bool WindowClosed;
+    internal static void EndWindow()
+    {
+        Console.WriteLine("N5_EVIDENCE_WINDOW_END "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,tick=GlobalVars.TickCount,scope="measured window ends before final evidence drain; bound-check/quit orchestration is outside window"}));
+        WindowClosed=true;Flush(true);
+    }
     private static readonly object Gate=new();
     internal static Scope Measure(string plugin,string callback)=>new(plugin,callback);
     internal readonly struct Scope:IDisposable
@@ -31,7 +36,7 @@ internal static class PluginFrameCosts
         internal Scope(string plugin,string callback)
         {
             _start=Stopwatch.GetTimestamp();_utc=DateTime.UtcNow;
-            _root=Depth++==0;_valid=_root && GlobalVars.IsValid;
+            _root=Depth++==0;_valid=_root && !WindowClosed && GlobalVars.IsValid;
             _tick=_valid?GlobalVars.TickCount:0;if(_root)TickForCallback=_tick;_time=_valid?GlobalVars.CurTime:0;
             _plugin=plugin;_callback=callback;
         }
@@ -39,7 +44,7 @@ internal static class PluginFrameCosts
         {
             double elapsed=Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
             Depth--;
-            if(!_root || !_valid)return;
+            if(!_root || !_valid || WindowClosed)return;
             lock(Gate)
             {
                 if(!Pending.TryGetValue(_tick,out var frame))Pending[_tick]=frame=new(){Tick=_tick,Time=_time,StartedUTC=_utc};
@@ -52,7 +57,7 @@ internal static class PluginFrameCosts
     internal static void Initialize()
     {
         string path=Environment.GetEnvironmentVariable("N5_FRAME_COST_FILE")??throw new InvalidOperationException("Aggregate frame journal required");
-        Journal=path;
+        Journal=path;WindowClosed=false;
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
             protocol="UTF8 envelope sequence/SHA256/payload plus durable worker completion marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
             precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
@@ -60,7 +65,7 @@ internal static class PluginFrameCosts
     }
     internal static void Flush(bool all=false)
     {
-        if(Journal==null)return;
+        if(Journal==null || !EvidenceJournalWorker.Running)return;
         Frame[] frames;
         lock(Gate)
         {

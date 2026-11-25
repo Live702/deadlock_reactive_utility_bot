@@ -93,6 +93,7 @@ public sealed class PolicyPerception : N5PluginBase
     }
     internal static void Flush(bool force=false)
     {
+        if(!EvidenceJournalWorker.Running)return;
         if(!force && GlobalVars.TickCount==_auditTick)return;
         _auditTick=GlobalVars.TickCount;
         long flushStart=Stopwatch.GetTimestamp(),stageStart=flushStart;

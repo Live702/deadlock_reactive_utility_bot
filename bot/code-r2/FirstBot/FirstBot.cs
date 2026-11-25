@@ -340,7 +340,11 @@ public sealed class FirstBot : N5PluginBase
         {
             _quitRequested = true;
             Log("run-ended", new { duration, reason = "operator-requested-bounded-probe" });
-            Server.ExecuteCommand("quit");
+            PluginFrameCosts.EndWindow();
+            long shutdownStart=Stopwatch.GetTimestamp();
+            PolicyPerception.Flush(true);EvidenceJournalWorker.DrainForQuit();
+            Console.WriteLine("N5_SHUTDOWN_EVIDENCE "+System.Text.Json.JsonSerializer.Serialize(new{elapsedMs=Stopwatch.GetElapsedTime(shutdownStart).TotalMilliseconds,complete=true,scope="post-window final admission summary plus worker drain before native quit"}));
+            Server.ExecuteCommand("quit");return;
         }
         if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)

@@ -16,6 +16,7 @@ internal static class EvidenceJournalWorker
     private static Exception? Failure;
     private static string CompletionPath="";
     private static long DrainStart,WrittenAtDrain;
+    internal static bool Running=>Queue!=null;
     internal static bool Invalid=>Failure!=null || Volatile.Read(ref Dropped)!=0;
     [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentThread();
     [DllImport("kernel32.dll",SetLastError=true)] private static extern bool GetThreadTimes(IntPtr thread,out long creation,out long exit,out long kernel,out long user);
@@ -41,7 +42,12 @@ internal static class EvidenceJournalWorker
     }
     internal static void Detach()
     {
-        if(--Owners!=0)return;
+        if(--Owners!=0 || Queue==null)return;
+        DrainForQuit();
+    }
+    internal static void DrainForQuit()
+    {
+        if(Queue==null)return;
         WrittenAtDrain=Interlocked.Read(ref Written);DrainStart=Stopwatch.GetTimestamp();Queue!.CompleteAdding();
         if(!Worker!.Join(TimeSpan.FromSeconds(30)))throw new InvalidOperationException("Evidence drain incomplete: run invalid");
         if(Failure!=null || Dropped!=0)throw new InvalidOperationException("Evidence writer lost records: run invalid",Failure);
