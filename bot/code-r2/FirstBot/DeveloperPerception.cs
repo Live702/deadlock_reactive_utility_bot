@@ -4,7 +4,7 @@ using MetaBot.Model;
 
 internal static class DeveloperPerception
 {
-    internal const string Authority="developer default LOS+FOV; USER perception rule pending";
+    internal const string Authority="developer LOS+FOV approximation; USER-confirmed team-shared vision policy; native fog delivery unverified";
     private static bool? _enabledOverride;
     internal static float? FieldOfView
     {
@@ -27,7 +27,7 @@ internal static class DeveloperPerception
         =>ObserveFrom(pawn,pawn.EyePosition,pawn.EyeAngles,target);
     internal static unsafe VisibilityEvidence ObserveFrom(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target)
     {
-        if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled; USER perception rule pending");
+        if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled developer LOS producer; no visibility admission");
         if(FieldOfView is not {} fov) return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid FOV configuration");
         if(!VisibilityRules.InFieldOfView(eye,target.Position,angles,fov))
             return new(Visibility.Hidden,GlobalVars.CurTime,Authority+"; outside developer FOV");
