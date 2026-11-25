@@ -9,22 +9,36 @@ public sealed class RuneObserver : DeadworksPluginBase
 {
     public override string Name=>"RuneObserver";
     private float _next;
+    private static RuneObserver? Active;
+    internal static void RemoveOwned(uint actor){Active?._plans.Remove(actor);Active?._confirmed.Remove(actor);}
+    internal static void RemoveAllOwned(){Active?._plans.Clear();Active?._confirmed.Clear();}
     private readonly Dictionary<uint,RuneRotation> _plans=new();
     private readonly Dictionary<uint,(uint Actor,string Source,float Time)> _confirmed=new();
     private static void Log(string kind,object value)=>Console.WriteLine("N5_RUNE "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,clock=GameRules.GameClock,kind,value}));
-    public override void OnLoad(bool isReload)=>Log("static-facts",new {
+    public override void OnLoad(bool isReload)
+    {
+        Active=this;
+        Log("static-facts",new {
         isReload,NativeRuneFacts.InitialSpawnSeconds,NativeRuneFacts.SpawnIntervalSeconds,
         sites=NativeRuneFacts.Sites.Select(s=>new{s.Id,position=new{x=s.Position.X,y=s.Position.Y,z=s.Position.Z},s.Provenance}),
         pickupSubclasses=NativeRuneFacts.Pickups,collectionMethod="Punch (native misc.vdata)",
         nativeInputBinding=(string?)null,activeSpawnOverrides=(object?)null,
         eventCandidate="game.gameevents item_pickup(userid player_controller,item string); rune delivery unverified",
-        scope="static facts plus plan/observation, not executed or validated rotation"
+        scope="static facts plus plan/observation, not executed or validated rotation",
+        abandonmentSecondsAfterExpectedSpawn=RuneRotation.AbandonAfterExpectedSpawn,
+        abandonmentAuthority="developer bounded wait; no pickup credited on abandonment"
     });
+    }
+    public override void OnUnload(){if(Active==this) Active=null;}
+    public override void OnEntityDeleted(EntityDeletedEvent e){_plans.Remove(e.Entity.EntityHandle);_confirmed.Remove(e.Entity.EntityHandle);}
     public override void OnStartupServer(){_next=0;_plans.Clear();_confirmed.Clear();}
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GameRules.IsValid || !GlobalVars.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+1;
+        CBaseEntity[] pickups=[];
+        try
+        {
         foreach(var spawner in Entities.ByDesignerName("citadel_item_powerup_spawner").Where(e=>e.IsValid))
         {
             var view=spawner.Schema as Schema.CCitadel_PickupItemSpawner;
@@ -33,7 +47,7 @@ public sealed class RuneObserver : DeadworksPluginBase
                 active=view?.m_bPowerupActive,nextDropNativeGameTime=view?.m_tNextDropTime.ToString(),
                 interpretation="raw native game-time value; game clock offset and effective test overrides require runtime reconciliation"});
         }
-        var pickups=Entities.ByDesignerName("citadel_pickup_modifier").Where(e=>e.IsValid &&
+        pickups=Entities.ByDesignerName("citadel_pickup_modifier").Where(e=>e.IsValid &&
             NativeRuneFacts.Pickups.Contains(e.SubclassVData?.Name??"")).ToArray();
         foreach(var entity in pickups)
         {
@@ -43,11 +57,16 @@ public sealed class RuneObserver : DeadworksPluginBase
                 active=view?.m_bActive,assignedClaimer=view?.m_hAssignedClaimer?.Entity?.EntityHandle,
                 vacuumTarget=view?.m_hVacuumTarget?.Entity?.EntityHandle,claimInterpretation="raw binding; not delivery proof"});
         }
+        }
+        catch(Exception ex){Log("observation-error",new{error=ex.GetType().Name,ex.Message});}
         foreach(var actor in BotOwnership.Snapshot())
         {
-            if(!BotOwnership.IsInitialized(actor)) continue;
+            try
+            {
+            if(!BotOwnership.IsInitialized(actor)){RemoveOwned(actor);continue;}
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
-            if(pawn==null || !pawn.IsValid || pawn.Controller==null) continue;
+            if(pawn==null || !pawn.IsValid){RemoveOwned(actor);continue;}
+            if(pawn.Controller==null) continue;
             int lane=(int)pawn.Controller.AssignedLane;
             if(!NativeLanes.EnumNames.ContainsKey(lane)) continue;
             if(!_plans.ContainsKey(actor) && GameRules.GameClock<RuneRotation.DepartureSeconds) continue;
@@ -66,7 +85,12 @@ public sealed class RuneObserver : DeadworksPluginBase
                 plan=new(actor,chosen.Site);_plans[actor]=plan;
                 Log("site-selection",new{actor,site=chosen.Site.Id,routeLength=chosen.Cost,authority="developer nearest complete native route"});
             }
-            var pickup=pickups.Where(e=>Vector3.Distance(e.Position,plan.Site.Position)<=200).OrderBy(e=>Vector3.Distance(e.Position,pawn.Position)).FirstOrDefault();
+            var near=pickups.Where(e=>e.IsValid && Vector3.Distance(e.Position,plan.Site.Position)<=200).ToArray();
+            var evidence=near.ToDictionary(e=>e.EntityHandle,e=>DeveloperPerception.Observe(pawn,e));
+            var rawFrame=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
+                .Concat(near.Select(e=>new ObservedEntity(e.EntityHandle,e.TeamNum,e.Position,"rune-pickup"))).ToArray());
+            var admitted=PerceptionBoundary.Project(rawFrame,actor,evidence,0);
+            var pickup=admitted.VisibleEntities.OrderBy(e=>Vector3.Distance(e.Position,pawn.Position)).FirstOrDefault();
             var destination=plan.State=="returning" && plan.ReturnPoint is {} returning?returning:plan.Site.Position;
             var currentStart=Nav.GetNearestPoint(pawn.Position);
             var currentGoal=Nav.GetNearestPoint(destination);
@@ -75,11 +99,15 @@ public sealed class RuneObserver : DeadworksPluginBase
             _confirmed.TryGetValue(actor,out var confirmation);
             bool confirmed=confirmation.Actor==actor && confirmation.Time>=NativeRuneFacts.InitialSpawnSeconds;
             bool inLane=LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry) && geometry.Project(pawn.Position,pawn.TeamNum).LateralDistance<=new LaneThresholds().CorridorWidth;
-            var intent=plan.Tick(new(GameRules.GameClock,pawn.Position,routeAvailable,pickup!=null,pickup?.EntityHandle,
+            var intent=plan.Tick(new(GameRules.GameClock,pawn.Position,routeAvailable,pickup==null?(bool?)null:true,pickup?.Handle,
                 false,inLane,confirmed?actor:null,confirmed?confirmation.Source:null));
             Log("rotation-plan",new {actor,lane,intent.State,intent.Action,
                 destination=intent.Destination is {} p?new{x=p.X,y=p.Y,z=p.Z}:null,
-                intent.Reason,intent.Authority,execution="not actuated until ordinary punch mapping and integrated movement controller are validated"});
+                intent.Reason,intent.Authority,plan.PickupConfirmed,plan.Abandoned,
+                perception=DeveloperPerception.Authority,unknownOrHiddenOrOffMeans="wait-unknown",
+                execution="not actuated until ordinary punch mapping and integrated movement controller are validated"});
+            }
+            catch(Exception ex){Log("actor-plan-error",new{actor,error=ex.GetType().Name,ex.Message});}
         }
     }
     [GameEventHandler("item_pickup")]

@@ -17,6 +17,9 @@ public sealed class RuneRotation
 {
     public const float DepartureSeconds=280;
     public const float ArrivalRadius=85;
+    public const float AbandonAfterExpectedSpawn=30; // developer default; not a USER acceptance threshold
+    public bool PickupConfirmed {get;private set;}
+    public bool Abandoned {get;private set;}
     public uint Actor {get;}
     public RuneSite Site {get;}
     public Vector3? ReturnPoint {get;private set;}
@@ -25,18 +28,21 @@ public sealed class RuneRotation
     public RuneIntent Tick(RuneContext context)
     {
         if(!float.IsFinite(context.Clock)) return new(State,"wait-unknown",null,"game clock unavailable");
-        if(State=="complete") return new(State,"none",null,"rune routine complete with native confirmation and return");
+        if(State=="complete") return new(State,"none",null,PickupConfirmed?"rune routine complete after native confirmation and return":"returned after abandonment; no pickup credited");
         if(State=="idle")
         {
             if(context.Clock<DepartureSeconds) return new(State,"none",null,"before departure window");
             ReturnPoint=context.Position;State="outbound";
         }
-        if(context.ConfirmedActor==Actor && !string.IsNullOrWhiteSpace(context.ConfirmationSource)) State="returning";
+        if(context.ConfirmedActor==Actor && !string.IsNullOrWhiteSpace(context.ConfirmationSource))
+        {PickupConfirmed=true;State="returning";}
+        if(!PickupConfirmed && context.Clock>=NativeRuneFacts.InitialSpawnSeconds+AbandonAfterExpectedSpawn)
+        {Abandoned=true;State="returning";}
         if(State=="returning")
         {
             if(context.InAssignedLane && ReturnPoint is {} home && Vector3.Distance(context.Position,home)<=ArrivalRadius)
-            {State="complete";return new(State,"none",null,"returned after attributed native pickup confirmation");}
-            return new(State,context.RouteAvailable?"move-return":"wait-unknown",ReturnPoint,"return to recorded lane departure point; live wave may have advanced");
+            {State="complete";return new(State,"none",null,PickupConfirmed?"returned after attributed native pickup confirmation":"abandoned; no attributed pickup; returned to lane");}
+            return new(State,context.RouteAvailable?"move-return":"wait-unknown",ReturnPoint,Abandoned?"abandoned; no attributed pickup":"return to recorded lane departure point; live wave may have advanced");
         }
         if(!context.RouteAvailable) return new(State,"wait-unknown",null,"native route unavailable");
         if(Vector3.Distance(context.Position,Site.Position)>ArrivalRadius) return new(State,"move-rune",Site.Position,"approach sourced rune location");
