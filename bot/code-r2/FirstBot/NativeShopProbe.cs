@@ -8,6 +8,10 @@ using MetaBot.Model;
 public sealed class NativeShopProbe : DeadworksPluginBase
 {
     public override string Name=>"NativeShopProbe";
+    private static NativeShopProbe? Active;
+    internal static StaticBuild? Definition(uint actor)=>Active?._builds.GetValueOrDefault(actor)?.Build;
+    public override void OnLoad(bool isReload)=>Active=this;
+    public override void OnUnload(){if(Active==this) Active=null;}
     private readonly Dictionary<uint,BuildProgress> _builds=new();
     private float _nextPolicy;
     private readonly Dictionary<uint,string> _lastPolicyState=new();

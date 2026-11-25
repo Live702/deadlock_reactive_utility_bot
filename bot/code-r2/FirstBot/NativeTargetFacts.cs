@@ -36,7 +36,7 @@ internal static class NativeTargetFacts
         {
             lane=boss.m_iLane;structureRange=ValidRange(boss.VData?.m_flPlayerAutoAttackRange);
             structureType=entity.SubclassVData?.Name;
-            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,lane,false,structureRange,structureType){StructureRole="guardian"};
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,lane,false,structureRange,structureType){StructureRole=structureType is "npc_boss_tier1" or "alt_npc_boss_tier1"?"guardian":"unknown-trooper-boss"};
         }
         if(entity.Schema is Schema.CNPC_Boss_Tier2 walker)
             return Structure(entity,walker.m_iLane,walker.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange),"walker");
@@ -55,7 +55,7 @@ internal static class NativeTargetFacts
             soul=new(pickup?.m_bOnGround,origin?.Death?.Team,origin?.Death?.Lane,origin?.Evidence??"unknown origin");
             return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Soul",AttackKind.Gun,true,Soul:soul);
         }
-        return new(entity.EntityHandle,entity.TeamNum,entity.Position,kind.ToString(),attack,alive,lane,dormant);
+        return new(entity.EntityHandle,entity.TeamNum,entity.Position,entity.Is<CCitadelPlayerPawn>() && entity.TeamNum==ownTeam?"AlliedHero":kind.ToString(),attack,alive,lane,dormant);
     }
     private static float? ValidRange(float? value)=>value is {} r && float.IsFinite(r) && r>0?r:null;
     private static ObservedEntity Structure(CBaseEntity e,int lane,IEnumerable<float>? ranges,string role)

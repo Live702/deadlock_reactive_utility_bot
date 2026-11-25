@@ -8,6 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../config/hero-engagement-weights.json" LogicalName="MetaBot.HeroWeights" />
     <EmbeddedResource Include="../config/native-prices.json" LogicalName="MetaBot.NativePrices" />
     <Reference Include="DeadworksManaged.Game">
       <HintPath>$(DeadworksManagedDir)/DeadworksManaged.Game.dll</HintPath>

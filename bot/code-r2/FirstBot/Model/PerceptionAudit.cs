@@ -1,6 +1,6 @@
 namespace MetaBot.Model;
 public sealed record PolicyFieldRead(uint Handle,string Field,string? Source,int Count,bool Allowed);
-public sealed record PerceptionAuditRow(long Id,float Time,uint Actor,string Consumer,uint[] Admitted,uint[] Used,uint[] Rejected,IReadOnlyDictionary<uint,string?> Sources,IReadOnlyList<PolicyFieldRead> FieldReads,IReadOnlyList<object> Evidence,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates);
+public sealed record PerceptionAuditRow(long Id,float Time,uint Actor,string Consumer,uint[] Admitted,uint[] Used,uint[] Rejected,IReadOnlyDictionary<uint,string?> Sources,IReadOnlyList<PolicyFieldRead> FieldReads,IReadOnlyList<object> Evidence,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates,int UnknownEnemyHeroCandidates);
 public sealed class PerceptionAudit
 {
     private sealed record Lease(PolicyFrame Frame,string Consumer,HashSet<uint> Used,HashSet<uint> Rejected,Dictionary<(uint Handle,PolicyField Field),int> Reads);
@@ -38,9 +38,9 @@ public sealed class PerceptionAudit
             p.Value.Used.ToArray(),p.Value.Rejected.ToArray(),p.Value.Frame.AdmittedEntities.ToDictionary(e=>e.Handle,e=>e.KnowledgeSource),
             p.Value.Reads.Select(r=>{
                 var entity=p.Value.Frame.AdmittedEntities.Append(p.Value.Frame.Self).Single(e=>e.Handle==r.Key.Handle);
-                return new PolicyFieldRead(r.Key.Handle,r.Key.Field.ToString(),entity.KnowledgeSource??"self",r.Value,entity.Fields.HasFlag(r.Key.Field));
+                return new PolicyFieldRead(r.Key.Handle,r.Key.Field.ToString(),entity.FieldSources?.GetValueOrDefault(r.Key.Field)??entity.KnowledgeSource??"self",r.Value,entity.Fields.HasFlag(r.Key.Field));
             }).ToArray(),p.Value.Frame.AdmittedEntities.Select(e=>(object)new{handle=e.Handle,e.Observer,e.EvidenceAt,e.VisionRange,e.VisionFov,
-                fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Frame.UnknownEnemyLaneCandidates)).ToArray();
+                fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Frame.UnknownEnemyLaneCandidates,p.Value.Frame.UnknownEnemyHeroCandidates)).ToArray();
         _leases.Clear();return rows;
     }
 }

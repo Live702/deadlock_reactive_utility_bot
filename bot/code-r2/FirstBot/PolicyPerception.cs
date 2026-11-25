@@ -31,6 +31,7 @@ public sealed class PolicyPerception : DeadworksPluginBase
         var timer=Stopwatch.StartNew();
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
             Lane:pawn.Controller==null?null:(int)pawn.Controller.AssignedLane)};
+        if(consumer=="engagement-score") facts[0]=NativeHeroKnowledge.EnrichSelf(pawn,facts[0]);
         var visibility=new Dictionary<uint,VisibilityEvidence>();
         foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
         {
@@ -38,6 +39,11 @@ public sealed class PolicyPerception : DeadworksPluginBase
             {
                 var observed=NativeTargetFacts.Observe(entity,pawn.TeamNum);
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
+                if(consumer=="engagement-score")
+                {
+                    var enriched=NativeHeroKnowledge.EnrichRemote(pawn,entity,observed,visibility[entity.EntityHandle]);
+                    observed=enriched.Item1;visibility[entity.EntityHandle]=enriched.Item2;
+                }
                 facts.Add(observed with {KnowledgeSource=visibility[entity.EntityHandle].Source});
             }
             catch(Exception ex)

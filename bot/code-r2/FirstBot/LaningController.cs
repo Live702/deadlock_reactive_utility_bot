@@ -40,6 +40,7 @@ public sealed class LaningController : DeadworksPluginBase
         if(GlobalVars.CurTime<_contextAt || GlobalVars.CurTime-_contextAt>.2f)
         {
             Context=Entities.ByClass<CNPC_Trooper>().Cast<CBaseEntity>()
+                .Concat(Entities.ByClass<CCitadelPlayerPawn>())
                 .Concat(GameEntities.OfType<Schema.CNPC_TrooperBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
                 .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier2>().Select(s=>s.Entity).OfType<CBaseEntity>())
                 .Concat(GameEntities.OfType<Schema.CNPC_BarrackBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
@@ -103,7 +104,19 @@ public sealed class LaningController : DeadworksPluginBase
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination);
             var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
-            var attackTarget=rotateFarm?farm:trooper;
+            var acceptedHero=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero" && e.Alive==true && Gate(e.Position) && EngagementObserver.Decision(pawn.EntityHandle,e.Handle)?.Decision.Action=="accept")
+                .OrderByDescending(e=>EngagementObserver.Decision(pawn.EntityHandle,e.Handle)!.Decision.PostureAdvantage??0).FirstOrDefault();
+            var attackTarget=rotateFarm?farm:acceptedHero??trooper;
+            if(attackTarget!=null && command.Base is {} baseCmd)
+            {
+                var aimed=Aim.At(pawn.EyePosition,attackTarget.Position,baseCmd.Viewangles?.Y??0,baseCmd.Forwardmove,baseCmd.Leftmove);
+                baseCmd.Viewangles=new CMsgQAngle{X=aimed.Pitch,Y=aimed.Yaw};baseCmd.Forwardmove=aimed.Forward;baseCmd.Leftmove=aimed.Left;
+                var buttons=baseCmd.ButtonsPb??=new CInButtonStatePB();
+                const ulong movement=(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight);
+                ulong direction=(MathF.Abs(aimed.Forward)>.01f?(ulong)(aimed.Forward>0?InputButton.Forward:InputButton.Back):0)|
+                    (MathF.Abs(aimed.Left)>.01f?(ulong)(aimed.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
+                buttons.Buttonstate1=(buttons.Buttonstate1&~movement)|direction;buttons.Buttonstate2=(buttons.Buttonstate2&~movement)|direction;
+            }
             CombatController.OfferLaneTarget(pawn.EntityHandle,attackTarget?.Handle,attackTarget?.Kind??"Trooper");
             if(SoulActuator.HasRequest(pawn.EntityHandle))
             {
@@ -117,7 +130,7 @@ public sealed class LaningController : DeadworksPluginBase
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.NextAction,phase.Cause,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
                     goalDeadband=50,state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
                     enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
-                    destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=trooper?.Handle,
+                    destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=attackTarget?.Handle,engagementDecision=acceptedHero==null?null:EngagementObserver.Decision(pawn.EntityHandle,acceptedHero.Handle),
                     structureExclusion=envelope.Structures,envelope.UnknownRangeBound,envelope.UnknownBoundSources,structureRangeSource="guardian/barrack VData player-autoattack range; walker/patron max authored weapon range; unsourced structures use logged bound; not exhaustive ability reach",
                     nextActionLimit=rotateFarm && farm==null?"no admitted safe farm; hold/fallback pending opportunity":null,
                 opportunities="admitted target and actor inside assigned-lane front/structure envelope; ordinary attack opportunity, no hidden HP last-hit timing",

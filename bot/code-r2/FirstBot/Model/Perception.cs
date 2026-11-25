@@ -35,6 +35,9 @@ public sealed record ObservedEntity
     public float? EvidenceAt {get;init;}
     private string? _structureRole;
     public string? StructureRole {get{ReadSink?.Invoke(PolicyField.StructureIdentity);return _structureRole;} init=>_structureRole=value;}
+    private HeroKnowledge? _hero;
+    public HeroKnowledge? Hero {get{ReadSink?.Invoke(PolicyField.HeroResources);ReadSink?.Invoke(PolicyField.ScoreboardFarm);return _hero;} init=>_hero=value;}
+    public IReadOnlyDictionary<PolicyField,string>? FieldSources {get;init;}
     public float? VisionRange {get;init;}
     public float? VisionFov {get;init;}
     public ObservedEntity(uint Handle,int Team,Vector3 Position,string Kind="unknown",AttackKind? NativeAttack=null,bool? Alive=null,int? Lane=null,bool? Dormant=null,float? StructureRange=null,string? StructureType=null,SoulPolicyFacts? Soul=null,string? KnowledgeSource=null,PolicyField Fields=PolicyFields.Seen,bool SelfLineOfFire=false,uint? Observer=null,float? EvidenceAt=null)
@@ -61,7 +64,7 @@ public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginL
 public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
 public sealed record PolicyFrame(float Time, ObservedEntity Self, IReadOnlyList<ObservedEntity> AdmittedEntities,
-    int UnknownVisibilityCount, string Boundary,long AuditId=0,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates=null);
+    int UnknownVisibilityCount, string Boundary,long AuditId=0,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates=null,int UnknownEnemyHeroCandidates=0);
 
 // Raw server diagnostics cannot implicitly become decision inputs. No default LOS or omniscience rule.
 public static class PerceptionBoundary
@@ -75,11 +78,12 @@ public static class PerceptionBoundary
             ?? throw new ArgumentException("Owned self absent from diagnostic frame.");
         var visible = new List<ObservedEntity>();
         int unknown = 0;
-        var unknownEnemyLanes=new Dictionary<int,int>();
+        var unknownEnemyLanes=new Dictionary<int,int>();int unknownEnemyHeroes=0;
         foreach (var entity in raw.Entities.Where(e => e.Handle != ownedSelf))
         {
             bool valid=evidence.TryGetValue(entity.Handle,out var fact) && float.IsFinite(fact.ObservedAt) &&
                 fact.ObservedAt<=raw.Time && raw.Time-fact.ObservedAt<=maxEvidenceAge && !string.IsNullOrWhiteSpace(fact.Source);
+            if(entity.Kind=="EnemyHero" && (!valid || fact!.State!=Visibility.Visible)) unknownEnemyHeroes++;
             if(entity.Kind=="Trooper" && entity.Team!=self.Team && entity.Lane is {} enemyLane && (!valid || fact!.State!=Visibility.Visible))
                 unknownEnemyLanes[enemyLane]=unknownEnemyLanes.GetValueOrDefault(enemyLane)+1;
             if (!evidence.TryGetValue(entity.Handle, out fact) || !float.IsFinite(fact.ObservedAt) ||
@@ -89,6 +93,6 @@ public static class PerceptionBoundary
             if (fact.State == Visibility.Visible && fact.Fields.HasFlag(PolicyField.Position)) visible.Add(PolicyFields.Scope(entity,fact));
         }
         return new(raw.Time, self, visible.AsReadOnly(), unknown,
-            "explicit current visibility evidence; raw candidate scope is not absence proof; USER perception rule pending",UnknownEnemyLaneCandidates:unknownEnemyLanes);
+            "explicit current visibility evidence; raw candidate scope is not absence proof; USER perception rule pending",UnknownEnemyLaneCandidates:unknownEnemyLanes,UnknownEnemyHeroCandidates:unknownEnemyHeroes);
     }
 }

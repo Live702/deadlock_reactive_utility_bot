@@ -1,6 +1,6 @@
 namespace MetaBot.Model;
 [Flags]
-public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024 }
+public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096 }
 public static class PolicyFields
 {
     public const PolicyField Spatial=PolicyField.Position|PolicyField.Team|PolicyField.Kind|PolicyField.Alive;
@@ -18,6 +18,7 @@ public static class PolicyFields
             StructureType=f.HasFlag(PolicyField.StructureIdentity)?e.StructureType:null,
             Soul=f.HasFlag(PolicyField.SoulObservation)?e.Soul:null,
             SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,
-            Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
+            Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,
+            FieldSources=e.FieldSources,Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
     }
 }

@@ -241,4 +241,34 @@ foreach(uint actor in twelve) foreach(string consumer in new[]{"lane-command","s
     while(globalBudget.Spend(actor,consumer,50)) { }
 Require(globalBudget.GlobalUsed==SharedTraceBudget.GlobalLimit,"total native trace spending never grows beyond global ceiling");
 Require(globalBudget.Statistics().Where(s=>s.Consumer=="combat-command").All(s=>s.NativeTraces>0),"every actor retains an action share at twelve-bot load");
+var scoreWeights=new HeroWeights(1,"synthetic fixture",.35f,.2f,new[]{.1f,.08f,0,.2f},.07f,.8f,.2f,0,0,.3f,2,300,8,1.05f,.5f);
+ReadinessInputs Resources(float? value)=>new(new[]{new ResourceComponent("health",value,"fixture"),new("ammo",value,"fixture"),
+    new("signature1",value,"fixture"),new("signature2",value,"fixture"),new("signature3",value,"fixture"),new("signature4",value,"fixture"),new("active-items",value,"fixture")},"synthetic components");
+HeroKnowledge Hero(int worth,ReadinessInputs resources)=>new(1,new(worth,10,null,null,"synthetic earned networth and level, remote composition unknown"),resources);
+var unknownEnemyResources=new ReadinessInputs(Resources(null).Components.Select(c=>c.Name=="health"?c with {Fraction=1}:c).ToArray(),"self-seen health fixture; other resources unknown");
+var scoreSelf=new ObservedEntity(1,2,Vector3.Zero,"Self",Alive:true,Lane:4,Fields:PolicyFields.Seen|PolicyField.HeroResources|PolicyField.ScoreboardFarm){Hero=Hero(10000,Resources(1))};
+var scoreTarget=new ObservedEntity(2,3,new(200,0,0),"EnemyHero",Alive:true,Fields:PolicyFields.Seen|PolicyField.HeroResources|PolicyField.ScoreboardFarm){Hero=Hero(7000,unknownEnemyResources)};
+var scoreFrame=new PolicyFrame(300,scoreSelf,new[]{scoreTarget},0,"synthetic admitted engagement fixture");
+var scoreProfiles=new Dictionary<uint,HeroWeights>{[1]=scoreWeights};
+var scoreArrivals=new Dictionary<uint,ArrivalEstimate>{[1]=new(1,0,Interval.Known(0),"in range fixture"),[2]=new(2,0,Interval.Known(0),"target fixture")};
+var behindDecision=EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,0);
+Require(behindDecision.Action=="accept" && behindDecision.Ratio.Width>0,"farm-behind target accepted while unknown readiness interval is preserved");
+var halfResources=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resources(.5f))}};
+Require(EngagementScore.Evaluate(halfResources,2,scoreProfiles,scoreArrivals,0).Action=="accept","illustrative farm advantage can outweigh half own readiness");
+var aheadFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(13000,unknownEnemyResources)}}};
+Require(EngagementScore.Evaluate(aheadFrame,2,scoreProfiles,scoreArrivals,0).Action=="decline","ahead farm target declined from logged estimate rather than literal30 percent switch");
+Require(EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,1).Action=="hold-unknown","unadmitted nearby hero coverage is a hard engagement refusal");
+var midpointDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,scoreProfiles,scoreArrivals,0);
+var worstProfiles=new Dictionary<uint,HeroWeights>{[1]=scoreWeights with {DecisionQuantile=0}};
+var worstDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,worstProfiles,scoreArrivals,0);
+Require(midpointDecision.PostureAdvantage>worstDecision.PostureAdvantage && midpointDecision.DecisionQuantile==.5f,"posture quantile is explicit and configurable with midpoint default");
+var nearbySupport=scoreTarget with {Handle=3,Hero=Hero(20000,unknownEnemyResources)};
+var supportedFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport}};
+var nearArrivals=new Dictionary<uint,ArrivalEstimate>(scoreArrivals){[3]=new(3,0,Interval.Known(0),"near support fixture")};
+Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,nearArrivals,0).Action=="decline","nearby earned enemy support changes engagement decision");
+var farArrivals=new Dictionary<uint,ArrivalEstimate>(scoreArrivals){[3]=new(3,9000,Interval.Known(30),"far support fixture")};
+Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,farArrivals,0).Action=="accept","support too late for horizon does not behave like nearby support");
+Require(EngagementScore.Readiness(Resources(null),scoreWeights)==Interval.Unknown,"unknown resource components remain full intervals rather than zero or one");
+var scopedHero=PerceptionBoundary.Project(new(300,new[]{scoreSelf,scoreTarget}),1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Visible,300,"position-only fixture",PolicyFields.Spatial)},0);
+Require(scopedHero.AdmittedEntities[0].Hero==null,"position-only source cannot grant farm or readiness knowledge");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
