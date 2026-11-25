@@ -13,7 +13,7 @@ public sealed class LaningController : N5PluginBase
     private sealed class State
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
-        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;
+        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool ForcedRetreat;public int PreviousGroundedCount;public float? GroundedVanishedAt;
         public float PlanAt,IntentAt;public bool HasIntent,IntentMove,IntentJump;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
@@ -24,8 +24,8 @@ public sealed class LaningController : N5PluginBase
     private static readonly Dictionary<uint,State> Actors=new();
     private static CBaseEntity[] Context=[];private static float _contextAt=-1;private static int LastPlanningTick=-1;
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
-    internal static void Remove(uint actor)=>Actors.Remove(actor);
-    internal static void Clear(){Actors.Clear();CollisionRadii.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
+    internal static void Remove(uint actor){Actors.Remove(actor);GlobalNav.SetRetreat(actor,false);}
+    internal static void Clear(){foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
@@ -140,10 +140,23 @@ public sealed class LaningController : N5PluginBase
             var proactiveTarget=phase.ExitKind=="proactive last-standing guardian"?frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==phase.OpportunityTarget && e.Alive==true &&
                 envelope.FarmSafe(e.Position) && (e.Kind=="NeutralUnit" || e.Kind=="EnemyHero" && EngagementObserver.Decision(pawn.EntityHandle,e.Handle)?.Decision.Action=="accept")):null;
             var rotateTarget=proactiveTarget??farm;
+            float actorRuleProgress=ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,frame.Self.Team,frame.Self.Position).Progress;
+            var ownGuardian=ApprovedGroundMovement.ClassifierReference.Guardian(lane,frame.Self.Team);
+            float? guardianProgress=ownGuardian is{} guardian?ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,frame.Self.Team,guardian).Progress:null;
+            int groundedCount=envelope.GroundedTroops.Count(t=>t.Lane==lane && t.Team==frame.Self.Team);
+            if(groundedCount==0 && state.PreviousGroundedCount>0)state.GroundedVanishedAt=GlobalVars.CurTime;
+            state.PreviousGroundedCount=groundedCount;
+            bool anticipate=!rotateFarm && guardianProgress is{} gp && WaveRetreatPolicy.Anticipate(groundedCount,actorRuleProgress,gp);
+            bool ahead=!rotateFarm && WaveRetreatPolicy.Ahead(actorRuleProgress,plan.FriendlyFront,new LaneThresholds().WithWaveTolerance);
+            bool forcePin=!rotateFarm && (plan.FriendlyFront==null || anticipate || ahead);
             bool frontFallback=GroundHoldPolicy.NeedsImmediateFallback(state.PreviousFront,plan.FriendlyFront,state.FrontSeen);
-            if(frontFallback){state.RepathAt=0;state.Route=null;state.HasGoal=false;state.FrontResponseAt=GlobalVars.CurTime;state.SideValid=false;}
-            state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
-            if(!rotateFarm && plan.FriendlyFront==null)plan=plan with {Destination=ApprovedGroundMovement.Pinned(lane),Reason=plan.Reason+"; hold at approved pinned fixture behind guardian"};
+            if(frontFallback || forcePin && !state.ForcedRetreat)
+            {state.RepathAt=0;state.Route=null;state.HasGoal=false;state.FrontResponseAt??=GlobalVars.CurTime;state.SideValid=false;}
+            if(forcePin && (!state.ForcedRetreat || frontFallback))Log("wave-retreat-trigger",new{actor=pawn.EntityHandle,lane,groundedCount,actorRuleProgress,guardianProgress,
+                plan.FriendlyFront,anticipate,ahead,state.GroundedVanishedAt,deadband=80,reason=anticipate?"grounded friendly count<=1 beyond own guardian":ahead?"ahead of grounded front; same-cycle pin retreat":"missing grounded front; approved pin hold"});
+            state.ForcedRetreat=forcePin;state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
+            if(forcePin)plan=plan with {Destination=ApprovedGroundMovement.Pinned(lane),Reason=plan.Reason+"; immediate approved pin retreat: "+(anticipate?"anticipate grounded wave death":ahead?"ahead of grounded friendly front":"no grounded friendly front")};
+            GlobalNav.SetRetreat(pawn.EntityHandle,forcePin && (state.Route==null || GlobalVars.CurTime>=state.RepathAt));
             Vector3 destination=rotateTarget?.Position??plan.Destination;
             var actorPoint=frame.Self.Position;
             var gate=DetachedGate(envelope,rotateFarm,actorPoint);
@@ -152,7 +165,7 @@ public sealed class LaningController : N5PluginBase
             if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
             Vector3 classifiedDestination=destination;
-            var groundDestination=(!rotateFarm && plan.FriendlyFront==null)?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"vanished/in-transit/no friendly front: approved pinned hold",true):state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
+            var groundDestination=forcePin?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"wave-death/ahead/vanished-front approved pinned retreat",true):state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
             destination=groundDestination.Point;
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
             {state.Goal=destination;state.HasGoal=true;}
@@ -161,6 +174,8 @@ public sealed class LaningController : N5PluginBase
             var classifierXY=geometry.ProjectXY(frame.Self.Position,frame.Self.Team);
             float classifierRailDistance=ApprovedGroundMovement.ClassifierReference.RailDistance(lane,actorProjection.Point);
             var classifierLevel=classifierRailDistance<=100?ApprovedGroundMovement.ClassifierReference.Level(lane,frame.Self.Position,classifierXY.Point):(actorProjection.Point.Z,"non-rail fitted z");
+            if(ApprovedGroundMovement.ClassifierReference.MatchingApprovedLevel(lane,frame.Self.Team,frame.Self.Position) is {Level:not null} approvedLevel &&
+                (classifierLevel.Item1==null || MathF.Abs(frame.Self.Position.Z-classifierLevel.Item1.Value)>150))classifierLevel=approvedLevel;
             bool? classifierOffLevel=classifierLevel.Item1==null?null:MathF.Abs(frame.Self.Position.Z-classifierLevel.Item1.Value)>150;
             // Classifier remains unchanged. Native approved ground movement may start under a rail.
             double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
@@ -184,12 +199,13 @@ public sealed class LaningController : N5PluginBase
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
                 double setupMs=Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false,retreat:forcePin);
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                if(GlobalNav.LastStatus=="frame-token-busy")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
+                if(GlobalNav.LastStatus is "frame-token-busy" or "retreat-priority-pending")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
                 if(start!=null && goal!=null && route==null && !repeatedFailure && GlobalNav.LastNativeFailed){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
                 else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;
+                GlobalNav.SetRetreat(pawn.EntityHandle,forcePin && start!=null && goal!=null && !repeatedFailure && GlobalNav.LastStatus=="frame-token-busy");
                 double resultProcessingMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 Log("native-leg-query",new{actor=pawn.EntityHandle,setupMs,startSnapMs,goalSnapMs,findPathMs,resultProcessingMs,
                     latencyScope="FindPath public SDK wrapper includes native compute, interop and returned NavPath construction; exact engine-only duration unavailable without bridge instrumentation",attempted=start!=null && goal!=null && !repeatedFailure,
@@ -275,7 +291,7 @@ public sealed class LaningController : N5PluginBase
             return true;
         }
         catch(Exception ex)
-        {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);Log("error",new{actor=pawn.EntityHandle,error=ex.GetType().Name,ex.Message});return true;}
+        {GlobalNav.SetRetreat(pawn.EntityHandle,false);Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);Log("error",new{actor=pawn.EntityHandle,error=ex.GetType().Name,ex.Message});return true;}
     }
     private static readonly Dictionary<uint,(float Radius,string Source)> CollisionRadii=new();
     private static (float Radius,string Source) Radius(CBaseEntity entity,float fallback)
