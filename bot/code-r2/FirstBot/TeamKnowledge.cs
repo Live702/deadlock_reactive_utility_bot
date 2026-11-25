@@ -13,7 +13,7 @@ internal static class TeamKnowledge
     internal const float ObserverRange=2500,MaximumNativeAge=.25f;
     internal const int MaximumAlliesPerTarget=16;
     private static float _nextTransmitLog;
-    internal static object Counters()=>new{actorLimit=SharedTraceBudget.ActorLimit,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
+    internal static object Counters()=>new{globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,Budget.SliceTime,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
         cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
     internal static void Clear(){Transmit.Clear();Tracked.Clear();Allies=[];_alliesAt=-1;Budget=new();}
@@ -45,6 +45,7 @@ internal static class TeamKnowledge
     private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,string source)
     {
         float now=GlobalVars.CurTime;
+        Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
         if(Vector3.DistanceSquared(eye,target.Position)>ObserverRange*ObserverRange)
             return new(Visibility.Hidden,now,source+"; outside developer observer range");
@@ -71,6 +72,7 @@ internal static class TeamKnowledge
     internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts,string consumer)
     {
         float now=GlobalVars.CurTime;
+        Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
         if(facts.Kind=="Structure") return new(Visibility.Visible,now,"map-public: public map/HUD knowledge, developer default; static range from boss VData",PolicyFields.MapPublic);
         if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))

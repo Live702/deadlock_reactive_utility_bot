@@ -225,12 +225,20 @@ Require(boundedEnvelope.Safe(new(0,200,0)) && !boundedEnvelope.ThreatCoverageKno
 var nearShrine=boundedFrame with {AdmittedEntities=boundedFrame.AdmittedEntities.Select(e=>e.Handle==50?e with {Position=new(0,300,0)}:e).ToArray()};
 var shrineEnvelope=LanePositioning.Envelope(nearShrine,4,lanePaths);
 Require(!shrineEnvelope.Safe(new(0,200,0)) && shrineEnvelope.BoundExclusions.Any(e=>e.Structure==50),"unknown shrine exclusion is unsafe and recorded with provenance");
-var fairBudget=new SharedTraceBudget();
-Require(Enumerable.Range(0,SharedTraceBudget.Share("lane-command")).All(_=>fairBudget.Spend(1,"lane-command",1)),"lane consumer can fill its own share");
+var fairBudget=new SharedTraceBudget();fairBudget.BeginTick(1,new uint[]{1,2});
+int laneSpent=0;while(fairBudget.Spend(1,"lane-command",1)) laneSpent++;
+Require(laneSpent>0,"lane consumer receives a positive fair share");
 Require(!fairBudget.Spend(1,"lane-command",1) && fairBudget.Spend(1,"combat-command",1),"lane share exhaustion cannot starve same actor's action share");
 Require(fairBudget.Spend(2,"lane-command",1),"first actor cannot starve second actor's lane share");
 fairBudget.Store(10,20,1,new(Visibility.Visible,1,"cached native trace fixture"));
 Require(fairBudget.TryCached(2,"soul-command",10,20,1,out var cached) && cached.State==Visibility.Visible,"observer-target trace result is shared within tick");
 Require(!fairBudget.TryCached(2,"soul-command",10,20,2,out _),"trace cache never survives into another tick");
 Require(fairBudget.Spend(1,"lane-command",2),"per-consumer share resets on next tick");
+var globalBudget=new SharedTraceBudget();var twelve=Enumerable.Range(1,12).Select(i=>(uint)i).ToArray();
+globalBudget.BeginTick(50,twelve);
+Require(globalBudget.ActorAllocation.Values.Sum()==SharedTraceBudget.GlobalLimit && globalBudget.ActorAllocation.Values.Max()-globalBudget.ActorAllocation.Values.Min()<=1,"global trace ceiling divides fairly across twelve actors");
+foreach(uint actor in twelve) foreach(string consumer in new[]{"lane-command","soul-select","combat-select","front-farm-choice","rune-plan","combat-command","soul-command","engagement-score"})
+    while(globalBudget.Spend(actor,consumer,50)) { }
+Require(globalBudget.GlobalUsed==SharedTraceBudget.GlobalLimit,"total native trace spending never grows beyond global ceiling");
+Require(globalBudget.Statistics().Where(s=>s.Consumer=="combat-command").All(s=>s.NativeTraces>0),"every actor retains an action share at twelve-bot load");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
