@@ -14,7 +14,7 @@ def sanitize_cache(cache,allowed,address):
   except (ValueError,KeyError):continue
   ttl=row.get('ttl');ttl=ttl if isinstance(ttl,(int,float)) else None
   entries.append(dict(name=name,address=ip,ttl=ttl))
- return dict(allowedEntries=entries,nonAllowedNamesMappedIP=int(cache.get('nonAllowedNamesMappedIP',0))+len(private))
+ return dict(allowedEntries=entries,nonAllowedNamesMappedIP=int(cache.get('nonAllowedNamesMappedIP',0))+len(private),queryStatus='unavailable' if cache.get('error') or cache.get('queryStatus')=='unavailable' else 'completed')
 class WindowsDnsResolver:
  def __init__(self,script,allowed_file,allowed_names):
   self.script=str(script);self.allowed_file=str(allowed_file);self.allowed=set(allowed_names)

@@ -11,7 +11,9 @@ for script in scripts/run-headless.sh scripts/runtime-run.py scripts/assert-runt
     git -C "$bot_root" ls-files --error-unmatch "$script" >/dev/null
     git -C "$bot_root" diff --quiet HEAD -- "$script" || { echo 'Commit scripts before running them.' >&2; exit 2; }
 done
-dotnet build "$bot_root/FirstBot/FirstBot.csproj" -c Release --nologo
+# Preserve the accepted plugin revision metadata across harness-only commits.
+candidate_revision="$(git -C "$bot_root" rev-parse --verify "${N5_CANDIDATE_COMMIT:-HEAD}^{commit}")"
+dotnet build "$bot_root/FirstBot/FirstBot.csproj" -c Release --nologo "-p:SourceRevisionId=$candidate_revision"
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
 [[ "${3:-0}" == 1 ]] && args+=(--long)
 exec python3 "$bot_root/scripts/runtime-run.py" "${args[@]}"
