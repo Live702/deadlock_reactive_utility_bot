@@ -22,7 +22,12 @@ internal static class ProactiveExitObserver
         {Console.WriteLine("N5_PROACTIVE_EXIT_UNKNOWN unrecognized own TrooperBoss; guardian catalogue not trusted");return;}
         var assessment=EngagementObserver.Assessment(frame.Self.Handle);
         var candidates=new List<ProactiveOpportunity>();
-        if(assessment!=null && assessment.UnknownThreats==0 && frame.UnknownEnemyHeroCandidates==0 && (frame.UnknownEnemyLaneCandidates?.Values.Sum()??1)==0)
+        int lastStanding=1;string? configured=Environment.GetEnvironmentVariable("N5_LAST_GUARDIANS_STANDING");
+        if(configured!=null && (!int.TryParse(configured,out lastStanding) || lastStanding<1 || lastStanding>3))
+        {Console.WriteLine("N5_PROACTIVE_EXIT_UNKNOWN invalid developer last-standing count; no transition");return;}
+        var eligibility=ProactiveExit.Evaluate(frame.Self.Team,lane,map,null,lastStanding);
+        bool eligible=eligibility.Reason=="no admitted attractive opportunity elsewhere";
+        if(eligible && assessment!=null && assessment.UnknownThreats==0 && frame.UnknownEnemyHeroCandidates==0 && (frame.UnknownEnemyLaneCandidates?.Values.Sum()??1)==0)
         foreach(var target in frame.AdmittedEntities.Where(e=>e.Kind is "NeutralUnit" or "EnemyHero" && e.Alive==true &&
             path.Project(e.Position,frame.Self.Team).LateralDistance>500 && envelope.FarmSafe(e.Position)).OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)))
         {
@@ -41,9 +46,6 @@ internal static class ProactiveExitObserver
                 "developer off-lane utility: farm readiness lower bound or 012 quantile advantage/1.5, discounted by 1+ETA/12; no invented camp payout or enemy cooldown"));
         }
         var chosen=candidates.OrderByDescending(o=>o.Utility).FirstOrDefault();
-        int lastStanding=1;string? configured=Environment.GetEnvironmentVariable("N5_LAST_GUARDIANS_STANDING");
-        if(configured!=null && (!int.TryParse(configured,out lastStanding) || lastStanding<1 || lastStanding>3))
-        {Console.WriteLine("N5_PROACTIVE_EXIT_UNKNOWN invalid developer last-standing count; no transition");return;}
         var decision=ProactiveExit.Evaluate(frame.Self.Team,lane,map,chosen,lastStanding);
         bool changed=phase.ObserveProactive(decision);
         Console.WriteLine("N5_PROACTIVE_EXIT_DECISION "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,actor=frame.Self.Handle,lane,sourceFrame=frame.AuditId,

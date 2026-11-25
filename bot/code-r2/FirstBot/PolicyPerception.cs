@@ -37,13 +37,17 @@ public sealed class PolicyPerception : N5PluginBase
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
             Lane:NativeBotLane.Read(pawn))};
         if(consumer=="engagement-score") facts[0]=NativeHeroKnowledge.EnrichSelf(pawn,facts[0]);
+        double observeMs=0,visibilityMs=0;int candidateCount=0;
         var visibility=new Dictionary<uint,VisibilityEvidence>();
         foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
         {
             try
             {
+                candidateCount++;long stage=Stopwatch.GetTimestamp();
                 var observed=NativeTargetFacts.Observe(entity,pawn.TeamNum);
+                observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
+                visibilityMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;
                 if(consumer=="engagement-score")
                 {
                     var enriched=NativeHeroKnowledge.EnrichRemote(pawn,entity,observed,visibility[entity.EntityHandle]);
@@ -62,7 +66,8 @@ public sealed class PolicyPerception : N5PluginBase
         // Record the complete set a consumer may inspect, even when it ultimately selects no target.
         if(!Audit.Use(frame,consumer,frame.AdmittedEntities.Select(e=>e.Handle).Append(frame.Self.Handle),GlobalVars.CurTime))
         { _rejectedTotal++;throw new InvalidOperationException("Perception audit refused policy frame."); }
-        Costs.Add(timer.Elapsed.TotalMilliseconds);
+        double total=timer.Elapsed.TotalMilliseconds;Costs.Add(total);
+        if(total>4)Console.WriteLine("N5_PERCEPTION_CAPTURE_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,consumer,candidateCount,observeMs,visibilityMs,total,otherMs=total-observeMs-visibilityMs}));
         return frame;
     }
     internal static bool Use(PolicyFrame frame,string consumer,params uint[] handles)
