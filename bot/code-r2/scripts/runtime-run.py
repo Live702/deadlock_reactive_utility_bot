@@ -31,7 +31,7 @@ def valve_prefixes(prefix):
     try:
         with urlopen(url,timeout=20) as response:raw=response.read()
         data=json.loads(raw)
-        if data.get('status')!='ok' or data['data'].get('resource')!='AS32590':raise ValueError('Unexpected RIPEstat response')
+        if data.get('status')!='ok' or str(data['data'].get('resource')).upper().removeprefix('AS')!='32590':raise ValueError('Unexpected RIPEstat response')
         prefixes=sorted(set(str(ipaddress.ip_network(row['prefix'])) for row in data['data']['prefixes']))
         if not prefixes:raise ValueError('Empty AS32590 prefix list')
         Path(str(prefix)+'-valve-prefix-response.json').write_bytes(raw)
