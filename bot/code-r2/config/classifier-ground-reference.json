@@ -1,6 +1,6 @@
 {
-  "protocol": "actor-ground-classifier-reference-v1",
-  "authority": "n2 2026.11.25-05.12.36 preregistered before counted candidate",
+  "protocol": "actor-ground-classifier-reference-v2",
+  "authority": "n2 2026.11.25-05.24.42 preregistered v2; all preceding runs uncounted",
   "binUnits": 250,
   "railRadius": 100,
   "anchorXYRadius": 300,
@@ -728,6 +728,28 @@
           },
           "source": "accepted s08-004-18 snap27"
         }
+      ],
+      "guardians": [
+        {
+          "team": 2,
+          "position": {
+            "x": -8192,
+            "y": -1856,
+            "z": 248.03143
+          },
+          "source": "map-public GuardianStatus packed-handle join to admitted position; s08-004-15",
+          "handle": 3241904851
+        },
+        {
+          "team": 3,
+          "position": {
+            "x": -7040,
+            "y": 1984,
+            "z": 248.28125
+          },
+          "source": "map-public GuardianStatus packed-handle join to admitted position; s08-004-15",
+          "handle": 1606552278
+        }
       ]
     },
     {
@@ -1336,6 +1358,28 @@
             "z": 379.92267
           },
           "source": "accepted s08-004-18 snap54"
+        }
+      ],
+      "guardians": [
+        {
+          "team": 2,
+          "position": {
+            "x": 0,
+            "y": -1792,
+            "z": 376.03125
+          },
+          "source": "map-public GuardianStatus packed-handle join to admitted position; s08-004-15",
+          "handle": 4085353175
+        },
+        {
+          "team": 3,
+          "position": {
+            "x": 0,
+            "y": 1792,
+            "z": 376.03125
+          },
+          "source": "map-public GuardianStatus packed-handle join to admitted position; s08-004-15",
+          "handle": 2915502808
         }
       ]
     },
@@ -2098,7 +2142,30 @@
           },
           "source": "accepted s08-004-18 snap81"
         }
+      ],
+      "guardians": [
+        {
+          "team": 2,
+          "position": {
+            "x": 7040,
+            "y": -1984,
+            "z": 256.03125
+          },
+          "source": "map-public GuardianStatus packed-handle join to admitted position; s08-004-15",
+          "handle": 3650849492
+        },
+        {
+          "team": 3,
+          "position": {
+            "x": 8128,
+            "y": 1856,
+            "z": 248.0314
+          },
+          "source": "map-public GuardianStatus packed-handle join to admitted position; s08-004-15",
+          "handle": 1495010005
+        }
       ]
     }
-  ]
+  ],
+  "excludeInTransitFront": true
 }

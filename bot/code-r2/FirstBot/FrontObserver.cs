@@ -19,7 +19,7 @@ internal static class FrontObserver
         {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="invalid developer river-plane configuration"}));return 0;}
         float y=configured==null?0:float.Parse(configured,System.Globalization.CultureInfo.InvariantCulture);
         string source="n2-approved configurable developer plane y="+y+"; static info_koth_spawn_location (+/-7648,0,420), n3 CRC-checked dl_midtown entity extraction";
-        var troops=nativeTroops.Select(t=>new TrooperObservation(t.EntityHandle,t.TeamNum,t.Lane,t.Position,t.IsAlive,t.IsDormant)).ToArray();
+        var troops=nativeTroops.Select(t=>new TrooperObservation(t.EntityHandle,t.TeamNum,t.Lane,t.Position,t.IsAlive,t.IsDormant)).Where(t=>!WaveFrontDefinition.InTransit(t,ApprovedGroundMovement.ClassifierReference)).ToArray();
         var frames=new Dictionary<int,FrontFrame>();
         foreach(int team in new[]{2,3})
         {
@@ -67,7 +67,7 @@ internal static class FrontObserver
             var policy=PolicyPerception.Capture(pawn,candidates.Concat(nativeTroops),"front-farm-choice");
             double perceptionMs=Stopwatch.GetElapsedTime(perceptionStart).TotalMilliseconds;
             var admittedTroops=policy.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Alive==true && e.Dormant==false && e.Lane!=null)
-                .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).ToArray();
+                .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).Where(t=>!WaveFrontDefinition.InTransit(t,ApprovedGroundMovement.ClassifierReference)).ToArray();
             var admittedFront=ThreeLaneFront.Build(pawn.TeamNum,LaneGeometryCatalog.Current,admittedTroops,new(0,y,420),Vector3.UnitY,source);
             var farm=ThreeLaneFront.ChooseFarm(admittedFront,policy);
             int lane=NativeBotLane.Read(pawn)??-1;

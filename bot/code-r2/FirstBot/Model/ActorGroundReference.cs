@@ -3,9 +3,14 @@ using System.Text.Json;
 namespace MetaBot.Model;
 public sealed record NativeRailChord(Vector3 Start,Vector3 End);
 public sealed record GroundLevelAnchor(Vector3 Position,string Source);
-public sealed record ActorGroundLane(IReadOnlyList<NativeRailChord> Chords,IReadOnlyDictionary<int,float> Levels,IReadOnlyList<GroundLevelAnchor> Anchors);
-public sealed class ActorGroundReference(float binUnits,IReadOnlyDictionary<int,ActorGroundLane> lanes)
+public sealed record ActorGroundLane(IReadOnlyList<NativeRailChord> Chords,IReadOnlyDictionary<int,float> Levels,IReadOnlyList<GroundLevelAnchor> Anchors,IReadOnlyDictionary<int,Vector3>? Guardians=null);
+public sealed class ActorGroundReference(float binUnits,IReadOnlyDictionary<int,ActorGroundLane> lanes,bool transitAware=false)
 {
+    public bool TransitAware=>transitAware;
+    public ActorGroundReference ActorOnlyV1()=>new(binUnits,lanes,false);
+    public Vector3? Guardian(int lane,int team)=>lanes.TryGetValue(lane,out var data) && data.Guardians!=null && data.Guardians.TryGetValue(team,out var position)?position:null;
+    public LaneProjection ActorProjection(LaneGeometry geometry,int lane,int team,Vector3 point)
+    {var original=geometry.Project(point,team);return RailDistance(lane,original.Point)<=100?geometry.ProjectXY(point,team):original;}
     public float RailDistance(int lane,Vector3 point)
     {
         if(!lanes.TryGetValue(lane,out var data))return float.PositiveInfinity;
@@ -35,9 +40,10 @@ public sealed class ActorGroundReference(float binUnits,IReadOnlyDictionary<int,
             var chords=lane.GetProperty("railChords").EnumerateArray().Select(e=>new NativeRailChord(V(e.GetProperty("start")),V(e.GetProperty("end")))).ToArray();
             if(chords.Length==0)throw new ArgumentException("Native rail chords required");
             result.Add(lane.GetProperty("lane").GetInt32(),new(chords,lane.GetProperty("levels").EnumerateArray().ToDictionary(e=>e.GetProperty("bin").GetInt32(),e=>e.GetProperty("level").GetSingle()),
-                lane.GetProperty("anchors").EnumerateArray().Select(e=>new GroundLevelAnchor(V(e.GetProperty("position")),e.GetProperty("source").GetString()!)).ToArray()));
+                lane.GetProperty("anchors").EnumerateArray().Select(e=>new GroundLevelAnchor(V(e.GetProperty("position")),e.GetProperty("source").GetString()!)).ToArray(),
+                lane.TryGetProperty("guardians",out var guardians)?guardians.EnumerateArray().ToDictionary(e=>e.GetProperty("team").GetInt32(),e=>V(e.GetProperty("position"))):null));
         }
         if(!new[]{1,4,6}.All(result.ContainsKey))throw new ArgumentException("Three reference lanes required");
-        return new(root.GetProperty("binUnits").GetSingle(),result);
+        return new(root.GetProperty("binUnits").GetSingle(),result,root.TryGetProperty("excludeInTransitFront",out var transit) && transit.GetBoolean());
     }
 }

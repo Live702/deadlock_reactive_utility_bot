@@ -126,9 +126,9 @@ public sealed class LaningController : N5PluginBase
             {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.HasGoal=false;state.LastReason=null;}
             long policyStage=Stopwatch.GetTimestamp();
             var phase=PhaseController.Observe(frame);
-            var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY);
+            var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY,ApprovedGroundMovement.ClassifierReference);
             double envelopeMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
-            var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope);
+            var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope,ApprovedGroundMovement.ClassifierReference);
             double planMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             ProactiveExitObserver.Evaluate(frame,phase,envelope);
             double proactiveMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;
@@ -257,7 +257,7 @@ public sealed class LaningController : N5PluginBase
                     nativeWaypoints=state.Route?.Path.Waypoints.Select(w=>new{w.Position,w.Traverse}).ToArray(),
                     nextActionLimit=rotateFarm && rotateTarget==null?"no admitted safe farm; hold/fallback pending opportunity":null,
                 opportunities="admitted target and actor inside assigned-lane front/structure envelope; ordinary attack opportunity, no hidden HP last-hit timing",
-                    fallback=plan.WavePresent?null:"developer 400 behind last admitted front, else native lane start; unknown is not safe"});
+                    fallback=plan.WavePresent?null:plan.Reason});
             }
             RecordBounds(pawn.EntityHandle,frame.AuditId,envelope,plan);
             double actionAndLogMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;

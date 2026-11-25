@@ -8,10 +8,12 @@ public sealed class LanePositioning
     public const float HoldBehind=200,FallbackBehindLast=400,StructureMargin=100;
     private float? _lastFront;
     public float? LastFrontObservedAt {get;private set;}
-    public LanePositionPlan Plan(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0,LaneEnvelope? suppliedEnvelope=null)
+    public LanePositionPlan Plan(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0,LaneEnvelope? suppliedEnvelope=null,ActorGroundReference? groundReference=null)
     {
         if(!paths.TryGetValue(lane,out var path)) return new(frame.Self.Position,"unknown lane geometry; stop",null,null,false,false,false);
-        var troops=Troops(frame);
+        var allTroops=suppliedEnvelope?.GroundedTroops??Troops(frame);
+        bool friendlyTransit=suppliedEnvelope?.FriendlyWaveInTransit??allTroops.Any(t=>t.Team==frame.Self.Team && t.Lane==lane && WaveFrontDefinition.InTransit(t,groundReference));
+        var troops=suppliedEnvelope!=null?allTroops:WaveFrontDefinition.Grounded(allTroops,groundReference).ToArray();
         var friendly=troops.Where(t=>t.Team==frame.Self.Team && t.Lane==lane)
             .Select(t=>path.Project(t.Position,frame.Self.Team)).Where(p=>p.LateralDistance<=500).ToArray();
         var enemies=troops.Where(t=>t.Team!=frame.Self.Team && t.Lane==lane)
@@ -21,13 +23,13 @@ public sealed class LanePositioning
         if(front!=null){_lastFront=front;LastFrontObservedAt=frame.Time;}
         float goal=front is {} f?MathF.Max(0,f-HoldBehind):MathF.Max(0,(_lastFront??FallbackBehindLast)-FallbackBehindLast);
         if(enemy is {} e) goal=MathF.Min(goal,MathF.Max(0,e-HoldBehind));
-        var envelope=suppliedEnvelope??Envelope(frame,lane,paths,riverY);
+        var envelope=suppliedEnvelope??Envelope(frame,lane,paths,riverY,groundReference);
         var ownGuardians=frame.AdmittedEntities.Where(e=>e.Kind=="Structure" && e.Team==frame.Self.Team && e.Lane==lane && e.StructureRole=="guardian" && e.Alive==true).ToArray();
-        bool guardianFallback=front==null && _lastFront==null && ownGuardians.Length==1;
-        if(guardianFallback)goal=MathF.Max(0,path.Project(ownGuardians[0].Position,frame.Self.Team).Progress-HoldBehind);
+        bool guardianFallback=front==null && (_lastFront==null || friendlyTransit) && ownGuardians.Length==1;
+        if(guardianFallback)goal=MathF.Max(0,(groundReference?.ActorProjection(path,lane,frame.Self.Team,ownGuardians[0].Position)??path.Project(ownGuardians[0].Position,frame.Self.Team)).Progress-HoldBehind);
         string reason=front==null?(_lastFront==null?"no admitted friendly wave; retreat toward native lane start":"friendly wave absent; fallback 400 behind last admitted front"):
             "hold 200 behind admitted friendly front; developer default";
-        if(guardianFallback)reason="no admitted friendly wave yet; hold behind map-public own outer guardian";
+        if(guardianFallback)reason=friendlyTransit?"friendly-wave-in-transit; hold behind own outer guardian, do not chase transport front":"no admitted friendly wave yet; hold behind map-public own outer guardian";
         if(!envelope.EnemyCoverageKnown) reason+="; enemy coverage unknown, attack opportunities withheld";
         var destination=path.AtProgress(goal,frame.Self.Team);
         if(front!=null && !envelope.Safe(destination))
@@ -41,19 +43,23 @@ public sealed class LanePositioning
     public static TrooperObservation[] Troops(PolicyFrame frame)=>frame.AdmittedEntities
         .Where(e=>e.Kind=="Trooper" && e.Alive==true && e.Dormant==false && e.Lane!=null)
         .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).ToArray();
-    public static LaneEnvelope Envelope(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0)
+    public static LaneEnvelope Envelope(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0,ActorGroundReference? groundReference=null)
     {
-        var troops=Troops(frame);var knownStructures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure").ToArray();
+        var rawTroops=Troops(frame);var troops=WaveFrontDefinition.Grounded(rawTroops,groundReference).ToArray();
+        bool friendlyTransit=rawTroops.Any(t=>t.Team==frame.Self.Team && t.Lane==lane && WaveFrontDefinition.InTransit(t,groundReference));
+        var knownStructures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure").ToArray();
         LaneStructure ReadStructure(ObservedEntity e)=>new(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole);
         var structures=knownStructures.Where(e=>e.Team!=frame.Self.Team && e.Alive==true).Select(ReadStructure).ToArray();
         var sourcedDefinitions=knownStructures.Select(ReadStructure).Where(s=>s.Role is "guardian" or "walker" or "barrack" && s.Range is >0 && float.IsFinite(s.Range.Value)).ToArray();
         var front=ThreeLaneFront.Build(frame.Self.Team,paths,troops,new(0,riverY,0),Vector3.UnitY,"configurable developer river plane; source native koth anchors");
-        return new(frame.Self.Team,lane,frame.Self.Position,paths,troops,structures,front,frame.AdmittedEntities.Any(e=>e.Kind=="Structure"),frame.UnknownEnemyLaneCandidates?.GetValueOrDefault(lane),sourcedDefinitions);
+        return new(frame.Self.Team,lane,frame.Self.Position,paths,troops,structures,front,frame.AdmittedEntities.Any(e=>e.Kind=="Structure"),frame.UnknownEnemyLaneCandidates?.GetValueOrDefault(lane),sourcedDefinitions,friendlyTransit);
     }
 }
 public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDictionary<int,LaneGeometry> paths,
-    IReadOnlyList<TrooperObservation> troops,IReadOnlyList<LaneStructure> structures,FrontFrame front,bool structureCatalogKnown=false,int? unknownEnemyCandidates=null,IReadOnlyList<LaneStructure>? sourcedDefinitions=null)
+    IReadOnlyList<TrooperObservation> troops,IReadOnlyList<LaneStructure> structures,FrontFrame front,bool structureCatalogKnown=false,int? unknownEnemyCandidates=null,IReadOnlyList<LaneStructure>? sourcedDefinitions=null,bool friendlyInTransit=false)
 {
+    public IReadOnlyList<TrooperObservation> GroundedTroops=>troops;
+    public bool FriendlyWaveInTransit=>friendlyInTransit;
     // Immutable admitted geometry is projected once per envelope, not once per retreat-search step.
     private readonly (TrooperObservation Troop,float Progress)[] _friendly=paths.TryGetValue(lane,out var friendlyPath)
         ?troops.Where(t=>t.Team==team && t.Lane==lane).Select(t=>(t,friendlyPath.Project(t.Position,team).Progress)).ToArray():[];

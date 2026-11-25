@@ -134,7 +134,8 @@ public sealed record TrooperObservation(uint Handle, int Team, int Lane, Vector3
 public sealed record WaveClassification(string Status, string Reason, float? BotProgress = null,
     float? FriendlyFront = null, float? EnemyFront = null, bool? WithOrBehind = null, bool? PastEnemyWave = null,
     float? OriginalBotProgress=null,float? ActorXYProgress=null,string? ActorProjectionMode=null,float? LevelReference=null,string? LevelReferenceSource=null,
-    float? ActorLateralDistance=null,float? OriginalLateralDistance=null,float? RailChordDistance=null);
+    float? ActorLateralDistance=null,float? OriginalLateralDistance=null,float? RailChordDistance=null,
+    int? FriendlyInTransit=null,int? EnemyInTransit=null,float? OwnGuardianProgress=null,string? EnemyContext=null);
 public sealed record LaneThresholds(float CorridorWidth = 500, float WithWaveTolerance = 80)
 {
     public string Authority => "configurable developer defaults; not USER acceptance";
@@ -161,17 +162,29 @@ public static class WaveClassifier
         if(reference.Item1==null)return Result(new("unknown","level-reference-unavailable",hero.Progress));
         if(MathF.Abs(bot.Z-reference.Item1.Value)>150)return Result(new("outside-lane","off-level",hero.Progress));
         if(hero.LateralDistance>thresholds.CorridorWidth)return Result(new("outside-lane","outside-corridor",hero.Progress));
-        var valid = troopers.Where(t => t.Lane == lane && t.Alive && !t.Dormant && t.Team is 2 or 3)
-            .Select(t => (t.Team, Projection: geometry.Project(t.Position, team)))
-            .Where(t => t.Projection.LateralDistance <= thresholds.CorridorWidth).ToArray();
+        var eligible=troopers.Where(t=>t.Lane==lane && t.Alive && !t.Dormant && t.Team is 2 or 3).ToArray();
+        int friendlyTransit=eligible.Count(t=>t.Team==team && WaveFrontDefinition.InTransit(t,groundReference));
+        int enemyTransit=eligible.Count(t=>t.Team!=team && WaveFrontDefinition.InTransit(t,groundReference));
+        var valid=WaveFrontDefinition.Grounded(eligible,groundReference).Select(t=>(t.Team,Projection:geometry.Project(t.Position,team)))
+            .Where(t=>t.Projection.LateralDistance<=thresholds.CorridorWidth).ToArray();
         var friendly = valid.Where(t => t.Team == team).ToArray();
         var enemies = valid.Where(t => t.Team != team).ToArray();
         float? front = friendly.Length == 0 ? null : friendly.Max(t => t.Projection.Progress);
         float? enemy = enemies.Length == 0 ? null : enemies.Min(t => t.Projection.Progress);
+        string enemyContext=enemy!=null?"grounded-enemy-front":enemyTransit>0?"enemy-wave-in-transit":"no-observed-enemy-wave";
+        if(front==null && friendlyTransit>0)
+        {
+            var guardian=groundReference?.Guardian(lane,team);
+            if(guardian==null)return Result(new("unknown","guardian-reference-unavailable",hero.Progress)) with{FriendlyInTransit=friendlyTransit,EnemyInTransit=enemyTransit,EnemyContext=enemyContext};
+            float guardianProgress=groundReference!.ActorProjection(geometry,lane,team,guardian.Value).Progress;
+            bool holding=hero.Progress<=guardianProgress;
+            return Result(new("known",holding?"holding at own guardian while wave in transit":"friendly-wave-in-transit",hero.Progress,null,enemy,holding,enemy==null?null:hero.Progress>enemy))
+                with{FriendlyInTransit=friendlyTransit,EnemyInTransit=enemyTransit,OwnGuardianProgress=guardianProgress,EnemyContext=enemyContext};
+        }
         bool? behind = front == null ? null : hero.Progress <= front + thresholds.WithWaveTolerance;
         bool? past = enemy == null ? null : hero.Progress > enemy;
-        if (front == null || enemy == null)
-            return Result(new("unknown", front == null ? "no-live-friendly-wave" : "no-observed-enemy-wave", hero.Progress, front, enemy, behind, past));
-        return Result(new("known", "projected-on-oriented-lane", hero.Progress, front, enemy, behind, past));
+        if (front == null || groundReference?.TransitAware!=true && enemy == null)
+            return Result(new("unknown", front == null ? "no-live-friendly-wave" : "no-observed-enemy-wave", hero.Progress, front, enemy, behind, past)) with{FriendlyInTransit=friendlyTransit,EnemyInTransit=enemyTransit,EnemyContext=enemyContext};
+        return Result(new("known", "projected-on-oriented-lane", hero.Progress, front, enemy, behind, past)) with{FriendlyInTransit=friendlyTransit,EnemyInTransit=enemyTransit,EnemyContext=enemyContext};
     }
 }
