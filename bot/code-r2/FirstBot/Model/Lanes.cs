@@ -4,17 +4,18 @@ namespace MetaBot.Model;
 
 public static class NativeLanes
 {
-    // Native enum identities only. USER's green/yellow/blue vocabulary remains unreconciled.
+    // Numeric identity is stable; display names and historical enum names have distinct sources.
     public static readonly IReadOnlyDictionary<int, string> EnumNames = new Dictionary<int, string> {
         [1] = "Yellow", [3] = "Green", [4] = "Blue", [6] = "Purple"
     };
     public static readonly IReadOnlyDictionary<int,string> DisplayNameCandidates = new Dictionary<int,string> {
         [1]="Yellow",[3]="Unused",[4]="Blue",[6]="Green"
     };
-    public const string DisplaySource="GameTracking e835dad025d2d4ec7ef126aa13863d1df25d726d scripts/generic_data.vdata m_LaneInfo; n3 static finding 21.28.22; local comparison pending";
+    public const string DisplaySource="GameTracking e835dad025d2d4ec7ef126aa13863d1df25d726d scripts/generic_data.vdata m_LaneInfo; n3 static/local comparison 21.34.32; runtime lane positions still require validation";
     public static object Identity(int lane) => new {lane,
         deadworksEnum=new {name=EnumNames.GetValueOrDefault(lane),source="Deadworks v0.6.5 Api/Enums/LaneColor.cs"},
-        gameData=new {name=DisplayNameCandidates.GetValueOrDefault(lane),source=DisplaySource},userColorAlias=(string?)null};
+        gameData=new {name=DisplayNameCandidates.GetValueOrDefault(lane),source=DisplaySource},
+        displayName=DisplayNameCandidates.GetValueOrDefault(lane),userColorAlias=(string?)null};
 }
 
 public readonly record struct LaneProjection(float Progress, float LateralDistance, Vector3 Point);
