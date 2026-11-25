@@ -65,6 +65,9 @@ def verify_inputs():
         if not (ROOT/name).is_file() or digest(ROOT/name)!=expected:raise RuntimeError('Frozen dependency mismatch: '+name)
     if not (ROOT/'COPY-VERIFIED.json').is_file():raise RuntimeError('Cold server copy has not passed verification')
     if digest(ROOT/'COPY-METADATA.json')!=manifest.get('serverCopyMetadataSHA256'):raise RuntimeError('Copied-server metadata baseline mismatch')
+    if digest(ROOT/'copy-control/metadata-baseline-binding.json')!=manifest.get('metadataBaselineBindingSHA256'):raise RuntimeError('Metadata baseline full-hash binding mismatch')
+    binding=json.loads((ROOT/'copy-control/metadata-baseline-binding.json').read_text())
+    if not binding.get('passBinding') or binding.get('copyMetadataSHA256')!=manifest['serverCopyMetadataSHA256'] or binding.get('sourceExpectedSHA256')!=digest(ROOT/'server-expected.json'):raise RuntimeError('Metadata baseline binding does not attest these frozen inputs')
     return manifest
 
 def verify_config():
@@ -115,7 +118,7 @@ def verify_server(actual):
   harnessRecipeCommit=subprocess.check_output(['git','-C',str(Path(__file__).resolve().parents[1]),'rev-parse','HEAD'],text=True).strip(),
   replicationScope='frozen file inputs and initial fixture; fresh native match each launch; deterministic trajectory not claimed',
   serverBuild={'ClientVersion':'6868','ServerVersion':'6868'},steamInfSHA256=sha(SOURCE/'server/game/citadel/steam.inf'),
-  serverCopyMetadata='COPY-METADATA.json',serverCopyMetadataSHA256=None,
+  serverCopyMetadata='COPY-METADATA.json',serverCopyMetadataSHA256=None,metadataBaselineBindingSHA256=None,
   serverExpected='server-expected.json',serverBytes=sum(r['size'] for r in expected['files']),serverFiles=len(expected['files']),
   frozenInputs=frozen,classifierPins=diag['frozenClassifierSHA256'],userData='USER gameplay data, local only',
   verificationPolicy={'default':'full','optionalFlag':'--fast-verify','coldCopy':'full SHA-256 all files','bulkLimitation':'same-size bulk content changes with restored mtime are not detected in fast mode'},
@@ -382,7 +385,8 @@ def cold_copy(package,expected):
  json_new(package/'COPY-VERIFIED.json',report)
  json_new(package/'COPY-METADATA.json',dict(files=copied_metadata,sourceInventorySHA256=sha(package/'server-expected.json') if (package/'server-expected.json').exists() else None,scope='copied-tree size/mtime baseline recorded after full content verification'))
  if (package/'package-manifest.json').exists():
-  manifest=json.loads((package/'package-manifest.json').read_text());manifest['serverCopyMetadataSHA256']=sha(package/'COPY-METADATA.json')
+  json_new(package/'copy-control/metadata-baseline-binding.json',dict(passBinding=True,files=len(copied_metadata),sourceExpectedSHA256=sha(package/'server-expected.json'),copyMetadataSHA256=sha(package/'COPY-METADATA.json'),scope='full cold-copy SHA-256 plus destination size/mtime captured per file after hashing',differences=[],runtimeStarted=False))
+  manifest=json.loads((package/'package-manifest.json').read_text());manifest['serverCopyMetadataSHA256']=sha(package/'COPY-METADATA.json');manifest['metadataBaselineBindingSHA256']=sha(package/'copy-control/metadata-baseline-binding.json')
   (package/'package-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');(package/'package-manifest.sha256').write_text(sha(package/'package-manifest.json')+'\n')
  print('FROZEN_COPY_VERIFIED '+str(package),flush=True)
 

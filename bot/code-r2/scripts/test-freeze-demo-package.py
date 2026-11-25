@@ -24,6 +24,14 @@ class Freeze(unittest.TestCase):
    source,demo,pkg,expected=self.fixture(d,True)
    with patch.object(m,'SOURCE',source),patch.object(m,'DEMO',demo),self.assertRaises(RuntimeError):m.cold_copy(pkg,expected)
    self.assertFalse((pkg/'COPY-VERIFIED.json').exists());self.assertFalse(json.loads((pkg/'COPY-REPORT.json').read_text())['contentPass'])
+ def test_future_cold_copy_seals_metadata_binding(self):
+  with tempfile.TemporaryDirectory() as d:
+   source,demo,pkg,expected=self.fixture(d)
+   (pkg/'server-expected.json').write_text(json.dumps(expected));(pkg/'package-manifest.json').write_text('{}')
+   with patch.object(m,'SOURCE',source),patch.object(m,'DEMO',demo):m.cold_copy(pkg,expected)
+   manifest=json.loads((pkg/'package-manifest.json').read_text());proof=pkg/'copy-control/metadata-baseline-binding.json'
+   self.assertTrue(json.loads(proof.read_text())['passBinding']);self.assertEqual(manifest['metadataBaselineBindingSHA256'],m.sha(proof))
+   self.assertEqual(manifest['serverCopyMetadataSHA256'],m.sha(pkg/'COPY-METADATA.json'))
  def test_real_package_closure_and_copy_gate(self):
   pkg=m.SOURCE/'demos/2026.11.25-12.56.09_laning-demo-ca409b1'
   manifest=json.loads((pkg/'package-manifest.json').read_text())
@@ -119,6 +127,13 @@ class Freeze(unittest.TestCase):
    root=Path(d);(root/'COPY-VERIFIED.json').write_text('{}');(root/'COPY-METADATA.json').write_text('{}')
    with patch.object(module,'ROOT',root),patch.object(module,'package_manifest',return_value={'frozenInputs':{},'serverCopyMetadataSHA256':'bad'}):
     with self.assertRaises(RuntimeError):module.verify_inputs()
+ def test_failed_full_binding_is_not_accepted_even_if_hash_matches(self):
+  module=self.load_package()
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'COPY-VERIFIED.json').write_text('{}');(root/'COPY-METADATA.json').write_text('{}');(root/'server-expected.json').write_text('{}')
+   proof=root/'copy-control/metadata-baseline-binding.json';proof.parent.mkdir();proof.write_text(json.dumps({'passBinding':False}))
+   manifest={'frozenInputs':{},'serverCopyMetadataSHA256':m.sha(root/'COPY-METADATA.json'),'metadataBaselineBindingSHA256':m.sha(proof)}
+   with patch.object(module,'ROOT',root),patch.object(module,'package_manifest',return_value=manifest),self.assertRaisesRegex(RuntimeError,'does not attest'):module.verify_inputs()
  def test_entry_defaults_full_and_fast_is_explicit(self):
   package=m.SOURCE/'demos/2026.11.25-12.56.09_laning-demo-ca409b1'
   parser=(package/'scripts/package-entry.py').read_text().split('if not a.user_go.strip():')[0]
