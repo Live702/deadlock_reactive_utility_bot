@@ -1,6 +1,6 @@
 {
-  "status": "lifted",
-  "authority": "n1 Block and Steam allowance; n2 00.44.36 class-based listener and certificate/SDR HTTP policy",
+  "status": "hold",
+  "authority": "STOP s08-001-04: conservative HTTP window expired; timing correction/review pending",
   "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
   "evidence": [
     "logs/run02-endpoint.json",
@@ -19,11 +19,11 @@
     "Only isolated clients stop; USER live client listing expected. Live hash changes pause and mail n1 with both steam versions.",
     "n2 00.44.36: loopback TCP any, ephemeral wildcard UDP logged; only443/27018 Steam destinations; certificate AIA/CRL80 or <=2 unknown80 within SDR10swindow."
   ],
-  "stoppedRun": "s08-001-03",
+  "stoppedRun": "s08-001-04",
   "stopEvidence": [
-    "logs/s08-001-03-manifest.json",
-    "logs/s08-001-03-sockets.jsonl",
-    "logs/s08-001-03-stop-owned.log"
+    "logs/s08-001-04-manifest.json",
+    "logs/s08-001-04-sockets.jsonl",
+    "logs/s08-001-04-stop-owned.log"
   ],
-  "stopReason": "UDP53746, loopback54839, unallowlisted23.206.188.10:80; owned server stopped"
+  "stopReason": "Unverified HTTP connection beyond launch-relative10s; not proof of exceeding SDR-relative window"
 }
