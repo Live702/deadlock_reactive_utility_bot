@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guarded isolated runtime harness. Does not alter firewall or live files."""
 from pathlib import Path
-import argparse,datetime,hashlib,json,os,subprocess,sys,time
+import argparse,datetime,hashlib,json,os,re,subprocess,sys,time
 ROOT=Path(__file__).resolve().parents[1]
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
@@ -41,6 +41,7 @@ def main():
         executable=str(exe),pluginSHA256=digest(ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    manifest['expectedPlugins']=sorted(set(name for source in (ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
     manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer]}
     guard_file=Path(str(prefix)+'-guard.json')
