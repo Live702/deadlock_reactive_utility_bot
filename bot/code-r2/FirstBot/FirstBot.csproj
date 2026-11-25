@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../config/lane-selected.json" Condition="Exists('../config/lane-selected.json')" LogicalName="MetaBot.SelectedLaneGeometry" />
+    <EmbeddedResource Include="../config/classifier-ground-reference.json" LogicalName="MetaBot.ClassifierGroundReference" />
     <EmbeddedResource Include="../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture" />
     <EmbeddedResource Include="../config/lane-movement-proposal.json" LogicalName="MetaBot.MovementProposal" />
     <EmbeddedResource Include="../config/hero-engagement-weights.json" LogicalName="MetaBot.HeroWeights" />

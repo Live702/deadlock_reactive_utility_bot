@@ -66,7 +66,9 @@ public sealed class LaneGeometry
         if (!float.IsFinite(Length)) throw new ArgumentException("Lane length overflow.");
     }
     private static bool Finite(Vector3 p) => float.IsFinite(p.X) && float.IsFinite(p.Y) && float.IsFinite(p.Z);
-    public LaneProjection Project(Vector3 point, int team)
+    public LaneProjection Project(Vector3 point,int team)=>ProjectCore(point,team,false);
+    public LaneProjection ProjectXY(Vector3 point,int team)=>ProjectCore(point,team,true);
+    private LaneProjection ProjectCore(Vector3 point, int team,bool xy)
     {
         if (!Finite(point) || team is not (2 or 3)) throw new ArgumentException("Invalid projection input.");
         float best = float.PositiveInfinity, along = 0;
@@ -74,9 +76,12 @@ public sealed class LaneGeometry
         for (int i = 1; i < _points.Length; i++)
         {
             var delta = _points[i] - _points[i - 1];
-            float t = Math.Clamp(Vector3.Dot(point - _points[i - 1], delta) / delta.LengthSquared(), 0, 1);
+            var measure=xy?new Vector3(delta.X,delta.Y,0):delta;
+            var offset=point-_points[i-1];if(xy)offset.Z=0;
+            float t=measure.LengthSquared()>0?Math.Clamp(Vector3.Dot(offset,measure)/measure.LengthSquared(),0,1):0;
             var candidate = _points[i - 1] + t * delta;
-            float distance = Vector3.DistanceSquared(point, candidate);
+            var difference=point-candidate;if(xy)difference.Z=0;
+            float distance=difference.LengthSquared();
             if (distance >= best) continue;
             best = distance; closest = candidate;
             along = _prefix[i - 1] + t * delta.Length();
@@ -127,7 +132,9 @@ public sealed class LaneGeometry
 
 public sealed record TrooperObservation(uint Handle, int Team, int Lane, Vector3 Position, bool Alive, bool Dormant);
 public sealed record WaveClassification(string Status, string Reason, float? BotProgress = null,
-    float? FriendlyFront = null, float? EnemyFront = null, bool? WithOrBehind = null, bool? PastEnemyWave = null);
+    float? FriendlyFront = null, float? EnemyFront = null, bool? WithOrBehind = null, bool? PastEnemyWave = null,
+    float? OriginalBotProgress=null,float? ActorXYProgress=null,string? ActorProjectionMode=null,float? LevelReference=null,string? LevelReferenceSource=null,
+    float? ActorLateralDistance=null,float? OriginalLateralDistance=null,float? RailChordDistance=null);
 public sealed record LaneThresholds(float CorridorWidth = 500, float WithWaveTolerance = 80)
 {
     public string Authority => "configurable developer defaults; not USER acceptance";
@@ -136,7 +143,7 @@ public sealed record LaneThresholds(float CorridorWidth = 500, float WithWaveTol
 public static class WaveClassifier
 {
     public static WaveClassification Classify(LaneGeometry? geometry, int lane, int team, Vector3 bot,
-        IReadOnlyList<TrooperObservation>? troopers, LaneThresholds thresholds)
+        IReadOnlyList<TrooperObservation>? troopers, LaneThresholds thresholds,ActorGroundReference? groundReference=null)
     {
         if (geometry == null) return new("unknown", "lane-geometry-unavailable");
         if (geometry.Lane != lane) return new("unknown", "assigned-lane-mismatch");
@@ -144,9 +151,16 @@ public static class WaveClassifier
         if (!float.IsFinite(thresholds.CorridorWidth) || thresholds.CorridorWidth <= 0 ||
             !float.IsFinite(thresholds.WithWaveTolerance) || thresholds.WithWaveTolerance < 0)
             throw new ArgumentException("Invalid lane thresholds.");
-        var hero = geometry.Project(bot, team);
-        if (MathF.Abs(bot.Z-hero.Point.Z)>150) return new("outside-lane", "off-level", hero.Progress);
-        if (hero.LateralDistance > thresholds.CorridorWidth) return new("outside-lane", "outside-corridor", hero.Progress);
+        var original=geometry.Project(bot,team);var xy=geometry.ProjectXY(bot,team);
+        float? rail=groundReference?.RailDistance(lane,original.Point);bool underRail=rail<=100;
+        var reference=underRail?groundReference!.Level(lane,bot,xy.Point):(original.Point.Z,"fitted curve z; not in rail mode");
+        var hero=underRail?xy:original;
+        WaveClassification Result(WaveClassification value)=>value with{OriginalBotProgress=original.Progress,ActorXYProgress=xy.Progress,
+            ActorProjectionMode=underRail?"XY nearest segment; original 3D arclength coordinate":"original 3D",LevelReference=reference.Item1,LevelReferenceSource=reference.Item2,
+            ActorLateralDistance=hero.LateralDistance,OriginalLateralDistance=original.LateralDistance,RailChordDistance=rail is{} r && float.IsFinite(r)?r:null};
+        if(reference.Item1==null)return Result(new("unknown","level-reference-unavailable",hero.Progress));
+        if(MathF.Abs(bot.Z-reference.Item1.Value)>150)return Result(new("outside-lane","off-level",hero.Progress));
+        if(hero.LateralDistance>thresholds.CorridorWidth)return Result(new("outside-lane","outside-corridor",hero.Progress));
         var valid = troopers.Where(t => t.Lane == lane && t.Alive && !t.Dormant && t.Team is 2 or 3)
             .Select(t => (t.Team, Projection: geometry.Project(t.Position, team)))
             .Where(t => t.Projection.LateralDistance <= thresholds.CorridorWidth).ToArray();
@@ -157,7 +171,7 @@ public static class WaveClassifier
         bool? behind = front == null ? null : hero.Progress <= front + thresholds.WithWaveTolerance;
         bool? past = enemy == null ? null : hero.Progress > enemy;
         if (front == null || enemy == null)
-            return new("unknown", front == null ? "no-live-friendly-wave" : "no-observed-enemy-wave", hero.Progress, front, enemy, behind, past);
-        return new("known", "projected-on-oriented-lane", hero.Progress, front, enemy, behind, past);
+            return Result(new("unknown", front == null ? "no-live-friendly-wave" : "no-observed-enemy-wave", hero.Progress, front, enemy, behind, past));
+        return Result(new("known", "projected-on-oriented-lane", hero.Progress, front, enemy, behind, past));
     }
 }

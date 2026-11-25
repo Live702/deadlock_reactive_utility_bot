@@ -22,6 +22,10 @@ if (args.Length >= 2 && args[0] == "--replay")
     foreach (var pair in totals) Console.WriteLine(JsonSerializer.Serialize(new {handle=pair.Key,summary=pair.Value.Summary()}));
     return;
 }
+if(args.Length==4 && args[0]=="--recheck-ground")
+{
+    GroundClassifierRecheck.Run(args[1],args[2],args[3]);return;
+}
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
@@ -377,4 +381,15 @@ stuckModel.Observe(6,Vector3.Zero,true,true);Require(stuckModel.Observe(7,Vector
 var clearance=GroundStuckRecovery.Clear(Vector3.Zero,new(-100,0,0),new PublicGroundObstacle(1,Vector3.Zero,50,"fixture native bounds"),24);
 Near(Vector2.Distance(new(clearance.X,clearance.Y),Vector2.Zero),90,"waypoint uses sourced obstacle plus own hull plus16 clearance");
 var side=GroundStuckRecovery.Side(new(20,-75,0),new(20,1000,0),Vector3.Zero);Require(side.X>20,"sidestep goes to perpendicular side away from obstacle centre");
+var railGeometry=new LaneGeometry(1,2,new[]{new Vector3(0,0,1000),new Vector3(1000,0,1000)},"synthetic rail");
+var railTroops=new[]{new TrooperObservation(21,2,1,new(300,0,1000),true,false),new TrooperObservation(22,3,1,new(700,0,1000),true,false)};
+var railGround=new ActorGroundReference(250,new Dictionary<int,ActorGroundLane>{{1,new(new[]{new NativeRailChord(new(0,0,1000),new(1000,0,1000))},new Dictionary<int,float>(),new[]{new GroundLevelAnchor(new(100,0,200),"approved synthetic pin")})}});
+var pinClassification=WaveClassifier.Classify(railGeometry,1,2,new(100,0,200),railTroops,new(),railGround);
+Require(pinClassification.Status=="known" && pinClassification.WithOrBehind==true && pinClassification.LevelReference==200,"approved pin under rail is in-level and keeps independent wave comparison");
+Require(WaveClassifier.Classify(railGeometry,1,2,new(100,0,500),railTroops,new(),railGround).Reason=="off-level","ground-reference correction still rejects mismatched actor z");
+var noGround=new ActorGroundReference(250,new Dictionary<int,ActorGroundLane>{{1,new(new[]{new NativeRailChord(new(0,0,1000),new(1000,0,1000))},new Dictionary<int,float>(),Array.Empty<GroundLevelAnchor>())}});
+Require(WaveClassifier.Classify(railGeometry,1,2,new(100,0,200),railTroops,new(),noGround).Reason=="level-reference-unavailable","rail actor without ground reference counts unknown");
+Require(WaveClassifier.Classify(railGeometry,1,2,new(401,0,200),railTroops,new(),railGround).Reason=="level-reference-unavailable","probe anchor outside300XY never grants a level");
+var slopedRail=new LaneGeometry(1,2,new[]{new Vector3(0,0,0),new Vector3(1000,0,1000)},"synthetic progress axis");
+Near(slopedRail.ProjectXY(new(500,0,-200),2).Progress,MathF.Sqrt(2000000)/2,"XY nearest segment retains original arclength coordinate for unchanged trooper comparison");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

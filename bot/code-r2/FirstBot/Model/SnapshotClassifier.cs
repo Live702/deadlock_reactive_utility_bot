@@ -23,7 +23,7 @@ public static class SnapshotClassifier
         return result;
     }
     public static IReadOnlyList<ClassifiedHero> Classify(JsonElement snapshot,
-        IReadOnlyDictionary<int,LaneGeometry> geometry, LaneThresholds thresholds)
+        IReadOnlyDictionary<int,LaneGeometry> geometry, LaneThresholds thresholds,ActorGroundReference? groundReference=null)
     {
         float time = snapshot.GetProperty("time").GetSingle();
         TrooperObservation[]? troops = null;
@@ -41,7 +41,7 @@ public static class SnapshotClassifier
             int lane = assigned.GetInt32();
             geometry.TryGetValue(lane,out var laneGeometry);
             output.Add(new(time,handle,lane,WaveClassifier.Classify(laneGeometry,lane,
-                hero.GetProperty("team").GetInt32(),Point(hero.GetProperty("position")),troops,thresholds)));
+                hero.GetProperty("team").GetInt32(),Point(hero.GetProperty("position")),troops,thresholds,groundReference)));
         }
         return output;
     }

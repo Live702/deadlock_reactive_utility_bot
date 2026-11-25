@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
+using MetaBot.Model;
 // Static approved map evidence only. No native API and no scoped PolicyFrame retained.
 internal static class ApprovedGroundMovement
 {
@@ -8,6 +9,9 @@ internal static class ApprovedGroundMovement
     private static JsonDocument Load(string name)
     {using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name)??throw new InvalidOperationException(name+" missing");return JsonDocument.Parse(stream);}
     private static readonly JsonDocument Fixture=Load("MetaBot.ApprovedGroundFixture"),Mask=Load("MetaBot.MovementProposal");
+    internal static readonly ActorGroundReference ClassifierReference=LoadClassifierReference();
+    private static ActorGroundReference LoadClassifierReference()
+    {using var document=Load("MetaBot.ClassifierGroundReference");return ActorGroundReference.FromJson(document.RootElement.GetRawText());}
     private static Vector3 V(JsonElement e)=>new(e.GetProperty("x").GetSingle(),e.GetProperty("y").GetSingle(),e.GetProperty("z").GetSingle());
     internal static JsonElement Pin(int lane)=>Fixture.RootElement.GetProperty("pins").EnumerateArray().Single(e=>e.GetProperty("lane").GetInt32()==lane);
     internal static Vector3 Pinned(int lane)=>V(Pin(lane).GetProperty("approvalPoint"));

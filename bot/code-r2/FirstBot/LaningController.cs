@@ -152,7 +152,10 @@ public sealed class LaningController : N5PluginBase
             {state.Goal=destination;state.HasGoal=true;}
             else destination=state.Goal; // developer 50-unit hold-goal deadband; changed exclusions override it
             var actorProjection=geometry.Project(frame.Self.Position,frame.Self.Team);
-            bool classifierOffLevel=MathF.Abs(frame.Self.Position.Z-actorProjection.Point.Z)>150;
+            var classifierXY=geometry.ProjectXY(frame.Self.Position,frame.Self.Team);
+            float classifierRailDistance=ApprovedGroundMovement.ClassifierReference.RailDistance(lane,actorProjection.Point);
+            var classifierLevel=classifierRailDistance<=100?ApprovedGroundMovement.ClassifierReference.Level(lane,frame.Self.Position,classifierXY.Point):(actorProjection.Point.Z,"non-rail fitted z");
+            bool? classifierOffLevel=classifierLevel.Item1==null?null:MathF.Abs(frame.Self.Position.Z-classifierLevel.Item1.Value)>150;
             // Classifier remains unchanged. Native approved ground movement may start under a rail.
             double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             if(state.Route!=null && state.RoutePinnedRetreat!=groundDestination.PinnedRetreat){state.Route=null;state.RepathAt=0;}
@@ -247,7 +250,8 @@ public sealed class LaningController : N5PluginBase
                     movementRouteAuthority="fitted lines define lane-scale goals; this field records the actual native movement route and length, not a claim that a fitted polyline is walkable",
                     destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=attackTarget?.Handle,engagementDecision=acceptedHero==null?null:EngagementObserver.Decision(pawn.EntityHandle,acceptedHero.Handle),
                     structureExclusion=envelope.Structures,envelope.UnknownRangeBound,envelope.UnknownBoundSources,structureRangeSource="guardian/barrack VData player-autoattack range; walker/patron max authored weapon range; unsourced structures use logged bound; not exhaustive ability reach",
-                    classifiedDestination,groundSource=groundDestination.Source,groundDestination.PinnedRetreat,classifierOffLevel,
+                    classifiedDestination,groundSource=groundDestination.Source,groundDestination.PinnedRetreat,classifierOffLevel,classifierLevel=classifierLevel.Item1,classifierLevelSource=classifierLevel.Item2,
+                    classifierOriginalProgress=actorProjection.Progress,classifierXYProgress=classifierXY.Progress,classifierRailDistance,
                     nextWaypoint=next,nextWaypointProgress=geometry.Project(next,frame.Self.Team).Progress,actorProgress=geometry.Project(frame.Self.Position,frame.Self.Team).Progress,safeStep,retreatStep,groundRetreatStep,groundRejoinStep,
                     groundGateAuthority="movement only: native-complete route to pinned behind-guardian retreat, or decreasing classifier lateral distance with unchanged front/structure exclusions; attack gate unchanged",
                     nativeWaypoints=state.Route?.Path.Waypoints.Select(w=>new{w.Position,w.Traverse}).ToArray(),

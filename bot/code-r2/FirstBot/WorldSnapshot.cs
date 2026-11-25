@@ -111,7 +111,7 @@ public sealed class WorldSnapshot : N5PluginBase
                     if(geometry!=null) classifiedTroops ??= trooperEntities.Select(t=>new TrooperObservation(
                         t.handle,t.team,t.lane,new Vector3(t.position.x,t.position.y,t.position.z),t.health>0,t.dormant)).ToArray();
                     classification=WaveClassifier.Classify(geometry,lane.Value,hero.team,
-                        new Vector3(hero.position.x,hero.position.y,hero.position.z),classifiedTroops,new());
+                        new Vector3(hero.position.x,hero.position.y,hero.position.z),classifiedTroops,new(),ApprovedGroundMovement.ClassifierReference);
                 }
                 Console.WriteLine("N5_WAVE "+JsonSerializer.Serialize(new ClassifiedHero(time,hero.handle,lane,classification)));
             }
