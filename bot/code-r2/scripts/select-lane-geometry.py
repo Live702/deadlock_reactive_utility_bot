@@ -28,7 +28,7 @@ def select(fitted,records,tolerance=300):
    points=[fit.point(p['position']) for p in d['points']]
    if len(points)<2:continue
    error=alignment(points,fitted_points)
-   evidence={key:d[key] for key in ['fromHandle','toHandle','hull','allowPartial','simplify','routeLength','waypointCount','endDistance']};evidence['symmetricMeanLateral']=error;evaluated.append(evidence)
+   evidence={key:d[key] for key in ['fromHandle','toHandle','hull','allowPartial','simplify','routeLength','waypointCount','endDistance']};evidence['observedFromHull']=d.get('observedFromHull');evidence['observedToHull']=d.get('observedToHull');evidence['hullAuthority']='hull is requested index; observedFrom/ToHull are native nav-area identity';evidence['symmetricMeanLateral']=error;evaluated.append(evidence)
    if error<=tolerance:candidates.append((d['routeLength'],error,points,evidence))
   lane['nativeAlignmentEvaluations']=evaluated
   if candidates:

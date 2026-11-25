@@ -62,7 +62,7 @@ public sealed class LaneRouteDiagnostic : DeadworksPluginBase
                         _queries.Enqueue(()=>{
                             var path=Nav.FindPath(a.Value,b.Value,hull:hull,allowPartial:partial,simplify:simplify);
                             float? endDistance=path==null?null:Vector3.Distance(path.End,b.Value);
-                            Record("path",new{lane,fromHandle,toHandle,hull,allowPartial=partial,simplify,
+                            Record("path",new{lane,fromHandle,toHandle,hull,observedFromHull=fromArea?.Hull,observedToHull=toArea?.Hull,allowPartial=partial,simplify,
                                 found=path!=null,complete=endDistance<=40f,routeLength=path?.Length,
                                 endDistance,waypointCount=path?.Waypoints.Count,maximumPathPoints=Nav.MaxPathPoints,
                                 capacityReached=path?.Waypoints.Count==Nav.MaxPathPoints,
