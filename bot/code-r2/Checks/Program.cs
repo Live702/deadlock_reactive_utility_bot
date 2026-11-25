@@ -37,6 +37,8 @@ if (args.Length >= 2 && args[0] == "--replay")
     foreach (var pair in totals) Console.WriteLine(JsonSerializer.Serialize(new {handle=pair.Key,summary=pair.Value.Summary()}));
     return;
 }
+if(args.Length==4 && args[0]=="--audit-classifiers")
+{ClassifierAudit.Run(args[1],args[2],args[3]);return;}
 if(args.Length==4 && args[0]=="--recheck-ground")
 {
     GroundClassifierRecheck.Run(args[1],args[2],args[3]);return;
@@ -56,6 +58,9 @@ Require(WaveRetreatPolicy.Ahead(1081,1000,80) && !WaveRetreatPolicy.Ahead(1080,1
 var priorityBudget=new NativePathBudget();priorityBudget.SetRetreat(1,true);
 Require(priorityBudget.Admit(1,Vector3.Zero,new(500,0,0),0,false,true)=="retreat-priority-pending","observer waits behind pending retreat");
 Require(priorityBudget.Admit(1,Vector3.Zero,new(500,0,0),0,false,true,true)=="admitted","retreat gets first native token");
+Near(WaveRetreatPolicy.BackwardGoal(1000,0),800,"retreat begins200 behind grounded front");
+Near(WaveRetreatPolicy.BackwardGoal(1000,3),350,"third alternate retreat is450 farther backward");
+Require(!WaveRetreatPolicy.FirstStepBackward(1000,1041.7f) && WaveRetreatPolicy.FirstStepBackward(1000,999),"Yellow forward first step rejected, backward candidate accepted");
 var navBudget=new NativePathBudget();
 Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
 Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");

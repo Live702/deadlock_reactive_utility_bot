@@ -13,7 +13,7 @@ public sealed class LaningController : N5PluginBase
     private sealed class State
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
-        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool ForcedRetreat;public int PreviousGroundedCount;public float? GroundedVanishedAt;
+        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
         public float PlanAt,IntentAt;public bool HasIntent,IntentMove,IntentJump;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
@@ -148,21 +148,27 @@ public sealed class LaningController : N5PluginBase
             state.PreviousGroundedCount=groundedCount;
             bool anticipate=!rotateFarm && guardianProgress is{} gp && WaveRetreatPolicy.Anticipate(groundedCount,actorRuleProgress,gp);
             bool ahead=!rotateFarm && WaveRetreatPolicy.Ahead(actorRuleProgress,plan.FriendlyFront,new LaneThresholds().WithWaveTolerance);
-            bool forcePin=!rotateFarm && (plan.FriendlyFront==null || anticipate || ahead);
+            if(ahead && (!state.AheadRetreat || plan.FriendlyFront<state.RetreatFront-80))
+            {state.RetreatCandidate=0;state.RetreatFront=plan.FriendlyFront!.Value;state.RepathAt=0;state.Route=null;state.HasGoal=false;}
+            state.AheadRetreat=ahead;
+            bool forcePin=!rotateFarm && (plan.FriendlyFront==null || anticipate || ahead && state.RetreatCandidate>3);
+            bool forceRetreat=forcePin || ahead;
             bool frontFallback=GroundHoldPolicy.NeedsImmediateFallback(state.PreviousFront,plan.FriendlyFront,state.FrontSeen);
-            if(frontFallback || forcePin && !state.ForcedRetreat)
+            if(frontFallback || forceRetreat && !state.ForcedRetreat)
             {state.RepathAt=0;state.Route=null;state.HasGoal=false;state.FrontResponseAt??=GlobalVars.CurTime;state.SideValid=false;}
             if(forcePin && (!state.ForcedRetreat || frontFallback))Log("wave-retreat-trigger",new{actor=pawn.EntityHandle,lane,groundedCount,actorRuleProgress,guardianProgress,
                 plan.FriendlyFront,anticipate,ahead,state.GroundedVanishedAt,deadband=80,reason=anticipate?"grounded friendly count<=1 beyond own guardian":ahead?"ahead of grounded front; same-cycle pin retreat":"missing grounded front; approved pin hold"});
-            state.ForcedRetreat=forcePin;state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
+            state.ForcedRetreat=forceRetreat;state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
             if(forcePin)plan=plan with {Destination=ApprovedGroundMovement.Pinned(lane),Reason=plan.Reason+"; immediate approved pin retreat: "+(anticipate?"anticipate grounded wave death":ahead?"ahead of grounded friendly front":"no grounded friendly front")};
-            GlobalNav.SetRetreat(pawn.EntityHandle,forcePin && (state.Route==null || GlobalVars.CurTime>=state.RepathAt));
+            GlobalNav.SetRetreat(pawn.EntityHandle,forceRetreat && (state.Route==null || GlobalVars.CurTime>=state.RepathAt));
+            if(ahead && !forcePin)plan=plan with {Destination=geometry.AtProgress(WaveRetreatPolicy.BackwardGoal(state.RetreatFront,state.RetreatCandidate),frame.Self.Team),
+                Reason=plan.Reason+"; grounded front-200 backward retreat candidate"};
             Vector3 destination=rotateTarget?.Position??plan.Destination;
             var actorPoint=frame.Self.Position;
             var gate=DetachedGate(envelope,rotateFarm,actorPoint);
             bool Gate(Vector3 point)=>gate(point);
             state.IntentGate=gate;
-            if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
+            if(!forceRetreat && SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
             Vector3 classifiedDestination=destination;
             var groundDestination=forcePin?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"wave-death/ahead/vanished-front approved pinned retreat",true):state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
@@ -199,13 +205,25 @@ public sealed class LaningController : N5PluginBase
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
                 double setupMs=Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false,retreat:forcePin);
+                var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false,retreat:forceRetreat);
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 if(GlobalNav.LastStatus is "frame-token-busy" or "retreat-priority-pending")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
                 if(start!=null && goal!=null && route==null && !repeatedFailure && GlobalNav.LastNativeFailed){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
                 else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
-                state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;
-                GlobalNav.SetRetreat(pawn.EntityHandle,forcePin && start!=null && goal!=null && !repeatedFailure && GlobalNav.LastStatus=="frame-token-busy");
+                bool candidateComplete=route!=null && Vector3.Distance(route.End,goal!.Value)<=40;
+                bool backward=true;
+                if(ahead && !forcePin && GlobalNav.LastStatus!="frame-token-busy")
+                {
+                    var first=route?.Waypoints.Select(w=>w.Position).FirstOrDefault(p=>Vector3.Distance(p,frame.Self.Position)>25,frame.Self.Position)??frame.Self.Position;
+                    float firstProgress=ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,frame.Self.Team,first).Progress;
+                    backward=candidateComplete && WaveRetreatPolicy.FirstStepBackward(actorRuleProgress,firstProgress);
+                    Log("backward-retreat-candidate",new{actor=pawn.EntityHandle,lane,candidate=state.RetreatCandidate,targetProgress=WaveRetreatPolicy.BackwardGoal(state.RetreatFront,state.RetreatCandidate),
+                        actorRuleProgress,firstProgress,complete=candidateComplete,backward,status=GlobalNav.LastStatus,
+                        firstWaypoint=first,outcome=backward?"accepted":state.RetreatCandidate==3?"rejected; pin next":"rejected; next150 backward candidate"});
+                    if(!backward){state.RetreatCandidate++;state.RepathAt=0;state.HasGoal=false;}
+                }
+                state.Route=candidateComplete && backward?new(route!,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;
+                GlobalNav.SetRetreat(pawn.EntityHandle,forceRetreat && start!=null && goal!=null && !repeatedFailure && GlobalNav.LastStatus=="frame-token-busy");
                 double resultProcessingMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 Log("native-leg-query",new{actor=pawn.EntityHandle,setupMs,startSnapMs,goalSnapMs,findPathMs,resultProcessingMs,
                     latencyScope="FindPath public SDK wrapper includes native compute, interop and returned NavPath construction; exact engine-only duration unavailable without bridge instrumentation",attempted=start!=null && goal!=null && !repeatedFailure,
@@ -228,7 +246,8 @@ public sealed class LaningController : N5PluginBase
             }
             bool safeStep=rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next);
             bool retreatStep=!rotateFarm && !safeStep && envelope.RetreatStep(next);
-            bool groundRetreatStep=!rotateFarm && groundDestination.PinnedRetreat && state.RoutePinnedRetreat && envelope.GroundRetreatStep(next);
+            bool actorBackward=ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,frame.Self.Team,next).Progress<=actorRuleProgress+.01f;
+            bool groundRetreatStep=!rotateFarm && state.Route!=null && (groundDestination.PinnedRetreat && state.RoutePinnedRetreat || ahead && actorBackward) && envelope.GroundRetreatStep(next);
             bool groundRejoinStep=!rotateFarm && !groundDestination.PinnedRetreat && envelope.GroundRejoinStep(next);
             bool move=state.Route!=null && routeNext!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
             if(rotateTarget!=null && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
