@@ -13,6 +13,7 @@ if not manifest.get('sourceClean'):failures.append('source not clean')
 if manifest.get('outcome')!='exited' or manifest.get('serverExit')!=0:failures.append('server did not exit cleanly')
 if not manifest.get('liveUnchanged'):failures.append('live hashes/metadata changed or absent')
 if not manifest.get('sawListenSocket'):failures.append('no socket evidence')
+if '[ServerBrowser] Server is unlisted - heartbeat disabled.' not in raw:failures.append('browser heartbeat-disabled evidence missing')
 if 'StartupServer (map: dl_midtown)' not in raw:failures.append('no Deadworks map startup line')
 if not re.search(r'SV:.*player server started',raw):failures.append('native server-ready line missing')
 for name in expected:

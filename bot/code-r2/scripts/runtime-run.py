@@ -23,7 +23,7 @@ def live_hashes():
 def live_versions():
     return dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(LIVE/'game/citadel/steam.inf').read_text(),re.M))
 
-def endpoint_errors(sample, allowed):
+def endpoint_errors(sample, allowed, forbidden=()):
     errors=[]
     for row in sample['udp']:
         if row['LocalPort']!=27067:errors.append(dict(reason='unexpected UDP bind; remote peer not observable',socket=row))
@@ -35,6 +35,8 @@ def endpoint_errors(sample, allowed):
             errors.append(dict(reason='unexpected listener',socket=row));continue
         if state==100:continue
         if state in (3,4,5,6,7,8,9,10,11,12):
+            if remote in forbidden:
+                errors.append(dict(reason='forbidden Deadworks API endpoint',socket=row));continue
             if port in (27067,49798,29000):errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
             address=ipaddress.ip_address(remote)
             if address.version==4 and address in ipaddress.ip_network('162.254.192.0/18',strict=False):continue
@@ -83,7 +85,7 @@ def main():
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
     dns={}
     # Only a sourced hostname, never a reverse-DNS guess or arbitrary log URL.
-    for hostname in ['api.steampowered.com']:
+    for hostname in ['api.steampowered.com','api.deadworks.net']:
         dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
     manifest['endpointDNSAtLaunch']=dns
     manifest['browserAdvertisingDisabledSource']='Deadworks d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d managed/ServerBrowser.cs:40: -nomaster returns before heartbeat and credentials initialization; not Steam offline'
@@ -91,7 +93,8 @@ def main():
     manifest['socketPollSleepSeconds']=1
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
     manifest['loopback49798Identity']='deadworks.exe-owned loopback engine/Steam IPC, identity unverified'
-    allowed=set(address for addresses in dns.values() for address in addresses)
+    allowed=set(dns['api.steampowered.com'])
+    forbidden=set(dns['api.deadworks.net'])
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
@@ -105,7 +108,7 @@ def main():
                 if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
                 snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
                 if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
-                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'));snapshot['unexpected']=endpoint_errors(snapshot,allowed);samples.append(snapshot)
+                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'));snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden);samples.append(snapshot)
                 with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
                 if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
                 saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
