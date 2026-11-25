@@ -22,8 +22,8 @@ public sealed class CombatController : DeadworksPluginBase
     private static readonly Dictionary<uint,Intent> Actors=new();
     private static float _next;
     internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value}));
-    internal static void Remove(uint actor){Actors.Remove(actor);}
-    internal static void Clear(){Actors.Clear();}
+    internal static void Remove(uint actor){Actors.Remove(actor);CombatAbilities.Remove(actor);}
+    internal static void Clear(){Actors.Clear();CombatAbilities.Clear();}
     [Command("meta_combat",Description="Opt in owned actor to ordinary-input combat: EnemyHero/Trooper/NeutralUnit/Breakable/HeavyBox/RunePickup or off")]
     public void Configure(Caller caller,uint actor,string kind)
     {
@@ -32,7 +32,7 @@ public sealed class CombatController : DeadworksPluginBase
         if(kind=="off") {if(Actors.TryGetValue(actor,out var current)) current.Kind="off";return;}
         if(!Enum.TryParse<TargetKind>(kind,out var parsed) || parsed==TargetKind.Unknown) throw new CommandException("Unknown target class.");
         ulong held=Actors.GetValueOrDefault(actor)?.Held??0;
-        Actors[actor]=new(parsed.ToString()){Held=held};
+        Actors[actor]=new(parsed.ToString()){Held=held};CombatAbilities.Remove(actor);
         Log("configured",new{actor,targetClass=parsed.ToString(),authority="developer probe selection; not aggression score",NativeTargetFacts.Source,
             NativeTargetFacts.PunchSource,MeleePulse.LightHoldSeconds,MeleePulse.HeavyHoldSeconds,MeleePulse.RecoverySeconds,
             candidateRange=2500,repathSeconds=1,meleeDistance=100,gunDistance=600,limits="developer defaults; no combat safety or kill proof"});
@@ -128,6 +128,7 @@ public sealed class CombatController : DeadworksPluginBase
                     if(weapon.m_iClip>0 && !weapon.m_bInReload) desired|=(ulong)InputButton.Attack;
                     else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
                 }
+                if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
                 reason=distance>stop?"path and aim":"ordinary attack input candidate";
                 if(GlobalVars.CurTime>=state.LogAt)
                 {

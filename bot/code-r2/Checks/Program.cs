@@ -148,4 +148,9 @@ Require(TargetCombat.Nearest(unseenCombat,"Trooper",100)==null,"raw hidden targe
 var seenCombat=PerceptionBoundary.Project(combatRaw,1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Visible,50,"fixture")},0);
 Require(TargetCombat.Nearest(seenCombat,"Trooper",100)?.Handle==2,"combat locates admitted matching class");
 Require(TargetCombat.Nearest(seenCombat,"EnemyHero",100)==null,"combat requested class cannot silently change");
+Require(!AbilityConservation.Allows(AbilityConservation.ForHero(1),4,"NeutralUnit"),"fixture conserves designated ultimate on camp units");
+Require(AbilityConservation.Allows(AbilityConservation.ForHero(1),4,"EnemyHero"),"fixture permits designated ultimate in hero fight");
+Require(AbilityConservation.Allows(AbilityConservation.ForHero(1),1,"NeutralUnit"),"fixture permits nonconserved camp cast");
+Require(!AbilityConservation.Allows(AbilityConservation.ForHero(2),1,"EnemyHero"),"unconfigured hero has no invented conserve fixture");
+Require(!AbilityConservation.Allows(AbilityConservation.ForHero(1),3,"EnemyHero"),"fixture never requests passive slot");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
