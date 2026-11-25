@@ -50,7 +50,6 @@ def prepare(package):
  template=replace_once(template,'def isolated_hashes():','def isolated_hashes(progress=False):')
  template=replace_once(template,"    server=ROOT/'server';rows=[]", "    server=ROOT/'server';rows=[];verified=0;marks=[25,50,80,100];next_mark=0\n    total=package_manifest()['serverBytes'] if progress else 0")
  template=replace_once(template,"sha256=digest(path)))", "sha256=digest(path)))\n            verified+=s.st_size\n            while total and next_mark<len(marks) and verified*100>=marks[next_mark]*total:\n                percent=marks[next_mark];next_mark+=1\n                print('DEMO_PREFLIGHT_PROGRESS '+json.dumps(dict(percent=percent,verifiedBytes=verified,totalBytes=total,userAction='Prepare matching client at menu now; wait for native READY' if percent==80 else None)),flush=True)")
- template=replace_once(template,"isolated_before=isolated_hashes();verify_server", "isolated_before=isolated_hashes(progress=True);verify_server")
  template=template.replace("ROOT/'logs/s08-004-43-manifest.json'","ROOT/'baseline-diagnostic-manifest.json'")
  start=template.index('def verify_config():');end=template.index('\ndef main():',start)
  template=template[:start]+'''def package_manifest():
@@ -85,6 +84,7 @@ def verify_server(actual):
  remove="    manifest['scripts'].update({str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'scripts/series_004.py',ROOT/'scripts/check-004.py',ROOT/'scripts/acceptance_004.py',ROOT/'scripts/frozen_004.py']})\n"
  template=replace_once(template,remove,'')
  template=template.replace("    isolated_before=isolated_hashes();record(logs/'isolated-before.json',isolated_before)","    isolated_before=isolated_hashes();verify_server(isolated_before);record(logs/'isolated-before.json',isolated_before)")
+ template=replace_once(template,"isolated_before=isolated_hashes();verify_server", "isolated_before=isolated_hashes(progress=True);verify_server")
  template=template.replace("manifest['demoAuthority']='USER typed GO12.32 and nondestructive addendum via n1;1800s only'","manifest['demoAuthority']=os.environ['DEMO_USER_GO_REFERENCE']")
  write_new(package/'scripts/demo-run.py',template)
  write_new(package/'scripts/package-entry.py',ENTRY)
@@ -165,7 +165,7 @@ exit $LASTEXITCODE
 README=r'''**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
 **Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1
 **Created:** 2026.11.25-12.56
-**Updated:** 2026.11.25-12.56
+**Updated:** 2026.11.25-13.23
 **Purpose:** Frozen, local-only laning demo start/stop and integrity instructions.
 **Audience:** USER, n1, n2 and implementors.
 **PII Exposure:** 0
@@ -201,8 +201,11 @@ must cover THIS package's server/game/bin/win64/deadworks.exe. The launcher chec
 it and refuses if missing. Agents never change firewall rules. Whether USER can
 connect through that rule on loopback is a finding; do not weaken it automatically.
 
-Each launch needs a NEW explicit USER go. It is not standing permission. After
-the cold copy has COPY-VERIFIED.json and n2 reviews it, from this folder run:
+Each launch needs a NEW explicit USER go. USER opens the matching Deadlock
+client and waits at its menu BEFORE saying ready/go to n1. If preflight is
+already running, have the client ready by its80% milestone. Keep it at the menu
+and connect IMMEDIATELY when native READY appears. The first minute matters.
+After COPY-VERIFIED.json exists and n2 reviews the copy, run from this folder:
 
 ```bash
 ./launch-demo.sh --user-go 'fresh USER go reference for this launch'
@@ -227,28 +230,73 @@ Do not upload them. The full server is hashed before and after. A mismatch is
 reported, never silently repaired. First use is not proven until a package-local
 run records native GameInProgress and USER/n2 check the visible demo.
 
-When ready.json and the native GameInProgress line appear, USER starts their OWN
-client and types:
+Readiness is printed as DEMO_READY only after native GameInProgress. Its exact
+file path for each launch is `runs/demo-<timestamp>/ready.json`, alongside
+`demo-server.log`, `demo-manifest.json` and `demo-sockets.jsonl`. USER's client
+should ALREADY be at the menu. On READY type immediately:
 
 ```text
 connect 127.0.0.1:27067
 ```
 
 Spectator mode is NOT FOUND. Joining as a player changes the no-hero fixture;
-this is an uncounted demo, not004 acceptance or a void. It ends itself after
-1800 simulation seconds (about30min); watchdog bounds an overrun. USER can leave
+this is an uncounted demo, not004 acceptance or a void. The configured upper lifetime is1,800s, but the native match can end sooner.
+In the unopposed reference run, our team2 side won at1,236.86 native seconds;
+trooper waves progressed through undefended objectives while all bot player
+records had objective_damage0. This does not establish a per-structure last hit.
+Native postgame shutdown followed about130s later, at1,366.86s. The watchdog
+bounds an overrun; do not promise30minutes of live laning. USER can leave
 with disconnect. For an explicitly requested early server stop:
 
 ```bash
 ./stop-demo.sh --user-stop 'USER early-stop request reference'
 ```
 
-That stops ONLY this package's exact owned executable. It is not a004 FAIL.
+That stops ONLY this package's exact owned executable using Stop-Process -Force.
+A forced stop can lose queued evidence or the final JSONL tail and does not prove
+worker drain completed. Preserve and disclose partial evidence. The stop result
+is written under `runs/user-stop-<timestamp>/result.json`. This uncounted demo
+stop is not a004 FAIL.
 No004 ledger/preflight/seal is invoked. No original source/config/checker/DLL is
 changed, no framework fork is included, and no firewall change is performed.
 If build, dependency or firewall checks fail, preserve the finding and ask n1;
 do not fetch updates, restore files, or relax guards. The frozen tree should
 remain unchanged; repeatability is verified by refusal on drift, not by overwrite.
+
+## What USER will see
+
+These are reference-run native times, not promised identical trajectories. USER's
+hero can change the match. Connect within the first minute to see laning.
+
+| Reference time | Observed behavior |
+| --- | --- |
+| 0-5:00 | All three bots laning. |
+| 5:00-8:18 | Two remain laning; Blue leaves laning after its enemy guardian falls at5:00. |
+| 8:18-12:22 | Green alone remains in laning. |
+| After12:22 | All three are labelled roaming; that label is not a completed roaming implementation. |
+| About15-20min | Trooper waves breach the enemy base. |
+| About20:37 | Native team2 victory; server quits about130s afterward when post-match players have left. |
+
+The prior source demo had no USER connection. Its native readiness does not
+substitute for this package's first-use and USER observation proof.
+
+## USER-only exact-path Block rule
+
+Agents never run this command or modify firewall rules. USER may run it ONCE in
+an elevated Windows PowerShell opened in THIS PACKAGE FOLDER. Resolve-Path must
+resolve this package's copied executable, not the original bot/server executable.
+The unique rule name makes a repeated invocation fail rather than modifying an
+existing rule. Keep the original bot/server rule unchanged.
+
+```powershell
+New-NetFirewallRule -Name 'frozen-laning-demo-ca409b1-2026.11.25-12.56.09' -DisplayName 'Block frozen laning demo ca409b1' -Direction Inbound -Action Block -Enabled True -Profile Any -Program (Resolve-Path -LiteralPath '.\server\game\bin\win64\deadworks.exe').Path -Protocol Any -LocalAddress Any -RemoteAddress Any -InterfaceType Any
+```
+
+The launcher verifies that an enabled exact-program inbound Block covers Any
+profile/protocol/port/address/interface. This command adds a new rule only;
+it never relaxes or replaces a rule. Windows may require USER administrator
+approval. If the guard or USER connection fails, preserve the finding and tell
+n1; an agent must not change a rule to make the demo connect.
 '''
 
 def cold_copy(package,expected):

@@ -56,4 +56,9 @@ class Freeze(unittest.TestCase):
   with patch('sys.argv',['demo-run.py','1800','demo-test','--mode','demo']),patch.object(module,'verify_inputs',side_effect=RuntimeError('copy not ready')),patch.object(module,'build_parity') as parity:
    with self.assertRaises(RuntimeError):module.main()
    parity.assert_not_called()
+ def test_fresh_recipe_reproduces_all_frozen_inputs(self):
+  actual=json.loads((m.SOURCE/'demos/2026.11.25-12.56.09_laning-demo-ca409b1/package-manifest.json').read_text())
+  with tempfile.TemporaryDirectory(prefix='n5-recipe-ci-') as d:
+   generated=m.prepare(Path(d)/'package')
+   self.assertEqual(generated['frozenInputs'],actual['frozenInputs'])
 if __name__=='__main__':unittest.main(verbosity=2)
