@@ -47,6 +47,10 @@ def prepare(package):
  template=replace_once(template,'ROOT=Path('+repr(str(SOURCE))+')','ROOT=Path(__file__).resolve().parents[1]')
  template=template.replace("(ROOT/'logs').glob('*-manifest.json')","(ROOT/'policy-cache').glob('*-manifest.json')")
  template=replace_once(template,'ENV_KEYS=[',"ENV_KEYS=['N5_BOT_PHASE',")
+ template=replace_once(template,'def isolated_hashes():','def isolated_hashes(progress=False):')
+ template=replace_once(template,"    server=ROOT/'server';rows=[]", "    server=ROOT/'server';rows=[];verified=0;marks=[25,50,80,100];next_mark=0\n    total=package_manifest()['serverBytes'] if progress else 0")
+ template=replace_once(template,"sha256=digest(path)))", "sha256=digest(path)))\n            verified+=s.st_size\n            while total and next_mark<len(marks) and verified*100>=marks[next_mark]*total:\n                percent=marks[next_mark];next_mark+=1\n                print('DEMO_PREFLIGHT_PROGRESS '+json.dumps(dict(percent=percent,verifiedBytes=verified,totalBytes=total,userAction='Prepare matching client at menu now; wait for native READY' if percent==80 else None)),flush=True)")
+ template=replace_once(template,"isolated_before=isolated_hashes();verify_server", "isolated_before=isolated_hashes(progress=True);verify_server")
  template=template.replace("ROOT/'logs/s08-004-43-manifest.json'","ROOT/'baseline-diagnostic-manifest.json'")
  start=template.index('def verify_config():');end=template.index('\ndef main():',start)
  template=template[:start]+'''def package_manifest():
