@@ -142,7 +142,7 @@ Require(!TargetCombat.Allows(TargetKind.Unknown,AttackKind.Gun),"unknown target 
 var pulse=new MeleePulse();
 Require(pulse.Held(1,true) && pulse.Held(1.5f,true) && !pulse.Held(1.9f,true),"heavy input candidate holds then releases");
 pulse.Reset();Require(pulse.Held(5,false) && !pulse.Held(5.1f,false),"light input candidate taps then releases");
-var combatRaw=new DiagnosticFrame(50,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(2,3,new(10,0,0),"Trooper",AttackKind.Gun)});
+var combatRaw=new DiagnosticFrame(50,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(2,3,new(10,0,0),"Trooper",AttackKind.Gun,true)});
 var unseenCombat=PerceptionBoundary.Project(combatRaw,1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Hidden,50,"fixture")},0);
 Require(TargetCombat.Nearest(unseenCombat,"Trooper",100)==null,"raw hidden target cannot enter combat selection");
 var seenCombat=PerceptionBoundary.Project(combatRaw,1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Visible,50,"fixture")},0);
@@ -153,4 +153,14 @@ Require(AbilityConservation.Allows(AbilityConservation.ForHero(1),4,"EnemyHero")
 Require(AbilityConservation.Allows(AbilityConservation.ForHero(1),1,"NeutralUnit"),"fixture permits nonconserved camp cast");
 Require(!AbilityConservation.Allows(AbilityConservation.ForHero(2),1,"EnemyHero"),"unconfigured hero has no invented conserve fixture");
 Require(!AbilityConservation.Allows(AbilityConservation.ForHero(1),3,"EnemyHero"),"fixture never requests passive slot");
+var ownershipFixture=new CombatCommandOwnership();
+Require(ownershipFixture.Evaluate(false).Controls,"AI off permits owned combat controller");
+var firstYield=ownershipFixture.Evaluate(true);
+Require(!firstYield.Controls && firstYield.ReleaseHeld && firstYield.LogYield,"AI on yields with one release and transition log");
+var continuedYield=ownershipFixture.Evaluate(true);
+Require(!continuedYield.Controls && !continuedYield.ReleaseHeld && !continuedYield.LogYield,"AI on never repeats release or stop writes");
+Require(ownershipFixture.Evaluate(false).Controls && ownershipFixture.Evaluate(true).ReleaseHeld,"second AI on transition re-arms one release");
+Require(!CombatReach.CanMove(true,false) && CombatReach.CanAttack(true,true,true,100,600),"no route prevents movement but not in-range ranged attack");
+Require(!CombatReach.CanAttack(true,false,true,100,600),"admitted dead target cannot be attacked");
+Require(TargetCombat.Nearest(seenCombat with {VisibleEntities=new[]{seenCombat.VisibleEntities[0] with {Alive=null}}},"Trooper",100)==null,"unknown liveness cannot enter combat selection");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

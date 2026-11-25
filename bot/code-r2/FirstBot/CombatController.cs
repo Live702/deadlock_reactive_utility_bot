@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Diagnostics;
 using System.Text.Json;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
@@ -19,10 +20,12 @@ public sealed class CombatController : DeadworksPluginBase
         public MeleePulse Melee=new();
         public ulong Held;
         public string? LastAttackState;
+        public CombatCommandOwnership Ownership=new();
     }
     private static readonly Dictionary<uint,Intent> Actors=new();
-    private static float _next;
-    internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value}));
+    private static float _next,_nextCost;
+    private static readonly List<double> PassCosts=new();
+    internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,positioningPolicy="no positioning policy; opt-in mechanics probe only; front and structure gate required before laning integration",value}));
     internal static void Remove(uint actor){Actors.Remove(actor);CombatAbilities.Remove(actor);}
     internal static void Clear(){Actors.Clear();CombatAbilities.Clear();}
     [Command("meta_combat",Description="Opt in owned actor to ordinary-input combat: EnemyHero/Trooper/NeutralUnit/Breakable/HeavyBox/RunePickup or off")]
@@ -38,7 +41,7 @@ public sealed class CombatController : DeadworksPluginBase
             NativeTargetFacts.PunchSource,MeleePulse.LightHoldSeconds,MeleePulse.HeavyHoldSeconds,MeleePulse.RecoverySeconds,
             candidateRange=2500,repathSeconds=1,meleeDistance=100,gunDistance=600,limits="developer defaults; no combat safety or kill proof"});
     }
-    public override void OnStartupServer(){Clear();_next=0;}
+    public override void OnStartupServer(){Clear();_next=0;_nextCost=0;PassCosts.Clear();}
     public override void OnEntityDeleted(EntityDeletedEvent e)
     {
         Remove(e.Entity.EntityHandle);
@@ -47,8 +50,9 @@ public sealed class CombatController : DeadworksPluginBase
     }
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
-        if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next) return;
+        if(!simulating || !GlobalVars.IsValid || Actors.Count==0 || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+.2f;
+        var passCost=Stopwatch.StartNew();
         foreach(var actor in Actors.Keys.ToArray())
         {
             try
@@ -59,9 +63,9 @@ public sealed class CombatController : DeadworksPluginBase
                 var state=Actors[actor];
                 if(state.Kind=="off") continue;
                 if(Bots.AiEnabled || !pawn.IsAlive){state.Target=null;state.Route=null;continue;}
-                var candidates=Entities.All.Where(e=>e.IsValid && e.EntityHandle!=actor &&
+                var candidates=Candidates(state.Kind).Where(e=>e.IsValid && e.EntityHandle!=actor &&
                     Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500 &&
-                    NativeTargetFacts.Classify(e,pawn.TeamNum).ToString()==state.Kind && (e.Health>0 || state.Kind=="RunePickup")).ToArray();
+                    NativeTargetFacts.Classify(e,pawn.TeamNum).ToString()==state.Kind).ToArray();
                 var evidence=candidates.ToDictionary(e=>e.EntityHandle,e=>DeveloperPerception.Observe(pawn,e));
                 var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
                     .Concat(candidates.Select(e=>NativeTargetFacts.Observe(e,pawn.TeamNum))).ToArray());
@@ -87,7 +91,25 @@ public sealed class CombatController : DeadworksPluginBase
             }
             catch(Exception ex){Actors[actor].Target=null;Actors[actor].Route=null;Log("actor-error",new{actor,error=ex.GetType().Name,ex.Message});}
         }
+        PassCosts.Add(passCost.Elapsed.TotalMilliseconds);
+        if(GlobalVars.CurTime>=_nextCost)
+        {
+            _nextCost=GlobalVars.CurTime+1;
+            Log("observation-pass-cost",new{distribution=CostStatistics.Summarize(PassCosts),actors=Actors.Count,
+                scan="native class/designer-name query per requested kind; includes admission, routing and logs"});
+            PassCosts.Clear();
+        }
     }
+
+    private static IEnumerable<CBaseEntity> Candidates(string kind)=>kind switch {
+        "EnemyHero"=>Entities.ByClass<CCitadelPlayerPawn>(),
+        "Trooper"=>Entities.ByClass<CNPC_Trooper>(),
+        "NeutralUnit"=>GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(n=>n.Entity).OfType<CBaseEntity>(),
+        "Breakable" or "HeavyBox"=>Entities.ByDesignerName("citadel_breakable_prop")
+            .Concat(Entities.ByDesignerName("citadel_breakable_prop_hideout"))
+            .Concat(Entities.ByDesignerName("citadel_breakable_prop_punchable_troll")),
+        "RunePickup"=>Entities.ByDesignerName("citadel_pickup_modifier"),
+        _=>[]};
     // Called before movement probes and soul inputs, giving one owner of the command at a time.
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
     {
@@ -95,42 +117,54 @@ public sealed class CombatController : DeadworksPluginBase
         var cmd=command.Base??=new CBaseUserCmdPB();var buttons=cmd.ButtonsPb??=new CInButtonStatePB();
         const ulong directions=(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight);
         const ulong attacks=(ulong)(InputButton.Attack|InputButton.Weapon1|InputButton.Duck|InputButton.DuckToggle|InputButton.Speed);
+        var ownership=state.Ownership.Evaluate(Bots.AiEnabled);
+        if(!ownership.Controls)
+        {
+            if(ownership.ReleaseHeld)
+            {
+                buttons.Buttonstate1&=~state.Held;buttons.Buttonstate2|=state.Held;buttons.Buttonstate3&=~state.Held;
+                state.Held=0;state.Melee.Reset();CombatAbilities.Remove(pawn.EntityHandle);
+            }
+            if(ownership.LogYield) Log("controller-yields",new{actor=pawn.EntityHandle,reason="AI on; controller yields"});
+            if(state.Kind=="off") Remove(pawn.EntityHandle);
+            return false;
+        }
         ulong previous=state.Held;ulong desired=0;
         string reason="no current admission";
-        if(state.Kind!="off" && !Bots.AiEnabled && state.Target is {} handle && CBaseEntity.FromHandle(handle) is {IsValid:true} target && (target.Health>0 || state.Kind=="RunePickup"))
+        if(state.Kind!="off" && !Bots.AiEnabled && state.Target is {} handle && CBaseEntity.FromHandle(handle) is {IsValid:true} target)
         {
             var observation=DeveloperPerception.Observe(pawn,target);
             var policy=PerceptionBoundary.Project(new(GlobalVars.CurTime,[new(pawn.EntityHandle,pawn.TeamNum,pawn.Position),
                 NativeTargetFacts.Observe(target,pawn.TeamNum)]),pawn.EntityHandle,
                 new Dictionary<uint,VisibilityEvidence>{[handle]=observation},0);
             var admitted=policy.VisibleEntities.SingleOrDefault(e=>e.Handle==handle && e.Kind==state.Kind);
-            if(admitted!=null && state.Route!=null)
+            if(admitted is {Alive:true})
             {
                 float distance=Vector3.Distance(policy.Self.Position,admitted.Position);
                 var attack=admitted.NativeAttack??AttackKind.None;
                 bool permitted=Enum.TryParse<TargetKind>(admitted.Kind,out var kind) && TargetCombat.Allows(kind,attack);
                 bool melee=attack is AttackKind.LightMelee or AttackKind.HeavyMelee;
                 float stop=melee?100:600;
-                var next=state.Route.Update(policy.Self.Position);
-                Bots.SetMoveInput(command,pawn,distance>stop?next??admitted.Position:policy.Self.Position,lookAt:admitted.Position);
+                var next=state.Route?.Update(policy.Self.Position);
+                Bots.SetMoveInput(command,pawn,CombatReach.CanMove(true,state.Route!=null) && distance>stop?next??admitted.Position:policy.Self.Position,lookAt:admitted.Position);
                 var aim=Aim.At(pawn.EyePosition,admitted.Position,cmd.Viewangles?.Y??0,cmd.Forwardmove,cmd.Leftmove);
                 cmd.Viewangles=new CMsgQAngle{X=aim.Pitch,Y=aim.Yaw};cmd.Forwardmove=aim.Forward;cmd.Leftmove=aim.Left;
                 ulong direction=(MathF.Abs(aim.Forward)>.01f?(ulong)(aim.Forward>0?InputButton.Forward:InputButton.Back):0)|
                     (MathF.Abs(aim.Left)>.01f?(ulong)(aim.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
                 buttons.Buttonstate1=(buttons.Buttonstate1&~directions)|direction;
                 buttons.Buttonstate2=(buttons.Buttonstate2&~directions)|direction;
-                if(permitted && melee && distance<=stop && NativeTargetFacts.NativePunchBindingKnown(pawn))
+                if(CombatReach.CanAttack(true,admitted.Alive==true,permitted,distance,stop) && melee && NativeTargetFacts.NativePunchBindingKnown(pawn))
                 {
                     bool heavy=attack==AttackKind.HeavyMelee;
                     if(state.Melee.Held(GlobalVars.CurTime,heavy)) desired|=(ulong)InputButton.Weapon1;
                 }
-                else if(permitted && !melee && distance<=stop && pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary)?.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon)
+                else if(CombatReach.CanAttack(true,admitted.Alive==true,permitted,distance,stop) && !melee && pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary)?.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon)
                 {
                     if(weapon.m_iClip>0 && !weapon.m_bInReload) desired|=(ulong)InputButton.Attack;
                     else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
                 }
                 if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
-                reason=distance>stop?"path and aim":"ordinary attack input candidate";
+                reason=distance>stop?(state.Route!=null?"path and aim":"route unavailable; stationary out of range"):"stationary fire, developer default";
                 var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
                 string attackState=$"{handle}:{admitted.Kind}:{attack}:{desired}:{meleeView?.m_eCurrentAttackType}:{meleeView?.m_bAttackStartedWhileSliding}";
                 if(state.LastAttackState!=attackState)
