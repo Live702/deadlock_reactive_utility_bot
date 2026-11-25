@@ -104,6 +104,22 @@ public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDiction
     public bool Opportunity(Vector3 target)=>EnemyCoverageKnown && Safe(self) && Safe(target);
     public bool FarmSafe(Vector3 point)=>ThreatBoundsUsable && ThreeLaneFront.Area(front,point)=="inside-friendly-front" &&
         structures.All(s=>!UnknownExcluded(s,point) && Vector3.Distance(point,s.Position)>Radius(s)!.Value);
+    public bool GroundRetreatStep(Vector3 point)=>structures.All(s=>Vector3.Distance(point,s.Position)>=Vector3.Distance(self,s.Position) ||
+        !UnknownExcluded(s,point) && Radius(s) is {} radius && Vector3.Distance(point,s.Position)>radius);
+    public bool GroundRejoinStep(Vector3 point)
+    {
+        if(!paths.TryGetValue(lane,out var path) || !ThreatBoundsUsable || _friendly.Length==0)return false;
+        var next=path.Project(point,team);var current=path.Project(self,team);
+        if(next.LateralDistance>=current.LateralDistance || next.Progress>_friendly.Max(t=>t.Progress)+80 || _enemy.Length>0 && next.Progress>_enemy.Min())return false;
+        foreach(var structure in structures)
+        {
+            if(UnknownExcluded(structure,point))return false;
+            float radius=Radius(structure)!.Value;
+            if(Vector3.Distance(point,structure.Position)>radius)continue;
+            if(!_friendly.Any(t=>Vector3.Distance(t.Troop.Position,structure.Position)<=radius && t.Progress>=next.Progress+80))return false;
+        }
+        return true;
+    }
     public bool RetreatStep(Vector3 point)
     {
         if(!paths.TryGetValue(lane,out var path) || path.Project(point,team).Progress>path.Project(self,team).Progress+.01f) return false;

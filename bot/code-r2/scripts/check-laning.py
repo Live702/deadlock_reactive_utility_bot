@@ -22,7 +22,7 @@ def check(snapshots,raw,minimum_seconds=600):
  if len(snapshots)<2 or snapshots[-1]['time']-snapshots[0]['time']<minimum_seconds:failures.append('run has less than600sampledseconds')
  summaries=[]
  for actor,birth in births.items():
-  counts=collections.Counter();reasons=collections.Counter();phases=collections.Counter()
+  counts=collections.Counter();reasons=collections.Counter();outside_reasons=collections.Counter();phases=collections.Counter()
   for snapshot in snapshots:
    if snapshot['time']<birth['time']:continue
    hero=next((h for h in snapshot['heroes'] if h['handle']==actor),None)
@@ -36,12 +36,12 @@ def check(snapshots,raw,minimum_seconds=600):
    value=record['Classification']
    if hero.get('assignedLane')!=birth['lane'] or record.get('Lane')!=birth['lane']:counts['unknown']+=1;reasons['native-lane-mismatch']+=1
    elif value['Status']=='unknown':counts['unknown']+=1;reasons[value['Reason']]+=1
-   elif value['Status']=='outside-lane':counts['outside']+=1
+   elif value['Status']=='outside-lane':counts['outside']+=1;outside_reasons[value['Reason']]+=1
    elif value.get('WithOrBehind') is True:counts['with_or_behind']+=1
    else:counts['ahead']+=1
   total=sum(counts.values());behind=counts['with_or_behind']/total if total else 0;unknown=counts['unknown']/total if total else 1
   if not total or behind<.9 or unknown>.1:failures.append(f'actor{actor}/lane{birth["lane"]}: coverage/fraction bar failed')
-  summaries.append(dict(actor=actor,lane=birth['lane'],total=total,buckets=dict(counts),unknownReasons=dict(reasons),phases=dict(phases),withOrBehindFraction=behind,unknownFraction=unknown))
+  summaries.append(dict(actor=actor,lane=birth['lane'],total=total,buckets=dict(counts),unknownReasons=dict(reasons),outsideReasons=dict(outside_reasons),phases=dict(phases),withOrBehindFraction=behind,unknownFraction=unknown))
  return dict(structuralPass=not failures,failures=failures,actors=summaries,denominator='every sampled laning second; uninitialized/missing actors count unknown; explicit roaming is reported separately; no outside/unknown exclusions',scope='position-classifier evidence only; aggregate, native behavior and full startup/network evidence require separate review')
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);a=p.parse_args()

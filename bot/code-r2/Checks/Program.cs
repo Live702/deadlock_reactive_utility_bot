@@ -359,4 +359,13 @@ var guardianFallbackPath=new LaneGeometry(1,2,new[]{Vector3.Zero,new Vector3(100
 var guardianFallbackPlan=new LanePositioning().Plan(guardianFallbackFrame,1,new Dictionary<int,LaneGeometry>{{1,guardianFallbackPath}});
 Near(guardianFallbackPlan.Destination.X,2300,"before first wave policy holds200behind public own guardian");
 Require(!guardianFallbackPlan.WavePresent && guardianFallbackPlan.Reason.Contains("guardian"),"guardian fallback never fabricates wave evidence");
+var groundPaths=new Dictionary<int,LaneGeometry>{{1,new LaneGeometry(1,2,new[]{Vector3.Zero,new Vector3(10000,0,0)},"synthetic ground gate")}};
+var groundTroops=new[]{new TrooperObservation(11,2,1,new(2000,0,0),true,false),new TrooperObservation(12,3,1,new(2500,0,0),true,false)};
+var groundFront=ThreeLaneFront.Build(2,groundPaths,groundTroops,Vector3.Zero,Vector3.UnitY,"synthetic");
+var groundGate=new LaneEnvelope(2,1,new(1000,600,0),groundPaths,groundTroops,Array.Empty<LaneStructure>(),groundFront,true,0);
+Require(groundGate.GroundRejoinStep(new(1100,400,0)),"ground rejoin permits decreasing lateral error behind the friendly wave");
+Require(!groundGate.GroundRejoinStep(new(2200,400,0)) && !groundGate.Opportunity(new(1100,400,0)),"ground rejoin never advances past wave or grants an attack from outside lane");
+var groundThreatGate=new LaneEnvelope(2,1,new(2000,0,0),groundPaths,groundTroops,new[]{new LaneStructure(99,new(3000,0,0),1000,1,"guardian","guardian")},groundFront,true,0);
+Require(groundThreatGate.GroundRetreatStep(new(1900,0,0)),"pinned ground retreat may increase distance from an enemy threat");
+Require(!groundThreatGate.GroundRetreatStep(new(2100,0,0)),"pinned ground retreat cannot approach an uncovered enemy threat inside its range");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

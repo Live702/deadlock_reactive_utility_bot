@@ -163,25 +163,14 @@ public sealed class FirstBot : N5PluginBase
         {
             if(_owned.Values.Any(state=>state.IntendedLane==lane))continue;
             var geometry=LaneGeometryCatalog.Current[lane];
-            var river=geometry.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2);
-            if(river==null){Log("refused",new{reason="lane fixture needs unique river crossing",lane});return false;}
-            var guardians=GameEntities.OfType<Schema.CNPC_TrooperBoss>()
-                .Where(b=>b.m_iLane==lane && b.Entity is {IsValid:true,TeamNum:2} e && e.SubclassVData?.Name is "npc_boss_tier1" or "alt_npc_boss_tier1")
-                .Select(b=>b.Entity!).ToArray();
-            if(guardians.Length!=1){Log("refused",new{reason="unique map-public own outer guardian required for behind-guardian initial fixture",lane,count=guardians.Length});return false;}
-            float guardianProgress=geometry.Project(guardians[0].Position,2).Progress;
-            float behindGuardian=river.Value-guardianProgress+200;
-            bool found=false;int attempt=0;
-            foreach(float behind in new[]{behindGuardian,behindGuardian+200,behindGuardian+400,behindGuardian+600,behindGuardian+800,behindGuardian+1000})
-            {
-                var fixture=geometry.AtProgress(MathF.Max(0,river.Value-behind),2);
-                var snap=Nav.GetNearestPoint(fixture,maxDistance:500,hull:0);
-                bool accepted=snap!=null && geometry.Project(snap.Value,2).LateralDistance<=500 && MathF.Abs(snap.Value.Z-fixture.Z)<=150;
-                Log("lane-fixture-snap",new{lane,attempt=++attempt,behind,fitZ=fixture.Z,snappedZ=snap?.Z,verticalLimit=150,guardianProgress,fixtureSource="map-public own outer guardian progress minus labelled200..1200u; no ahead-of-wave river fixture",accepted});
-                if(!accepted)continue;
-                plans.Add((lane,fixture,snap!.Value,behind,geometry.Provenance,attempt));found=true;break;
-            }
-            if(!found){Log("refused",new{reason="lane fixture lacks valid native snap across labelled behind-river search",lane});return false;}
+            var fixture=ApprovedGroundMovement.Pinned(lane);
+            var snap=Nav.GetNearestPoint(fixture,maxDistance:500,hull:0);
+            float? displacement=snap==null?null:Vector3.Distance(fixture,snap.Value);
+            bool accepted=displacement<=50;
+            Log("lane-fixture-snap",new{lane,pinned=Point(fixture),snapped=snap==null?null:Point(snap.Value),displacement,maximumDisplacement=50,accepted,
+                provenance=ApprovedGroundMovement.Pin(lane),authority="n2 04.42.09 exact pinned point; no runtime alternative search"});
+            if(!accepted){Log("refused",new{lane,reason="approved pinned snap missing or moved over50; no runtime search"});return false;}
+            plans.Add((lane,fixture,snap!.Value,0,"n2 04.42.09 pinned ground fixture, source s08-004-18",1));
         }
         // Plan every required initial position before creating any actor.
         _previousAi ??= Bots.AiEnabled;
@@ -201,8 +190,8 @@ public sealed class FirstBot : N5PluginBase
             bool assigned=pawn.SetBotLane((LaneColor)plan.Lane);
             Log("lane-fixture-created",new{handle=pawn.EntityHandle,lane=plan.Lane,assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
-                fixture=Point(plan.Fixture),spawn=Point(plan.Spawn),fitZ=plan.Fixture.Z,snappedZ=plan.Spawn.Z,attemptCount=plan.Attempts,verticalLimit=150,behindRiver=plan.Behind,nativeSnapLimit=500,geometry=plan.Provenance,
-                setup="developer initial fixture on approved fit, native hull0 snap; all positions planned before adds; no relocation after creation",
+                fixture=Point(plan.Fixture),spawn=Point(plan.Spawn),pinnedZ=plan.Fixture.Z,snappedZ=plan.Spawn.Z,attemptCount=plan.Attempts,pinnedDisplacementLimit=50,nativeSnapLimit=500,geometry=plan.Provenance,
+                setup="n2-approved pinned ground fixture, native hull0 snap within50; all positions planned before adds; no relocation after creation",
                 movement="lane policy native path follower; native brain movement not used"});
         }
         return true;

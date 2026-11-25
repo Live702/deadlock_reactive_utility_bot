@@ -16,7 +16,7 @@ public static class LaneModelWarmup
             var frame=new PolicyFrame(0,self,entities,0,"synthetic initialization only",UnknownEnemyLaneCandidates:new Dictionary<int,int>{{1,0},{4,0},{6,0}});
             var envelope=LanePositioning.Envelope(frame,lane,paths);
             var plan=new LanePositioning().Plan(frame,lane,paths,0,envelope);
-            _=envelope.Safe(plan.Destination);_=envelope.FarmSafe(self.Position);_=envelope.RetreatStep(self.Position);_=envelope.Opportunity(self.Position);
+            _=envelope.Safe(plan.Destination);_=envelope.FarmSafe(self.Position);_=envelope.RetreatStep(self.Position);_=envelope.GroundRetreatStep(self.Position);_=envelope.GroundRejoinStep(self.Position);_=envelope.Opportunity(self.Position);
             _=ThreeLaneFront.ChooseFarm(envelope.Front,frame);_=ThreeLaneFront.Retreat(envelope.Front,lane,paths);
             _=WaveClassifier.Classify(paths[lane],lane,team,self.Position,LanePositioning.Troops(frame),new());
         }
