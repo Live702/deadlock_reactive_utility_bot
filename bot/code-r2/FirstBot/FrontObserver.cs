@@ -53,7 +53,7 @@ internal static class FrontObserver
                 .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).ToArray();
             var admittedFront=ThreeLaneFront.Build(pawn.TeamNum,LaneGeometryCatalog.Current,admittedTroops,new(0,y,420),Vector3.UnitY,source);
             var farm=ThreeLaneFront.ChooseFarm(admittedFront,policy);
-            int lane=(int)pawn.Controller.AssignedLane;
+            int lane=NativeBotLane.Read(pawn)??-1;
             var retreat=ThreeLaneFront.Retreat(admittedFront,lane,LaneGeometryCatalog.Current);
             Console.WriteLine("N5_FRONT_POLICY_CHOICE "+JsonSerializer.Serialize(new {
                 time=GlobalVars.CurTime,actor,lane,admittedFront.Complete,farmTarget=farm?.Handle,retreatDestination=retreat,

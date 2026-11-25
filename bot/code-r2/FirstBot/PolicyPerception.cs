@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text;
+using System.Security.Cryptography;
 using System.Text.Json;
 using DeadworksManaged.Api;
 using MetaBot.Model;
@@ -10,6 +12,8 @@ public sealed class PolicyPerception : N5PluginBase
     private static readonly PerceptionAudit Audit=new();
     private static readonly List<double> Costs=new();
     private static float _nextFlush;
+    private static StreamWriter? AuditJournal;
+    private static long AuditSequence;
     private static long _rejectedTotal;
     private static readonly List<GuardianDeath> PublicDeaths=new();
     internal static IReadOnlyList<GuardianDeath> ObjectiveDeaths=>PublicDeaths;
@@ -30,7 +34,7 @@ public sealed class PolicyPerception : N5PluginBase
         Flush();
         var timer=Stopwatch.StartNew();
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
-            Lane:pawn.Controller==null?null:(int)pawn.Controller.AssignedLane)};
+            Lane:NativeBotLane.Read(pawn))};
         if(consumer=="engagement-score") facts[0]=NativeHeroKnowledge.EnrichSelf(pawn,facts[0]);
         var visibility=new Dictionary<uint,VisibilityEvidence>();
         foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
@@ -72,9 +76,17 @@ public sealed class PolicyPerception : N5PluginBase
         _nextFlush=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.875f);
         var records=Audit.Drain();
         if(records.Count==0) return;
-        Console.WriteLine("N5_PERCEPTION_AUDIT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
-            rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),truncated=false,
-            producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
+        string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
+            rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
+            producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"});
+        if(AuditJournal==null)
+        {
+            string path=Environment.GetEnvironmentVariable("N5_POLICY_AUDIT_FILE")??throw new InvalidOperationException("Perception audit journal required");
+            AuditJournal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
+        }
+        string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+        AuditJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payload}));
+        Console.WriteLine("N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,recordCount=records.Count}));
         Costs.Clear();
     }
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);

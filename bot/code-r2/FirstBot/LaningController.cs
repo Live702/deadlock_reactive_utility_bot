@@ -132,6 +132,10 @@ public sealed class LaningController : N5PluginBase
             if(GlobalVars.CurTime>=state.LogAt || state.LastReason!=plan.Reason)
             {
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
+                Log("movement-source",new{actor=pawn.EntityHandle,lane,move,
+                    laneGoalSource=geometry.Provenance,nativeHull=0,nativeRouteLength=state.Route?.Path.Length,
+                    routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
+                    nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
                     goalDeadband=50,state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
                     enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,

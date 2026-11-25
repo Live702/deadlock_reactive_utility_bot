@@ -32,6 +32,7 @@ public sealed class FirstBot : N5PluginBase
         public float LastProgress;
         public bool? FirstApply;
         public bool Ready;
+        public int? IntendedLane;
         public float? WithinSince;
         public float? BrainFalseSince;
         public int BrainRetries;
@@ -71,6 +72,7 @@ public sealed class FirstBot : N5PluginBase
     private bool TryAdd(string mode)
     {
         if (!GameRules.IsValid) { Log("refused", new { reason = "game-rules-unready" }); return false; }
+        if(Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")=="1")return TryAddLaneFixture();
         // Resolve an actual map entity each attempt; never infer an origin from zero coordinates.
         var origins = Entities.All.Where(e => e.IsValid &&
             (e.DesignerName.Contains("spawn", StringComparison.OrdinalIgnoreCase) ||
@@ -136,6 +138,41 @@ public sealed class FirstBot : N5PluginBase
         }
         Log("refused", new { reason = "no-map-spawn-with-complete-nav-route", spawnCandidates = origins.Count });
         return false;
+    }
+
+    private bool TryAddLaneFixture()
+    {
+        LaneGeometryCatalog.Update();
+        if(!new[]{1,4,6}.All(lane=>LaneGeometryCatalog.Current.ContainsKey(lane)))
+        {Log("refused",new{reason="three selected lane geometries required"});return false;}
+        _previousAi ??= Bots.AiEnabled;
+        bool previous=Bots.AiEnabled,result=Bots.SetAiEnabled(false),observed=Bots.AiEnabled;
+        Log("ai-state",new{previous,requested=false,result,observed});
+        if(!result || observed)return false;
+        foreach(int lane in new[]{1,4,6})
+        {
+            if(_owned.Values.Any(state=>state.IntendedLane==lane))continue;
+            var geometry=LaneGeometryCatalog.Current[lane];
+            var river=geometry.UniquePlaneProgress(new Vector3(0,0,0),Vector3.UnitY,2);
+            if(river==null){Log("refused",new{reason="lane fixture needs unique sourced river crossing",lane});return false;}
+            // Scenario setup only: a spawned test actor behind the river, not a policy target or a teleport.
+            var fixture=geometry.AtProgress(MathF.Max(0,river.Value-2500),2);
+            var start=Nav.GetNearestPoint(fixture,maxDistance:200,hull:0);
+            if(start==null || geometry.Project(start.Value,2).LateralDistance>500)
+            {Log("refused",new{reason="lane fixture lacks a nearby on-lane native spawn snap",lane});return false;}
+            var pawn=Bots.Add(Heroes.Inferno,2,start.Value,BotDifficulty.Easy,assignLane:false);
+            if(pawn==null){Log("refused",new{reason="lane fixture native bot creation failed",lane});return false;}
+            _owned[pawn.EntityHandle]=new(){Start=start.Value,Goal=start.Value,Mode="lane-"+lane,IntendedLane=lane,
+                BestDistance=0,LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
+            BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
+            bool assigned=pawn.SetBotLane((LaneColor)lane);
+            Log("lane-fixture-created",new{handle=pawn.EntityHandle,lane,assigned,observedBotLane=(int)pawn.BotLane,
+                controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
+                fixture=Point(fixture),spawn=Point(start.Value),geometry=geometry.Provenance,
+                setup="native initial spawn on selected lane;2500units behind river is a developer fixture, not USER distance rule; no relocation after creation",
+                movement="lane policy uses native path follower; native brain movement not used"});
+        }
+        return true;
     }
 
     private static bool HasTurnOrHeightChange(NavPath path)
@@ -264,6 +301,7 @@ public sealed class FirstBot : N5PluginBase
                 brainPosition=state.Mode=="brain" && pawn.BotBrain is { } sampledBrain ? Point(sampledBrain.Position) : null,
                 brainRetries=state.BrainRetries,brakeCommands=state.BrakeCommands,lastBrakeScale=state.LastBrakeScale,
                 distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
+            if(state.IntendedLane!=null)continue; // Movement-probe terminals do not apply to the lane fixture.
             if (state.Arrived && distance > ArrivalRadius3D)
             {
                 state.Arrived = false; state.WithinSince = null; state.Ordered = false;
@@ -303,6 +341,12 @@ public sealed class FirstBot : N5PluginBase
         BotOwnership.MarkInitialized(pawn.EntityHandle);
         if (!_owned.TryGetValue(pawn.EntityHandle, out var state)) return;
         state.Ready = true;
+        if(state.IntendedLane is{} lane)
+        {
+            bool result=pawn.SetBotLane((LaneColor)lane);
+            Log("lane-assignment-ready",new{handle=pawn.EntityHandle,lane,result,observedBotLane=(int)pawn.BotLane,
+                controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane});
+        }
         state.LastProgress = GlobalVars.CurTime;
         Log("hero-ready", new { handle = pawn.EntityHandle, mode = state.Mode });
     }

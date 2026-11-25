@@ -52,7 +52,9 @@ public sealed class WorldSnapshot : N5PluginBase
                     var position=p.Position;var controller=p.Controller;
                     return new {
                         handle=p.EntityHandle,team=p.TeamNum,
-                        assignedLane=controller==null?(int?)null:(int)controller.AssignedLane,
+                        assignedLane=NativeBotLane.Read(p),controllerAssignedLane=controller==null?(int?)null:(int)controller.AssignedLane,
+                        laneSource="native pawn.BotLane, controller fallback only if valid; pinned API warns controller can remain0",
+                        ownedProbe=BotOwnership.Contains(p.EntityHandle),phase=PhaseController.PhaseOf(p.EntityHandle)??"uninitialized",
                         position=new {x=position.X,y=position.Y,z=position.Z},
                         health=p.Health,souls=p.GetCurrency(ECurrencyType.EGold)
                     };
