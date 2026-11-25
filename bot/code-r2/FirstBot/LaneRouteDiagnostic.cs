@@ -47,8 +47,12 @@ public sealed class LaneRouteDiagnostic : DeadworksPluginBase
                 _queries.Enqueue(()=>{
                     var a=Nav.GetNearestPoint(fromPosition,maxDistance:2000,hull:hull);
                     var b=Nav.GetNearestPoint(toPosition,maxDistance:2000,hull:hull);
+                    var fromArea=Nav.GetArea(fromPosition,maxDistance:2000,hull:hull);
+                    var toArea=Nav.GetArea(toPosition,maxDistance:2000,hull:hull);
                     Record("snap",new{lane,fromHandle,toHandle,hull,maxDistance=2000,
                         fromPosition=Point(fromPosition),toPosition=Point(toPosition),
+                        observedFromHull=fromArea?.Hull,observedToHull=toArea?.Hull,
+                        hullAuthority="requested hull; pinned native ClampHull falls back to0 for unsupported indices; NavArea.Hull records observed area identity",
                         snappedFrom=a.HasValue?Point(a.Value):null,snappedTo=b.HasValue?Point(b.Value):null,
                         fromSnapDistance=a.HasValue?(float?)Vector3.Distance(fromPosition,a.Value):null,
                         toSnapDistance=b.HasValue?(float?)Vector3.Distance(toPosition,b.Value):null});
