@@ -3,7 +3,7 @@ using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 
 // Full-server diagnostic observer. None of these records is admitted to policy automatically.
-public sealed class SoulObserver : DeadworksPluginBase
+public sealed partial class SoulObserver : DeadworksPluginBase
 {
     public override string Name => "SoulObserver";
     private float _next;
@@ -16,11 +16,12 @@ public sealed class SoulObserver : DeadworksPluginBase
         admissionMaxAge=SoulActuator.MaximumAdmissionAge,
         eventSchemaSource="GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/resource/game.gameevents"
     });
-    public override void OnStartupServer() { _next=0;_seen.Clear(); }
+    public override void OnStartupServer() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0; }
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+.2f;
+        SampleCounters();
         var current=new HashSet<uint>();
         foreach (var name in Designers)
         foreach (var entity in Entities.ByDesignerName(name))
@@ -45,6 +46,7 @@ public sealed class SoulObserver : DeadworksPluginBase
                 if (entity.Schema is Schema.CCitadelItemPunchableNeutralGold punchable)
                     fields["victimPlayer"]=punchable.m_hVictimPlayer?.Entity?.EntityHandle;
                 if (entity.Schema is Schema.CCitadel_Pickup_Gold gold) fields["goldReward"]=gold.m_iGoldReward;
+                ObserveCandidate(entity);
                 Log(_seen.Contains(entity.EntityHandle)?"opportunity-sample":"opportunity-created",fields);
             }
             catch(Exception ex) { Log("observation-error",new {handle=entity.EntityHandle,error=ex.GetType().Name,ex.Message}); }
@@ -60,6 +62,10 @@ public sealed class SoulObserver : DeadworksPluginBase
     public HookResult Claimed(GameEvent e)
     {
         int? playerIndex=Integer(e,"entindex_player"),orbIndex=Integer(e,"entindex_orb");
+        uint? actor=playerIndex is {} player?CBaseEntity.FromIndex(player)?.EntityHandle:null;
+        uint? current=orbIndex is {} orb?CBaseEntity.FromIndex(orb)?.EntityHandle:null;
+        var raw=new MetaBot.Model.CurrencyObservation(e.Name,GlobalVars.CurTime,actor,current,orbIndex,Integer(e,"type"),Boolean(e,"is_denier"),null);
+        Log("claimed-attribution",new {raw,attribution=_attribution.Record(raw)});
         Log("claimed-event",new {
             playerIndex,orbIndex,actor=playerIndex is {} i?CBaseEntity.FromIndex(i)?.EntityHandle:null,
             orbHandleAtEvent=orbIndex is {} j?CBaseEntity.FromIndex(j)?.EntityHandle:null,
