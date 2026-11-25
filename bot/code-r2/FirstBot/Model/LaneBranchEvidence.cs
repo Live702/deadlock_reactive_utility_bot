@@ -6,6 +6,9 @@ public static class LaneBranchEvidence
 {
     public static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
     public static string Serialize(float time,string kind,object value)=>JsonSerializer.Serialize(new{time,kind,value},Json);
+    public static object EnemyFront(uint actor,int lane,float progress,float? friendly,float? enemy,string action)=>
+        new{actor,lane,actorProgress=progress,friendlyFront=friendly,enemyFront=enemy,action,approachMargin=EnemyWaveGuard.ApproachMargin,
+            source="n2 09.25.06 hard guard; admitted grounded fronts; classifier unchanged"};
     public static object Backward(uint actor,int lane,int candidate,float front,float actorRuleProgress,RetreatPathDecision result,string status)=>
         new{actor,lane,candidate,targetProgress=WaveRetreatPolicy.BackwardGoal(front,candidate),actorRuleProgress,
             firstProgress=result.FirstProgress,complete=result.Complete,backward=result.Backward,status,firstWaypoint=result.First,

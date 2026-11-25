@@ -52,6 +52,13 @@ public static class LaneModelWarmup
                 _=LaneBranchEvidence.Serialize(0,"losing-wave-transition",LaneBranchEvidence.Losing(999,lane,losing,losing?1:3,4,1100,1000));
             }
             branches.Add("losing-wave-trigger-cancel");
+            foreach(float actor in new[]{500f,701f,1001f})
+            {
+                _=EnemyWaveGuard.Retreat(actor,600,1000);_=EnemyWaveGuard.GoalAllowed(actor,600,1000);
+                _=EnemyWaveGuard.StepAllowed(actor,actor-100,600,1000);_=EnemyWaveGuard.GoalLimit(1000);
+                _=LaneBranchEvidence.Serialize(0,"enemy-front-guard",LaneBranchEvidence.EnemyFront(999,lane,actor,600,1000,"synthetic trigger/goal clamp/escape"));
+            }
+            branches.Add("enemy-front-hard-guard-goal-and-escape");
             LaneStructure[] structures=[new(888,Vector3.Zero,1300,lane,"guardian","guardian")];
             var clamped=StructureSafetyRules.ClampFromPin(new(-3000,0,0),Vector3.Zero,structures);
             _=LaneBranchEvidence.Serialize(0,"clamped",LaneBranchEvidence.Clamp(999,lane,Vector3.Zero,clamped));

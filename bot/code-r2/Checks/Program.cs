@@ -72,7 +72,16 @@ var warmReference=new ActorGroundReference(250,warmPaths.ToDictionary(p=>p.Key,p
 var coldFirst=LaneModelWarmup.FirstFrameSignature(warmPaths,warmReference);
 var warmed=LaneModelWarmup.Run(warmPaths,warmReference);
 Require(warmed.FirstFrameEqual && coldFirst==LaneModelWarmup.FirstFrameSignature(warmPaths,warmReference),"fresh first-frame decision identical before and after complete prewarm");
-Require(warmed.Branches.Count==8 && warmed.Branches.Contains("zero-length-pin-path-result") && warmed.Branches.Contains("structure-identity-batch-create-delete-verify"),"warmup reports every mandated model branch");
+Require(warmed.Branches.Count==9 && warmed.Branches.Contains("zero-length-pin-path-result") && warmed.Branches.Contains("structure-identity-batch-create-delete-verify") && warmed.Branches.Contains("enemy-front-hard-guard-goal-and-escape"),"warmup reports every mandated model branch");
+Require(EnemyWaveGuard.Retreat(700,600,1000) && !EnemyWaveGuard.Retreat(699,600,1000),"enemy-front hard guard includes exactly300 approach margin");
+Require(!EnemyWaveGuard.Retreat(600,600,700) && EnemyWaveGuard.Retreat(601,600,700),"any ahead progress triggers near enemy with no80 tolerance");
+Require(EnemyWaveGuard.Retreat(1200,600,1000),"past enemy mandates retreat");
+Require(!EnemyWaveGuard.Retreat(1200,600,null) && !EnemyWaveGuard.Retreat(1200,null,1000),"unknown front does not invent enemy-guard evidence");
+Require(EnemyWaveGuard.GoalAllowed(1000,600,1000) && !EnemyWaveGuard.GoalAllowed(1001,600,1000),"final movement goal never passes enemy while friendly behind");
+Require(!EnemyWaveGuard.GoalAllowed(1001,1000,1000) && EnemyWaveGuard.GoalAllowed(1100,1001,1000),"friendly front must strictly pass enemy to authorize past-enemy goal");
+Require(EnemyWaveGuard.StepAllowed(1200,1100,600,1000) && !EnemyWaveGuard.StepAllowed(1200,1200,600,1000) && !EnemyWaveGuard.StepAllowed(1200,1300,600,1000),"intermediate past-enemy escape must strictly reduce progress");
+Require(!EnemyWaveGuard.StepAllowed(900,1001,600,1000),"cached or sidestep input cannot cross enemy boundary forward");
+Require(!EnemyWaveGuard.StepAllowed(700,800,600,1000) && EnemyWaveGuard.StepAllowed(700,650,600,1000),"inside approach guard even cached steps must retreat");
 var resultReference=warmReference;
 var zeroResult=RetreatPathResult.Evaluate(true,new(2000,-4500,0),new(2000,-4500,0),[new(2000,-4500,0)],new(2000,-4500,0),500,warmPaths[1],resultReference,1,2);
 Require(zeroResult.Complete && zeroResult.Backward && zeroResult.First==new Vector3(2000,-4500,0),"zero-length pin path remains complete backward hold");
