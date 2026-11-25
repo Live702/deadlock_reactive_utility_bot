@@ -32,6 +32,10 @@ public sealed class FirstBot : DeadworksPluginBase
         public bool? FirstApply;
         public bool Ready;
         public float? WithinSince;
+        public float? BrainFalseSince;
+        public int BrainRetries;
+        public long BrakeCommands;
+        public float LastBrakeScale = 1f;
     }
     private readonly Dictionary<uint, Motion> _owned = new();
     private readonly HashSet<uint> _initialized = new();
@@ -166,7 +170,7 @@ public sealed class FirstBot : DeadworksPluginBase
                 if (!state.Ordered)
                 {
                     brain.MoveTo(state.Goal, run: true, tolerance: 40f);
-                    state.Ordered = true;
+                    state.Ordered = true; state.BrainFalseSince = null;
                     Log("move-request", new { handle = pawn.EntityHandle, mode = state.Mode });
                 }
                 bool applied = brain.ApplyMovement(cmd, lookAt: state.Goal);
@@ -175,7 +179,21 @@ public sealed class FirstBot : DeadworksPluginBase
                     state.FirstApply = applied;
                     Log("first-apply", new { handle = pawn.EntityHandle, applied });
                 }
-                if (applied) state.Applied++;
+                if (applied) { state.Applied++; state.BrainFalseSince = null; }
+                else if (Vector3.Distance(pawn.Position,state.Goal) > ArrivalRadius3D)
+                {
+                    state.BrainFalseSince ??= GlobalVars.CurTime;
+                    // Pinned Deadworks CAI_BaseNPC.MoveTo: native paths may SCHED_FAIL;
+                    // reissue after failure. Developer bounds: 0.5s quiet, six retries.
+                    if (GlobalVars.CurTime-state.BrainFalseSince >= 0.5f && state.BrainRetries < 6)
+                    {
+                        Log("brain-retry",new {handle=pawn.EntityHandle,attempt=++state.BrainRetries,
+                            schedule=brain.Schedule,brainPosition=Point(brain.Position),pawnPosition=Point(pawn.Position),
+                            reason="native-no-movement-outside-arrival-for-0.5s",source="CAI_BaseNPC.MoveTo docs d210ecf2"});
+                        brain.MoveTo(state.Goal,run:true,tolerance:40f);
+                        state.BrainFalseSince = null;
+                    }
+                }
             }
             else if (state.Follower is { } follower)
             {
@@ -188,6 +206,7 @@ public sealed class FirstBot : DeadworksPluginBase
                 if (distance < BrakeDistance3D && cmd.Base is { } baseCmd)
                 {
                     float scale = Math.Clamp(distance / BrakeDistance3D, 0.1f, 1f);
+                    state.BrakeCommands++; state.LastBrakeScale=scale;
                     baseCmd.Forwardmove *= scale;
                     baseCmd.Leftmove *= scale;
                 }
@@ -228,7 +247,10 @@ public sealed class FirstBot : DeadworksPluginBase
             if (distance < state.BestDistance - ProgressStep3D) { state.BestDistance = distance; state.LastProgress = GlobalVars.CurTime; }
             float distanceXY = Vector2.Distance(new(pawn.Position.X, pawn.Position.Y), new(state.Goal.X, state.Goal.Y));
             Log("sample", new { handle = id, mode = state.Mode, position = Point(pawn.Position),
-                velocity = Point(pawn.AbsVelocity), distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
+                velocity = Point(pawn.AbsVelocity), brainSchedule=state.Mode=="brain" ? pawn.BotBrain?.Schedule : null,
+                brainPosition=state.Mode=="brain" && pawn.BotBrain is { } sampledBrain ? Point(sampledBrain.Position) : null,
+                brainRetries=state.BrainRetries,brakeCommands=state.BrakeCommands,lastBrakeScale=state.LastBrakeScale,
+                distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
             if (state.Arrived && distance > ArrivalRadius3D)
             {
                 state.Arrived = false; state.WithinSince = null; state.Ordered = false;
