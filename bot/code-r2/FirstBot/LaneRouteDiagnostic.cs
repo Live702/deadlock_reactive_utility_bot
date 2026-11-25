@@ -66,7 +66,7 @@ public sealed class LaneRouteDiagnostic : N5PluginBase
                                 found=path!=null,complete=endDistance<=40f,routeLength=path?.Length,
                                 endDistance,waypointCount=path?.Waypoints.Count,maximumPathPoints=Nav.MaxPathPoints,
                                 capacityReached=path?.Waypoints.Count==Nav.MaxPathPoints,
-                                capacityAuthority="managed API clamps native count to256; reaching256 means possible truncation, not proof original count exceeded256",
+                                capacityAuthority="managed API clamps count to256; pinned native bridge rejects count>256 as null; null does not distinguish no route from internal limit rejection; returned256 means possible truncation",
                                 points=path?.Waypoints.Select(w=>new{position=Point(w.Position),traverse=w.Traverse.ToString()}).ToArray()});
                         });
                 });
