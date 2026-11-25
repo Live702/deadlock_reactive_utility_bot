@@ -44,10 +44,12 @@ internal static class TeamKnowledge
                 records,source="network-transmission evidence; not fog visibility; never a policy admission"}));
         }
     }
+    private static void BeginBudget(float now)
+    {if(Budget.SliceTime!=now)Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));}
     private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,string source)
     {
         float now=GlobalVars.CurTime;
-        Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));
+        BeginBudget(now);
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
         if(Vector3.DistanceSquared(eye,target.Position)>ObserverRange*ObserverRange)
             return new(Visibility.Hidden,now,source+"; outside developer observer range");
@@ -74,7 +76,7 @@ internal static class TeamKnowledge
     internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts,string consumer)
     {
         float now=GlobalVars.CurTime;
-        Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));
+        BeginBudget(now);
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
         if(facts.Kind=="Structure") return new(Visibility.Visible,now,"map-public: public map/HUD knowledge, developer default; static range from boss VData",PolicyFields.MapPublic);
         if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))

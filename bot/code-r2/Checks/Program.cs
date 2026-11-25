@@ -61,6 +61,9 @@ Require(priorityBudget.Admit(1,Vector3.Zero,new(500,0,0),0,false,true,true)=="ad
 Near(WaveRetreatPolicy.BackwardGoal(1000,0),800,"retreat begins200 behind grounded front");
 Near(WaveRetreatPolicy.BackwardGoal(1000,3),350,"third alternate retreat is450 farther backward");
 Require(!WaveRetreatPolicy.FirstStepBackward(1000,1041.7f) && WaveRetreatPolicy.FirstStepBackward(1000,999),"Yellow forward first step rejected, backward candidate accepted");
+Require(WaveRetreatPolicy.Losing(2,4) && !WaveRetreatPolicy.Losing(2,3),"two-friendly wave anticipates only at enemy+2 disadvantage");
+Require(!WaveRetreatPolicy.Losing(3,100),"new grounded wave recovery cancels losing-wave fallback");
+Require(WaveRetreatPolicy.Anticipate(2,1100,1000,4) && !WaveRetreatPolicy.Anticipate(2,900,1000,4),"losing-wave trigger requires beyond guardian");
 var navBudget=new NativePathBudget();
 Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
 Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");

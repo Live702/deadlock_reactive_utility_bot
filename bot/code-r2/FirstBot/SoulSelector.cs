@@ -36,6 +36,9 @@ internal static class SoulSelector
                 if(ranges==null || ranges.Length==0) continue;
                 float range=ranges.Min(v=>v.Range);
                 var nearby=available.Where(e=>Vector3.Distance(pawn.EyePosition,e.Position)<=range).ToArray();
+                // No action can be submitted without a candidate. Keep raw observer scans/logs;
+                // avoid issuing a full lane-context policy lease for an empty target set.
+                if(nearby.Length==0)continue;
                 var policy=PolicyPerception.Capture(pawn,LaningController.Enabled(owned)?nearby.Concat(LaningController.Candidates(pawn)):nearby,"soul-select");
                 var targets=policy.AdmittedEntities.Where(e=>e.Kind=="Soul" && e.Soul is {OriginLane: {} originLane,OriginTeam: {} originTeam} && originLane==lane && originTeam is 2 or 3)
                     .OrderBy(e=>Vector3.DistanceSquared(pawn.EyePosition,e.Position)).ToArray();

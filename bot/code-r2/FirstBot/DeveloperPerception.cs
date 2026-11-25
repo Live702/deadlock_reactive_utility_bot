@@ -6,18 +6,16 @@ internal static class DeveloperPerception
 {
     internal const string Authority="developer LOS+FOV approximation; USER-confirmed team-shared vision policy; native fog delivery unverified";
     private static bool? _enabledOverride;
-    internal static float? FieldOfView
+    private static readonly float? ConfiguredFov=ReadFov();
+    private static readonly bool InitiallyEnabled=Environment.GetEnvironmentVariable("N5_DEV_VISIBILITY")!="off";
+    internal static float? FieldOfView=>ConfiguredFov;
+    private static float? ReadFov()
     {
-        get
-        {
-            var configured=Environment.GetEnvironmentVariable("N5_DEV_FOV");
-            if(configured==null) return 120f;
-            return float.TryParse(configured,System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture,out var value) && float.IsFinite(value) &&
-                value>0 && value<=360 ? value : null;
-        }
+        var configured=Environment.GetEnvironmentVariable("N5_DEV_FOV");
+        if(configured==null)return 120f;
+        return float.TryParse(configured,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var value) && float.IsFinite(value) && value>0 && value<=360?value:null;
     }
-    internal static bool Enabled => _enabledOverride ?? Environment.GetEnvironmentVariable("N5_DEV_VISIBILITY")!="off";
+    internal static bool Enabled=>_enabledOverride??InitiallyEnabled;
     internal static void SetEnabled(bool enabled)
     {
         _enabledOverride=enabled;

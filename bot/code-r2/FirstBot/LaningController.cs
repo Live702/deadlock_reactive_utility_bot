@@ -13,7 +13,7 @@ public sealed class LaningController : N5PluginBase
     private sealed class State
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
-        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
+        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool LosingWave,ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
         public float PlanAt,IntentAt;public bool HasIntent,IntentMove,IntentJump;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
@@ -146,7 +146,13 @@ public sealed class LaningController : N5PluginBase
             int groundedCount=envelope.GroundedTroops.Count(t=>t.Lane==lane && t.Team==frame.Self.Team);
             if(groundedCount==0 && state.PreviousGroundedCount>0)state.GroundedVanishedAt=GlobalVars.CurTime;
             state.PreviousGroundedCount=groundedCount;
-            bool anticipate=!rotateFarm && guardianProgress is{} gp && WaveRetreatPolicy.Anticipate(groundedCount,actorRuleProgress,gp);
+            int groundedEnemies=envelope.GroundedTroops.Count(t=>t.Lane==lane && t.Team!=frame.Self.Team);
+            bool losing=WaveRetreatPolicy.Losing(groundedCount,groundedEnemies);
+            bool startLosing=!rotateFarm && guardianProgress is{} gp && WaveRetreatPolicy.Anticipate(groundedCount,actorRuleProgress,gp,groundedEnemies);
+            bool nextLosing=!rotateFarm && losing && (state.LosingWave || startLosing);
+            if(nextLosing!=state.LosingWave)Log("losing-wave-transition",new{actor=pawn.EntityHandle,lane,action=nextLosing?"trigger":"cancel",groundedFriendly=groundedCount,groundedEnemy=groundedEnemies,
+                actorRuleProgress,guardianProgress,authority="n2 06.23.09 developer default: <=1 friendly or <=2 with enemy>=friendly+2; latch until recovery; native counts via current admission"});
+            state.LosingWave=nextLosing;bool anticipate=nextLosing;
             bool ahead=!rotateFarm && WaveRetreatPolicy.Ahead(actorRuleProgress,plan.FriendlyFront,new LaneThresholds().WithWaveTolerance);
             if(ahead && (!state.AheadRetreat || plan.FriendlyFront<state.RetreatFront-80))
             {state.RetreatCandidate=0;state.RetreatFront=plan.FriendlyFront!.Value;state.RepathAt=0;state.Route=null;state.HasGoal=false;}
@@ -157,7 +163,7 @@ public sealed class LaningController : N5PluginBase
             if(frontFallback || forceRetreat && !state.ForcedRetreat)
             {state.RepathAt=0;state.Route=null;state.HasGoal=false;state.FrontResponseAt??=GlobalVars.CurTime;state.SideValid=false;}
             if(forcePin && (!state.ForcedRetreat || frontFallback))Log("wave-retreat-trigger",new{actor=pawn.EntityHandle,lane,groundedCount,actorRuleProgress,guardianProgress,
-                plan.FriendlyFront,anticipate,ahead,state.GroundedVanishedAt,deadband=80,reason=anticipate?"grounded friendly count<=1 beyond own guardian":ahead?"ahead of grounded front; same-cycle pin retreat":"missing grounded front; approved pin hold"});
+                plan.FriendlyFront,anticipate,ahead,state.GroundedVanishedAt,deadband=80,reason=anticipate?"losing grounded wave beyond own guardian; latched pin retreat":ahead?"ahead of grounded front; same-cycle pin retreat":"missing grounded front; approved pin hold"});
             state.ForcedRetreat=forceRetreat;state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
             if(forcePin)plan=plan with {Destination=ApprovedGroundMovement.Pinned(lane),Reason=plan.Reason+"; immediate approved pin retreat: "+(anticipate?"anticipate grounded wave death":ahead?"ahead of grounded friendly front":"no grounded friendly front")};
             GlobalNav.SetRetreat(pawn.EntityHandle,forceRetreat && (state.Route==null || GlobalVars.CurTime>=state.RepathAt));
