@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guarded isolated runtime harness. Does not alter firewall or live files."""
 from pathlib import Path
-import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress
+import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress,threading
 from urllib.parse import urlsplit
 from cryptography import x509
 ROOT=Path(__file__).resolve().parents[1]
@@ -132,16 +132,23 @@ def main():
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
     manifest['vconcomm29000Identity']='TCP0.0.0.0:29000 VConComm (vconcomm.dll), inbound Block-covered, local reachability; never connected to or used; n2 00.35.08 native strings identification'
     manifest['loopbackListenerIdentity']='deadworks.exe-owned TCP127.0.0.1:any loopback; identity unverified; n2 00.44.36 class-based allowance'
-    manifest['unknownHTTPWindow']='Conservative subset: only after SDR fetch line observed and within10seconds of process launch; at most2 remote endpoints; no claim of verified identity'
+    manifest['unknownHTTPWindow']='Only after SDR fetch stdout line captured and within10seconds of its host monotonic capture; at most2 remote endpoints. Timestamp is stdout receipt, not engine emission; buffering uncertainty recorded.'
     allowed=set(dns['api.steampowered.com'])
     forbidden=set(dns['api.deadworks.net'])
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
-    process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set()
+    process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None
     try:
         with Path(str(prefix)+'-server.log').open('w') as out:
-            process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=out,stderr=subprocess.STDOUT)
+            process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
+            def capture_output():
+                for line in process.stdout:
+                    received=time.monotonic()
+                    if 'https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in line and not sdr_capture:
+                        sdr_capture.update(monotonic=received,utc=utc(),precision='host stdout line receipt; native buffering delay unknown')
+                    out.write(line);out.flush()
+            reader=threading.Thread(target=capture_output,daemon=True);reader.start()
             manifest['launcherPID']=process.pid;record(manifest_path,manifest)
             deadline=time.monotonic()+a.seconds+180
             while process.poll() is None:
@@ -150,12 +157,8 @@ def main():
                 if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
                 snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
                 listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
-                raw=Path(str(prefix)+'-server.log').read_text(errors='replace')
-                has_sdr='https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in raw
-                if has_sdr and 'sdrFetchFirstObservedUTC' not in manifest:manifest['sdrFetchFirstObservedUTC']=utc()
-                # Conservative subset of +/-10s: require the fetch line already visible,
-                # and stop the exception at ten seconds after process launch.
-                sdr_window=has_sdr and time.monotonic()-manifest['startMonotonic']<=10
+                if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
+                sdr_window=bool(sdr_capture) and 0<=time.monotonic()-sdr_capture['monotonic']<=10
                 snapshot['sdrExceptionWindow']=sdr_window
                 snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports)
                 samples.append(snapshot)
@@ -163,6 +166,7 @@ def main():
                 if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
                 saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
                 time.sleep(1)
+            reader.join(timeout=5)
             manifest['serverExit']=process.returncode;manifest['outcome']='exited'
     except BaseException as error:
         safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error
@@ -172,6 +176,8 @@ def main():
             try:process.wait(timeout=10)
             except subprocess.TimeoutExpired:process.terminate()
     finally:
+        if reader is not None:reader.join(timeout=5)
+        if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
         manifest['liveVersionsAfter']=live_versions()
         end_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         manifest['endObservation']=json.loads(end_call.stdout.lstrip('\ufeff')) if end_call.returncode==0 else {'error':end_call.stderr}
