@@ -14,7 +14,7 @@ public sealed class LaningController : N5PluginBase
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
         public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool LastFightDecision,LosingWave,ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
-        public float PlanAt,IntentAt;public float? FriendlyFront,EnemyFront;public bool HasIntent,IntentMove,IntentJump,EnemyFrontRetreat;
+        public float PlanAt,IntentAt;public float? FriendlyFront,EnemyFront,SupportFront;public bool HasIntent,IntentMove,IntentJump,EnemyFrontRetreat;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
         public Func<Vector3,Vector3,bool>? StructureTraverse;public Func<Vector3,bool>? GroundThreatGate;public bool SideValid,RoutePinnedRetreat;public PublicGroundObstacle? EpisodeObstacle;public Func<Vector3,bool>? IntentGate;
@@ -84,8 +84,9 @@ public sealed class LaningController : N5PluginBase
     private static bool EnemyGoalAllowed(Vector3 point,LaneGeometry geometry,int lane,int team,float? friendly,float? enemy)=>
         EnemyWaveGuard.GoalAllowed(ActorProgress(geometry,lane,team,point),friendly,enemy);
     private static Func<Vector3,Vector3,bool> DetachedTraversal(LaneEnvelope envelope,float? health,int team,bool outsideOnly,
-        LaneGeometry geometry,int lane,float? friendly,float? enemy)=>
+        LaneGeometry geometry,int lane,float? friendly,float? enemy,float? support)=>
         (from,to)=>StructureSafetyRules.MayTraverse(from,to,health,team,envelope.GroundedTroops,envelope.Structures,outsideOnly) &&
+            SupportFrontPolicy.StepAllowed(ActorProgress(geometry,lane,team,from),ActorProgress(geometry,lane,team,to),support) &&
             EnemyWaveGuard.StepAllowed(ActorProgress(geometry,lane,team,from),ActorProgress(geometry,lane,team,to),friendly,enemy);
     private static void RecordEscape(uint actor,State state,Vector3 from,Vector3 to,bool move)
     {
@@ -158,8 +159,11 @@ public sealed class LaningController : N5PluginBase
             bool currentUnsafe=!StructureSafetyRules.MayOccupy(frame.Self.Position,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly);
             double envelopeMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope,ApprovedGroundMovement.ClassifierReference);
-            state.FriendlyFront=plan.FriendlyFront;state.EnemyFront=plan.EnemyFront;
-            state.StructureTraverse=DetachedTraversal(envelope,selfHealth,selfTeam,outsideOnly,geometry,lane,plan.FriendlyFront,plan.EnemyFront);
+            float? supportFront=plan.SupportFront; // reuse the existing filtered projections; no extra native scan or geometry projections
+            state.FriendlyFront=plan.FriendlyFront;state.EnemyFront=plan.EnemyFront;state.SupportFront=supportFront;
+            state.StructureTraverse=DetachedTraversal(envelope,selfHealth,selfTeam,outsideOnly,geometry,lane,plan.FriendlyFront,plan.EnemyFront,supportFront);
+            plan=plan with {Destination=supportFront is{} support?geometry.AtProgress(SupportFrontPolicy.Goal(support,plan.EnemyFront),selfTeam):ApprovedGroundMovement.Pinned(lane),
+                Reason=plan.Reason+"; developer default: second-furthest grounded friendly support front, stay with wave body; fewer than2 uses approved pin"};
             double planMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             ProactiveExitObserver.Evaluate(frame,phase,envelope);
             double proactiveMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;
@@ -181,7 +185,7 @@ public sealed class LaningController : N5PluginBase
             bool nextLosing=!rotateFarm && losing && (state.LosingWave || startLosing);
             if(nextLosing!=state.LosingWave)Log("losing-wave-transition",LaneBranchEvidence.Losing(pawn.EntityHandle,lane,nextLosing,groundedCount,groundedEnemies,actorRuleProgress,guardianProgress));
             state.LosingWave=nextLosing;bool anticipate=nextLosing;
-            bool ahead=!rotateFarm && WaveRetreatPolicy.Ahead(actorRuleProgress,plan.FriendlyFront,new LaneThresholds().WithWaveTolerance);
+            bool ahead=WaveRetreatPolicy.Ahead(actorRuleProgress,supportFront,new LaneThresholds().WithWaveTolerance);
             bool enemyFrontRetreat=EnemyWaveGuard.Retreat(actorRuleProgress,plan.FriendlyFront,plan.EnemyFront);
             if(enemyFrontRetreat)
             {
@@ -189,17 +193,17 @@ public sealed class LaningController : N5PluginBase
                 if(!state.EnemyFrontRetreat){state.RepathAt=0;state.Route=null;state.HasGoal=false;state.SideValid=false;}
             }
             state.EnemyFrontRetreat=enemyFrontRetreat;
-            if(ahead && (!state.AheadRetreat || plan.FriendlyFront<state.RetreatFront-80))
-            {state.RetreatCandidate=0;state.RetreatFront=plan.FriendlyFront!.Value;state.RepathAt=0;state.Route=null;state.HasGoal=false;}
+            if(ahead && (!state.AheadRetreat || supportFront<state.RetreatFront-80))
+            {state.RetreatCandidate=0;state.RetreatFront=supportFront!.Value;state.RepathAt=0;state.Route=null;state.HasGoal=false;}
             state.AheadRetreat=ahead;
-            bool forcePin=enemyFrontRetreat || emergency || currentUnsafe || !rotateFarm && (plan.FriendlyFront==null || anticipate || ahead && state.RetreatCandidate>3);
+            bool forcePin=supportFront==null || enemyFrontRetreat || emergency || currentUnsafe || !rotateFarm && anticipate || ahead && state.RetreatCandidate>3;
             bool forceRetreat=forcePin || ahead;
-            bool frontFallback=GroundHoldPolicy.NeedsImmediateFallback(state.PreviousFront,plan.FriendlyFront,state.FrontSeen);
+            bool frontFallback=GroundHoldPolicy.NeedsImmediateFallback(state.PreviousFront,supportFront,state.FrontSeen);
             if(frontFallback || forceRetreat && !state.ForcedRetreat)
             {state.RepathAt=0;state.Route=null;state.HasGoal=false;state.FrontResponseAt??=GlobalVars.CurTime;state.SideValid=false;}
             if(forcePin && (!state.ForcedRetreat || frontFallback))Log("wave-retreat-trigger",new{actor=pawn.EntityHandle,lane,groundedCount,actorRuleProgress,guardianProgress,
                 plan.FriendlyFront,anticipate,ahead,state.GroundedVanishedAt,deadband=80,reason=anticipate?"losing grounded wave beyond own guardian; latched pin retreat":ahead?"ahead of grounded front; same-cycle pin retreat":"missing grounded front; approved pin hold"});
-            state.ForcedRetreat=forceRetreat;state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
+            state.ForcedRetreat=forceRetreat;state.FrontSeen=true;state.PreviousFront=supportFront;
             if(forcePin)plan=plan with {Destination=ApprovedGroundMovement.Pinned(lane),Reason=plan.Reason+"; immediate approved pin retreat: "+(anticipate?"anticipate grounded wave death":ahead?"ahead of grounded friendly front":"no grounded friendly front")};
             GlobalNav.SetRetreat(pawn.EntityHandle,forceRetreat && (state.Route==null || GlobalVars.CurTime>=state.RepathAt));
             if(ahead && !forcePin)plan=plan with {Destination=geometry.AtProgress(WaveRetreatPolicy.BackwardGoal(state.RetreatFront,state.RetreatCandidate),frame.Self.Team),
@@ -226,10 +230,15 @@ public sealed class LaningController : N5PluginBase
                 }
             }
             destination=groundDestination.Point;
-            if(state.HasGoal && !EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront))
+            if(supportFront is{} body && !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront))
+            {
+                groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(SupportFrontPolicy.Goal(body,plan.EnemyFront),selfTeam));
+                destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;state.SideValid=false;
+            }
+            if(state.HasGoal && (!EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) || !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,state.Goal),supportFront)))
             {
                 state.Route=null;state.RepathAt=0;state.HasGoal=false;state.SideValid=false;
-                Log("enemy-front-cached-goal-withdrawn",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"previous final goal now past enemy; invalidate route and sidestep"));
+                Log("wave-bound-cached-goal-withdrawn",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"previous final goal violates enemy or support front; invalidate route and sidestep"));
             }
             bool enemyGoalClamped=!EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront);
             if(enemyGoalClamped)
@@ -238,8 +247,8 @@ public sealed class LaningController : N5PluginBase
                 destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;
                 Log("enemy-front-goal-clamped",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"resolved enemy-front-300 goal; fresh ground legality required"));
             }
-            bool enemyGoalLegal=EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront);
-            if(enemyGoalLegal && (!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination) || !EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront)))
+            bool enemyGoalLegal=EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) && SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront);
+            if(enemyGoalLegal && (!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination) || !EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) || !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,state.Goal),supportFront)))
             {state.Goal=destination;state.HasGoal=true;}
             else if(enemyGoalLegal)destination=state.Goal; // developer 50-unit deadband; changed exclusions override it
             var actorProjection=geometry.Project(frame.Self.Position,frame.Self.Team);
@@ -269,6 +278,7 @@ public sealed class LaningController : N5PluginBase
                 var goal=leg==null?null:Nav.GetNearestPoint(nativeSeed,maxDistance:200,hull:0);
                 if(goal!=null && (MathF.Abs(goal.Value.Z-legPoint.Z)>150 || ApprovedGroundMovement.RailDistance(lane,goal.Value)<=100 || outsideOnly && !StructureSafetyRules.MayOccupy(goal.Value,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,true)))goal=null;
                 if(goal!=null && !EnemyWaveGuard.StepAllowed(actorRuleProgress,ActorProgress(geometry,lane,selfTeam,goal.Value),plan.FriendlyFront,plan.EnemyFront))goal=null;
+                if(goal!=null && !SupportFrontPolicy.StepAllowed(actorRuleProgress,ActorProgress(geometry,lane,selfTeam,goal.Value),supportFront))goal=null;
                 double goalSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
@@ -313,7 +323,7 @@ public sealed class LaningController : N5PluginBase
             bool safeStep=rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next);
             bool retreatStep=!rotateFarm && !safeStep && envelope.RetreatStep(next);
             bool actorBackward=ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,frame.Self.Team,next).Progress<=actorRuleProgress+.01f;
-            bool groundRetreatStep=(!rotateFarm || enemyFrontRetreat || emergency || currentUnsafe) && state.Route!=null && (groundDestination.PinnedRetreat && state.RoutePinnedRetreat || (ahead || enemyFrontRetreat) && actorBackward) && envelope.GroundRetreatStep(next);
+            bool groundRetreatStep=(!rotateFarm || forceRetreat) && state.Route!=null && (groundDestination.PinnedRetreat && state.RoutePinnedRetreat || (ahead || enemyFrontRetreat) && actorBackward) && envelope.GroundRetreatStep(next);
             bool groundRejoinStep=!rotateFarm && !groundDestination.PinnedRetreat && envelope.GroundRejoinStep(next);
             bool move=state.Route!=null && routeNext!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
             bool structureSegmentSafe=StructureSafetyRules.MayTraverse(frame.Self.Position,next,selfHealth,frame.Self.Team,envelope.GroundedTroops,envelope.Structures,outsideOnly);
@@ -356,7 +366,8 @@ public sealed class LaningController : N5PluginBase
                     intentScope="pure derived values, no retained PolicyFrame; attack admission fresh at game-frame composition",nativeHull=0,nativeLegWorldDistanceLimit=1000,nativeStartSnapLimit=500,nativeGoalSnapLimit=200,nativeSeed="approved ground cluster/probe anchor; native hull0 snap, deltaZ<=150, rail distance>100",negativeCacheQuantization=25,nativeRetryPeriod=1,nativeRouteLength=state.Route?.Path.Length,
                     routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
                     nativeBrainUsed=false});
-                Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
+                Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,supportFront,plan.GroundedFriendlyCount,
+                    supportFrontSource="n2 10.01.34 developer default: second-furthest grounded friendly, always/all phases; fewer than2 approved pin; diagnostic classifier unchanged",
                     goalDeadband=50,candidateSetupMs,admissionMs,selfHealth,outsideOnly,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
                     enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
                     laneGoalGeometrySource=geometry.Provenance,

@@ -3,7 +3,8 @@ namespace MetaBot.Model;
 public sealed record LaneStructure(uint Handle,Vector3 Position,float? Range,int? Lane,string? Type,string? Role=null)
 {public float? SafetyRange {get;init;}public string? SafetyRangeSource {get;init;}}
 public sealed record LanePositionPlan(Vector3 Destination,string Reason,float? FriendlyFront,float? EnemyFront,
-    bool WavePresent,bool FrontComplete,bool ThreatCoverageKnown,bool EnemyCoverageKnown=false,int UnknownEnemyCandidates=0,IReadOnlyList<RangeBoundExclusion>? BoundExclusions=null);
+    bool WavePresent,bool FrontComplete,bool ThreatCoverageKnown,bool EnemyCoverageKnown=false,int UnknownEnemyCandidates=0,IReadOnlyList<RangeBoundExclusion>? BoundExclusions=null)
+{public float? SupportFront {get;init;}public int GroundedFriendlyCount {get;init;}}
 public sealed class LanePositioning
 {
     public const float HoldBehind=200,FallbackBehindLast=400,StructureMargin=100;
@@ -39,7 +40,8 @@ public sealed class LanePositioning
             // Search toward our base, never route around an exclusion toward the enemy.
             while(goal>0 && !envelope.Safe(destination)){goal=MathF.Max(0,goal-100);destination=path.AtProgress(goal,frame.Self.Team);}
         }
-        return new(destination,reason,front,enemy,front!=null,envelope.Front.Complete,envelope.ThreatCoverageKnown,envelope.EnemyCoverageKnown,envelope.UnknownEnemyCandidates,envelope.BoundExclusions.ToArray());
+        return new(destination,reason,front,enemy,front!=null,envelope.Front.Complete,envelope.ThreatCoverageKnown,envelope.EnemyCoverageKnown,envelope.UnknownEnemyCandidates,envelope.BoundExclusions.ToArray())
+            {SupportFront=SupportFrontPolicy.Select(friendly.Select(p=>p.Progress)),GroundedFriendlyCount=friendly.Length};
     }
     public static TrooperObservation[] Troops(PolicyFrame frame)=>frame.AdmittedEntities
         .Where(e=>e.Kind=="Trooper" && e.Alive==true && e.Dormant==false && e.Lane!=null)

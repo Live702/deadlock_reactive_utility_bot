@@ -1,6 +1,6 @@
 """Additional preregistered 004 gates; no classifier recomputation or policy input."""
 import collections,json,math
-WARM_BRANCHES={'backward-candidates-accepted-rejected','enemy-front-hard-guard-goal-and-escape','existing-lane-front-envelope','ground-reference-level','in-transit-front-result','losing-wave-trigger-cancel','structure-clamp-escape-result','structure-identity-batch-create-delete-verify','zero-length-pin-path-result','sdk-managed-zero-length-pin-result-follower','sdk-managed-backward-result-follower'}
+WARM_BRANCHES={'backward-candidates-accepted-rejected','enemy-front-hard-guard-goal-and-escape','existing-lane-front-envelope','ground-reference-level','in-transit-front-result','losing-wave-trigger-cancel','structure-clamp-escape-result','structure-identity-batch-create-delete-verify','zero-length-pin-path-result','sdk-managed-zero-length-pin-result-follower','sdk-managed-backward-result-follower','friendly-support-second-front-always'}
 def records(raw,marker):
  return [json.loads(line.split(marker,1)[1]) for line in raw.splitlines() if marker in line]
 def frame_checks(frames):

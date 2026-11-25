@@ -72,7 +72,20 @@ var warmReference=new ActorGroundReference(250,warmPaths.ToDictionary(p=>p.Key,p
 var coldFirst=LaneModelWarmup.FirstFrameSignature(warmPaths,warmReference);
 var warmed=LaneModelWarmup.Run(warmPaths,warmReference);
 Require(warmed.FirstFrameEqual && coldFirst==LaneModelWarmup.FirstFrameSignature(warmPaths,warmReference),"fresh first-frame decision identical before and after complete prewarm");
-Require(warmed.Branches.Count==9 && warmed.Branches.Contains("zero-length-pin-path-result") && warmed.Branches.Contains("structure-identity-batch-create-delete-verify") && warmed.Branches.Contains("enemy-front-hard-guard-goal-and-escape"),"warmup reports every mandated model branch");
+Require(warmed.Branches.Count==10 && warmed.Branches.Contains("zero-length-pin-path-result") && warmed.Branches.Contains("structure-identity-batch-create-delete-verify") && warmed.Branches.Contains("enemy-front-hard-guard-goal-and-escape") && warmed.Branches.Contains("friendly-support-second-front-always"),"warmup reports every mandated model branch");
+Require(SupportFrontPolicy.Select([])==null && SupportFrontPolicy.Select([100])==null,"fewer than2 grounded friendlies requires pin/in-transit hold");
+Near(SupportFrontPolicy.Select([100,700,200,650])!.Value,650,"support is second furthest without separation threshold");
+Near(SupportFrontPolicy.Select([700,700])!.Value,700,"two co-located troopers provide support, no unique-progress filtering");
+Near(SupportFrontPolicy.Goal(650,null),450,"unknown enemy does not change friendly-body hold default");
+Near(SupportFrontPolicy.Goal(650,600),400,"known enemy stays additional movement limit");
+Require(!SupportFrontPolicy.GoalAllowed(701,700) && SupportFrontPolicy.GoalAllowed(700,700),"resolved final goals cannot exceed support front");
+Require(SupportFrontPolicy.StepAllowed(800,750,700) && !SupportFrontPolicy.StepAllowed(650,750,700),"backward escape from beyond support allowed; cached forward crossing rejected");
+var collapseSupport=SupportFrontPolicy.Select([14236.262f,13496.308f,13412f,13200f])!.Value;
+Require(SupportFrontPolicy.Goal(collapseSupport,null)<13496.308f && SupportFrontPolicy.Goal(collapseSupport,null)<13959.936f,"42 lone leader death leaves support-based hold behind surviving friendly and enemy fronts");
+var supportFrame=new PolicyFrame(1,new(999,2,warmPaths[1].AtProgress(500,2),"Self",Alive:true,Lane:1),
+    [new(1,2,warmPaths[1].AtProgress(1000,2),"Trooper",Alive:true,Lane:1,Dormant:false),new(2,2,warmPaths[1].AtProgress(700,2),"Trooper",Alive:true,Lane:1,Dormant:false)],0,"synthetic support front");
+var supportPlan=new LanePositioning().Plan(supportFrame,1,warmPaths,groundReference:warmReference);
+Require(supportPlan.FriendlyFront==1000 && supportPlan.SupportFront==700 && supportPlan.GroundedFriendlyCount==2,"position model reports second support without changing furthest friendly measure");
 Require(EnemyWaveGuard.Retreat(700,600,1000) && !EnemyWaveGuard.Retreat(699,600,1000),"enemy-front hard guard includes exactly300 approach margin");
 Require(!EnemyWaveGuard.Retreat(600,600,700) && EnemyWaveGuard.Retreat(601,600,700),"any ahead progress triggers near enemy with no80 tolerance");
 Require(EnemyWaveGuard.Retreat(1200,600,1000),"past enemy mandates retreat");
