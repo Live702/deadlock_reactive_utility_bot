@@ -25,7 +25,9 @@ try {
     }
     $evidence.rules=$rules
     $processes=@(Get-CimInstance Win32_Process | Where-Object {$_.Name -in @('deadworks.exe','deadlock.exe','citadel.exe')})
-    $evidence.clients=@($processes | Where-Object {$_.Name -ne 'deadworks.exe'} | Select-Object ProcessId,Name,ExecutablePath,CommandLine)
+    $isolated=[IO.Path]::GetFullPath((Join-Path (Split-Path $ExpectedExecutable) '..\..\..'))+'\'
+    $evidence.clients=@($processes | Where-Object {$_.Name -ne 'deadworks.exe' -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith($isolated,[StringComparison]::OrdinalIgnoreCase)} | Select-Object ProcessId,Name,ExecutablePath)
+    $evidence.liveClients=@($processes | Where-Object {$_.Name -ne 'deadworks.exe' -and $_.ExecutablePath -and !$_.ExecutablePath.StartsWith($isolated,[StringComparison]::OrdinalIgnoreCase)} | Select-Object ProcessId,Name,ExecutablePath)
     $evidence.servers=@($processes | Where-Object {$_.Name -eq 'deadworks.exe'} | Select-Object ProcessId,Name,ExecutablePath,CommandLine)
     if(@($rules | Where-Object {$_.qualifyingBlock}).Count -eq 0){throw 'No enabled, Any-profile/Any-protocol inbound Block covers the exact executable on all addresses and interfaces.'}
     if($evidence.clients.Count -gt 0){throw 'Game client process present; no server launch authorized.'}

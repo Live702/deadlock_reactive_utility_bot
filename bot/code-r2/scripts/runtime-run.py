@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guarded isolated runtime harness. Does not alter firewall or live files."""
 from pathlib import Path
-import argparse,datetime,hashlib,json,os,re,subprocess,sys,time
+import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress
 ROOT=Path(__file__).resolve().parents[1]
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
@@ -20,6 +20,29 @@ def live_hashes():
         s=p.stat();result.append(dict(path=str(p),relative=rel,sha256=digest(p),size=s.st_size,mtime_ns=s.st_mtime_ns))
     return result
 
+def live_versions():
+    return dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(LIVE/'game/citadel/steam.inf').read_text(),re.M))
+
+def endpoint_errors(sample, allowed):
+    errors=[]
+    for row in sample['udp']:
+        if row['LocalPort']!=27067:errors.append(dict(reason='unexpected UDP bind; remote peer not observable',socket=row))
+    for row in sample['tcp']:
+        state=row['StateCode'];local=row['LocalAddress'];port=row['LocalPort'];remote=row['RemoteAddress']
+        if state==2:
+            if port==27067:continue
+            if local=='127.0.0.1' and port==49798:continue
+            errors.append(dict(reason='unexpected listener',socket=row));continue
+        if state==100:continue
+        if state in (3,4,5,6,7,8,9,10,11,12):
+            if port in (27067,49798,29000):errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
+            address=ipaddress.ip_address(remote)
+            if address.version==4 and address in ipaddress.ip_network('162.254.192.0/18',strict=False):continue
+            if remote in allowed:continue
+            errors.append(dict(reason='remote outside USER allowed set',socket=row))
+        else:errors.append(dict(reason='unknown TCP state',socket=row))
+    return errors
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
@@ -33,7 +56,7 @@ def main():
     if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
     env=os.environ.copy();env.update(N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='lane' else '0')
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
-    flags=['-dedicated','-console','-dev','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
+    flags=['-dedicated','-console','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
@@ -52,11 +75,22 @@ def main():
     manifest['guard']=json.loads(guard_file.read_text(encoding='utf-8-sig')) if guard_file.exists() else None
     record(manifest_path,manifest)
     if result.returncode or not manifest['guard'] or not manifest['guard']['passed']:raise RuntimeError('GUARD REFUSED; no launch. STOP and mail n2.')
+    manifest['liveVersionsBefore']=live_versions()
     before=live_hashes();record(Path(str(prefix)+'-live-before.json'),before)
     (logs/(a.label+'-steam.inf')).write_bytes((ROOT/'server/game/citadel/steam.inf').read_bytes())
     plugin=exe.parent/'managed/plugins/FirstBot.dll';plugin.parent.mkdir(exist_ok=True,parents=True)
     plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
+    dns={}
+    # Only a sourced hostname, never a reverse-DNS guess or arbitrary log URL.
+    for hostname in ['api.steampowered.com']:
+        dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
+    manifest['endpointDNSAtLaunch']=dns
+    manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
+    manifest['loopback49798Identity']='deadworks.exe-owned loopback engine/Steam IPC, identity unverified'
+    allowed=set(address for addresses in dns.values() for address in addresses)
+    manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
+    manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
     process=None;safety_error=None;saw_socket=False;samples=[]
     try:
@@ -68,7 +102,7 @@ def main():
                 if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
                 snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
                 if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
-                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'));samples.append(snapshot)
+                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'));snapshot['unexpected']=endpoint_errors(snapshot,allowed);samples.append(snapshot)
                 with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
                 if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
                 saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
@@ -82,10 +116,21 @@ def main():
             try:process.wait(timeout=10)
             except subprocess.TimeoutExpired:process.terminate()
     finally:
+        manifest['liveVersionsAfter']=live_versions()
+        end_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        manifest['endObservation']=json.loads(end_call.stdout.lstrip('\ufeff')) if end_call.returncode==0 else {'error':end_call.stderr}
+        manifest['liveClientAtEnd']=manifest['endObservation'].get('liveClients',[])
+        manifest['remoteEndpointsFirstSeen']=[]
+        seen=set()
+        for sample in samples:
+            for row in sample['tcp']:
+                key=(row['RemoteAddress'],row['RemotePort'])
+                if key[1] and key not in seen:
+                    seen.add(key);manifest['remoteEndpointsFirstSeen'].append(dict(address=key[0],port=key[1],utc=sample['utc']))
         after=live_hashes();record(Path(str(prefix)+'-live-after.json'),after)
         manifest.update(endUTC=utc(),elapsedMonotonic=time.monotonic()-manifest['startMonotonic'],liveUnchanged=before==after,sawListenSocket=saw_socket)
         record(Path(str(prefix)+'-socket-list.json'),samples);record(manifest_path,manifest)
-        if before!=after:raise RuntimeError('LIVE HASH OR METADATA CHANGED; STOP and mail n2.')
+        if before!=after:raise RuntimeError('LIVE HASH OR METADATA CHANGED; PAUSE and mail n1 with versions; harness live_hashes/digest use only rb reads.')
     if safety_error:raise RuntimeError(safety_error)
     if not saw_socket:raise RuntimeError('No post-launch listen socket evidence; do not count startup.')
     print(json.dumps({'run':a.label,'outcome':manifest['outcome'],'exit':manifest.get('serverExit'),'liveUnchanged':True,'socketSamples':len(samples)}))
