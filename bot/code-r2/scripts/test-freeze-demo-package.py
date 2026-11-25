@@ -51,4 +51,9 @@ class Freeze(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);(root/'server-expected.json').write_text(json.dumps({'files':[{'path':'f','size':3,'sha256':'good'}]}))
    with patch.object(module,'ROOT',root),self.assertRaises(RuntimeError):module.verify_server({'files':[{'path':'f','size':3,'sha256':'bad'}]})
+ def test_package_integrity_gate_precedes_server_reads(self):
+  module=self.load_package()
+  with patch('sys.argv',['demo-run.py','1800','demo-test','--mode','demo']),patch.object(module,'verify_inputs',side_effect=RuntimeError('copy not ready')),patch.object(module,'build_parity') as parity:
+   with self.assertRaises(RuntimeError):module.main()
+   parity.assert_not_called()
 if __name__=='__main__':unittest.main(verbosity=2)

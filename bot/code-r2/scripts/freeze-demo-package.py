@@ -76,6 +76,7 @@ def verify_server(actual):
 
 '''+template[end:]
  template=replace_once(template,"    if git('rev-parse','HEAD')!=EXPECTED_CANDIDATE:raise RuntimeError('Main source moved from exact approved ca409b1; no launch')\n    if git('status','--porcelain'):raise RuntimeError('Commit all source before a reviewed runtime run.')",'    verify_inputs()')
+ template=replace_once(template,'    parity=build_parity()\n    verify_inputs()','    verify_inputs()\n    parity=build_parity()')
  template=template.replace("logs=ROOT/'logs'/a.label;logs.mkdir(exist_ok=False)","logs=ROOT/'runs'/a.label;logs.mkdir(exist_ok=False)")
  template=replace_once(template,"    for tree in ('FirstBot','config'):\n        if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')",'    # Frozen file hashes, not a mutable checkout, establish the source snapshot.')
  template=template.replace("candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True",'candidateCommit=EXPECTED_CANDIDATE,sourceCommit=EXPECTED_CANDIDATE,sourceSnapshotVerified=True')
@@ -121,7 +122,9 @@ os.environ['DEMO_USER_GO_REFERENCE']=a.user_go
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'scripts'))
 spec=importlib.util.spec_from_file_location('frozen_demo',root/'scripts/demo-run.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 sys.argv=[str(root/'scripts/demo-run.py'),'1800','demo-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'),'--mode','demo']
-m.main()
+try:m.main()
+except Exception as error:
+    print('DEMO REFUSED: '+str(error),file=sys.stderr);raise SystemExit(3)
 '''
 STOP='''#!/usr/bin/env python3
 from pathlib import Path
