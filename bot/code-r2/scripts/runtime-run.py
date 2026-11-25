@@ -69,9 +69,9 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
             if remoteport in (443,27018) and (valve or remote in allowed):continue
             if remoteport==80 and remote in certificate_addresses:
                 labels.append(dict(label='revocation/AIA for api.steampowered.com TLS',socket=row));continue
-            if remoteport==80 and sdr_window and unknown_http is not None:
+            if remoteport==80 and unknown_http is not None:
                 key=(remote,remoteport)
-                if key in unknown_http or len(unknown_http)<2:
+                if key in unknown_http or (sdr_window and len(unknown_http)<2):
                     unknown_http.add(key);labels.append(dict(label='likely CRL/OCSP (unverified)',socket=row));continue
             errors.append(dict(reason='remote outside USER allowed set or SDR exception window/count',socket=row))
         else:errors.append(dict(reason='unknown TCP state',socket=row))
@@ -132,7 +132,7 @@ def main():
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
     manifest['vconcomm29000Identity']='TCP0.0.0.0:29000 VConComm (vconcomm.dll), inbound Block-covered, local reachability; never connected to or used; n2 00.35.08 native strings identification'
     manifest['loopbackListenerIdentity']='deadworks.exe-owned TCP127.0.0.1:any loopback; identity unverified; n2 00.44.36 class-based allowance'
-    manifest['unknownHTTPWindow']='Only after SDR fetch stdout line captured and within10seconds of its host monotonic capture; at most2 remote endpoints. Timestamp is stdout receipt, not engine emission; buffering uncertainty recorded.'
+    manifest['unknownHTTPWindow']='First observation within +/-10seconds of captured SDR stdout line; at most2 endpoints, admitted flows may persist. Timestamp is stdout receipt, buffering uncertainty recorded.'
     allowed=set(dns['api.steampowered.com'])
     forbidden=set(dns['api.deadworks.net'])
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
@@ -158,8 +158,9 @@ def main():
                 snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
                 listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
                 if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
-                sdr_window=bool(sdr_capture) and 0<=time.monotonic()-sdr_capture['monotonic']<=10
+                sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
                 snapshot['sdrExceptionWindow']=sdr_window
+                snapshot['sdrFetchCapture']=dict(sdr_capture)
                 snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports)
                 samples.append(snapshot)
                 with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
@@ -183,12 +184,16 @@ def main():
         manifest['endObservation']=json.loads(end_call.stdout.lstrip('\ufeff')) if end_call.returncode==0 else {'error':end_call.stderr}
         manifest['liveClientAtEnd']=manifest['endObservation'].get('liveClients',[])
         manifest['remoteEndpointsFirstSeen']=[]
-        seen=set()
+        endpoint_times={}
         for sample in samples:
             for row in sample['tcp']:
                 key=(row['RemoteAddress'],row['RemotePort'])
-                if key[1] and key not in seen:
-                    seen.add(key);manifest['remoteEndpointsFirstSeen'].append(dict(address=key[0],port=key[1],utc=sample['utc']))
+                if key[1]:
+                    if key not in endpoint_times:endpoint_times[key]=dict(address=key[0],port=key[1],firstSeenUTC=sample['utc'])
+                    endpoint_times[key]['lastSeenUTC']=sample['utc']
+        manifest['remoteEndpointsFirstSeen']=list(endpoint_times.values())
+        times=[datetime.datetime.fromisoformat(sample['utc'].replace('Z','+00:00')) for sample in samples]
+        manifest['pollObservedGapsMs']=[(b-a).total_seconds()*1000 for a,b in zip(times,times[1:])]
         after=live_hashes();record(Path(str(prefix)+'-live-after.json'),after)
         manifest.update(endUTC=utc(),elapsedMonotonic=time.monotonic()-manifest['startMonotonic'],liveUnchanged=before==after,sawListenSocket=saw_socket)
         record(Path(str(prefix)+'-socket-list.json'),samples);record(manifest_path,manifest)
