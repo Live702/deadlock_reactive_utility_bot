@@ -94,4 +94,10 @@ Require(!AimAdmission.Evaluate(freshPolicy,99,10,10,.25f,true,true).Allowed,"rep
 Require(!AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,true,false).Allowed,"invalid packed handle stops actuation");
 var costs=CostStatistics.Summarize(new double[]{1,2,10})!;
 Require(costs.Count==3 && costs.Median==2 && costs.P95==10 && costs.Maximum==10,"trace cost distribution fixture");
+var buildFixture=new StaticBuild("synthetic",1,1,"fixture","test fixture only","none","synthetic order",
+    new[]{new BuildStep(10,"upgrade_fixture_a","fixture",0,null),new BuildStep(11,"upgrade_fixture_b","fixture",0,null)},true);
+var progress=new BuildProgress(buildFixture);
+Require(!progress.ObservePurchase(10,100,100,0,1,true),"inventory grant without spend never advances purchase build");
+Require(!progress.ObservePurchase(11,100,50,0,1,true),"wrong item cannot advance build order");
+Require(progress.ObservePurchase(10,100,50,0,1,true) && progress.Next!.AbilityId==11,"matching spend and inventory evidence advances exactly one step");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
