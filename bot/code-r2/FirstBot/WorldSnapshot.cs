@@ -51,6 +51,7 @@ public sealed class WorldSnapshot : DeadworksPluginBase
                 captureMs = timer.Elapsed.TotalMilliseconds
             });
             Console.WriteLine("N5_SNAPSHOT " + snapshot);
+            FrontObserver.Record(liveTroopers);
             using var frame = JsonDocument.Parse(snapshot);
             foreach (var classification in SnapshotClassifier.Classify(frame.RootElement,LaneGeometryCatalog.Current,new()))
                 Console.WriteLine("N5_WAVE " + JsonSerializer.Serialize(classification));

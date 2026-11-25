@@ -61,6 +61,9 @@ internal static class LaneGeometryCatalog
                 Console.WriteLine("N5_LANE_GEOMETRY "+JsonSerializer.Serialize(new {
                     time=GlobalVars.CurTime,identity=NativeLanes.Identity(group.Key),kind="ground-lane-centerline",teamAtStart=2,provenance,
                     fromHandle=chosen.From,toHandle=chosen.To,hull=1,routeLength=chosen.Route.Length,
+                    team2SpawnYSign=Math.Sign(CBaseEntity.FromHandle(chosen.From)!.Position.Y),
+                    team3SpawnYSign=Math.Sign(CBaseEntity.FromHandle(chosen.To)!.Position.Y),
+                    orientationSource="actual selected native trooper spawn positions, not a presumed map axis",
                     points=chosen.Points.Select(p=>new{x=p.X,y=p.Y,z=p.Z}).ToArray(),
                     selection="developer default: longest complete candidate covers widest deployment extent; validate against real trajectories",
                     status="native-route-candidate; live alignment unverified"

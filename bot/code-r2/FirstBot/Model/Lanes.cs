@@ -62,6 +62,45 @@ public sealed class LaneGeometry
         }
         return new(team == TeamAtStart ? along : Length - along, MathF.Sqrt(best), closest);
     }
+    public Vector3 AtProgress(float progress,int team)
+    {
+        if(team is not (2 or 3) || !float.IsFinite(progress)) throw new ArgumentException("Invalid lane progress.");
+        float native=team==TeamAtStart?Math.Clamp(progress,0,Length):Length-Math.Clamp(progress,0,Length);
+        for(int i=1;i<_points.Length;i++)
+            if(native<=_prefix[i]) return Vector3.Lerp(_points[i-1],_points[i],(native-_prefix[i-1])/(_prefix[i]-_prefix[i-1]));
+        return _points[^1];
+    }
+    public IReadOnlyList<Vector3> FromStartTo(float progress,int team)
+    {
+        var output=new List<Vector3>{AtProgress(0,team)};
+        var ordered=team==TeamAtStart?Enumerable.Range(1,_points.Length-1):Enumerable.Range(0,_points.Length-1).Reverse();
+        foreach(int i in ordered)
+        {
+            float along=team==TeamAtStart?_prefix[i]:Length-_prefix[i];
+            if(along>0 && along<progress) output.Add(_points[i]);
+        }
+        var end=AtProgress(progress,team);
+        if(Vector3.Distance(output[^1],end)>.01f) output.Add(end);
+        return output;
+    }
+    public float? UniquePlaneProgress(Vector3 origin,Vector3 normal,int team)
+    {
+        if(!Finite(origin)||!Finite(normal)||normal.LengthSquared()<.001f) return null;
+        var crossings=new List<float>();
+        for(int i=1;i<_points.Length;i++)
+        {
+            float a=Vector3.Dot(_points[i-1]-origin,normal),b=Vector3.Dot(_points[i]-origin,normal);
+            if(MathF.Abs(a)<.001f && MathF.Abs(b)<.001f) return null;
+            if(a*b>0) continue;
+            float fraction=a/(a-b);
+            if(fraction<0 || fraction>1) continue;
+            float along=_prefix[i-1]+fraction*(_prefix[i]-_prefix[i-1]);
+            float progress=team==TeamAtStart?along:Length-along;
+            if(!crossings.Any(p=>MathF.Abs(p-progress)<.01f)) crossings.Add(progress);
+        }
+        return crossings.Count==1?crossings[0]:null;
+    }
+
 }
 
 public sealed record TrooperObservation(uint Handle, int Team, int Lane, Vector3 Position, bool Alive, bool Dormant);

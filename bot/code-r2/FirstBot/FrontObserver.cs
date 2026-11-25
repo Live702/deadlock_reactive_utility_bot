@@ -1,0 +1,51 @@
+using System.Numerics;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+
+internal static class FrontObserver
+{
+    private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
+    internal static void Record(IReadOnlyList<CNPC_Trooper> nativeTroops)
+    {
+        if(Server.MapName!="dl_midtown")
+        {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="river reference not sourced for this map",map=Server.MapName}));return;}
+        string? configured=Environment.GetEnvironmentVariable("N5_RIVER_Y");
+        if(configured!=null && (!float.TryParse(configured,System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture,out var parsed) || !float.IsFinite(parsed)))
+        {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="invalid developer river-plane configuration"}));return;}
+        float y=configured==null?0:float.Parse(configured,System.Globalization.CultureInfo.InvariantCulture);
+        string source="n2-approved configurable developer plane y="+y+"; static info_koth_spawn_location (+/-7648,0,420), n3 CRC-checked dl_midtown entity extraction";
+        var troops=nativeTroops.Select(t=>new TrooperObservation(t.EntityHandle,t.TeamNum,t.Lane,t.Position,t.IsAlive,t.IsDormant)).ToArray();
+        var frames=new Dictionary<int,FrontFrame>();
+        foreach(int team in new[]{2,3})
+        {
+            var frame=ThreeLaneFront.Build(team,LaneGeometryCatalog.Current,troops,new(0,y,420),Vector3.UnitY,source);
+            frames[team]=frame;
+            Console.WriteLine("N5_FRONT "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,frame,
+                source="full friendly-team diagnostic; missing-wave behavior remains unresolved"},Json));
+        }
+        var camps=GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(n=>n.Entity).Where(e=>e is {IsValid:true,IsAlive:true}).Select(e=>e!).ToArray();
+        foreach(uint actor in BotOwnership.Snapshot())
+        {
+            if(!BotOwnership.IsInitialized(actor)) continue;
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+            if(pawn?.Controller==null || !frames.TryGetValue(pawn.TeamNum,out var front)) continue;
+            var evidence=camps.ToDictionary(c=>c.EntityHandle,c=>DeveloperPerception.Observe(pawn,c));
+            var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
+                .Concat(camps.Select(c=>new ObservedEntity(c.EntityHandle,c.TeamNum,c.Position))).ToArray());
+            var policy=PerceptionBoundary.Project(raw,actor,evidence,0);
+            var farm=ThreeLaneFront.ChooseFarm(front,policy);
+            int lane=(int)pawn.Controller.AssignedLane;
+            var retreat=ThreeLaneFront.Retreat(front,lane,LaneGeometryCatalog.Current);
+            Console.WriteLine("N5_FRONT_POLICY_CHOICE "+JsonSerializer.Serialize(new {
+                time=GlobalVars.CurTime,actor,lane,front.Complete,farmTarget=farm?.Handle,retreatDestination=retreat,
+                actorArea=ThreeLaneFront.Area(front,pawn.Position),
+                reason=front.Complete?"nearest admitted farm candidate inside the connected front; retreat behind assigned wave":"no choice from an incomplete front; missing-wave policy pending",
+                authority="developer spatial constraints; not sufficient combat safety; no grant, damage or movement completion claimed",
+                integration="choice record for farm/retreat controller; ordinary farm-combat execution belongs to 028"
+            },Json));
+        }
+    }
+}

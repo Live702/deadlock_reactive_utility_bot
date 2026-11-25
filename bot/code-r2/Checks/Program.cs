@@ -107,4 +107,18 @@ Require(rune.Tick(new(300,new(100,0,0),true,false,null,false,false,null,null)).A
 Require(rune.Tick(new(300,new(100,0,0),true,true,99,false,false,null,null)).Action=="wait-unknown","unverified punch mapping does not pretend to collect");
 Require(rune.Tick(new(301,new(100,0,0),true,false,null,false,false,1,"synthetic event fixture")).Action=="move-return","attributed confirmation initiates return");
 Require(rune.Tick(new(302,Vector3.Zero,true,false,null,false,true,null,null)).State=="complete","rune requires an actual return in assigned lane");
+var frontGeometry=new Dictionary<int,LaneGeometry> {
+ [1]=new(1,2,new[]{new Vector3(-100,-100,0),new Vector3(-100,100,0)},"synthetic left"),
+ [4]=new(4,2,new[]{new Vector3(0,-100,0),new Vector3(0,100,0)},"synthetic middle"),
+ [6]=new(6,2,new[]{new Vector3(100,-100,0),new Vector3(100,100,0)},"synthetic right")};
+var frontTroops=new[]{new TrooperObservation(1,2,1,new(-100,50,0),true,false),new TrooperObservation(2,2,4,new(0,0,0),true,false),new TrooperObservation(3,2,6,new(100,80,0),true,false)};
+var front=ThreeLaneFront.Build(2,frontGeometry,frontTroops,Vector3.Zero,Vector3.UnitY,"synthetic river");
+Require(front.Complete && front.Segments.Count==2,"three-lane front has adjacent connected segments");
+Near(front.Nodes[0].RelativeToRiver!.Value,50,"river relative progress uses actual intersection");
+Require(ThreeLaneFront.Area(front,new(0,-50,0))=="inside-friendly-front","friendly operating area behind uneven front");
+Require(ThreeLaneFront.Area(front,new(0,30,0))=="beyond-friendly-front","recessed center lane is not convex-hull filled");
+var missingFront=ThreeLaneFront.Build(2,frontGeometry,frontTroops.Where(t=>t.Lane!=4).ToArray(),Vector3.Zero,Vector3.UnitY,"synthetic river");
+Require(!missingFront.Complete && missingFront.Segments.Count==0 && ThreeLaneFront.Retreat(missingFront,1,frontGeometry)==null,"missing middle wave never bridges or invents retreat");
+var zigzag=new LaneGeometry(1,2,new[]{new Vector3(0,-100,0),new Vector3(0,100,0),new Vector3(100,-100,0)},"synthetic ambiguous crossing");
+Require(zigzag.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2)==null,"multiple river crossings remain unknown");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
