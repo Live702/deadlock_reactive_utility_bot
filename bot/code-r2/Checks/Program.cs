@@ -287,6 +287,18 @@ var t3Support=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{
 Near(t3Support.Bonus.Minimum,.4f,"lane T3 support does not reduce under unmatched dive");
 var patrol=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget,supportGuardian with {StructureRole="patron"}}},2,scoreArrivals,8);
 Require(patrol.Bonus.Maximum==0,"patron is never mistaken for lane T3 support");
+var guardianStates=new[]{new GuardianStatus(101,2,1,false,"native fixture"),new(104,2,4,true,"map fixture"),new(106,2,6,false,"native fixture"),new(204,3,4,true,"map fixture")};
+var elsewhere=new ProactiveOpportunity(77,"NeutralUnit",.8f,3,"admitted fixture");
+var proactive=ProactiveExit.Evaluate(2,4,guardianStates,elsewhere);
+Require(proactive.Exit && proactive.Standing==1 && proactive.KnownLanes==3,"last-standing own guardian plus attractive elsewhere exits before local loss");
+Require(!ProactiveExit.Evaluate(2,4,guardianStates.Where(g=>g.Lane!=1).ToArray(),elsewhere).Exit,"incomplete guardian catalogue never proves last standing");
+var twoStanding=guardianStates.Select(g=>g.Handle==101?g with {Alive=true}:g).ToArray();
+Require(!ProactiveExit.Evaluate(2,4,twoStanding,elsewhere).Exit && ProactiveExit.Evaluate(2,4,twoStanding,elsewhere,2).Exit,"last-standing count is configurable with default1");
+Require(!ProactiveExit.Evaluate(2,4,guardianStates,elsewhere with {Utility=.64f}).Exit,"attractiveness threshold remains a labelled explicit gate");
+Require(!ProactiveExit.Evaluate(2,4,guardianStates,elsewhere with {ArrivalSeconds=13}).Exit,"proactive opportunity must fit arrival horizon");
+var proactiveHero=new HeroPhase();var unaffectedHero=new HeroPhase();
+Require(proactiveHero.ObserveProactive(proactive) && unaffectedHero.Phase=="laning","proactive transition is per hero, not team-wide");
+Require(!proactiveHero.ObserveProactive(proactive) && proactiveHero.OpportunityTarget==77,"proactive transition does not repeat or invent a guardian death");
 var balancedEnemy=scoreTarget with {Hero=Hero(10000,Resources(1))};
 var marginalSelf=scoreSelf with {Hero=Hero(10000,Resources(.8f))};
 var marginalFrame=scoreFrame with {Self=marginalSelf,AdmittedEntities=new[]{balancedEnemy}};
