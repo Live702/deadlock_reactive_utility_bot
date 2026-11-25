@@ -63,5 +63,12 @@ public sealed class WorldSnapshot : DeadworksPluginBase
                 time, error = ex.GetType().Name, ex.Message
             }));
         }
+        finally
+        {
+            Console.WriteLine("N5_OBSERVATION_PASS_COST " + JsonSerializer.Serialize(new {
+                time=GlobalVars.CurTime,elapsedMs=timer.Elapsed.TotalMilliseconds,
+                scope="entire world snapshot, lane/front classification and front policy-choice callback; excludes this timing line"
+            }));
+        }
     }
 }

@@ -34,7 +34,7 @@ internal static class FrontObserver
             if(pawn?.Controller==null || !frames.TryGetValue(pawn.TeamNum,out var front)) continue;
             var evidence=camps.ToDictionary(c=>c.EntityHandle,c=>DeveloperPerception.Observe(pawn,c));
             var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
-                .Concat(camps.Select(c=>new ObservedEntity(c.EntityHandle,c.TeamNum,c.Position))).ToArray());
+                .Concat(camps.Select(c=>new ObservedEntity(c.EntityHandle,c.TeamNum,c.Position,"neutral-camp"))).ToArray());
             var policy=PerceptionBoundary.Project(raw,actor,evidence,0);
             var farm=ThreeLaneFront.ChooseFarm(front,policy);
             int lane=(int)pawn.Controller.AssignedLane;

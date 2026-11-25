@@ -121,4 +121,9 @@ var missingFront=ThreeLaneFront.Build(2,frontGeometry,frontTroops.Where(t=>t.Lan
 Require(!missingFront.Complete && missingFront.Segments.Count==0 && ThreeLaneFront.Retreat(missingFront,1,frontGeometry)==null,"missing middle wave never bridges or invents retreat");
 var zigzag=new LaneGeometry(1,2,new[]{new Vector3(0,-100,0),new Vector3(0,100,0),new Vector3(100,-100,0)},"synthetic ambiguous crossing");
 Require(zigzag.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2)==null,"multiple river crossings remain unknown");
+Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,100,0),new Vector3(0,100,0),new Vector3(100,0,0)}),"self-crossing envelope cannot certify friendly operating area");
+Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,0,0),new Vector3(200,0,0)}),"zero-area envelope stays unknown");
+var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"neutral-camp"),new ObservedEntity(21,3,new(0,-60,0),"hero")},0,"synthetic visibility fixture");
+Require(ThreeLaneFront.ChooseFarm(front,farmPolicy)?.Handle==20,"farm selector excludes heroes even if nearer");
+Require(ThreeLaneFront.ChooseFarm(missingFront,farmPolicy)==null,"missing-wave front never invents a farming permission");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

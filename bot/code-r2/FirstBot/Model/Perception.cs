@@ -3,7 +3,7 @@ using System.Numerics;
 namespace MetaBot.Model;
 
 public enum Visibility { Unknown, Visible, Hidden }
-public sealed record ObservedEntity(uint Handle, int Team, Vector3 Position);
+public sealed record ObservedEntity(uint Handle, int Team, Vector3 Position,string Kind="unknown");
 public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
 public sealed record PolicyFrame(float Time, ObservedEntity Self, IReadOnlyList<ObservedEntity> VisibleEntities,

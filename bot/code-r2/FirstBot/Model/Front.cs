@@ -4,7 +4,7 @@ public sealed record FrontNode(int Lane,uint? Trooper,Vector3? Position,float? P
     float? RelativeToRiver,string? UnknownReason);
 public sealed record FrontSegment(int FromLane,int ToLane,Vector3 Start,Vector3 End);
 public sealed record FrontFrame(int Team,IReadOnlyList<FrontNode> Nodes,IReadOnlyList<FrontSegment> Segments,
-    IReadOnlyList<Vector3> OperatingEnvelope,bool Complete,string RiverSource);
+    IReadOnlyList<Vector3> OperatingEnvelope,bool Complete,bool EnvelopeUsable,string RiverSource);
 public static class ThreeLaneFront
 {
     public static readonly int[] LaneOrder=[1,4,6];
@@ -39,12 +39,13 @@ public static class ThreeLaneFront
             for(int i=polygon.Count-1;i>0;i--) if(Vector3.Distance(polygon[i],polygon[i-1])<.01f) polygon.RemoveAt(i);
             if(polygon.Count>1 && Vector3.Distance(polygon[0],polygon[^1])<.01f) polygon.RemoveAt(polygon.Count-1);
         }
-        return new(team,nodes,segments,polygon,complete,riverSource);
+        return new(team,nodes,segments,polygon,complete,SimpleEnvelope(polygon),riverSource);
     }
     // Geographic territory only; inside does not establish reachability, visibility or combat safety.
     public static string Area(FrontFrame front,Vector3 point)
     {
-        if(!front.Complete || front.OperatingEnvelope.Count<3) return "unknown-incomplete-front";
+        if(!front.Complete) return "unknown-incomplete-front";
+        if(!front.EnvelopeUsable) return "unknown-ambiguous-operating-envelope";
         var polygon=front.OperatingEnvelope;
         bool inside=false;
         for(int i=0,j=polygon.Count-1;i<polygon.Count;j=i++)
@@ -60,6 +61,26 @@ public static class ThreeLaneFront
         }
         return inside?"inside-friendly-front":"beyond-friendly-front";
     }
+    public static bool SimpleEnvelope(IReadOnlyList<Vector3> points)
+    {
+        if(points.Count<3) return false;
+        double area=0;
+        for(int i=0;i<points.Count;i++)
+            area+=(double)points[i].X*points[(i+1)%points.Count].Y-(double)points[(i+1)%points.Count].X*points[i].Y;
+        if(!double.IsFinite(area) || Math.Abs(area)<.001) return false;
+        static double Cross(Vector3 a,Vector3 b,Vector3 c)=>(double)(b.X-a.X)*(c.Y-a.Y)-(double)(b.Y-a.Y)*(c.X-a.X);
+        static bool Between(float a,float b,float c)=>c>=MathF.Min(a,b)-.001f && c<=MathF.Max(a,b)+.001f;
+        static bool On(Vector3 a,Vector3 b,Vector3 p)=>Math.Abs(Cross(a,b,p))<.001 && Between(a.X,b.X,p.X) && Between(a.Y,b.Y,p.Y);
+        for(int i=0;i<points.Count;i++)
+        for(int j=i+1;j<points.Count;j++)
+        {
+            if(j==i+1 || (i==0 && j==points.Count-1)) continue;
+            var a=points[i];var b=points[(i+1)%points.Count];var c=points[j];var d=points[(j+1)%points.Count];
+            double abC=Cross(a,b,c),abD=Cross(a,b,d),cdA=Cross(c,d,a),cdB=Cross(c,d,b);
+            if((abC*abD<0 && cdA*cdB<0)||On(a,b,c)||On(a,b,d)||On(c,d,a)||On(c,d,b)) return false;
+        }
+        return true;
+    }
     public static Vector3? Retreat(FrontFrame front,int lane,IReadOnlyDictionary<int,LaneGeometry> geometry,float behind=200)
     {
         var node=front.Nodes.SingleOrDefault(n=>n.Lane==lane);
@@ -67,6 +88,6 @@ public static class ThreeLaneFront
             ?null:path.AtProgress(MathF.Max(0,node.Progress.Value-behind),front.Team);
     }
     public static ObservedEntity? ChooseFarm(FrontFrame front,PolicyFrame policy)
-        => policy.VisibleEntities.Where(e=>e.Team!=policy.Self.Team && Area(front,e.Position)=="inside-friendly-front")
+        => policy.VisibleEntities.Where(e=>e.Kind=="neutral-camp" && e.Team!=policy.Self.Team && Area(front,e.Position)=="inside-friendly-front")
             .OrderBy(e=>Vector3.DistanceSquared(e.Position,policy.Self.Position)).FirstOrDefault();
 }
