@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Diagnostics;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 
@@ -12,15 +13,19 @@ public sealed partial class SoulObserver : DeadworksPluginBase
     private static void Log(string kind,object data) => Console.WriteLine("N5_SOUL " +
         JsonSerializer.Serialize(new {time=GlobalVars.CurTime,kind,data,source="full-server-diagnostic-only"}));
     public override void OnLoad(bool isReload) => Log("load",new {
-        isReload, candidates=Designers, targetSelection="unarmed; USER perception and pickup semantics pending",
+        isReload, candidates=Designers, targetSelection="developer-default nearest admitted soul candidate; USER perception and pickup semantics pending",
         admissionMaxAge=SoulActuator.MaximumAdmissionAge,
+        developerVisibility=new {enabled=DeveloperPerception.Enabled,authority=DeveloperPerception.Authority,fov=DeveloperPerception.FieldOfView},
+        originCorrelation=new {maximumDelay=SoulOriginTracker.MaximumDelay,maximumDistance=SoulOriginTracker.MaximumSeparation,authority="developer default; causal mapping unverified"},
         eventSchemaSource="GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/resource/game.gameevents"
     });
-    public override void OnStartupServer() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0; }
+    public override void OnStartupServer() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0;SoulOriginTracker.Clear();SoulSelector.Clear(); }
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+.2f;
+        var pass=Stopwatch.StartNew();
+        var candidates=new List<CBaseEntity>();
         SampleCounters();
         var current=new HashSet<uint>();
         foreach (var name in Designers)
@@ -28,6 +33,8 @@ public sealed partial class SoulObserver : DeadworksPluginBase
         {
             if (!entity.IsValid) continue;
             current.Add(entity.EntityHandle);
+            candidates.Add(entity);
+            SoulSelector.Observe(entity,!_seen.Contains(entity.EntityHandle));
             try
             {
                 var fields=new Dictionary<string,object?> {
@@ -51,8 +58,15 @@ public sealed partial class SoulObserver : DeadworksPluginBase
             }
             catch(Exception ex) { Log("observation-error",new {handle=entity.EntityHandle,error=ex.GetType().Name,ex.Message}); }
         }
-        foreach(var handle in _seen.Except(current)) Log("opportunity-disappeared",new {handle,outcome="unknown; no claim of collection or expiry"});
+        foreach(var handle in _seen.Except(current))
+        {
+            Log("opportunity-disappeared",new {handle,outcome="unknown; no claim of collection or expiry"});
+            SoulSelector.Remove(handle);
+        }
+        SoulSelector.Select(candidates);
         _seen=current;
+        Log("observer-pass-cost",new {elapsedMs=pass.Elapsed.TotalMilliseconds,candidateCount=current.Count,
+            scope="two entity scans, observations, counters, provisional perception and selection; excludes this final cost line"});
     }
     private static int? Integer(GameEvent e,string key)
     { int value=e.GetInt(key,int.MinValue);return value==int.MinValue?null:value; }

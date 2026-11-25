@@ -76,4 +76,8 @@ Require((ready with {Unlocked=null}).ComponentState=="unknown","missing unlock s
 tally.Add(new("outside-lane","outside-corridor"));
 Require(tally.TotalSamples==11 && tally.OutsideLaneSamples==1,"outside-lane seconds count against denominator");
 Require(NativeLanes.DisplayNameCandidates[6]=="Green" && NativeLanes.EnumNames[6]=="Purple","display versus enum names keep separate sourced identities");
+Require(VisibilityRules.InFieldOfView(Vector3.Zero,new(100,0,0),Vector3.Zero,120),"forward target inside developer FOV");
+Require(!VisibilityRules.InFieldOfView(Vector3.Zero,new(-100,0,0),Vector3.Zero,120),"behind target outside developer FOV");
+Near(ResourceReadiness.ClipFraction(5,10)!.Value,.5f,"clip fraction uses known capacity");
+Require(ResourceReadiness.ClipFraction(5,null)==null,"missing clip capacity is unknown");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
