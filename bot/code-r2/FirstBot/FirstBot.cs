@@ -154,9 +154,14 @@ public sealed class FirstBot : N5PluginBase
         {Log("refused",new{reason="three selected lane geometries required"});return false;}
         if(!_laneModelsWarmed)
         {
-            long warmStart=Stopwatch.GetTimestamp();LaneModelWarmup.Run(LaneGeometryCatalog.Current);_laneModelsWarmed=true;
+            if(GlobalVars.CurTime>=15)throw new InvalidOperationException("Synthetic warmup refused outside first15seconds");
+            long warmStart=Stopwatch.GetTimestamp();
+            var warmup=LaneModelWarmup.Run(LaneGeometryCatalog.Current,ApprovedGroundMovement.ClassifierReference);
+            var pathBranches=RetreatPathEvaluation.WarmSynthetic(LaneGeometryCatalog.Current,ApprovedGroundMovement.ClassifierReference);
+            _laneModelsWarmed=true;
             Log("synthetic-model-warmup",new{elapsedMs=Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds,
-                scope="initialization only; pure synthetic lane/front/envelope paths; no native facts, issued admissions, controller decisions or actor movement"});
+                branches=warmup.Branches.Concat(pathBranches).ToArray(),warmup.FirstFrameEqual,
+                scope="initialization only; pure synthetic values and SDK managed path processing; local decision state discarded; only static map geometry and CLR code/serializer type metadata warmed; no mutable policy caches, native calls, issued admissions, controllers or commands"});
         }
         StructureIdentityInventory.Prime(); // read-only identity seed before any actor is added
         var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance,int Attempts)>();
@@ -302,13 +307,22 @@ public sealed class FirstBot : N5PluginBase
             }
             SoulActuator.Apply(pawn,cmd);
     }
+    private readonly ActorCompositionBudget _compositionBudget=new();
     private void PlanCommandIntents()
     {
         int tick=GlobalVars.TickCount;bool controls=!Bots.AiEnabled;
-        foreach(var entry in _owned)
+        _compositionBudget.Begin();
+        foreach(var entry in _owned.OrderByDescending(e=>_compositionBudget.Priority(e.Key,tick)))
         {
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(entry.Key);
             if(pawn is not {IsValid:true,IsAlive:true} || !entry.Value.Ready || pawn.Controller is not{} controller)continue;
+            if(controls && !_compositionBudget.Admit(entry.Key,tick))
+            {
+                Log("composition-deferred",new{actor=entry.Key,tick,triggerMs=_compositionBudget.TriggerMs,
+                    budgetMs=ActorCompositionBudget.LimitMs,deadlineTick=tick+1,source="n2 developer default; prior two-tick intent retained; deferred actor first next tick; deadline overrides budget"});
+                continue;
+            }
+            long actorStart=Stopwatch.GetTimestamp();
             var state=entry.Value;var scratch=state.Scratch;var cmd=scratch.Base!;
             cmd.Forwardmove=0;cmd.Leftmove=0;cmd.Viewangles!.X=0;cmd.Viewangles.Y=0;cmd.Viewangles.Z=0;
             cmd.ButtonsPb!.Buttonstate1=0;cmd.ButtonsPb.Buttonstate2=0;cmd.ButtonsPb.Buttonstate3=0;
@@ -317,6 +331,7 @@ public sealed class FirstBot : N5PluginBase
             var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
                 buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3);
             _inputs[controller.Slot]=new(entry.Key,controller.EntityHandle,state,intent);
+            _compositionBudget.Complete(Stopwatch.GetElapsedTime(actorStart).TotalMilliseconds);
         }
     }
 
@@ -424,6 +439,7 @@ public sealed class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
+        _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
     }
@@ -432,6 +448,7 @@ public sealed class FirstBot : N5PluginBase
         using var callbackCost=PluginFrameCosts.Measure(Name,"Clear"); Cleanup(); caller.Reply("Probe bots removed."); }
     private void Cleanup()
     {
+        _compositionBudget.Clear();
         _inputs.Clear();
         foreach (var id in _owned.Keys.ToArray())
         {

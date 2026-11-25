@@ -37,12 +37,12 @@ public sealed class LaningController : N5PluginBase
         Log("configured",new{actor,enabled,LanePositioning.HoldBehind,LanePositioning.FallbackBehindLast,LanePositioning.StructureMargin,
             source="developer positioning defaults; not completed SME policy; structures use native VData range plus 100 margin; shared minimap perception provisional"});
     }
-    private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
+    private static readonly JsonSerializerOptions Json=LaneBranchEvidence.Json;
     private static readonly List<object> BoundDecisions=new();private static float _nextBoundLog;
     private static string? EventJournal;private static long EventSequence;
     private static void Log(string kind,object value)
     {
-        string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value},Json);
+        string payload=LaneBranchEvidence.Serialize(GlobalVars.CurTime,kind,value);
         if(payload.Length<1400){Console.WriteLine("N5_LANING "+payload);return;}
         EventJournal ??=Environment.GetEnvironmentVariable("N5_LANE_EVENT_FILE")??throw new InvalidOperationException("Lane event journal required");
         byte[] bytes=Encoding.UTF8.GetBytes(payload);string sha256=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
@@ -161,8 +161,7 @@ public sealed class LaningController : N5PluginBase
             bool losing=WaveRetreatPolicy.Losing(groundedCount,groundedEnemies);
             bool startLosing=!rotateFarm && guardianProgress is{} gp && WaveRetreatPolicy.Anticipate(groundedCount,actorRuleProgress,gp,groundedEnemies);
             bool nextLosing=!rotateFarm && losing && (state.LosingWave || startLosing);
-            if(nextLosing!=state.LosingWave)Log("losing-wave-transition",new{actor=pawn.EntityHandle,lane,action=nextLosing?"trigger":"cancel",groundedFriendly=groundedCount,groundedEnemy=groundedEnemies,
-                actorRuleProgress,guardianProgress,authority="n2 06.23.09 developer default: <=1 friendly or <=2 with enemy>=friendly+2; latch until recovery; native counts via current admission"});
+            if(nextLosing!=state.LosingWave)Log("losing-wave-transition",LaneBranchEvidence.Losing(pawn.EntityHandle,lane,nextLosing,groundedCount,groundedEnemies,actorRuleProgress,guardianProgress));
             state.LosingWave=nextLosing;bool anticipate=nextLosing;
             bool ahead=!rotateFarm && WaveRetreatPolicy.Ahead(actorRuleProgress,plan.FriendlyFront,new LaneThresholds().WithWaveTolerance);
             if(ahead && (!state.AheadRetreat || plan.FriendlyFront<state.RetreatFront-80))
@@ -198,8 +197,7 @@ public sealed class LaningController : N5PluginBase
                     var resolved=ApprovedGroundMovement.Resolve(lane,clamped);
                     if(!StructureSafetyRules.MayOccupy(resolved.Point,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,true))resolved=new(ApprovedGroundMovement.Pinned(lane),"clamped goal unresolved; approved safe pin",true);
                     groundDestination=resolved;
-                    Log("clamped",new{actor=pawn.EntityHandle,lane,original=unclamped,clamped=groundDestination.Point,clampDistance=Vector3.Distance(unclamped,groundDestination.Point),
-                        rule="004 laning max(runtime/entity range,1300)+100; goal adds25 follower-arrival margin",reason="tower pushing deferred to016/017"});
+                    Log("clamped",LaneBranchEvidence.Clamp(pawn.EntityHandle,lane,unclamped,groundDestination.Point));
                 }
             }
             destination=groundDestination.Point;
@@ -244,12 +242,10 @@ public sealed class LaningController : N5PluginBase
                 bool backward=true;
                 if(ahead && !forcePin && GlobalNav.LastStatus!="frame-token-busy")
                 {
-                    var first=route?.Waypoints.Select(w=>w.Position).FirstOrDefault(p=>Vector3.Distance(p,frame.Self.Position)>25,frame.Self.Position)??frame.Self.Position;
-                    float firstProgress=ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,frame.Self.Team,first).Progress;
-                    backward=candidateComplete && WaveRetreatPolicy.FirstStepBackward(actorRuleProgress,firstProgress);
-                    Log("backward-retreat-candidate",new{actor=pawn.EntityHandle,lane,candidate=state.RetreatCandidate,targetProgress=WaveRetreatPolicy.BackwardGoal(state.RetreatFront,state.RetreatCandidate),
-                        actorRuleProgress,firstProgress,complete=candidateComplete,backward,status=GlobalNav.LastStatus,
-                        firstWaypoint=first,outcome=backward?"accepted":state.RetreatCandidate==3?"rejected; pin next":"rejected; next150 backward candidate"});
+                    var result=RetreatPathEvaluation.Evaluate(route,goal??frame.Self.Position,frame.Self.Position,actorRuleProgress,
+                        geometry,ApprovedGroundMovement.ClassifierReference,lane,frame.Self.Team);
+                    backward=result.Backward;
+                    Log("backward-retreat-candidate",LaneBranchEvidence.Backward(pawn.EntityHandle,lane,state.RetreatCandidate,state.RetreatFront,actorRuleProgress,result,GlobalNav.LastStatus));
                     if(!backward){state.RetreatCandidate++;state.RepathAt=0;state.HasGoal=false;}
                 }
                 state.Route=candidateComplete && backward?new(route!,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;

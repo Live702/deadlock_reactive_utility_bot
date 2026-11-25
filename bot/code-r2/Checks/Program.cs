@@ -2,6 +2,14 @@ using System.Numerics;
 using System.Text.Json;
 using MetaBot.Model;
 
+if(args.Length==3 && args[0]=="--warmup-check")
+{
+    var paths=SnapshotClassifier.LoadGeometry(args[1]);var reference=ActorGroundReference.FromJson(File.ReadAllText(args[2]));
+    string before=LaneModelWarmup.FirstFrameSignature(paths,reference);
+    var report=LaneModelWarmup.Run(paths,reference);
+    if(before!=LaneModelWarmup.FirstFrameSignature(paths,reference))throw new Exception("First-frame warmup equality failed");
+    Console.WriteLine(JsonSerializer.Serialize(report));return;
+}
 if(args.Length==4 && args[0]=="--validate-holds")
 {
     var geometry=SnapshotClassifier.LoadGeometry(args[1]);var reference=ActorGroundReference.FromJson(File.ReadAllText(args[2]));
@@ -46,6 +54,30 @@ if(args.Length==4 && args[0]=="--recheck-ground")
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
+var compositionBudget=new ActorCompositionBudget();compositionBudget.Begin();
+Require(compositionBudget.Admit(1,10),"first actor composes before budget is spent");
+compositionBudget.Complete(3);
+Require(compositionBudget.Admit(2,10),"exact3ms does not defer remaining actors");
+compositionBudget.Complete(3.01);
+Require(!compositionBudget.Admit(3,10) && !compositionBudget.Admit(4,10),"slow actor defers all remaining actors");
+compositionBudget.Begin();compositionBudget.Complete(20);
+Require(compositionBudget.Priority(3,11) && compositionBudget.Priority(4,11),"deferred actors have next-tick priority");
+Require(compositionBudget.Admit(3,11) && compositionBudget.Admit(4,11),"one-tick deadline overrides even exhausted budget");
+Require(!compositionBudget.Priority(3,12),"composition consumes deferred priority");
+compositionBudget.Clear();Require(compositionBudget.Admit(5,12),"server reset clears budget and deferrals");
+var warmPaths=new[]{1,4,6}.ToDictionary(l=>l,l=>new LaneGeometry(l,2,[new(l*2000,-5000,0),new(l*2000,5000,0)],"synthetic warmup equality test"));
+var warmReference=new ActorGroundReference(250,warmPaths.ToDictionary(p=>p.Key,p=>new ActorGroundLane(
+    [new(new(p.Key*2000,-5000,1000),new(p.Key*2000,5000,1000))],new Dictionary<int,float>(),[new(new(p.Key*2000,-4500,0),"synthetic approved pin")],
+    new Dictionary<int,Vector3>{{2,new(p.Key*2000,-3500,0)}})),true,true);
+var coldFirst=LaneModelWarmup.FirstFrameSignature(warmPaths,warmReference);
+var warmed=LaneModelWarmup.Run(warmPaths,warmReference);
+Require(warmed.FirstFrameEqual && coldFirst==LaneModelWarmup.FirstFrameSignature(warmPaths,warmReference),"fresh first-frame decision identical before and after complete prewarm");
+Require(warmed.Branches.Count==8 && warmed.Branches.Contains("zero-length-pin-path-result") && warmed.Branches.Contains("structure-identity-batch-create-delete-verify"),"warmup reports every mandated model branch");
+var resultReference=warmReference;
+var zeroResult=RetreatPathResult.Evaluate(true,new(2000,-4500,0),new(2000,-4500,0),[new(2000,-4500,0)],new(2000,-4500,0),500,warmPaths[1],resultReference,1,2);
+Require(zeroResult.Complete && zeroResult.Backward && zeroResult.First==new Vector3(2000,-4500,0),"zero-length pin path remains complete backward hold");
+var forwardResult=RetreatPathResult.Evaluate(true,new(2000,-4000,0),new(2000,-4000,0),[new(2000,-4000,0)],new(2000,-4500,0),500,warmPaths[1],resultReference,1,2);
+Require(forwardResult.Complete && !forwardResult.Backward,"complete path with forward first step remains rejected");
 Require(GroundHoldPolicy.Valid(850,1000) && !GroundHoldPolicy.Valid(851,1000),"hold must be at least150 behind guardian");
 Require(!GroundHoldPolicy.Valid(float.NaN,1000),"invalid hold refuses");
 Require(GroundHoldPolicy.NeedsImmediateFallback(1000,null,true),"vanished front immediately replans");
