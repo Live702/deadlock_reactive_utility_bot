@@ -949,5 +949,48 @@
     "No complete native path returned; hull2 partial paths have only3-5waypoints and end21,017-21,076units short.",
     "No returned256-waypoint result; pinned native bridge also returns null when internal path count>256, so internal-cap rejection cannot be ruled out.",
     "Fitted centerlines reconstruct observed trooper trajectories; they do not establish walkable movement routes or 004 runtime classification."
-  ]
+  ],
+  "refitComparison": {
+    "method": "symmetric nearest-polyline 3D lateral distance, uniform150engine-unit arclength resampling of both lines, endpoints retained; compared 01-only vs all4; developer reporting convention",
+    "lanes": [
+      {
+        "lane": 1,
+        "meanLateralDifferenceUnits": 19.30450177506766,
+        "meanOldToNewUnits": 17.885484891358114,
+        "meanNewToOldUnits": 20.685166851109383,
+        "maxDifferenceUnits": 242.07104507920195,
+        "newFitMeanLateralUnits": 124.12122451898618,
+        "oldFitMeanLateralUnits": 135.37434862463851,
+        "oldPoints": 58,
+        "newPoints": 55
+      },
+      {
+        "lane": 4,
+        "meanLateralDifferenceUnits": 28.0502912911958,
+        "meanOldToNewUnits": 34.87803349540534,
+        "meanNewToOldUnits": 20.697338148200913,
+        "maxDifferenceUnits": 314.6212848246725,
+        "newFitMeanLateralUnits": 131.75524387140038,
+        "oldFitMeanLateralUnits": 134.09232711475505,
+        "oldPoints": 44,
+        "newPoints": 47
+      },
+      {
+        "lane": 6,
+        "meanLateralDifferenceUnits": 21.091394250616343,
+        "meanOldToNewUnits": 23.594616891589837,
+        "meanNewToOldUnits": 18.472281672560744,
+        "maxDifferenceUnits": 235.6118944669,
+        "newFitMeanLateralUnits": 132.25422999055388,
+        "oldFitMeanLateralUnits": 103.1900133780593,
+        "oldPoints": 62,
+        "newPoints": 54
+      }
+    ]
+  },
+  "nativeRouteFailureHypothesis": {
+    "cause": "native bridge internal256-segment cap",
+    "confidence": "likely, unproven",
+    "authority": "n2 2026.11.25-02.47.13; not independently established"
+  }
 }
