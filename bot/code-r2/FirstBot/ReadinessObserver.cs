@@ -16,6 +16,14 @@ public sealed class ReadinessObserver : DeadworksPluginBase
         {
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
             if(pawn==null || !pawn.IsValid) continue;
+            if(!BotOwnership.IsInitialized(handle))
+            {
+                Console.WriteLine("N5_READINESS "+JsonSerializer.Serialize(new {
+                    time=GlobalVars.CurTime,actor=handle,values=(object?)null,
+                    reason="awaiting-native-hero-initialization",source="owned-bot diagnostics"
+                }));
+                continue;
+            }
             try
             {
                 int maximum=pawn.GetMaxHealth();
