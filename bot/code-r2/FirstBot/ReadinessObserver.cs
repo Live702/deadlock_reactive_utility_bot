@@ -1,0 +1,56 @@
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+
+public sealed class ReadinessObserver : DeadworksPluginBase
+{
+    public override string Name => "ReadinessObserver";
+    private float _next;
+    public override void OnStartupServer() => _next=0;
+    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    {
+        if(!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
+        _next=GlobalVars.CurTime+1;
+        foreach(var handle in BotOwnership.Snapshot())
+        {
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
+            if(pawn==null || !pawn.IsValid) continue;
+            try
+            {
+                int maximum=pawn.GetMaxHealth();
+                var component=pawn.AbilityComponent;
+                var abilities=new List<AbilityReadiness>();
+                object? weapon=null;
+                if(component!=null)
+                {
+                    foreach(var ability in component.Abilities.Where(a=>a.IsValid && (a.IsSignature || a.IsActiveItem)))
+                    {
+                        try { abilities.Add(new(ability.EntityHandle,ability.AbilityName,(int)ability.AbilitySlot,
+                            ability.IsUnlocked,ability.IsOnCooldown,ability.IsChanneling,ability.RemainingCharges,
+                            ability.MaxCharges,ability.IsActiveItem)); }
+                        catch(Exception ex) { abilities.Add(new(ability.EntityHandle,ability.AbilityName,(int)ability.AbilitySlot,
+                            null,null,null,null,null,ability.IsActiveItem));
+                            Console.WriteLine("N5_READINESS_FIELD_ERROR "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,actor=handle,ability=ability.EntityHandle,error=ex.GetType().Name,ex.Message})); }
+                    }
+                    var primary=component.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
+                    if(primary is { IsValid:true } && primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon current)
+                        weapon=new {handle=primary.EntityHandle,clip=current.m_iClip,reloading=current.m_bInReload,
+                            nextPrimaryAttack=current.m_flNextPrimaryAttack.ToString(),source="actual primary weapon generated view"};
+                }
+                Console.WriteLine("N5_READINESS "+JsonSerializer.Serialize(new {
+                    time=GlobalVars.CurTime,actor=handle,health=pawn.Health,maximumHealth=maximum,
+                    healthFraction=ResourceReadiness.HealthFraction(pawn.Health,maximum),weapon,
+                    weaponUnknownReason=weapon==null?"primary-weapon-or-schema-unavailable":null,
+                    abilities=abilities.Where(a=>!a.IsActiveItem),activeItems=abilities.Where(a=>a.IsActiveItem),
+                    abilityUnknownReason=component==null?"ability-component-not-ready":null,
+                    source="owned-bot diagnostics",score=(float?)null,
+                    interpretation="ready means components available; cooldown means waiting; no weighted aggression score"
+                }));
+            }
+            catch(Exception ex) { Console.WriteLine("N5_READINESS_ERROR "+JsonSerializer.Serialize(new {
+                time=GlobalVars.CurTime,actor=handle,values=(object?)null,error=ex.GetType().Name,ex.Message
+            })); }
+        }
+    }
+}

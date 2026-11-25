@@ -66,4 +66,11 @@ Require(denied.EventKind=="denial-event" && denied.Actor==7 && denied.Eligibilit
 var reused=attribution.Record(new("currency_denied",2,7,102,5,0,true,10));
 Require(reused.CandidateHandle==null,"reused index cannot match different packed handle");
 Require(attribution.Record(new("currency_denied",2,null,null,5,0,null,null)).EventKind=="unknown-currency-outcome","missing denier flag remains unknown");
+Near(ResourceReadiness.HealthFraction(50,100)!.Value,.5f,"health readiness fraction");
+Require(ResourceReadiness.HealthFraction(50,null)==null,"missing max health is unknown");
+var ready=new AbilityReadiness(1,"fixture",0,true,false,false,0,0,false);
+Require(ready.ComponentState=="component-ready","noncharge ready ability");
+Require((ready with {Cooling=true}).ComponentState=="cooling","cooldown means waiting");
+Require((ready with {MaximumCharges=2,RemainingCharges=0}).ComponentState=="no-charges","empty charges unavailable without cooldown");
+Require((ready with {Unlocked=null}).ComponentState=="unknown","missing unlock state unknown");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
