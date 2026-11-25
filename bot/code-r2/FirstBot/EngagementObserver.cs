@@ -52,10 +52,11 @@ public sealed class EngagementObserver : DeadworksPluginBase
                         arrivals[hero.Handle]=path==null?new(hero.Handle,null,null,"no complete route; arrival unknown"):
                             new(hero.Handle,path.Length,new(path.Length/(speed*1.25f),path.Length/(speed*.75f)),"complete native path / per-hero developer speed +/-25%; no zipline or movement ability prediction");
                     }
-                    var decision=EngagementScore.Evaluate(frame,target.Handle,profiles,arrivals,frame.UnknownEnemyHeroCandidates);
+                    var structureSupport=StructureSupport.Evaluate(frame,target.Handle,arrivals,profiles[frame.Self.Hero.HeroId].ArrivalHorizon);
+                    var decision=EngagementScore.Evaluate(frame,target.Handle,profiles,arrivals,frame.UnknownEnemyHeroCandidates,structureSupport.Bonus);
                     var snapshot=new Snapshot(++_sequence,GlobalVars.CurTime,actor,target.Handle,decision);Latest[(actor,target.Handle)]=snapshot;
                     Console.WriteLine("N5_ENGAGEMENT_DECISION "+JsonSerializer.Serialize(new{snapshot,sourceFrame=frame.AuditId,
-                        inputs=all.Select(e=>new{e.Handle,e.Team,e.Position,e.Hero}),profiles,authority=HeroWeightProfiles.Authority,
+                        structureSupport,inputs=all.Select(e=>new{e.Handle,e.Team,e.Position,e.Hero}),profiles,authority=HeroWeightProfiles.Authority,
                         scope="earned net worth + level power proxy; inventory/build inputs logged, independent weights explicitly zero until comparable; unknown readiness intervals retained; candidate radius2500 is not global absence proof"},Json));
                 }
             }

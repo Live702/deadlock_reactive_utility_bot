@@ -271,4 +271,25 @@ Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,farArrivals,0).A
 Require(EngagementScore.Readiness(Resources(null),scoreWeights)==Interval.Unknown,"unknown resource components remain full intervals rather than zero or one");
 var scopedHero=PerceptionBoundary.Project(new(300,new[]{scoreSelf,scoreTarget}),1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Visible,300,"position-only fixture",PolicyFields.Spatial)},0);
 Require(scopedHero.AdmittedEntities[0].Hero==null,"position-only source cannot grant farm or readiness knowledge");
+var supportGuardian=new ObservedEntity(50,2,scoreTarget.Position,"Structure",Alive:true,StructureType:"fixture"){StructureRole="guardian"};
+var ordinarySupport=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget,supportGuardian}},2,scoreArrivals,8);
+Near(ordinarySupport.Bonus.Minimum,.3f,"ordinary guardian support uses labelled30 percent heuristic");
+var allyHero=scoreSelf with {Handle=4,Kind="AlliedHero"};
+var matchedFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport,allyHero,supportGuardian}};
+var matchedArrivals=new Dictionary<uint,ArrivalEstimate>(nearArrivals){[4]=new(4,0,Interval.Known(0),"matched fixture")};
+var matchedSupport=StructureSupport.Evaluate(matchedFrame,2,matchedArrivals,8);
+Require(matchedSupport.ForceCase.StartsWith("matched") && matchedSupport.Bonus.Minimum==ordinarySupport.Bonus.Minimum,"matched force keeps ordinary structure support");
+var unmatchedSupport=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport,supportGuardian}},2,nearArrivals,8);
+Near(unmatchedSupport.Bonus.Minimum,.05f,"unmatched guardian dive reduces support to labelled5 percent");
+var walkerSupport=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport,supportGuardian with {StructureRole="walker"}}},2,nearArrivals,8);
+Near(walkerSupport.Bonus.Minimum,.15f,"unmatched walker support uses labelled15 percent");
+var t3Support=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport,supportGuardian with {StructureRole="barrack"}}},2,nearArrivals,8);
+Near(t3Support.Bonus.Minimum,.4f,"lane T3 support does not reduce under unmatched dive");
+var patrol=StructureSupport.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget,supportGuardian with {StructureRole="patron"}}},2,scoreArrivals,8);
+Require(patrol.Bonus.Maximum==0,"patron is never mistaken for lane T3 support");
+var balancedEnemy=scoreTarget with {Hero=Hero(10000,Resources(1))};
+var marginalSelf=scoreSelf with {Hero=Hero(10000,Resources(.8f))};
+var marginalFrame=scoreFrame with {Self=marginalSelf,AdmittedEntities=new[]{balancedEnemy}};
+Require(EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,0,ordinarySupport.Bonus).Action=="accept" &&
+    EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,0,unmatchedSupport.Bonus).Action=="decline","ordinary versus unmatched structure term can change a marginal engagement decision");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
