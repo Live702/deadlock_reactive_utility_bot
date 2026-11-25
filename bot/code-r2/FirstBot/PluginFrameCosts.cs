@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DeadworksManaged.Api;
+using MetaBot.Model;
 
 // Root callback wall time, grouped by native tick. Nested callbacks are charged once.
 internal static class PluginFrameCosts
@@ -51,7 +52,8 @@ internal static class PluginFrameCosts
         Journal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
             protocol="UTF8 envelope sequence/SHA256/payload plus console marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
-            precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead"}));
+            precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
+            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit.875; soul period.2 phase.05"}));
     }
     internal static void Flush(bool all=false)
     {
@@ -82,7 +84,7 @@ public sealed class FrameCostReporter:N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next)return;
-        _next=GlobalVars.CurTime+1;PluginFrameCosts.Flush();
+        _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.75f);PluginFrameCosts.Flush();
     }
     protected override void OnUnloadCore(){}
 }

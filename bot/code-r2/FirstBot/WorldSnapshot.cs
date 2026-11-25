@@ -36,7 +36,7 @@ public sealed class WorldSnapshot : N5PluginBase
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime < _next) return;
         float time = GlobalVars.CurTime;
-        _next = time + 1f;
+        _next = PeriodicWorkSchedule.Next(time,1,0);
         var timer = Stopwatch.StartNew();
         var startedUTC=DateTime.UtcNow;
         double catalogMs=0,captureMs=0,hashMs=0,journalMs=0,frontMs=0,perceptionMs=0,classifierMs=0;

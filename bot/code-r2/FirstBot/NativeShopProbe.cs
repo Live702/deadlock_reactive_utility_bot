@@ -129,7 +129,7 @@ public sealed class NativeShopProbe : N5PluginBase
         }
         if(GlobalVars.CurTime>=_nextPolicy)
         {
-            _nextPolicy=GlobalVars.CurTime+1;
+            _nextPolicy=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.625f);
             foreach(var actor in BotOwnership.Snapshot())
             {
                 if(!BotOwnership.IsInitialized(actor) || _pending.ContainsKey(actor)) continue;

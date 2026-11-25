@@ -62,7 +62,7 @@ def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
     component_distributions={key:distribution([r.get(key) for r in components]) for key in ['catalogMs','captureMs','hashMs','journalMs','frontMs','perceptionMs','classifierMs']}
     return dict(postInitializationWholePassMs=post_distribution,initializationExcludedSeconds=initialization_seconds,componentMs=component_distributions,frameAttribution=attribution,structuralPass=not failures,failures=failures,count=len(snapshots),duration=times[-1]-times[0] if len(times)>1 else 0,maxGap=max(gaps,default=None),captureMs=distribution([r.get('captureMs') for r in snapshots]),wholePassMs=distribution([r.get('elapsedMs') for r in costs]),frameWarnings=warnings,scope='003 structural integrity only; n2 reviews native behavior and frame-warning attribution')
 
-def check_aggregate(journal,raw,initialization_seconds=15,receipts=""):
+def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_plugins=None):
     failures=[];frames=[]
     markers=[]
     for line in raw.splitlines():
@@ -120,7 +120,7 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts=""):
             if coincident:failures.append('native warning coincides with aggregate plugin frame spike')
         except (ValueError,KeyError,TypeError):failures.append('malformed aggregate warning receipt')
     observed_plugins=sorted(set(part['plugin'] for frame in frames for part in frame['parts']))
-    expected_plugins={'CombatController','EngagementObserver','FirstBot','LaningController','NativeShopProbe','PhaseController','PolicyPerception','ReadinessObserver','RuneObserver','SoulObserver','WorldSnapshot','FrameCostReporter'}
+    expected_plugins=set(expected_plugins) if expected_plugins is not None else {'CombatController','EngagementObserver','FirstBot','LaningController','NativeShopProbe','PhaseController','PolicyPerception','ReadinessObserver','RuneObserver','SoulObserver','WorldSnapshot','FrameCostReporter'}
     missing=expected_plugins-set(observed_plugins)
     if missing:failures.append('aggregate plugin coverage missing: '+','.join(sorted(missing)))
     return dict(frameWarningAttribution=warning_attribution,structuralPass=not failures,failures=failures,postInitializationMs=distribution,frameCount=len(frames),firstTick=ticks[0] if ticks else None,lastTick=ticks[-1] if ticks else None,plugins=observed_plugins,initializationExcludedSeconds=initialization_seconds,scope='sum of root callback wall times by native tick; nested callbacks charged once; every instrumented override, command and event handler; callback gate overhead included')
@@ -130,6 +130,9 @@ if __name__=='__main__':
     receipt_path=Path(a.receipts) if a.receipts else Path(a.journal.replace('-snapshots.jsonl','-timing-receipts.jsonl'))
     result=check(Path(a.journal).read_text(encoding='utf-8-sig'),Path(a.log).read_text(encoding='utf-8-sig'),a.seconds,receipt_path.read_text() if receipt_path.exists() else '')
     aggregate_path=Path(a.frames) if a.frames else Path(a.journal.replace('-snapshots.jsonl','-frame-costs.jsonl'))
-    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',Path(a.log).read_text(),receipts=receipt_path.read_text() if receipt_path.exists() else '')
+    manifest_path=Path(a.journal.replace('-snapshots.jsonl','-manifest.json'))
+    expected=json.loads(manifest_path.read_text()).get('expectedPlugins') if manifest_path.exists() else None
+    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',Path(a.log).read_text(),receipts=receipt_path.read_text() if receipt_path.exists() else '',expected_plugins=expected)
     result['frameAggregate']=aggregate;result['failures'].extend(aggregate['failures']);result['structuralPass']=result['structuralPass'] and aggregate['structuralPass']
+    result['scope']='003 journal integrity and per-frame aggregate checks; independent n2 runtime acceptance pending'
     print(json.dumps(result,indent=2));raise SystemExit(not result['structuralPass'])

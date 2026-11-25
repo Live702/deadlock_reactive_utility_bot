@@ -69,7 +69,7 @@ public sealed class PolicyPerception : N5PluginBase
     internal static void Flush(bool force=false)
     {
         if(!force && GlobalVars.CurTime<_nextFlush && Costs.Count<256) return;
-        _nextFlush=GlobalVars.CurTime+1;
+        _nextFlush=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.875f);
         var records=Audit.Drain();
         if(records.Count==0) return;
         Console.WriteLine("N5_PERCEPTION_AUDIT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,

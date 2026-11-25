@@ -127,6 +127,9 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    for source in (ROOT/'FirstBot').glob('*.cs'):
+        for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
+            if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
     manifest['expectedPlugins']=sorted(set(name for source in (ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
     manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer]}

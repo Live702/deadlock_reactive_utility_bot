@@ -57,7 +57,7 @@ public sealed class PhaseController : N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GlobalVars.IsValid || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
-        _next=GlobalVars.CurTime+1;
+        _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.5f);
         foreach(var boss in GameEntities.OfType<Schema.CNPC_TrooperBoss>()) if(boss.Entity is {IsValid:true} e) Track(e);
         foreach(uint actor in BotOwnership.Snapshot())
         {

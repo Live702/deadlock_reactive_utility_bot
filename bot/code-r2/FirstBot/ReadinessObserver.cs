@@ -11,7 +11,7 @@ public sealed class ReadinessObserver : N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
-        _next=GlobalVars.CurTime+1;
+        _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.125f);
         foreach(var handle in BotOwnership.Snapshot())
         {
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);

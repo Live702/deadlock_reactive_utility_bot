@@ -1,3 +1,4 @@
+using MetaBot.Model;
 using System.Numerics;
 using System.Text.Json;
 using DeadworksManaged.Api;
@@ -248,7 +249,7 @@ public sealed class FirstBot : N5PluginBase
             _autostartDone = TryAdd("both") || _attempts >= 12;
         }
         if (GlobalVars.CurTime < _nextReport) return;
-        _nextReport = GlobalVars.CurTime + 1f;
+        _nextReport = PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.1875f);
         foreach (var id in _owned.Keys.ToArray())
         {
             var pawn = CBaseEntity.FromHandle<CCitadelPlayerPawn>(id);

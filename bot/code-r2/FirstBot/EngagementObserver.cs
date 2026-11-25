@@ -29,7 +29,7 @@ public sealed class EngagementObserver : N5PluginBase
         if(!simulating || !GlobalVars.IsValid || !GameRules.IsValid) return;
         if(GlobalVars.CurTime>=_next)
         {
-            _next=GlobalVars.CurTime+1;
+            _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.03125f);
             _heroes=Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().ToArray();
             if(_pending.Count>0) Console.WriteLine("N5_ENGAGEMENT_SCHEDULE_DELAY "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,pending=_pending.Count}));
             else foreach(uint handle in BotOwnership.Snapshot())_pending.Enqueue(handle);

@@ -321,4 +321,11 @@ routeCache.Begin(401,Enumerable.Range(1,12).Select(i=>(uint)i));
 foreach(uint actor in Enumerable.Range(1,12).Select(i=>(uint)i)) for(uint j=0;j<100;j++) routeCache.Get(actor,2,actor,j+1000,Vector3.Zero,new(100,0,0),401,RouteFixture);
 foreach(uint actor in Enumerable.Range(1,12).Select(i=>(uint)i)) routeCache.Get(actor,2,actor,actor+9000,Vector3.Zero,new(100,0,0),401,RouteFixture,"proactive-exit");
 Require(routeCache.Statistics().Queries==RouteEstimateCache.GlobalLimit && routeCache.Statistics().Capped>0,"route queries stay under shared global pass ceiling at twelve actors");
+Near(PeriodicWorkSchedule.Next(1,1,.125f),1.125f,"periodic phase advances within current second");
+Near(PeriodicWorkSchedule.Next(1.125f,1,.125f),2.125f,"exact phase advances a whole period");
+Near(PeriodicWorkSchedule.Next(1.2f,.2f,.05f),1.25f,"subsecond cadence preserved with phase");
+var phases=new[]{0,.03125f,.125f,.1875f,.375f,.5f,.625f,.75f,.875f};
+Require(phases.Select(phase=>(int)MathF.Ceiling(PeriodicWorkSchedule.Next(1.17f,1,phase)*64)).Distinct().Count()==phases.Length,"periodic observers occupy distinct native ticks");
+foreach(float now in new[]{0f,1.25f,15.6f,660f,3600f})
+    Require(PeriodicWorkSchedule.Next(now,.2f,.05f)>now && PeriodicWorkSchedule.Next(now,.2f,.05f)<=now+.201f,"periodic schedule never repeats or drops a polling period");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

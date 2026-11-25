@@ -1,3 +1,4 @@
+using MetaBot.Model;
 using System.Text.Json;
 using System.Diagnostics;
 using DeadworksManaged.Api;
@@ -35,7 +36,7 @@ public sealed partial class SoulObserver : N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
-        _next=GlobalVars.CurTime+.2f;
+        _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,.2f,.05f);
         var pass=Stopwatch.StartNew();
         SoulCommandTelemetry.Flush();
         var candidates=new List<CBaseEntity>();
