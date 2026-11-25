@@ -80,4 +80,16 @@ Require(VisibilityRules.InFieldOfView(Vector3.Zero,new(100,0,0),Vector3.Zero,120
 Require(!VisibilityRules.InFieldOfView(Vector3.Zero,new(-100,0,0),Vector3.Zero,120),"behind target outside developer FOV");
 Near(ResourceReadiness.ClipFraction(5,10)!.Value,.5f,"clip fraction uses known capacity");
 Require(ResourceReadiness.ClipFraction(5,null)==null,"missing clip capacity is unknown");
+var visibleEvidence=new Dictionary<uint,VisibilityEvidence> {[2]=new(Visibility.Visible,10,"synthetic fresh producer")};
+var freshPolicy=PerceptionBoundary.Project(raw,1,visibleEvidence,0);
+Require(AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,true,true).Allowed,"visible target actuates through current boundary");
+foreach(var revoked in new[]{Visibility.Hidden,Visibility.Unknown})
+{
+    var revokedPolicy=PerceptionBoundary.Project(raw,1,new Dictionary<uint,VisibilityEvidence>{[2]=new(revoked,10,"synthetic transition")},0);
+    Require(!AimAdmission.Evaluate(revokedPolicy,2,10,10,.25f,true,true).Allowed,$"visible to {revoked} stops aim and fire");
+}
+Require(!AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,false,true).Allowed,"producer ON to OFF withdraws existing admission");
+Require(!AimAdmission.Evaluate(freshPolicy,2,9,10,.25f,true,true).Allowed,"expired admission stops actuation");
+Require(!AimAdmission.Evaluate(freshPolicy,99,10,10,.25f,true,true).Allowed,"replacement handle is not admitted identity");
+Require(!AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,true,false).Allowed,"invalid packed handle stops actuation");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

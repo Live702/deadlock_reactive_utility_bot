@@ -54,20 +54,46 @@ public static class SoulActuator
         bool active = Targets.TryGetValue(pawn.EntityHandle,out var target) &&
             target.AdmittedAt <= GlobalVars.CurTime && GlobalVars.CurTime-target.AdmittedAt <= MaximumAdmissionAge &&
             CBaseEntity.FromHandle(target.Handle) is { IsValid: true };
-        bool fire = active && target!.Fire;
-        if (active)
+        string stopReason=target==null?"no-target":GlobalVars.CurTime<target.AdmittedAt || GlobalVars.CurTime-target.AdmittedAt>MaximumAdmissionAge
+            ?"admission-expired-or-invalid-clock":"packed-handle-invalid-or-replaced";
+        Vector3? observedPoint=null;
+        if(active)
         {
             var live=CBaseEntity.FromHandle(target!.Handle);
-            if(live==null || !live.IsValid) { Remove(pawn.EntityHandle);return; }
-            var point=live.Position;
-            if(target.GroundRoute is {} route)
+            if(live==null || !live.IsValid) active=false;
+            else
+            {
+                // Fresh server coordinates are consumed by the producer only. The actuator uses
+                // the coordinate returned by PerceptionBoundary, never the raw live.Position.
+                var evidence=DeveloperPerception.Observe(pawn,live);
+                var raw=new DiagnosticFrame(GlobalVars.CurTime,[
+                    new(pawn.EntityHandle,pawn.TeamNum,pawn.Position),new(live.EntityHandle,live.TeamNum,live.Position)]);
+                var policy=PerceptionBoundary.Project(raw,pawn.EntityHandle,
+                    new Dictionary<uint,VisibilityEvidence> {[live.EntityHandle]=evidence},0);
+                var admission=AimAdmission.Evaluate(policy,target.Handle,target.AdmittedAt,GlobalVars.CurTime,
+                    MaximumAdmissionAge,DeveloperPerception.Enabled,live.IsValid);
+                active=admission.Allowed;
+                stopReason=admission.Reason;
+                observedPoint=admission.ObservedPoint;
+                Console.WriteLine("N5_SOUL_ADMISSION "+JsonSerializer.Serialize(new {
+                    time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=target.Handle,
+                    admission.Allowed,admission.Reason,visibility=evidence.State.ToString(),
+                    method="fresh position through LOS/FOV and PerceptionBoundary each command",
+                    authority=DeveloperPerception.Authority
+                }));
+            }
+        }
+        bool fire = active && target!.Fire;
+        if (active && observedPoint is {} point && target is {} currentTarget)
+        {
+            if(currentTarget.GroundRoute is {} route)
             {
                 var next=route.Update(pawn.Position);
                 Bots.SetMoveInput(command,pawn,next??point,lookAt:point,jump:next!=null && route.ShouldJump(pawn.Position));
             }
             Console.WriteLine("N5_SOUL_AIM "+JsonSerializer.Serialize(new {
-                time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=live.EntityHandle,
-                point=new{x=point.X,y=point.Y,z=point.Z},source="live position of admitted identity",
+                time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=target!.Handle,
+                point=new{x=point.X,y=point.Y,z=point.Z},source="fresh observed position admitted by LOS/FOV and PerceptionBoundary this command",
                 visibilityAuthority=DeveloperPerception.Authority,requestOnly=true
             }));
             var aimed = Aim.At(pawn.EyePosition,point,cmd.Viewangles?.Y ?? 0,cmd.Forwardmove,cmd.Leftmove);
@@ -85,7 +111,14 @@ public static class SoulActuator
         if (previous!=fire) buttons.Buttonstate2|=attack;
         else buttons.Buttonstate2&=~attack;
         AttackHeld[pawn.EntityHandle]=fire;
-        if (!active) Targets.Remove(pawn.EntityHandle);
+        if (!active)
+        {
+            if(target!=null) Console.WriteLine("N5_SOUL_ACTUATION_STOP "+JsonSerializer.Serialize(new {
+                time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=target.Handle,reason=stopReason,
+                aimStopped=true,fireStopped=true,groundRouteStopped=true
+            }));
+            Targets.Remove(pawn.EntityHandle);
+        }
     }
     internal static void Remove(uint handle) { Targets.Remove(handle);AttackHeld.Remove(handle); }
     internal static void Clear() { Targets.Clear();AttackHeld.Clear(); }

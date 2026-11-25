@@ -27,7 +27,7 @@ internal static class SoulSelector
             try
             {
                 var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
-                if(primary?.Schema is not Schema.CCitadel_Ability_PrimaryWeapon weapon || weapon.m_bInReload || weapon.m_iClip<=0) continue;
+                if(primary?.Schema is not Schema.CCitadel_Ability_PrimaryWeapon weapon) continue;
                 var infos=weapon.VData?.m_mapWeaponInfos;
                 var ranges=infos?.Select(info=>new {info.Key,Range=info.Value.m_flRange}).Where(v=>float.IsFinite(v.Range)&&v.Range>0).ToArray();
                 if(ranges==null || ranges.Length==0) continue;
@@ -41,22 +41,27 @@ internal static class SoulSelector
                     death.Lane==lane && death.Team is 2 or 3)
                     .OrderBy(e=>Vector3.DistanceSquared(pawn.EyePosition,e.Position)).ToArray();
                 if(targets.Length==0) continue;
-                var entity=CBaseEntity.FromHandle(targets[0].Handle);
+                foreach(var selected in targets)
+                {
+                var entity=CBaseEntity.FromHandle(selected.Handle);
                 if(entity?.Schema is not Schema.CCitadelItemPickup pickup) continue;
-                var correlation=Origins[targets[0].Handle];
+                var correlation=Origins[selected.Handle];
                 string action=correlation.Death!.Team==pawn.TeamNum?"deny":"secure";
                 if(action=="deny" && pickup.m_bOnGround) continue; // ground-deny semantics not established
-                bool submitted=SoulActuator.Submit(policy,targets[0].Handle,!pickup.m_bOnGround,collectGround:pickup.m_bOnGround);
+                if(!pickup.m_bOnGround && (weapon.m_bInReload || weapon.m_iClip<=0)) continue;
+                bool submitted=SoulActuator.Submit(policy,selected.Handle,!pickup.m_bOnGround,collectGround:pickup.m_bOnGround);
                 Console.WriteLine("N5_SOUL_SELECTION "+JsonSerializer.Serialize(new {
-                    time=GlobalVars.CurTime,actor=owned,target=targets[0].Handle,lane,submitted,
+                    time=GlobalVars.CurTime,actor=owned,target=selected.Handle,lane,submitted,
                     action,originHandle=correlation.Death.Handle,originTeam=correlation.Death.Team,
                     originConfidence=correlation.Evidence,correlation.CandidateCount,correlation.TimeDelta,correlation.DistanceDelta,
                     pickupTeam=entity.TeamNum,pickupTargetPlayer=pickup.m_hTargetPlayer?.Entity?.EntityHandle,
                     pickupKillingTeamRaw=pickup.m_nKillingTeamNumber,
                     visibility=DeveloperPerception.Authority,weaponRange=range,weaponRangeCandidates=ranges,
                     rangeAuthority="conservative minimum native primary-weapon VData range; effective mode binding unverified",
-                    selector="developer default nearest admitted candidate in assigned lane after enemy trooper death; USER tuning pending"
+                    selector="developer default nearest eligible admitted lane candidate: enemy-origin secure or friendly-origin airborne deny; USER tuning pending"
                 }));
+                    if(submitted) break;
+                }
             }
             catch(Exception ex) { Console.WriteLine("N5_SOUL_SELECTOR_ERROR "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,actor=owned,error=ex.GetType().Name,ex.Message})); }
         }
