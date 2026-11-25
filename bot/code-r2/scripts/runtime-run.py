@@ -56,7 +56,7 @@ def main():
     if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
     env=os.environ.copy();env.update(N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='lane' else '0')
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
-    flags=['-dedicated','-console','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
+    flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
@@ -86,6 +86,9 @@ def main():
     for hostname in ['api.steampowered.com']:
         dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
     manifest['endpointDNSAtLaunch']=dns
+    manifest['browserAdvertisingDisabledSource']='Deadworks d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d managed/ServerBrowser.cs:40: -nomaster returns before heartbeat and credentials initialization; not Steam offline'
+    manifest['tcpVisibilityLimitation']='Polling detector only; short-lived flows between completed samples may be missed. None observed does not mean no other traffic.'
+    manifest['socketPollSleepSeconds']=1
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
     manifest['loopback49798Identity']='deadworks.exe-owned loopback engine/Steam IPC, identity unverified'
     allowed=set(address for addresses in dns.values() for address in addresses)
