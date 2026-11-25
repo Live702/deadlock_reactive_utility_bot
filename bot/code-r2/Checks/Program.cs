@@ -2,6 +2,21 @@ using System.Numerics;
 using System.Text.Json;
 using MetaBot.Model;
 
+if(args.Length==4 && args[0]=="--validate-holds")
+{
+    var geometry=SnapshotClassifier.LoadGeometry(args[1]);var reference=ActorGroundReference.FromJson(File.ReadAllText(args[2]));
+    using var fixture=JsonDocument.Parse(File.ReadAllText(args[3]));
+    foreach(var pin in fixture.RootElement.GetProperty("pins").EnumerateArray())
+    {
+        int lane=pin.GetProperty("lane").GetInt32();var point=pin.GetProperty("approvalPoint");
+        var pinnedHold=new Vector3(point.GetProperty("x").GetSingle(),point.GetProperty("y").GetSingle(),point.GetProperty("z").GetSingle());
+        var guardian=reference.Guardian(lane,2)??throw new Exception("Guardian missing");
+        float holdProgress=reference.ActorProjection(geometry[lane],lane,2,pinnedHold).Progress,guardianProgress=reference.ActorProjection(geometry[lane],lane,2,guardian).Progress;
+        if(!GroundHoldPolicy.Valid(holdProgress,guardianProgress))throw new Exception("Unsafe hold");
+        Console.WriteLine(JsonSerializer.Serialize(new{lane,holdProgress,guardianProgress,behind=guardianProgress-holdProgress,valid=true,scope="offline map reference; native fixture snap checked separately"}));
+    }
+    return;
+}
 if (args.Length >= 2 && args[0] == "--replay")
 {
     IReadOnlyDictionary<int,LaneGeometry> geometry = args.Length == 4 && args[2] == "--geometry"
@@ -29,6 +44,11 @@ if(args.Length==4 && args[0]=="--recheck-ground")
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
+Require(GroundHoldPolicy.Valid(850,1000) && !GroundHoldPolicy.Valid(851,1000),"hold must be at least150 behind guardian");
+Require(!GroundHoldPolicy.Valid(float.NaN,1000),"invalid hold refuses");
+Require(GroundHoldPolicy.NeedsImmediateFallback(1000,null,true),"vanished front immediately replans");
+Require(GroundHoldPolicy.NeedsImmediateFallback(1000,999,true),"retreating front immediately replans");
+Require(!GroundHoldPolicy.NeedsImmediateFallback(1000,1001,true),"advancing front retains ordinary timer");
 var navBudget=new NativePathBudget();
 Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
 Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");

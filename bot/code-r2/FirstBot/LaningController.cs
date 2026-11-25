@@ -13,12 +13,14 @@ public sealed class LaningController : N5PluginBase
     private sealed class State
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
+        public float? PreviousFront,FrontResponseAt;public bool FrontSeen;
         public float PlanAt,IntentAt;public bool HasIntent,IntentMove,IntentJump;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
         public Func<Vector3,bool>? GroundThreatGate;public bool SideValid,RoutePinnedRetreat;public PublicGroundObstacle? EpisodeObstacle;public Func<Vector3,bool>? IntentGate;
         public NavPathFollower? Route;public Vector3? FailedStart,FailedGoal;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
     }
+    protected override void OnLoadCore(bool isReload)=>ApprovedGroundMovement.ValidateHolds();
     private static readonly Dictionary<uint,State> Actors=new();
     private static CBaseEntity[] Context=[];private static float _contextAt=-1;private static int LastPlanningTick=-1;
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
@@ -138,6 +140,10 @@ public sealed class LaningController : N5PluginBase
             var proactiveTarget=phase.ExitKind=="proactive last-standing guardian"?frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==phase.OpportunityTarget && e.Alive==true &&
                 envelope.FarmSafe(e.Position) && (e.Kind=="NeutralUnit" || e.Kind=="EnemyHero" && EngagementObserver.Decision(pawn.EntityHandle,e.Handle)?.Decision.Action=="accept")):null;
             var rotateTarget=proactiveTarget??farm;
+            bool frontFallback=GroundHoldPolicy.NeedsImmediateFallback(state.PreviousFront,plan.FriendlyFront,state.FrontSeen);
+            if(frontFallback){state.RepathAt=0;state.Route=null;state.HasGoal=false;state.FrontResponseAt=GlobalVars.CurTime;state.SideValid=false;}
+            state.FrontSeen=true;state.PreviousFront=plan.FriendlyFront;
+            if(!rotateFarm && plan.FriendlyFront==null)plan=plan with {Destination=ApprovedGroundMovement.Pinned(lane),Reason=plan.Reason+"; hold at approved pinned fixture behind guardian"};
             Vector3 destination=rotateTarget?.Position??plan.Destination;
             var actorPoint=frame.Self.Position;
             var gate=DetachedGate(envelope,rotateFarm,actorPoint);
@@ -146,7 +152,7 @@ public sealed class LaningController : N5PluginBase
             if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
             Vector3 classifiedDestination=destination;
-            var groundDestination=state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
+            var groundDestination=(!rotateFarm && plan.FriendlyFront==null)?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"vanished/in-transit/no friendly front: approved pinned hold",true):state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
             destination=groundDestination.Point;
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
             {state.Goal=destination;state.HasGoal=true;}
@@ -180,6 +186,7 @@ public sealed class LaningController : N5PluginBase
                 double setupMs=Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
+                if(GlobalNav.LastStatus=="frame-token-busy")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
                 if(start!=null && goal!=null && route==null && !repeatedFailure && GlobalNav.LastNativeFailed){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
                 else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;state.RoutePinnedRetreat=groundDestination.PinnedRetreat;
@@ -209,6 +216,9 @@ public sealed class LaningController : N5PluginBase
             bool groundRejoinStep=!rotateFarm && !groundDestination.PinnedRetreat && envelope.GroundRejoinStep(next);
             bool move=state.Route!=null && routeNext!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
             if(rotateTarget!=null && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
+            if(move && state.FrontResponseAt is{} observedAt)
+            {Log("front-fallback-latency",new{actor=pawn.EntityHandle,observedAt,moveStart=GlobalVars.CurTime,latencySeconds=GlobalVars.CurTime-observedAt,
+                scope="first commanded movement after policy observes vanished/retreating front; not physical displacement or unseen-transition timing"});state.FrontResponseAt=null;}
             state.IntentMove=move;state.IntentPoint=next;state.IntentLook=destination;state.IntentAt=GlobalVars.CurTime;state.IntentJump=move && state.Route?.ShouldJump(frame.Self.Position)==true;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination,jump:state.IntentJump);
             var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))

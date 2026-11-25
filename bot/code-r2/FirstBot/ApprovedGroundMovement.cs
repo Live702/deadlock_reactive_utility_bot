@@ -15,6 +15,18 @@ internal static class ApprovedGroundMovement
     private static Vector3 V(JsonElement e)=>new(e.GetProperty("x").GetSingle(),e.GetProperty("y").GetSingle(),e.GetProperty("z").GetSingle());
     internal static JsonElement Pin(int lane)=>Fixture.RootElement.GetProperty("pins").EnumerateArray().Single(e=>e.GetProperty("lane").GetInt32()==lane);
     internal static Vector3 Pinned(int lane)=>V(Pin(lane).GetProperty("approvalPoint"));
+    internal static void ValidateHolds()
+    {
+        var geometry=SelectedLaneGeometry.Load()??throw new InvalidOperationException("Selected geometry required to validate holds");
+        foreach(int lane in new[]{1,4,6})ValidateHold(lane,geometry[lane],Pinned(lane));
+    }
+    internal static void ValidateHold(int lane,LaneGeometry geometry,Vector3 point)
+    {
+        var guardian=ClassifierReference.Guardian(lane,2)??throw new InvalidOperationException("Own guardian reference missing");
+        float hold=ClassifierReference.ActorProjection(geometry,lane,2,point).Progress;
+        float own=ClassifierReference.ActorProjection(geometry,lane,2,guardian).Progress;
+        if(!GroundHoldPolicy.Valid(hold,own))throw new InvalidOperationException($"Lane{lane} hold must be at least150 actor-rule progress behind guardian");
+    }
     internal static float RailDistance(int lane,Vector3 point)
     {
         float best=float.PositiveInfinity;

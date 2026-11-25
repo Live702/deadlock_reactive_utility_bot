@@ -7,13 +7,14 @@ using MetaBot.Model;
 internal static class GlobalNav
 {
     private static NativePathBudget Budget=new();
+    internal static string LastStatus {get;private set;}="not-requested";
     internal static bool LastNativeFailed {get;private set;}
     internal static void Clear()=>Budget=new();
     internal static NavPath? FindPath(Vector3 from,Vector3 to,int hull=0,bool allowPartial=false,bool simplify=true)
     {
         int tick=GlobalVars.TickCount;
         LastNativeFailed=false;
-        string status=Budget.Admit(tick,from,to,hull,allowPartial,simplify);
+        string status=Budget.Admit(tick,from,to,hull,allowPartial,simplify);LastStatus=status;
         if(status!="admitted")return null;
         PluginFrameCosts.RecordNavCall();
         long start=Stopwatch.GetTimestamp();NavPath? path=null;

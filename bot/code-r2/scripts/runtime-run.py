@@ -176,9 +176,9 @@ def main():
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
     process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
-        with Path(str(prefix)+'-server.log').open('w') as out:
-            process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
-            def capture_output():
+        process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
+        def capture_output():
+            with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):
                     received=time.monotonic()
                     if 'https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in line and not sdr_capture:
@@ -187,28 +187,28 @@ def main():
                         with Path(str(prefix)+'-timing-receipts.jsonl').open('a') as receipt:
                             receipt.write(json.dumps(dict(utc=utc(),monotonic=received,lineNumber=lineNumber,text=line.rstrip(),precision='host stdout receipt; native buffering latency unknown'))+'\n')
                     out.write(line);out.flush()
-            reader=threading.Thread(target=capture_output,daemon=True);reader.start()
-            manifest['frameReceiptEvidence']=str(prefix)+'-timing-receipts.jsonl'
-            manifest['launcherPID']=process.pid;record(manifest_path,manifest)
-            deadline=time.monotonic()+a.seconds+180
-            while process.poll() is None:
-                if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
-                snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-                if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
-                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
-                listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
-                if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
-                sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
-                snapshot['sdrExceptionWindow']=sdr_window
-                snapshot['sdrFetchCapture']=dict(sdr_capture)
-                snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks)
-                samples.append(snapshot)
-                with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
-                if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
-                saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
-                time.sleep(1)
-            reader.join(timeout=5)
-            manifest['serverExit']=process.returncode;manifest['outcome']='exited'
+        reader=threading.Thread(target=capture_output,daemon=True);reader.start()
+        manifest['frameReceiptEvidence']=str(prefix)+'-timing-receipts.jsonl'
+        manifest['launcherPID']=process.pid;record(manifest_path,manifest)
+        deadline=time.monotonic()+a.seconds+180
+        while process.poll() is None:
+            if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
+            snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+            if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
+            snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
+            listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
+            if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
+            sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
+            snapshot['sdrExceptionWindow']=sdr_window
+            snapshot['sdrFetchCapture']=dict(sdr_capture)
+            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks)
+            samples.append(snapshot)
+            with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
+            if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
+            saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
+            time.sleep(1)
+        reader.join(timeout=5)
+        manifest['serverExit']=process.returncode;manifest['outcome']='exited'
     except BaseException as error:
         safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error
         stop=subprocess.run([*observe,'-StopOwned'],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

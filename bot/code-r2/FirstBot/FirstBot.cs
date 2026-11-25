@@ -166,6 +166,7 @@ public sealed class FirstBot : N5PluginBase
             var fixture=ApprovedGroundMovement.Pinned(lane);
             var snap=Nav.GetNearestPoint(fixture,maxDistance:500,hull:0);
             float? displacement=snap==null?null:Vector3.Distance(fixture,snap.Value);
+            if(snap!=null)ApprovedGroundMovement.ValidateHold(lane,geometry,snap.Value);
             bool accepted=displacement<=50;
             Log("lane-fixture-snap",new{lane,pinned=Point(fixture),snapped=snap==null?null:Point(snap.Value),displacement,maximumDisplacement=50,accepted,
                 provenance=ApprovedGroundMovement.Pin(lane),authority="n2 04.42.09 exact pinned point; no runtime alternative search"});
