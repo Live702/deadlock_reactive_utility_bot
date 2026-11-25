@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using System.Text.Json;
 using System.Text;
 using System.Security.Cryptography;
@@ -47,22 +48,28 @@ public sealed class WorldSnapshot : DeadworksPluginBase
             section=Stopwatch.GetTimestamp();
             var heroes = Entities.ByClass<CCitadelPlayerPawn>()
                 .Where(p => p.IsValid)
-                .Select(p => new {
-                    handle = p.EntityHandle, team = p.TeamNum,
-                    assignedLane = p.Controller == null ? (int?)null : (int)p.Controller.AssignedLane,
-                    position = new { x = p.Position.X, y = p.Position.Y, z = p.Position.Z },
-                    health = p.Health, souls = p.GetCurrency(ECurrencyType.EGold)
+                .Select(p => {
+                    var position=p.Position;var controller=p.Controller;
+                    return new {
+                        handle=p.EntityHandle,team=p.TeamNum,
+                        assignedLane=controller==null?(int?)null:(int)controller.AssignedLane,
+                        position=new {x=position.X,y=position.Y,z=position.Z},
+                        health=p.Health,souls=p.GetCurrency(ECurrencyType.EGold)
+                    };
                 }).ToArray();
             var liveTroopers = Entities.ByClass<CNPC_Trooper>()
                 .Where(p => p.IsValid && p.IsAlive && p.Health > 0 && !p.IsDormant)
                 .ToArray();
-            var trooperEntities = liveTroopers.Select(p => new {
-                handle = p.EntityHandle, team = p.TeamNum, lane = p.Lane,
-                position = new { x = p.Position.X, y = p.Position.Y, z = p.Position.Z },
-                health = p.Health, dormant = p.IsDormant
+            var trooperEntities = liveTroopers.Select(p => {
+                var position=p.Position;
+                return new {
+                    handle=p.EntityHandle,team=p.TeamNum,lane=p.Lane,
+                    position=new {x=position.X,y=position.Y,z=position.Z},
+                    health=p.Health,dormant=p.IsDormant
+                };
             }).ToArray();
-            var troopers = liveTroopers
-                .GroupBy(p => (lane: p.Lane, team: p.TeamNum))
+            var troopers = trooperEntities
+                .GroupBy(p => (lane: p.lane, team: p.team))
                 .Select(g => new { g.Key.lane, g.Key.team, count = g.Count() }).ToArray();
             captureMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
             string snapshot = JsonSerializer.Serialize(new {
@@ -82,9 +89,23 @@ public sealed class WorldSnapshot : DeadworksPluginBase
             perceptionMs=FrontObserver.Record(liveTroopers);
             frontMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds-perceptionMs;
             section=Stopwatch.GetTimestamp();
-            using var frame = JsonDocument.Parse(snapshot);
-            foreach (var classification in SnapshotClassifier.Classify(frame.RootElement,LaneGeometryCatalog.Current,new()))
-                Console.WriteLine("N5_WAVE " + JsonSerializer.Serialize(classification));
+            // Reuse captured values rather than reparsing our own serialized full snapshot.
+            TrooperObservation[]? classifiedTroops=null;
+            foreach(var hero in heroes)
+            {
+                int? lane=hero.assignedLane is null or 0?null:hero.assignedLane;
+                WaveClassification classification;
+                if(lane==null) classification=new("unknown","assigned-lane-not-recorded");
+                else
+                {
+                    LaneGeometryCatalog.Current.TryGetValue(lane.Value,out var geometry);
+                    if(geometry!=null) classifiedTroops ??= trooperEntities.Select(t=>new TrooperObservation(
+                        t.handle,t.team,t.lane,new Vector3(t.position.x,t.position.y,t.position.z),t.health>0,t.dormant)).ToArray();
+                    classification=WaveClassifier.Classify(geometry,lane.Value,hero.team,
+                        new Vector3(hero.position.x,hero.position.y,hero.position.z),classifiedTroops,new());
+                }
+                Console.WriteLine("N5_WAVE "+JsonSerializer.Serialize(new ClassifiedHero(time,hero.handle,lane,classification)));
+            }
             classifierMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
         }
         catch (Exception ex)

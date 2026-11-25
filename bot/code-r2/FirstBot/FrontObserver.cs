@@ -29,6 +29,13 @@ internal static class FrontObserver
                 envelopeTolerance=LaneGeometry.EnvelopeTolerance,envelopeAuthority="developer cached rear-path approximation; front nodes exact",
                 source="full friendly-team diagnostic; missing-wave behavior remains unresolved"},Json));
         }
+        if(LaneGeometryCatalog.Current.Count<3)
+        {
+            Console.WriteLine("N5_FRONT_POLICY_UNKNOWN "+JsonSerializer.Serialize(new {
+                time=GlobalVars.CurTime,reason="incomplete-lane-geometry; no usable three-lane front; perception admission not invoked"
+            }));
+            return 0;
+        }
         var neutralUnits=GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(n=>n.Entity).Where(e=>e is {IsValid:true,IsAlive:true}).Select(e=>e!).ToArray();
         foreach(uint actor in BotOwnership.Snapshot())
         {
