@@ -25,6 +25,14 @@ public sealed class RuneObserver : DeadworksPluginBase
     {
         if(!simulating || !GameRules.IsValid || !GlobalVars.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+1;
+        foreach(var spawner in Entities.ByDesignerName("citadel_item_powerup_spawner").Where(e=>e.IsValid))
+        {
+            var view=spawner.Schema as Schema.CCitadel_PickupItemSpawner;
+            Log("native-spawner-state",new {handle=spawner.EntityHandle,spawner.Classname,
+                position=new{x=spawner.Position.X,y=spawner.Position.Y,z=spawner.Position.Z},
+                active=view?.m_bPowerupActive,nextDropNativeGameTime=view?.m_tNextDropTime.ToString(),
+                interpretation="raw native game-time value; game clock offset and effective test overrides require runtime reconciliation"});
+        }
         var pickups=Entities.ByDesignerName("citadel_pickup_modifier").Where(e=>e.IsValid &&
             NativeRuneFacts.Pickups.Contains(e.SubclassVData?.Name??"")).ToArray();
         foreach(var entity in pickups)
