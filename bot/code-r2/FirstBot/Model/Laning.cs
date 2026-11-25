@@ -8,7 +8,7 @@ public sealed class LanePositioning
     public const float HoldBehind=200,FallbackBehindLast=400,StructureMargin=100;
     private float? _lastFront;
     public float? LastFrontObservedAt {get;private set;}
-    public LanePositionPlan Plan(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0)
+    public LanePositionPlan Plan(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0,LaneEnvelope? suppliedEnvelope=null)
     {
         if(!paths.TryGetValue(lane,out var path)) return new(frame.Self.Position,"unknown lane geometry; stop",null,null,false,false,false);
         var troops=Troops(frame);
@@ -21,7 +21,7 @@ public sealed class LanePositioning
         if(front!=null){_lastFront=front;LastFrontObservedAt=frame.Time;}
         float goal=front is {} f?MathF.Max(0,f-HoldBehind):MathF.Max(0,(_lastFront??FallbackBehindLast)-FallbackBehindLast);
         if(enemy is {} e) goal=MathF.Min(goal,MathF.Max(0,e-HoldBehind));
-        var envelope=Envelope(frame,lane,paths,riverY);
+        var envelope=suppliedEnvelope??Envelope(frame,lane,paths,riverY);
         string reason=front==null?(_lastFront==null?"no admitted friendly wave; retreat toward native lane start":"friendly wave absent; fallback 400 behind last admitted front"):
             "hold 200 behind admitted friendly front; developer default";
         if(!envelope.EnemyCoverageKnown) reason+="; enemy coverage unknown, attack opportunities withheld";
@@ -50,10 +50,16 @@ public sealed class LanePositioning
 public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDictionary<int,LaneGeometry> paths,
     IReadOnlyList<TrooperObservation> troops,IReadOnlyList<LaneStructure> structures,FrontFrame front,bool structureCatalogKnown=false,int? unknownEnemyCandidates=null,IReadOnlyList<LaneStructure>? sourcedDefinitions=null)
 {
+    // Immutable admitted geometry is projected once per envelope, not once per retreat-search step.
+    private readonly (TrooperObservation Troop,float Progress)[] _friendly=paths.TryGetValue(lane,out var friendlyPath)
+        ?troops.Where(t=>t.Team==team && t.Lane==lane).Select(t=>(t,friendlyPath.Project(t.Position,team).Progress)).ToArray():[];
+    private readonly float[] _enemy=paths.TryGetValue(lane,out var enemyPath)
+        ?troops.Where(t=>t.Team!=team && t.Lane==lane).Select(t=>enemyPath.Project(t.Position,team).Progress).ToArray():[];
+    private readonly LaneStructure[] _boundSources=(sourcedDefinitions??structures).Where(s=>s.Role is "guardian" or "walker" or "barrack" && s.Range is >0 && float.IsFinite(s.Range.Value)).ToArray();
     public FrontFrame Front=>front;
     public int UnknownEnemyCandidates=>unknownEnemyCandidates??0;
     public bool EnemyCoverageKnown=>unknownEnemyCandidates==0;
-    public IReadOnlyList<LaneStructure> UnknownBoundSources=>(sourcedDefinitions??structures).Where(s=>s.Role is "guardian" or "walker" or "barrack" && s.Range is >0 && float.IsFinite(s.Range.Value)).ToArray();
+    public IReadOnlyList<LaneStructure> UnknownBoundSources=>_boundSources;
     public float? UnknownRangeBound=>UnknownBoundSources.Count>0?UnknownBoundSources.Max(s=>s.Range!.Value)+LanePositioning.StructureMargin:null;
     public bool ThreatCoverageKnown=>structureCatalogKnown && structures.All(s=>s.Range is >0 && float.IsFinite(s.Range.Value));
     public bool ThreatBoundsUsable=>structureCatalogKnown && structures.All(s=>s.Range is >0 && float.IsFinite(s.Range.Value) || UnknownRangeBound!=null);
@@ -76,17 +82,14 @@ public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDiction
     {
         if(!paths.TryGetValue(lane,out var path) || !ThreatBoundsUsable) return false;
         var projection=path.Project(point,team);
-        var friendly=troops.Where(t=>t.Team==team && t.Lane==lane).Select(t=>path.Project(t.Position,team).Progress).ToArray();
-        if(projection.LateralDistance>500 || friendly.Length==0 || projection.Progress>friendly.Max()+80) return false;
-        var enemy=troops.Where(t=>t.Team!=team && t.Lane==lane).Select(t=>path.Project(t.Position,team).Progress).ToArray();
-        if(enemy.Length>0 && projection.Progress>enemy.Min()) return false;
+        if(projection.LateralDistance>500 || _friendly.Length==0 || projection.Progress>_friendly.Max(t=>t.Progress)+80) return false;
+        if(_enemy.Length>0 && projection.Progress>_enemy.Min()) return false;
         foreach(var s in structures)
         {
             if(UnknownExcluded(s,point)) return false;
             float radius=Radius(s)!.Value;
             if(Vector3.Distance(point,s.Position)>radius) continue;
-            bool cover=troops.Any(t=>t.Team==team && t.Lane==lane && Vector3.Distance(t.Position,s.Position)<=radius &&
-                path.Project(t.Position,team).Progress>=projection.Progress+80);
+            bool cover=_friendly.Any(t=>Vector3.Distance(t.Troop.Position,s.Position)<=radius && t.Progress>=projection.Progress+80);
             if(!cover) return false;
         }
         return true;

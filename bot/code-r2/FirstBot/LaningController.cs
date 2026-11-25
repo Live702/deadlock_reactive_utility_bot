@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text;
 using System.Security.Cryptography;
@@ -111,15 +112,17 @@ public sealed class LaningController : N5PluginBase
             float riverY=0;
             if(configuredRiver!=null && (!float.TryParse(configuredRiver,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out riverY) || !float.IsFinite(riverY)))
                 throw new InvalidOperationException("Invalid developer river configuration.");
+            long stageStart=Stopwatch.GetTimestamp();
             var frame=PolicyPerception.Capture(pawn,Candidates(pawn),"lane-command");
+            double captureMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             int lane=frame.Self.Lane??-1;
             if(!LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry))
             {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
             if(state.Lane!=lane || state.Team!=frame.Self.Team)
             {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.HasGoal=false;state.LastReason=null;}
             var phase=PhaseController.Observe(frame);
-            var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY);
             var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY);
+            var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope);
             ProactiveExitObserver.Evaluate(frame,phase,envelope);
             bool rotateFarm=phase.Phase=="roaming" && (phase.Cause?.Team==frame.Self.Team || phase.ExitKind=="proactive last-standing guardian");
             var farm=rotateFarm?frame.AdmittedEntities.Where(e=>e.Kind=="NeutralUnit" && e.Alive==true && envelope.FarmSafe(e.Position))
@@ -137,6 +140,7 @@ public sealed class LaningController : N5PluginBase
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
             {state.Goal=destination;state.HasGoal=true;state.Route=null;}
             else destination=state.Goal; // developer 50-unit hold-goal deadband; changed exclusions override it
+            double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             if(state.Route==null || GlobalVars.CurTime>=state.RepathAt)
             {
                 state.RepathAt=GlobalVars.CurTime+1;state.Goal=destination;
@@ -144,6 +148,7 @@ public sealed class LaningController : N5PluginBase
                 var route=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
             }
+            double routeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             var next=state.Route?.Update(frame.Self.Position)??destination;
             bool move=state.Route!=null && (rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next) || envelope.RetreatStep(next));
             if(rotateTarget!=null && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
@@ -193,6 +198,8 @@ public sealed class LaningController : N5PluginBase
                     fallback=plan.WavePresent?null:"developer 400 behind last admitted front, else native lane start; unknown is not safe"});
             }
             RecordBounds(pawn.EntityHandle,frame.AuditId,envelope,plan);
+            double actionAndLogMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
+            if(captureMs+policyMs+routeMs+actionAndLogMs>5)Log("planning-cost",new{actor=pawn.EntityHandle,captureMs,policyMs,routeMs,actionAndLogMs});
             return true;
         }
         catch(Exception ex)
