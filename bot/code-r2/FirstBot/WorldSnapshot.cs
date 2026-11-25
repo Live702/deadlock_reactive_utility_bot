@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Text;
+using System.Security.Cryptography;
 using DeadworksManaged.Api;
 using MetaBot.Model;
 
@@ -10,10 +12,22 @@ public sealed class WorldSnapshot : DeadworksPluginBase
     private float _next;
     private long _sequence;
 
-    public override void OnLoad(bool isReload) => Console.WriteLine(
-        "N5_SNAPSHOT_LOAD " + JsonSerializer.Serialize(new {
-            candidate = "world-snapshot-1", source = "full-server-state", isReload
+    private StreamWriter? _journal;
+    public override void OnLoad(bool isReload)
+    {
+        string? path=Environment.GetEnvironmentVariable("N5_SNAPSHOT_FILE");
+        if(!string.IsNullOrWhiteSpace(path))
+        {
+            // Harness supplies a unique project-local log path; never overwrite evidence.
+            _journal=new StreamWriter(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)) { AutoFlush=true };
+        }
+        Console.WriteLine("N5_SNAPSHOT_LOAD "+JsonSerializer.Serialize(new {
+            candidate="world-snapshot-journal-2",source="full-server-state",isReload,
+            journal=path,protocol="UTF8 JSONL envelope(sequence,sha256,payload); hash exact UTF8 payload; short console marker",
+            enabled=_journal!=null
         }));
+    }
+    public override void OnUnload() { _journal?.Dispose(); _journal=null; }
 
     public override void OnStartupServer() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
 
@@ -50,7 +64,10 @@ public sealed class WorldSnapshot : DeadworksPluginBase
                 matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,
                 captureMs = timer.Elapsed.TotalMilliseconds
             });
-            Console.WriteLine("N5_SNAPSHOT " + snapshot);
+            if(_journal==null) throw new InvalidOperationException("N5_SNAPSHOT_FILE is required for complete snapshot evidence.");
+            string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))).ToLowerInvariant();
+            _journal.WriteLine(JsonSerializer.Serialize(new {sequence=_sequence,sha256,payload=snapshot}));
+            Console.WriteLine("N5_SNAPSHOT_MARKER "+JsonSerializer.Serialize(new {time,sequence=_sequence,sha256}));
             FrontObserver.Record(liveTroopers);
             using var frame = JsonDocument.Parse(snapshot);
             foreach (var classification in SnapshotClassifier.Classify(frame.RootElement,LaneGeometryCatalog.Current,new()))
@@ -66,7 +83,7 @@ public sealed class WorldSnapshot : DeadworksPluginBase
         finally
         {
             Console.WriteLine("N5_OBSERVATION_PASS_COST " + JsonSerializer.Serialize(new {
-                time=GlobalVars.CurTime,elapsedMs=timer.Elapsed.TotalMilliseconds,
+                time=GlobalVars.CurTime,sequence=_sequence,elapsedMs=timer.Elapsed.TotalMilliseconds,
                 scope="entire world snapshot, lane/front classification and front policy-choice callback; excludes this timing line"
             }));
         }
