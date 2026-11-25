@@ -19,6 +19,13 @@ def check(snapshots,raw,minimum_seconds=600):
     waves[key]=record
    except ValueError:failures.append('truncated classifier record')
  if wave_duplicates:failures.append('duplicate classifier records')
+ alone=[]
+ for (time,actor),record in sorted(waves.items()):
+  if actor not in births or time<births[actor]['time']:continue
+  value=record['Classification']
+  if value.get('WithOrBehind') is False and value.get('PastEnemyWave') is True:
+   alone.append(dict(time=time,actor=actor,lane=record.get('Lane'),classification=value))
+ if alone:failures.append(f'never-alone-past-enemy-wave clause failed: {len(alone)} sampled actor-seconds')
  if sorted(b['lane'] for b in births.values())!=[1,4,6]:failures.append('fixture lacks one actor in each native lane')
  if len(snapshots)<2 or snapshots[-1]['time']-snapshots[0]['time']<minimum_seconds:failures.append('run has less than600sampledseconds')
  summaries=[]
@@ -43,7 +50,7 @@ def check(snapshots,raw,minimum_seconds=600):
   total=sum(counts.values());behind=counts['with_or_behind']/total if total else 0;unknown=counts['unknown']/total if total else 1
   if not total or behind<.9 or unknown>.1:failures.append(f'actor{actor}/lane{birth["lane"]}: coverage/fraction bar failed')
   summaries.append(dict(actor=actor,lane=birth['lane'],total=total,buckets=dict(counts),unknownReasons=dict(reasons),outsideReasons=dict(outside_reasons),phases=dict(phases),withOrBehindFraction=behind,unknownFraction=unknown))
- return dict(structuralPass=not failures,failures=failures,actors=summaries,denominator='every sampled laning second; uninitialized/missing actors count unknown; explicit roaming is reported separately; no outside/unknown exclusions',scope='position-classifier evidence only; aggregate, native behavior and full startup/network evidence require separate review')
+ return dict(structuralPass=not failures,failures=failures,actors=summaries,alonePastEnemyCount=len(alone),alonePastEnemySamples=alone,alonePastEnemyScope='every owned N5_WAVE sample after birth, all phases; WithOrBehind=false AND PastEnemyWave=true; unchanged classifier',denominator='every sampled laning second; uninitialized/missing actors count unknown; explicit roaming is reported separately; no outside/unknown exclusions',scope='position-classifier evidence only; aggregate, native behavior and full startup/network evidence require separate review')
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);a=p.parse_args()
  rows=[json.loads(json.loads(line)['payload']) for line in Path(a.journal).read_text().splitlines()]
