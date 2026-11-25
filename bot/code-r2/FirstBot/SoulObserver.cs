@@ -8,7 +8,7 @@ using DeadworksManaged.Game;
 public sealed partial class SoulObserver : N5PluginBase
 {
     public override string Name => "SoulObserver";
-    private float _next;
+    private float _next;private CBaseEntity[] _candidates=[];
     private HashSet<uint> _seen = new();
     private static readonly string[] Designers=["citadel_item_punchable_gold","citadel_pickup_gold"];
     private static void Log(string kind,object data) => Console.WriteLine("N5_SOUL " +
@@ -22,7 +22,7 @@ public sealed partial class SoulObserver : N5PluginBase
         originCorrelation=new {maximumDelay=SoulOriginTracker.MaximumDelay,maximumDistance=SoulOriginTracker.MaximumSeparation,authority="developer default; causal mapping unverified"},
         eventSchemaSource="GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/resource/game.gameevents"
     });
-    protected override void OnStartupServerCore() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0;SoulOriginTracker.Clear();SoulSelector.Clear(); }
+    protected override void OnStartupServerCore() { _next=0;_candidates=[];_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0;SoulOriginTracker.Clear();SoulSelector.Clear(); }
     [Command("meta_visibility",Description="Toggle provisional developer visibility; changing config invalidates a mixed evidence run")]
     public void SetVisibility(Caller caller,bool enabled)
     {
@@ -35,7 +35,12 @@ public sealed partial class SoulObserver : N5PluginBase
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
-        if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
+        if(!simulating || !GameRules.IsValid)return;
+        if(GlobalVars.CurTime>=_next)Sample();
+        SoulSelector.Select(_candidates);
+    }
+    private void Sample()
+    {
         _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,.2f,.05f);
         var pass=Stopwatch.StartNew();
         SoulCommandTelemetry.Flush();
@@ -77,7 +82,7 @@ public sealed partial class SoulObserver : N5PluginBase
             Log("opportunity-disappeared",new {handle,outcome="unknown; no claim of collection or expiry"});
             SoulSelector.Remove(handle);
         }
-        SoulSelector.Select(candidates);
+        _candidates=candidates.ToArray();
         _seen=current;
         Log("observer-pass-cost",new {elapsedMs=pass.Elapsed.TotalMilliseconds,candidateCount=current.Count,
             scope="two entity scans, observations, counters, provisional perception and selection; excludes this final cost line"});

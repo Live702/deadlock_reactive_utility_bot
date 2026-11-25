@@ -89,6 +89,9 @@ if __name__=='__main__':
     except (ValueError,KeyError,TypeError,OSError,binascii.Error,IndexError):result['failures'].append('malformed lane journal or missing marker')
  if lane_count!=len(lane_markers):result['failures'].append('lane journal/marker count mismatch')
  if summary_times and any(b-a>2 or b<a for a,b in zip(summary_times,summary_times[1:])):result['failures'].append('compact summary gap or clock reversal')
+ from owned_safety import check as check_owned_safety
+ result['ownedSafety']=check_owned_safety(rows,raw)
+ result['failures'].extend(result['ownedSafety']['failures'])
  result['sampledAuditTicks']=len(sampled_ticks)
  result['laneJournalRecords']=lane_count
  result['perceptionAuditRecords']=audit_count;result['structuralPass']=not result['failures']

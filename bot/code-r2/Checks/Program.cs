@@ -64,6 +64,16 @@ Require(!WaveRetreatPolicy.FirstStepBackward(1000,1041.7f) && WaveRetreatPolicy.
 Require(WaveRetreatPolicy.Losing(2,4) && !WaveRetreatPolicy.Losing(2,3),"two-friendly wave anticipates only at enemy+2 disadvantage");
 Require(!WaveRetreatPolicy.Losing(3,100),"new grounded wave recovery cancels losing-wave fallback");
 Require(WaveRetreatPolicy.Anticipate(2,1100,1000,4) && !WaveRetreatPolicy.Anticipate(2,900,1000,4),"losing-wave trigger requires beyond guardian");
+var safetyStructure=new LaneStructure(1,new(0,0,0),1000,1,"guardian","guardian");
+var safetyCover=new[]{new TrooperObservation(1,2,1,new(100,0,0),true,false),new TrooperObservation(2,2,1,new(200,0,0),true,false),new TrooperObservation(3,2,1,new(300,0,0),true,false)};
+Require(StructureSafetyRules.MayOccupy(new(500,0,0),.5f,2,safetyCover,[safetyStructure]),"three closer grounded allies and half health admit structure range");
+Require(!StructureSafetyRules.MayOccupy(new(500,0,0),.49f,2,safetyCover,[safetyStructure]),"low health refuses structure entry");
+Require(!StructureSafetyRules.MayOccupy(new(500,0,0),1,2,safetyCover.Take(2).ToArray(),[safetyStructure]),"two allies cannot protect structure entry");
+Require(!StructureSafetyRules.MayOccupy(new(50,0,0),1,2,safetyCover,[safetyStructure]),"allies farther from structure do not protect bot");
+Require(StructureSafetyRules.Range(safetyStructure with {Range=null})==1100,"unsourced attack range uses explicit1100 default");
+Require(!StructureSafetyRules.MayTraverse(new(-1200,0,0),new(1200,0,0),1,2,[],[safetyStructure]),"outside endpoints cannot cut through unprotected structure range");
+Require(StructureSafetyRules.MayTraverse(new(500,0,0),new(1200,0,0),.2f,2,[],[safetyStructure]),"unsafe actor can escape monotonically out of range");
+Require(!StructureSafetyRules.MayTraverse(new(500,0,0),new(400,0,0),.2f,2,[],[safetyStructure]),"unsafe actor cannot move closer to structure");
 var navBudget=new NativePathBudget();
 Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
 Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");

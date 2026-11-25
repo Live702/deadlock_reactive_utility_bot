@@ -59,7 +59,7 @@ public sealed class WorldSnapshot : N5PluginBase
                         laneSource="native pawn.BotLane, controller fallback only if valid; pinned API warns controller can remain0",
                         ownedProbe=BotOwnership.Contains(p.EntityHandle),phase=PhaseController.PhaseOf(p.EntityHandle)??"uninitialized",
                         position=new {x=position.X,y=position.Y,z=position.Z},
-                        health=p.Health,souls=p.GetCurrency(ECurrencyType.EGold)
+                        health=p.Health,alive=p.IsAlive,souls=p.GetCurrency(ECurrencyType.EGold)
                     };
                 }).ToArray();
             var liveTroopers = Entities.ByClass<CNPC_Trooper>()

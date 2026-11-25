@@ -71,7 +71,7 @@ internal static class PluginFrameCosts
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
             protocol="UTF8 envelope sequence/SHA256/payload plus durable worker completion marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
             precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
-            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit counters/hash per tick, summary on snapshot-second boundary, full sampled tick modulo64; soul period.2 phase.05; lane planning period.2 with per-lane phase, detached intents only"}));
+            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit counters/hash per tick, summary on snapshot-second boundary, full sampled tick modulo64; soul raw sample period.2 phase.05; soul actor policies period.2 phase.05+laneindex*.0625 with shared actor planning token; structure self-health period.2 phase.109375; lane planning period.2 with per-lane phase, detached intents only"}));
     }
     internal static void Flush(bool all=false)
     {

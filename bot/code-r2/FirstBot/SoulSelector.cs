@@ -7,9 +7,10 @@ using MetaBot.Model;
 internal static class SoulSelector
 {
     private static readonly Dictionary<uint,OriginCorrelation> Origins=new();
+    private static readonly Dictionary<uint,float> Next=new();
     private static readonly Dictionary<uint,(uint Target,string Action,float At)> LastSelection=new();
     internal static OriginCorrelation? Origin(uint handle)=>Origins.GetValueOrDefault(handle);
-    internal static void Clear() {Origins.Clear();LastSelection.Clear();}
+    internal static void Clear() {Origins.Clear();LastSelection.Clear();Next.Clear();}
     internal static void Observe(CBaseEntity entity,bool firstSeen)
     {
         if(firstSeen) Origins[entity.EntityHandle]=SoulOriginTracker.Match(entity);
@@ -22,11 +23,14 @@ internal static class SoulSelector
         var available=candidates.Where(e=>e.IsValid).ToArray();
         foreach(var owned in BotOwnership.Snapshot())
         {
-            if(!BotOwnership.IsInitialized(owned)) continue;
+            if(!BotOwnership.IsInitialized(owned) || GlobalVars.CurTime<Next.GetValueOrDefault(owned)) continue;
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(owned);
             if(pawn==null || !pawn.IsValid || !pawn.IsAlive || pawn.Controller==null) continue;
             int lane=(int)pawn.Controller.AssignedLane;
             if(!NativeLanes.EnumNames.ContainsKey(lane)) continue;
+            if(!PolicyPerception.TryPlanActor(owned))continue;
+            int index=lane==1?0:lane==4?1:2;
+            Next[owned]=PeriodicWorkSchedule.Next(GlobalVars.CurTime,.2f,.05f+index*.0625f);
             try
             {
                 var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
