@@ -1,0 +1,362 @@
+"""028 synthetic-v1 episode contract. No engine binding or runtime proof is claimed.
+
+Identity dictionaries always contain index+generation. A deletion tombstones that
+identity; historical native damage/kill/break/reward records keep the saved pair.
+Requested commands never substitute for native execution or applied damage.
+"""
+from dataclasses import dataclass, field
+from bisect import bisect_left
+import math
+import re
+
+from owned_safety import assess_death
+
+
+def identity(value):
+    if not isinstance(value, dict) or set(value) != {'index', 'generation'}:
+        raise ValueError('identity requires index and generation')
+    if type(value['index']) is not int or value['index'] < 0 or type(value['generation']) is not int or value['generation'] < 0:
+        raise ValueError('identity index/generation must be nonnegative integers')
+    return value['index'], value['generation']
+
+
+def label(value):
+    return f'{value[0]}:{value[1]}'
+
+
+def vector(value):
+    if not isinstance(value, list) or len(value) != 3 or any(type(x) not in (int, float) or not math.isfinite(x) for x in value):
+        raise ValueError('finite measured three-vector required')
+    return value
+
+
+def positive(value):
+    return type(value) in (int, float) and math.isfinite(value) and value > 0
+
+
+def magnitude_squared(value):
+    return sum(x*x for x in vector(value))
+
+
+MUTATION = re.compile(r'\b(?:kill|hurt|sethealth|setmaxhealth|healthwrite|setcurrency|addcurrency|currencywrite|givegold|setgold)\b|\b(?:m_ihealth|health|currency)\s*=', re.I)
+
+
+@dataclass
+class Episode:
+    name: str
+    subject: tuple
+    target: tuple
+    category: str
+    observed: bool = False
+    path: bool = False
+    reached: bool = False
+    reached_tick: int = -1
+    aim: list = field(default_factory=list)
+    executions: dict = field(default_factory=dict)
+    applied: list = field(default_factory=list)
+    kill: dict | None = None
+    broken: dict | None = None
+    reward: dict | None = None
+    failed_encounter: bool = False
+
+
+def check_episodes(fixture, records):
+    failures = []
+    episodes = {}
+    deaths = []
+    movements = []
+    positions = []
+    clears = []
+    deleted = set()
+    dead_targets = set()
+    writers = {}
+    seen_ids = set()
+    audit_complete = set()
+    ai_observed = False
+
+    def fail(code, event=None, detail=''):
+        failures.append(dict(code=code, event=event.get('id') if event else None, detail=detail))
+
+    try:
+        if fixture.get('schema') != '028-synthetic-v1' or fixture.get('synthetic') is not True:
+            raise ValueError('only explicitly synthetic-v1 fixtures are supported')
+        actors = {identity(a['identity']): a for a in fixture['actors']}
+        targets = {identity(t['identity']): t for t in fixture['targets']}
+        if len(actors) != len(fixture['actors']) or len(targets) != len(fixture['targets']):
+            raise ValueError('duplicate fixture identities')
+        subjects = {key for key, a in actors.items() if a['role'] == 'subject'}
+        if not subjects or not any(a['role'] == 'opponent' for a in actors.values()):
+            raise ValueError('subject and opponent roles required')
+        if any(a['role'] not in ('subject', 'opponent') or not a.get('controller') or not a.get('hero') or not a.get('perception') or len(vector(a['spawn'])) != 3 for a in actors.values()):
+            raise ValueError('fixture roles/controller/hero/perception/spawn incomplete')
+        if any(actors[a]['team'] != 2 for a in subjects) or any(a['team'] != 3 for a in actors.values() if a['role'] == 'opponent'):
+            raise ValueError('fixture subject team2/opponent team3 required')
+        camps = {c['id']: c for c in fixture['camps']}
+        for camp in camps.values():
+            members = [identity(x) for x in camp['members']]
+            if not camp.get('membershipSource') or not members or len(set(members)) != len(members) or any(m not in targets or targets[m].get('camp') != camp['id'] for m in members):
+                raise ValueError('camp membership unknown/unsourced/incomplete')
+    except (ValueError, KeyError, TypeError) as error:
+        return dict(pass_=False, failures=[dict(code='fixture-invalid', event=None, detail=str(error))], runtimeProof=False)
+
+    alive = {key: True for key in actors}
+    previous_tick = -1
+    for ordinal, event in enumerate(records, 1):
+        try:
+            if not isinstance(event, dict) or not event.get('id') or event['id'] in seen_ids:
+                raise ValueError('unique event identity required')
+            seen_ids.add(event['id'])
+            tick = event['tick']
+            if type(tick) is not int or tick < 0 or tick < previous_tick:
+                raise ValueError('native ticks must be nonnegative and ordered')
+            previous_tick = tick
+            kind = event['kind']
+            channel = event['channel']
+            if kind == 'ai-state':
+                ai_observed = True
+                if event.get('native') is not True or not event.get('nativeSource'):
+                    fail('ai-state-unproved', event)
+                if event.get('enabled') is not False:
+                    fail('ai-on-epoch', event)
+                continue
+            if kind in ('source-audit', 'command-audit'):
+                if event.get('complete') is not True:
+                    fail('incomplete-command-source-audit', event)
+                else:
+                    audit_complete.add(kind)
+                for operation in event.get('operations', []):
+                    if MUTATION.search(operation):
+                        fail('scripted-mutation', event, operation)
+                continue
+            if kind == 'mutation' or event.get('scripted') is True:
+                fail('scripted-mutation', event, event.get('api', kind))
+                continue
+            if kind == 'deleted':
+                deleted.add(identity(event['target']))
+                continue
+            if kind == 'respawn':
+                actor = identity(event['actor'])
+                if event.get('native') is not True or actor not in actors:
+                    fail('unknown-respawn', event)
+                else:
+                    alive[actor] = True
+                    dead_targets.discard(actor)
+                continue
+            if kind == 'camp-cleared':
+                if channel != 'native-camp' or event.get('native') is not True or not event.get('nativeSource'):
+                    fail('camp-terminal-not-native', event)
+                elif event.get('actor') is None:
+                    fail('unknown-attribution', event, 'camp activator absent')
+                else:
+                    clears.append(event)
+                continue
+            if kind == 'input-owner':
+                actor = identity(event['actor'])
+                if actor not in actors:
+                    fail('unknown-input-owner-actor', event)
+                    continue
+                writer = event.get('writer')
+                key = actor, event['command']
+                old = writers.setdefault(key, writer)
+                if writer != actors[actor]['controller'] or old != writer:
+                    fail('competing-input-writer', event)
+                continue
+            if kind == 'position':
+                actor = identity(event['actor'])
+                if actor not in actors or event.get('native') is not True:
+                    fail('position-not-native', event)
+                    continue
+                start, end = event['startTick'], event['endTick']
+                if type(start) is not int or type(end) is not int or not 0 <= start < end <= tick:
+                    raise ValueError('measured movement interval invalid')
+                vector(event['position'])
+                magnitude_squared(event['velocity'])
+                movements.append((actor, start, end, event['velocity']))
+                positions.append(event)
+                continue
+
+            actor = identity(event['actor']) if event.get('actor') is not None else None
+            target = identity(event['target']) if event.get('target') is not None else None
+            if kind == 'kill' and target in actors:
+                if kind != 'kill':
+                    continue
+                cause = event.get('cause')
+                role = actors[target]['role']
+                disposition = assess_death(role, cause, policy='028')
+                if event.get('native') is not True or actor not in actors and actor not in targets or not event.get('nativeSource'):
+                    fail('unknown-attribution', event, 'death lacks native attributed identity')
+                if cause == 'structure':
+                    fail('structure-death', event)
+                elif disposition == 'FAIL':
+                    fail('unknown-or-scripted-death', event)
+                if role == 'subject':
+                    alive[target] = False
+                    deaths.append(dict(actor=label(target), event=event['id'], disposition=disposition))
+                    for episode in episodes.values():
+                        if episode.subject == target and episode.kill is None and episode.reward is None:
+                            episode.failed_encounter = True
+                    continue
+                # An opponent native kill still has to join the subject's hero episode below.
+
+            if actor not in subjects:
+                fail('unknown-attribution', event, 'episode actor is not a manifested subject')
+                continue
+            if target not in targets:
+                fail('wrong-stale-target', event, 'target identity absent from fixture catalog')
+                continue
+            name = event.get('episode')
+            if not name:
+                raise ValueError('episode identity required')
+            episode = episodes.setdefault(name, Episode(name, actor, target, targets[target]['category']))
+            if episode.subject != actor or episode.target != target:
+                fail('wrong-stale-target', event, 'episode subject/target generation changed')
+                continue
+            if kind in ('observe', 'path', 'reach', 'aim', 'request', 'executed'):
+                if target in deleted or target in dead_targets or not alive[actor]:
+                    fail('deleted-target-actuation', event)
+                    continue
+            if kind == 'observe':
+                if channel != 'N5_COMBAT' or event.get('admitted') is not True or not event.get('scope'):
+                    fail('unadmitted-observation', event)
+                else:
+                    episode.observed = True
+            elif kind == 'path':
+                length = math.dist(vector(event['from']), vector(event['to']))
+                if channel != 'N5_COMBAT' or not episode.observed or event.get('complete') is not True or length > 1000:
+                    fail('path-incomplete-or-unadmitted', event)
+                else:
+                    episode.path = True
+            elif kind == 'reach':
+                if channel != 'N5_COMBAT' or not episode.path or event.get('native') is not True or not event.get('rangeSource') or not 0 <= event['distance'] <= event['range']:
+                    fail('reach-unproved', event)
+                else:
+                    episode.reached = True
+                    episode.reached_tick = tick
+            elif kind == 'aim':
+                if channel != 'N5_COMBAT' or not episode.reached or event.get('native') is not True or event.get('atTarget') is not True or not episode.reached_tick <= event['startTick'] < event['endTick'] <= tick:
+                    fail('aim-unproved', event)
+                else:
+                    episode.aim.append(event)
+            elif kind == 'request':
+                pass  # Requests are retained but never native-execution proof.
+            elif kind == 'executed':
+                action = event.get('action')
+                if not episode.observed or not episode.reached or channel != 'native-execution' or event.get('native') is not True or event.get('executed') is not True or not event.get('nativeSource') or action not in ('fire', 'cast', 'heavy_melee'):
+                    fail('requested-not-executed', event)
+                else:
+                    if writers.get((actor, event.get('command'))) != actors[actor]['controller']:
+                        fail('input-ownership-unproved', event)
+                    else:
+                        episode.executions[event['id']] = event
+            elif kind == 'pre-damage':
+                pass
+            elif kind == 'applied-damage':
+                if channel != 'native-damage' or event.get('native') is not True or not event.get('nativeSource') or not positive(event.get('healthLost')):
+                    fail('applied-damage-unproved', event)
+                elif event.get('execution') not in episode.executions:
+                    fail('applied-without-native-execution', event)
+                else:
+                    episode.applied.append(event)
+            elif kind == 'kill':
+                if target in dead_targets:
+                    fail('duplicate-native-kill', event)
+                elif channel != 'native-kill' or event.get('native') is not True or not event.get('nativeSource'):
+                    fail('kill-not-native', event)
+                elif not episode.applied:
+                    fail('pre-damage-only', event, 'native kill lacks positive applied DamageTaken')
+                else:
+                    episode.kill = event
+                    dead_targets.add(target)
+            elif kind == 'break':
+                if episode.category != 'heavy_box' or event.get('heavyOnly') is not True or target in dead_targets or channel != 'native-break' or event.get('native') is not True or not event.get('nativeSource') or event.get('execution') not in episode.executions or episode.executions[event['execution']]['action'] != 'heavy_melee':
+                    fail('heavy-break-unproved', event)
+                else:
+                    episode.broken = event
+                    dead_targets.add(target)
+            elif kind == 'reward':
+                if channel != 'native-reward' or event.get('native') is not True or not event.get('nativeSource') or not episode.broken or event.get('breakEvent') != episode.broken['id'] or not positive(event.get('amount')):
+                    fail('unknown-attribution', event, 'reward not attributed to same subject/box/native break')
+                else:
+                    episode.reward = event
+            else:
+                fail('unknown-event-kind', event, kind)
+        except (ValueError, KeyError, TypeError) as error:
+            fail('malformed-event', event if isinstance(event, dict) else None, f'row {ordinal}: {error}')
+
+    if not ai_observed:
+        fail('ai-epoch-evidence-missing')
+    if audit_complete != {'source-audit', 'command-audit'}:
+        fail('incomplete-command-source-audit')
+    matrix = {s: dict(trooper=[], camp=[], hero=[], heavy_box=[]) for s in subjects}
+    # Merge observed moving intervals once, then join aim intervals by binary search.
+    moving = {}
+    for actor in actors:
+        intervals = sorted((start, end) for a, start, end, velocity in movements if a == actor and magnitude_squared(velocity) > 0)
+        merged = []
+        for start, end in intervals:
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        moving[actor] = ([x[0] for x in merged], merged)
+
+    def aimed_while_moving(episode):
+        if not episode.executions:
+            return False
+        executed_at = min((episode.executions[e['execution']]['tick'] for e in episode.applied), default=-1)
+        starts, intervals = moving[episode.subject]
+        for aim in episode.aim:
+            if aim['endTick'] > executed_at:
+                continue
+            index = bisect_left(starts, aim['endTick'])-1
+            if index >= 0 and intervals[index][1] > aim['startTick']:
+                return True
+        return False
+    member_kills = {}
+    episode_rows = []
+    for episode in episodes.values():
+        aim_moving = aimed_while_moving(episode)
+        target = targets[episode.target]
+        success = False
+        if episode.failed_encounter:
+            disposition = 'FAILED_ENCOUNTER'
+        elif episode.category == 'heavy_box':
+            success = bool(episode.broken and episode.reward)
+            disposition = 'PASS' if success else 'INCOMPLETE'
+            if success:
+                matrix[episode.subject]['heavy_box'].append(episode.name)
+        else:
+            success = bool(episode.kill and episode.applied and episode.executions and episode.reached and aim_moving)
+            disposition = 'PASS' if success else 'INCOMPLETE'
+            if episode.kill and not aim_moving:
+                fail('stationary-aim', episode.kill, episode.name)
+            if success:
+                if episode.category == 'trooper':
+                    matrix[episode.subject]['trooper'].append(episode.name)
+                elif episode.category == 'hero':
+                    if episode.target not in actors or actors[episode.target]['role'] != 'opponent':
+                        fail('hero-opponent-role-unproved', episode.kill)
+                    else:
+                        matrix[episode.subject]['hero'].append(episode.name)
+                elif episode.category == 'camp_member':
+                    member_kills[episode.subject, episode.target] = episode.kill
+        episode_rows.append(dict(episode=episode.name, subject=label(episode.subject), target=label(episode.target), category=episode.category,
+                                 disposition=disposition, aimWhileMoving=aim_moving, appliedDamageRecords=len(episode.applied), deleted=episode.target in deleted))
+    for clear in clears:
+        try:
+            subject = identity(clear['actor'])
+            camp = camps[clear['camp']]
+            members = [identity(x) for x in camp['members']]
+            if subject not in subjects or any((subject, m) not in member_kills or member_kills[subject, m]['tick'] > clear['tick'] for m in members):
+                fail('partial-camp', clear, 'all sourced members need same-subject attributed kills before OnCampCleared')
+            else:
+                matrix[subject]['camp'].append(clear['camp'])
+        except (ValueError, KeyError, TypeError):
+            fail('unknown-attribution', clear, 'unknown camp/activator identity')
+    for subject, categories in matrix.items():
+        for category, successes in categories.items():
+            if not successes:
+                fail('category-missing', detail=f'{label(subject)}:{category}')
+    return dict(pass_=not failures, failures=failures, episodes=episode_rows, subjectDeaths=deaths,
+                matrix={label(s): categories for s, categories in matrix.items()}, positions=positions,
+                runtimeProof=False, scope='synthetic contract only; actual native adapters/delivery and runtime acceptance remain unproved')

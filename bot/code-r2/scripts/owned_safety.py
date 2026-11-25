@@ -3,6 +3,15 @@
 import argparse,collections,json,math
 from pathlib import Path
 
+def assess_death(role,cause,policy='004'):
+ if policy=='004':return 'FAIL'
+ if policy!='028':raise ValueError('unknown death policy')
+ if cause not in ('combat','structure','scripted'):return 'FAIL'
+ if cause in ('structure','scripted'):return 'FAIL'
+ if role=='subject':return 'FAILED_ENCOUNTER'
+ if role=='opponent':return 'EXPECTED'
+ return 'FAIL'
+
 def check(snapshots,raw):
  failures=[];prior={};deaths=[];events=[];malformed=False
  for snapshot in snapshots:
@@ -24,7 +33,7 @@ def check(snapshots,raw):
   if kind=='damage-applied' and v.get('structure') and v.get('HealthLost',0)>0:damage.append(e)
   if kind=='damage-request' and v.get('structure') and v.get('damage',0)>0:requests.append(e)
   if kind=='health-loss' and v.get('inside'):unattributed.append(e)
- if deaths or native_deaths:failures.append('owned bot death: no phase or respawn exemption')
+ if (deaths or native_deaths) and assess_death('owned','unknown')=='FAIL':failures.append('owned bot death: no phase or respawn exemption')
  if damage:failures.append('native applied structure damage')
 
 

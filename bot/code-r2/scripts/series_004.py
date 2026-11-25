@@ -22,7 +22,7 @@ def seals(logdir,candidate):
  if len({r['label'] for r in rows})!=len(rows):raise ValueError('duplicate sealed attempt')
  return rows
 
-def evaluate(attempts):
+def evaluate(attempts,profile_family='004'):
  count=voids=0;finished=paused=diagnostic=pending=False;identity=None;rows=[]
  for attempt in attempts:
   m=attempt['manifest'];kind=m.get('acceptanceProfile');outcome,reason=classify(m,attempt.get('profile'),attempt.get('sockets',[]))
@@ -34,10 +34,10 @@ def evaluate(attempts):
    if outcome=='VOID':finished=True;count=0;reason+='; series ineligible: binary/config identity absent or changed'
    else:outcome,reason='FAIL','binary/config identity absent or changed'
   identity=identity or current
-  if kind not in ['004-counted','004-diagnostic']:
+  if kind not in [profile_family+'-counted',profile_family+'-diagnostic']:
    if outcome=='VOID':finished=True;count=0;reason+='; legacy profile absent, no series reuse'
-   else:outcome,reason='FAIL','attempt has no accepted004profile; not a retroactive behavior adjudication'
-  if kind=='004-counted' and not diagnostic and outcome=='PASS':outcome,reason='FAIL','counted run before passing full diagnostic'
+   else:outcome,reason='FAIL',f'attempt has no accepted{profile_family}profile; not a retroactive behavior adjudication'
+  if kind==profile_family+'-counted' and not diagnostic and outcome=='PASS':outcome,reason='FAIL','counted run before passing full diagnostic'
   if outcome=='FAIL':finished=True;count=0;voids=0
   elif outcome=='VOID':
    voids+=1
@@ -45,7 +45,7 @@ def evaluate(attempts):
   elif outcome=='PENDING':pending=True
   else:
    voids=0
-   if kind=='004-diagnostic':
+   if kind==profile_family+'-diagnostic':
     if count:finished=True;count=0;reason='diagnostic interleaved inside counted series';outcome='FAIL'
     else:diagnostic=True
    elif not finished and not paused:count+=1

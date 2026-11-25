@@ -27,7 +27,7 @@ def inventory_checks(raw,start,end):
  if rows[0]['time']>start or end-rows[-1]['time']>10.5 or any(not 0<g<=10.5 for g in gaps):failures.append('inventory verification coverage/cadence gap')
  if 'lane-fixture-created' not in raw or raw.index('N5_STRUCTURE_INVENTORY ')>raw.index('lane-fixture-created'):failures.append('inventory not seeded before actors')
  return dict(failures=failures,comparisons=len(rows),maxGap=max(gaps,default=None),first=rows[0]['time'],last=rows[-1]['time'])
-def snapshot_checks(snapshots,minimum_span):
+def snapshot_checks(snapshots,minimum_span,*,expected_actor_count=3,minimum_alive_seconds=595,safety_phases=('laning',)):
  failures=[];inside=[];buffer=[];alive=collections.defaultdict(list);minimum={};catalog_seen=False
  if not snapshots:return dict(failures=['snapshot journal empty'])
  span=snapshots[-1]['time']-snapshots[0]['time']
@@ -47,7 +47,7 @@ def snapshot_checks(snapshots,minimum_span):
    if not hero.get('ownedProbe'):continue
    actor=hero['handle']
    if hero.get('alive') is True and hero.get('health',0)>0:alive[actor].append(snapshot['time'])
-   if hero.get('phase')!='laning':continue
+   if safety_phases is not None and hero.get('phase') not in safety_phases:continue
    for structure,radius in valid:
     if not structure['alive'] or structure['team']==hero['team']:continue
     p=hero['position'];q=structure['position'];d=math.hypot(p['x']-q['x'],p['y']-q['y'])
@@ -60,9 +60,9 @@ def snapshot_checks(snapshots,minimum_span):
  if not catalog_seen:failures.append('structure catalog always empty')
  actors={h['handle'] for s in snapshots for h in s['heroes'] if h.get('ownedProbe')}
  observed={a:sum(min(1,b-x) for x,b in zip(alive[a],alive[a][1:])) for a in actors}
- if len(actors)!=3 or any(t<595 for t in observed.values()):failures.append('owned alive observation below595seconds or roster not3')
+ if len(actors)!=expected_actor_count or any(t<minimum_alive_seconds for t in observed.values()):failures.append(f'owned alive observation below{minimum_alive_seconds}seconds or roster not{expected_actor_count}')
  if any(a not in minimum for a in actors):failures.append('per-actor enemy structure distance evidence missing')
- if inside:failures.append('owned actor inside actual enemy structure range during laning')
+ if inside:failures.append('owned actor inside actual enemy structure range during laning' if safety_phases==('laning',) else 'owned actor inside actual enemy structure range during checked phases')
  return dict(failures=sorted(set(failures)),span=span,aliveObservedSeconds=observed,insideActualSamples=inside,bufferSamples=buffer,
              bufferActorSeconds=len({(r['actor'],r['time']) for r in buffer}),minimumByActor=minimum,scope='2D snapshot distances; alive enemy structures; +100 buffer reported only')
 def warmup_checks(raw):

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Validate complete 003 JSONL evidence against short native console markers."""
-import argparse,hashlib,json,math,statistics,datetime
+import argparse,json,math,statistics,datetime
 from pathlib import Path
+from journal_integrity import decode_record
 
 def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
     failures=[];snapshots=[];markers=[];costs=[];warnings=[];components=[]
@@ -15,11 +16,8 @@ def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
         if 'frame' in line.lower() and any(word in line.lower() for word in ['warning','long frame','slow frame','spike']):warnings.append(line)
     for index,line in enumerate(journal.splitlines(),1):
         try:
-            envelope=json.loads(line);payload=envelope['payload'];record=json.loads(payload)
-            sha=hashlib.sha256(payload.encode('utf-8')).hexdigest()
-            if sha!=envelope['sha256']:failures.append(f'payload hash mismatch at line{index}')
-            if envelope['sequence']!=index or record['sequence']!=index:failures.append(f'journal sequence mismatch at line{index}')
-            if index>len(markers) or markers[index-1].get('sequence')!=index or markers[index-1].get('sha256')!=sha:failures.append(f'console marker mismatch at line{index}')
+            record,errors=decode_record(json.loads(line),index,markers[index-1] if index<=len(markers) else None)
+            failures.extend(f'{error} at line{index}' for error in errors)
             if not all(key in record for key in ['time','heroes','troopers','matchState','captureMs']):failures.append(f'missing snapshot fields at line{index}')
             for hero in record['heroes']:
                 if not all(key in hero for key in ['handle','team','position','health','souls']):failures.append(f'incomplete hero at line{index}')
@@ -73,9 +71,8 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
     lines=journal.splitlines()
     for index,line in enumerate(lines,1):
         try:
-            envelope=json.loads(line);payload=envelope['payload'];data=json.loads(payload);sha=hashlib.sha256(payload.encode()).hexdigest()
-            if envelope['sequence']!=index or data['sequence']!=index or sha!=envelope['sha256']:failures.append('aggregate journal sequence/hash mismatch')
-            if index>len(markers) or markers[index-1].get('sequence')!=index or markers[index-1].get('sha256')!=sha:failures.append('aggregate console marker mismatch')
+            data,errors=decode_record(json.loads(line),index,markers[index-1] if index<=len(markers) else None)
+            failures.extend('aggregate '+error for error in errors)
             for frame in data['frames']:
                 total=frame['totalMs'];parts=frame['parts']
                 if require_gc and ('gc' not in frame or any(key not in frame['gc'] for key in ['gen0','gen1','gen2','totalPauseMs'])):failures.append('per-frame GC accounting missing')
