@@ -91,7 +91,7 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
             valve=any(address.version==network.version and address in network for network in valve_networks)
             if remoteport in (443,27018) and (valve or remote in allowed):continue
             if remoteport==443 and re_resolution is not None and re_resolution(row):
-                labels.append(dict(label='admitted by re-resolution',socket=row));continue
+                labels.append(dict(label='admitted by Windows DNS cache/re-resolution; see dnsReResolution evidence',socket=row));continue
             if remoteport==80 and remote in certificate_addresses:
                 labels.append(dict(label='revocation/AIA for api.steampowered.com TLS',socket=row));continue
             if remoteport==80 and unknown_http is not None:

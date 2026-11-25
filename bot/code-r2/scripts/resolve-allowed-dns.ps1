@@ -6,7 +6,8 @@ param(
  [string]$TestFixture=''
 )
 $ErrorActionPreference='Stop'
-$dnsAllowed=@(Get-Content -LiteralPath $AllowedNamesFile -Raw | ConvertFrom-Json)
+$dnsParsedNames=Get-Content -LiteralPath $AllowedNamesFile -Raw | ConvertFrom-Json
+$dnsAllowed=@($dnsParsedNames | ForEach-Object {[string]$_})
 if($HostName -notmatch '^[a-zA-Z0-9.-]+$' -or ($dnsAllowed -notcontains $HostName -and $HostName -ne 'api.deadworks.net')){throw 'Hostname outside fixed resolver scope'}
 if($Attempts -notin @(1,5)){throw 'Unsupported resolver attempt count'}
 $dnsFixture=$null
