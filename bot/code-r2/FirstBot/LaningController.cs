@@ -141,10 +141,15 @@ public sealed class LaningController : N5PluginBase
             {state.Goal=destination;state.HasGoal=true;state.Route=null;}
             else destination=state.Goal; // developer 50-unit hold-goal deadband; changed exclusions override it
             double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
-            if(state.Route==null || GlobalVars.CurTime>=state.RepathAt)
+            if(GlobalVars.CurTime>=state.RepathAt)
             {
                 state.RepathAt=GlobalVars.CurTime+1;state.Goal=destination;
-                var start=Nav.GetNearestPoint(frame.Self.Position);var goal=Nav.GetNearestPoint(destination);
+                // Fit provides a lane-scale goal only. Probe a bounded native leg, not a base-spanning path.
+                float currentProgress=geometry.Project(frame.Self.Position,frame.Self.Team).Progress;
+                float destinationProgress=geometry.Project(destination,frame.Self.Team).Progress;
+                float legProgress=currentProgress+Math.Clamp(destinationProgress-currentProgress,-1000,1000);
+                var legPoint=MathF.Abs(destinationProgress-currentProgress)<=1000?destination:geometry.AtProgress(legProgress,frame.Self.Team);
+                var start=Nav.GetNearestPoint(frame.Self.Position,maxDistance:500,hull:0);var goal=Nav.GetNearestPoint(legPoint,maxDistance:500,hull:0);
                 var route=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
             }
@@ -181,7 +186,7 @@ public sealed class LaningController : N5PluginBase
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
                 Log("movement-source",new{actor=pawn.EntityHandle,lane,move,
                     laneGoalSource=geometry.Provenance,planningTick=GlobalVars.TickCount,intentTime=state.IntentAt,planningPeriod=.2f,
-                    intentScope="pure derived values, no retained PolicyFrame; attack admission fresh per command",nativeHull=0,nativeRouteLength=state.Route?.Path.Length,
+                    intentScope="pure derived values, no retained PolicyFrame; attack admission fresh per command",nativeHull=0,nativeLegProgressLimit=1000,nativeSnapLimit=500,nativeRetryPeriod=1,nativeRouteLength=state.Route?.Path.Length,
                     routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
                     nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
