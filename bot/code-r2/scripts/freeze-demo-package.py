@@ -84,6 +84,8 @@ def verify_server(actual):
  write_new(package/'scripts/package-entry.py',ENTRY)
  write_new(package/'scripts/package-stop.py',STOP)
  write_new(package/'launch-demo.sh',LAUNCH);(package/'launch-demo.sh').chmod(0o755)
+ write_new(package/'launch-demo.ps1',LAUNCH_PS)
+ write_new(package/'stop-demo.ps1',STOP_PS)
  write_new(package/'stop-demo.sh',STOP_SH);(package/'stop-demo.sh').chmod(0o755)
  write_new(package/'README.md',README)
  (package/'runs').mkdir()
@@ -138,7 +140,35 @@ set -euo pipefail
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 exec python3 "$package_root/scripts/package-stop.py" "$@"
 '''
-README='''# Frozen laning demo: ca409b1, build6868
+LAUNCH_PS='''param([Parameter(Mandatory=$true)][string]$UserGo)
+$ErrorActionPreference='Stop'
+$linuxRoot=(& wsl.exe --exec wslpath -u $PSScriptRoot).Trim()
+& wsl.exe --exec bash ($linuxRoot+'/launch-demo.sh') --user-go $UserGo
+exit $LASTEXITCODE
+'''
+STOP_PS='''param([Parameter(Mandatory=$true)][string]$UserStop)
+$ErrorActionPreference='Stop'
+$linuxRoot=(& wsl.exe --exec wslpath -u $PSScriptRoot).Trim()
+& wsl.exe --exec bash ($linuxRoot+'/stop-demo.sh') --user-stop $UserStop
+exit $LASTEXITCODE
+'''
+README='''**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
+**Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1
+**Created:** 2026.11.25-12.56
+**Updated:** 2026.11.25-12.56
+**Purpose:** Frozen, local-only laning demo start/stop and integrity instructions.
+**Audience:** USER, n1, n2 and implementors.
+**PII Exposure:** 0
+**Machine Exposure:** 1 (required author root)
+
+```tags
+RM.doc.kind: instructions
+RM.lifecycle.stage: frozen-demo
+RM.prov.author: n5 secondary implementor
+RM.prov.grounding: USER demo addendum2 via n1; n2 demo/copy guard rulings
+```
+
+# Frozen laning demo: ca409b1, build6868
 
 This is a local-only frozen server/launcher snapshot, not an OS image. The source
 commit, installed/reference plugin hashes, build/steam.inf, helper/config/data
@@ -161,6 +191,14 @@ the cold copy has COPY-VERIFIED.json and n2 reviews it, from this folder run:
 ```bash
 ./launch-demo.sh --user-go 'fresh USER go reference for this launch'
 ```
+
+A Windows PowerShell entry is also provided:
+
+```powershell
+.\launch-demo.ps1 -UserGo 'fresh USER go reference for this launch'
+```
+
+Windows early stop: `.\stop-demo.ps1 -UserStop 'USER request reference'`.
 
 The launcher refuses a changed manifest, helper, config, plugin, build or any
 server-file hash mismatch; it does not copy replacements into a server. It
