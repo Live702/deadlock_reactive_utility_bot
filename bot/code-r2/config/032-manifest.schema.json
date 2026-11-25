@@ -1,0 +1,244 @@
+{
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "032-manifest-v1"
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
+    },
+    "candidateCommit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "partial",
+        "complete"
+      ]
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "convarFlags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 24
+        },
+        "mode": {
+          "const": "match"
+        },
+        "recording": {
+          "const": "isolated-local"
+        },
+        "launchReady": {
+          "const": false
+        }
+      },
+      "required": [
+        "convarFlags",
+        "mode",
+        "recording",
+        "launchReady"
+      ],
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object"
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "demo",
+              "journal",
+              "binary",
+              "config",
+              "convars",
+              "parser-index",
+              "source",
+              "socket-evidence"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "closed": {
+            "const": true
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "sha256",
+          "bytes",
+          "closed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "convarProof": {
+      "type": "object",
+      "properties": {
+        "receipts": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object"
+          }
+        },
+        "pollingLimit": {
+          "const": "Convar polling cannot exclude transient enable epochs between polls."
+        }
+      },
+      "required": [
+        "receipts",
+        "pollingLimit"
+      ],
+      "additionalProperties": false
+    },
+    "journalAnchors": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object"
+      }
+    },
+    "demoAnchors": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object"
+      }
+    },
+    "ownedPid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "recorderStartMonotonic": {
+      "type": "number",
+      "minimum": 0
+    },
+    "remotePolls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "monotonic": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pid": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "complete": {
+            "const": true
+          },
+          "remoteSet": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "protocol": {
+                  "enum": [
+                    "tcp",
+                    "udp"
+                  ]
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "firstSeen": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "firstSeenAfterRecorder": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "protocol",
+                "address",
+                "port",
+                "firstSeen",
+                "firstSeenAfterRecorder"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "sequence",
+          "monotonic",
+          "pid",
+          "complete",
+          "remoteSet"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uploadGuardLimit": {
+      "const": "Valve-allowed uploads are not blocked by the socket guard."
+    },
+    "socketGuardIsUploadBackstop": {
+      "const": false
+    },
+    "remoteVisibilityLimit": {
+      "const": "Polling may miss short-lived flows; UDP bind-only evidence does not identify remote peers."
+    },
+    "reviewRequired": {
+      "const": true
+    }
+  },
+  "required": [
+    "schema",
+    "runId",
+    "candidateCommit",
+    "status",
+    "config",
+    "limits",
+    "artifacts",
+    "convarProof",
+    "journalAnchors",
+    "demoAnchors",
+    "ownedPid",
+    "recorderStartMonotonic",
+    "remotePolls",
+    "uploadGuardLimit",
+    "socketGuardIsUploadBackstop",
+    "remoteVisibilityLimit",
+    "reviewRequired"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "032 manifest static scaffold; not runtime acceptance"
+}

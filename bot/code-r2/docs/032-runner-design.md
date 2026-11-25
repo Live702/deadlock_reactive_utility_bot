@@ -1,7 +1,7 @@
 **Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
 **Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1
 **Created:** 2026.11.25-11.02
-**Updated:** 2026.11.25-11.02
+**Updated:** 2026.11.25-11.11
 **Purpose:** WP2 review proposal for ticket 032; no launcher change or runtime authorization.
 **Audience:** n2 reviewer, n1 driver, USER, implementors.
 **PII Exposure:** 0
@@ -16,9 +16,10 @@ RM.prov.grounding: n2 2026.11.25-10.43.50 WP2; cached source evidence below
 
 # 032: full-match runner and local recording proposal
 
-Status: DESIGN ONLY. 004 remains on HOLD. This document does not close 032,
-prove recording works, authorize a start, or authorize a parser download. WP3
-waits for n2's review. Implementation belongs on `n5/sprint09-prework`; the 004
+Status: WP2 accepted by n2 at 2026.11.25-11.04.34; WP3 code/tests authorized.
+004 remains on HOLD. This document does not close 032,
+prove recording works, authorize a start, or authorize a parser download.
+WP3 remains pure/static work under that review disposition. Implementation belongs on `n5/sprint09-prework`; the 004
 main tree, binaries, runtime policy, logs and ledger stay unchanged.
 
 ## Source keys and limits
@@ -349,3 +350,52 @@ The following are hashes of existing cached files, not runtime/build verificatio
 | `DW/managed/DeadworksManaged.Api/GlobalVars.cs` | `9a844d50fa6db8afe2edb5d83ead9f10676cedf99eb0898bb570c44f1aa1f87a` |
 | `DW/managed/DeadworksManaged.Api/ConVar.cs` | `821ba8ef117d220348254612ad9167cf75fb8ab7490652f3148ddbc75c957504` |
 | `DW/managed/ServerBrowser.cs` | `4aed652f53fc2e4a0e96c0779a80740afe0a8230d9eb9b04eb4b1826dd478930` |
+
+
+## n2 dispositions and WP3 static implementation (11.04.34)
+
+n2 accepted the proposed deadlines/disk limits, native terminal corroboration,
+one-native-tick alignment and convar readback cadence. Absent, unreadable or
+observed enabled/mismatched switches fail. The polling limit remains disclosed.
+**The outbound guard is not an upload-suppression backstop:** it admits Valve
+AS32590 endpoints, including a possible replay/metadata destination. The 032
+manifest must retain the full owned-PID remote set on every poll, first-seen
+times, and `firstSeenAfterRecorder` flags for review. A flagged remote is not
+an automatic pass or a claim that an upload occurred. Poll visibility remains
+limited and no new endpoint allowance follows from this flag.
+
+n1/USER's offline-reader/acquisition disposition is pending; no download.
+Recording behavior, output/finalization, parser framing and tick origin remain
+for a future separately authorized diagnostic. If recording needs TV activation
+or any new listener/endpoint, STOP and surface to USER. A 032 diagnostic is
+serialized on the single copy, only after 004 is CLOSED with 3/3 signoff or USER
+explicitly releases its hold, and never inside a 004/028 counted series.
+
+WP3 implements configuration and record contracts only:
+
+```text
+python3 scripts/match_032.py --mode match --recording isolated-local --run-id REVIEW_ID
+python3 scripts/manifest_032.py /path/to/manifest.json
+python3 scripts/test-032.py
+```
+
+The first command prints a nonlaunchable plan. It is not a new runnable mode in
+`runtime-run.py`: the existing launcher's modes and safety gates are unchanged.
+`validate_flags` requires the exact reviewed recording/upload convars and rejects
+missing, duplicate, extra or changed pairs. Native reads are supplied to the pure
+receipt writer by a future adapter; it does not infer values from argv or read a
+server. The checker recomputes each receipt's failures and validates stage order,
+clock/sequence and <=1-second sample gaps, including every failed enable epoch.
+The pure anchor writer retains saved index+generation and native ticks; alignment
+checks consume already-decoded events, never an actual `.dem`.
+
+`config/032-manifest.schema.json` and `scripts/manifest_032.py` validate hashes'
+shape, required artifact categories, proof/anchor identity, approved limits and
+full remote poll annotations. They recompute first-seen flags even for endpoints
+that a future socket guard might allow. The current local `jsonschema` dependency
+is used without installation, external schema references or network resolution;
+a missing dependency fails validation. Every result says `runtimeProof=false`.
+Static structural success does not verify actual file bytes, native producer
+completeness, final demo closure, parser support, dedicated event delivery or
+runtime readiness. An artifact reader/hash verifier and native adapter remain
+future work, not evidence implicitly supplied by passing synthetic tests.
