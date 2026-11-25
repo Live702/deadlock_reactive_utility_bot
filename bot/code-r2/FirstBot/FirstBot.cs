@@ -117,7 +117,7 @@ public sealed class FirstBot : DeadworksPluginBase
                     BestDistance = Vector3.Distance(plan.Start, goal.Value), LastProgress = GlobalVars.CurTime,
                     Ready = _initialized.Contains(bot.EntityHandle)
                 };
-                BotOwnership.Register(bot.EntityHandle,_initialized.Contains(bot.EntityHandle));
+                BotOwnership.Register(bot.EntityHandle,_initialized.Contains(bot.EntityHandle),BotDifficulty.Easy);
                 Log("added", new { handle = bot.EntityHandle, mode = plan.Mode, start = Point(plan.Start), goal = Point(goal.Value) });
             }
             return success;

@@ -9,11 +9,14 @@ public sealed class NativeShopProbe : DeadworksPluginBase
 {
     public override string Name=>"NativeShopProbe";
     private readonly Dictionary<uint,BuildProgress> _builds=new();
-    private sealed record Attempt(uint ItemId,string ItemName,string Command,int Wallet,int Inventory,float Started,bool Dispatched);
+    private float _nextPolicy;
+    private readonly Dictionary<uint,string> _lastPolicyState=new();
+    private readonly HashSet<uint> _confoundedPurchases=new();
+    private sealed record Attempt(uint ItemId,string ItemName,string Command,int Wallet,int Inventory,float Started,bool Dispatched,int? AuthoredCost);
     private readonly Dictionary<uint,Attempt> _pending=new();
     private static void Log(string kind,object data)=>Console.WriteLine("N5_SHOP "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,kind,data}));
     private static void ServerConsole(Caller caller) {if(caller.Player!=null) throw new CommandException("Use the dedicated server console.");}
-    public override void OnStartupServer(){_builds.Clear();_pending.Clear();}
+    public override void OnStartupServer(){_builds.Clear();_pending.Clear();_lastPolicyState.Clear();_confoundedPurchases.Clear();_nextPolicy=0;}
     [Command("meta_shop_commands",Description="Enumerate actual registered buy/purchase/shop commands; does not buy")]
     public void Discover(Caller caller)
     {
@@ -37,6 +40,10 @@ public sealed class NativeShopProbe : DeadworksPluginBase
     public void TryBuy(Caller caller,uint actor,string nativeCommand="buyitem",string argumentKind="name")
     {
         ServerConsole(caller);
+        Request(actor,nativeCommand,argumentKind);
+    }
+    private void Request(uint actor,string nativeCommand,string argumentKind)
+    {
         if(!BotOwnership.IsInitialized(actor) || !_builds.TryGetValue(actor,out var progress) || progress.Next is not {} step)
             throw new CommandException("Owned initialized bot with a next native build step required.");
         if(_pending.ContainsKey(actor)) throw new CommandException("A purchase observation is already pending.");
@@ -58,16 +65,17 @@ public sealed class NativeShopProbe : DeadworksPluginBase
         int wallet=pawn.GetCurrency(ECurrencyType.EGold),inventory=Count(pawn,step.ItemName);
         bool inShop=pawn.Schema.m_bInItemShopZone;
         bool dispatched=Server.ExecuteCommandAsPlayer(pawn.Controller.Slot,command);
-        _pending[actor]=new(step.AbilityId,step.ItemName,command,wallet,inventory,GlobalVars.CurTime,dispatched);
+        _pending[actor]=new(step.AbilityId,step.ItemName,command,wallet,inventory,GlobalVars.CurTime,dispatched,NativePrices.Authored(step.ItemName));
         Log("player-context-request",new {actor,step,command,dispatched,walletBefore=wallet,inventoryBefore=inventory,
-            inShop,flags=registered?.Flags,description=registered?.Description,
+            inShop,authoredCost=NativePrices.Authored(step.ItemName),costSource=NativePrices.Source,costScope=NativePrices.Scope,
+            flags=registered?.Flags,description=registered?.Description,
             bindingSource=clientCandidate?"n2 21.55.46: copied server.dll buyitem/BuyItem strings + Modlock 4d1c31e pawn_observer.h:318-322; unregistered client-command candidate":"actual registered ConCommand candidate",
             scope="native client/player-context command probe; dispatch is not purchase success"});
     }
     private static int Count(CCitadelPlayerPawn pawn,string item)=>pawn.AbilityComponent?.Abilities.Count(a=>a.IsValid && a.IsItem && a.AbilityName==item)??0;
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
-        if(!simulating) return;
+        if(!simulating || !GameRules.IsValid) return;
         foreach(var actor in _pending.Keys.ToArray())
         {
             var request=_pending[actor];
@@ -75,15 +83,74 @@ public sealed class NativeShopProbe : DeadworksPluginBase
             if(pawn==null || !pawn.IsValid)
             {Log("outcome-unknown",new {actor,reason="pawn removed during native purchase probe"});_pending.Remove(actor);continue;}
             int wallet=pawn.GetCurrency(ECurrencyType.EGold),inventory=Count(pawn,request.ItemName);
-            bool observed=_builds[actor].ObservePurchase(request.ItemId,request.Wallet,wallet,request.Inventory,inventory,request.Dispatched);
+            bool costMatches=request.AuthoredCost!=null && request.Wallet-wallet==request.AuthoredCost;
+            bool observed=pawn.IsAlive && costMatches && _builds[actor].ObservePurchase(request.ItemId,request.Wallet,wallet,request.Inventory,inventory,request.Dispatched);
             if(!observed && GlobalVars.CurTime-request.Started<2) continue;
             Log(observed?"purchase-state-delta-candidate":"refused-or-unknown",new {
                 actor,request.ItemId,request.ItemName,request.Command,walletBefore=request.Wallet,walletAfter=wallet,
                 observedNetSpend=request.Wallet-wallet,inventoryBefore=request.Inventory,inventoryAfter=inventory,
-                advancedBuild=observed,nativeRefusalReason="not exposed by ExecuteCommandAsPlayer; inspect raw server console",
+                advancedBuild=observed,request.AuthoredCost,costMatches,
+                mismatchReason=!costMatches?"net spend differs from authored cost or cost unknown; component credits/discounts or unrelated losses require review":null,
+                nativeRefusalReason="not exposed by ExecuteCommandAsPlayer; inspect raw server console",
                 evidenceLimit="wallet/inventory deltas are candidates; native transaction causality and eligibility require independent runtime review"
             });
+            if(!observed && inventory>request.Inventory && wallet<request.Wallet && !costMatches)
+                _confoundedPurchases.Add(actor);
             _pending.Remove(actor);
         }
+        if(GlobalVars.CurTime>=_nextPolicy)
+        {
+            _nextPolicy=GlobalVars.CurTime+1;
+            foreach(var actor in BotOwnership.Snapshot())
+            {
+                if(!BotOwnership.IsInitialized(actor) || _pending.ContainsKey(actor)) continue;
+                try {PolicyStep(actor,"ordinary-build-buy");}
+                catch(Exception ex){Log("policy-error",new{actor,error=ex.GetType().Name,ex.Message});}
+            }
+        }
+    }    private void PolicyStep(uint actor,string intent)
+    {
+        if(_confoundedPurchases.Contains(actor)){PolicyState(actor,"purchase-proof-confounded; resolve authored-versus-effective cost before retry",intent);return;}
+        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+        if(pawn?.PlayerData==null || !pawn.IsAlive) return;
+        if(!_builds.TryGetValue(actor,out var progress))
+        {
+            string? source=Environment.GetEnvironmentVariable("N5_NATIVE_BUILD_KV3");
+            if(source==null && NativeProjectPaths.Root is {} root) source=Path.Combine(root,"downloads/native/cfg/valve_builds.kv3");
+            if(source==null || !File.Exists(source)){PolicyState(actor,"native-build-source-unavailable",intent);return;}
+            string hero=((Heroes)pawn.PlayerData.HeroID).ToHeroName();
+            var build=NativeBuildReader.Read(source,hero);
+            progress=new(build);_builds[actor]=progress;
+            Log("policy-native-build-loaded",new{actor,build});
+        }
+        while(progress.Next?.ImbueTarget!=null)
+        {
+            var skipped=progress.Next;
+            progress.SkipUnsupportedImbue();
+            Log("build-step-skipped",new{actor,step=skipped,reason="n2 22.00.32: imbue argument form unverified; skip explicitly, never guess",completedPurchase=false});
+        }
+        var step=progress.Next;
+        if(step==null){PolicyState(actor,"static-sequence-exhausted-with-any-skips-recorded",intent);return;}
+        if(step.ItemName==null){PolicyState(actor,"unmapped-next-item",intent);return;}
+        bool inShop=pawn.Schema.m_bInItemShopZone;
+        bool anywhere=ConVars.citadel_allow_purchasing_anywhere.Value;
+        var difficulty=BotOwnership.DifficultyAtCreation(actor);
+        bool profileAnywhere=difficulty is {} d && (int)d is 1 or 2 or 3 or 5;
+        string eligibility=inShop?"native pawn shop zone":anywhere?"live native purchase-anywhere cvar":profileAnywhere?
+            "creation-declared bot difficulty; native bot_difficulty records allow purchasing anywhere (effective mutable profile unverified)":"not eligible or rule unknown";
+        int? cost=NativePrices.Authored(step.ItemName);
+        int wallet=pawn.GetCurrency(ECurrencyType.EGold);
+        if(!(inShop||anywhere||profileAnywhere) || cost==null || cost<=0 || wallet<cost)
+        {PolicyState(actor,$"not-practical:{eligibility}:wallet={wallet}:authoredCost={cost}",intent);return;}
+        Log("policy-purchase-choice",new{actor,intent,step,wallet,cost,eligibility,creationDifficulty=difficulty?.ToString(),
+            costScope=NativePrices.Scope,gankBehavior="where practical; failed/inaffordable purchase never blocks a gank intent"});
+        Request(actor,"buyitem","name");
     }
+    private void PolicyState(uint actor,string state,string intent)
+    {
+        if(_lastPolicyState.GetValueOrDefault(actor)==state) return;
+        _lastPolicyState[actor]=state;
+        Log("policy-wait-or-refusal",new{actor,state,intent,blocksGankIntent=false});
+    }
+
 }
