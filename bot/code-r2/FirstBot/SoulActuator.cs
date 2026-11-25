@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Diagnostics;
 using System.Text.Json;
 using DeadworksManaged.Api;
 using MetaBot.Model;
@@ -37,8 +38,10 @@ public static class SoulActuator
                 route=new NavPathFollower(path,arriveRadius:25f);
             }
         }
+        bool changed=!Targets.TryGetValue(frame.Self.Handle,out var existing) || existing.Handle!=targetHandle ||
+            existing.Fire!=fire || (existing.GroundRoute!=null)!=collectGround;
         Targets[frame.Self.Handle] = new(targetHandle,admitted.Position,frame.Time,fire,route);
-        Console.WriteLine("N5_SOUL_REQUEST " + JsonSerializer.Serialize(new {
+        if(changed) Console.WriteLine("N5_SOUL_REQUEST " + JsonSerializer.Serialize(new {
             time=GlobalVars.CurTime,actor=frame.Self.Handle,target=targetHandle,fire,collectGround,
             aimPoint=new {x=admitted.Position.X,y=admitted.Position.Y,z=admitted.Position.Z},
             evidence="admitted policy observation; request is not hit or collection proof"
@@ -57,6 +60,7 @@ public static class SoulActuator
         string stopReason=target==null?"no-target":GlobalVars.CurTime<target.AdmittedAt || GlobalVars.CurTime-target.AdmittedAt>MaximumAdmissionAge
             ?"admission-expired-or-invalid-clock":"packed-handle-invalid-or-replaced";
         Vector3? observedPoint=null;
+        double? admissionMs=null;
         if(active)
         {
             var live=CBaseEntity.FromHandle(target!.Handle);
@@ -65,6 +69,7 @@ public static class SoulActuator
             {
                 // Fresh server coordinates are consumed by the producer only. The actuator uses
                 // the coordinate returned by PerceptionBoundary, never the raw live.Position.
+                var cost=Stopwatch.StartNew();
                 var evidence=DeveloperPerception.Observe(pawn,live);
                 var raw=new DiagnosticFrame(GlobalVars.CurTime,[
                     new(pawn.EntityHandle,pawn.TeamNum,pawn.Position),new(live.EntityHandle,live.TeamNum,live.Position)]);
@@ -75,12 +80,7 @@ public static class SoulActuator
                 active=admission.Allowed;
                 stopReason=admission.Reason;
                 observedPoint=admission.ObservedPoint;
-                Console.WriteLine("N5_SOUL_ADMISSION "+JsonSerializer.Serialize(new {
-                    time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=target.Handle,
-                    admission.Allowed,admission.Reason,visibility=evidence.State.ToString(),
-                    method="fresh position through LOS/FOV and PerceptionBoundary each command",
-                    authority=DeveloperPerception.Authority
-                }));
+                admissionMs=cost.Elapsed.TotalMilliseconds;
             }
         }
         bool fire = active && target!.Fire;
@@ -91,11 +91,6 @@ public static class SoulActuator
                 var next=route.Update(pawn.Position);
                 Bots.SetMoveInput(command,pawn,next??point,lookAt:point,jump:next!=null && route.ShouldJump(pawn.Position));
             }
-            Console.WriteLine("N5_SOUL_AIM "+JsonSerializer.Serialize(new {
-                time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=target!.Handle,
-                point=new{x=point.X,y=point.Y,z=point.Z},source="fresh observed position admitted by LOS/FOV and PerceptionBoundary this command",
-                visibilityAuthority=DeveloperPerception.Authority,requestOnly=true
-            }));
             var aimed = Aim.At(pawn.EyePosition,point,cmd.Viewangles?.Y ?? 0,cmd.Forwardmove,cmd.Leftmove);
             cmd.Viewangles = new CMsgQAngle {X=aimed.Pitch,Y=aimed.Yaw,Z=0};
             cmd.Forwardmove=aimed.Forward;cmd.Leftmove=aimed.Left;
@@ -111,16 +106,14 @@ public static class SoulActuator
         if (previous!=fire) buttons.Buttonstate2|=attack;
         else buttons.Buttonstate2&=~attack;
         AttackHeld[pawn.EntityHandle]=fire;
-        if (!active)
-        {
-            if(target!=null) Console.WriteLine("N5_SOUL_ACTUATION_STOP "+JsonSerializer.Serialize(new {
-                time=GlobalVars.CurTime,actor=pawn.EntityHandle,target=target.Handle,reason=stopReason,
-                aimStopped=true,fireStopped=true,groundRouteStopped=true
-            }));
-            Targets.Remove(pawn.EntityHandle);
-        }
+        SoulCommandTelemetry.Record(pawn.EntityHandle,target?.Handle,active,fire,stopReason,observedPoint,admissionMs);
+        if (!active) Targets.Remove(pawn.EntityHandle);
     }
-    internal static void Remove(uint handle) { Targets.Remove(handle);AttackHeld.Remove(handle); }
-    internal static void RevokeTargets() => Targets.Clear(); // retain held flags until the next command releases them
-    internal static void Clear() { Targets.Clear();AttackHeld.Clear(); }
+    internal static void Remove(uint handle) { Targets.Remove(handle);AttackHeld.Remove(handle);SoulCommandTelemetry.Remove(handle); }
+    internal static void RevokeTargets()
+    {
+        foreach(var pair in Targets) SoulCommandTelemetry.Revoke(pair.Key,pair.Value.Handle,"producer-off-withdraws-admission");
+        Targets.Clear(); // retain held flags until the next command releases them
+    }
+    internal static void Clear() { Targets.Clear();AttackHeld.Clear();SoulCommandTelemetry.Clear(); }
 }

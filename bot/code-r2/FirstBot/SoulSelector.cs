@@ -7,7 +7,8 @@ using MetaBot.Model;
 internal static class SoulSelector
 {
     private static readonly Dictionary<uint,OriginCorrelation> Origins=new();
-    internal static void Clear()=>Origins.Clear();
+    private static readonly Dictionary<uint,(uint Target,string Action,float At)> LastSelection=new();
+    internal static void Clear() {Origins.Clear();LastSelection.Clear();}
     internal static void Observe(CBaseEntity entity,bool firstSeen)
     {
         if(firstSeen) Origins[entity.EntityHandle]=SoulOriginTracker.Match(entity);
@@ -51,7 +52,9 @@ internal static class SoulSelector
                 if(action=="deny" && pickup.m_bOnGround) continue; // ground-deny semantics not established
                 if(!pickup.m_bOnGround && (weapon.m_bInReload || weapon.m_iClip<=0)) continue;
                 bool submitted=SoulActuator.Submit(policy,selected.Handle,!pickup.m_bOnGround,collectGround:pickup.m_bOnGround);
-                Console.WriteLine("N5_SOUL_SELECTION "+JsonSerializer.Serialize(new {
+                bool changed=!LastSelection.TryGetValue(owned,out var previous) || previous.Target!=selected.Handle ||
+                    previous.Action!=action || GlobalVars.CurTime-previous.At>=1;
+                if(changed) Console.WriteLine("N5_SOUL_SELECTION "+JsonSerializer.Serialize(new {
                     time=GlobalVars.CurTime,actor=owned,target=selected.Handle,lane,submitted,
                     action,originHandle=correlation.Death.Handle,originTeam=correlation.Death.Team,
                     originConfidence=correlation.Evidence,correlation.CandidateCount,correlation.TimeDelta,correlation.DistanceDelta,
@@ -61,6 +64,7 @@ internal static class SoulSelector
                     rangeAuthority="conservative minimum native primary-weapon VData range; effective mode binding unverified",
                     selector="developer default nearest eligible admitted lane candidate: enemy-origin secure or friendly-origin airborne deny; USER tuning pending"
                 }));
+                    if(changed) LastSelection[owned]=(selected.Handle,action,GlobalVars.CurTime);
                     if(submitted) break;
                 }
             }

@@ -92,4 +92,6 @@ Require(!AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,false,true).Allowed,"pro
 Require(!AimAdmission.Evaluate(freshPolicy,2,9,10,.25f,true,true).Allowed,"expired admission stops actuation");
 Require(!AimAdmission.Evaluate(freshPolicy,99,10,10,.25f,true,true).Allowed,"replacement handle is not admitted identity");
 Require(!AimAdmission.Evaluate(freshPolicy,2,10,10,.25f,true,false).Allowed,"invalid packed handle stops actuation");
+var costs=CostStatistics.Summarize(new double[]{1,2,10})!;
+Require(costs.Count==3 && costs.Median==2 && costs.P95==10 && costs.Maximum==10,"trace cost distribution fixture");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

@@ -36,6 +36,7 @@ public sealed partial class SoulObserver : DeadworksPluginBase
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+.2f;
         var pass=Stopwatch.StartNew();
+        SoulCommandTelemetry.Flush();
         var candidates=new List<CBaseEntity>();
         SampleCounters();
         var current=new HashSet<uint>();
