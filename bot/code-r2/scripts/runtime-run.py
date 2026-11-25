@@ -2,6 +2,8 @@
 """Guarded isolated runtime harness. Does not alter firewall or live files."""
 from pathlib import Path
 import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress
+from urllib.parse import urlsplit
+from cryptography import x509
 ROOT=Path(__file__).resolve().parents[1]
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
@@ -23,27 +25,57 @@ def live_hashes():
 def live_versions():
     return dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(LIVE/'game/citadel/steam.inf').read_text(),re.M))
 
-def endpoint_errors(sample, allowed, forbidden=()):
-    errors=[]
+def certificate_hosts():
+    command=['openssl','s_client','-connect','api.steampowered.com:443','-servername','api.steampowered.com','-verify_hostname','api.steampowered.com','-verify_return_error','-showcerts']
+    result=subprocess.run(command,input=b'',stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
+    if result.returncode:raise RuntimeError('Steam certificate chain verification failed: '+result.stderr.decode(errors='replace')[-500:])
+    certificates=[];hosts=set()
+    for pem in re.findall(rb'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----',result.stdout,re.S):
+        cert=x509.load_pem_x509_certificate(pem);urls=[]
+        for extension in cert.extensions:
+            if isinstance(extension.value,x509.AuthorityInformationAccess):
+                urls.extend(item.access_location.value for item in extension.value if isinstance(item.access_location,x509.UniformResourceIdentifier))
+            elif isinstance(extension.value,x509.CRLDistributionPoints):
+                for point in extension.value:
+                    urls.extend(item.value for item in (point.full_name or []) if isinstance(item,x509.UniformResourceIdentifier))
+        for url in urls:
+            parsed=urlsplit(url)
+            if parsed.scheme in ('http','https') and parsed.hostname:hosts.add(parsed.hostname)
+        certificates.append(dict(subject=cert.subject.rfc4514_string(),issuer=cert.issuer.rfc4514_string(),urls=urls))
+    if not certificates:raise RuntimeError('No verified Steam certificates obtained')
+    return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
+
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=()):
+    errors=[];labels=[]
     for row in sample['udp']:
-        if row['LocalPort']!=27067:errors.append(dict(reason='unexpected UDP bind; remote peer not observable',socket=row))
+        if row['LocalPort']==27067:continue
+        if row['LocalAddress'] in ('0.0.0.0','::') and row['LocalPort']>=49152:
+            labels.append(dict(label='Steam/SDR client socket (identity unverified); inbound blocked by USER rule',socket=row));continue
+        errors.append(dict(reason='unexpected UDP bind; remote peer not observable',socket=row))
     for row in sample['tcp']:
-        state=row['StateCode'];local=row['LocalAddress'];port=row['LocalPort'];remote=row['RemoteAddress']
+        state=row['StateCode'];local=row['LocalAddress'];port=row['LocalPort'];remote=row['RemoteAddress'];remoteport=row['RemotePort']
         if state==2:
-            if port==27067:continue
+            if local=='127.0.0.1':continue
             if local=='0.0.0.0' and port==29000:continue
-            if local=='127.0.0.1' and port==49798:continue
             errors.append(dict(reason='unexpected listener',socket=row));continue
         if state==100:continue
         if state in (3,4,5,6,7,8,9,10,11,12):
             if remote in forbidden:
                 errors.append(dict(reason='forbidden Deadworks API endpoint',socket=row));continue
-            if port in (27067,49798,29000):errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
+            if port in set(listener_ports)|{27067,29000}:
+                errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
             address=ipaddress.ip_address(remote)
-            if address.version==4 and address in ipaddress.ip_network('162.254.192.0/18',strict=False):continue
-            if remote in allowed:continue
-            errors.append(dict(reason='remote outside USER allowed set',socket=row))
+            valve=address.version==4 and address in ipaddress.ip_network('162.254.192.0/18',strict=False)
+            if remoteport in (443,27018) and (valve or remote in allowed):continue
+            if remoteport==80 and remote in certificate_addresses:
+                labels.append(dict(label='revocation/AIA for api.steampowered.com TLS',socket=row));continue
+            if remoteport==80 and sdr_window and unknown_http is not None:
+                key=(remote,remoteport)
+                if key in unknown_http or len(unknown_http)<2:
+                    unknown_http.add(key);labels.append(dict(label='likely CRL/OCSP (unverified)',socket=row));continue
+            errors.append(dict(reason='remote outside USER allowed set or SDR exception window/count',socket=row))
         else:errors.append(dict(reason='unknown TCP state',socket=row))
+    sample['endpointLabels']=labels
     return errors
 
 def main():
@@ -88,19 +120,25 @@ def main():
     # Only a sourced hostname, never a reverse-DNS guess or arbitrary log URL.
     for hostname in ['api.steampowered.com','api.deadworks.net']:
         dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
+    chain=certificate_hosts()
+    for hostname in chain['hosts']:
+        dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
+    manifest['steamCertificateChainAtLaunch']=chain
+    certificate_addresses=set(address for hostname in chain['hosts'] for address in dns[hostname])
     manifest['endpointDNSAtLaunch']=dns
     manifest['browserAdvertisingDisabledSource']='Deadworks d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d managed/ServerBrowser.cs:40: -nomaster returns before heartbeat and credentials initialization; not Steam offline'
     manifest['tcpVisibilityLimitation']='Polling detector only; short-lived flows between completed samples may be missed. None observed does not mean no other traffic.'
     manifest['socketPollSleepSeconds']=1
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
     manifest['vconcomm29000Identity']='TCP0.0.0.0:29000 VConComm (vconcomm.dll), inbound Block-covered, local reachability; never connected to or used; n2 00.35.08 native strings identification'
-    manifest['loopback49798Identity']='deadworks.exe-owned loopback engine/Steam IPC, identity unverified'
+    manifest['loopbackListenerIdentity']='deadworks.exe-owned TCP127.0.0.1:any loopback; identity unverified; n2 00.44.36 class-based allowance'
+    manifest['unknownHTTPWindow']='Conservative subset: only after SDR fetch line observed and within10seconds of process launch; at most2 remote endpoints; no claim of verified identity'
     allowed=set(dns['api.steampowered.com'])
     forbidden=set(dns['api.deadworks.net'])
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
-    process=None;safety_error=None;saw_socket=False;samples=[]
+    process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set()
     try:
         with Path(str(prefix)+'-server.log').open('w') as out:
             process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=out,stderr=subprocess.STDOUT)
@@ -110,7 +148,17 @@ def main():
                 if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
                 snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
                 if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
-                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'));snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden);samples.append(snapshot)
+                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
+                listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
+                raw=Path(str(prefix)+'-server.log').read_text(errors='replace')
+                has_sdr='https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in raw
+                if has_sdr and 'sdrFetchFirstObservedUTC' not in manifest:manifest['sdrFetchFirstObservedUTC']=utc()
+                # Conservative subset of +/-10s: require the fetch line already visible,
+                # and stop the exception at ten seconds after process launch.
+                sdr_window=has_sdr and time.monotonic()-manifest['startMonotonic']<=10
+                snapshot['sdrExceptionWindow']=sdr_window
+                snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports)
+                samples.append(snapshot)
                 with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
                 if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
                 saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])

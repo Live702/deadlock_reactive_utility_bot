@@ -4,14 +4,18 @@ import importlib.util
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('runtime_run',Path(__file__).with_name('runtime-run.py'))
 runtime=importlib.util.module_from_spec(spec);spec.loader.exec_module(runtime)
-def check(local,port,remote,remoteport,state,expected,allowed=()):
+checks=0
+def check(local,port,remote,remoteport,state,expected,allowed=(),**kwargs):
+    global checks
     row=dict(LocalAddress=local,LocalPort=port,RemoteAddress=remote,RemotePort=remoteport,StateCode=state)
-    errors=runtime.endpoint_errors(dict(udp=[],tcp=[row]),set(allowed))
+    errors=runtime.endpoint_errors(dict(udp=[],tcp=[row]),set(allowed),**kwargs)
     assert bool(errors)==expected,(row,errors)
+    checks+=1
 check('0.0.0.0',29000,'0.0.0.0',0,2,False)
 check('127.0.0.1',29000,'127.0.0.1',50001,5,True)
-check('127.0.0.1',49798,'0.0.0.0',0,2,False)
-check('0.0.0.0',49798,'0.0.0.0',0,2,True)
+check('127.0.0.1',54839,'0.0.0.0',0,2,False)
+check('0.0.0.0',54839,'0.0.0.0',0,2,True)
+check('0.0.0.0',27067,'0.0.0.0',0,2,True)
 check('127.0.0.1',27067,'0.0.0.0',0,2,False)
 check('0.0.0.0',50001,'0.0.0.0',0,100,False)
 for address in ['162.254.192.0','162.254.195.75','162.254.255.255']:
@@ -19,7 +23,16 @@ for address in ['162.254.192.0','162.254.195.75','162.254.255.255']:
 for address in ['162.254.191.255','162.255.0.0','23.210.216.161']:
     check('10.0.0.2',50001,address,443,5,True)
 check('10.0.0.2',50001,'23.210.216.161',443,5,False,['23.210.216.161'])
+check('10.0.0.2',50001,'162.254.195.75',22,5,True)
 check('127.0.0.1',27067,'162.254.195.75',443,5,True)
-assert runtime.endpoint_errors(dict(udp=[dict(LocalPort=27068)],tcp=[]),set())
-assert not runtime.endpoint_errors(dict(udp=[dict(LocalPort=27067)],tcp=[]),set())
-print('16 endpoint safety checks passed; UDP peer visibility remains unresolved')
+check('127.0.0.1',54839,'162.254.195.75',443,5,True,listener_ports={54839})
+check('10.0.0.2',50001,'23.206.188.10',80,5,False,certificate_addresses={'23.206.188.10'})
+unknown=set()
+for remote,expected in [('1.1.1.1',False),('2.2.2.2',False),('3.3.3.3',True)]:
+    check('10.0.0.2',50001,remote,80,5,expected,unknown_http=unknown,sdr_window=True)
+check('10.0.0.2',50001,'1.1.1.1',80,5,True,unknown_http=unknown,sdr_window=False)
+check('10.0.0.2',50001,'1.1.1.1',80,5,True,forbidden={'1.1.1.1'},unknown_http=set(),sdr_window=True)
+for port,expected in [(27067,False),(49151,True),(49152,False),(65535,False)]:
+    assert bool(runtime.endpoint_errors(dict(udp=[dict(LocalAddress='0.0.0.0',LocalPort=port)],tcp=[]),set()))==expected
+    checks+=1
+print(f'{checks} endpoint safety checks passed; UDP peer visibility bounded by n2 ruling')
