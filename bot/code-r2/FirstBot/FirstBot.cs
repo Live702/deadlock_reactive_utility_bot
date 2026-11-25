@@ -342,9 +342,19 @@ public sealed class FirstBot : N5PluginBase
             Log("run-ended", new { duration, reason = "operator-requested-bounded-probe" });
             PluginFrameCosts.EndWindow();
             long shutdownStart=Stopwatch.GetTimestamp();
-            PolicyPerception.Flush(true);EvidenceJournalWorker.DrainForQuit();
-            Console.WriteLine("N5_SHUTDOWN_EVIDENCE "+System.Text.Json.JsonSerializer.Serialize(new{elapsedMs=Stopwatch.GetElapsedTime(shutdownStart).TotalMilliseconds,complete=true,scope="post-window final admission summary plus worker drain before native quit"}));
-            Server.ExecuteCommand("quit");return;
+            bool shutdownComplete=false;
+            try
+            {
+                try{PolicyPerception.Flush(true);}catch(Exception error){EvidenceJournalWorker.Invalidate("final audit flush: "+error.Message);}
+                EvidenceJournalWorker.DrainForQuit();shutdownComplete=true;
+            }
+            catch(Exception error){Console.WriteLine("N5_EVIDENCE_INVALID shutdown drain: "+error.Message);}
+            finally
+            {
+                Console.WriteLine("N5_SHUTDOWN_EVIDENCE "+System.Text.Json.JsonSerializer.Serialize(new{elapsedMs=Stopwatch.GetElapsedTime(shutdownStart).TotalMilliseconds,complete=shutdownComplete,scope="post-window final admission summary plus worker drain before native quit"}));
+                Server.ExecuteCommand("quit");
+            }
+            return;
         }
         if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)

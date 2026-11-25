@@ -16,6 +16,7 @@ internal static class EvidenceJournalWorker
     private static Exception? Failure;
     private static string CompletionPath="";
     private static long DrainStart,WrittenAtDrain;
+    internal static void Invalidate(string reason){Interlocked.Increment(ref Dropped);Console.WriteLine("N5_EVIDENCE_INVALID "+reason);}
     internal static bool Running=>Queue!=null;
     internal static bool Invalid=>Failure!=null || Volatile.Read(ref Dropped)!=0;
     [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentThread();
