@@ -99,6 +99,8 @@ def verify_server(actual):
   copy_new(p,package/'reference/plugins'/p.name);plugins.append(dict(path='server/game/bin/win64/managed/plugins/'+p.name,sha256=sha(p)))
  frozen={str(p.relative_to(package)):sha(p) for p in sorted(package.rglob('*')) if p.is_file()}
  manifest=dict(schema='frozen-laning-demo-v1',sourceCommit=COMMIT,pluginSHA256=PLUGIN,plugins=plugins,
+  harnessRecipeCommit=subprocess.check_output(['git','-C',str(Path(__file__).resolve().parents[1]),'rev-parse','HEAD'],text=True).strip(),
+  replicationScope='frozen file inputs and initial fixture; fresh native match each launch; deterministic trajectory not claimed',
   serverBuild={'ClientVersion':'6868','ServerVersion':'6868'},steamInfSHA256=sha(SOURCE/'server/game/citadel/steam.inf'),
   serverExpected='server-expected.json',serverBytes=sum(r['size'] for r in expected['files']),serverFiles=len(expected['files']),
   frozenInputs=frozen,classifierPins=diag['frozenClassifierSHA256'],userData='USER gameplay data, local only',
@@ -180,6 +182,12 @@ commit, installed/reference plugin hashes, build/steam.inf, helper/config/data
 closure and expected full server inventory are in package-manifest.json and
 server-expected.json. Never install or restore these files over another tree.
 The server data copy is about38GiB; helpers/references add a small amount.
+
+Each launch starts a fresh native match with these frozen engine/plugin/config
+files and the same approved initial fixture. Runtime entity identities and
+trajectories may vary; deterministic replay is not claimed. The package records
+the launch inputs and evidence needed to compare runs.
+
 
 Prerequisites: this Windows/WSL host with Python3, cryptography, OpenSSL, wslpath
 and Windows PowerShell; USER's own matching build6868 Deadlock client. No tool
