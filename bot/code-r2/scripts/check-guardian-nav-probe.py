@@ -52,6 +52,16 @@ if __name__=='__main__':
  markers,worker=load_worker(str(prefix)+'-snapshots.jsonl');proposal_path=Path(__file__).resolve().parents[1]/'config/lane-movement-proposal.json';proposal=json.loads(proposal_path.read_text())
  result=check(Path(str(prefix)+'-guardian-nav-probe.jsonl').read_text(),markers,proposal)
  result['workerEvidence']=worker;result['failures'].extend(worker['failures'])
+ classifier_path=proposal_path.with_name('lane-selected.json');classifier=json.loads(classifier_path.read_text())
+ if hashlib.sha256(classifier_path.read_bytes()).hexdigest()!=proposal['classifierGeometrySHA256']:result['failures'].append('classifier differs from proposal source')
+ for entry in result['table']:
+  entry['requestedBehindGuardian']=entry['behindGuardian']
+  if entry['snap'] is not None:
+   source=next(l for l in proposal['lanes'] if l['lane']==entry['lane']);geometry=next(l for l in classifier['lanes'] if l['lane']==entry['lane']);points=[movement.vector(p) for p in geometry['points']]
+   progress=movement.project(movement.vector(entry['snap']),points)[2]
+   entry['actualClassifierProgress']=progress;entry['actualBehindGuardian']=source['guardian']['classifierProgress']-progress
+ result['derivedProgressScope']='diagnostic projections only, not an extra acceptance rule; requested fitted progress can differ from snapped ground progress'
+
  manifest=json.loads(Path(str(prefix)+'-manifest.json').read_text());result['manifestOutcome']=manifest.get('outcome');result['liveUnchanged']=manifest.get('liveUnchanged')
  if manifest.get('liveUnchanged') is not True:result['failures'].append('live baseline changed or missing')
  if manifest.get('outcome')!='exited' or manifest.get('serverExit')!=0:result['failures'].append('probe did not exit normally')
@@ -60,7 +70,7 @@ if __name__=='__main__':
  begin=json.loads(json.loads(Path(str(prefix)+'-guardian-nav-probe.jsonl').read_text().splitlines()[0])['payload'])
  if begin['data']['proposalSHA256']!=hashlib.sha256(proposal_path.read_bytes()).hexdigest():result['failures'].append('embedded proposal hash mismatch')
  result['structuralPass']=not result['failures'];out=Path(str(prefix)+'-guardian-nav-checker.json');out.write_text(json.dumps(result,indent=2)+'\n')
- csv_path=Path(str(prefix)+'-guardian-nav-table.csv');fields=['lane','snapId','tick','time','behindGuardian','seedKind','seed','snap','areaId','horizontalOffset','seedVerticalDelta','guardianVerticalDelta','railChordDistance','straightDistance','complete','pathLength','pointCount','endGap','snapCostMs','pathCostMs','accepted']
+ csv_path=Path(str(prefix)+'-guardian-nav-table.csv');fields=['lane','snapId','tick','time','behindGuardian','requestedBehindGuardian','actualClassifierProgress','actualBehindGuardian','seedKind','seed','snap','areaId','horizontalOffset','seedVerticalDelta','guardianVerticalDelta','railChordDistance','straightDistance','complete','pathLength','pointCount','endGap','snapCostMs','pathCostMs','accepted']
  with csv_path.open('w',newline='') as stream:
   writer=csv.DictWriter(stream,fieldnames=fields,extrasaction='ignore');writer.writeheader();writer.writerows(result['table'])
  print(json.dumps({k:v for k,v in result.items() if k not in ('table','workerEvidence')},indent=2));raise SystemExit(not result['structuralPass'])
