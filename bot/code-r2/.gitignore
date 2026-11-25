@@ -1,0 +1,9 @@
+server/
+downloads/
+tools/
+logs/
+**/bin/
+**/obj/
+**/__pycache__/
+*.pyc
+tickets/
