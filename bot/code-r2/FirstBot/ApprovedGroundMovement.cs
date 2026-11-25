@@ -17,7 +17,13 @@ internal static class ApprovedGroundMovement
     internal static Vector3 Pinned(int lane)=>V(Pin(lane).GetProperty("approvalPoint"));
     internal static void ValidateHolds()
     {
-        var geometry=SelectedLaneGeometry.Load()??throw new InvalidOperationException("Selected geometry required to validate holds");
+        // OnLoad precedes native map readiness. Validate immutable embedded geometry only;
+        // SelectedLaneGeometry still performs its normal matching-map gate before fixtures.
+        using var selected=Load("MetaBot.SelectedLaneGeometry");
+        if(selected.RootElement.GetProperty("map").GetString()!="dl_midtown" || !selected.RootElement.GetProperty("nativeDiagnosisComplete").GetBoolean())
+            throw new InvalidOperationException("Approved static map diagnosis required for hold validation");
+        var geometry=selected.RootElement.GetProperty("lanes").EnumerateArray().ToDictionary(l=>l.GetProperty("lane").GetInt32(),
+            l=>new LaneGeometry(l.GetProperty("lane").GetInt32(),l.GetProperty("teamAtStart").GetInt32(),l.GetProperty("points").EnumerateArray().Select(V).ToArray(),"immutable embedded geometry for hold validation"));
         foreach(int lane in new[]{1,4,6})ValidateHold(lane,geometry[lane],Pinned(lane));
     }
     internal static void ValidateHold(int lane,LaneGeometry geometry,Vector3 point)
