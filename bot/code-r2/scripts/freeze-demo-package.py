@@ -49,7 +49,7 @@ def prepare(package):
  template=replace_once(template,'ENV_KEYS=[',"ENV_KEYS=['N5_BOT_PHASE',")
  start=template.index('def isolated_hashes():');end=template.index('NATIVE_METADATA_PATHS=',start)
  template=template[:start]+PACKAGE_INVENTORY+'\n'+template[end:]
- template=replace_once(template,"parser.add_argument('--long',action='store_true');a=parser.parse_args()","parser.add_argument('--long',action='store_true');parser.add_argument('--full-verify',action='store_true');a=parser.parse_args()")
+ template=replace_once(template,"parser.add_argument('--long',action='store_true');a=parser.parse_args()","parser.add_argument('--long',action='store_true');verify=parser.add_mutually_exclusive_group();verify.add_argument('--full-verify',dest='full_verify',action='store_true');verify.add_argument('--fast-verify',dest='full_verify',action='store_false');parser.set_defaults(full_verify=True);a=parser.parse_args()")
  template=replace_once(template,"print('DEMO_PREFLIGHT hashing full isolated copy (about38GiB), read-only',flush=True)","print('DEMO_PREFLIGHT '+('full SHA-256' if a.full_verify else 'fast critical SHA-256 plus bulk size/mtime')+', read-only',flush=True)")
  template=replace_once(template,"isolated_after=isolated_hashes();", "isolated_after=isolated_hashes(full_verify=a.full_verify);")
  template=template.replace("ROOT/'logs/s08-004-43-manifest.json'","ROOT/'baseline-diagnostic-manifest.json'")
@@ -118,7 +118,7 @@ def verify_server(actual):
   serverCopyMetadata='COPY-METADATA.json',serverCopyMetadataSHA256=None,
   serverExpected='server-expected.json',serverBytes=sum(r['size'] for r in expected['files']),serverFiles=len(expected['files']),
   frozenInputs=frozen,classifierPins=diag['frozenClassifierSHA256'],userData='USER gameplay data, local only',
-  verificationPolicy={'default':'fast','optionalFlag':'--full-verify','coldCopy':'full SHA-256 all files','bulkLimitation':'same-size bulk content changes with restored mtime are not detected in fast mode'},
+  verificationPolicy={'default':'full','optionalFlag':'--fast-verify','coldCopy':'full SHA-256 all files','bulkLimitation':'same-size bulk content changes with restored mtime are not detected in fast mode'},
   userGoRequiredEveryLaunch=True,firewallRequiredFor=str(package/'server/game/bin/win64/deadworks.exe'),
   dependencies={'python':sys.version,'scope':'Host WSL Python, cryptography, OpenSSL, wslpath and Windows PowerShell are prerequisites, not a VM image'},
   firstUseProof='required: a package-local run with native GameInProgress; not yet performed')
@@ -151,14 +151,14 @@ def isolated_hashes(progress=False,full_verify=True):
 ENTRY='''#!/usr/bin/env python3
 from pathlib import Path
 import argparse,datetime,importlib.util,os,sys
-p=argparse.ArgumentParser();p.add_argument('--user-go',required=True,help='fresh explicit USER authorization for THIS launch');p.add_argument('--full-verify',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--user-go',required=True,help='fresh explicit USER authorization for THIS launch');verify=p.add_mutually_exclusive_group();verify.add_argument('--full-verify',dest='full_verify',action='store_true');verify.add_argument('--fast-verify',dest='full_verify',action='store_false');p.set_defaults(full_verify=True);a=p.parse_args()
 if not a.user_go.strip():p.error('fresh USER go is required')
 print('Each launch requires its OWN explicit USER go. This argument records it; it does not grant standing authorization.',flush=True)
 os.environ['DEMO_USER_GO_REFERENCE']=a.user_go
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'scripts'))
 spec=importlib.util.spec_from_file_location('frozen_demo',root/'scripts/demo-run.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 sys.argv=[str(root/'scripts/demo-run.py'),'1800','demo-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'),'--mode','demo']
-if a.full_verify:sys.argv.append('--full-verify')
+sys.argv.append('--full-verify' if a.full_verify else '--fast-verify')
 try:m.main()
 except Exception as error:
     print('DEMO REFUSED: '+str(error),file=sys.stderr);raise SystemExit(3)
@@ -187,10 +187,11 @@ set -euo pipefail
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 exec python3 -B "$package_root/scripts/package-stop.py" "$@"
 '''
-LAUNCH_PS='''param([Parameter(Mandatory=$true)][string]$UserGo,[switch]$FullVerify)
+LAUNCH_PS='''param([Parameter(Mandatory=$true)][string]$UserGo,[switch]$FullVerify,[switch]$FastVerify)
 $ErrorActionPreference='Stop'
 $linuxRoot=(& wsl.exe --exec wslpath -u $PSScriptRoot).Trim()
-$verifyArgs=@();if($FullVerify){$verifyArgs+= '--full-verify'}
+if($FullVerify -and $FastVerify){throw 'Choose only one verification mode'}
+$verifyArgs=@();if($FullVerify){$verifyArgs+= '--full-verify'};if($FastVerify){$verifyArgs+= '--fast-verify'}
 & wsl.exe --exec bash ($linuxRoot+'/launch-demo.sh') --user-go $UserGo @verifyArgs
 exit $LASTEXITCODE
 '''
@@ -203,7 +204,7 @@ exit $LASTEXITCODE
 README=r'''**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
 **Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1
 **Created:** 2026.11.25-12.56
-**Updated:** 2026.11.25-13.42
+**Updated:** 2026.11.25-13.44
 **Purpose:** Frozen, local-only laning demo start/stop and integrity instructions.
 **Audience:** USER, n1, n2 and implementors.
 **PII Exposure:** 0
@@ -249,17 +250,18 @@ After COPY-VERIFIED.json exists and n2 reviews the copy, run from this folder:
 ./launch-demo.sh --user-go 'fresh USER go reference for this launch'
 ```
 
-Fast verification is the default: full SHA-256 for executable/library/plugin and
+Full SHA-256 verification of all server files is the default. The explicit
+--full-verify flag selects it too. Optional --fast-verify instead uses full SHA-256 for executable/library/plugin and
 configuration inputs, VPK indexes and gameinfo; size plus mtime for remaining
 bulk data. Bulk timestamps are pinned to COPY-METADATA.json from the fully
 verified copied tree, not to source timestamps: the copy rounded timestamps to
 whole seconds. The source content inventory remains unchanged. It checks the exact file set. This is weaker than hashing bulk content:
 a same-size bulk edit with a restored mtime is not detected. Each run records
 mode, hashed file/byte counts and metadata-only count. Cold-copy verification
-already used full SHA-256 for every file. Request that stronger launch check with:
+already used full SHA-256 for every file. Request optional fast verification with:
 
 ```bash
-./launch-demo.sh --user-go 'fresh USER go reference' --full-verify
+./launch-demo.sh --user-go 'fresh USER go reference' --fast-verify
 ```
 
 Full verification previously took about ten minutes for38GiB. Fast verification
@@ -276,7 +278,7 @@ A Windows PowerShell entry is also provided:
 
 ```powershell
 .\launch-demo.ps1 -UserGo 'fresh USER go reference for this launch'
-# Optional full verification: add -FullVerify
+# Optional fast verification: add -FastVerify; explicit full: -FullVerify
 ```
 
 Windows early stop: `.\stop-demo.ps1 -UserStop 'USER request reference'`.

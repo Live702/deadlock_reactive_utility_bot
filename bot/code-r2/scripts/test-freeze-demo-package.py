@@ -119,4 +119,12 @@ class Freeze(unittest.TestCase):
    root=Path(d);(root/'COPY-VERIFIED.json').write_text('{}');(root/'COPY-METADATA.json').write_text('{}')
    with patch.object(module,'ROOT',root),patch.object(module,'package_manifest',return_value={'frozenInputs':{},'serverCopyMetadataSHA256':'bad'}):
     with self.assertRaises(RuntimeError):module.verify_inputs()
+ def test_entry_defaults_full_and_fast_is_explicit(self):
+  package=m.SOURCE/'demos/2026.11.25-12.56.09_laning-demo-ca409b1'
+  parser=(package/'scripts/package-entry.py').read_text().split('if not a.user_go.strip():')[0]
+  for flags,full in [([],True),(['--full-verify'],True),(['--fast-verify'],False)]:
+   namespace={}
+   with patch('sys.argv',['package-entry.py','--user-go','test',*flags]):exec(parser,namespace)
+   self.assertEqual(namespace['a'].full_verify,full)
+  with patch('sys.argv',['package-entry.py','--user-go','test','--fast-verify','--full-verify']),contextlib.redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):exec(parser,{})
 if __name__=='__main__':unittest.main(verbosity=2)
