@@ -6,7 +6,7 @@ using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 
 // Opt-in, read-only native nav diagnosis. Never moves entities or grants policy perception.
-public sealed class LaneRouteDiagnostic : DeadworksPluginBase
+public sealed class LaneRouteDiagnostic : N5PluginBase
 {
     public override string Name=>"LaneRouteDiagnostic";
     private readonly Queue<Action> _queries=new();
