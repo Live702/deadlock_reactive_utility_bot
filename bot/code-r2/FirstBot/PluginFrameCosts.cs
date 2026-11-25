@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using DeadworksManaged.Api;
+
+// Root callback wall time, grouped by native tick. Nested callbacks are charged once.
+internal static class PluginFrameCosts
+{
+    [ThreadStatic] private static int Depth;
+    private sealed class Frame
+    {
+        internal int Tick;internal float Time;internal DateTime StartedUTC,EndedUTC;
+        internal double TotalMs;internal int Calls;
+        internal readonly Dictionary<(string Plugin,string Callback),double> Parts=new();
+    }
+    private static readonly SortedDictionary<int,Frame> Pending=new();
+    private static StreamWriter? Journal;
+    private static long Sequence;
+    private static readonly object Gate=new();
+    internal static Scope Measure(string plugin,string callback)=>new(plugin,callback);
+    internal readonly struct Scope:IDisposable
+    {
+        private readonly bool _root,_valid;
+        private readonly int _tick;private readonly float _time;
+        private readonly long _start;private readonly DateTime _utc;
+        private readonly string _plugin,_callback;
+        internal Scope(string plugin,string callback)
+        {
+            _start=Stopwatch.GetTimestamp();_utc=DateTime.UtcNow;
+            _root=Depth++==0;_valid=_root && GlobalVars.IsValid;
+            _tick=_valid?GlobalVars.TickCount:0;_time=_valid?GlobalVars.CurTime:0;
+            _plugin=plugin;_callback=callback;
+        }
+        public void Dispose()
+        {
+            double elapsed=Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+            Depth--;
+            if(!_root || !_valid)return;
+            lock(Gate)
+            {
+                if(!Pending.TryGetValue(_tick,out var frame))Pending[_tick]=frame=new(){Tick=_tick,Time=_time,StartedUTC=_utc};
+                frame.TotalMs+=elapsed;frame.Calls++;frame.EndedUTC=DateTime.UtcNow;
+                var key=(_plugin,_callback);frame.Parts[key]=frame.Parts.GetValueOrDefault(key)+elapsed;
+            }
+        }
+    }
+    internal static void Initialize()
+    {
+        string path=Environment.GetEnvironmentVariable("N5_FRAME_COST_FILE")??throw new InvalidOperationException("Aggregate frame journal required");
+        Journal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
+        Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
+            protocol="UTF8 envelope sequence/SHA256/payload plus console marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
+            precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead"}));
+    }
+    internal static void Flush(bool all=false)
+    {
+        if(Journal==null)return;
+        Frame[] frames;
+        lock(Gate)
+        {
+            int current=GlobalVars.IsValid?GlobalVars.TickCount:int.MaxValue;
+            frames=Pending.Values.Where(frame=>all || frame.Tick<current).ToArray();
+            foreach(var frame in frames)Pending.Remove(frame.Tick);
+        }
+        if(frames.Length==0)return;
+        var totals=frames.Select(f=>f.TotalMs).Order().ToArray();
+        var distribution=new{count=totals.Length,p95=totals[(int)Math.Ceiling(totals.Length*.95)-1],max=totals[^1]};
+        string payload=JsonSerializer.Serialize(new{sequence=++Sequence,mode="tick-deltas",distribution,distributionScope="this flush; checker merges any final tick deltas before applying frame bar",
+            frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,
+                parts=f.Parts.Select(p=>new{plugin=p.Key.Plugin,callback=p.Key.Callback,elapsedMs=p.Value}).ToArray()}).ToArray()});
+        string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
+        Journal.WriteLine(JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}));
+        Console.WriteLine("N5_PLUGIN_FRAME_COST_MARKER "+JsonSerializer.Serialize(new{sequence=Sequence,sha256,distribution}));
+    }
+}
+public sealed class FrameCostReporter:N5PluginBase
+{
+    public override string Name=>"FrameCostReporter";
+    private float _next;
+    protected override void OnLoadCore(bool isReload)=>PluginFrameCosts.Initialize();
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
+    {
+        if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next)return;
+        _next=GlobalVars.CurTime+1;PluginFrameCosts.Flush();
+    }
+    protected override void OnUnloadCore(){}
+}

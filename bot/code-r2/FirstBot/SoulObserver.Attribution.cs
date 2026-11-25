@@ -35,6 +35,7 @@ public sealed partial class SoulObserver
     [GameEventHandler("entity_killed")]
     public HookResult EntityKilled(GameEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"EntityKilled");
         int? index=Integer(e,"entindex_killed");
         if(index is {} i && CBaseEntity.FromIndex<CNPC_Trooper>(i) is { IsValid:true } victim)
             SoulOriginTracker.Record(victim);
@@ -43,6 +44,7 @@ public sealed partial class SoulObserver
     [GameEventHandler("currency_denied")]
     public HookResult Denied(GameEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Denied");
         uint? actor=e.GetPlayerPawn("userid")?.EntityHandle;
         int? index=Integer(e,"entindex_orb");
         uint? current=index is {} i?CBaseEntity.FromIndex(i)?.EntityHandle:null;

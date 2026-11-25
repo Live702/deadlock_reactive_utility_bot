@@ -3,12 +3,12 @@ using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
 
-public sealed class ReadinessObserver : DeadworksPluginBase
+public sealed class ReadinessObserver : N5PluginBase
 {
     public override string Name => "ReadinessObserver";
     private float _next;
-    public override void OnStartupServer() => _next=0;
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnStartupServerCore() => _next=0;
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+1;

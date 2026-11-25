@@ -6,7 +6,7 @@ using DeadworksManaged.Game;
 using MetaBot.Model;
 
 // Opt-in ordinary-input controller. Requests, pre-damage hooks and kills are distinct evidence.
-public sealed class CombatController : DeadworksPluginBase
+public sealed class CombatController : N5PluginBase
 {
     public override string Name=>"CombatController";
     private sealed class Intent(string kind)
@@ -32,6 +32,7 @@ public sealed class CombatController : DeadworksPluginBase
     [Command("meta_combat",Description="Opt in owned actor to ordinary-input combat: EnemyHero/Trooper/NeutralUnit/Breakable/HeavyBox/RunePickup or off")]
     public void Configure(Caller caller,uint actor,string kind)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Configure");
         if(caller.Player!=null) throw new CommandException("Dedicated server console only.");
         if(!BotOwnership.IsInitialized(actor)) throw new CommandException("Owned initialized bot required.");
         if(kind=="off") {if(Actors.TryGetValue(actor,out var current)) current.Kind="off";return;}
@@ -42,14 +43,14 @@ public sealed class CombatController : DeadworksPluginBase
             NativeTargetFacts.PunchSource,MeleePulse.LightHoldSeconds,MeleePulse.HeavyHoldSeconds,MeleePulse.RecoverySeconds,
             candidateRange=2500,repathSeconds=1,meleeDistance=100,gunDistance=600,limits="developer defaults; no combat safety or kill proof"});
     }
-    public override void OnStartupServer(){Clear();_next=0;_nextCost=0;PassCosts.Clear();}
-    public override void OnEntityDeleted(EntityDeletedEvent e)
+    protected override void OnStartupServerCore(){Clear();_next=0;_nextCost=0;PassCosts.Clear();}
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e)
     {
         Remove(e.Entity.EntityHandle);
         foreach(var state in Actors.Values.Where(s=>s.Target==e.Entity.EntityHandle))
         {state.Target=null;state.Route=null;state.Melee.Reset();}
     }
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GlobalVars.IsValid || Actors.Count==0 || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+.2f;
@@ -208,7 +209,7 @@ public sealed class CombatController : DeadworksPluginBase
         if(state.Kind=="off") {Actors.Remove(pawn.EntityHandle);return true;}
         return true;
     }
-    public override HookResult OnTakeDamage(TakeDamageEvent e)
+    protected override HookResult OnTakeDamageCore(TakeDamageEvent e)
     {
         uint? actor=e.Info.Attacker?.EntityHandle;
         if(actor is {} a && BotOwnership.Contains(a)) Log("native-damage-hook",new{actor=a,target=e.Entity.EntityHandle,
@@ -217,7 +218,7 @@ public sealed class CombatController : DeadworksPluginBase
             evidence="native pre-damage hook; applied damage/kill requires subsequent native state/event"});
         return HookResult.Continue;
     }
-    public override void OnModifierEvent(ModifierEvent e)
+    protected override void OnModifierEventCore(ModifierEvent e)
     {
         if(e.EventData==0) return;
         try
@@ -239,6 +240,7 @@ public sealed class CombatController : DeadworksPluginBase
     [EntityOutputHook("*","OnCampCleared",HookMode.Post)]
     public void CampCleared(EntityOutputEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"CampCleared");
         Log("native-camp-cleared-output",new{campHandle=e.Caller?.EntityHandle,
             camp=(e.Caller?.Schema as Schema.CInfoTrooperNeutralCamp)?.m_iszCampName,
             activator=e.Activator?.EntityHandle,activatorOwned=e.Activator is {} actor && BotOwnership.Contains(actor.EntityHandle),
@@ -247,6 +249,7 @@ public sealed class CombatController : DeadworksPluginBase
     [EntityOutputHook("*","OnBreak",HookMode.Post)]
     public void BreakOutput(EntityOutputEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"BreakOutput");
         if(e.Caller?.Schema is not Schema.CCitadel_BreakableProp box) return;
         Log("native-break-output",new{target=e.Caller.EntityHandle,breaker=box.m_hBreaker?.Entity?.EntityHandle,
             heavyOnly=box.VData?.m_bHeavyMeleeOnly,hits=box.m_nMeleeHitsTaken,
@@ -255,6 +258,7 @@ public sealed class CombatController : DeadworksPluginBase
     [GameEventHandler("entity_killed")]
     public HookResult Killed(GameEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Killed");
         int victimIndex=e.GetInt("entindex_killed",-1),attackerIndex=e.GetInt("entindex_attacker",-1);
         var attacker=attackerIndex>=0?CBaseEntity.FromIndex(attackerIndex):null;var victim=victimIndex>=0?CBaseEntity.FromIndex(victimIndex):null;
         if(attacker!=null && BotOwnership.Contains(attacker.EntityHandle)) Log("native-kill-event",new{actor=attacker.EntityHandle,

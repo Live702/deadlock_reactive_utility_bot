@@ -7,14 +7,14 @@ using DeadworksManaged.Api;
 using MetaBot.Model;
 
 // Diagnostic full server state. This stream is not a team-visible policy input.
-public sealed class WorldSnapshot : DeadworksPluginBase
+public sealed class WorldSnapshot : N5PluginBase
 {
     public override string Name => "WorldSnapshot";
     private float _next;
     private long _sequence;
 
     private StreamWriter? _journal;
-    public override void OnLoad(bool isReload)
+    protected override void OnLoadCore(bool isReload)
     {
         string? path=Environment.GetEnvironmentVariable("N5_SNAPSHOT_FILE");
         if(!string.IsNullOrWhiteSpace(path))
@@ -28,11 +28,11 @@ public sealed class WorldSnapshot : DeadworksPluginBase
             enabled=_journal!=null
         }));
     }
-    public override void OnUnload() { _journal?.Dispose(); _journal=null; }
+    protected override void OnUnloadCore() { _journal?.Dispose(); _journal=null; }
 
-    public override void OnStartupServer() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
+    protected override void OnStartupServerCore() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
 
-    public override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
+    protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime < _next) return;
         float time = GlobalVars.CurTime;

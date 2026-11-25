@@ -3,7 +3,7 @@ using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
 // Objective-death events are public native facts, not visibility admissions or inferred despawns.
-public sealed class PhaseController : DeadworksPluginBase
+public sealed class PhaseController : N5PluginBase
 {
     public override string Name=>"PhaseController";
     private sealed record GuardianIdentity(uint Handle,int Index,int Team,int Lane);
@@ -46,15 +46,15 @@ public sealed class PhaseController : DeadworksPluginBase
         LatestGeneration[entity.EntityIndex]=entity.EntityHandle;
         Guardians[entity.EntityHandle]=new(entity.EntityHandle,entity.EntityIndex,entity.TeamNum,boss.m_iLane);
     }
-    public override void OnStartupServer(){Clear();_next=0;}
-    public override void OnEntityCreated(EntityCreatedEvent e)
+    protected override void OnStartupServerCore(){Clear();_next=0;}
+    protected override void OnEntityCreatedCore(EntityCreatedEvent e)
     {
         if(!e.Entity.IsValid) return;
         LatestGeneration[e.Entity.EntityIndex]=e.Entity.EntityHandle;
         try{Track(e.Entity);}catch(Exception ex){Console.WriteLine("N5_PHASE_UNKNOWN "+JsonSerializer.Serialize(new{source="entity-created",error=ex.GetType().Name,ex.Message}));}
     }
-    public override void OnEntityDeleted(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle); // disappearance is never a guardian death
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle); // disappearance is never a guardian death
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GlobalVars.IsValid || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
         _next=GlobalVars.CurTime+1;
@@ -71,6 +71,7 @@ public sealed class PhaseController : DeadworksPluginBase
     [GameEventHandler("entity_killed")]
     public HookResult Killed(GameEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Killed");
         int index=e.GetInt("entindex_killed",-1);if(index<0) return HookResult.Continue;
         var current=CBaseEntity.FromIndex(index);
 
