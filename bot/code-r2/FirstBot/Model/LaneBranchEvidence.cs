@@ -9,6 +9,9 @@ public static class LaneBranchEvidence
     public static object EnemyFront(uint actor,int lane,float progress,float? friendly,float? enemy,string action)=>
         new{actor,lane,actorProgress=progress,friendlyFront=friendly,enemyFront=enemy,action,approachMargin=EnemyWaveGuard.ApproachMargin,
             source="n2 09.25.06 hard guard; admitted grounded fronts; classifier unchanged"};
+    public static object Escape(uint actor,int lane,float from,float to,float goal,float? friendly,float? enemy)=>
+        new{actor,lane,fromProgress=from,toProgress=to,finalGoalProgress=goal,friendlyFront=friendly,enemyFront=enemy,strictlyBackward=to<from,
+            source="game-frame intent composition; native usercmd hook applies cached scalar input; no usercmd I/O"};
     public static object Backward(uint actor,int lane,int candidate,float front,float actorRuleProgress,RetreatPathDecision result,string status)=>
         new{actor,lane,candidate,targetProgress=WaveRetreatPolicy.BackwardGoal(front,candidate),actorRuleProgress,
             firstProgress=result.FirstProgress,complete=result.Complete,backward=result.Backward,status,firstWaypoint=result.First,

@@ -76,11 +76,22 @@ public sealed class WorldSnapshot : N5PluginBase
             var troopers = trooperEntities
                 .GroupBy(p => (lane: p.lane, team: p.team))
                 .Select(g => new { g.Key.lane, g.Key.team, count = g.Count() }).ToArray();
+            var structures=Enumerable.Range(0,4).SelectMany(StructureIdentityInventory.For)
+                .Concat(Entities.ByDesignerName("destroyable_building")).DistinctBy(e=>e.EntityHandle)
+                .Where(e=>e.IsValid && e.TeamNum is 2 or 3).Select(e=>
+                {
+                    var fact=NativeTargetFacts.Observe(e,2);var position=e.Position;
+                    float? convar=fact.StructureRole=="guardian"?StructureSafetyObserver.RuntimeGuardianRange():null;
+                    float range=fact.StructureRole=="guardian"?MathF.Max(1300,MathF.Max(convar??0,fact.StructureRange??0)):fact.StructureRange??1300;
+                    return new{handle=e.EntityHandle,team=e.TeamNum,alive=e.IsAlive,health=e.Health,position=new{x=position.X,y=position.Y,z=position.Z},
+                        role=fact.StructureRole,type=fact.StructureType,sourcedRange=fact.StructureRange,guardianConVar=convar,actualAttackRange=range,
+                        rangeSource=NativeTargetFacts.Source+"; guardian=max(runtime ConVar/entity,1300), others=sourced else1300",policyInput=false};
+                }).ToArray();
             captureMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
             section=Stopwatch.GetTimestamp();
             string snapshot = JsonSerializer.Serialize(new {
                 time, sequence = ++_sequence, source = "full-server-state",
-                matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,
+                matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,structures,
                 captureMs
             });
             serializeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;payloadBytes=Encoding.UTF8.GetByteCount(snapshot);

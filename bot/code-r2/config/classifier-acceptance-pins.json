@@ -1,0 +1,12 @@
+{
+  "reference": "e328b4e",
+  "sha256": {
+    "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+    "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+    "FirstBot/Model/Lanes.cs": "3889afc4100cdf14d0753b4f9e922b435928693d2af87d957b91ff594d22a800",
+    "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
+    "FirstBot/Model/WaveFrontDefinition.cs": "1e4cf3cdf0bc6ebea236156b0482bb0ad4d891f9c0f7e380f834b5eb9bc29fce",
+    "FirstBot/Model/SnapshotClassifier.cs": "11bb7d03e49cca7cdf3aca3e58de7797fdf61a00c2ba972ec8eb25594bc45c0f",
+    "FirstBot/Model/WaveEvidence.cs": "729463956af81eab6a2b30d8370b2356a1893f0ce5fa5ed25031126dc605d956"
+  }
+}

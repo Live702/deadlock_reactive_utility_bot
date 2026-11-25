@@ -14,7 +14,7 @@ public sealed class LaningController : N5PluginBase
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
         public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool LastFightDecision,LosingWave,ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
-        public float PlanAt,IntentAt;public bool HasIntent,IntentMove,IntentJump,EnemyFrontRetreat;
+        public float PlanAt,IntentAt;public float? FriendlyFront,EnemyFront;public bool HasIntent,IntentMove,IntentJump,EnemyFrontRetreat;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
         public Func<Vector3,Vector3,bool>? StructureTraverse;public Func<Vector3,bool>? GroundThreatGate;public bool SideValid,RoutePinnedRetreat;public PublicGroundObstacle? EpisodeObstacle;public Func<Vector3,bool>? IntentGate;
@@ -87,6 +87,14 @@ public sealed class LaningController : N5PluginBase
         LaneGeometry geometry,int lane,float? friendly,float? enemy)=>
         (from,to)=>StructureSafetyRules.MayTraverse(from,to,health,team,envelope.GroundedTroops,envelope.Structures,outsideOnly) &&
             EnemyWaveGuard.StepAllowed(ActorProgress(geometry,lane,team,from),ActorProgress(geometry,lane,team,to),friendly,enemy);
+    private static void RecordEscape(uint actor,State state,Vector3 from,Vector3 to,bool move)
+    {
+        if(!move || state.EnemyFront is not{} enemy || state.FriendlyFront is{} friendly && friendly>enemy ||
+            !LaneGeometryCatalog.Current.TryGetValue(state.Lane,out var geometry))return;
+        float progress=ActorProgress(geometry,state.Lane,state.Team,from);
+        if(progress>enemy)Log("enemy-front-escape-step",LaneBranchEvidence.Escape(actor,state.Lane,progress,ActorProgress(geometry,state.Lane,state.Team,to),
+            ActorProgress(geometry,state.Lane,state.Team,state.Goal),state.FriendlyFront,enemy));
+    }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
     {
         if(!BotOwnership.IsInitialized(pawn.EntityHandle)||!Actors.TryGetValue(pawn.EntityHandle,out var state))return false;
@@ -103,6 +111,7 @@ public sealed class LaningController : N5PluginBase
         // Execute only a short-lived derived intent; never retain/re-read a scoped PolicyFrame.
         bool move=state.IntentMove && now>=state.IntentAt && now-state.IntentAt<=.25f && Vector3.Distance(pawn.Position,state.IntentPoint)>25 && state.StructureTraverse?.Invoke(pawn.Position,state.IntentPoint)==true;
         Bots.SetMoveInput(command,pawn,move?state.IntentPoint:pawn.Position,lookAt:state.IntentLook,jump:move && state.IntentJump);
+        RecordEscape(pawn.EntityHandle,state,pawn.Position,state.IntentPoint,move);
         if(state.IntentGate==null){CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);ApplyRecovery(pawn,command,state);return true;}
         if(SoulActuator.HasRequest(pawn.EntityHandle))
         {CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true,state.IntentGate);}
@@ -149,6 +158,7 @@ public sealed class LaningController : N5PluginBase
             bool currentUnsafe=!StructureSafetyRules.MayOccupy(frame.Self.Position,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly);
             double envelopeMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope,ApprovedGroundMovement.ClassifierReference);
+            state.FriendlyFront=plan.FriendlyFront;state.EnemyFront=plan.EnemyFront;
             state.StructureTraverse=DetachedTraversal(envelope,selfHealth,selfTeam,outsideOnly,geometry,lane,plan.FriendlyFront,plan.EnemyFront);
             double planMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             ProactiveExitObserver.Evaluate(frame,phase,envelope);
@@ -314,6 +324,7 @@ public sealed class LaningController : N5PluginBase
                 scope="first commanded movement after policy observes vanished/retreating front; not physical displacement or unseen-transition timing"});state.FrontResponseAt=null;}
             state.IntentMove=move;state.IntentPoint=next;state.IntentLook=destination;state.IntentAt=GlobalVars.CurTime;state.IntentJump=move && state.Route?.ShouldJump(frame.Self.Position)==true;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination,jump:state.IntentJump);
+            RecordEscape(pawn.EntityHandle,state,frame.Self.Position,next,move);
             var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
             var acceptedHero=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero" && e.Alive==true && Gate(e.Position) && EngagementObserver.Decision(pawn.EntityHandle,e.Handle)?.Decision.Action=="accept")
@@ -422,6 +433,7 @@ public sealed class LaningController : N5PluginBase
         {
             bool move=state.SideValid && now>=state.IntentAt && now-state.IntentAt<=.25f && state.GroundThreatGate?.Invoke(state.SidePoint)==true && state.StructureTraverse?.Invoke(position,state.SidePoint)==true;
             Bots.SetMoveInput(command,pawn,move?state.SidePoint:position,lookAt:state.IntentLook);
+            RecordEscape(pawn.EntityHandle,state,position,state.SidePoint,move);
         }
     }
     private static int LastCollisionTraceTick=-1;

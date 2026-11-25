@@ -59,6 +59,7 @@ public static class LaneModelWarmup
                 _=LaneBranchEvidence.Serialize(0,"enemy-front-guard",LaneBranchEvidence.EnemyFront(999,lane,actor,600,1000,"synthetic trigger/goal clamp/escape"));
             }
             branches.Add("enemy-front-hard-guard-goal-and-escape");
+            _=LaneBranchEvidence.Serialize(0,"enemy-front-escape-step",LaneBranchEvidence.Escape(999,lane,1100,1050,500,600,1000));
             LaneStructure[] structures=[new(888,Vector3.Zero,1300,lane,"guardian","guardian")];
             var clamped=StructureSafetyRules.ClampFromPin(new(-3000,0,0),Vector3.Zero,structures);
             _=LaneBranchEvidence.Serialize(0,"clamped",LaneBranchEvidence.Clamp(999,lane,Vector3.Zero,clamped));

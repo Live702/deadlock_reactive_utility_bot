@@ -126,6 +126,10 @@ def main():
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',git('rev-parse','HEAD'))
+    acceptance_profile=os.environ.get('N5_004_PROFILE')
+    from series_004 import preflight
+    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
+    preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
     manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
@@ -133,12 +137,18 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    if a.mode=='lane':
+        from frozen_004 import capture
+        manifest['frozenClassifierSHA256']=capture()
+        manifest['acceptanceProfile']=acceptance_profile
+        manifest['configSHA256']={str(p.relative_to(ROOT)):digest(p) for p in sorted((ROOT/'config').rglob('*')) if p.is_file()}
     for source in (ROOT/'FirstBot').glob('*.cs'):
         for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
     manifest['expectedPlugins']=sorted(set(name for source in (ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
     manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,ROOT/'scripts/resolve-allowed-dns.ps1',ROOT/'scripts/steam-reresolution.py']}
+    manifest['scripts'].update({str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'scripts/series_004.py',ROOT/'scripts/check-004.py',ROOT/'scripts/acceptance_004.py',ROOT/'scripts/frozen_004.py']})
     guard_file=Path(str(prefix)+'-guard.json')
     invocation=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',win(exe),'-OutputFile',win(guard_file)]
     manifest['guardInvocation']=invocation;record(manifest_path,manifest)
