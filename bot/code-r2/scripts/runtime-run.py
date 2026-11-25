@@ -31,6 +31,7 @@ def endpoint_errors(sample, allowed, forbidden=()):
         state=row['StateCode'];local=row['LocalAddress'];port=row['LocalPort'];remote=row['RemoteAddress']
         if state==2:
             if port==27067:continue
+            if local=='0.0.0.0' and port==29000:continue
             if local=='127.0.0.1' and port==49798:continue
             errors.append(dict(reason='unexpected listener',socket=row));continue
         if state==100:continue
@@ -92,6 +93,7 @@ def main():
     manifest['tcpVisibilityLimitation']='Polling detector only; short-lived flows between completed samples may be missed. None observed does not mean no other traffic.'
     manifest['socketPollSleepSeconds']=1
     manifest['udpVisibilityLimitation']='Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet'
+    manifest['vconcomm29000Identity']='TCP0.0.0.0:29000 VConComm (vconcomm.dll), inbound Block-covered, local reachability; never connected to or used; n2 00.35.08 native strings identification'
     manifest['loopback49798Identity']='deadworks.exe-owned loopback engine/Steam IPC, identity unverified'
     allowed=set(dns['api.steampowered.com'])
     forbidden=set(dns['api.deadworks.net'])
