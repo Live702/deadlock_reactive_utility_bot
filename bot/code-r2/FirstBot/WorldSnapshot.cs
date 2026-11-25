@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using DeadworksManaged.Api;
+using MetaBot.Model;
 
 // Diagnostic full server state. This stream is not a team-visible policy input.
 public sealed class WorldSnapshot : DeadworksPluginBase
@@ -14,7 +15,7 @@ public sealed class WorldSnapshot : DeadworksPluginBase
             candidate = "world-snapshot-1", source = "full-server-state", isReload
         }));
 
-    public override void OnStartupServer() { _next = 0; _sequence = 0; }
+    public override void OnStartupServer() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
 
     public override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
     {
@@ -24,6 +25,7 @@ public sealed class WorldSnapshot : DeadworksPluginBase
         var timer = Stopwatch.StartNew();
         try
         {
+            LaneGeometryCatalog.Update();
             var heroes = Entities.ByClass<CCitadelPlayerPawn>()
                 .Where(p => p.IsValid)
                 .Select(p => new {
@@ -43,11 +45,15 @@ public sealed class WorldSnapshot : DeadworksPluginBase
             var troopers = liveTroopers
                 .GroupBy(p => (lane: p.Lane, team: p.TeamNum))
                 .Select(g => new { g.Key.lane, g.Key.team, count = g.Count() }).ToArray();
-            Console.WriteLine("N5_SNAPSHOT " + JsonSerializer.Serialize(new {
+            string snapshot = JsonSerializer.Serialize(new {
                 time, sequence = ++_sequence, source = "full-server-state",
                 matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,
                 captureMs = timer.Elapsed.TotalMilliseconds
-            }));
+            });
+            Console.WriteLine("N5_SNAPSHOT " + snapshot);
+            using var frame = JsonDocument.Parse(snapshot);
+            foreach (var classification in SnapshotClassifier.Classify(frame.RootElement,LaneGeometryCatalog.Current,new()))
+                Console.WriteLine("N5_WAVE " + JsonSerializer.Serialize(classification));
         }
         catch (Exception ex)
         {

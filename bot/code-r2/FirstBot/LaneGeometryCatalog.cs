@@ -1,0 +1,67 @@
+using System.Numerics;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+
+// Canonical candidate source: native trooper-hull path between lane-tagged team spawns.
+// This grounds geometry in map entities. It still needs validation against live trajectories.
+internal static class LaneGeometryCatalog
+{
+    private static readonly Dictionary<int,LaneGeometry> Lanes=new();
+    private static float _next;
+    private static bool _complete;
+    internal static IReadOnlyDictionary<int,LaneGeometry> Current => Lanes;
+    internal static void Reset() { Lanes.Clear();_next=0;_complete=false; }
+    internal static void Update()
+    {
+        if (_complete || GlobalVars.CurTime<_next) return;
+        _next=GlobalVars.CurTime+5;
+        try
+        {
+            var spawns=GameEntities.OfType<Schema.CInfoTrooperSpawn>()
+                .Where(view=>view.Entity is { IsValid:true })
+                .Select(view=>(Entity:view.Entity!,Lane:view.m_iLane)).ToArray();
+            var groups=spawns.GroupBy(s=>s.Lane).Where(g=>NativeLanes.Colors.ContainsKey(g.Key)).ToArray();
+            foreach(var group in groups)
+            {
+                if(Lanes.ContainsKey(group.Key)) continue;
+                var starts=group.Where(s=>s.Entity.TeamNum==2).OrderBy(s=>s.Entity.EntityHandle).ToArray();
+                var ends=group.Where(s=>s.Entity.TeamNum==3).OrderBy(s=>s.Entity.EntityHandle).ToArray();
+                bool found=false;
+                foreach(var from in starts)
+                {
+                    foreach(var to in ends)
+                    {
+                        var start=Nav.GetNearestPoint(from.Entity.Position,maxDistance:1000f,hull:1);
+                        var end=Nav.GetNearestPoint(to.Entity.Position,maxDistance:1000f,hull:1);
+                        if(start==null || end==null) continue;
+                        var route=Nav.FindPath(start.Value,end.Value,hull:1,allowPartial:false,simplify:false);
+                        if(route==null || Vector3.Distance(route.End,end.Value)>40f) continue;
+                        var points=new List<Vector3>();
+                        foreach(var waypoint in route.Waypoints)
+                            if(points.Count==0 || Vector3.Distance(points[^1],waypoint.Position)>.01f) points.Add(waypoint.Position);
+                        if(points.Count<2) continue;
+                        string provenance=$"native Nav.FindPath hull=1; team2 spawn {from.Entity.EntityHandle} to team3 spawn {to.Entity.EntityHandle}; lane schema m_iLane={group.Key}; runtime alignment unverified";
+                        Lanes[group.Key]=new(group.Key,2,points,provenance);
+                        Console.WriteLine("N5_LANE_GEOMETRY "+JsonSerializer.Serialize(new {
+                            time=GlobalVars.CurTime,lane=group.Key,nativeColor=NativeLanes.Colors[group.Key],
+                            userColorAlias=(string?)null,kind="ground-lane-centerline",teamAtStart=2,provenance,
+                            fromHandle=from.Entity.EntityHandle,toHandle=to.Entity.EntityHandle,
+                            hull=1,routeLength=route.Length,points=points.Select(p=>new{x=p.X,y=p.Y,z=p.Z}).ToArray(),
+                            status="native-route-candidate; validate against live trooper trajectories"
+                        }));
+                        found=true;break;
+                    }
+                    if(found) break;
+                }
+                if(!found) Console.WriteLine("N5_LANE_GEOMETRY_UNKNOWN "+JsonSerializer.Serialize(new {
+                    time=GlobalVars.CurTime,lane=group.Key,team2Spawns=starts.Length,team3Spawns=ends.Length,
+                    reason="no-verified-paired-trooper-hull-route"
+                }));
+            }
+            _complete=groups.Length>0 && groups.All(g=>Lanes.ContainsKey(g.Key));
+        }
+        catch(Exception ex) { Console.WriteLine("N5_LANE_GEOMETRY_ERROR "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,error=ex.GetType().Name,ex.Message})); }
+    }
+}

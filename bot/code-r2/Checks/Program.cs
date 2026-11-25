@@ -6,14 +6,20 @@ if (args.Length >= 2 && args[0] == "--replay")
 {
     IReadOnlyDictionary<int,LaneGeometry> geometry = args.Length == 4 && args[2] == "--geometry"
         ? SnapshotClassifier.LoadGeometry(args[3]) : new Dictionary<int,LaneGeometry>();
+    var totals = new Dictionary<uint,WaveEvidence>();
     foreach (var line in File.ReadLines(args[1]))
     {
         int marker = line.IndexOf("N5_SNAPSHOT ", StringComparison.Ordinal);
         if (marker < 0) continue;
         using var doc = JsonDocument.Parse(line[(marker + "N5_SNAPSHOT ".Length)..]);
         foreach (var result in SnapshotClassifier.Classify(doc.RootElement,geometry,new()))
+        {
             Console.WriteLine(JsonSerializer.Serialize(result));
+            if (!totals.TryGetValue(result.Handle,out var accumulator)) totals[result.Handle]=accumulator=new();
+            accumulator.Add(result.Classification);
+        }
     }
+    foreach (var pair in totals) Console.WriteLine(JsonSerializer.Serialize(new {handle=pair.Key,summary=pair.Value.Summary()}));
     return;
 }
 int count = 0;
@@ -49,4 +55,8 @@ using (var frame = JsonDocument.Parse("""
     var classified = SnapshotClassifier.Classify(frame.RootElement,new Dictionary<int,LaneGeometry> { [1] = curve },new(50,0));
     Require(classified.Single().Classification.WithOrBehind==true,"recorded snapshot passes through real lane classifier");
 }
+var tally=new WaveEvidence();
+for(int i=0;i<9;i++) tally.Add(new("known","fixture",WithOrBehind:true));
+tally.Add(new("unknown","no-live-friendly-wave"));
+Require(tally.InLaneSamples==10 && tally.UnknownSamples==1 && tally.WithOrBehindSamples==9,"unknown seconds remain in denominator");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
