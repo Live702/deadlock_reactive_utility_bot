@@ -35,8 +35,17 @@ public sealed class ReadinessObserver : DeadworksPluginBase
                     }
                     var primary=component.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
                     if(primary is { IsValid:true } && primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon current)
+                    {
+                        var capacities=current.VData?.m_mapWeaponInfos.Select(p=>new {p.Key,capacity=p.Value.m_iClipSize}).ToArray();
+                        var distinct=capacities?.Select(p=>p.capacity).Where(c=>c>0).Distinct().ToArray();
+                        int? capacity=distinct?.Length==1?distinct[0]:null;
                         weapon=new {handle=primary.EntityHandle,clip=current.m_iClip,reloading=current.m_bInReload,
+                            clipCapacity=capacity,clipFraction=ResourceReadiness.ClipFraction(current.m_iClip,capacity),
+                            capacityCandidates=capacities,
+                            capacitySource="unique positive CCitadelWeaponInfo.m_iClipSize in primary-weapon VData; effective upgrade scaling unverified",
+                            capacityUnknownReason=capacity==null?"missing-or-ambiguous-weapon-mode-capacity":null,
                             nextPrimaryAttack=current.m_flNextPrimaryAttack.ToString(),source="actual primary weapon generated view"};
+                    }
                 }
                 Console.WriteLine("N5_READINESS "+JsonSerializer.Serialize(new {
                     time=GlobalVars.CurTime,actor=handle,health=pawn.Health,maximumHealth=maximum,

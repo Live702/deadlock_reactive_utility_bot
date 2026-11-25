@@ -12,4 +12,6 @@ public static class ResourceReadiness
 {
     public static float? HealthFraction(int? health,int? maximum) => health==null || maximum==null || maximum<=0
         ? null : Math.Clamp((float)health.Value/maximum.Value,0,1);
+    public static float? ClipFraction(int? clip,int? capacity) => clip==null || clip<0 || capacity==null || capacity<=0
+        ? null : (float)clip.Value/capacity.Value;
 }
