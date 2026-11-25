@@ -14,17 +14,27 @@ public sealed class StructureSafetyObserver:N5PluginBase
         internal readonly HashSet<uint> Inside=new();
     }
     private static readonly Dictionary<uint,State> Actors=new();private float _next;
-    protected override void OnLoadCore(bool isReload)=>Log("load",new{isReload,rule="n2 06.29.13: three closer grounded allies plus half-health; any owned death invalidates counted004",unknownRange=1100});
+    protected override void OnLoadCore(bool isReload)=>Log("load",new{isReload,rule="n2 06.45.41/06.46.52: laning outside max(runtime/entity,1300)+100; any structure hit or owned death fails counted004",unknownRangeFloor=1300});
+    private static bool RangeRead;private static float? GuardianRange;
+    internal static float? RuntimeGuardianRange()
+    {
+        if(RangeRead)return GuardianRange;RangeRead=true;
+        var convar=ConVar.Find("citadel_t1_boss_max_attack_range");float? value=convar?.GetFloat();
+        GuardianRange=value is >0 && float.IsFinite(value.Value)?value:null;
+        Log("range-source",new{name="citadel_t1_boss_max_attack_range",value=GuardianRange,effectiveFloor=MathF.Max(1300,GuardianRange??0),
+            source=GuardianRange==null?"n3 native convars.txt:5077 fallback1300; runtime convar unavailable/invalid":"read-only runtime ConVar.GetFloat; floor1300 from n3 convars.txt:5077",writes=false});
+        return GuardianRange;
+    }
     private static State Get(uint actor){if(!Actors.TryGetValue(actor,out var s))Actors[actor]=s=new();return s;}
     private static void Log(string kind,object value)=>Console.WriteLine("N5_STRUCTURE_SAFETY "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value}));
     internal static bool Emergency(uint actor)=>Actors.TryGetValue(actor,out var s) && s.Emergency;
     private static void Escape(uint actor,string reason)
     {var s=Get(actor);s.Emergency=true;s.Until=GlobalVars.CurTime+2;LaningController.UrgentRetreat(actor);GlobalNav.SetRetreat(actor,true);Log("retreat-required",new{actor,reason});}
-    internal static float? Observe(CCitadelPlayerPawn pawn,IReadOnlyList<LaneStructure> structures,bool fightDecision)
+    internal static float? Observe(CCitadelPlayerPawn pawn,IReadOnlyList<LaneStructure> structures,bool fightDecision,bool outsideOnly)
     {
         uint actor=pawn.EntityHandle;var s=Get(actor);float now=GlobalVars.CurTime;int health=pawn.Health;float max=pawn.GetMaxHealth();
         float? fraction=max>0 && float.IsFinite(max)?health/max:null;
-        var inside=structures.Where(t=>Vector3.Distance(pawn.Position,t.Position)<=StructureSafetyRules.Range(t)).Select(t=>t.Handle).ToHashSet();
+        var inside=structures.Where(t=>Vector3.Distance(pawn.Position,t.Position)<=(StructureSafetyRules.Range(t)+(outsideOnly?100:0))).Select(t=>t.Handle).ToHashSet();
         foreach(uint structure in inside.Except(s.Inside))Log("entry",new{actor,structure,attacker=(uint?)null,health,fraction,source="owned self health and admitted map-public geometry; entry is not a damage attribution"});
         foreach(uint structure in s.Inside.Except(inside))Log("exit",new{actor,structure,attacker=(uint?)null,health,fraction});
         s.Inside.Clear();s.Inside.UnionWith(inside);
@@ -53,7 +63,7 @@ public sealed class StructureSafetyObserver:N5PluginBase
     {
         if(e.EventData==0 || e.Event!=EModifierEvent.DamageTaken || e.Damage is not{} d || d.Victim is not{} victim || !BotOwnership.Contains(victim.EntityHandle))return;
         var attacker=d.Attacker;bool structure=attacker is{IsValid:true} && attacker.TeamNum!=victim.TeamNum && NativeTargetFacts.Observe(attacker,victim.TeamNum).Kind=="Structure";
-        Log("damage-applied",new{actor=victim.EntityHandle,attacker=attacker?.EntityHandle,structure,d.HealthBefore,d.HealthLost,d.DamageDealt,source="native DamageTaken result; delivery independently checked against self health deltas"});
+        Log("damage-applied",new{actor=victim.EntityHandle,attacker=attacker?.EntityHandle,structure,victimPosition=new{x=victim.Position.X,y=victim.Position.Y,z=victim.Position.Z},attackerPosition=attacker is{IsValid:true}?new{x=attacker.Position.X,y=attacker.Position.Y,z=attacker.Position.Z}:null,distance=attacker is{IsValid:true}?System.Numerics.Vector3.Distance(victim.Position,attacker.Position):(float?)null,d.HealthBefore,d.HealthLost,d.DamageDealt,source="native DamageTaken result; delivery independently checked against self health deltas"});
         if(structure && d.HealthLost>0)Escape(victim.EntityHandle,"native applied structure damage");
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
@@ -62,11 +72,11 @@ public sealed class StructureSafetyObserver:N5PluginBase
         foreach(uint actor in BotOwnership.Snapshot())
         {
             if(!BotOwnership.IsInitialized(actor))continue;var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);if(pawn is not{IsValid:true})continue;
-            var s=Get(actor);bool positive=pawn.Health>0;
-            if(s.WasPositive && !positive){GlobalNav.SetRetreat(actor,false);Log("owned-death",new{actor,health=pawn.Health,source="owned health positive-to-zero transition; counted004 failure, no respawn exemption"});}
+            var s=Get(actor);bool positive=pawn.Health>0 && pawn.IsAlive;
+            if(s.WasPositive && !positive){GlobalNav.SetRetreat(actor,false);Log("owned-death",new{actor,health=pawn.Health,source="owned alive/positive-health to dead/zero transition; counted004 failure, no respawn exemption"});}
             s.WasPositive=positive;
         }
     }
-    protected override void OnStartupServerCore(){Actors.Clear();_next=0;}
+    protected override void OnStartupServerCore(){Actors.Clear();_next=0;RangeRead=false;GuardianRange=null;}
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>Actors.Remove(e.Entity.EntityHandle);
 }

@@ -10,8 +10,9 @@ def check(snapshots,raw):
    if not hero.get('ownedProbe'):continue
    actor=hero['handle'];health=hero.get('health')
    if not isinstance(health,(int,float)):continue
-   if prior.get(actor,0)>0 and health<=0:deaths.append(dict(actor=actor,time=snapshot['time'],phase=hero.get('phase'),source='snapshot positive-to-zero owned-health transition'))
-   prior[actor]=health
+   alive=hero.get('alive',health>0)
+   if prior.get(actor,False) and (health<=0 or alive is False):deaths.append(dict(actor=actor,time=snapshot['time'],phase=hero.get('phase'),source='snapshot positive-to-zero owned-health transition'))
+   prior[actor]=health>0 and alive is not False
  for line in raw.splitlines():
   if 'N5_STRUCTURE_SAFETY ' in line:
    try:events.append(json.loads(line.split('N5_STRUCTURE_SAFETY ',1)[1]))
@@ -25,13 +26,13 @@ def check(snapshots,raw):
   if kind=='health-loss' and v.get('inside'):unattributed.append(e)
  if deaths or native_deaths:failures.append('owned bot death: no phase or respawn exemption')
  if damage:failures.append('native applied structure damage')
- if requests:failures.append('native positive structure damage request (conservative failure)')
- if unattributed:failures.append('unattributed health loss inside enemy structure range')
+
+
  if not any(e['kind']=='load' for e in events):failures.append('structure safety observer evidence missing')
  if malformed:failures.append('malformed structure safety record')
  seconds=sorted({(e['value']['actor'],math.floor(e['time'])) for e in damage})
- return dict(pass_=not failures,failures=failures,ownedSnapshotDeaths=deaths,ownedNativeDeaths=native_deaths,structureDamageSeconds=seconds,
-  structureDamageEvents=damage,structureDamageRequests=requests,unattributedInsideRangeLoss=unattributed,scope='all owned actors, all phases; initial zero before first positive health is not a death; every later positive-to-zero fails; pre-damage and unattributed inside-range losses fail conservatively')
+ return dict(pass_=not failures,failures=failures,warnings=(['pre-damage requests require applied confirmation'] if requests else [])+(['health loss inside range is not itself structure attribution'] if unattributed else []),ownedSnapshotDeaths=deaths,ownedNativeDeaths=native_deaths,structureDamageSeconds=seconds,
+  structureDamageEvents=damage,structureDamageRequests=requests,unattributedInsideRangeLoss=unattributed,scope='all owned actors, all phases; initial zero before first positive health is not a death; every later dead/zero-health transition fails; native-attributed applied structure hits fail; pre-damage and unattributed inside-range losses are warnings per n2 06.45.41')
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');a=p.parse_args()
  snapshots=[json.loads(json.loads(l)['payload']) for l in Path(a.journal).open()]

@@ -130,13 +130,14 @@ public sealed class LaningController : N5PluginBase
             {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.HasGoal=false;state.LastReason=null;}
             long policyStage=Stopwatch.GetTimestamp();
             var phase=PhaseController.Observe(frame);
+            bool outsideOnly=phase.Phase=="laning";
             float? selfHealth=ResourceReadiness.HealthFraction(pawn.Health,pawn.GetMaxHealth());
-            var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY,ApprovedGroundMovement.ClassifierReference,selfHealth);
-            StructureSafetyObserver.Observe(pawn,envelope.Structures,state.LastFightDecision);
+            var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY,ApprovedGroundMovement.ClassifierReference,selfHealth,outsideOnly,StructureSafetyObserver.RuntimeGuardianRange());
+            StructureSafetyObserver.Observe(pawn,envelope.Structures,state.LastFightDecision,outsideOnly);
             bool emergency=StructureSafetyObserver.Emergency(pawn.EntityHandle);
             int selfTeam=frame.Self.Team;
-            state.StructureTraverse=(from,to)=>StructureSafetyRules.MayTraverse(from,to,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures);
-            bool currentUnsafe=!StructureSafetyRules.MayOccupy(frame.Self.Position,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures);
+            state.StructureTraverse=(from,to)=>StructureSafetyRules.MayTraverse(from,to,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly);
+            bool currentUnsafe=!StructureSafetyRules.MayOccupy(frame.Self.Position,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly);
             double envelopeMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope,ApprovedGroundMovement.ClassifierReference);
             double planMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
@@ -186,6 +187,19 @@ public sealed class LaningController : N5PluginBase
                 destination=soul.Position;
             Vector3 classifiedDestination=destination;
             var groundDestination=forcePin?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"wave-death/ahead/vanished-front approved pinned retreat",true):state.Recovery.Unresolved?new ApprovedGroundMovement.Target(ApprovedGroundMovement.Pinned(lane),"stuck-unresolved: hold at approved pin",true):ApprovedGroundMovement.Resolve(lane,destination);
+            if(outsideOnly)
+            {
+                var unclamped=groundDestination.Point;
+                var clamped=StructureSafetyRules.ClampFromPin(ApprovedGroundMovement.Pinned(lane),unclamped,envelope.Structures);
+                if(Vector3.Distance(clamped,unclamped)>.01f)
+                {
+                    var resolved=ApprovedGroundMovement.Resolve(lane,clamped);
+                    if(!StructureSafetyRules.MayOccupy(resolved.Point,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,true))resolved=new(ApprovedGroundMovement.Pinned(lane),"clamped goal unresolved; approved safe pin",true);
+                    groundDestination=resolved;
+                    Log("clamped",new{actor=pawn.EntityHandle,lane,original=unclamped,clamped=groundDestination.Point,clampDistance=Vector3.Distance(unclamped,groundDestination.Point),
+                        rule="004 laning max(runtime/entity range,1300)+100; goal adds25 follower-arrival margin",reason="tower pushing deferred to016/017"});
+                }
+            }
             destination=groundDestination.Point;
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
             {state.Goal=destination;state.HasGoal=true;}
@@ -214,7 +228,7 @@ public sealed class LaningController : N5PluginBase
                 double startSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 var nativeSeed=legPoint;
                 var goal=leg==null?null:Nav.GetNearestPoint(nativeSeed,maxDistance:200,hull:0);
-                if(goal!=null && (MathF.Abs(goal.Value.Z-legPoint.Z)>150 || ApprovedGroundMovement.RailDistance(lane,goal.Value)<=100))goal=null;
+                if(goal!=null && (MathF.Abs(goal.Value.Z-legPoint.Z)>150 || ApprovedGroundMovement.RailDistance(lane,goal.Value)<=100 || outsideOnly && !StructureSafetyRules.MayOccupy(goal.Value,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,true)))goal=null;
                 double goalSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
@@ -264,7 +278,7 @@ public sealed class LaningController : N5PluginBase
             bool groundRetreatStep=(!rotateFarm || emergency || currentUnsafe) && state.Route!=null && (groundDestination.PinnedRetreat && state.RoutePinnedRetreat || ahead && actorBackward) && envelope.GroundRetreatStep(next);
             bool groundRejoinStep=!rotateFarm && !groundDestination.PinnedRetreat && envelope.GroundRejoinStep(next);
             bool move=state.Route!=null && routeNext!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
-            bool structureSegmentSafe=StructureSafetyRules.MayTraverse(frame.Self.Position,next,selfHealth,frame.Self.Team,envelope.GroundedTroops,envelope.Structures);
+            bool structureSegmentSafe=StructureSafetyRules.MayTraverse(frame.Self.Position,next,selfHealth,frame.Self.Team,envelope.GroundedTroops,envelope.Structures,outsideOnly);
             move &= structureSegmentSafe;
             if(rotateTarget!=null && !emergency && !currentUnsafe && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
             if(move && state.FrontResponseAt is{} observedAt)
@@ -304,7 +318,7 @@ public sealed class LaningController : N5PluginBase
                     routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
                     nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
-                    goalDeadband=50,selfHealth,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
+                    goalDeadband=50,selfHealth,outsideOnly,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
                     enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
                     laneGoalGeometrySource=geometry.Provenance,
                     movementRouteSource=state.Route==null?"none; complete native route unavailable":"native Nav.FindPath hull0, complete endpoint, NavPathFollower steering",

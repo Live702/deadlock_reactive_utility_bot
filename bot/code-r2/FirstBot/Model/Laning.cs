@@ -1,6 +1,7 @@
 using System.Numerics;
 namespace MetaBot.Model;
-public sealed record LaneStructure(uint Handle,Vector3 Position,float? Range,int? Lane,string? Type,string? Role=null);
+public sealed record LaneStructure(uint Handle,Vector3 Position,float? Range,int? Lane,string? Type,string? Role=null)
+{public float? SafetyRange {get;init;}public string? SafetyRangeSource {get;init;}}
 public sealed record LanePositionPlan(Vector3 Destination,string Reason,float? FriendlyFront,float? EnemyFront,
     bool WavePresent,bool FrontComplete,bool ThreatCoverageKnown,bool EnemyCoverageKnown=false,int UnknownEnemyCandidates=0,IReadOnlyList<RangeBoundExclusion>? BoundExclusions=null);
 public sealed class LanePositioning
@@ -43,20 +44,21 @@ public sealed class LanePositioning
     public static TrooperObservation[] Troops(PolicyFrame frame)=>frame.AdmittedEntities
         .Where(e=>e.Kind=="Trooper" && e.Alive==true && e.Dormant==false && e.Lane!=null)
         .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,e.Position,true,false)).ToArray();
-    public static LaneEnvelope Envelope(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0,ActorGroundReference? groundReference=null,float? selfHealthFraction=null)
+    public static LaneEnvelope Envelope(PolicyFrame frame,int lane,IReadOnlyDictionary<int,LaneGeometry> paths,float riverY=0,ActorGroundReference? groundReference=null,float? selfHealthFraction=null,bool outsideOnly=false,float? runtimeGuardianRange=null)
     {
         var rawTroops=Troops(frame);var troops=WaveFrontDefinition.Grounded(rawTroops,groundReference).ToArray();
         bool friendlyTransit=rawTroops.Any(t=>t.Team==frame.Self.Team && t.Lane==lane && WaveFrontDefinition.InTransit(t,groundReference));
         var knownStructures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure").ToArray();
-        LaneStructure ReadStructure(ObservedEntity e)=>new(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole);
+        LaneStructure ReadStructure(ObservedEntity e)=>new(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole)
+        {SafetyRange=e.StructureRole=="guardian"?runtimeGuardianRange:null,SafetyRangeSource=e.StructureRole=="guardian"?"max(runtime guardian convar/entity,1300), n3 convars.txt:5077":"max(sourced entity range,1300), n2 06.46.52 conservative floor"};
         var structures=knownStructures.Where(e=>e.Team!=frame.Self.Team && e.Alive==true).Select(ReadStructure).ToArray();
         var sourcedDefinitions=knownStructures.Select(ReadStructure).Where(s=>s.Role is "guardian" or "walker" or "barrack" && s.Range is >0 && float.IsFinite(s.Range.Value)).ToArray();
         var front=ThreeLaneFront.Build(frame.Self.Team,paths,troops,new(0,riverY,0),Vector3.UnitY,"configurable developer river plane; source native koth anchors");
-        return new(frame.Self.Team,lane,frame.Self.Position,paths,troops,structures,front,frame.AdmittedEntities.Any(e=>e.Kind=="Structure"),frame.UnknownEnemyLaneCandidates?.GetValueOrDefault(lane),sourcedDefinitions,friendlyTransit,selfHealthFraction);
+        return new(frame.Self.Team,lane,frame.Self.Position,paths,troops,structures,front,frame.AdmittedEntities.Any(e=>e.Kind=="Structure"),frame.UnknownEnemyLaneCandidates?.GetValueOrDefault(lane),sourcedDefinitions,friendlyTransit,selfHealthFraction,outsideOnly);
     }
 }
 public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDictionary<int,LaneGeometry> paths,
-    IReadOnlyList<TrooperObservation> troops,IReadOnlyList<LaneStructure> structures,FrontFrame front,bool structureCatalogKnown=false,int? unknownEnemyCandidates=null,IReadOnlyList<LaneStructure>? sourcedDefinitions=null,bool friendlyInTransit=false,float? selfHealthFraction=null)
+    IReadOnlyList<TrooperObservation> troops,IReadOnlyList<LaneStructure> structures,FrontFrame front,bool structureCatalogKnown=false,int? unknownEnemyCandidates=null,IReadOnlyList<LaneStructure>? sourcedDefinitions=null,bool friendlyInTransit=false,float? selfHealthFraction=null,bool outsideOnly=false)
 {
     public IReadOnlyList<TrooperObservation> GroundedTroops=>troops;
     public bool FriendlyWaveInTransit=>friendlyInTransit;
@@ -105,10 +107,10 @@ public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDiction
             bool cover=_friendly.Any(t=>Vector3.Distance(t.Troop.Position,s.Position)<=radius && t.Progress>=projection.Progress+80);
             if(!cover) return false;
         }
-        return StructureSafetyRules.MayOccupy(point,selfHealthFraction,team,troops,structures);
+        return StructureSafetyRules.MayOccupy(point,selfHealthFraction,team,troops,structures,outsideOnly);
     }
     public bool Opportunity(Vector3 target)=>EnemyCoverageKnown && Safe(self) && Safe(target);
-    public bool FarmSafe(Vector3 point)=>StructureSafetyRules.MayOccupy(point,selfHealthFraction,team,troops,structures) && ThreatBoundsUsable && ThreeLaneFront.Area(front,point)=="inside-friendly-front" &&
+    public bool FarmSafe(Vector3 point)=>StructureSafetyRules.MayOccupy(point,selfHealthFraction,team,troops,structures,outsideOnly) && ThreatBoundsUsable && ThreeLaneFront.Area(front,point)=="inside-friendly-front" &&
         structures.All(s=>!UnknownExcluded(s,point) && Vector3.Distance(point,s.Position)>Radius(s)!.Value);
     public bool GroundRetreatStep(Vector3 point)=>structures.All(s=>Vector3.Distance(point,s.Position)>=Vector3.Distance(self,s.Position) ||
         !UnknownExcluded(s,point) && Radius(s) is {} radius && Vector3.Distance(point,s.Position)>radius);
@@ -124,7 +126,7 @@ public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDiction
             if(Vector3.Distance(point,structure.Position)>radius)continue;
             if(!_friendly.Any(t=>Vector3.Distance(t.Troop.Position,structure.Position)<=radius && t.Progress>=next.Progress+80))return false;
         }
-        return StructureSafetyRules.MayOccupy(point,selfHealthFraction,team,troops,structures);
+        return StructureSafetyRules.MayOccupy(point,selfHealthFraction,team,troops,structures,outsideOnly);
     }
     public bool RetreatStep(Vector3 point)
     {

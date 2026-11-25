@@ -23,15 +23,16 @@ internal static class DeveloperPerception
     }
     internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity target)
         =>ObserveFrom(pawn,pawn.EyePosition,pawn.EyeAngles,target);
-    internal static unsafe VisibilityEvidence ObserveFrom(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target)
+    internal static unsafe VisibilityEvidence ObserveFrom(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,Vector3? targetPoint=null)
     {
         if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled developer LOS producer; no visibility admission");
         if(FieldOfView is not {} fov) return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid FOV configuration");
-        if(!VisibilityRules.InFieldOfView(eye,target.Position,angles,fov))
+        var point=targetPoint??target.Position;
+        if(!VisibilityRules.InFieldOfView(eye,point,angles,fov))
             return new(Visibility.Hidden,GlobalVars.CurTime,Authority+"; outside developer FOV");
         var trace=CGameTrace.Create();
         trace.Fraction=float.NaN;
-        Trace.SimpleTrace(eye,target.Position,RayType_t.Line,RnQueryObjectSet.All,
+        Trace.SimpleTrace(eye,point,RayType_t.Line,RnQueryObjectSet.All,
             InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
             CollisionGroup.Always,ref trace,observer);
         // SimpleTrace is a no-op before native physics is ready; a sentinel prevents false clear LOS.

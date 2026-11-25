@@ -10,5 +10,11 @@ class Tests(unittest.TestCase):
  def test_applied_damage_fails(self):
   raw=load+'\nN5_STRUCTURE_SAFETY '+json.dumps(dict(time=5,kind='damage-applied',value=dict(actor=1,structure=True,HealthLost=10)))
   self.assertFalse(m.check(snapshots([100]),raw)['pass_'])
+ def test_unattributed_inside_loss_is_warning(self):
+  raw=load+'\nN5_STRUCTURE_SAFETY '+json.dumps(dict(time=5,kind='health-loss',value=dict(actor=1,inside=[99])))
+  result=m.check(snapshots([100]),raw);self.assertTrue(result['pass_']);self.assertTrue(result['warnings'])
+ def test_native_alive_transition_fails_even_if_health_lags(self):
+  rows=snapshots([100,100]);rows[0]['heroes'][0]['alive']=True;rows[1]['heroes'][0]['alive']=False
+  self.assertFalse(m.check(rows,load)['pass_'])
  def test_missing_observer_fails(self):self.assertFalse(m.check(snapshots([100]),'')['pass_'])
 if __name__=='__main__':unittest.main()
