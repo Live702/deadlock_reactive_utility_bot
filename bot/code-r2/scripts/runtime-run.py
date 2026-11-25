@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress,threading
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 from cryptography import x509
 ROOT=Path(__file__).resolve().parents[1]
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
@@ -25,6 +26,28 @@ def live_hashes():
 def live_versions():
     return dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(LIVE/'game/citadel/steam.inf').read_text(),re.M))
 
+def valve_prefixes(prefix):
+    url='https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32590'
+    try:
+        with urlopen(url,timeout=20) as response:raw=response.read()
+        data=json.loads(raw)
+        if data.get('status')!='ok' or data['data'].get('resource')!='AS32590':raise ValueError('Unexpected RIPEstat response')
+        prefixes=sorted(set(str(ipaddress.ip_network(row['prefix'])) for row in data['data']['prefixes']))
+        if not prefixes:raise ValueError('Empty AS32590 prefix list')
+        Path(str(prefix)+'-valve-prefix-response.json').write_bytes(raw)
+        return dict(url=url,fetchedUTC=utc(),sha256=hashlib.sha256(raw).hexdigest(),prefixes=prefixes,source='live RIPEstat AS32590',rawEvidence=str(prefix)+'-valve-prefix-response.json')
+    except Exception as error:
+        for previous in sorted((ROOT/'logs').glob('*-manifest.json'),key=lambda p:p.stat().st_mtime,reverse=True):
+            try:
+                manifest=json.loads(previous.read_text())
+                checker=Path(str(previous).replace('-manifest.json','-checker.json'))
+                old=manifest.get('valveAnnouncedPrefixes')
+                if old and manifest.get('outcome')=='exited' and json.loads(checker.read_text()).get('pass'):
+                    for network in old['prefixes']:ipaddress.ip_network(network)
+                    return dict(old,source='stale prefix list from '+previous.name,fetchError=str(error),fallbackUTC=utc())
+            except (OSError,ValueError,KeyError):continue
+        raise RuntimeError('RIPEstat fetch failed and no passing recorded prefix list exists: '+str(error))
+
 def certificate_hosts():
     command=['openssl','s_client','-connect','api.steampowered.com:443','-servername','api.steampowered.com','-verify_hostname','api.steampowered.com','-verify_return_error','-showcerts']
     result=subprocess.run(command,input=b'',stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=20)
@@ -45,7 +68,7 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
-def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None):
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=()):
     errors=[];labels=[]
     for row in sample['udp']:
         if row['LocalPort']==27067:continue
@@ -65,7 +88,7 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
             if port in set(listener_ports)|{27067,29000}:
                 errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
             address=ipaddress.ip_address(remote)
-            valve=address.version==4 and address in ipaddress.ip_network('162.254.192.0/18',strict=False)
+            valve=any(address.version==network.version and address in network for network in valve_networks)
             if remoteport in (443,27018) and (valve or remote in allowed):continue
             if remoteport==80 and remote in certificate_addresses:
                 labels.append(dict(label='revocation/AIA for api.steampowered.com TLS',socket=row));continue
@@ -124,6 +147,8 @@ def main():
     # Only a sourced hostname, never a reverse-DNS guess or arbitrary log URL.
     for hostname in ['api.steampowered.com','api.deadworks.net']:
         dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
+    manifest['valveAnnouncedPrefixes']=valve_prefixes(prefix)
+    valve_networks=[ipaddress.ip_network(network) for network in manifest['valveAnnouncedPrefixes']['prefixes']]
     chain=certificate_hosts()
     for hostname in chain['hosts']:
         dns[hostname]=sorted(set(item[4][0] for item in socket.getaddrinfo(hostname,None)))
@@ -167,7 +192,7 @@ def main():
                 sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
                 snapshot['sdrExceptionWindow']=sdr_window
                 snapshot['sdrFetchCapture']=dict(sdr_capture)
-                snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic())
+                snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks)
                 samples.append(snapshot)
                 with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
                 if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')

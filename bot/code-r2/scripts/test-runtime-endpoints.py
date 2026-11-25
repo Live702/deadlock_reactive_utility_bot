@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pure safety boundary checks; never starts or observes an engine process."""
-import importlib.util
+import importlib.util,ipaddress
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('runtime_run',Path(__file__).with_name('runtime-run.py'))
 runtime=importlib.util.module_from_spec(spec);spec.loader.exec_module(runtime)
@@ -8,6 +8,7 @@ checks=0
 def check(local,port,remote,remoteport,state,expected,allowed=(),**kwargs):
     global checks
     row=dict(LocalAddress=local,LocalPort=port,RemoteAddress=remote,RemotePort=remoteport,StateCode=state)
+    kwargs.setdefault('valve_networks',[ipaddress.ip_network('162.254.192.0/18')])
     errors=runtime.endpoint_errors(dict(udp=[],tcp=[row]),set(allowed),**kwargs)
     assert bool(errors)==expected,(row,errors)
     checks+=1
@@ -32,6 +33,9 @@ for remote,expected in [('1.1.1.1',False),('2.2.2.2',False),('3.3.3.3',True)]:
     check('10.0.0.2',50001,remote,80,5,expected,unknown_http=unknown,sdr_window=True)
 check('10.0.0.2',50001,'1.1.1.1',80,5,False,unknown_http=unknown,sdr_window=False)
 check('10.0.0.2',50001,'1.1.1.1',80,5,True,forbidden={'1.1.1.1'},unknown_http=set(),sdr_window=True)
+check('10.0.0.2',50001,'205.196.6.132',27018,5,False,valve_networks=[ipaddress.ip_network('205.196.6.0/24')])
+check('10.0.0.2',50001,'205.196.7.1',27018,5,True,valve_networks=[ipaddress.ip_network('205.196.6.0/24')])
+check('10.0.0.2',50001,'162.254.195.75',443,5,True,valve_networks=[])
 first_seen={}
 admitted=set()
 check('10.0.0.2',50001,'1.1.1.1',80,5,False,unknown_http=admitted,sdr_window=True,http_first_seen=first_seen,observed_monotonic=1)

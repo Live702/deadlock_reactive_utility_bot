@@ -1,6 +1,6 @@
 {
-  "status": "hold",
-  "authority": "STOP s08-001-06 unallowlisted205.196.6.132:27018; pending n2 review",
+  "status": "lifted",
+  "authority": "n2 00.54.42: launch AS32590 announced prefixes replace fixed Valve range; run001remaining2starts",
   "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
   "evidence": [
     "logs/run02-endpoint.json",
@@ -17,7 +17,8 @@
     "Mandatory -nomaster and heartbeat-disabled log; api.deadworks.net addresses forbidden; credentials untouched.",
     "TCP0.0.0.0:29000 named VConComm listener accepted; connections to it STOP. TCP polling has gaps; UDP remote peers invisible, bounded visibility explicitly accepted by n2.",
     "Only isolated clients stop; USER live client listing expected. Live hash changes pause and mail n1 with both steam versions.",
-    "n2 00.44.36: loopback TCP any, ephemeral wildcard UDP logged; only443/27018 Steam destinations; certificate AIA/CRL80 or <=2 unknown80 within SDR10swindow."
+    "n2 00.44.36: loopback TCP any, ephemeral wildcard UDP logged; only443/27018 Steam destinations; certificate AIA/CRL80 or <=2 unknown80 within SDR10swindow.",
+    "RIPEstat AS32590 full prefixes fetched/hashed each launch, fallback only most recent passing recorded list;443/27018 only."
   ],
   "stoppedRun": "s08-001-06",
   "stopEvidence": [
