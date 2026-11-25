@@ -133,12 +133,12 @@ print(r.stdout);raise SystemExit(r.returncode)
 LAUNCH='''#!/usr/bin/env bash
 set -euo pipefail
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-exec python3 "$package_root/scripts/package-entry.py" "$@"
+exec python3 -B "$package_root/scripts/package-entry.py" "$@"
 '''
 STOP_SH='''#!/usr/bin/env bash
 set -euo pipefail
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-exec python3 "$package_root/scripts/package-stop.py" "$@"
+exec python3 -B "$package_root/scripts/package-stop.py" "$@"
 '''
 LAUNCH_PS='''param([Parameter(Mandatory=$true)][string]$UserGo)
 $ErrorActionPreference='Stop'
@@ -152,7 +152,7 @@ $linuxRoot=(& wsl.exe --exec wslpath -u $PSScriptRoot).Trim()
 & wsl.exe --exec bash ($linuxRoot+'/stop-demo.sh') --user-stop $UserStop
 exit $LASTEXITCODE
 '''
-README='''**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
+README=r'''**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
 **Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1
 **Created:** 2026.11.25-12.56
 **Updated:** 2026.11.25-12.56
