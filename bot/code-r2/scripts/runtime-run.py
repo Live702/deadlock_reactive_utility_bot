@@ -68,7 +68,7 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
-def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=()):
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None):
     errors=[];labels=[]
     for row in sample['udp']:
         if row['LocalPort']==27067:continue
@@ -90,6 +90,8 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
             address=ipaddress.ip_address(remote)
             valve=any(address.version==network.version and address in network for network in valve_networks)
             if remoteport in (443,27018) and (valve or remote in allowed):continue
+            if remoteport==443 and re_resolution is not None and re_resolution(row):
+                labels.append(dict(label='admitted by re-resolution',socket=row));continue
             if remoteport==80 and remote in certificate_addresses:
                 labels.append(dict(label='revocation/AIA for api.steampowered.com TLS',socket=row));continue
             if remoteport==80 and unknown_http is not None:
@@ -174,6 +176,11 @@ def main():
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
+    import importlib.util
+    resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',ROOT/'scripts/steam-reresolution.py')
+    resolver_module=importlib.util.module_from_spec(resolver_spec);resolver_spec.loader.exec_module(resolver_module)
+    fresh_dns=resolver_module.SteamReResolution()
+    manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,ttl=None,ttlSource='not exposed by resolver API')
     process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
         process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
@@ -201,7 +208,12 @@ def main():
             sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
             snapshot['sdrExceptionWindow']=sdr_window
             snapshot['sdrFetchCapture']=dict(sdr_capture)
-            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks)
+            event_start=len(fresh_dns.events)
+            owned_pids={row['ProcessId'] for row in snapshot['owned']}
+            def fresh_admission(row):
+                return row.get('OwningProcess') in owned_pids and fresh_dns.admit(row['RemoteAddress'],snapshot['utc'])
+            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission)
+            snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
             if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
@@ -218,6 +230,7 @@ def main():
             except subprocess.TimeoutExpired:process.terminate()
     finally:
         if reader is not None:reader.join(timeout=5)
+        manifest['dnsReResolution']=fresh_dns.events
         if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
         manifest['liveVersionsAfter']=live_versions()
         end_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
