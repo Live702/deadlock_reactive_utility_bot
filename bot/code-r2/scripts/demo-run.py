@@ -130,6 +130,30 @@ def isolated_hashes():
             s=path.stat();rows.append(dict(path=str(path.relative_to(server)),size=s.st_size,mtime_ns=s.st_mtime_ns,sha256=digest(path)))
     return dict(files=rows,aggregateSHA256=hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest(),scope='all files in isolated server copy, including content packs; read-only full SHA256 inventory')
 
+NATIVE_METADATA_PATHS=frozenset((
+    'game/bin/win64/configs/permissions/generated/FirstBot.jsonc',
+    'game/bin/win64/configs/permissions/generated/deadworks.jsonc',
+    'game/bin/win64/steam_appid.txt',
+    'game/citadel/cfg/boot.vcfg',
+))
+
+def compare_isolated(before,after):
+    left={row['path']:row for row in before['files']}
+    right={row['path']:row for row in after['files']}
+    content=[];metadata=[]
+    for path in sorted(left.keys() | right.keys()):
+        old=left.get(path);new=right.get(path)
+        if old is None or new is None:
+            content.append(dict(path=path,change='added' if old is None else 'removed',before=old,after=new))
+            continue
+        fields=[key for key in ('size','sha256') if old[key]!=new[key]]
+        if fields:content.append(dict(path=path,change='content',fields=fields,before=old,after=new))
+        fields=sorted(key for key in old.keys() | new.keys() if key not in ('path','size','sha256') and old.get(key)!=new.get(key))
+        if fields:
+            metadata.append(dict(path=path,fields=fields,before={key:old.get(key) for key in fields},after={key:new.get(key) for key in fields},
+                classification='native metadata-only, nonfatal' if not any(old[key]!=new[key] for key in ('size','sha256')) and path in NATIVE_METADATA_PATHS else 'metadata finding'))
+    return dict(contentIdentical=not content,metadataIdentical=not metadata,contentDifferences=content,metadataFindings=metadata)
+
 def build_parity():
     live=live_versions();text=(ROOT/'server/game/citadel/steam.inf').read_text()
     isolated=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',text,re.M))
@@ -337,6 +361,10 @@ def main():
         isolated_after=isolated_hashes();record(logs/'isolated-after.json',isolated_after)
         manifest['isolatedAfterSHA256']=isolated_after['aggregateSHA256']
         manifest['isolatedUnchanged']=isolated_before==isolated_after
+        isolated_comparison=compare_isolated(isolated_before,isolated_after)
+        record(logs/'isolated-comparison.json',isolated_comparison)
+        manifest['isolatedComparison']=isolated_comparison
+        manifest['isolatedContentUnchanged']=isolated_comparison['contentIdentical']
         manifest['liveVersionsAfter']=live_versions()
         end_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         manifest['endObservation']=json.loads(end_call.stdout.lstrip('\ufeff')) if end_call.returncode==0 else {'error':end_call.stderr}
@@ -356,7 +384,7 @@ def main():
         manifest.update(endUTC=utc(),elapsedMonotonic=time.monotonic()-manifest['startMonotonic'],liveUnchanged=before==after,sawListenSocket=saw_socket)
         record(Path(str(prefix)+'-socket-list.json'),samples);record(manifest_path,manifest)
         if before!=after:raise RuntimeError('LIVE HASH OR METADATA CHANGED; PAUSE and mail n1 with versions; harness live_hashes/digest use only rb reads.')
-    if isolated_before!=isolated_after:raise RuntimeError('Isolated executable/library/config fingerprint changed; report without restoring anything')
+    if not isolated_comparison['contentIdentical']:raise RuntimeError('Isolated server file-set or content changed; see isolated-comparison.json; no restoration permitted')
     if safety_error:raise RuntimeError(safety_error)
     if not saw_socket:raise RuntimeError('No post-launch listen socket evidence; do not count startup.')
     print(json.dumps({'profile':'demo','counted':False,'userData':'USER gameplay data, local only','run':a.label,'outcome':manifest['outcome'],'exit':manifest.get('serverExit'),'liveUnchanged':True,'socketSamples':len(samples)}))

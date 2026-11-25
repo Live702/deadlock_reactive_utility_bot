@@ -61,4 +61,29 @@ class Freeze(unittest.TestCase):
   with tempfile.TemporaryDirectory(prefix='n5-recipe-ci-') as d:
    generated=m.prepare(Path(d)/'package')
    self.assertEqual(generated['frozenInputs'],actual['frozenInputs'])
+ def inventory(self,**changes):
+  row=dict(path='game/citadel/cfg/boot.vcfg',size=3,sha256='abc',mtime_ns=1);row.update(changes)
+  return dict(files=[row])
+ def test_native_mtime_only_is_nonfatal_and_retained(self):
+  module=self.load_package();result=module.compare_isolated(self.inventory(),self.inventory(mtime_ns=2))
+  self.assertTrue(result['contentIdentical']);self.assertFalse(result['metadataIdentical'])
+  finding=result['metadataFindings'][0]
+  self.assertEqual(finding['classification'],'native metadata-only, nonfatal')
+  self.assertEqual(finding['before'],{'mtime_ns':1});self.assertEqual(finding['after'],{'mtime_ns':2})
+ def test_unknown_metadata_change_is_explicit_finding(self):
+  module=self.load_package();result=module.compare_isolated(self.inventory(path='other'),self.inventory(path='other',mtime_ns=2))
+  self.assertTrue(result['contentIdentical']);self.assertEqual(result['metadataFindings'][0]['classification'],'metadata finding')
+ def test_sha_change_is_hard_failure_even_at_native_path(self):
+  module=self.load_package();result=module.compare_isolated(self.inventory(),self.inventory(sha256='bad',mtime_ns=2))
+  self.assertFalse(result['contentIdentical']);self.assertEqual(result['contentDifferences'][0]['fields'],['sha256'])
+  self.assertNotEqual(result['metadataFindings'][0]['classification'],'native metadata-only, nonfatal')
+ def test_size_change_is_hard_failure(self):
+  module=self.load_package();result=module.compare_isolated(self.inventory(),self.inventory(size=4))
+  self.assertFalse(result['contentIdentical']);self.assertEqual(result['contentDifferences'][0]['fields'],['size'])
+ def test_added_path_is_hard_failure(self):
+  module=self.load_package();result=module.compare_isolated(dict(files=[]),self.inventory())
+  self.assertFalse(result['contentIdentical']);self.assertEqual(result['contentDifferences'][0]['change'],'added')
+ def test_removed_path_is_hard_failure(self):
+  module=self.load_package();result=module.compare_isolated(self.inventory(),dict(files=[]))
+  self.assertFalse(result['contentIdentical']);self.assertEqual(result['contentDifferences'][0]['change'],'removed')
 if __name__=='__main__':unittest.main(verbosity=2)
