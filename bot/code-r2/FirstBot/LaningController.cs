@@ -33,16 +33,16 @@ public sealed class LaningController : N5PluginBase
     }
     private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
     private static readonly List<object> BoundDecisions=new();private static float _nextBoundLog;
-    private static StreamWriter? EventJournal;private static long EventSequence;
+    private static string? EventJournal;private static long EventSequence;
     private static void Log(string kind,object value)
     {
         string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value},Json);
         if(payload.Length<1400){Console.WriteLine("N5_LANING "+payload);return;}
-        EventJournal ??=new(new FileStream(Environment.GetEnvironmentVariable("N5_LANE_EVENT_FILE")??throw new InvalidOperationException("Lane event journal required"),FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
+        EventJournal ??=Environment.GetEnvironmentVariable("N5_LANE_EVENT_FILE")??throw new InvalidOperationException("Lane event journal required");
         byte[] bytes=Encoding.UTF8.GetBytes(payload);string sha256=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         using var buffer=new MemoryStream();using(var gzip=new GZipStream(buffer,CompressionLevel.Fastest,true))gzip.Write(bytes);
-        EventJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++EventSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(buffer.ToArray())}));
-        Console.WriteLine("N5_LANING_JOURNAL_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,sequence=EventSequence,sha256}));
+        string envelope=JsonSerializer.Serialize(new{sequence=++EventSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(buffer.ToArray())});
+        EvidenceJournalWorker.Enqueue(EventJournal,envelope,"N5_LANING_JOURNAL_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,sequence=EventSequence,sha256}));
     }
     private static void RecordBounds(uint actor,long frame,LaneEnvelope envelope,LanePositionPlan plan)
     {
@@ -188,7 +188,9 @@ public sealed class LaningController : N5PluginBase
             }
             double routeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             var next=state.Route?.Update(frame.Self.Position)??destination;
-            bool move=state.Route!=null && (rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next) || envelope.RetreatStep(next));
+            bool safeStep=rotateFarm?rotateTarget!=null && envelope.FarmSafe(next):envelope.Safe(next);
+            bool retreatStep=!rotateFarm && !safeStep && envelope.RetreatStep(next);
+            bool move=state.Route!=null && (safeStep || retreatStep);
             if(rotateTarget!=null && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
             state.IntentMove=move;state.IntentPoint=next;state.IntentLook=destination;state.IntentAt=GlobalVars.CurTime;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination);
@@ -231,6 +233,8 @@ public sealed class LaningController : N5PluginBase
                     movementRouteAuthority="fitted lines define lane-scale goals; this field records the actual native movement route and length, not a claim that a fitted polyline is walkable",
                     destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=attackTarget?.Handle,engagementDecision=acceptedHero==null?null:EngagementObserver.Decision(pawn.EntityHandle,acceptedHero.Handle),
                     structureExclusion=envelope.Structures,envelope.UnknownRangeBound,envelope.UnknownBoundSources,structureRangeSource="guardian/barrack VData player-autoattack range; walker/patron max authored weapon range; unsourced structures use logged bound; not exhaustive ability reach",
+                    nextWaypoint=next,nextWaypointProgress=geometry.Project(next,frame.Self.Team).Progress,actorProgress=geometry.Project(frame.Self.Position,frame.Self.Team).Progress,safeStep,retreatStep,
+                    nativeWaypoints=state.Route?.Path.Waypoints.Select(w=>new{w.Position,w.Traverse}).ToArray(),
                     nextActionLimit=rotateFarm && rotateTarget==null?"no admitted safe farm; hold/fallback pending opportunity":null,
                 opportunities="admitted target and actor inside assigned-lane front/structure envelope; ordinary attack opportunity, no hidden HP last-hit timing",
                     fallback=plan.WavePresent?null:"developer 400 behind last admitted front, else native lane start; unknown is not safe"});

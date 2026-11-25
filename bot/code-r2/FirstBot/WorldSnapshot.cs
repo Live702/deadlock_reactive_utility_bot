@@ -14,22 +14,22 @@ public sealed class WorldSnapshot : N5PluginBase
     private float _next;
     private long _sequence;
 
-    private StreamWriter? _journal;
+    private string? _journal;
     protected override void OnLoadCore(bool isReload)
     {
         string? path=Environment.GetEnvironmentVariable("N5_SNAPSHOT_FILE");
         if(!string.IsNullOrWhiteSpace(path))
         {
             // Harness supplies a unique project-local log path; never overwrite evidence.
-            _journal=new StreamWriter(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)) { AutoFlush=true };
+            _journal=path;
         }
         Console.WriteLine("N5_SNAPSHOT_LOAD "+JsonSerializer.Serialize(new {
             candidate="world-snapshot-journal-2",source="full-server-state",isReload,
-            journal=path,protocol="UTF8 JSONL envelope(sequence,sha256,payload); hash exact UTF8 payload; short console marker",
+            journal=path,protocol="UTF8 JSONL envelope(sequence,sha256,payload); hash exact UTF8 payload; authoritative durable markers in worker completion journal",
             enabled=_journal!=null
         }));
     }
-    protected override void OnUnloadCore() { _journal?.Dispose(); _journal=null; }
+    protected override void OnUnloadCore() { _journal=null; }
 
     protected override void OnStartupServerCore() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
 
@@ -91,8 +91,8 @@ public sealed class WorldSnapshot : N5PluginBase
             section=Stopwatch.GetTimestamp();
             string envelope=JsonSerializer.Serialize(new {sequence=_sequence,sha256,payload=snapshot});
             envelopeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;envelopeBytes=Encoding.UTF8.GetByteCount(envelope);section=Stopwatch.GetTimestamp();
-            _journal.WriteLine(envelope);writeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;section=Stopwatch.GetTimestamp();
-            Console.WriteLine("N5_SNAPSHOT_MARKER "+JsonSerializer.Serialize(new {time,sequence=_sequence,sha256}));
+            EvidenceJournalWorker.Enqueue(_journal,envelope,"N5_SNAPSHOT_MARKER "+JsonSerializer.Serialize(new {time,sequence=_sequence,sha256}));
+            writeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;section=Stopwatch.GetTimestamp();
             markerMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;journalMs=envelopeMs+writeMs+markerMs;
             section=Stopwatch.GetTimestamp();
             perceptionMs=FrontObserver.Record(liveTroopers);
@@ -128,7 +128,7 @@ public sealed class WorldSnapshot : N5PluginBase
         {
             Console.WriteLine("N5_OBSERVATION_COMPONENT_COST "+JsonSerializer.Serialize(new {
                 time,sequence=_sequence,catalogMs,captureMs,serializeMs,hashMs,envelopeMs,writeMs,markerMs,journalMs,frontMs,perceptionMs,classifierMs,payloadBytes,envelopeBytes,
-                journalScope="envelope serialization, write+autoflush and short marker; front excludes perception"
+                journalScope="envelope serialization, bounded worker enqueue; durable completion marker in worker journal; front excludes perception"
             }));
             Console.WriteLine("N5_OBSERVATION_PASS_COST " + JsonSerializer.Serialize(new {
                 time=GlobalVars.CurTime,sequence=_sequence,startedUTC,endedUTC=DateTime.UtcNow,elapsedMs=timer.Elapsed.TotalMilliseconds,

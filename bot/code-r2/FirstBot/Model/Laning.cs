@@ -22,8 +22,12 @@ public sealed class LanePositioning
         float goal=front is {} f?MathF.Max(0,f-HoldBehind):MathF.Max(0,(_lastFront??FallbackBehindLast)-FallbackBehindLast);
         if(enemy is {} e) goal=MathF.Min(goal,MathF.Max(0,e-HoldBehind));
         var envelope=suppliedEnvelope??Envelope(frame,lane,paths,riverY);
+        var ownGuardians=frame.AdmittedEntities.Where(e=>e.Kind=="Structure" && e.Team==frame.Self.Team && e.Lane==lane && e.StructureRole=="guardian" && e.Alive==true).ToArray();
+        bool guardianFallback=front==null && _lastFront==null && ownGuardians.Length==1;
+        if(guardianFallback)goal=MathF.Max(0,path.Project(ownGuardians[0].Position,frame.Self.Team).Progress-HoldBehind);
         string reason=front==null?(_lastFront==null?"no admitted friendly wave; retreat toward native lane start":"friendly wave absent; fallback 400 behind last admitted front"):
             "hold 200 behind admitted friendly front; developer default";
+        if(guardianFallback)reason="no admitted friendly wave yet; hold behind map-public own outer guardian";
         if(!envelope.EnemyCoverageKnown) reason+="; enemy coverage unknown, attack opportunities withheld";
         var destination=path.AtProgress(goal,frame.Self.Team);
         if(front!=null && !envelope.Safe(destination))

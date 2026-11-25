@@ -14,7 +14,7 @@ public sealed class PolicyPerception : N5PluginBase
     private static PerceptionAudit NewAudit()=>new(detail=>Console.WriteLine("N5_PERCEPTION_VIOLATION "+JsonSerializer.Serialize(detail)));
     private static readonly List<double> Costs=new();
     private static int _auditTick=-1;private static float _nextSummary;
-    private static StreamWriter? AuditJournal;
+    private static string? AuditJournal;
     private static long AuditSequence;
     private static long _rejectedTotal;
     private static int WorldFactsTick=-1,PlanTick=-1;private static uint PlannedActor;
@@ -107,7 +107,7 @@ public sealed class PolicyPerception : N5PluginBase
         if(AuditJournal==null)
         {
             string path=Environment.GetEnvironmentVariable("N5_POLICY_AUDIT_FILE")??throw new InvalidOperationException("Perception audit journal required");
-            AuditJournal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
+            AuditJournal=path;
         }
         double serializeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         byte[] plain=Encoding.UTF8.GetBytes(payload);
@@ -115,9 +115,9 @@ public sealed class PolicyPerception : N5PluginBase
         using var compressed=new MemoryStream();
         using(var gzip=new GZipStream(compressed,CompressionLevel.Fastest,leaveOpen:true))gzip.Write(plain);
         double encodeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
-        AuditJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(compressed.ToArray()),
-            scope="once-second counters, running full read-set hash chain, labelled full tick samples modulo64; violations immediate; hash uncompressed UTF8"}));
-        Console.WriteLine("N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,protocol="counters-chain-sampled64-v1"}));
+        string envelope=JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(compressed.ToArray()),
+            scope="once-second counters, running full read-set hash chain, labelled full tick samples modulo64; violations immediate; hash uncompressed UTF8"});
+        EvidenceJournalWorker.Enqueue(AuditJournal,envelope,"N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,protocol="counters-chain-sampled64-v1"}));
         double writeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
         if(Stopwatch.GetElapsedTime(flushStart).TotalMilliseconds>5)Console.WriteLine("N5_PERCEPTION_FLUSH_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,drainMs,serializeMs,encodeMs,writeMs,plainBytes=plain.Length}));
         Costs.Clear();

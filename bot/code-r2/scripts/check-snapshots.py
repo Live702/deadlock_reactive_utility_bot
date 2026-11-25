@@ -130,11 +130,15 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);p.add_argument('--receipts');p.add_argument('--frames');a=p.parse_args()
     receipt_path=Path(a.receipts) if a.receipts else Path(a.journal.replace('-snapshots.jsonl','-timing-receipts.jsonl'))
-    result=check(Path(a.journal).read_text(encoding='utf-8-sig'),Path(a.log).read_text(encoding='utf-8-sig'),a.seconds,receipt_path.read_text() if receipt_path.exists() else '')
+    from worker_evidence import load as load_worker_evidence
+    worker_markers,worker=load_worker_evidence(a.journal)
+    raw=Path(a.log).read_text(encoding='utf-8-sig')+'\n'+worker_markers
+    result=check(Path(a.journal).read_text(encoding='utf-8-sig'),raw,a.seconds,receipt_path.read_text() if receipt_path.exists() else '')
     aggregate_path=Path(a.frames) if a.frames else Path(a.journal.replace('-snapshots.jsonl','-frame-costs.jsonl'))
     manifest_path=Path(a.journal.replace('-snapshots.jsonl','-manifest.json'))
     expected=json.loads(manifest_path.read_text()).get('expectedPlugins') if manifest_path.exists() else None
-    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',Path(a.log).read_text(),receipts=receipt_path.read_text() if receipt_path.exists() else '',expected_plugins=expected,require_gc=True)
+    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',raw,receipts=receipt_path.read_text() if receipt_path.exists() else '',expected_plugins=expected,require_gc=True)
+    result['workerEvidence']=worker;result['failures'].extend(worker['failures']);result['structuralPass']=result['structuralPass'] and worker['structuralPass']
     result['frameAggregate']=aggregate;result['failures'].extend(aggregate['failures']);result['structuralPass']=result['structuralPass'] and aggregate['structuralPass']
     result['scope']='003 journal integrity and per-frame aggregate checks; independent n2 runtime acceptance pending'
     print(json.dumps(result,indent=2));raise SystemExit(not result['structuralPass'])

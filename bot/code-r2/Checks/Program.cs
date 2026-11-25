@@ -353,4 +353,10 @@ compactAudit.CompleteBeforeTick(66);
 using var unsampledSummary=JsonDocument.Parse(JsonSerializer.Serialize(compactAudit.TakeSummary()));
 Require(unsampledSummary.RootElement.GetProperty("records").GetArrayLength()==0 && unsampledSummary.RootElement.GetProperty("chainHash").GetString()!=compactSummary.RootElement.GetProperty("chainHash").GetString(),"unsampled reads advance chain without full rows");
 Require(!compactAudit.Use(unsampledLease,"compact",new[]{unsampledLease.Self.Handle},unsampledLease.Time) && exceptions.Count==1,"rejected drained lease emits immediate full exception");
+var guardianFallbackFrame=new PolicyFrame(0,new ObservedEntity(999,2,new Vector3(4000,0,0),"Self",Lane:1),
+    new[]{new ObservedEntity(998,2,new Vector3(2500,0,0),"Structure",Alive:true,Lane:1,StructureRange:600){StructureRole="guardian"}},0,"synthetic public guardian");
+var guardianFallbackPath=new LaneGeometry(1,2,new[]{Vector3.Zero,new Vector3(10000,0,0)},"synthetic fallback geometry");
+var guardianFallbackPlan=new LanePositioning().Plan(guardianFallbackFrame,1,new Dictionary<int,LaneGeometry>{{1,guardianFallbackPath}});
+Near(guardianFallbackPlan.Destination.X,2300,"before first wave policy holds200behind public own guardian");
+Require(!guardianFallbackPlan.WavePresent && guardianFallbackPlan.Reason.Contains("guardian"),"guardian fallback never fabricates wave evidence");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

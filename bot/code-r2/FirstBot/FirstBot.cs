@@ -1,3 +1,4 @@
+using DeadworksManaged.Game;
 using MetaBot.Model;
 using System.Numerics;
 using System.Diagnostics;
@@ -164,13 +165,19 @@ public sealed class FirstBot : N5PluginBase
             var geometry=LaneGeometryCatalog.Current[lane];
             var river=geometry.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2);
             if(river==null){Log("refused",new{reason="lane fixture needs unique river crossing",lane});return false;}
+            var guardians=GameEntities.OfType<Schema.CNPC_TrooperBoss>()
+                .Where(b=>b.m_iLane==lane && b.Entity is {IsValid:true,TeamNum:2} e && e.SubclassVData?.Name is "npc_boss_tier1" or "alt_npc_boss_tier1")
+                .Select(b=>b.Entity!).ToArray();
+            if(guardians.Length!=1){Log("refused",new{reason="unique map-public own outer guardian required for behind-guardian initial fixture",lane,count=guardians.Length});return false;}
+            float guardianProgress=geometry.Project(guardians[0].Position,2).Progress;
+            float behindGuardian=river.Value-guardianProgress+200;
             bool found=false;int attempt=0;
-            foreach(float behind in new[]{2500f,3000,2000,3500,1500,4000,1000,4500})
+            foreach(float behind in new[]{behindGuardian,behindGuardian+200,behindGuardian+400,behindGuardian+600,behindGuardian+800,behindGuardian+1000})
             {
                 var fixture=geometry.AtProgress(MathF.Max(0,river.Value-behind),2);
                 var snap=Nav.GetNearestPoint(fixture,maxDistance:500,hull:0);
                 bool accepted=snap!=null && geometry.Project(snap.Value,2).LateralDistance<=500 && MathF.Abs(snap.Value.Z-fixture.Z)<=150;
-                Log("lane-fixture-snap",new{lane,attempt=++attempt,behind,fitZ=fixture.Z,snappedZ=snap?.Z,verticalLimit=150,accepted});
+                Log("lane-fixture-snap",new{lane,attempt=++attempt,behind,fitZ=fixture.Z,snappedZ=snap?.Z,verticalLimit=150,guardianProgress,fixtureSource="map-public own outer guardian progress minus labelled200..1200u; no ahead-of-wave river fixture",accepted});
                 if(!accepted)continue;
                 plans.Add((lane,fixture,snap!.Value,behind,geometry.Provenance,attempt));found=true;break;
             }

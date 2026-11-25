@@ -46,7 +46,10 @@ def check(snapshots,raw,minimum_seconds=600):
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);a=p.parse_args()
  rows=[json.loads(json.loads(line)['payload']) for line in Path(a.journal).read_text().splitlines()]
- raw=Path(a.log).read_text();result=check(rows,raw,a.seconds)
+ from worker_evidence import load as load_worker_evidence
+ worker_markers,worker=load_worker_evidence(a.journal)
+ raw=Path(a.log).read_text()+'\n'+worker_markers;result=check(rows,raw,a.seconds)
+ result['workerEvidence']=worker;result['failures'].extend(worker['failures'])
  audit_path=Path(a.journal.replace('-snapshots.jsonl','-perception-audit.jsonl'))
  markers=[json.loads(line.split('N5_PERCEPTION_AUDIT_MARKER ',1)[1]) for line in raw.splitlines() if 'N5_PERCEPTION_AUDIT_MARKER ' in line]
  audit_count=0;sampled_ticks=set();summary_times=[]

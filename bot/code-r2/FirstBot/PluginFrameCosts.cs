@@ -18,7 +18,7 @@ internal static class PluginFrameCosts
         internal readonly Dictionary<(string Plugin,string Callback),double> Parts=new();
     }
     private static readonly SortedDictionary<int,Frame> Pending=new();
-    private static StreamWriter? Journal;
+    private static string? Journal;
     private static long Sequence;
     private static readonly object Gate=new();
     internal static Scope Measure(string plugin,string callback)=>new(plugin,callback);
@@ -52,9 +52,9 @@ internal static class PluginFrameCosts
     internal static void Initialize()
     {
         string path=Environment.GetEnvironmentVariable("N5_FRAME_COST_FILE")??throw new InvalidOperationException("Aggregate frame journal required");
-        Journal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
+        Journal=path;
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
-            protocol="UTF8 envelope sequence/SHA256/payload plus console marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
+            protocol="UTF8 envelope sequence/SHA256/payload plus durable worker completion marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
             precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
             scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit counters/hash per tick, summary on snapshot-second boundary, full sampled tick modulo64; soul period.2 phase.05; lane planning period.2 with per-lane phase, detached intents only"}));
     }
@@ -76,8 +76,8 @@ internal static class PluginFrameCosts
             frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,gc=new{gen0=f.Gc0,gen1=f.Gc1,gen2=f.Gc2,totalPauseMs=f.GcPauseMs},
                 parts=f.Parts.Select(p=>new{plugin=p.Key.Plugin,callback=p.Key.Callback,elapsedMs=p.Value}).ToArray()}).ToArray()});
         string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
-        Journal.WriteLine(JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}));
-        Console.WriteLine("N5_PLUGIN_FRAME_COST_MARKER "+JsonSerializer.Serialize(new{sequence=Sequence,sha256,distribution}));
+        EvidenceJournalWorker.Enqueue(Journal,JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}),
+            "N5_PLUGIN_FRAME_COST_MARKER "+JsonSerializer.Serialize(new{sequence=Sequence,sha256,distribution}));
     }
 }
 public sealed class FrameCostReporter:N5PluginBase
@@ -88,6 +88,7 @@ public sealed class FrameCostReporter:N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next)return;
+        if(EvidenceJournalWorker.Invalid){Console.WriteLine("N5_EVIDENCE_INVALID worker failure or dropped record; run invalid");Server.ExecuteCommand("quit");return;}
         _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.75f);PluginFrameCosts.Flush();
     }
     protected override void OnUnloadCore(){}

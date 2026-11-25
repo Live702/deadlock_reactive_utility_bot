@@ -31,6 +31,7 @@ public abstract class N5PluginBase : DeadworksPluginBase
     public sealed override void OnLoad(bool isReload)
     {
         using var cost=PluginFrameCosts.Measure(Name,"OnLoad");
+        EvidenceJournalWorker.Attach();
         OnLoadCore(isReload);
     }
     protected virtual void OnModifierEventCore(ModifierEvent e) {}
@@ -69,5 +70,7 @@ public abstract class N5PluginBase : DeadworksPluginBase
         using(var cost=PluginFrameCosts.Measure(Name,"OnUnload")){OnUnloadCore();}
         // Flush after each teardown callback. Final-tick deltas are merged by tick by the checker.
         PluginFrameCosts.Flush(true);
+        // Authorized post-window drain; its duration is reported in the completion journal.
+        EvidenceJournalWorker.Detach();
     }
 }
