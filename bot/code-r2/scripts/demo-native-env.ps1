@@ -13,5 +13,7 @@ if($actualN5.Count -ne @($demoPlan.n5.PSObject.Properties).Count){throw 'Unexpec
 foreach($demoProperty in $demoPlan.n5.PSObject.Properties){if($actualN5[$demoProperty.Name] -cne [string]$demoProperty.Value){throw ('Native environment mismatch: '+$demoProperty.Name)}}
 [ordered]@{utc=[DateTime]::UtcNow.ToString('o');n5=$actualN5;wslenv=$env:WSLENV;scope='exact child-process environment; all inherited N5 removed; no permanent environment change'} | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $ProofPath -Encoding UTF8
 $demoArguments=@($demoPlan.arguments | ForEach-Object {[string]$_})
+# Native stderr is evidence, not a reason for PowerShell to orphan the server.
+$ErrorActionPreference='Continue'
 & $ExpectedExecutable @demoArguments
 exit $LASTEXITCODE
