@@ -44,10 +44,11 @@ internal static class FrontObserver
         if(Server.MapName!="dl_midtown" || LaneGeometryCatalog.Current.Count<3)return;
         foreach(var old in Due.Keys.Where(a=>!BotOwnership.Contains(a)).ToArray())Due.Remove(old);
         float now=GlobalVars.CurTime;
+        if(now-MathF.Floor(now)<.03125f)return; // Keep snapshot/summary tick free of farm-choice work.
         var selected=BotOwnership.Snapshot().Where(BotOwnership.IsInitialized).Where(a=>now>=Due.GetValueOrDefault(a)).OrderBy(a=>Due.GetValueOrDefault(a)).FirstOrDefault(PolicyPerception.TryPlanActor);
         if(selected==0)return;
         // One diagnostic farm-choice actor per tick, rather than all actors on the snapshot tick.
-        Due[selected]=MathF.Floor(now)+1;
+        Due[selected]=MathF.Floor(now)+1+.03125f;
         float y=0;string? configured=Environment.GetEnvironmentVariable("N5_RIVER_Y");
         if(configured!=null && (!float.TryParse(configured,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out y) || !float.IsFinite(y)))return;
         string source="n2-approved developer river plane; fresh phased per-actor farm diagnostic";
