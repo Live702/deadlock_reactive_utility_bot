@@ -1,10 +1,11 @@
+using MetaBot.Model;
 using System.Text.Json;
 using System.Diagnostics;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 
 // Full-server diagnostic observer. None of these records is admitted to policy automatically.
-public sealed partial class SoulObserver : DeadworksPluginBase
+public sealed partial class SoulObserver : N5PluginBase
 {
     public override string Name => "SoulObserver";
     private float _next;
@@ -12,7 +13,7 @@ public sealed partial class SoulObserver : DeadworksPluginBase
     private static readonly string[] Designers=["citadel_item_punchable_gold","citadel_pickup_gold"];
     private static void Log(string kind,object data) => Console.WriteLine("N5_SOUL " +
         JsonSerializer.Serialize(new {time=GlobalVars.CurTime,kind,data,source="full-server-diagnostic-only"}));
-    public override void OnLoad(bool isReload) => Log("load",new {
+    protected override void OnLoadCore(bool isReload) => Log("load",new {
         isReload, candidates=Designers, targetSelection="developer-default nearest admitted soul candidate; USER perception and pickup semantics pending",
         admissionMaxAge=SoulActuator.MaximumAdmissionAge,
         developerVisibility=new {enabled=DeveloperPerception.Enabled,authority=DeveloperPerception.Authority,fov=DeveloperPerception.FieldOfView},
@@ -21,20 +22,21 @@ public sealed partial class SoulObserver : DeadworksPluginBase
         originCorrelation=new {maximumDelay=SoulOriginTracker.MaximumDelay,maximumDistance=SoulOriginTracker.MaximumSeparation,authority="developer default; causal mapping unverified"},
         eventSchemaSource="GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/resource/game.gameevents"
     });
-    public override void OnStartupServer() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0;SoulOriginTracker.Clear();SoulSelector.Clear(); }
+    protected override void OnStartupServerCore() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0;SoulOriginTracker.Clear();SoulSelector.Clear(); }
     [Command("meta_visibility",Description="Toggle provisional developer visibility; changing config invalidates a mixed evidence run")]
     public void SetVisibility(Caller caller,bool enabled)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"SetVisibility");
         if(caller.Player!=null) throw new CommandException("Use the dedicated server console.");
         DeveloperPerception.SetEnabled(enabled);
         Log("developer-config-changed",new {enabled,authority=DeveloperPerception.Authority,
             mixedEvidenceRunInvalidated=true,admissionsWithdrawn=!enabled});
         caller.Reply("Developer perception changed; treat this as a new configuration candidate.");
     }
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
-        _next=GlobalVars.CurTime+.2f;
+        _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,.2f,.05f);
         var pass=Stopwatch.StartNew();
         SoulCommandTelemetry.Flush();
         var candidates=new List<CBaseEntity>();
@@ -87,6 +89,7 @@ public sealed partial class SoulObserver : DeadworksPluginBase
     [GameEventHandler("currency_claimed_display")]
     public HookResult Claimed(GameEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Claimed");
         int? playerIndex=Integer(e,"entindex_player"),orbIndex=Integer(e,"entindex_orb");
         uint? actor=playerIndex is {} player?CBaseEntity.FromIndex(player)?.EntityHandle:null;
         uint? current=orbIndex is {} orb?CBaseEntity.FromIndex(orb)?.EntityHandle:null;

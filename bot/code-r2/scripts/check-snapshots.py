@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validate complete 003 JSONL evidence against short native console markers."""
-import argparse,hashlib,json,math,statistics
+import argparse,hashlib,json,math,statistics,datetime
 from pathlib import Path
 
 def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
@@ -62,8 +62,77 @@ def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
     component_distributions={key:distribution([r.get(key) for r in components]) for key in ['catalogMs','captureMs','hashMs','journalMs','frontMs','perceptionMs','classifierMs']}
     return dict(postInitializationWholePassMs=post_distribution,initializationExcludedSeconds=initialization_seconds,componentMs=component_distributions,frameAttribution=attribution,structuralPass=not failures,failures=failures,count=len(snapshots),duration=times[-1]-times[0] if len(times)>1 else 0,maxGap=max(gaps,default=None),captureMs=distribution([r.get('captureMs') for r in snapshots]),wholePassMs=distribution([r.get('elapsedMs') for r in costs]),frameWarnings=warnings,scope='003 structural integrity only; n2 reviews native behavior and frame-warning attribution')
 
+def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_plugins=None):
+    failures=[];frames=[]
+    markers=[]
+    for line in raw.splitlines():
+        if 'N5_PLUGIN_FRAME_COST_MARKER ' in line:
+            try:markers.append(json.loads(line.split('N5_PLUGIN_FRAME_COST_MARKER ',1)[1]))
+            except ValueError:failures.append('malformed aggregate console marker')
+    lines=journal.splitlines()
+    for index,line in enumerate(lines,1):
+        try:
+            envelope=json.loads(line);payload=envelope['payload'];data=json.loads(payload);sha=hashlib.sha256(payload.encode()).hexdigest()
+            if envelope['sequence']!=index or data['sequence']!=index or sha!=envelope['sha256']:failures.append('aggregate journal sequence/hash mismatch')
+            if index>len(markers) or markers[index-1].get('sequence')!=index or markers[index-1].get('sha256')!=sha:failures.append('aggregate console marker mismatch')
+            for frame in data['frames']:
+                total=frame['totalMs'];parts=frame['parts']
+                if not isinstance(total,(int,float)) or not math.isfinite(total) or total<0:failures.append('invalid aggregate frame cost');continue
+                if abs(sum(part['elapsedMs'] for part in parts)-total)>1e-5:failures.append('aggregate does not equal callback cost sum')
+                frames.append(frame)
+        except (ValueError,KeyError,TypeError):failures.append('malformed aggregate journal')
+    if not frames:failures.append('per-frame aggregate evidence missing')
+    if len(markers)!=len(lines):failures.append('aggregate marker/journal count mismatch')
+    # Final teardown can append another contribution to the last tick; sum deltas, never overwrite.
+    merged={}
+    for frame in frames:
+        tick=frame['tick']
+        if tick not in merged:merged[tick]=dict(frame,parts=list(frame['parts']))
+        else:
+            prior=merged[tick]
+            if abs(prior['time']-frame['time'])>.001:failures.append('same aggregate tick has inconsistent simulation time')
+            prior['totalMs']+=frame['totalMs'];prior['parts'].extend(frame['parts'])
+            if 'startedUTC' in frame:prior['startedUTC']=min(prior.get('startedUTC',frame['startedUTC']),frame['startedUTC'])
+            if 'endedUTC' in frame:prior['endedUTC']=max(prior.get('endedUTC',frame['endedUTC']),frame['endedUTC'])
+    frames=[merged[tick] for tick in sorted(merged)]
+    ticks=[frame['tick'] for frame in frames]
+    if frames:
+        start=min(frame['time'] for frame in frames)
+        post=[frame for frame in frames if frame['time']>=start+initialization_seconds]
+    else:post=[]
+    values=sorted(frame['totalMs'] for frame in post)
+    distribution=dict(count=len(values),median=statistics.median(values),p95=values[math.ceil(.95*len(values))-1],max=max(values)) if values else None
+    if not distribution:failures.append('no post-initialization aggregate frames')
+    elif distribution['p95']>5 or distribution['max']>15.6:failures.append('per-frame aggregate exceeds p95<=5ms/max<=15.6ms')
+    warning_attribution=[]
+    for line in receipts.splitlines():
+        try:
+            receipt=json.loads(line);text=receipt['text']
+            if not ('frame' in text.lower() and any(word in text.lower() for word in ['warning','long frame','slow frame','spike'])):continue
+            stamp=datetime.datetime.fromisoformat(receipt['utc'].replace('Z','+00:00'))
+            coincident=[]
+            for frame in frames:
+                if frame['totalMs']<=15.6 or 'startedUTC' not in frame or 'endedUTC' not in frame:continue
+                start=datetime.datetime.fromisoformat(frame['startedUTC'].replace('Z','+00:00'))
+                end=datetime.datetime.fromisoformat(frame['endedUTC'].replace('Z','+00:00'))+datetime.timedelta(milliseconds=15.6)
+                if start<=stamp<=end:coincident.append(dict(tick=frame['tick'],time=frame['time'],totalMs=frame['totalMs'],parts=frame['parts']))
+            warning_attribution.append(dict(warning=text,status='coincident aggregate spike' if coincident else 'native: no observed aggregate spike',coincidentFrames=coincident,precision='native stdout receipt UTC against measured first/last callback UTC plus one64Hz tick; buffering uncertainty'))
+            if coincident:failures.append('native warning coincides with aggregate plugin frame spike')
+        except (ValueError,KeyError,TypeError):failures.append('malformed aggregate warning receipt')
+    observed_plugins=sorted(set(part['plugin'] for frame in frames for part in frame['parts']))
+    expected_plugins=set(expected_plugins) if expected_plugins is not None else {'CombatController','EngagementObserver','FirstBot','LaningController','NativeShopProbe','PhaseController','PolicyPerception','ReadinessObserver','RuneObserver','SoulObserver','WorldSnapshot','FrameCostReporter'}
+    missing=expected_plugins-set(observed_plugins)
+    if missing:failures.append('aggregate plugin coverage missing: '+','.join(sorted(missing)))
+    return dict(frameWarningAttribution=warning_attribution,structuralPass=not failures,failures=failures,postInitializationMs=distribution,frameCount=len(frames),firstTick=ticks[0] if ticks else None,lastTick=ticks[-1] if ticks else None,plugins=observed_plugins,initializationExcludedSeconds=initialization_seconds,scope='sum of root callback wall times by native tick; nested callbacks charged once; every instrumented override, command and event handler; callback gate overhead included')
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);p.add_argument('--receipts');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);p.add_argument('--receipts');p.add_argument('--frames');a=p.parse_args()
     receipt_path=Path(a.receipts) if a.receipts else Path(a.journal.replace('-snapshots.jsonl','-timing-receipts.jsonl'))
     result=check(Path(a.journal).read_text(encoding='utf-8-sig'),Path(a.log).read_text(encoding='utf-8-sig'),a.seconds,receipt_path.read_text() if receipt_path.exists() else '')
+    aggregate_path=Path(a.frames) if a.frames else Path(a.journal.replace('-snapshots.jsonl','-frame-costs.jsonl'))
+    manifest_path=Path(a.journal.replace('-snapshots.jsonl','-manifest.json'))
+    expected=json.loads(manifest_path.read_text()).get('expectedPlugins') if manifest_path.exists() else None
+    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',Path(a.log).read_text(),receipts=receipt_path.read_text() if receipt_path.exists() else '',expected_plugins=expected)
+    result['frameAggregate']=aggregate;result['failures'].extend(aggregate['failures']);result['structuralPass']=result['structuralPass'] and aggregate['structuralPass']
+    result['scope']='003 journal integrity and per-frame aggregate checks; independent n2 runtime acceptance pending'
     print(json.dumps(result,indent=2));raise SystemExit(not result['structuralPass'])

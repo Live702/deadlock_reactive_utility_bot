@@ -14,13 +14,13 @@ public sealed class LaneRouteDiagnostic : DeadworksPluginBase
     private bool _started;
     private long _sequence;
     private static object Point(Vector3 p)=>new{x=p.X,y=p.Y,z=p.Z};
-    public override void OnLoad(bool isReload)
+    protected override void OnLoadCore(bool isReload)
     {
         if(Environment.GetEnvironmentVariable("N5_LANE_DIAGNOSTIC")!="1") return;
         string path=Environment.GetEnvironmentVariable("N5_LANE_DIAGNOSTIC_FILE")??throw new InvalidOperationException("Diagnostic journal required");
         _journal=new(new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false)){AutoFlush=true};
     }
-    public override void OnUnload(){_journal?.Dispose();_journal=null;}
+    protected override void OnUnloadCore(){_journal?.Dispose();_journal=null;}
     private void Record(string kind,object data)
     {
         string payload=JsonSerializer.Serialize(new{sequence=++_sequence,kind,time=GlobalVars.CurTime,data});
@@ -28,7 +28,7 @@ public sealed class LaneRouteDiagnostic : DeadworksPluginBase
         _journal!.WriteLine(JsonSerializer.Serialize(new{sequence=_sequence,sha256,payload}));
         Console.WriteLine("N5_LANE_DIAG_MARKER "+JsonSerializer.Serialize(new{sequence=_sequence,kind,sha256}));
     }
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !firstTick || _journal==null || !GameRules.IsValid) return;
         if(!_started)

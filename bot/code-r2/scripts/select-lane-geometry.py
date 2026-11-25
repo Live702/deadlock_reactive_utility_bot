@@ -18,6 +18,8 @@ def alignment(a,b):
  errors=[min(fit.segment_distance(p,x,y) for x,y in zip(b,b[1:])) for p in sa]+[min(fit.segment_distance(p,x,y) for x,y in zip(a,a[1:])) for p in sb]
  return sum(errors)/len(errors)
 def select(fitted,records,tolerance=300):
+ begins=[r for r in records if r['kind']=='begin']
+ if len(begins)!=1 or begins[0]['data'].get('map')!='dl_midtown':raise ValueError('Matching native dl_midtown diagnosis required')
  if not any(r['kind']=='complete' and r['data'].get('queriesFinished') for r in records):raise ValueError('Native diagnostic incomplete')
  result=copy.deepcopy(fitted);result.update(protocol='selected-lane-geometry-v1',map='dl_midtown',nativeDiagnosisComplete=True,nativeAlignmentMeanToleranceUnits=tolerance)
  for lane in result['lanes']:

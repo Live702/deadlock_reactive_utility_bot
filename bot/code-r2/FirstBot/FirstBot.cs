@@ -1,10 +1,11 @@
+using MetaBot.Model;
 using System.Numerics;
 using System.Text.Json;
 using DeadworksManaged.Api;
 
 // Headless adaptation of the source-checked FirstBot exercise. This is a probe,
 // not a claim that the gameplay policy or server compatibility has passed.
-public sealed class FirstBot : DeadworksPluginBase
+public sealed class FirstBot : N5PluginBase
 {
     public override string Name => "FirstBot";
     // Developer probe thresholds; runtime logs identify the exact governing rule.
@@ -51,7 +52,7 @@ public sealed class FirstBot : DeadworksPluginBase
     private static void Log(string kind, object data) =>
         Console.WriteLine("N5_PROBE " + JsonSerializer.Serialize(new { kind, time = GlobalVars.CurTime, data }));
 
-    public override void OnLoad(bool isReload) =>
+    protected override void OnLoadCore(bool isReload) =>
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
             autostart = Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1",
             thresholds = new { WaypointRadius, ArrivalRadius3D, MinimumTravel3D, BrakeDistance3D,
@@ -61,6 +62,7 @@ public sealed class FirstBot : DeadworksPluginBase
     [Command("probe_bots", Description = "Headless movement probe: both|path|brain")]
     public void Add(Caller caller, string mode = "both")
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Add");
         if (mode is not ("both" or "path" or "brain")) throw new CommandException("Use both, path or brain.");
         Log("trigger", new { source = caller.Player == null ? "server-console" : "player-console", mode });
         if (!TryAdd(mode)) caller.Reply("Probe refused; inspect N5_PROBE refusal log.");
@@ -151,7 +153,7 @@ public sealed class FirstBot : DeadworksPluginBase
         return false;
     }
 
-    public override void OnProcessUsercmds(ProcessUsercmdsEvent e)
+    protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
         if (e.Paused) return;
         var pawn = e.Controller?.GetHeroPawn();
@@ -226,7 +228,7 @@ public sealed class FirstBot : DeadworksPluginBase
         }
     }
 
-    public override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
+    protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         if (!simulating) return;
         _runStarted ??= GlobalVars.CurTime;
@@ -247,7 +249,7 @@ public sealed class FirstBot : DeadworksPluginBase
             _autostartDone = TryAdd("both") || _attempts >= 12;
         }
         if (GlobalVars.CurTime < _nextReport) return;
-        _nextReport = GlobalVars.CurTime + 1f;
+        _nextReport = PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.1875f);
         foreach (var id in _owned.Keys.ToArray())
         {
             var pawn = CBaseEntity.FromHandle<CCitadelPlayerPawn>(id);
@@ -289,13 +291,13 @@ public sealed class FirstBot : DeadworksPluginBase
         }
     }
 
-    public override void OnEntityDeleted(EntityDeletedEvent e)
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e)
     {
         _owned.Remove(e.Entity.EntityHandle);
         BotOwnership.Remove(e.Entity.EntityHandle);
         _initialized.Remove(e.Entity.EntityHandle);
     }
-    public override void OnPawnHeroInitialized(CCitadelPlayerPawn pawn)
+    protected override void OnPawnHeroInitializedCore(CCitadelPlayerPawn pawn)
     {
         _initialized.Add(pawn.EntityHandle);
         BotOwnership.MarkInitialized(pawn.EntityHandle);
@@ -304,13 +306,14 @@ public sealed class FirstBot : DeadworksPluginBase
         state.LastProgress = GlobalVars.CurTime;
         Log("hero-ready", new { handle = pawn.EntityHandle, mode = state.Mode });
     }
-    public override void OnStartupServer()
+    protected override void OnStartupServerCore()
     {
         _owned.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
     }
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
-    public void Clear(Caller caller) { Cleanup(); caller.Reply("Probe bots removed."); }
+    public void Clear(Caller caller) {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Clear"); Cleanup(); caller.Reply("Probe bots removed."); }
     private void Cleanup()
     {
         foreach (var id in _owned.Keys.ToArray())
@@ -327,5 +330,5 @@ public sealed class FirstBot : DeadworksPluginBase
         }
         _previousAi = null;
     }
-    public override void OnUnload() => Cleanup();
+    protected override void OnUnloadCore() => Cleanup();
 }

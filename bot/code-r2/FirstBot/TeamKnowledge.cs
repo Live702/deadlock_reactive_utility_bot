@@ -76,7 +76,7 @@ internal static class TeamKnowledge
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
         if(facts.Kind=="Structure") return new(Visibility.Visible,now,"map-public: public map/HUD knowledge, developer default; static range from boss VData",PolicyFields.MapPublic);
         if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))
-            return new(Visibility.Visible,now,"team-known: team-shared knowledge (minimap), developer default; USER perception rule pending",PolicyFields.TeamKnown);
+            return new(Visibility.Visible,now,"team-known: minimap allies, USER-confirmed policy 2026.11.25",PolicyFields.TeamKnown);
         Tracked[entity.EntityHandle]=now;
         bool unknown=false;
         var self=Check(pawn.EntityHandle,consumer,pawn,pawn.EyePosition,pawn.EyeAngles,entity,"self-LOS");

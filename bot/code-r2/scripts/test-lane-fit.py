@@ -29,6 +29,6 @@ class FitTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as directory:
    p=Path(directory)/'fixture-snapshots.jsonl';payload=json.dumps(dict(sequence=1,time=0,trooperEntities=[]));sha=hashlib.sha256(payload.encode()).hexdigest()
    p.write_text(json.dumps(dict(sequence=1,payload=payload,sha256=sha)))
-   p.with_name('fixture-server.log').write_text('N5_SNAPSHOT_MARKER '+json.dumps(dict(sequence=1,sha256='tampered')))
+   p.with_name('fixture-server.log').write_text('StartupServer (map: dl_midtown)\nN5_SNAPSHOT_MARKER '+json.dumps(dict(sequence=1,sha256='tampered')))
    with self.assertRaises(ValueError):fit.read_journal(p)
 if __name__=='__main__':unittest.main()

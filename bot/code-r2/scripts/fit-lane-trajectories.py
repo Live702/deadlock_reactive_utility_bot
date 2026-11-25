@@ -65,7 +65,7 @@ def fit(records,source_runs,bin_units=150,tolerance=50,max_gap=600):
   lanes.append(dict(lane=lane,kind='ground-lane-centerline',teamAtStart=2,points=[dict(zip(('x','y','z'),p)) for p in fitted],
    provenance='fitted from trooper trajectories, runs '+','.join(source_runs),
    fit=dict(trackCounts={str(team):len(starts[team]) for team in (2,3)},sampleCount=len(all_points),binUnits=bin_units,rdpToleranceUnits=tolerance,maxUnobservedGapUnits=max_gap,
-    orderSource='axis from median first-observed team2 and team3 track positions; ordered toward team3',team2ObservedSpawn=dict(zip(('x','y','z'),bases[2])),team3ObservedSpawn=dict(zip(('x','y','z'),bases[3])),
+    orderSource='axis from median first-observed team2 and team3 track positions; ordered toward team3',team2FirstObservedTrackMedian=dict(zip(('x','y','z'),bases[2])),team3FirstObservedTrackMedian=dict(zip(('x','y','z'),bases[3])),
     meanLateral=statistics.mean(errors),p95Lateral=errors[math.ceil(.95*len(errors))-1],maxLateral=max(errors),largeReversalFraction=reversals/steps if steps else 0,
     authority='developer fitting defaults; native lane/team labels; diagnostic map reconstruction, not enemy policy input',coverage='observed trajectory union only; no extrapolation into unobserved base regions')))
  return dict(protocol='trooper-trajectory-fit-v1',lanes=lanes,completeNativeLaneIds=list(LANES),nativeAlignmentMeanToleranceUnits=300,pooledEpisodeBreaks=episode_breaks,episodeSplitDefaults=dict(maxAbsentSeconds=2,maxStepUnits=1500),authority='n2 2026.11.25-01.25.11; fitting tolerances are developer defaults')
@@ -73,7 +73,9 @@ def read_journal(path):
  records=[]
  log=path.with_name(path.name.replace('-snapshots.jsonl','-server.log'))
  if log==path or not log.exists():raise ValueError('Paired native console log required for journal authenticity')
- markers=[json.loads(line.split('N5_SNAPSHOT_MARKER ',1)[1]) for line in log.read_text(errors='strict').splitlines() if 'N5_SNAPSHOT_MARKER ' in line]
+ raw=log.read_text(errors='strict')
+ if 'StartupServer (map: dl_midtown)' not in raw:raise ValueError('Native dl_midtown startup evidence required')
+ markers=[json.loads(line.split('N5_SNAPSHOT_MARKER ',1)[1]) for line in raw.splitlines() if 'N5_SNAPSHOT_MARKER ' in line]
  for sequence,line in enumerate(path.read_text().splitlines(),1):
   envelope=json.loads(line);payload=envelope['payload'];record=json.loads(payload)
   if hashlib.sha256(payload.encode()).hexdigest()!=envelope['sha256'] or envelope['sequence']!=sequence or record['sequence']!=sequence:raise ValueError(f'Journal integrity failure {path}:{sequence}')

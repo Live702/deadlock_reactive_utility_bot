@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using DeadworksManaged.Api;
 using MetaBot.Model;
-public sealed class EngagementObserver : DeadworksPluginBase
+public sealed class EngagementObserver : N5PluginBase
 {
     public override string Name=>"EngagementObserver";
     internal sealed record Snapshot(long Id,float Time,uint Actor,uint Target,EngagementDecision Decision);
@@ -15,19 +15,26 @@ public sealed class EngagementObserver : DeadworksPluginBase
     private static readonly Dictionary<(uint Actor,uint Target),Snapshot> Latest=new();
     private static readonly Dictionary<(uint Actor,uint Target),(string Hash,long InputId)> LoggedInputs=new();
     private static long _sequence;private float _next;
+    private readonly Queue<uint> _pending=new();
+    private CBaseEntity[] _heroes=[];
     private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
     internal static Snapshot? Decision(uint actor,uint target)=>Latest.TryGetValue((actor,target),out var s) && GlobalVars.CurTime>=s.Time && GlobalVars.CurTime-s.Time<=1.25f?s:null;
     internal static void Remove(uint actor){Own.Remove(actor);foreach(var k in Latest.Keys.Where(k=>k.Actor==actor || k.Target==actor).ToArray()){Latest.Remove(k);LoggedInputs.Remove(k);}}
     internal static void ClearActors(){Latest.Clear();Own.Clear();LoggedInputs.Clear();}
-    public override void OnStartupServer(){ClearActors();SharedRouteEstimates.Clear();_sequence=0;_next=0;}
-    public override void OnUnload()=>SharedRouteEstimates.Flush();
-    public override void OnEntityDeleted(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnStartupServerCore(){ClearActors();SharedRouteEstimates.Clear();_sequence=0;_next=0;_pending.Clear();_heroes=[];}
+    protected override void OnUnloadCore()=>SharedRouteEstimates.Flush();
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
-        if(!simulating || !GlobalVars.IsValid || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
-        _next=GlobalVars.CurTime+1;
-        var heroes=Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().ToArray();
-        foreach(uint actor in BotOwnership.Snapshot())
+        if(!simulating || !GlobalVars.IsValid || !GameRules.IsValid) return;
+        if(GlobalVars.CurTime>=_next)
+        {
+            _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.03125f);
+            _heroes=Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().ToArray();
+            if(_pending.Count>0) Console.WriteLine("N5_ENGAGEMENT_SCHEDULE_DELAY "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,pending=_pending.Count}));
+            else foreach(uint handle in BotOwnership.Snapshot())_pending.Enqueue(handle);
+        }
+        for(int actorIndex=0;actorIndex<1 && _pending.TryDequeue(out uint actor);actorIndex++)
         {
             if(!BotOwnership.IsInitialized(actor)) continue;
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);if(pawn is not {IsValid:true,IsAlive:true}) continue;
@@ -35,7 +42,17 @@ public sealed class EngagementObserver : DeadworksPluginBase
             try
             {
                 // This raw range prefilter only chooses admission-check candidates, never policy facts or an absence proof.
-                var candidates=heroes.Where(h=>h.EntityHandle!=actor && (h.TeamNum==pawn.TeamNum || Vector3.DistanceSquared(h.Position,pawn.Position)<=2500*2500));
+                var position=pawn.Position;
+                var candidates=_heroes.Where(h=>h.IsValid && h.EntityHandle!=actor && (h.TeamNum==pawn.TeamNum || Vector3.DistanceSquared(h.Position,position)<=2500*2500)).ToArray();
+                if(!candidates.Any(h=>h.TeamNum!=pawn.TeamNum))
+                {
+                    var selfFrame=PolicyPerception.Capture(pawn,[],"engagement-score");
+                    if(selfFrame.Self.Hero is{} self)
+                        Own[actor]=new(GlobalVars.CurTime,selfFrame.AuditId,EngagementScore.Readiness(self.Resources,HeroWeightProfiles.Get(self.HeroId)),selfFrame.UnknownEnemyHeroCandidates);
+                    Console.WriteLine("N5_ENGAGEMENT_SKIPPED "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,tick=GlobalVars.TickCount,actor,
+                        reason="no raw enemy-hero candidate in bounded discovery scope; self-readiness only",scope="not an enemy-absence proof; self admission retained"}));
+                    continue;
+                }
                 var frame=PolicyPerception.Capture(pawn,candidates.Concat(LaningController.Candidates(pawn).Where(e=>!e.Is<CNPC_Trooper>())) ,"engagement-score");
                 if(frame.Self.Hero==null) continue;
                 var all=frame.AdmittedEntities.Prepend(frame.Self).Where(e=>(e.Handle==frame.Self.Handle || e.Kind is "EnemyHero" or "AlliedHero") && e.Hero!=null && e.Alive==true).ToArray();
@@ -77,7 +94,7 @@ public sealed class EngagementObserver : DeadworksPluginBase
             }
             catch(Exception ex){Remove(actor);Console.WriteLine("N5_ENGAGEMENT_UNKNOWN "+JsonSerializer.Serialize(new{actor,error=ex.GetType().Name,ex.Message}));}
             finally{Console.WriteLine("N5_ENGAGEMENT_PASS_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,actor,elapsedMs=pass.Elapsed.TotalMilliseconds,
-                scope="candidate discovery, field-scoped perception, all native route estimates, model and decision logs; first authorized runtime must tune costs"}));}
+                tick=GlobalVars.TickCount,scope="one actor per tick; candidate discovery, field-scoped perception, all native route estimates, model and decision logs; first authorized runtime must tune costs"}));}
         }
     }
 }

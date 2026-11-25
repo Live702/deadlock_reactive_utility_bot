@@ -5,13 +5,13 @@ using DeadworksManaged.Game;
 using MetaBot.Model;
 
 // Native command discovery/probe, not a grant or a claim that a working BuyItem binding exists.
-public sealed class NativeShopProbe : DeadworksPluginBase
+public sealed class NativeShopProbe : N5PluginBase
 {
     public override string Name=>"NativeShopProbe";
     private static NativeShopProbe? Active;
     internal static StaticBuild? Definition(uint actor)=>Active?._builds.GetValueOrDefault(actor)?.Build;
-    public override void OnLoad(bool isReload)=>Active=this;
-    public override void OnUnload(){if(Active==this) Active=null;}
+    protected override void OnLoadCore(bool isReload)=>Active=this;
+    protected override void OnUnloadCore(){if(Active==this) Active=null;}
     private readonly Dictionary<uint,BuildProgress> _builds=new();
     private float _nextPolicy;
     private readonly Dictionary<uint,string> _lastPolicyState=new();
@@ -22,10 +22,11 @@ public sealed class NativeShopProbe : DeadworksPluginBase
     private readonly Dictionary<uint,Attempt> _pending=new();
     private static void Log(string kind,object data)=>Console.WriteLine("N5_SHOP "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,kind,data}));
     private static void ServerConsole(Caller caller) {if(caller.Player!=null) throw new CommandException("Use the dedicated server console.");}
-    public override void OnStartupServer(){_builds.Clear();_pending.Clear();_lastPolicyState.Clear();_confoundedPurchases.Clear();_retries.Clear();_unresolvedEvidence.Clear();_nextPolicy=0;}
+    protected override void OnStartupServerCore(){_builds.Clear();_pending.Clear();_lastPolicyState.Clear();_confoundedPurchases.Clear();_retries.Clear();_unresolvedEvidence.Clear();_nextPolicy=0;}
     [Command("meta_shop_commands",Description="Enumerate actual registered buy/purchase/shop commands; does not buy")]
     public void Discover(Caller caller)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Discover");
         ServerConsole(caller);
         foreach(var command in Server.EnumerateConCommands().Where(c=>Regex.IsMatch(c.Name,"buy|purchase|shop",RegexOptions.IgnoreCase)))
             Log("registered-command-candidate",new {command.Name,command.Description,command.Flags,
@@ -34,6 +35,7 @@ public sealed class NativeShopProbe : DeadworksPluginBase
     [Command("meta_build_load",Description="Load an extracted native per-hero build for an owned bot")]
     public void Load(Caller caller,uint actor,string hero,string nativeKv3Path)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Load");
         ServerConsole(caller);
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
         if(!BotOwnership.IsInitialized(actor) || pawn?.PlayerData==null) throw new CommandException("Owned initialized bot required.");
@@ -45,6 +47,7 @@ public sealed class NativeShopProbe : DeadworksPluginBase
     [Command("meta_buy_probe",Description="Try the NEXT native build item via a discovered buy command; never grants")]
     public void TryBuy(Caller caller,uint actor,string nativeCommand="buyitem",string argumentKind="name")
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"TryBuy");
         ServerConsole(caller);
         Request(actor,nativeCommand,argumentKind);
     }
@@ -83,7 +86,7 @@ public sealed class NativeShopProbe : DeadworksPluginBase
             scope="native client/player-context command probe; dispatch is not purchase success"});
     }
     private static int Count(CCitadelPlayerPawn pawn,string item)=>pawn.AbilityComponent?.Abilities.Count(a=>a.IsValid && a.IsItem && a.AbilityName==item)??0;
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GameRules.IsValid) return;
         foreach(var actor in _pending.Keys.ToArray())
@@ -126,7 +129,7 @@ public sealed class NativeShopProbe : DeadworksPluginBase
         }
         if(GlobalVars.CurTime>=_nextPolicy)
         {
-            _nextPolicy=GlobalVars.CurTime+1;
+            _nextPolicy=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.625f);
             foreach(var actor in BotOwnership.Snapshot())
             {
                 if(!BotOwnership.IsInitialized(actor) || _pending.ContainsKey(actor)) continue;

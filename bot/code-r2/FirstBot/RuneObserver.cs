@@ -5,7 +5,7 @@ using DeadworksManaged.Game;
 using MetaBot.Model;
 
 // Emits real observations and a plan. It does not invent a verified melee mapping or pickup event.
-public sealed class RuneObserver : DeadworksPluginBase
+public sealed class RuneObserver : N5PluginBase
 {
     public override string Name=>"RuneObserver";
     private float _next;
@@ -15,7 +15,7 @@ public sealed class RuneObserver : DeadworksPluginBase
     private readonly Dictionary<uint,RuneRotation> _plans=new();
     private readonly Dictionary<uint,(uint Actor,string Source,float Time)> _confirmed=new();
     private static void Log(string kind,object value)=>Console.WriteLine("N5_RUNE "+JsonSerializer.Serialize(new {time=GlobalVars.CurTime,clock=GameRules.GameClock,kind,value}));
-    public override void OnLoad(bool isReload)
+    protected override void OnLoadCore(bool isReload)
     {
         Active=this;
         Log("static-facts",new {
@@ -29,13 +29,13 @@ public sealed class RuneObserver : DeadworksPluginBase
         abandonmentAuthority="developer bounded wait; no pickup credited on abandonment"
     });
     }
-    public override void OnUnload(){if(Active==this) Active=null;}
-    public override void OnEntityDeleted(EntityDeletedEvent e){_plans.Remove(e.Entity.EntityHandle);_confirmed.Remove(e.Entity.EntityHandle);}
-    public override void OnStartupServer(){_next=0;_plans.Clear();_confirmed.Clear();}
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnUnloadCore(){if(Active==this) Active=null;}
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e){_plans.Remove(e.Entity.EntityHandle);_confirmed.Remove(e.Entity.EntityHandle);}
+    protected override void OnStartupServerCore(){_next=0;_plans.Clear();_confirmed.Clear();}
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GameRules.IsValid || !GlobalVars.IsValid || GlobalVars.CurTime<_next) return;
-        _next=GlobalVars.CurTime+1;
+        _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.375f);
         CBaseEntity[] pickups=[];
         try
         {
@@ -110,6 +110,7 @@ public sealed class RuneObserver : DeadworksPluginBase
     [GameEventHandler("item_pickup")]
     public HookResult PickupEvent(GameEvent e)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"PickupEvent");
         string item=e.GetString("item","");
         if(!NativeRuneFacts.Pickups.Contains(item)) return HookResult.Continue;
         var pawn=e.GetPlayerController("userid")?.As<CCitadelPlayerController>()?.GetHeroPawn();

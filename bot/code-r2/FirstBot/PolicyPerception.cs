@@ -4,7 +4,7 @@ using DeadworksManaged.Api;
 using MetaBot.Model;
 // The only native-entity -> policy entry point. Self, static map geometry, and public
 // native objective-death events have explicit separate authority; no implicit team vision.
-public sealed class PolicyPerception : DeadworksPluginBase
+public sealed class PolicyPerception : N5PluginBase
 {
     public override string Name=>"PolicyPerception";
     private static readonly PerceptionAudit Audit=new();
@@ -69,17 +69,17 @@ public sealed class PolicyPerception : DeadworksPluginBase
     internal static void Flush(bool force=false)
     {
         if(!force && GlobalVars.CurTime<_nextFlush && Costs.Count<256) return;
-        _nextFlush=GlobalVars.CurTime+1;
+        _nextFlush=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.875f);
         var records=Audit.Drain();
         if(records.Count==0) return;
         Console.WriteLine("N5_PERCEPTION_AUDIT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
             rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),truncated=false,
-            producer="minimap allies + team-shared enemy vision; USER perception pending",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
+            producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
         Costs.Clear();
     }
-    public override void OnCheckTransmit(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
-    public override void OnEntityDeleted(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    public override void OnStartupServer(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_nextFlush=0;_rejectedTotal=0;}
-    public override void OnUnload()=>Flush(true);
+    protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
+    protected override void OnStartupServerCore(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_nextFlush=0;_rejectedTotal=0;}
+    protected override void OnUnloadCore()=>Flush(true);
 }

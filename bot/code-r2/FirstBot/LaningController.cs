@@ -3,7 +3,7 @@ using System.Text.Json;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
-public sealed class LaningController : DeadworksPluginBase
+public sealed class LaningController : N5PluginBase
 {
     public override string Name=>"LaningController";
     private sealed class State
@@ -19,6 +19,7 @@ public sealed class LaningController : DeadworksPluginBase
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
+        using var callbackCost=PluginFrameCosts.Measure(Name,"Configure");
         if(caller.Player!=null || !BotOwnership.IsInitialized(actor)) throw new CommandException("Dedicated console and owned initialized bot required.");
         if(enabled) Actors[actor]=new();else {Remove(actor);CombatController.DisableLane(actor);SoulActuator.Withdraw(actor);}
         Log("configured",new{actor,enabled,LanePositioning.HoldBehind,LanePositioning.FallbackBehindLast,LanePositioning.StructureMargin,
@@ -146,12 +147,12 @@ public sealed class LaningController : DeadworksPluginBase
         catch(Exception ex)
         {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);Log("error",new{actor=pawn.EntityHandle,error=ex.GetType().Name,ex.Message});return true;}
     }
-    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")!="1") return;
         foreach(uint actor in BotOwnership.Snapshot()) if(BotOwnership.IsInitialized(actor) && !Actors.ContainsKey(actor))
         {Actors[actor]=new();Log("autostart",new{actor,source="N5_LANE_AUTOSTART=1; owned initialized bot only"});}
     }
-    public override void OnStartupServer()=>Clear();
-    public override void OnEntityDeleted(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
+    protected override void OnStartupServerCore()=>Clear();
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
 }

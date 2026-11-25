@@ -308,12 +308,12 @@
         "rdpToleranceUnits": 50,
         "maxUnobservedGapUnits": 600,
         "orderSource": "axis from median first-observed team2 and team3 track positions; ordered toward team3",
-        "team2ObservedSpawn": {
+        "team2FirstObservedTrackMedian": {
           "x": -1535.5294,
           "y": -10180.971,
           "z": 1473.2799
         },
-        "team3ObservedSpawn": {
+        "team3FirstObservedTrackMedian": {
           "x": 1062.2424,
           "y": 10456.147,
           "z": 1526.1523
@@ -563,12 +563,12 @@
         "rdpToleranceUnits": 50,
         "maxUnobservedGapUnits": 600,
         "orderSource": "axis from median first-observed team2 and team3 track positions; ordered toward team3",
-        "team2ObservedSpawn": {
+        "team2FirstObservedTrackMedian": {
           "x": -1275.8134,
           "y": -6678.3223,
           "z": 1511.867
         },
-        "team3ObservedSpawn": {
+        "team3FirstObservedTrackMedian": {
           "x": 1279.9999,
           "y": 5914.7197,
           "z": 1526.7068
@@ -908,12 +908,12 @@
         "rdpToleranceUnits": 50,
         "maxUnobservedGapUnits": 600,
         "orderSource": "axis from median first-observed team2 and team3 track positions; ordered toward team3",
-        "team2ObservedSpawn": {
+        "team2FirstObservedTrackMedian": {
           "x": -1017.2305,
           "y": -10159.71,
           "z": 1487.4907
         },
-        "team3ObservedSpawn": {
+        "team3FirstObservedTrackMedian": {
           "x": 1487.0243,
           "y": 10460.673999999999,
           "z": 1521.5013
