@@ -34,7 +34,7 @@ public sealed class NativeShopProbe : DeadworksPluginBase
         Log("native-build-loaded",new {actor,build,workingNativePurchaseBinding=(string?)null});
     }
     [Command("meta_buy_probe",Description="Try the NEXT native build item via a discovered buy command; never grants")]
-    public void TryBuy(Caller caller,uint actor,string nativeCommand,string argumentKind="name")
+    public void TryBuy(Caller caller,uint actor,string nativeCommand="buyitem",string argumentKind="name")
     {
         ServerConsole(caller);
         if(!BotOwnership.IsInitialized(actor) || !_builds.TryGetValue(actor,out var progress) || progress.Next is not {} step)
@@ -44,7 +44,9 @@ public sealed class NativeShopProbe : DeadworksPluginBase
             Regex.IsMatch(nativeCommand,"give|grant|random|draft|spawn|quickbuy",RegexOptions.IgnoreCase))
             throw new CommandException("Select an item-argument buy candidate from discovery; grants/random/unknown quickbuy queue are excluded.");
         var registered=Server.EnumerateConCommands().FirstOrDefault(c=>c.Name==nativeCommand);
-        if(registered==null) throw new CommandException("Command is not registered on this host.");
+        bool clientCandidate=nativeCommand=="buyitem";
+        if(registered==null && !clientCandidate) throw new CommandException("Command is neither the sourced buyitem candidate nor registered on this host.");
+        if(clientCandidate && argumentKind!="name") throw new CommandException("The sourced buyitem candidate uses an upgrade name; ID form is not established.");
         if(step.ItemName==null || !ItemInfo.Exists(step.ItemName)) throw new CommandException("Build item name is unmapped or not in native definitions.");
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
         if(pawn?.Controller==null || pawn.AbilityComponent==null) throw new CommandException("Native pawn/controller/abilities unavailable.");
@@ -58,7 +60,9 @@ public sealed class NativeShopProbe : DeadworksPluginBase
         bool dispatched=Server.ExecuteCommandAsPlayer(pawn.Controller.Slot,command);
         _pending[actor]=new(step.AbilityId,step.ItemName,command,wallet,inventory,GlobalVars.CurTime,dispatched);
         Log("player-context-request",new {actor,step,command,dispatched,walletBefore=wallet,inventoryBefore=inventory,
-            inShop,registered.Flags,registered.Description,scope="registered command probe; dispatch is not purchase success"});
+            inShop,flags=registered?.Flags,description=registered?.Description,
+            bindingSource=clientCandidate?"n2 21.55.46: copied server.dll buyitem/BuyItem strings + Modlock 4d1c31e pawn_observer.h:318-322; unregistered client-command candidate":"actual registered ConCommand candidate",
+            scope="native client/player-context command probe; dispatch is not purchase success"});
     }
     private static int Count(CCitadelPlayerPawn pawn,string item)=>pawn.AbilityComponent?.Abilities.Count(a=>a.IsValid && a.IsItem && a.AbilityName==item)??0;
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
