@@ -202,7 +202,7 @@ var unknownRange=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==
 Require(!LanePositioning.Envelope(unknownRange,4,lanePaths).Safe(new(0,200,0)),"unknown structure range is not claimed safe");
 var phaseFixture=new HeroPhase();
 Require(!phaseFixture.Observe(new(100,3,1,1,"native fixture"),2,4) && phaseFixture.Phase=="laning","other-lane guardian death does not exit assigned lane");
-Require(phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4) && phaseFixture.Phase=="roaming" && phaseFixture.NextAction.Contains("walker"),"enemy assigned guardian loss logs honest wave-hold next action");
+Require(phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4) && phaseFixture.Phase=="roaming" && phaseFixture.NextAction.Contains("wave advance"),"enemy assigned guardian loss logs honest wave-hold next action");
 Require(!phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4),"duplicate guardian event never repeats phase transition");
 var ownLoss=new HeroPhase();
 Require(ownLoss.Observe(new(102,2,4,3,"native fixture"),2,4) && ownLoss.NextAction.Contains("farm"),"own assigned guardian loss requests admitted farm rotation");

@@ -10,10 +10,11 @@ public sealed class PhaseController : DeadworksPluginBase
     private static readonly Dictionary<uint,GuardianIdentity> Guardians=new();
     private static readonly Dictionary<uint,(int Team,int Lane,HeroPhase State)> Heroes=new();
     private static readonly Dictionary<int,uint> LatestGeneration=new();
+    private static readonly HashSet<(uint Handle,string Subclass)> UnknownSubclasses=new();
     private float _next;
     internal static void Remove(uint actor)=>Heroes.Remove(actor);
     internal static void ClearHeroes()=>Heroes.Clear();
-    internal static void Clear(){Guardians.Clear();Heroes.Clear();LatestGeneration.Clear();PolicyPerception.ClearObjectives();}
+    internal static void Clear(){Guardians.Clear();Heroes.Clear();LatestGeneration.Clear();PolicyPerception.ClearObjectives();UnknownSubclasses.Clear();}
     internal static HeroPhase Observe(PolicyFrame frame)
     {
         int lane=frame.Self.Lane??-1;
@@ -33,7 +34,14 @@ public sealed class PhaseController : DeadworksPluginBase
     internal static string? PhaseOf(uint actor)=>Heroes.TryGetValue(actor,out var e)?e.State.Phase:null;
     private static void Track(CBaseEntity entity)
     {
-        if(entity.Schema is not Schema.CNPC_TrooperBoss boss || entity.SubclassVData?.Name is not ("npc_boss_tier1" or "alt_npc_boss_tier1")) return;
+        if(entity.Schema is not Schema.CNPC_TrooperBoss boss) return;
+        string subclass=entity.SubclassVData?.Name??"<missing>";
+        if(subclass is not ("npc_boss_tier1" or "alt_npc_boss_tier1"))
+        {
+            if(UnknownSubclasses.Add((entity.EntityHandle,subclass))) Console.WriteLine("N5_PHASE_UNKNOWN_BOSS_SUBCLASS "+JsonSerializer.Serialize(new{handle=entity.EntityHandle,subclass,
+                reason="TrooperBoss subclass not recognized as guardian; never infer loss or phase",policyInput=false}));
+            return;
+        }
         if(entity.TeamNum is not (2 or 3) || boss.m_iLane is not (1 or 4 or 6)) return;
         LatestGeneration[entity.EntityIndex]=entity.EntityHandle;
         Guardians[entity.EntityHandle]=new(entity.EntityHandle,entity.EntityIndex,entity.TeamNum,boss.m_iLane);

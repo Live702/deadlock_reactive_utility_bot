@@ -9,7 +9,7 @@ public sealed class HeroPhase
     {
         if(Phase!="laning" || death.Team is not (2 or 3) || death.Lane!=assignedLane || string.IsNullOrWhiteSpace(death.Evidence)) return false;
         Phase="roaming";Cause=death;
-        NextAction=death.Team==team?"rotate to admitted farm inside front":"push with wave toward walker; stop at unsafe pressure";
+        NextAction=death.Team==team?"rotate to admitted farm inside front":"hold with wave; push implied by wave advance";
         return true;
     }
 }
