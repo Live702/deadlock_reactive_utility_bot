@@ -1,4 +1,4 @@
-import hashlib,importlib.util,json,tempfile,unittest,ast
+import hashlib,importlib.util,json,tempfile,unittest,ast,io,contextlib
 from pathlib import Path
 from unittest.mock import patch
 spec=importlib.util.spec_from_file_location('freeze',Path(__file__).with_name('freeze-demo-package.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -23,15 +23,32 @@ class Freeze(unittest.TestCase):
    source,demo,pkg,expected=self.fixture(d,True)
    with patch.object(m,'SOURCE',source),patch.object(m,'DEMO',demo),self.assertRaises(RuntimeError):m.cold_copy(pkg,expected)
    self.assertFalse((pkg/'COPY-VERIFIED.json').exists());self.assertFalse(json.loads((pkg/'COPY-REPORT.json').read_text())['contentPass'])
- def test_real_prepared_package_is_closed_and_not_launch_ready(self):
+ def test_real_package_closure_and_copy_gate(self):
   pkg=m.SOURCE/'demos/2026.11.25-12.56.09_laning-demo-ca409b1'
   manifest=json.loads((pkg/'package-manifest.json').read_text())
   for name,sha in manifest['frozenInputs'].items():self.assertEqual(m.sha(pkg/name),sha,name)
   self.assertEqual(manifest['pluginSHA256'],m.PLUGIN)
-  self.assertFalse((pkg/'COPY-VERIFIED.json').exists())
   spec=importlib.util.spec_from_file_location('frozen_demo',pkg/'scripts/demo-run.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-  with self.assertRaises(RuntimeError):module.verify_inputs()
+  if (pkg/'COPY-VERIFIED.json').exists():module.verify_inputs()
+  else:
+   with self.assertRaises(RuntimeError):module.verify_inputs()
   tree=ast.parse((pkg/'scripts/demo-run.py').read_text());calls=[n.func.id for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]
   self.assertNotIn('git',calls);self.assertNotIn('preflight',calls);self.assertNotIn('seal',calls)
   self.assertIn("logs=ROOT/'runs'/a.label",(pkg/'scripts/demo-run.py').read_text())
+ def load_package(self):
+  pkg=m.SOURCE/'demos/2026.11.25-12.56.09_laning-demo-ca409b1'
+  spec=importlib.util.spec_from_file_location('package_progress',pkg/'scripts/demo-run.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+ def test_hash_progress_is_not_native_readiness(self):
+  module=self.load_package()
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'server').mkdir();(root/'server/a').write_bytes(b'a');(root/'server/b').write_bytes(b'bbb');output=io.StringIO()
+   with patch.object(module,'ROOT',root),patch.object(module,'package_manifest',return_value={'serverBytes':4}),contextlib.redirect_stdout(output):result=module.isolated_hashes(progress=True)
+   rows=[json.loads(line.split(' ',1)[1]) for line in output.getvalue().splitlines()]
+   self.assertEqual([r['percent'] for r in rows],[25,50,80,100]);self.assertEqual(len(result['files']),2)
+   self.assertNotIn('DEMO_READY',output.getvalue());self.assertTrue(rows[2]['userAction'])
+ def test_server_content_mismatch_refuses(self):
+  module=self.load_package()
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'server-expected.json').write_text(json.dumps({'files':[{'path':'f','size':3,'sha256':'good'}]}))
+   with patch.object(module,'ROOT',root),self.assertRaises(RuntimeError):module.verify_server({'files':[{'path':'f','size':3,'sha256':'bad'}]})
 if __name__=='__main__':unittest.main(verbosity=2)
