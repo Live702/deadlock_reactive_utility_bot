@@ -239,6 +239,14 @@ def main():
     manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,resolver='Windows Resolve-DnsName for launch and fresh checks',cache='allowed names only; other names counted, never logged',ttl='Windows TTL where provided; null otherwise')
     process=None;safety_error=None;saw_socket=False;samples=[];ready={};unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
+        # Full-copy hashing and DNS may take time: recheck exact Block immediately before launch.
+        final_guard_file=logs/'guard-immediately-before-launch.json'
+        final_guard_invocation=[*invocation[:-1],win(final_guard_file)]
+        final_guard=subprocess.run(final_guard_invocation,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (logs/'guard-immediately-before-launch-output.log').write_text(final_guard.stdout)
+        manifest['guardAtLaunch']=json.loads(final_guard_file.read_text(encoding='utf-8-sig')) if final_guard_file.exists() else None
+        if final_guard.returncode or not manifest['guardAtLaunch'] or not manifest['guardAtLaunch']['passed']:
+            raise RuntimeError('Immediate pre-launch Block/process guard refused; no launch')
         manifest['buildParityAtLaunch']=build_parity()
         if digest(plugin)!=EXPECTED_PLUGIN:raise RuntimeError('Installed plugin changed during preflight; STOP')
         record(manifest_path,manifest)
@@ -253,7 +261,7 @@ def main():
                         with Path(str(prefix)+'-timing-receipts.jsonl').open('a') as receipt:
                             receipt.write(json.dumps(dict(utc=utc(),monotonic=received,lineNumber=lineNumber,text=line.rstrip(),precision='host stdout receipt; native buffering latency unknown'))+'\n')
                     out.write(line);out.flush()
-                    if not ready and 'GameInProgress' in line:
+                    if not ready and 'ChangeGameState: GameInProgress (7)' in line:
                         ready.update(readyUTC=utc(),nativeLine=line.rstrip(),connect='connect 127.0.0.1:27067',userData='USER gameplay data, local only',compliance='originals unchanged; installed08c99ffc binary as-is; new output folder; no ledger/firewall/config/deployment changes')
                         record(logs/'ready.json',ready)
                         print('DEMO_READY '+json.dumps(ready),flush=True)
