@@ -11,7 +11,7 @@ public static class TargetCombat
         _ => attack is AttackKind.Gun or AttackKind.LightMelee or AttackKind.HeavyMelee or AttackKind.Ability
     };
     public static ObservedEntity? Nearest(PolicyFrame frame,string requestedKind,float maximumRange)
-        =>frame.VisibleEntities.Where(e=>e.Kind==requestedKind && Vector3.DistanceSquared(e.Position,frame.Self.Position)<=maximumRange*maximumRange)
+        =>frame.VisibleEntities.Where(e=>e.Alive==true && e.Kind==requestedKind && Vector3.DistanceSquared(e.Position,frame.Self.Position)<=maximumRange*maximumRange)
             .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
 }
 // Timing is a developer input candidate, never a native charge threshold or successful melee proof.
@@ -31,3 +31,4 @@ public sealed class MeleePulse
     }
     public void Reset()=>_started=null;
 }
+

@@ -18,6 +18,7 @@ public sealed class CombatController : DeadworksPluginBase
         public int? LastHealth;
         public MeleePulse Melee=new();
         public ulong Held;
+        public string? LastAttackState;
     }
     private static readonly Dictionary<uint,Intent> Actors=new();
     private static float _next;
@@ -130,10 +131,18 @@ public sealed class CombatController : DeadworksPluginBase
                 }
                 if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
                 reason=distance>stop?"path and aim":"ordinary attack input candidate";
+                var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
+                string attackState=$"{handle}:{admitted.Kind}:{attack}:{desired}:{meleeView?.m_eCurrentAttackType}:{meleeView?.m_bAttackStartedWhileSliding}";
+                if(state.LastAttackState!=attackState)
+                {
+                    state.LastAttackState=attackState;
+                    Log("attack-state-change",new{actor=pawn.EntityHandle,target=handle,targetClass=admitted.Kind,
+                        requestedAttack=attack.ToString(),input=desired,observedMeleeType=meleeView?.m_eCurrentAttackType.ToString(),
+                        sliding=meleeView?.m_bAttackStartedWhileSliding,evidence="input and native melee state transition; timings remain unproven"});
+                }
                 if(GlobalVars.CurTime>=state.LogAt)
                 {
                     state.LogAt=GlobalVars.CurTime+1;
-                    var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
                     Log("aim-move-input",new{actor=pawn.EntityHandle,target=handle,targetClass=admitted.Kind,distance,
                         forward=cmd.Forwardmove,left=cmd.Leftmove,input=desired,requestedAttack=attack.ToString(),permitted,reason,
                         observedMeleeType=meleeView?.m_eCurrentAttackType.ToString(),sliding=meleeView?.m_bAttackStartedWhileSliding,
