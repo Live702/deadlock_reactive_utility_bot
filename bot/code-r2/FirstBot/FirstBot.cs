@@ -117,6 +117,7 @@ public sealed class FirstBot : DeadworksPluginBase
                     BestDistance = Vector3.Distance(plan.Start, goal.Value), LastProgress = GlobalVars.CurTime,
                     Ready = _initialized.Contains(bot.EntityHandle)
                 };
+                BotOwnership.Register(bot.EntityHandle);
                 Log("added", new { handle = bot.EntityHandle, mode = plan.Mode, start = Point(plan.Start), goal = Point(goal.Value) });
             }
             return success;
@@ -153,6 +154,7 @@ public sealed class FirstBot : DeadworksPluginBase
             if (state.Arrived || state.Stalled)
             {
                 Bots.SetMoveInput(cmd, pawn, pawn.Position, lookAt: state.Goal);
+                SoulActuator.Apply(pawn,cmd);
                 continue;
             }
             if (state.Mode == "brain")
@@ -188,6 +190,7 @@ public sealed class FirstBot : DeadworksPluginBase
                     baseCmd.Leftmove *= scale;
                 }
             }
+            SoulActuator.Apply(pawn,cmd);
         }
     }
 
@@ -254,6 +257,7 @@ public sealed class FirstBot : DeadworksPluginBase
     public override void OnEntityDeleted(EntityDeletedEvent e)
     {
         _owned.Remove(e.Entity.EntityHandle);
+        BotOwnership.Remove(e.Entity.EntityHandle);
         _initialized.Remove(e.Entity.EntityHandle);
     }
     public override void OnPawnHeroInitialized(CCitadelPlayerPawn pawn)
@@ -266,7 +270,7 @@ public sealed class FirstBot : DeadworksPluginBase
     }
     public override void OnStartupServer()
     {
-        _owned.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
+        _owned.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
     }
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
@@ -277,6 +281,7 @@ public sealed class FirstBot : DeadworksPluginBase
         {
             var controller = CBaseEntity.FromHandle<CCitadelPlayerPawn>(id)?.Controller;
             if (controller != null) Server.Kick(controller.Slot);
+            BotOwnership.Remove(id);
         }
         _owned.Clear();
         if (_previousAi is { } previous)

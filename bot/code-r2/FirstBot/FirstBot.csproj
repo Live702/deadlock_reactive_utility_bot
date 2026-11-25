@@ -8,6 +8,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="DeadworksManaged.Game">
+      <HintPath>$(DeadworksManagedDir)/DeadworksManaged.Game.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="DeadworksManaged.Api">
       <HintPath>$(DeadworksManagedDir)/DeadworksManaged.Api.dll</HintPath>
       <Private>false</Private>

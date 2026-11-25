@@ -36,6 +36,10 @@ Require(PerceptionBoundary.Project(raw,1,new Dictionary<uint,VisibilityEvidence>
 var evidence = new Dictionary<uint,VisibilityEvidence> { [2] = new(Visibility.Visible,10,"synthetic-test-sensor"),[3] = new(Visibility.Visible,1,"stale-test-sensor") };
 var policy = PerceptionBoundary.Project(raw,1,evidence,1);
 Require(policy.VisibleEntities.Count==1 && policy.UnknownVisibilityCount==1,"only current explicit visibility enters policy");
+var aim = Aim.At(Vector3.Zero,new(0,100,0),0,1,0);
+Near(aim.Yaw,90,"aim turns ninety degrees");
+Near(aim.Forward,0,"world movement preserved as side input");
+Near(aim.Left,-1,"world movement retains direction after aim rotation");
 using (var frame = JsonDocument.Parse("""
 {"time":1,"heroes":[{"handle":1,"team":2,"assignedLane":1,"position":{"x":100,"y":20,"z":0}}],
 "trooperEntities":[{"handle":10,"team":2,"lane":1,"position":{"x":100,"y":50,"z":0},"health":100,"dormant":false},

@@ -1,0 +1,72 @@
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+
+// Full-server diagnostic observer. None of these records is admitted to policy automatically.
+public sealed class SoulObserver : DeadworksPluginBase
+{
+    public override string Name => "SoulObserver";
+    private float _next;
+    private HashSet<uint> _seen = new();
+    private static readonly string[] Designers=["citadel_item_punchable_gold","citadel_pickup_gold"];
+    private static void Log(string kind,object data) => Console.WriteLine("N5_SOUL " +
+        JsonSerializer.Serialize(new {time=GlobalVars.CurTime,kind,data,source="full-server-diagnostic-only"}));
+    public override void OnLoad(bool isReload) => Log("load",new {
+        isReload, candidates=Designers, targetSelection="unarmed; USER perception and pickup semantics pending",
+        admissionMaxAge=SoulActuator.MaximumAdmissionAge,
+        eventSchemaSource="GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/resource/game.gameevents"
+    });
+    public override void OnStartupServer() { _next=0;_seen.Clear(); }
+    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    {
+        if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;
+        _next=GlobalVars.CurTime+.2f;
+        var current=new HashSet<uint>();
+        foreach (var name in Designers)
+        foreach (var entity in Entities.ByDesignerName(name))
+        {
+            if (!entity.IsValid) continue;
+            current.Add(entity.EntityHandle);
+            try
+            {
+                var fields=new Dictionary<string,object?> {
+                    ["handle"]=entity.EntityHandle,["designer"]=name,["nativeClass"]=entity.Classname,
+                    ["team"]=entity.TeamNum,["position"]=new {x=entity.Position.X,y=entity.Position.Y,z=entity.Position.Z},
+                    ["originTrooper"]=null,["eligibleActor"]=null,["visibility"]="unknown",
+                    ["attribution"]="unknown; disappearance is not collection"
+                };
+                if (entity.Schema is Schema.CCitadelItemPickup pickup)
+                {
+                    fields["onGround"]=pickup.m_bOnGround;
+                    fields["currencyValue"]=pickup.m_nCurrencyValue;
+                    fields["killingTeamRaw"]=pickup.m_nKillingTeamNumber;
+                    fields["targetPlayer"]=pickup.m_hTargetPlayer?.Entity?.EntityHandle;
+                }
+                if (entity.Schema is Schema.CCitadelItemPunchableNeutralGold punchable)
+                    fields["victimPlayer"]=punchable.m_hVictimPlayer?.Entity?.EntityHandle;
+                if (entity.Schema is Schema.CCitadel_Pickup_Gold gold) fields["goldReward"]=gold.m_iGoldReward;
+                Log(_seen.Contains(entity.EntityHandle)?"opportunity-sample":"opportunity-created",fields);
+            }
+            catch(Exception ex) { Log("observation-error",new {handle=entity.EntityHandle,error=ex.GetType().Name,ex.Message}); }
+        }
+        foreach(var handle in _seen.Except(current)) Log("opportunity-disappeared",new {handle,outcome="unknown; no claim of collection or expiry"});
+        _seen=current;
+    }
+    private static int? Integer(GameEvent e,string key)
+    { int value=e.GetInt(key,int.MinValue);return value==int.MinValue?null:value; }
+    private static bool? Boolean(GameEvent e,string key)
+    { bool a=e.GetBool(key,false),b=e.GetBool(key,true);return a==b?a:null; }
+    [GameEventHandler("currency_claimed_display")]
+    public HookResult Claimed(GameEvent e)
+    {
+        int? playerIndex=Integer(e,"entindex_player"),orbIndex=Integer(e,"entindex_orb");
+        Log("claimed-event",new {
+            playerIndex,orbIndex,actor=playerIndex is {} i?CBaseEntity.FromIndex(i)?.EntityHandle:null,
+            orbHandleAtEvent=orbIndex is {} j?CBaseEntity.FromIndex(j)?.EntityHandle:null,
+            type=Integer(e,"type"),isDenier=Boolean(e,"is_denier"),millisecondTime=Integer(e,"millisecondTime"),
+            position=new {x=e.GetFloat("pos_x",float.NaN).ToString("R"),y=e.GetFloat("pos_y",float.NaN).ToString("R"),z=e.GetFloat("pos_z",float.NaN).ToString("R")},
+            attribution="raw event; entity indices may be absent/reused, causal pairing unverified"
+        });
+        return HookResult.Continue;
+    }
+}
