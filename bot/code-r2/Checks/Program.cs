@@ -185,7 +185,7 @@ var laneUnits=new[]{new ObservedEntity(11,2,new(-500,400,0),"Trooper",Alive:true
  new ObservedEntity(16,2,new(500,400,0),"Trooper",Alive:true,Lane:6,Dormant:false),
  new ObservedEntity(24,3,new(0,700,0),"Trooper",Alive:true,Lane:4,Dormant:false),
  new ObservedEntity(30,3,new(0,900,0),"Structure",Alive:true,Lane:4,StructureRange:100,StructureType:"fixture guardian")};
-var laneFrame=new PolicyFrame(100,new(1,2,new(0,200,0),"Self",Lane:4),laneUnits,0,"synthetic lane fixture");
+var laneFrame=new PolicyFrame(100,new(1,2,new(0,200,0),"Self",Lane:4),laneUnits,0,"synthetic lane fixture",UnknownEnemyLaneCandidates:new Dictionary<int,int>());
 var lanePosition=new LanePositioning();var hold=lanePosition.Plan(laneFrame,4,lanePaths);
 Near(hold.Destination.Y,200,"lane policy holds 200 behind actual friendly progress");
 Require(hold.WavePresent && hold.FrontComplete && hold.ThreatCoverageKnown,"lane hold records evidence coverage");
@@ -202,11 +202,29 @@ var unknownRange=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==
 Require(!LanePositioning.Envelope(unknownRange,4,lanePaths).Safe(new(0,200,0)),"unknown structure range is not claimed safe");
 var phaseFixture=new HeroPhase();
 Require(!phaseFixture.Observe(new(100,3,1,1,"native fixture"),2,4) && phaseFixture.Phase=="laning","other-lane guardian death does not exit assigned lane");
-Require(phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4) && phaseFixture.Phase=="roaming" && phaseFixture.NextAction.Contains("walker"),"enemy assigned guardian loss opens conservative wave push");
+Require(phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4) && phaseFixture.Phase=="roaming" && phaseFixture.NextAction.Contains("walker"),"enemy assigned guardian loss logs honest wave-hold next action");
 Require(!phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4),"duplicate guardian event never repeats phase transition");
 var ownLoss=new HeroPhase();
 Require(ownLoss.Observe(new(102,2,4,3,"native fixture"),2,4) && ownLoss.NextAction.Contains("farm"),"own assigned guardian loss requests admitted farm rotation");
 Require(!new HeroPhase().Observe(new(103,3,4,4,""),2,4),"unsourced disappearance never becomes guardian loss");
+var otherLaneGone=laneFrame with {AdmittedEntities=laneUnits.Where(e=>e.Lane!=1).ToArray()};
+Near(new LanePositioning().Plan(otherLaneGone,4,lanePaths).Destination.Y,200,"another lane missing its wave does not send assigned-lane hold home");
+Require(LanePositioning.Envelope(otherLaneGone,4,lanePaths).Opportunity(new(0,300,0)),"lane opportunity uses assigned lane, not global front completeness");
+Require(!LanePositioning.Envelope(otherLaneGone,4,lanePaths).FarmSafe(new(0,200,0)),"farm still requires complete three-lane front");
+var unknownEnemyFrame=laneFrame with {UnknownEnemyLaneCandidates=new Dictionary<int,int>{[4]=2},AdmittedEntities=laneUnits.Where(e=>e.Handle!=24).ToArray()};
+Near(new LanePositioning().Plan(unknownEnemyFrame,4,lanePaths).Destination.Y,200,"enemy visibility unknown does not send holding bot home");
+Require(!LanePositioning.Envelope(unknownEnemyFrame,4,lanePaths).Opportunity(new(0,300,0)),"unadmitted enemy-lane coverage withholds attacks");
+var coveredRaw=new DiagnosticFrame(200,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(40,3,new(0,10,0),"Trooper",Alive:true,Lane:4)});
+var hiddenWave=PerceptionBoundary.Project(coveredRaw,1,new Dictionary<uint,VisibilityEvidence>{[40]=new(Visibility.Unknown,200,"budget fixture")},0);
+Require(hiddenWave.UnknownEnemyLaneCandidates!.GetValueOrDefault(4)==1 && hiddenWave.AdmittedEntities.Count==0,"boundary passes uncertainty count without unseen enemy entity");
+var boundedFrame=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==30?e with {StructureRole="guardian",StructureRange=300}:e)
+    .Append(new ObservedEntity(50,3,new(0,9000,0),"Structure",Alive:true,StructureType:"destroyable_building"){StructureRole="shrine"}).ToArray()};
+var boundedEnvelope=LanePositioning.Envelope(boundedFrame,4,lanePaths);
+Near(boundedEnvelope.UnknownRangeBound!.Value,400,"unsourced range bound uses max sourced defense plus margin once");
+Require(boundedEnvelope.Safe(new(0,200,0)) && !boundedEnvelope.ThreatCoverageKnown,"distant unsourced shrine is bounded unknown rather than map-wide block");
+var nearShrine=boundedFrame with {AdmittedEntities=boundedFrame.AdmittedEntities.Select(e=>e.Handle==50?e with {Position=new(0,300,0)}:e).ToArray()};
+var shrineEnvelope=LanePositioning.Envelope(nearShrine,4,lanePaths);
+Require(!shrineEnvelope.Safe(new(0,200,0)) && shrineEnvelope.BoundExclusions.Any(e=>e.Structure==50),"unknown shrine exclusion is unsafe and recorded with provenance");
 var fairBudget=new SharedTraceBudget();
 Require(Enumerable.Range(0,SharedTraceBudget.Share("lane-command")).All(_=>fairBudget.Spend(1,"lane-command",1)),"lane consumer can fill its own share");
 Require(!fairBudget.Spend(1,"lane-command",1) && fairBudget.Spend(1,"combat-command",1),"lane share exhaustion cannot starve same actor's action share");

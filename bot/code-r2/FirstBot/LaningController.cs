@@ -9,7 +9,7 @@ public sealed class LaningController : DeadworksPluginBase
     private sealed class State
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
-        public NavPathFollower? Route;public Vector3 Goal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
+        public NavPathFollower? Route;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
     }
     private static readonly Dictionary<uint,State> Actors=new();
     private static CBaseEntity[] Context=[];private static float _contextAt=-1;
@@ -24,7 +24,17 @@ public sealed class LaningController : DeadworksPluginBase
         Log("configured",new{actor,enabled,LanePositioning.HoldBehind,LanePositioning.FallbackBehindLast,LanePositioning.StructureMargin,
             source="developer positioning defaults; not completed SME policy; structures use native VData range plus 100 margin; shared minimap perception provisional"});
     }
-    private static void Log(string kind,object value)=>Console.WriteLine("N5_LANING "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value}));
+    private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
+    private static readonly List<object> BoundDecisions=new();private static float _nextBoundLog;
+    private static void Log(string kind,object value)=>Console.WriteLine("N5_LANING "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value},Json));
+    private static void RecordBounds(uint actor,long frame,LaneEnvelope envelope,LanePositionPlan plan)
+    {
+        var decisions=envelope.BoundExclusions.Concat(plan.BoundExclusions??[]).Distinct().ToArray();
+        if(decisions.Length>0) BoundDecisions.Add(new{time=GlobalVars.CurTime,actor,frame,decisions,
+            envelope.UnknownRangeBound,sources=envelope.UnknownBoundSources});
+        if(BoundDecisions.Count>0 && (GlobalVars.CurTime>=_nextBoundLog || BoundDecisions.Count>=256))
+        {_nextBoundLog=GlobalVars.CurTime+1;Log("unsourced-range-exclusions",new{records=BoundDecisions.ToArray(),truncated=false});BoundDecisions.Clear();}
+    }
     internal static IEnumerable<CBaseEntity> Candidates(CCitadelPlayerPawn pawn)
     {
         if(GlobalVars.CurTime<_contextAt || GlobalVars.CurTime-_contextAt>.2f)
@@ -32,12 +42,14 @@ public sealed class LaningController : DeadworksPluginBase
             Context=Entities.ByClass<CNPC_Trooper>().Cast<CBaseEntity>()
                 .Concat(GameEntities.OfType<Schema.CNPC_TrooperBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
                 .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier2>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(GameEntities.OfType<Schema.CNPC_BarrackBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(Entities.ByDesignerName("destroyable_building"))
                 .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier3>().Select(s=>s.Entity).OfType<CBaseEntity>())
                 .Concat(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>())
                 .Concat(Entities.ByDesignerName("citadel_item_punchable_gold")).Concat(Entities.ByDesignerName("citadel_pickup_gold"))
                 .DistinctBy(e=>e.EntityHandle).ToArray();_contextAt=GlobalVars.CurTime;
         }
-        return Context.Where(e=>e.IsValid && (e.TeamNum==pawn.TeamNum || e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_Boss_Tier3 ||
+        return Context.Where(e=>e.IsValid && (e.TeamNum==pawn.TeamNum || e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_Boss_Tier3 or Schema.CNPC_BarrackBoss || e.DesignerName=="destroyable_building" ||
             Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500));
     }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
@@ -63,7 +75,7 @@ public sealed class LaningController : DeadworksPluginBase
             if(!LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry))
             {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
             if(state.Lane!=lane || state.Team!=frame.Self.Team)
-            {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.LastReason=null;}
+            {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.HasGoal=false;state.LastReason=null;}
             var phase=PhaseController.Observe(frame);
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY);
             var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY);
@@ -75,7 +87,10 @@ public sealed class LaningController : DeadworksPluginBase
             bool Gate(Vector3 point)=>rotateFarm?envelope.FarmSafe(actorPoint) && envelope.FarmSafe(point):envelope.Opportunity(point);
             if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
                 destination=soul.Position;
-            if(state.Route==null || GlobalVars.CurTime>=state.RepathAt || Vector3.Distance(destination,state.Goal)>80)
+            if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
+            {state.Goal=destination;state.HasGoal=true;state.Route=null;}
+            else destination=state.Goal; // developer 50-unit hold-goal deadband; changed exclusions override it
+            if(state.Route==null || GlobalVars.CurTime>=state.RepathAt)
             {
                 state.RepathAt=GlobalVars.CurTime+1;state.Goal=destination;
                 var start=Nav.GetNearestPoint(frame.Self.Position);var goal=Nav.GetNearestPoint(destination);
@@ -100,13 +115,15 @@ public sealed class LaningController : DeadworksPluginBase
             {
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.NextAction,phase.Cause,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
-                    state.Position.LastFrontObservedAt,plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
+                    goalDeadband=50,state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
+                    enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
                     destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=trooper?.Handle,
-                    structureExclusion=envelope.Structures,structureRangeSource="guardian VData player-autoattack range; walker/tier3 max authored weapon range; developer exclusion, not exhaustive ability reach",
+                    structureExclusion=envelope.Structures,envelope.UnknownRangeBound,envelope.UnknownBoundSources,structureRangeSource="guardian/barrack VData player-autoattack range; walker/patron max authored weapon range; unsourced structures use logged bound; not exhaustive ability reach",
                     nextActionLimit=rotateFarm && farm==null?"no admitted safe farm; hold/fallback pending opportunity":null,
                 opportunities="admitted target and actor inside assigned-lane front/structure envelope; ordinary attack opportunity, no hidden HP last-hit timing",
                     fallback=plan.WavePresent?null:"developer 400 behind last admitted front, else native lane start; unknown is not safe"});
             }
+            RecordBounds(pawn.EntityHandle,frame.AuditId,envelope,plan);
             return true;
         }
         catch(Exception ex)

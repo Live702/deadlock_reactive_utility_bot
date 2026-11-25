@@ -34,14 +34,20 @@ internal static class NativeTargetFacts
         float? structureRange=null;string? structureType=null;SoulPolicyFacts? soul=null;
         if(entity.Schema is Schema.CNPC_TrooperBoss boss)
         {
-            lane=boss.m_iLane;structureRange=boss.VData?.m_flPlayerAutoAttackRange;
+            lane=boss.m_iLane;structureRange=ValidRange(boss.VData?.m_flPlayerAutoAttackRange);
             structureType=entity.SubclassVData?.Name;
-            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,lane,false,structureRange,structureType);
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,lane,false,structureRange,structureType){StructureRole="guardian"};
         }
         if(entity.Schema is Schema.CNPC_Boss_Tier2 walker)
-            return Structure(entity,walker.m_iLane,walker.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange));
+            return Structure(entity,walker.m_iLane,walker.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange),"walker");
         if(entity.Schema is Schema.CNPC_Boss_Tier3 tier3)
-            return Structure(entity,tier3.m_iLane,tier3.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange));
+            return Structure(entity,tier3.m_iLane,tier3.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange),"patron");
+        if(entity.Schema is Schema.CNPC_BarrackBoss barrack)
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,barrack.m_iLane,false,
+                ValidRange(barrack.VData?.m_flPlayerAutoAttackRange),entity.SubclassVData?.Name){StructureRole="barrack"};
+        if(entity.DesignerName=="destroyable_building")
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,
+                StructureType:entity.SubclassVData?.Name??"destroyable_building"){StructureRole="shrine"};
         if(entity.DesignerName is "citadel_item_punchable_gold" or "citadel_pickup_gold")
         {
             var origin=SoulSelector.Origin(entity.EntityHandle);
@@ -51,11 +57,12 @@ internal static class NativeTargetFacts
         }
         return new(entity.EntityHandle,entity.TeamNum,entity.Position,kind.ToString(),attack,alive,lane,dormant);
     }
-    private static ObservedEntity Structure(CBaseEntity e,int lane,IEnumerable<float>? ranges)
+    private static float? ValidRange(float? value)=>value is {} r && float.IsFinite(r) && r>0?r:null;
+    private static ObservedEntity Structure(CBaseEntity e,int lane,IEnumerable<float>? ranges,string role)
     {
         var valid=ranges?.Where(r=>float.IsFinite(r)&&r>0).ToArray();
         return new(e.EntityHandle,e.TeamNum,e.Position,"Structure",AttackKind.None,e.IsAlive,lane,false,
-            valid?.Length>0?valid.Max():null,e.SubclassVData?.Name);
+            valid?.Length>0?valid.Max():null,e.SubclassVData?.Name){StructureRole=role};
     }
     internal static CCitadelBaseAbility? Melee(CCitadelPlayerPawn pawn)=>pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponMelee);
     internal static bool NativePunchBindingKnown(CCitadelPlayerPawn pawn)=>Melee(pawn)?.Schema is Schema.CCitadel_Ability_HoldMelee;
