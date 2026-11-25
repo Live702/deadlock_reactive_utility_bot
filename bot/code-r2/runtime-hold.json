@@ -1,9 +1,18 @@
 {
-  "status": "hold",
-  "authority": "n1, relayed by n2 in command/mailbox/to-codex/2026.11.24-21.15.28_claude-command-2_300640.md",
-  "releaseRequires": "USER ruling, recorded by command",
+  "status": "lifted",
+  "authority": "lifted by n1 on USER's firewall action",
   "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
-  "evidence": ["logs/run02-endpoint.json", "logs/bind-probe01-endpoint.json"],
-  "reportedFirewallState": "n1 reported inbound Public-profile ALLOW rules; n2 recorded them; no rules modified by n5",
-  "scope": "No server or client starts; source, builds and static inspection continue."
+  "evidence": [
+    "logs/run02-endpoint.json",
+    "logs/bind-probe01-endpoint.json"
+  ],
+  "reportedFirewallState": "USER added enabled inbound Block 'block deadworks inbound', Any profile/protocol, exact deadworks.exe; n1/n2 independently verified. Recheck every run.",
+  "scope": "Only conditioned isolated server testing is authorized; no firewall changes.",
+  "releaseSource": "command/mailbox/to-codex/2026.11.25-00.12.09_claude-command-1_639992.md",
+  "conditions": [
+    "Before EVERY launch verify enabled inbound Block, all profiles/protocols/addresses, exact copied deadworks.exe path case-insensitively; read-only firewall queries.",
+    "Isolated physical copy only; no client launch or human join without USER. No live-install writes; preserve before/after hashes, sizes and mtimes.",
+    "Record post-launch sockets; wildcard listener expected, isolation comes from Block. Stop on unexpected sockets, client process, guard refusal or live-file change.",
+    "n2 sequences001 then002 then003 then004; mail evidence and await required review before next ticket step."
+  ]
 }

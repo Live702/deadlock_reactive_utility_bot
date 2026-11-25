@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Guarded isolated runtime harness. Does not alter firewall or live files."""
+from pathlib import Path
+import argparse,datetime,hashlib,json,os,subprocess,sys,time
+ROOT=Path(__file__).resolve().parents[1]
+LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
+LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
+ENV_KEYS=['N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3']
+def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
+def digest(p):
+    with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def win(p):return subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
+def git(*args):return subprocess.check_output(['git','-C',str(ROOT),*args],text=True).strip()
+def record(path,value):path.write_text(json.dumps(value,indent=2)+'\n')
+def live_hashes():
+    result=[]
+    for rel in LIVE_FILES:
+        p=LIVE/rel
+        if not p.is_file():raise RuntimeError('Live baseline path missing: '+str(p))
+        s=p.stat();result.append(dict(path=str(p),relative=rel,sha256=digest(p),size=s.st_size,mtime_ns=s.st_mtime_ns))
+    return result
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
+    if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
+    policy=json.loads((ROOT/'runtime-hold.json').read_text())
+    if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
+    if git('status','--porcelain'):raise RuntimeError('Commit all source before a reviewed runtime run.')
+    exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
+    if not exe.is_file() or not exe.is_relative_to((ROOT/'server').resolve()):raise RuntimeError('Isolated executable missing or outside isolated tree.')
+    logs=ROOT/'logs';logs.mkdir(exist_ok=True);prefix=logs/a.label
+    manifest_path=Path(str(prefix)+'-manifest.json')
+    if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
+    env=os.environ.copy();env.update(N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='lane' else '0')
+    env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
+    flags=['-dedicated','-console','-dev','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
+        '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
+        '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
+        '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
+    manifest=dict(utc=utc(),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,mode=a.mode,seconds=a.seconds,
+        executable=str(exe),pluginSHA256=digest(ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
+        env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
+        actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
+    manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer]}
+    guard_file=Path(str(prefix)+'-guard.json')
+    invocation=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',win(exe),'-OutputFile',win(guard_file)]
+    manifest['guardInvocation']=invocation;record(manifest_path,manifest)
+    result=subprocess.run(invocation,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    Path(str(prefix)+'-guard-output.log').write_text(result.stdout)
+    manifest['guard']=json.loads(guard_file.read_text(encoding='utf-8-sig')) if guard_file.exists() else None
+    record(manifest_path,manifest)
+    if result.returncode or not manifest['guard'] or not manifest['guard']['passed']:raise RuntimeError('GUARD REFUSED; no launch. STOP and mail n2.')
+    before=live_hashes();record(Path(str(prefix)+'-live-before.json'),before)
+    (logs/(a.label+'-steam.inf')).write_bytes((ROOT/'server/game/citadel/steam.inf').read_bytes())
+    plugin=exe.parent/'managed/plugins/FirstBot.dll';plugin.parent.mkdir(exist_ok=True,parents=True)
+    plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
+    observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
+    manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
+    process=None;safety_error=None;saw_socket=False;samples=[]
+    try:
+        with Path(str(prefix)+'-server.log').open('w') as out:
+            process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=out,stderr=subprocess.STDOUT)
+            manifest['launcherPID']=process.pid;record(manifest_path,manifest)
+            deadline=time.monotonic()+a.seconds+180
+            while process.poll() is None:
+                if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
+                snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+                if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
+                snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'));samples.append(snapshot)
+                with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
+                if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
+                saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
+                time.sleep(1)
+            manifest['serverExit']=process.returncode;manifest['outcome']='exited'
+    except BaseException as error:
+        safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error
+        stop=subprocess.run([*observe,'-StopOwned'],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        Path(str(prefix)+'-stop-owned.log').write_text(stop.stdout)
+        if process is not None:
+            try:process.wait(timeout=10)
+            except subprocess.TimeoutExpired:process.terminate()
+    finally:
+        after=live_hashes();record(Path(str(prefix)+'-live-after.json'),after)
+        manifest.update(endUTC=utc(),elapsedMonotonic=time.monotonic()-manifest['startMonotonic'],liveUnchanged=before==after,sawListenSocket=saw_socket)
+        record(Path(str(prefix)+'-socket-list.json'),samples);record(manifest_path,manifest)
+        if before!=after:raise RuntimeError('LIVE HASH OR METADATA CHANGED; STOP and mail n2.')
+    if safety_error:raise RuntimeError(safety_error)
+    if not saw_socket:raise RuntimeError('No post-launch listen socket evidence; do not count startup.')
+    print(json.dumps({'run':a.label,'outcome':manifest['outcome'],'exit':manifest.get('serverExit'),'liveUnchanged':True,'socketSamples':len(samples)}))
+if __name__=='__main__':
+    try:main()
+    except Exception as exc:print(str(exc),file=sys.stderr);sys.exit(3)
