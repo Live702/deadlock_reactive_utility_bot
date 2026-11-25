@@ -145,11 +145,18 @@ public sealed class FirstBot : N5PluginBase
         return false;
     }
 
+    private bool _laneModelsWarmed;
     private bool TryAddLaneFixture()
     {
         LaneGeometryCatalog.Update();
         if(!new[]{1,4,6}.All(lane=>LaneGeometryCatalog.Current.ContainsKey(lane)))
         {Log("refused",new{reason="three selected lane geometries required"});return false;}
+        if(!_laneModelsWarmed)
+        {
+            long warmStart=Stopwatch.GetTimestamp();LaneModelWarmup.Run(LaneGeometryCatalog.Current);_laneModelsWarmed=true;
+            Log("synthetic-model-warmup",new{elapsedMs=Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds,
+                scope="initialization only; pure synthetic lane/front/envelope paths; no native facts, issued admissions, controller decisions or actor movement"});
+        }
         var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance,int Attempts)>();
         foreach(int lane in new[]{1,4,6})
         {
