@@ -1,4 +1,4 @@
-import hashlib,importlib.util,json,tempfile,unittest,ast,io,contextlib
+import hashlib,importlib.util,json,tempfile,unittest,ast,io,contextlib,os
 from pathlib import Path
 from unittest.mock import patch
 spec=importlib.util.spec_from_file_location('freeze',Path(__file__).with_name('freeze-demo-package.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -18,6 +18,7 @@ class Freeze(unittest.TestCase):
    source,demo,pkg,expected=self.fixture(d)
    with patch.object(m,'SOURCE',source),patch.object(m,'DEMO',demo):m.cold_copy(pkg,expected)
    self.assertTrue(json.loads((pkg/'COPY-VERIFIED.json').read_text())['contentPass']);self.assertEqual((source/'server/f').read_bytes(),b'abc')
+   self.assertEqual(json.loads((pkg/'COPY-METADATA.json').read_text())['files']['f']['mtime_ns'],(pkg/'server/f').stat().st_mtime_ns)
  def test_difference_is_finding_not_silent_acceptance(self):
   with tempfile.TemporaryDirectory() as d:
    source,demo,pkg,expected=self.fixture(d,True)
@@ -86,4 +87,36 @@ class Freeze(unittest.TestCase):
  def test_removed_path_is_hard_failure(self):
   module=self.load_package();result=module.compare_isolated(self.inventory(),dict(files=[]))
   self.assertFalse(result['contentIdentical']);self.assertEqual(result['contentDifferences'][0]['change'],'removed')
+ def test_critical_classes_are_always_hashed(self):
+  module=self.load_package()
+  for name in ['x.exe','x.dll','x.so','x.dylib','managed/plugins/asset.dat','cfg/asset.dat','configs/asset.dat','config/a.bin','x.cfg','x.vcfg','gameinfo.gi','steam.inf','pak01_dir.vpk','index.vpk']:
+   self.assertTrue(module.critical_server_file(name),name)
+  for name in ['pak01_000.vpk','video.webm','capture.dem']:
+   self.assertFalse(module.critical_server_file(name),name)
+ def test_fast_bulk_metadata_and_full_option(self):
+  module=self.load_package()
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);server=root/'server';server.mkdir()
+   for name in ['host.exe','pak01_dir.vpk','pak01_000.vpk']:(server/name).write_bytes(b'abc')
+   with patch.object(module,'ROOT',root):
+    fast=module.isolated_hashes(full_verify=False);full=module.isolated_hashes(full_verify=True)
+    (root/'COPY-METADATA.json').write_text(json.dumps({'files':{row['path']:{'size':row['size'],'mtime_ns':row['mtime_ns']} for row in full['files']}}))
+    (root/'server-expected.json').write_text(json.dumps(full));module.verify_server(fast);module.verify_server(full)
+    self.assertEqual(fast['verification']['mode'],'fast');self.assertEqual(fast['verification']['sha256Files'],2)
+    self.assertEqual(full['verification']['mode'],'full');self.assertEqual(full['verification']['sha256Files'],3)
+    self.assertIsNone(next(row for row in fast['files'] if row['path']=='pak01_000.vpk')['sha256'])
+    for key,value in [('size',4),('mtime_ns',0)]:
+     changed=json.loads(json.dumps(fast));next(row for row in changed['files'] if row['path']=='pak01_000.vpk')[key]=value
+     with self.assertRaises(RuntimeError):module.verify_server(changed)
+    changed=json.loads(json.dumps(fast));next(row for row in changed['files'] if row['path']=='host.exe')['sha256']='bad'
+    with self.assertRaises(RuntimeError):module.verify_server(changed)
+    bulk=server/'pak01_000.vpk';stamp=bulk.stat();bulk.write_bytes(b'xyz');os.utime(bulk,ns=(stamp.st_atime_ns,stamp.st_mtime_ns))
+    module.verify_server(module.isolated_hashes(full_verify=False))
+    with self.assertRaises(RuntimeError):module.verify_server(module.isolated_hashes(full_verify=True))
+ def test_copied_metadata_baseline_is_hash_pinned(self):
+  module=self.load_package()
+  with tempfile.TemporaryDirectory() as d:
+   root=Path(d);(root/'COPY-VERIFIED.json').write_text('{}');(root/'COPY-METADATA.json').write_text('{}')
+   with patch.object(module,'ROOT',root),patch.object(module,'package_manifest',return_value={'frozenInputs':{},'serverCopyMetadataSHA256':'bad'}):
+    with self.assertRaises(RuntimeError):module.verify_inputs()
 if __name__=='__main__':unittest.main(verbosity=2)

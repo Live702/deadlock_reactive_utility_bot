@@ -47,9 +47,11 @@ def prepare(package):
  template=replace_once(template,'ROOT=Path('+repr(str(SOURCE))+')','ROOT=Path(__file__).resolve().parents[1]')
  template=template.replace("(ROOT/'logs').glob('*-manifest.json')","(ROOT/'policy-cache').glob('*-manifest.json')")
  template=replace_once(template,'ENV_KEYS=[',"ENV_KEYS=['N5_BOT_PHASE',")
- template=replace_once(template,'def isolated_hashes():','def isolated_hashes(progress=False):')
- template=replace_once(template,"    server=ROOT/'server';rows=[]", "    server=ROOT/'server';rows=[];verified=0;marks=[25,50,80,100];next_mark=0\n    total=package_manifest()['serverBytes'] if progress else 0")
- template=replace_once(template,"sha256=digest(path)))", "sha256=digest(path)))\n            verified+=s.st_size\n            while total and next_mark<len(marks) and verified*100>=marks[next_mark]*total:\n                percent=marks[next_mark];next_mark+=1\n                print('DEMO_PREFLIGHT_PROGRESS '+json.dumps(dict(percent=percent,verifiedBytes=verified,totalBytes=total,userAction='Prepare matching client at menu now; wait for native READY' if percent==80 else None)),flush=True)")
+ start=template.index('def isolated_hashes():');end=template.index('NATIVE_METADATA_PATHS=',start)
+ template=template[:start]+PACKAGE_INVENTORY+'\n'+template[end:]
+ template=replace_once(template,"parser.add_argument('--long',action='store_true');a=parser.parse_args()","parser.add_argument('--long',action='store_true');parser.add_argument('--full-verify',action='store_true');a=parser.parse_args()")
+ template=replace_once(template,"print('DEMO_PREFLIGHT hashing full isolated copy (about38GiB), read-only',flush=True)","print('DEMO_PREFLIGHT '+('full SHA-256' if a.full_verify else 'fast critical SHA-256 plus bulk size/mtime')+', read-only',flush=True)")
+ template=replace_once(template,"isolated_after=isolated_hashes();", "isolated_after=isolated_hashes(full_verify=a.full_verify);")
  template=template.replace("ROOT/'logs/s08-004-43-manifest.json'","ROOT/'baseline-diagnostic-manifest.json'")
  start=template.index('def verify_config():');end=template.index('\ndef main():',start)
  template=template[:start]+'''def package_manifest():
@@ -62,6 +64,7 @@ def verify_inputs():
     for name,expected in manifest['frozenInputs'].items():
         if not (ROOT/name).is_file() or digest(ROOT/name)!=expected:raise RuntimeError('Frozen dependency mismatch: '+name)
     if not (ROOT/'COPY-VERIFIED.json').is_file():raise RuntimeError('Cold server copy has not passed verification')
+    if digest(ROOT/'COPY-METADATA.json')!=manifest.get('serverCopyMetadataSHA256'):raise RuntimeError('Copied-server metadata baseline mismatch')
     return manifest
 
 def verify_config():
@@ -69,9 +72,14 @@ def verify_config():
 
 def verify_server(actual):
     expected=json.loads((ROOT/'server-expected.json').read_text())
-    left={r['path']:(r['size'],r['sha256']) for r in expected['files']}
-    right={r['path']:(r['size'],r['sha256']) for r in actual['files']}
-    if left!=right:raise RuntimeError('Frozen server differs from expected full hash manifest; no install/restore is permitted')
+    left={r['path']:r for r in expected['files']};right={r['path']:r for r in actual['files']}
+    copied=json.loads((ROOT/'COPY-METADATA.json').read_text())['files'] if any(row.get('verification')=='size+mtime' for row in right.values()) else {}
+    if left.keys()!=right.keys():raise RuntimeError('Frozen server file set differs; no install/restore permitted')
+    for name,row in right.items():
+        fields=('size','sha256') if row.get('verification','sha256')=='sha256' else ('size','mtime_ns')
+        baseline=left[name] if fields==('size','sha256') else copied[name]
+        if any(row[key]!=baseline[key] for key in fields):raise RuntimeError('Frozen server verification mismatch: '+name+' ('+','.join(fields)+'); no install/restore permitted')
+
 
 '''+template[end:]
  template=replace_once(template,"    if git('rev-parse','HEAD')!=EXPECTED_CANDIDATE:raise RuntimeError('Main source moved from exact approved ca409b1; no launch')\n    if git('status','--porcelain'):raise RuntimeError('Commit all source before a reviewed runtime run.')",'    verify_inputs()')
@@ -84,7 +92,11 @@ def verify_server(actual):
  remove="    manifest['scripts'].update({str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'scripts/series_004.py',ROOT/'scripts/check-004.py',ROOT/'scripts/acceptance_004.py',ROOT/'scripts/frozen_004.py']})\n"
  template=replace_once(template,remove,'')
  template=template.replace("    isolated_before=isolated_hashes();record(logs/'isolated-before.json',isolated_before)","    isolated_before=isolated_hashes();verify_server(isolated_before);record(logs/'isolated-before.json',isolated_before)")
- template=replace_once(template,"isolated_before=isolated_hashes();verify_server", "isolated_before=isolated_hashes(progress=True);verify_server")
+ template=replace_once(template,"isolated_before=isolated_hashes();verify_server", "isolated_before=isolated_hashes(progress=True,full_verify=a.full_verify);verify_server")
+ template=replace_once(template,"isolated_comparison=compare_isolated(isolated_before,isolated_after)","isolated_comparison=compare_isolated(isolated_before,isolated_after)\n        isolated_comparison['verification']=isolated_before['verification']\n        isolated_comparison['bulkVerificationDifferences']=[row for row in isolated_comparison['metadataFindings'] if any(item['path']==row['path'] and item.get('verification')=='size+mtime' for item in isolated_before['files'])]")
+ template=replace_once(template,"manifest['isolatedContentUnchanged']=isolated_comparison['contentIdentical']", "manifest['isolatedContentUnchanged']=isolated_comparison['contentIdentical'] if a.full_verify else None\n        manifest['isolatedVerifiedInputsUnchanged']=isolated_comparison['contentIdentical'] and not isolated_comparison['bulkVerificationDifferences']")
+ template=replace_once(template,"if not isolated_comparison['contentIdentical']:raise", "if not isolated_comparison['contentIdentical'] or isolated_comparison['bulkVerificationDifferences']:raise")
+ template=replace_once(template,"manifest['isolatedBeforeSHA256']=isolated_before['aggregateSHA256']", "manifest['isolatedBeforeSHA256']=isolated_before['aggregateSHA256'];manifest['verification']=isolated_before['verification']")
  template=template.replace("manifest['demoAuthority']='USER typed GO12.32 and nondestructive addendum via n1;1800s only'","manifest['demoAuthority']=os.environ['DEMO_USER_GO_REFERENCE']")
  write_new(package/'scripts/demo-run.py',template)
  write_new(package/'scripts/package-entry.py',ENTRY)
@@ -103,8 +115,10 @@ def verify_server(actual):
   harnessRecipeCommit=subprocess.check_output(['git','-C',str(Path(__file__).resolve().parents[1]),'rev-parse','HEAD'],text=True).strip(),
   replicationScope='frozen file inputs and initial fixture; fresh native match each launch; deterministic trajectory not claimed',
   serverBuild={'ClientVersion':'6868','ServerVersion':'6868'},steamInfSHA256=sha(SOURCE/'server/game/citadel/steam.inf'),
+  serverCopyMetadata='COPY-METADATA.json',serverCopyMetadataSHA256=None,
   serverExpected='server-expected.json',serverBytes=sum(r['size'] for r in expected['files']),serverFiles=len(expected['files']),
   frozenInputs=frozen,classifierPins=diag['frozenClassifierSHA256'],userData='USER gameplay data, local only',
+  verificationPolicy={'default':'fast','optionalFlag':'--full-verify','coldCopy':'full SHA-256 all files','bulkLimitation':'same-size bulk content changes with restored mtime are not detected in fast mode'},
   userGoRequiredEveryLaunch=True,firewallRequiredFor=str(package/'server/game/bin/win64/deadworks.exe'),
   dependencies={'python':sys.version,'scope':'Host WSL Python, cryptography, OpenSSL, wslpath and Windows PowerShell are prerequisites, not a VM image'},
   firstUseProof='required: a package-local run with native GameInProgress; not yet performed')
@@ -112,16 +126,39 @@ def verify_server(actual):
  write_new(package/'package-manifest.sha256',sha(package/'package-manifest.json')+'\n')
  return manifest
 
+PACKAGE_INVENTORY=r'''def critical_server_file(name):
+    path=Path(name);parts={part.lower() for part in path.parts};suffix=path.suffix.lower()
+    return (suffix in {'.exe','.dll','.so','.dylib','.sys','.ocx','.pyd','.node','.asi','.cfg','.vcfg','.conf','.ini','.json','.jsonc','.kv','.kv3','.vdf','.inf','.gi','.manifest','.xml','.txt','.ps1','.py','.sh','.bat','.cmd'}
+        or '.so.' in path.name.lower() or bool(parts & {'plugins','config','configs','cfg'})
+        or (suffix=='.vpk' and not re.search(r'_\d+\.vpk$',path.name,re.I)))
+
+def isolated_hashes(progress=False,full_verify=True):
+    server=ROOT/'server';rows=[];processed=0;hashed=0;hashed_files=0;marks=[25,50,80,100];next_mark=0
+    total=package_manifest()['serverBytes'] if progress else 0
+    for path in sorted(server.rglob('*')):
+        if not path.is_file():continue
+        name=str(path.relative_to(server));stat=path.stat();strong=full_verify or critical_server_file(name)
+        rows.append(dict(path=name,size=stat.st_size,mtime_ns=stat.st_mtime_ns,sha256=digest(path) if strong else None,verification='sha256' if strong else 'size+mtime'))
+        processed+=stat.st_size
+        if strong:hashed+=stat.st_size;hashed_files+=1
+        while total and next_mark<len(marks) and processed*100>=marks[next_mark]*total:
+            percent=marks[next_mark];next_mark+=1
+            print('DEMO_PREFLIGHT_PROGRESS '+json.dumps(dict(percent=percent,processedBytes=processed,totalBytes=total,userAction='Have matching client at menu; wait for native READY' if percent==80 else None)),flush=True)
+    return dict(files=rows,aggregateSHA256=hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest(),
+        verification=dict(mode='full' if full_verify else 'fast',sha256Files=hashed_files,sha256Bytes=hashed,metadataOnlyFiles=len(rows)-hashed_files,scope='all files SHA-256' if full_verify else 'critical SHA-256; remaining files size+mtime; bulk content not rehashed'))
+'''
+
 ENTRY='''#!/usr/bin/env python3
 from pathlib import Path
 import argparse,datetime,importlib.util,os,sys
-p=argparse.ArgumentParser();p.add_argument('--user-go',required=True,help='fresh explicit USER authorization for THIS launch');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--user-go',required=True,help='fresh explicit USER authorization for THIS launch');p.add_argument('--full-verify',action='store_true');a=p.parse_args()
 if not a.user_go.strip():p.error('fresh USER go is required')
 print('Each launch requires its OWN explicit USER go. This argument records it; it does not grant standing authorization.',flush=True)
 os.environ['DEMO_USER_GO_REFERENCE']=a.user_go
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'scripts'))
 spec=importlib.util.spec_from_file_location('frozen_demo',root/'scripts/demo-run.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 sys.argv=[str(root/'scripts/demo-run.py'),'1800','demo-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'),'--mode','demo']
+if a.full_verify:sys.argv.append('--full-verify')
 try:m.main()
 except Exception as error:
     print('DEMO REFUSED: '+str(error),file=sys.stderr);raise SystemExit(3)
@@ -150,10 +187,11 @@ set -euo pipefail
 package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 exec python3 -B "$package_root/scripts/package-stop.py" "$@"
 '''
-LAUNCH_PS='''param([Parameter(Mandatory=$true)][string]$UserGo)
+LAUNCH_PS='''param([Parameter(Mandatory=$true)][string]$UserGo,[switch]$FullVerify)
 $ErrorActionPreference='Stop'
 $linuxRoot=(& wsl.exe --exec wslpath -u $PSScriptRoot).Trim()
-& wsl.exe --exec bash ($linuxRoot+'/launch-demo.sh') --user-go $UserGo
+$verifyArgs=@();if($FullVerify){$verifyArgs+= '--full-verify'}
+& wsl.exe --exec bash ($linuxRoot+'/launch-demo.sh') --user-go $UserGo @verifyArgs
 exit $LASTEXITCODE
 '''
 STOP_PS='''param([Parameter(Mandatory=$true)][string]$UserStop)
@@ -165,7 +203,7 @@ exit $LASTEXITCODE
 README=r'''**Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md
 **Author:** /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1
 **Created:** 2026.11.25-12.56
-**Updated:** 2026.11.25-13.23
+**Updated:** 2026.11.25-13.42
 **Purpose:** Frozen, local-only laning demo start/stop and integrity instructions.
 **Audience:** USER, n1, n2 and implementors.
 **PII Exposure:** 0
@@ -211,22 +249,46 @@ After COPY-VERIFIED.json exists and n2 reviews the copy, run from this folder:
 ./launch-demo.sh --user-go 'fresh USER go reference for this launch'
 ```
 
+Fast verification is the default: full SHA-256 for executable/library/plugin and
+configuration inputs, VPK indexes and gameinfo; size plus mtime for remaining
+bulk data. Bulk timestamps are pinned to COPY-METADATA.json from the fully
+verified copied tree, not to source timestamps: the copy rounded timestamps to
+whole seconds. The source content inventory remains unchanged. It checks the exact file set. This is weaker than hashing bulk content:
+a same-size bulk edit with a restored mtime is not detected. Each run records
+mode, hashed file/byte counts and metadata-only count. Cold-copy verification
+already used full SHA-256 for every file. Request that stronger launch check with:
+
+```bash
+./launch-demo.sh --user-go 'fresh USER go reference' --full-verify
+```
+
+Full verification previously took about ten minutes for38GiB. Fast verification
+passed a read-only package check in47.4s on this host:884 SHA-256 files
+(2.85GB),3,050 metadata-only files. This is one measured verification sample,
+not a native-start timing guarantee. Total time to native READY also includes
+the Block guard, build checks, DNS/network admission and native startup; that
+complete path is not yet timed from the package.
+USER opens the matching client at the menu, says go, then connects immediately
+at native READY while the first waves are walking to lane. This is autostart at
+USER go, not start-on-join; no plugin or pregame convar changes are made.
+
 A Windows PowerShell entry is also provided:
 
 ```powershell
 .\launch-demo.ps1 -UserGo 'fresh USER go reference for this launch'
+# Optional full verification: add -FullVerify
 ```
 
 Windows early stop: `.\stop-demo.ps1 -UserStop 'USER request reference'`.
 
 The launcher refuses a changed manifest, helper, config, plugin, build or any
-server-file hash mismatch; it does not copy replacements into a server. It
+server verification mismatch; it does not copy replacements into a server. It
 verifies live-client/isolated build parity, clears/pins the complete N5 namespace
 (including absence of N5_BOT_PHASE), checks the Block rule immediately before
 launch, retains -nomaster/upload-disabled/network/live-hash/owned-PID guards,
 and allows/logs only the demo exception for TCP loopback to27067. Every run uses
 a NEW runs/demo-<timestamp>/ folder. Logs are USER gameplay data, LOCAL ONLY.
-Do not upload them. The full server is hashed before and after. A mismatch is
+Do not upload them. Each launch records fast or full verification before and after. A mismatch is
 reported, never silently repaired. First use is not proven until a package-local
 run records native GameInProgress and USER/n2 check the visible demo.
 
@@ -305,16 +367,21 @@ def cold_copy(package,expected):
  expected_names={row['path'] for row in expected['files']}
  findings=[]
  if actual_source!=expected_names:findings.append(dict(kind='source-file-set-change',added=sorted(actual_source-expected_names),removed=sorted(expected_names-actual_source)))
+ copied_metadata={}
  for index,row in enumerate(expected['files'],1):
   src=source/row['path'];dst=destination/row['path']
   if not src.is_file():findings.append(dict(path=row['path'],kind='missing'));continue
-  copy_new(src,dst);actual=sha(dst)
+  copy_new(src,dst);actual=sha(dst);copied_stat=dst.stat();copied_metadata[row['path']]=dict(size=copied_stat.st_size,mtime_ns=copied_stat.st_mtime_ns)
   if actual!=row['sha256'] or dst.stat().st_size!=row['size']:findings.append(dict(path=row['path'],kind='content-difference',expected=row['sha256'],actual=actual))
   if index%100==0:print(json.dumps(dict(copyFiles=index,total=len(expected['files']))),flush=True)
  report=dict(contentPass=not findings,files=len(expected['files']),findings=findings,sourcePreLaunchSHA256=sha(DEMO/'isolated-before.json'),copyPath=str(destination))
  json_new(package/'COPY-REPORT.json',report)
  if findings:raise RuntimeError('Copy differs from pre-launch baseline: review COPY-REPORT.json; no silent acceptance')
  json_new(package/'COPY-VERIFIED.json',report)
+ json_new(package/'COPY-METADATA.json',dict(files=copied_metadata,sourceInventorySHA256=sha(package/'server-expected.json') if (package/'server-expected.json').exists() else None,scope='copied-tree size/mtime baseline recorded after full content verification'))
+ if (package/'package-manifest.json').exists():
+  manifest=json.loads((package/'package-manifest.json').read_text());manifest['serverCopyMetadataSHA256']=sha(package/'COPY-METADATA.json')
+  (package/'package-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n');(package/'package-manifest.sha256').write_text(sha(package/'package-manifest.json')+'\n')
  print('FROZEN_COPY_VERIFIED '+str(package),flush=True)
 
 if __name__=='__main__':
