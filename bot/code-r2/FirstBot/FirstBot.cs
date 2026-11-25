@@ -7,6 +7,15 @@ using DeadworksManaged.Api;
 public sealed class FirstBot : DeadworksPluginBase
 {
     public override string Name => "FirstBot";
+    // Developer probe thresholds; runtime logs identify the exact governing rule.
+    private const float WaypointRadius = 25f;
+    private const float ArrivalRadius3D = 55f;
+    private const float MinimumTravel3D = 195f;
+    private const float BrakeDistance3D = 120f;
+    private const float StallSeconds = 5f;
+    private const float ProgressStep3D = 5f;
+    private const float ArrivalHoldSeconds = 2f;
+    private const float MinimumStartSeparation = 80f;
     private sealed class Motion
     {
         public required Vector3 Goal;
@@ -40,7 +49,10 @@ public sealed class FirstBot : DeadworksPluginBase
 
     public override void OnLoad(bool isReload) =>
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
-            autostart = Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" });
+            autostart = Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1",
+            thresholds = new { WaypointRadius, ArrivalRadius3D, MinimumTravel3D, BrakeDistance3D,
+                StallSeconds, ProgressStep3D, ArrivalHoldSeconds, MinimumStartSeparation },
+            arrivalDomain = "3D", followerDomain = "XY", braking = "axis-scaling-unverified-hypothesis" });
 
     [Command("probe_bots", Description = "Headless movement probe: both|path|brain")]
     public void Add(Caller caller, string mode = "both")
@@ -73,7 +85,7 @@ public sealed class FirstBot : DeadworksPluginBase
             for (int index = 0; index < modes.Length; index++)
             {
                 var start = Nav.GetNearestPoint(anchor.Value + new Vector3(index * 140f, 0, 0));
-                if (start == null || plans.Any(p => Vector3.Distance(p.Start, start.Value) < 80f)) break;
+                if (start == null || plans.Any(p => Vector3.Distance(p.Start, start.Value) < MinimumStartSeparation)) break;
                 if (Vector3.Distance(start.Value, goal.Value) < (longRoute ? 1500f : 250f)) break;
                 var path = Nav.FindPath(start.Value, goal.Value, hull: 0, allowPartial: false);
                 if (path == null || Vector3.Distance(path.End, goal.Value) > 40f) break;
@@ -101,7 +113,7 @@ public sealed class FirstBot : DeadworksPluginBase
                 if (bot == null) { Log("refused", new { reason = "bot-add-null", mode = plan.Mode }); success = false; continue; }
                 _owned[bot.EntityHandle] = new Motion {
                     Start = plan.Start, Goal = goal.Value, Mode = plan.Mode,
-                    Follower = plan.Mode == "path" ? new NavPathFollower(plan.Path, arriveRadius: 25f) : null,
+                    Follower = plan.Mode == "path" ? new NavPathFollower(plan.Path, arriveRadius: WaypointRadius) : null,
                     BestDistance = Vector3.Distance(plan.Start, goal.Value), LastProgress = GlobalVars.CurTime,
                     Ready = _initialized.Contains(bot.EntityHandle)
                 };
@@ -164,14 +176,14 @@ public sealed class FirstBot : DeadworksPluginBase
             else if (state.Follower is { } follower)
             {
                 var next = follower.Update(pawn.Position);
-                var target = next ?? (Vector3.Distance(pawn.Position, state.Goal) > 25f ? state.Goal : pawn.Position);
+                var target = next ?? (Vector3.Distance(pawn.Position, state.Goal) > WaypointRadius ? state.Goal : pawn.Position);
                 Bots.SetMoveInput(cmd, pawn, target, lookAt: state.Goal,
                     jump: next != null && follower.ShouldJump(pawn.Position));
                 if (next != null || target != pawn.Position) state.Applied++;
                 float distance = Vector3.Distance(pawn.Position, state.Goal);
-                if (distance < 120f && cmd.Base is { } baseCmd)
+                if (distance < BrakeDistance3D && cmd.Base is { } baseCmd)
                 {
-                    float scale = Math.Clamp(distance / 120f, 0.1f, 1f);
+                    float scale = Math.Clamp(distance / BrakeDistance3D, 0.1f, 1f);
                     baseCmd.Forwardmove *= scale;
                     baseCmd.Leftmove *= scale;
                 }
@@ -208,10 +220,11 @@ public sealed class FirstBot : DeadworksPluginBase
             var state = _owned[id];
             float distance = Vector3.Distance(pawn.Position, state.Goal);
             float moved = Vector3.Distance(pawn.Position, state.Start);
-            if (distance < state.BestDistance - 5f) { state.BestDistance = distance; state.LastProgress = GlobalVars.CurTime; }
-            Log("sample", new { handle = id, mode = state.Mode, position = Point(pawn.Position), distance,
-                moved, pawn.Health, commands = state.Commands, applied = state.Applied });
-            if (state.Arrived && distance > 55f)
+            if (distance < state.BestDistance - ProgressStep3D) { state.BestDistance = distance; state.LastProgress = GlobalVars.CurTime; }
+            float distanceXY = Vector2.Distance(new(pawn.Position.X, pawn.Position.Y), new(state.Goal.X, state.Goal.Y));
+            Log("sample", new { handle = id, mode = state.Mode, position = Point(pawn.Position),
+                velocity = Point(pawn.AbsVelocity), distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
+            if (state.Arrived && distance > ArrivalRadius3D)
             {
                 state.Arrived = false; state.WithinSince = null; state.Ordered = false;
                 state.LastProgress = GlobalVars.CurTime;
@@ -219,21 +232,21 @@ public sealed class FirstBot : DeadworksPluginBase
             }
             if (state.Ready && !state.Arrived && !state.Stalled)
             {
-                if (distance <= 55f && moved >= 195f)
+                if (distance <= ArrivalRadius3D && moved >= MinimumTravel3D)
                 {
                     state.WithinSince ??= GlobalVars.CurTime;
-                    if (GlobalVars.CurTime - state.WithinSince >= 2f)
+                    if (GlobalVars.CurTime - state.WithinSince >= ArrivalHoldSeconds)
                     {
                         state.Arrived = true;
                         Log("arrival", new { handle = id, mode = state.Mode, distance, moved, heldSeconds = GlobalVars.CurTime - state.WithinSince });
                     }
                 }
-                else if (GlobalVars.CurTime - state.LastProgress >= 5f)
+                else if (GlobalVars.CurTime - state.LastProgress >= StallSeconds)
                 {
                     state.Stalled = true;
                     Log("stall", new { handle = id, mode = state.Mode, distance, moved, commands = state.Commands });
                 }
-                if (distance > 55f) state.WithinSince = null;
+                if (distance > ArrivalRadius3D) state.WithinSince = null;
             }
         }
     }

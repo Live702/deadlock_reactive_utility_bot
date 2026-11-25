@@ -37,6 +37,11 @@ def check(probes, snapshots, errors, snapshot_seconds=600):
     if not any(p.get('kind') == 'ai-state' and p.get('data', {}).get('requested') is False
                and p.get('data', {}).get('result') is True and p.get('data', {}).get('observed') is False for p in probes):
         failures.append('successful native AI disable observation missing')
+    first_added = next((i for i, p in enumerate(probes) if p.get('kind') == 'added'), None)
+    if first_added is not None and not any(p.get('kind') == 'ai-state' and
+        p.get('data', {}).get('result') is True and p.get('data', {}).get('observed') is False
+        for p in probes[:first_added]):
+        failures.append('AI disable record does not precede first bot addition')
     for mode in ('path', 'brain'):
         added = [p for p in probes if p.get('kind') == 'added' and p.get('data', {}).get('mode') == mode]
         if not added:
@@ -60,6 +65,10 @@ def check(probes, snapshots, errors, snapshot_seconds=600):
                 failures.append(f'{mode}/{handle}: arrival lost without subsequent terminal')
             if any(p['kind'] == 'arrival' and p['data'].get('heldSeconds', 0) < 2 for p in terminal):
                 failures.append(f'{mode}/{handle}: arrival not held for 2 seconds')
+        mode_handles = {p['data']['handle'] for p in added}
+        if not any(p.get('kind') == 'arrival' and p.get('data', {}).get('handle') in mode_handles
+                   and p['data'].get('heldSeconds', 0) >= 2 for p in probes):
+            failures.append(f'{mode}: no bot reached held arrival (stalls do not pass)')
     if len(snapshots) < 2:
         failures.append('insufficient world snapshots')
     else:
@@ -95,6 +104,17 @@ def main():
     try:
         records = read_records(args.log)
         failures = check(*records, snapshot_seconds=args.snapshot_seconds)
+        terminals = []
+        for added in (p for p in records[0] if p.get('kind') == 'added'):
+            handle = added['data']['handle']
+            samples = [p['data'] for p in records[0] if p.get('kind') == 'sample' and p.get('data', {}).get('handle') == handle]
+            endings = [p for p in records[0] if p.get('kind') in ('arrival', 'arrival-lost', 'stall') and p.get('data', {}).get('handle') == handle]
+            terminals.append({'handle': handle, 'mode': added['data']['mode'],
+                'terminal': endings[-1]['kind'] if endings else None,
+                'heldSeconds': endings[-1]['data'].get('heldSeconds') if endings else None,
+                'bestDistance': min((s['distance'] for s in samples), default=None),
+                'netGoalProgress': samples[0]['distance'] - samples[-1]['distance'] if samples else None,
+                'displacement': samples[-1].get('moved') if samples else None})
         captures = [s['captureMs'] for s in records[1] if isinstance(s.get('captureMs'), (int, float))]
         distribution = None
         if captures:
@@ -105,7 +125,8 @@ def main():
     except (OSError, UnicodeError, ValueError, KeyError, TypeError) as ex:
         print(json.dumps({'structuralEvidence': 'FAIL', 'error': str(ex)}))
         return 1
-    print(json.dumps({'structuralEvidence': 'FAIL' if failures else 'PASS', 'failures': failures, 'captureMs': distribution,
+    print(json.dumps({'structuralEvidence': 'FAIL' if failures else 'PASS', 'failures': failures,
+        'botTerminals': terminals, 'captureMs': distribution,
         'scope': 'Log structure only; independent review, host startup, build, live-install hashes and frame warnings still require n2.'}))
     return bool(failures)
 

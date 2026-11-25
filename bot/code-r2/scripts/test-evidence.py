@@ -69,5 +69,18 @@ class EvidenceTests(unittest.TestCase):
         p = [r for r in p if r['kind'] != 'ai-state']
         self.assertTrue(any('AI disable' in f for f in evidence.check(p, s, e)))
 
+    def test_late_ai_disable_fails(self):
+        p, s, e = fixture()
+        ai = next(r for r in p if r['kind'] == 'ai-state')
+        p.remove(ai)
+        p.append(ai)
+        self.assertTrue(any('does not precede' in f for f in evidence.check(p, s, e)))
+
+    def test_stalls_after_some_movement_do_not_pass(self):
+        p, s, e = fixture()
+        for r in p:
+            if r['kind'] == 'arrival': r['kind'] = 'stall'
+        self.assertTrue(any('stalls do not pass' in f for f in evidence.check(p, s, e)))
+
 
 unittest.main()
