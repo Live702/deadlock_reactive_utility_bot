@@ -6,8 +6,8 @@ $owned=@($all | Where-Object {$_.Name -eq 'deadworks.exe' -and (Same-Path $_.Exe
 $clients=@($all | Where-Object {$_.Name -ne 'deadworks.exe'})
 $pids=@($owned | ForEach-Object {[uint32]$_.ProcessId})
 $udp=@(Get-NetUDPEndpoint | Where-Object {$_.OwningProcess -in $pids} | Select-Object OwningProcess,LocalAddress,LocalPort)
-$tcp=@(Get-NetTCPConnection | Where-Object {$_.OwningProcess -in $pids} | Select-Object OwningProcess,LocalAddress,LocalPort,RemoteAddress,RemotePort,State)
-$unexpected=@($udp | Where-Object {$_.LocalPort -ne 27067})+@($tcp | Where-Object {$_.LocalPort -ne 27067 -or [string]$_.State -ne 'Listen'})
+$tcp=@(Get-NetTCPConnection | Where-Object {$_.OwningProcess -in $pids} | Select-Object OwningProcess,LocalAddress,LocalPort,RemoteAddress,RemotePort,@{Name='StateCode';Expression={[int]$_.State}},@{Name='StateName';Expression={[string]$_.State}})
+$unexpected=@($udp | Where-Object {$_.LocalPort -ne 27067})+@($tcp | Where-Object {$_.LocalPort -ne 27067 -or $_.StateCode -ne 2})
 $stopped=@()
 if($StopOwned){foreach($p in $owned){Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop;$stopped+=$p.ProcessId}}
 [ordered]@{utc=[DateTime]::UtcNow.ToString('o');owned=@($owned | Select-Object ProcessId,Name,ExecutablePath,CommandLine);

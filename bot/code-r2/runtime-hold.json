@@ -1,6 +1,6 @@
 {
-  "status": "lifted",
-  "authority": "lifted by n1 on USER's firewall action",
+  "status": "hold",
+  "authority": "n5 STOP under n2 2026.11.25-00.12.59 unexpected-endpoint condition; n1 firewall lift remains recorded, further starts await command review",
   "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
   "evidence": [
     "logs/run02-endpoint.json",
@@ -14,5 +14,13 @@
     "Isolated physical copy only; no client launch or human join without USER. No live-install writes; preserve before/after hashes, sizes and mtimes.",
     "Record post-launch sockets; wildcard listener expected, isolation comes from Block. Stop on unexpected sockets, client process, guard refusal or live-file change.",
     "n2 sequences001 then002 then003 then004; mail evidence and await required review before next ticket step."
-  ]
+  ],
+  "stoppedRun": "s08-001-01",
+  "stopEvidence": [
+    "logs/s08-001-01-manifest.json",
+    "logs/s08-001-01-socket-list.json",
+    "logs/s08-001-01-stop-owned.log",
+    "logs/s08-001-01-after-stop.json"
+  ],
+  "stopReason": "Additional TCP listeners and outbound established connections observed; scoped owned process stopped, no client launched, live baselines unchanged."
 }
