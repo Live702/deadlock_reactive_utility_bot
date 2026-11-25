@@ -158,6 +158,7 @@ public sealed class LaningController : N5PluginBase
             double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             if(GlobalVars.CurTime>=state.RepathAt)
             {
+                long setupStart=Stopwatch.GetTimestamp();
                 state.RepathAt=GlobalVars.CurTime+1;state.Goal=destination;
                 // Fit provides a lane-scale goal only. Probe a bounded native leg, not a base-spanning path.
                 float currentProgress=geometry.Project(frame.Self.Position,frame.Self.Team).Progress;
@@ -173,12 +174,15 @@ public sealed class LaningController : N5PluginBase
                 double goalSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
+                double setupMs=Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 var route=start==null || goal==null || repeatedFailure?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 if(start!=null && goal!=null && route==null && !repeatedFailure){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
                 else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
-                double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
-                Log("native-leg-query",new{actor=pawn.EntityHandle,startSnapMs,goalSnapMs,findPathMs,attempted=start!=null && goal!=null && !repeatedFailure,
+                double resultProcessingMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
+                Log("native-leg-query",new{actor=pawn.EntityHandle,setupMs,startSnapMs,goalSnapMs,findPathMs,resultProcessingMs,
+                    latencyScope="FindPath public SDK wrapper includes native compute, interop and returned NavPath construction; exact engine-only duration unavailable without bridge instrumentation",attempted=start!=null && goal!=null && !repeatedFailure,
                     start,goal,legPoint,nativeSeed,repeatedFailure,currentProgress,destinationProgress,legProgress,complete=state.Route!=null,
                     snappedDistance=start!=null && goal!=null?Vector3.Distance(start.Value,goal.Value):(float?)null});
             }
