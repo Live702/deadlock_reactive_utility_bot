@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using System.Numerics;
 using System.Text.Json;
@@ -32,6 +33,7 @@ public sealed class WorldSnapshot : N5PluginBase
 
     protected override void OnStartupServerCore() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         if(simulating && GlobalVars.IsValid)FrontObserver.AdvancePolicies();
@@ -40,7 +42,7 @@ public sealed class WorldSnapshot : N5PluginBase
         _next = PeriodicWorkSchedule.Next(time,1,0);
         var timer = Stopwatch.StartNew();
         var startedUTC=DateTime.UtcNow;
-        double catalogMs=0,captureMs=0,hashMs=0,journalMs=0,frontMs=0,perceptionMs=0,classifierMs=0;
+        double catalogMs=0,captureMs=0,serializeMs=0,hashMs=0,envelopeMs=0,writeMs=0,markerMs=0,journalMs=0,frontMs=0,perceptionMs=0,classifierMs=0;int payloadBytes=0,envelopeBytes=0;
         try
         {
             long section=Stopwatch.GetTimestamp();
@@ -75,19 +77,23 @@ public sealed class WorldSnapshot : N5PluginBase
                 .GroupBy(p => (lane: p.lane, team: p.team))
                 .Select(g => new { g.Key.lane, g.Key.team, count = g.Count() }).ToArray();
             captureMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
+            section=Stopwatch.GetTimestamp();
             string snapshot = JsonSerializer.Serialize(new {
                 time, sequence = ++_sequence, source = "full-server-state",
                 matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,
                 captureMs
             });
+            serializeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;payloadBytes=Encoding.UTF8.GetByteCount(snapshot);
             if(_journal==null) throw new InvalidOperationException("N5_SNAPSHOT_FILE is required for complete snapshot evidence.");
             section=Stopwatch.GetTimestamp();
             string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))).ToLowerInvariant();
             hashMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
             section=Stopwatch.GetTimestamp();
-            _journal.WriteLine(JsonSerializer.Serialize(new {sequence=_sequence,sha256,payload=snapshot}));
+            string envelope=JsonSerializer.Serialize(new {sequence=_sequence,sha256,payload=snapshot});
+            envelopeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;envelopeBytes=Encoding.UTF8.GetByteCount(envelope);section=Stopwatch.GetTimestamp();
+            _journal.WriteLine(envelope);writeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;section=Stopwatch.GetTimestamp();
             Console.WriteLine("N5_SNAPSHOT_MARKER "+JsonSerializer.Serialize(new {time,sequence=_sequence,sha256}));
-            journalMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
+            markerMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;journalMs=envelopeMs+writeMs+markerMs;
             section=Stopwatch.GetTimestamp();
             perceptionMs=FrontObserver.Record(liveTroopers);
             frontMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds-perceptionMs;
@@ -121,7 +127,7 @@ public sealed class WorldSnapshot : N5PluginBase
         finally
         {
             Console.WriteLine("N5_OBSERVATION_COMPONENT_COST "+JsonSerializer.Serialize(new {
-                time,sequence=_sequence,catalogMs,captureMs,hashMs,journalMs,frontMs,perceptionMs,classifierMs,
+                time,sequence=_sequence,catalogMs,captureMs,serializeMs,hashMs,envelopeMs,writeMs,markerMs,journalMs,frontMs,perceptionMs,classifierMs,payloadBytes,envelopeBytes,
                 journalScope="envelope serialization, write+autoflush and short marker; front excludes perception"
             }));
             Console.WriteLine("N5_OBSERVATION_PASS_COST " + JsonSerializer.Serialize(new {
