@@ -34,6 +34,7 @@ public sealed class WorldSnapshot : N5PluginBase
 
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
+        if(simulating && GlobalVars.IsValid)FrontObserver.AdvancePolicies();
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime < _next) return;
         float time = GlobalVars.CurTime;
         _next = PeriodicWorkSchedule.Next(time,1,0);

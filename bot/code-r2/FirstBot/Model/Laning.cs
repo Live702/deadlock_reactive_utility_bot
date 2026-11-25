@@ -60,10 +60,13 @@ public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDiction
     public int UnknownEnemyCandidates=>unknownEnemyCandidates??0;
     public bool EnemyCoverageKnown=>unknownEnemyCandidates==0;
     public IReadOnlyList<LaneStructure> UnknownBoundSources=>_boundSources;
-    public float? UnknownRangeBound=>UnknownBoundSources.Count>0?UnknownBoundSources.Max(s=>s.Range!.Value)+LanePositioning.StructureMargin:null;
+    public float? UnknownRangeBound
+    {get{if(!_boundResolved){_cachedBound=UnknownBoundSources.Count>0?UnknownBoundSources.Max(s=>s.Range!.Value)+LanePositioning.StructureMargin:null;_boundResolved=true;}return _cachedBound;}}
     public bool ThreatCoverageKnown=>structureCatalogKnown && structures.All(s=>s.Range is >0 && float.IsFinite(s.Range.Value));
-    public bool ThreatBoundsUsable=>structureCatalogKnown && structures.All(s=>s.Range is >0 && float.IsFinite(s.Range.Value) || UnknownRangeBound!=null);
+    public bool ThreatBoundsUsable=>_cachedThreatBounds??=structureCatalogKnown && structures.All(s=>s.Range is >0 && float.IsFinite(s.Range.Value) || UnknownRangeBound!=null);
     public List<RangeBoundExclusion> BoundExclusions {get;}=new();
+    private readonly HashSet<RangeBoundExclusion> _boundExclusionSet=new();
+    private float? _cachedBound;private bool _boundResolved;private bool? _cachedThreatBounds;
     private float? Radius(LaneStructure s)=>s.Range is >0 && float.IsFinite(s.Range.Value)?s.Range+LanePositioning.StructureMargin:UnknownRangeBound;
     private bool UnknownExcluded(LaneStructure s,Vector3 point)
     {
@@ -72,7 +75,7 @@ public sealed class LaneEnvelope(int team,int lane,Vector3 self,IReadOnlyDiction
         if(radius==null || Vector3.Distance(point,s.Position)<=radius)
         {
             var decision=new RangeBoundExclusion(s.Handle,point,radius,"range unsourced; conservative bound");
-            if(!BoundExclusions.Contains(decision)) BoundExclusions.Add(decision);
+            if(_boundExclusionSet.Add(decision)) BoundExclusions.Add(decision);
             return true;
         }
         return false;

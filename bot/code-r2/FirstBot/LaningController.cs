@@ -18,10 +18,10 @@ public sealed class LaningController : N5PluginBase
         public NavPathFollower? Route;public Vector3? FailedStart,FailedGoal;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
     }
     private static readonly Dictionary<uint,State> Actors=new();
-    private static CBaseEntity[] Context=[];private static float _contextAt=-1;
+    private static CBaseEntity[] Context=[];private static float _contextAt=-1;private static int LastPlanningTick=-1;
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
     internal static void Remove(uint actor)=>Actors.Remove(actor);
-    internal static void Clear(){Actors.Clear();Context=[];_contextAt=-1;}
+    internal static void Clear(){Actors.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
@@ -78,8 +78,9 @@ public sealed class LaningController : N5PluginBase
         if(!BotOwnership.IsInitialized(pawn.EntityHandle)||!Actors.TryGetValue(pawn.EntityHandle,out var state))return false;
         if(Bots.AiEnabled){state.HasIntent=false;return PlanAndApply(pawn,command);}
         float now=GlobalVars.CurTime;
-        if(!state.HasIntent || now<state.IntentAt || now>=state.PlanAt)
+        if((!state.HasIntent || now<state.IntentAt || now>=state.PlanAt) && LastPlanningTick!=GlobalVars.TickCount && PolicyPerception.TryPlanActor(pawn.EntityHandle))
         {
+            LastPlanningTick=GlobalVars.TickCount;
             int lane=NativeBotLane.Read(pawn)??1,index=lane==1?0:lane==4?1:2;
             state.PlanAt=PeriodicWorkSchedule.Next(now,.2f,.015625f+index*.0625f);
             state.HasIntent=true;state.IntentAt=now;state.IntentMove=false;state.IntentPoint=pawn.Position;state.IntentLook=pawn.Position;state.IntentGate=null;
@@ -121,10 +122,14 @@ public sealed class LaningController : N5PluginBase
             {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
             if(state.Lane!=lane || state.Team!=frame.Self.Team)
             {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.HasGoal=false;state.LastReason=null;}
+            long policyStage=Stopwatch.GetTimestamp();
             var phase=PhaseController.Observe(frame);
             var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY);
+            double envelopeMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope);
+            double planMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             ProactiveExitObserver.Evaluate(frame,phase,envelope);
+            double proactiveMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;
             bool rotateFarm=phase.Phase=="roaming" && (phase.Cause?.Team==frame.Self.Team || phase.ExitKind=="proactive last-standing guardian");
             var farm=rotateFarm?frame.AdmittedEntities.Where(e=>e.Kind=="NeutralUnit" && e.Alive==true && envelope.FarmSafe(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault():null;
@@ -228,7 +233,7 @@ public sealed class LaningController : N5PluginBase
             }
             RecordBounds(pawn.EntityHandle,frame.AuditId,envelope,plan);
             double actionAndLogMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
-            if(captureMs+policyMs+routeMs+actionAndLogMs>5)Log("planning-cost",new{actor=pawn.EntityHandle,captureMs,policyMs,routeMs,actionAndLogMs});
+            if(captureMs+policyMs+routeMs+actionAndLogMs>5)Log("planning-cost",new{actor=pawn.EntityHandle,captureMs,policyMs,envelopeMs,planMs,proactiveMs,routeMs,actionAndLogMs});
             return true;
         }
         catch(Exception ex)

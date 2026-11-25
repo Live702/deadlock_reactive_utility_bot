@@ -17,6 +17,21 @@ public sealed class PolicyPerception : N5PluginBase
     private static StreamWriter? AuditJournal;
     private static long AuditSequence;
     private static long _rejectedTotal;
+    private static int WorldFactsTick=-1,PlanTick=-1;private static uint PlannedActor;
+    internal static bool TryPlanActor(uint actor)
+    {
+        int tick=GlobalVars.TickCount;
+        if(PlanTick==tick)return PlannedActor==actor;
+        PlanTick=tick;PlannedActor=actor;return true;
+    }
+    private static readonly Dictionary<(uint Handle,int Team),ObservedEntity> WorldFacts=new();
+    private static ObservedEntity SharedWorldFact(CBaseEntity entity,int team)
+    {
+        int tick=GlobalVars.TickCount;if(WorldFactsTick!=tick){WorldFacts.Clear();WorldFactsTick=tick;}
+        var key=(entity.EntityHandle,team);
+        if(!WorldFacts.TryGetValue(key,out var fact))WorldFacts[key]=fact=NativeTargetFacts.Observe(entity,team);
+        return fact;
+    }
     private static readonly List<GuardianDeath> PublicDeaths=new();
     internal static IReadOnlyList<GuardianDeath> ObjectiveDeaths=>PublicDeaths;
     internal static void ClearObjectives()=>PublicDeaths.Clear();
@@ -44,7 +59,7 @@ public sealed class PolicyPerception : N5PluginBase
             try
             {
                 candidateCount++;long stage=Stopwatch.GetTimestamp();
-                var observed=NativeTargetFacts.Observe(entity,pawn.TeamNum);
+                var observed=SharedWorldFact(entity,pawn.TeamNum);
                 observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
                 visibilityMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;
@@ -110,6 +125,6 @@ public sealed class PolicyPerception : N5PluginBase
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    protected override void OnStartupServerCore(){Audit=NewAudit();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
+    protected override void OnStartupServerCore(){Audit=NewAudit();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }

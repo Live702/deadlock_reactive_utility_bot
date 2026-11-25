@@ -2,7 +2,7 @@ namespace MetaBot.Model;
 public sealed record TraceShareStats(uint Actor,string Consumer,int Share,int UsedThisSlice,long NativeTraces,long CacheHits,long Capped);
 public sealed class SharedTraceBudget
 {
-    public const int ActorLimit=192,GlobalLimit=192; // developer ceiling, tune only with allowed runtime cost evidence
+    public const int ActorLimit=96,GlobalLimit=96; // developer ceiling, tune only with allowed runtime cost evidence
     private static readonly string[] Consumers=["lane-command","soul-select","combat-select","front-farm-choice","rune-plan","combat-command","soul-command","engagement-score"];
     private float _slice=float.NaN;private int _serial;
     private uint[] Roster=[];
