@@ -7,7 +7,7 @@ using DeadworksManaged.Api;
 
 // Headless adaptation of the source-checked FirstBot exercise. This is a probe,
 // not a claim that the gameplay policy or server compatibility has passed.
-public sealed class FirstBot : N5PluginBase
+public sealed partial class FirstBot : N5PluginBase
 {
     public override string Name => "FirstBot";
     // Developer probe thresholds; runtime logs identify the exact governing rule.
@@ -244,6 +244,7 @@ public sealed class FirstBot : N5PluginBase
     private void ComposeForFrame(CCitadelPlayerPawn pawn,Motion state,CCitadelUserCmdPB cmd)
     {
 
+            if(OpponentFixtureController.Apply(pawn,cmd)) return;
             if(LaningController.Apply(pawn,cmd)) return;
             if(CombatController.Apply(pawn,cmd)) return;
             if (state.Arrived || state.Stalled)

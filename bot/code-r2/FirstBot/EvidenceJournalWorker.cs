@@ -6,7 +6,7 @@ using System.Text.Json;
 // Single bounded disk transport. Receives immutable serialized strings; never calls the game API.
 internal static class EvidenceJournalWorker
 {
-    private sealed record Record(string Path,string Line,string Marker);
+    private sealed record Record(string Path,string Line,string Marker,Func<(string Line,string Marker)>? Generate=null);
     private const int Capacity=256;
     private static BlockingCollection<Record>? Queue;
     private static Thread? Worker;
@@ -38,6 +38,13 @@ internal static class EvidenceJournalWorker
     internal static void Enqueue(string path,string line,string marker)
     {
         if(Queue==null || Failure!=null || !Queue.TryAdd(new(path,line,marker)))
+        {Interlocked.Increment(ref Dropped);throw new InvalidOperationException("Evidence worker overflow/failure: run invalid",Failure);}
+        int depth=Queue.Count;Depths.Enqueue(depth);MaximumDepth=Math.Max(MaximumDepth,depth);
+    }
+    // Capture native values before calling this; factory runs only on disk worker.
+    internal static void EnqueueDeferred(string path,Func<(string Line,string Marker)> generate)
+    {
+        if(Queue==null || Failure!=null || !Queue.TryAdd(new(path,"","",generate)))
         {Interlocked.Increment(ref Dropped);throw new InvalidOperationException("Evidence worker overflow/failure: run invalid",Failure);}
         int depth=Queue.Count;Depths.Enqueue(depth);MaximumDepth=Math.Max(MaximumDepth,depth);
     }
@@ -77,6 +84,8 @@ internal static class EvidenceJournalWorker
                     int remaining=100-(int)Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds;if(remaining<=0)break;
                     if(Queue.TryTake(out var more,remaining))batch.Add(more);else break;
                 }
+                for(int i=0;i<batch.Count;i++)if(batch[i].Generate is {} generate)
+                {var generated=generate();batch[i]=batch[i] with {Line=generated.Line,Marker=generated.Marker,Generate=null};}
                 var touched=new HashSet<StreamWriter>();
                 foreach(var record in batch)
                 {
