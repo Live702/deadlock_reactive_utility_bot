@@ -145,6 +145,7 @@ public static class WaveClassifier
             !float.IsFinite(thresholds.WithWaveTolerance) || thresholds.WithWaveTolerance < 0)
             throw new ArgumentException("Invalid lane thresholds.");
         var hero = geometry.Project(bot, team);
+        if (MathF.Abs(bot.Z-hero.Point.Z)>150) return new("outside-lane", "off-level", hero.Progress);
         if (hero.LateralDistance > thresholds.CorridorWidth) return new("outside-lane", "outside-corridor", hero.Progress);
         var valid = troopers.Where(t => t.Lane == lane && t.Alive && !t.Dormant && t.Team is 2 or 3)
             .Select(t => (t.Team, Projection: geometry.Project(t.Position, team)))

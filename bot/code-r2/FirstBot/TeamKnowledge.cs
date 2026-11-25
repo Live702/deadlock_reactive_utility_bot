@@ -9,6 +9,8 @@ internal static class TeamKnowledge
     private static readonly Dictionary<uint,float> Tracked=new();
     private static CBaseEntity[] Allies=[];
     private static float _alliesAt=-1;
+    private sealed record AllySample(CBaseEntity Entity,int Team,Vector3 Position);
+    private static AllySample[] AllySamples=[];private static int _observerTick=-1;
     private static SharedTraceBudget Budget=new();
     internal const float ObserverRange=2500,MaximumNativeAge=.25f;
     internal const int MaximumAlliesPerTarget=16;
@@ -16,9 +18,9 @@ internal static class TeamKnowledge
     internal static object Counters()=>new{globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,Budget.SliceTime,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
         cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
-    internal static void Clear(){Transmit.Clear();Tracked.Clear();Allies=[];_alliesAt=-1;Budget=new();}
+    internal static void Clear(){Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new();}
     internal static void Remove(uint h)
-    {Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
+    {_observerTick=-1;Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
     internal static void RecordTransmit(CheckTransmitEvent e)
     {
         var pawn=e.Player?.GetHeroPawn();
@@ -85,13 +87,22 @@ internal static class TeamKnowledge
         if(now<_alliesAt || now-_alliesAt>.2f)
         {
             Allies=Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().Concat(Entities.ByClass<CNPC_Trooper>()).ToArray();
-            _alliesAt=now;
+            _alliesAt=now;_observerTick=-1;
         }
-        var possible=Allies.Where(a=>a.IsValid && a.EntityHandle!=pawn.EntityHandle && a.TeamNum==pawn.TeamNum && a.IsAlive &&
-            Vector3.DistanceSquared(a.Position,entity.Position)<=ObserverRange*ObserverRange)
-            .OrderBy(a=>Vector3.DistanceSquared(a.Position,entity.Position)).ToArray();
-        foreach(var ally in possible.Take(MaximumAlliesPerTarget))
+        // Cache producer-side native ally facts only within this exact simulation tick.
+        // This is not a PolicyFrame and never extends an admission lease.
+        if(_observerTick!=GlobalVars.TickCount)
         {
+            AllySamples=Allies.Where(a=>a.IsValid && a.IsAlive).Select(a=>new AllySample(a,a.TeamNum,a.Position)).ToArray();
+            _observerTick=GlobalVars.TickCount;
+        }
+        Vector3 targetPoint=entity.Position;int team=pawn.TeamNum;uint actor=pawn.EntityHandle;
+        var possible=AllySamples.Where(a=>a.Entity.EntityHandle!=actor && a.Team==team &&
+            Vector3.DistanceSquared(a.Position,targetPoint)<=ObserverRange*ObserverRange)
+            .OrderBy(a=>Vector3.DistanceSquared(a.Position,targetPoint)).ToArray();
+        foreach(var sample in possible.Take(MaximumAlliesPerTarget))
+        {
+            var ally=sample.Entity;
             var hero=ally.As<CCitadelPlayerPawn>();
             var result=Check(pawn.EntityHandle,consumer,ally,hero?.EyePosition??ally.Position+new Vector3(0,0,50),hero?.EyeAngles??ally.Rotation,entity,
                 "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional");

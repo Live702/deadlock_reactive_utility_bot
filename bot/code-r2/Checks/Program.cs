@@ -338,4 +338,7 @@ var scalarIntent=new ScalarCommandIntent(20,22,true,1,0,0,90,0,1,1,0);
 Require(scalarIntent.Fresh(20) && scalarIntent.Fresh(22),"scalar command intent accepts decision tick through explicit expiry");
 Require(!scalarIntent.Fresh(19) && !scalarIntent.Fresh(23),"scalar command intent rejects clock reversal and stale input");
 Require(!(scalarIntent with {Controls=false}).Fresh(21),"native AI ownership yields without copying cached input");
+var levelGeometry=new LaneGeometry(1,2,new[]{new Vector3(0,0,800),new Vector3(2000,0,800)},"synthetic stacked-level fixture");
+var levelResult=WaveClassifier.Classify(levelGeometry,1,2,new Vector3(1000,0,259),Array.Empty<TrooperObservation>(),new());
+Require(levelResult.Status=="outside-lane" && levelResult.Reason=="off-level","stacked-level actor counts outside even without observed waves");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

@@ -150,20 +150,22 @@ public sealed class FirstBot : N5PluginBase
         LaneGeometryCatalog.Update();
         if(!new[]{1,4,6}.All(lane=>LaneGeometryCatalog.Current.ContainsKey(lane)))
         {Log("refused",new{reason="three selected lane geometries required"});return false;}
-        var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance)>();
+        var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance,int Attempts)>();
         foreach(int lane in new[]{1,4,6})
         {
             if(_owned.Values.Any(state=>state.IntendedLane==lane))continue;
             var geometry=LaneGeometryCatalog.Current[lane];
             var river=geometry.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2);
             if(river==null){Log("refused",new{reason="lane fixture needs unique river crossing",lane});return false;}
-            bool found=false;
+            bool found=false;int attempt=0;
             foreach(float behind in new[]{2500f,3000,2000,3500,1500,4000,1000,4500})
             {
                 var fixture=geometry.AtProgress(MathF.Max(0,river.Value-behind),2);
                 var snap=Nav.GetNearestPoint(fixture,maxDistance:500,hull:0);
-                if(snap==null || geometry.Project(snap.Value,2).LateralDistance>500)continue;
-                plans.Add((lane,fixture,snap.Value,behind,geometry.Provenance));found=true;break;
+                bool accepted=snap!=null && geometry.Project(snap.Value,2).LateralDistance<=500 && MathF.Abs(snap.Value.Z-fixture.Z)<=150;
+                Log("lane-fixture-snap",new{lane,attempt=++attempt,behind,fitZ=fixture.Z,snappedZ=snap?.Z,verticalLimit=150,accepted});
+                if(!accepted)continue;
+                plans.Add((lane,fixture,snap!.Value,behind,geometry.Provenance,attempt));found=true;break;
             }
             if(!found){Log("refused",new{reason="lane fixture lacks valid native snap across labelled behind-river search",lane});return false;}
         }
@@ -185,7 +187,7 @@ public sealed class FirstBot : N5PluginBase
             bool assigned=pawn.SetBotLane((LaneColor)plan.Lane);
             Log("lane-fixture-created",new{handle=pawn.EntityHandle,lane=plan.Lane,assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
-                fixture=Point(plan.Fixture),spawn=Point(plan.Spawn),behindRiver=plan.Behind,nativeSnapLimit=500,geometry=plan.Provenance,
+                fixture=Point(plan.Fixture),spawn=Point(plan.Spawn),fitZ=plan.Fixture.Z,snappedZ=plan.Spawn.Z,attemptCount=plan.Attempts,verticalLimit=150,behindRiver=plan.Behind,nativeSnapLimit=500,geometry=plan.Provenance,
                 setup="developer initial fixture on approved fit, native hull0 snap; all positions planned before adds; no relocation after creation",
                 movement="lane policy native path follower; native brain movement not used"});
         }

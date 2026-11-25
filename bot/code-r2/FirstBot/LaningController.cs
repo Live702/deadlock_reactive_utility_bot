@@ -15,7 +15,7 @@ public sealed class LaningController : N5PluginBase
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
         public float PlanAt,IntentAt;public bool HasIntent,IntentMove;
         public Vector3 IntentPoint,IntentLook;public Func<Vector3,bool>? IntentGate;
-        public NavPathFollower? Route;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
+        public NavPathFollower? Route;public Vector3? FailedStart,FailedGoal;public Vector3 Goal;public bool HasGoal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
     }
     private static readonly Dictionary<uint,State> Actors=new();
     private static CBaseEntity[] Context=[];private static float _contextAt=-1;
@@ -70,6 +70,7 @@ public sealed class LaningController : N5PluginBase
         return Context.Where(e=>e.IsValid && (e.TeamNum==pawn.TeamNum || e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_Boss_Tier3 or Schema.CNPC_BarrackBoss || e.DesignerName=="destroyable_building" ||
             Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500));
     }
+    private static Vector3 QuantizedEndpoint(Vector3 point)=>new(MathF.Round(point.X/25)*25,MathF.Round(point.Y/25)*25,MathF.Round(point.Z/25)*25);
     private static Func<Vector3,bool> DetachedGate(LaneEnvelope envelope,bool farm,Vector3 actorPoint)=>
         point=>farm?envelope.FarmSafe(actorPoint)&&envelope.FarmSafe(point):envelope.Opportunity(point);
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
@@ -140,6 +141,15 @@ public sealed class LaningController : N5PluginBase
             if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination))
             {state.Goal=destination;state.HasGoal=true;state.Route=null;}
             else destination=state.Goal; // developer 50-unit hold-goal deadband; changed exclusions override it
+            var actorProjection=geometry.Project(frame.Self.Position,frame.Self.Team);
+            if(MathF.Abs(frame.Self.Position.Z-actorProjection.Point.Z)>150)
+            {
+                state.Route=null;state.IntentMove=false;state.IntentPoint=frame.Self.Position;state.IntentLook=destination;state.IntentGate=null;
+                Bots.SetMoveInput(command,pawn,frame.Self.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);
+                CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);
+                if(GlobalVars.CurTime>=state.LogAt){state.LogAt=GlobalVars.CurTime+1;Log("off-level",new{actor=pawn.EntityHandle,actorZ=frame.Self.Position.Z,fitZ=actorProjection.Point.Z,limit=150,classifier="outside-lane"});}
+                return true;
+            }
             double policyMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             if(GlobalVars.CurTime>=state.RepathAt)
             {
@@ -152,13 +162,19 @@ public sealed class LaningController : N5PluginBase
                 long nativeStart=Stopwatch.GetTimestamp();
                 var start=Nav.GetNearestPoint(frame.Self.Position,maxDistance:500,hull:0);
                 double startSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                var goal=Nav.GetNearestPoint(legPoint,maxDistance:500,hull:0);
+                var nativeSeed=legPoint;
+                var goal=Nav.GetNearestPoint(nativeSeed,maxDistance:200,hull:0);
+                if(goal!=null && MathF.Abs(goal.Value.Z-legPoint.Z)>150)goal=null;
                 double goalSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                var route=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
+                    QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
+                var route=start==null || goal==null || repeatedFailure?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                if(start!=null && goal!=null && route==null && !repeatedFailure){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
+                else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
-                if(startSnapMs+goalSnapMs+findPathMs>5)Log("native-leg-cost",new{actor=pawn.EntityHandle,startSnapMs,goalSnapMs,findPathMs,
-                    start,goal,legPoint,currentProgress,destinationProgress,legProgress,complete=state.Route!=null,
+                Log("native-leg-query",new{actor=pawn.EntityHandle,startSnapMs,goalSnapMs,findPathMs,attempted=start!=null && goal!=null && !repeatedFailure,
+                    start,goal,legPoint,nativeSeed,repeatedFailure,currentProgress,destinationProgress,legProgress,complete=state.Route!=null,
                     snappedDistance=start!=null && goal!=null?Vector3.Distance(start.Value,goal.Value):(float?)null});
             }
             double routeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
@@ -194,7 +210,7 @@ public sealed class LaningController : N5PluginBase
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
                 Log("movement-source",new{actor=pawn.EntityHandle,lane,move,
                     laneGoalSource=geometry.Provenance,planningTick=GlobalVars.TickCount,intentTime=state.IntentAt,planningPeriod=.2f,
-                    intentScope="pure derived values, no retained PolicyFrame; attack admission fresh per command",nativeHull=0,nativeLegProgressLimit=1000,nativeSnapLimit=500,nativeRetryPeriod=1,nativeRouteLength=state.Route?.Path.Length,
+                    intentScope="pure derived values, no retained PolicyFrame; attack admission fresh at game-frame composition",nativeHull=0,nativeLegProgressLimit=1000,nativeStartSnapLimit=500,nativeGoalSnapLimit=200,nativeSeed="fit XYZ; native hull0 snap and vertical delta<=150 required",negativeCacheQuantization=25,nativeRetryPeriod=1,nativeRouteLength=state.Route?.Path.Length,
                     routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
                     nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
