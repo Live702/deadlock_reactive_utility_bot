@@ -149,9 +149,17 @@ public sealed class LaningController : N5PluginBase
                 float destinationProgress=geometry.Project(destination,frame.Self.Team).Progress;
                 float legProgress=currentProgress+Math.Clamp(destinationProgress-currentProgress,-1000,1000);
                 var legPoint=MathF.Abs(destinationProgress-currentProgress)<=1000?destination:geometry.AtProgress(legProgress,frame.Self.Team);
-                var start=Nav.GetNearestPoint(frame.Self.Position,maxDistance:500,hull:0);var goal=Nav.GetNearestPoint(legPoint,maxDistance:500,hull:0);
+                long nativeStart=Stopwatch.GetTimestamp();
+                var start=Nav.GetNearestPoint(frame.Self.Position,maxDistance:500,hull:0);
+                double startSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
+                var goal=Nav.GetNearestPoint(legPoint,maxDistance:500,hull:0);
+                double goalSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 var route=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
+                if(startSnapMs+goalSnapMs+findPathMs>5)Log("native-leg-cost",new{actor=pawn.EntityHandle,startSnapMs,goalSnapMs,findPathMs,
+                    start,goal,legPoint,currentProgress,destinationProgress,legProgress,complete=state.Route!=null,
+                    snappedDistance=start!=null && goal!=null?Vector3.Distance(start.Value,goal.Value):(float?)null});
             }
             double routeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
             var next=state.Route?.Update(frame.Self.Position)??destination;
