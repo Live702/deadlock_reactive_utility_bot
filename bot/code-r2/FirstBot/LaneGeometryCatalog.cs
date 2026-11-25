@@ -22,42 +22,48 @@ internal static class LaneGeometryCatalog
             var spawns=GameEntities.OfType<Schema.CInfoTrooperSpawn>()
                 .Where(view=>view.Entity is { IsValid:true })
                 .Select(view=>(Entity:view.Entity!,Lane:view.m_iLane)).ToArray();
-            var groups=spawns.GroupBy(s=>s.Lane).Where(g=>NativeLanes.Colors.ContainsKey(g.Key)).ToArray();
+            var groups=spawns.GroupBy(s=>s.Lane).Where(g=>NativeLanes.EnumNames.ContainsKey(g.Key)).ToArray();
             foreach(var group in groups)
             {
                 if(Lanes.ContainsKey(group.Key)) continue;
                 var starts=group.Where(s=>s.Entity.TeamNum==2).OrderBy(s=>s.Entity.EntityHandle).ToArray();
                 var ends=group.Where(s=>s.Entity.TeamNum==3).OrderBy(s=>s.Entity.EntityHandle).ToArray();
-                bool found=false;
+                var candidates=new List<(uint From,uint To,NavPath Route,Vector3[] Points)>();
                 foreach(var from in starts)
+                foreach(var to in ends)
                 {
-                    foreach(var to in ends)
-                    {
-                        var start=Nav.GetNearestPoint(from.Entity.Position,maxDistance:1000f,hull:1);
-                        var end=Nav.GetNearestPoint(to.Entity.Position,maxDistance:1000f,hull:1);
-                        if(start==null || end==null) continue;
-                        var route=Nav.FindPath(start.Value,end.Value,hull:1,allowPartial:false,simplify:false);
-                        if(route==null || Vector3.Distance(route.End,end.Value)>40f) continue;
-                        var points=new List<Vector3>();
-                        foreach(var waypoint in route.Waypoints)
-                            if(points.Count==0 || Vector3.Distance(points[^1],waypoint.Position)>.01f) points.Add(waypoint.Position);
-                        if(points.Count<2) continue;
-                        string provenance=$"native Nav.FindPath hull=1; team2 spawn {from.Entity.EntityHandle} to team3 spawn {to.Entity.EntityHandle}; lane schema m_iLane={group.Key}; runtime alignment unverified";
-                        Lanes[group.Key]=new(group.Key,2,points,provenance);
-                        Console.WriteLine("N5_LANE_GEOMETRY "+JsonSerializer.Serialize(new {
-                            time=GlobalVars.CurTime,lane=group.Key,nativeColor=NativeLanes.Colors[group.Key],
-                            userColorAlias=(string?)null,kind="ground-lane-centerline",teamAtStart=2,provenance,
-                            fromHandle=from.Entity.EntityHandle,toHandle=to.Entity.EntityHandle,
-                            hull=1,routeLength=route.Length,points=points.Select(p=>new{x=p.X,y=p.Y,z=p.Z}).ToArray(),
-                            status="native-route-candidate; validate against live trooper trajectories"
-                        }));
-                        found=true;break;
-                    }
-                    if(found) break;
+                    var start=Nav.GetNearestPoint(from.Entity.Position,maxDistance:1000f,hull:1);
+                    var end=Nav.GetNearestPoint(to.Entity.Position,maxDistance:1000f,hull:1);
+                    var route=start==null || end==null?null:Nav.FindPath(start.Value,end.Value,hull:1,allowPartial:false,simplify:false);
+                    bool complete=route!=null && end!=null && Vector3.Distance(route.End,end.Value)<=40f;
+                    Console.WriteLine("N5_LANE_PAIR "+JsonSerializer.Serialize(new {
+                        time=GlobalVars.CurTime,lane=group.Key,fromHandle=from.Entity.EntityHandle,
+                        toHandle=to.Entity.EntityHandle,complete,routeLength=route?.Length,
+                        reason=complete?"complete-native-trooper-route":"missing-snap-or-incomplete-route"
+                    }));
+                    if(!complete) continue;
+                    var points=new List<Vector3>();
+                    foreach(var waypoint in route!.Waypoints)
+                        if(points.Count==0 || Vector3.Distance(points[^1],waypoint.Position)>.01f) points.Add(waypoint.Position);
+                    if(points.Count>=2) candidates.Add((from.Entity.EntityHandle,to.Entity.EntityHandle,route,points.ToArray()));
                 }
-                if(!found) Console.WriteLine("N5_LANE_GEOMETRY_UNKNOWN "+JsonSerializer.Serialize(new {
-                    time=GlobalVars.CurTime,lane=group.Key,team2Spawns=starts.Length,team3Spawns=ends.Length,
-                    reason="no-verified-paired-trooper-hull-route"
+                if(candidates.Count==0)
+                {
+                    Console.WriteLine("N5_LANE_GEOMETRY_UNKNOWN "+JsonSerializer.Serialize(new {
+                        time=GlobalVars.CurTime,lane=group.Key,team2Spawns=starts.Length,team3Spawns=ends.Length,
+                        reason="no-verified-paired-trooper-hull-route"
+                    }));
+                    continue;
+                }
+                var chosen=candidates.OrderByDescending(p=>p.Route.Length).ThenBy(p=>p.From).ThenBy(p=>p.To).First();
+                string provenance=$"native Nav.FindPath hull=1; team2 spawn {chosen.From} to team3 spawn {chosen.To}; lane schema m_iLane={group.Key}; runtime alignment unverified";
+                Lanes[group.Key]=new(group.Key,2,chosen.Points,provenance);
+                Console.WriteLine("N5_LANE_GEOMETRY "+JsonSerializer.Serialize(new {
+                    time=GlobalVars.CurTime,identity=NativeLanes.Identity(group.Key),kind="ground-lane-centerline",teamAtStart=2,provenance,
+                    fromHandle=chosen.From,toHandle=chosen.To,hull=1,routeLength=chosen.Route.Length,
+                    points=chosen.Points.Select(p=>new{x=p.X,y=p.Y,z=p.Z}).ToArray(),
+                    selection="developer default: longest complete candidate covers widest deployment extent; validate against real trajectories",
+                    status="native-route-candidate; live alignment unverified"
                 }));
             }
             _complete=groups.Length>0 && groups.All(g=>Lanes.ContainsKey(g.Key));

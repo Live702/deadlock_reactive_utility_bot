@@ -5,9 +5,16 @@ namespace MetaBot.Model;
 public static class NativeLanes
 {
     // Native enum identities only. USER's green/yellow/blue vocabulary remains unreconciled.
-    public static readonly IReadOnlyDictionary<int, string> Colors = new Dictionary<int, string> {
+    public static readonly IReadOnlyDictionary<int, string> EnumNames = new Dictionary<int, string> {
         [1] = "Yellow", [3] = "Green", [4] = "Blue", [6] = "Purple"
     };
+    public static readonly IReadOnlyDictionary<int,string> DisplayNameCandidates = new Dictionary<int,string> {
+        [1]="Yellow",[3]="Unused",[4]="Blue",[6]="Green"
+    };
+    public const string DisplaySource="GameTracking e835dad025d2d4ec7ef126aa13863d1df25d726d scripts/generic_data.vdata m_LaneInfo; n3 static finding 21.28.22; local comparison pending";
+    public static object Identity(int lane) => new {lane,
+        deadworksEnum=new {name=EnumNames.GetValueOrDefault(lane),source="Deadworks v0.6.5 Api/Enums/LaneColor.cs"},
+        gameData=new {name=DisplayNameCandidates.GetValueOrDefault(lane),source=DisplaySource},userColorAlias=(string?)null};
 }
 
 public readonly record struct LaneProjection(float Progress, float LateralDistance, Vector3 Point);
@@ -21,7 +28,7 @@ public sealed class LaneGeometry
     public float Length => _prefix[^1];
     public LaneGeometry(int lane, int teamAtStart, IEnumerable<Vector3> points, string provenance)
     {
-        if (!NativeLanes.Colors.ContainsKey(lane) || teamAtStart is not (2 or 3))
+        if (!NativeLanes.EnumNames.ContainsKey(lane) || teamAtStart is not (2 or 3))
             throw new ArgumentException("Require a native lane and explicit team orientation.");
         if (string.IsNullOrWhiteSpace(provenance)) throw new ArgumentException("Lane geometry needs provenance.");
         Lane = lane; TeamAtStart = teamAtStart; Provenance = provenance;
