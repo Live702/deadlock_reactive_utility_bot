@@ -48,7 +48,7 @@ try {
     $env:N5_PROBE_AUTOSTART = '1'
     Push-Location $exeRoot
     try {
-        & '.\deadworks.exe' -dedicated -console -dev -insecure -allow_no_lobby_connect `
+        & '.\deadworks.exe' -dedicated -console -dev -insecure -allow_no_lobby_connect -ip 127.0.0.1 -port 27067 `
             +ip 127.0.0.1 +sv_lan 1 +hostport 27067 +sv_hibernate_when_empty 0 +tv_citadel_auto_record 0 `
             +spec_replay_enable 0 +tv_enable 0 +citadel_upload_replay_enabled 0 `
             +map dl_midtown 2>&1 | Tee-Object -LiteralPath $log

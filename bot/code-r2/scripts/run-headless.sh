@@ -52,7 +52,7 @@ trap finish EXIT
 export N5_PROBE_AUTOSTART=1 N5_RUN_SECONDS="$duration"
 export WSLENV="${WSLENV:+${WSLENV}:}N5_PROBE_AUTOSTART:N5_RUN_SECONDS"
 cd "$exe_root"
-./deadworks.exe -dedicated -console -dev -insecure -allow_no_lobby_connect \
+./deadworks.exe -dedicated -console -dev -insecure -allow_no_lobby_connect -ip 127.0.0.1 -port 27067 \
     +ip 127.0.0.1 +sv_lan 1 +hostport 27067 +sv_hibernate_when_empty 0 \
     +tv_citadel_auto_record 0 +spec_replay_enable 0 +tv_enable 0 \
     +citadel_upload_replay_enabled 0 +map dl_midtown 2>&1 | tee "$log"
