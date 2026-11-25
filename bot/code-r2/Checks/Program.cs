@@ -341,4 +341,16 @@ Require(!(scalarIntent with {Controls=false}).Fresh(21),"native AI ownership yie
 var levelGeometry=new LaneGeometry(1,2,new[]{new Vector3(0,0,800),new Vector3(2000,0,800)},"synthetic stacked-level fixture");
 var levelResult=WaveClassifier.Classify(levelGeometry,1,2,new Vector3(1000,0,259),Array.Empty<TrooperObservation>(),new());
 Require(levelResult.Status=="outside-lane" && levelResult.Reason=="off-level","stacked-level actor counts outside even without observed waves");
+var exceptions=new List<object>();var compactAudit=new PerceptionAudit(exceptions.Add);
+var sampledLease=compactAudit.Issue(policy,"compact",64);_ = sampledLease.Self.Position;
+compactAudit.CompleteBeforeTick(65);
+using var compactSummary=JsonDocument.Parse(JsonSerializer.Serialize(compactAudit.TakeSummary()));
+Require(compactSummary.RootElement.GetProperty("completedTicks").GetInt32()==65,"compact hash chain includes empty completed ticks");
+Require(compactSummary.RootElement.GetProperty("records").GetArrayLength()==1 && compactSummary.RootElement.GetProperty("sampledTicks").EnumerateArray().Select(t=>t.GetInt32()).SequenceEqual(new[]{0,64}),"full tick sample schedule is explicit modulo64");
+Require(compactSummary.RootElement.GetProperty("counts").EnumerateArray().Any(c=>c.GetProperty("field").GetString()=="Position" && c.GetProperty("count").GetInt64()==1),"compact summary preserves field read counts");
+var unsampledLease=compactAudit.Issue(policy,"compact",65);_ = unsampledLease.Self.Position;
+compactAudit.CompleteBeforeTick(66);
+using var unsampledSummary=JsonDocument.Parse(JsonSerializer.Serialize(compactAudit.TakeSummary()));
+Require(unsampledSummary.RootElement.GetProperty("records").GetArrayLength()==0 && unsampledSummary.RootElement.GetProperty("chainHash").GetString()!=compactSummary.RootElement.GetProperty("chainHash").GetString(),"unsampled reads advance chain without full rows");
+Require(!compactAudit.Use(unsampledLease,"compact",new[]{unsampledLease.Self.Handle},unsampledLease.Time) && exceptions.Count==1,"rejected drained lease emits immediate full exception");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

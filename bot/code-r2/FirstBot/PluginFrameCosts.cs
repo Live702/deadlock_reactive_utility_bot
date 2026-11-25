@@ -14,7 +14,7 @@ internal static class PluginFrameCosts
     private sealed class Frame
     {
         internal int Tick;internal float Time;internal DateTime StartedUTC,EndedUTC;
-        internal double TotalMs;internal int Calls;
+        internal double TotalMs;internal int Calls,Gc0,Gc1,Gc2;internal double GcPauseMs;
         internal readonly Dictionary<(string Plugin,string Callback),double> Parts=new();
     }
     private static readonly SortedDictionary<int,Frame> Pending=new();
@@ -44,6 +44,7 @@ internal static class PluginFrameCosts
             {
                 if(!Pending.TryGetValue(_tick,out var frame))Pending[_tick]=frame=new(){Tick=_tick,Time=_time,StartedUTC=_utc};
                 frame.TotalMs+=elapsed;frame.Calls++;frame.EndedUTC=DateTime.UtcNow;
+                frame.Gc0=GC.CollectionCount(0);frame.Gc1=GC.CollectionCount(1);frame.Gc2=GC.CollectionCount(2);frame.GcPauseMs=GC.GetTotalPauseDuration().TotalMilliseconds;
                 var key=(_plugin,_callback);frame.Parts[key]=frame.Parts.GetValueOrDefault(key)+elapsed;
             }
         }
@@ -55,7 +56,7 @@ internal static class PluginFrameCosts
         Console.WriteLine("N5_PLUGIN_FRAME_COST_LOAD "+JsonSerializer.Serialize(new{journal=path,
             protocol="UTF8 envelope sequence/SHA256/payload plus console marker; all instrumented native overrides, commands and event handlers; root callbacks avoid nested double counting",
             precision="host Stopwatch root callback wall time; grouped by GlobalVars.TickCount; includes early-return callback overhead",
-            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit one lease/tick; soul period.2 phase.05; lane planning period.2 with per-lane phase, detached intents only"}));
+            scheduling="developer phase offsets, unchanged periods: world0,engagement.03125,readiness.125,probe.1875,rune.375,phase.5,shop.625,reporter.75,audit counters/hash per tick, summary on snapshot-second boundary, full sampled tick modulo64; soul period.2 phase.05; lane planning period.2 with per-lane phase, detached intents only"}));
     }
     internal static void Flush(bool all=false)
     {
@@ -71,7 +72,8 @@ internal static class PluginFrameCosts
         var totals=frames.Select(f=>f.TotalMs).Order().ToArray();
         var distribution=new{count=totals.Length,p95=totals[(int)Math.Ceiling(totals.Length*.95)-1],max=totals[^1]};
         string payload=JsonSerializer.Serialize(new{sequence=++Sequence,mode="tick-deltas",distribution,distributionScope="this flush; checker merges any final tick deltas before applying frame bar",
-            frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,
+            gc=new{gen0=GC.CollectionCount(0),gen1=GC.CollectionCount(1),gen2=GC.CollectionCount(2),totalPauseMs=GC.GetTotalPauseDuration().TotalMilliseconds,scope="cumulative counters at frame-cost record emission; pauses inside callbacks included in measured wall time"},
+            frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,gc=new{gen0=f.Gc0,gen1=f.Gc1,gen2=f.Gc2,totalPauseMs=f.GcPauseMs},
                 parts=f.Parts.Select(p=>new{plugin=p.Key.Plugin,callback=p.Key.Callback,elapsedMs=p.Value}).ToArray()}).ToArray()});
         string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
         Journal.WriteLine(JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}));

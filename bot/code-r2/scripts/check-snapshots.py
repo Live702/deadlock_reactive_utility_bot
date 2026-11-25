@@ -62,7 +62,7 @@ def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
     component_distributions={key:distribution([r.get(key) for r in components]) for key in ['catalogMs','captureMs','hashMs','journalMs','frontMs','perceptionMs','classifierMs']}
     return dict(postInitializationWholePassMs=post_distribution,initializationExcludedSeconds=initialization_seconds,componentMs=component_distributions,frameAttribution=attribution,structuralPass=not failures,failures=failures,count=len(snapshots),duration=times[-1]-times[0] if len(times)>1 else 0,maxGap=max(gaps,default=None),captureMs=distribution([r.get('captureMs') for r in snapshots]),wholePassMs=distribution([r.get('elapsedMs') for r in costs]),frameWarnings=warnings,scope='003 structural integrity only; n2 reviews native behavior and frame-warning attribution')
 
-def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_plugins=None):
+def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_plugins=None,require_gc=False):
     failures=[];frames=[]
     markers=[]
     for line in raw.splitlines():
@@ -77,6 +77,7 @@ def check_aggregate(journal,raw,initialization_seconds=15,receipts="",expected_p
             if index>len(markers) or markers[index-1].get('sequence')!=index or markers[index-1].get('sha256')!=sha:failures.append('aggregate console marker mismatch')
             for frame in data['frames']:
                 total=frame['totalMs'];parts=frame['parts']
+                if require_gc and ('gc' not in frame or any(key not in frame['gc'] for key in ['gen0','gen1','gen2','totalPauseMs'])):failures.append('per-frame GC accounting missing')
                 if not isinstance(total,(int,float)) or not math.isfinite(total) or total<0:failures.append('invalid aggregate frame cost');continue
                 if abs(sum(part['elapsedMs'] for part in parts)-total)>1e-5:failures.append('aggregate does not equal callback cost sum')
                 frames.append(frame)
@@ -133,7 +134,7 @@ if __name__=='__main__':
     aggregate_path=Path(a.frames) if a.frames else Path(a.journal.replace('-snapshots.jsonl','-frame-costs.jsonl'))
     manifest_path=Path(a.journal.replace('-snapshots.jsonl','-manifest.json'))
     expected=json.loads(manifest_path.read_text()).get('expectedPlugins') if manifest_path.exists() else None
-    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',Path(a.log).read_text(),receipts=receipt_path.read_text() if receipt_path.exists() else '',expected_plugins=expected)
+    aggregate=check_aggregate(aggregate_path.read_text() if aggregate_path.exists() else '',Path(a.log).read_text(),receipts=receipt_path.read_text() if receipt_path.exists() else '',expected_plugins=expected,require_gc=True)
     result['frameAggregate']=aggregate;result['failures'].extend(aggregate['failures']);result['structuralPass']=result['structuralPass'] and aggregate['structuralPass']
     result['scope']='003 journal integrity and per-frame aggregate checks; independent n2 runtime acceptance pending'
     print(json.dumps(result,indent=2));raise SystemExit(not result['structuralPass'])

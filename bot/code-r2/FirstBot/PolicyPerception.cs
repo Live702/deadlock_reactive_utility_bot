@@ -10,9 +10,10 @@ using MetaBot.Model;
 public sealed class PolicyPerception : N5PluginBase
 {
     public override string Name=>"PolicyPerception";
-    private static readonly PerceptionAudit Audit=new();
+    private static PerceptionAudit Audit=NewAudit();
+    private static PerceptionAudit NewAudit()=>new(detail=>Console.WriteLine("N5_PERCEPTION_VIOLATION "+JsonSerializer.Serialize(detail)));
     private static readonly List<double> Costs=new();
-    private static int _auditTick=-1;
+    private static int _auditTick=-1;private static float _nextSummary;
     private static StreamWriter? AuditJournal;
     private static long AuditSequence;
     private static long _rejectedTotal;
@@ -57,7 +58,7 @@ public sealed class PolicyPerception : N5PluginBase
                 visibility[entity.EntityHandle]=new(Visibility.Unknown,GlobalVars.CurTime,"native observation failed");
             }
         }
-        var frame=Audit.Issue(PerceptionBoundary.Project(new(GlobalVars.CurTime,facts),pawn.EntityHandle,visibility,.25f),consumer);
+        var frame=Audit.Issue(PerceptionBoundary.Project(new(GlobalVars.CurTime,facts),pawn.EntityHandle,visibility,.25f),consumer,GlobalVars.TickCount);
         // Record the complete set a consumer may inspect, even when it ultimately selects no target.
         if(!Audit.Use(frame,consumer,frame.AdmittedEntities.Select(e=>e.Handle).Append(frame.Self.Handle),GlobalVars.CurTime))
         { _rejectedTotal++;throw new InvalidOperationException("Perception audit refused policy frame."); }
@@ -75,11 +76,13 @@ public sealed class PolicyPerception : N5PluginBase
         if(!force && GlobalVars.TickCount==_auditTick)return;
         _auditTick=GlobalVars.TickCount;
         long flushStart=Stopwatch.GetTimestamp(),stageStart=flushStart;
-        var records=Audit.Drain(force?int.MaxValue:1);
+        Audit.CompleteBeforeTick(force?GlobalVars.TickCount+1:GlobalVars.TickCount);
+        if(!force && GlobalVars.CurTime<_nextSummary)return;
+        _nextSummary=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,0);
+        var summary=Audit.TakeSummary();
         double drainMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
-        if(records.Count==0) return;
-        string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
-            rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
+        string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,summary,
+            rejectedTotal=_rejectedTotal,violations="every rejected use or field read emitted immediately as N5_PERCEPTION_VIOLATION; counters in summary",producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
             producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"});
         if(AuditJournal==null)
         {
@@ -93,15 +96,15 @@ public sealed class PolicyPerception : N5PluginBase
         using(var gzip=new GZipStream(compressed,CompressionLevel.Fastest,leaveOpen:true))gzip.Write(plain);
         double encodeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         AuditJournal.WriteLine(JsonSerializer.Serialize(new{sequence=++AuditSequence,sha256,payloadEncoding="gzip-base64",payload=Convert.ToBase64String(compressed.ToArray()),
-            scope=force?"final pending admission leases; original Time retained; hash uncompressed UTF8":"one completed admission lease per tick; original record.Time retained; hash uncompressed UTF8"}));
-        Console.WriteLine("N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,recordCount=records.Count}));
+            scope="once-second counters, running full read-set hash chain, labelled full tick samples modulo64; violations immediate; hash uncompressed UTF8"}));
+        Console.WriteLine("N5_PERCEPTION_AUDIT_MARKER "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,sha256,protocol="counters-chain-sampled64-v1"}));
         double writeMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
-        if(Stopwatch.GetElapsedTime(flushStart).TotalMilliseconds>5)Console.WriteLine("N5_PERCEPTION_FLUSH_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,drainMs,serializeMs,encodeMs,writeMs,rows=records.Count,plainBytes=plain.Length}));
+        if(Stopwatch.GetElapsedTime(flushStart).TotalMilliseconds>5)Console.WriteLine("N5_PERCEPTION_FLUSH_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,sequence=AuditSequence,drainMs,serializeMs,encodeMs,writeMs,plainBytes=plain.Length}));
         Costs.Clear();
     }
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    protected override void OnStartupServerCore(){Audit.Drain();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_rejectedTotal=0;}
+    protected override void OnStartupServerCore(){Audit=NewAudit();Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }

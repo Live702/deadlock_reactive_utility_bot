@@ -49,7 +49,8 @@ if __name__=='__main__':
  raw=Path(a.log).read_text();result=check(rows,raw,a.seconds)
  audit_path=Path(a.journal.replace('-snapshots.jsonl','-perception-audit.jsonl'))
  markers=[json.loads(line.split('N5_PERCEPTION_AUDIT_MARKER ',1)[1]) for line in raw.splitlines() if 'N5_PERCEPTION_AUDIT_MARKER ' in line]
- audit_count=0
+ audit_count=0;sampled_ticks=set();summary_times=[]
+ if 'N5_PERCEPTION_VIOLATION ' in raw:result['failures'].append('perception violation recorded')
  if audit_path.exists():
   with audit_path.open() as stream:
    for sequence,line in enumerate(stream,1):
@@ -59,7 +60,16 @@ if __name__=='__main__':
      plain=gzip.decompress(base64.b64decode(record['payload'],validate=True)) if record.get('payloadEncoding')=='gzip-base64' else record['payload'].encode()
      sha=hashlib.sha256(plain).hexdigest()
      if record['sequence']!=sequence or sha!=record['sha256'] or sequence>len(markers) or markers[sequence-1]['sequence']!=sequence or markers[sequence-1]['sha256']!=sha:result['failures'].append('perception journal integrity mismatch')
-     json.loads(plain)
+     payload=json.loads(plain)
+     if 'summary' in payload:
+      summary=payload['summary'];summary_times.append(payload['time'])
+      if summary['protocol']!='counters-chain-sampled64-v1' or len(summary['chainHash'])!=64 or summary['samplePeriod']!=64:result['failures'].append('invalid compact audit protocol')
+      if any(summary['rejections'].values()) or payload.get('rejectedTotal',0):result['failures'].append('compact audit rejection counter nonzero')
+      for tick in summary['sampledTicks']:
+       if tick%64 or tick in sampled_ticks:result['failures'].append('invalid or duplicate sampled audit tick')
+       sampled_ticks.add(tick)
+      for row in summary['records']:
+       if row['Tick'] not in summary['sampledTicks'] or any(not f['Allowed'] for f in row['FieldReads']):result['failures'].append('invalid sampled lease or denied field')
     except (ValueError,KeyError,TypeError,OSError,binascii.Error):result['failures'].append('malformed perception journal')
  if audit_count==0 or audit_count!=len(markers):result['failures'].append('perception journal/marker evidence missing or count mismatch')
  lane_path=Path(a.journal.replace('-snapshots.jsonl','-lane-events.jsonl'))
@@ -75,6 +85,8 @@ if __name__=='__main__':
      if record['sequence']!=sequence or sha!=record['sha256'] or marker['sequence']!=sequence or marker['sha256']!=sha or marker['kind']!=event['kind']:result['failures'].append('lane journal integrity mismatch')
     except (ValueError,KeyError,TypeError,OSError,binascii.Error,IndexError):result['failures'].append('malformed lane journal or missing marker')
  if lane_count!=len(lane_markers):result['failures'].append('lane journal/marker count mismatch')
+ if summary_times and any(b-a>2 or b<a for a,b in zip(summary_times,summary_times[1:])):result['failures'].append('compact summary gap or clock reversal')
+ result['sampledAuditTicks']=len(sampled_ticks)
  result['laneJournalRecords']=lane_count
  result['perceptionAuditRecords']=audit_count;result['structuralPass']=not result['failures']
  print(json.dumps(result,indent=2));raise SystemExit(not result['structuralPass'])
