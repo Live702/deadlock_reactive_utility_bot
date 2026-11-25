@@ -1,0 +1,9 @@
+{
+  "status": "hold",
+  "authority": "n1, relayed by n2 in command/mailbox/to-codex/2026.11.24-21.15.28_claude-command-2_300640.md",
+  "releaseRequires": "USER ruling, recorded by command",
+  "observedBind": ":::27067 despite +ip and -ip 127.0.0.1",
+  "evidence": ["logs/run02-endpoint.json", "logs/bind-probe01-endpoint.json"],
+  "reportedFirewallState": "n2 reports inbound Public-profile ALLOW rules; no rules modified by n5",
+  "scope": "No server or client starts; source, builds and static inspection continue."
+}

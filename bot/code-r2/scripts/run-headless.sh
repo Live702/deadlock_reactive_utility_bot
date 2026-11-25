@@ -3,6 +3,11 @@
 # Usage: bash scripts/run-headless.sh [seconds=660] [run-label=live timestamp]
 set -euo pipefail
 bot_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -f "$bot_root/runtime-hold.json" ]]; then
+    cat "$bot_root/runtime-hold.json" >&2
+    echo 'Runtime is on hold pending USER ruling; server was not started.' >&2
+    exit 1
+fi
 duration="${1:-660}"
 run_label="${2:-$(date +%Y.%m.%d-%H.%M.%S)}"
 [[ "$duration" =~ ^[0-9]+$ ]] && (( duration >= 10 && duration <= 3600 )) || { echo 'Duration must be 10-3600 seconds' >&2; exit 2; }
@@ -49,8 +54,8 @@ print('Live-install hashes, sizes and mtimes unchanged.')
 PY
 }
 trap finish EXIT
-export N5_PROBE_AUTOSTART=1 N5_RUN_SECONDS="$duration"
-export WSLENV="${WSLENV:+${WSLENV}:}N5_PROBE_AUTOSTART:N5_RUN_SECONDS"
+export N5_PROBE_AUTOSTART=1 N5_RUN_SECONDS="$duration" N5_PROBE_LONG_ROUTE="${3:-0}"
+export WSLENV="${WSLENV:+${WSLENV}:}N5_PROBE_AUTOSTART:N5_RUN_SECONDS:N5_PROBE_LONG_ROUTE"
 cd "$exe_root"
 ./deadworks.exe -dedicated -console -dev -insecure -allow_no_lobby_connect -ip 127.0.0.1 -port 27067 \
     +ip 127.0.0.1 +sv_lan 1 +hostport 27067 +sv_hibernate_when_empty 0 \

@@ -8,6 +8,7 @@ This tool never marks tickets done and never treats compilation as runtime proof
 import argparse
 import json
 import math
+import statistics
 from pathlib import Path
 
 
@@ -33,6 +34,9 @@ def check(probes, snapshots, errors, snapshot_seconds=600):
     origins = [p for p in probes if p.get('kind') == 'origin']
     if not origins:
         failures.append('map-origin record missing')
+    if not any(p.get('kind') == 'ai-state' and p.get('data', {}).get('requested') is False
+               and p.get('data', {}).get('result') is True and p.get('data', {}).get('observed') is False for p in probes):
+        failures.append('successful native AI disable observation missing')
     for mode in ('path', 'brain'):
         added = [p for p in probes if p.get('kind') == 'added' and p.get('data', {}).get('mode') == mode]
         if not added:
@@ -50,6 +54,12 @@ def check(probes, snapshots, errors, snapshot_seconds=600):
                 failures.append(f'{mode}/{handle}: distance never decreases by over 5 units')
             if not any(p.get('kind') in ('arrival', 'stall') and p.get('data', {}).get('handle') == handle for p in probes):
                 failures.append(f'{mode}/{handle}: no arrival/stall record')
+            terminal = [p for p in probes if p.get('kind') in ('arrival', 'arrival-lost', 'stall')
+                        and p.get('data', {}).get('handle') == handle]
+            if terminal and terminal[-1]['kind'] == 'arrival-lost':
+                failures.append(f'{mode}/{handle}: arrival lost without subsequent terminal')
+            if any(p['kind'] == 'arrival' and p['data'].get('heldSeconds', 0) < 2 for p in terminal):
+                failures.append(f'{mode}/{handle}: arrival not held for 2 seconds')
     if len(snapshots) < 2:
         failures.append('insufficient world snapshots')
     else:
@@ -83,11 +93,19 @@ def main():
     if args.snapshot_seconds <= 0 or not math.isfinite(args.snapshot_seconds):
         parser.error('--snapshot-seconds must be finite and positive')
     try:
-        failures = check(*read_records(args.log), snapshot_seconds=args.snapshot_seconds)
+        records = read_records(args.log)
+        failures = check(*records, snapshot_seconds=args.snapshot_seconds)
+        captures = [s['captureMs'] for s in records[1] if isinstance(s.get('captureMs'), (int, float))]
+        distribution = None
+        if captures:
+            ordered = sorted(captures)
+            distribution = {'count': len(captures), 'median': statistics.median(captures),
+                'p95': ordered[math.ceil(len(ordered) * .95) - 1], 'max': max(captures),
+                'scope': 'Observation capture only; serialization and console writing follow this measurement.'}
     except (OSError, UnicodeError, ValueError, KeyError, TypeError) as ex:
         print(json.dumps({'structuralEvidence': 'FAIL', 'error': str(ex)}))
         return 1
-    print(json.dumps({'structuralEvidence': 'FAIL' if failures else 'PASS', 'failures': failures,
+    print(json.dumps({'structuralEvidence': 'FAIL' if failures else 'PASS', 'failures': failures, 'captureMs': distribution,
         'scope': 'Log structure only; independent review, host startup, build, live-install hashes and frame warnings still require n2.'}))
     return bool(failures)
 

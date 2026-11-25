@@ -22,6 +22,7 @@ public sealed class FirstBot : DeadworksPluginBase
         public float LastProgress;
         public bool? FirstApply;
         public bool Ready;
+        public float? WithinSince;
     }
     private readonly Dictionary<uint, Motion> _owned = new();
     private readonly HashSet<uint> _initialized = new();
@@ -59,38 +60,71 @@ public sealed class FirstBot : DeadworksPluginBase
             .Select(e => e.DesignerName).Distinct()
             .SelectMany(Entities.ByDesignerName)
             .Where(e => e.IsValid).OrderBy(e => e.EntityHandle).ToList();
+        bool longRoute = Environment.GetEnvironmentVariable("N5_PROBE_LONG_ROUTE") == "1";
+        var modes = mode == "both" ? new[] { "path", "brain" } : new[] { mode };
         foreach (var origin in origins)
         {
-            var start = Nav.GetNearestPoint(origin.Position);
-            if (start == null) continue;
-            var goal = Nav.GetRandomPoint(start.Value, minDistance: 300f, maxDistance: 700f);
-            if (goal == null || Vector3.Distance(start.Value, goal.Value) < 250f) continue;
-            var path = Nav.FindPath(start.Value, goal.Value, hull: 0, allowPartial: false);
-            if (path == null || Vector3.Distance(path.End, goal.Value) > 40f) continue;
-            Log("origin", new { origin.DesignerName, origin.Classname, origin.Name,
-                entityPosition = Point(origin.Position), snapped = Point(start.Value),
-                goal = Point(goal.Value), routeLength = path.Length });
-            _previousAi ??= Bots.AiEnabled;
-            if (!Bots.SetAiEnabled(false)) { Log("refused", new { reason = "ai-switch-unavailable" }); return false; }
-            var modes = mode == "both" ? new[] { "path", "brain" } : new[] { mode };
-            bool success = true;
-            foreach (var selected in modes)
+            var anchor = Nav.GetNearestPoint(origin.Position);
+            if (anchor == null) continue;
+            var goal = Nav.GetRandomPoint(anchor.Value, minDistance: longRoute ? 1800f : 450f,
+                maxDistance: longRoute ? 3000f : 900f);
+            if (goal == null) continue;
+            var plans = new List<(string Mode, Vector3 Start, NavPath Path)>();
+            for (int index = 0; index < modes.Length; index++)
             {
-                if (_owned.Values.Any(m => m.Mode == selected)) continue;
-                var bot = Bots.Add(Heroes.Inferno, team: 2, position: start.Value,
+                var start = Nav.GetNearestPoint(anchor.Value + new Vector3(index * 140f, 0, 0));
+                if (start == null || plans.Any(p => Vector3.Distance(p.Start, start.Value) < 80f)) break;
+                if (Vector3.Distance(start.Value, goal.Value) < (longRoute ? 1500f : 250f)) break;
+                var path = Nav.FindPath(start.Value, goal.Value, hull: 0, allowPartial: false);
+                if (path == null || Vector3.Distance(path.End, goal.Value) > 40f) break;
+                if (longRoute && !HasTurnOrHeightChange(path)) break;
+                plans.Add((modes[index], start.Value, path));
+            }
+            if (plans.Count != modes.Length) continue;
+            _previousAi ??= Bots.AiEnabled;
+            bool before = Bots.AiEnabled;
+            bool switched = Bots.SetAiEnabled(false);
+            bool after = Bots.AiEnabled;
+            Log("ai-state", new { previous = before, requested = false, result = switched, observed = after });
+            if (!switched || after) { Log("refused", new { reason = "ai-switch-unavailable" }); return false; }
+            bool success = true;
+            foreach (var plan in plans)
+            {
+                if (_owned.Values.Any(m => m.Mode == plan.Mode)) continue;
+                Log("origin", new { origin.DesignerName, origin.Classname, origin.Name,
+                    entityPosition = Point(origin.Position), snapped = Point(plan.Start),
+                    goal = Point(goal.Value), mode = plan.Mode, routeLength = plan.Path.Length,
+                    longRoute, hasTurnOrHeightChange = HasTurnOrHeightChange(plan.Path),
+                    waypoints = plan.Path.Waypoints.Select(w => new { position = Point(w.Position), traverse = w.Traverse.ToString() }).ToArray() });
+                var bot = Bots.Add(Heroes.Inferno, team: 2, position: plan.Start,
                     difficulty: BotDifficulty.Easy, assignLane: false);
-                if (bot == null) { Log("refused", new { reason = "bot-add-null", mode = selected }); success = false; continue; }
+                if (bot == null) { Log("refused", new { reason = "bot-add-null", mode = plan.Mode }); success = false; continue; }
                 _owned[bot.EntityHandle] = new Motion {
-                    Start = start.Value, Goal = goal.Value, Mode = selected,
-                    Follower = selected == "path" ? new NavPathFollower(path, arriveRadius: 40f) : null,
-                    BestDistance = Vector3.Distance(start.Value, goal.Value), LastProgress = GlobalVars.CurTime,
+                    Start = plan.Start, Goal = goal.Value, Mode = plan.Mode,
+                    Follower = plan.Mode == "path" ? new NavPathFollower(plan.Path, arriveRadius: 25f) : null,
+                    BestDistance = Vector3.Distance(plan.Start, goal.Value), LastProgress = GlobalVars.CurTime,
                     Ready = _initialized.Contains(bot.EntityHandle)
                 };
-                Log("added", new { handle = bot.EntityHandle, mode = selected, start = Point(start.Value), goal = Point(goal.Value) });
+                Log("added", new { handle = bot.EntityHandle, mode = plan.Mode, start = Point(plan.Start), goal = Point(goal.Value) });
             }
             return success;
         }
         Log("refused", new { reason = "no-map-spawn-with-complete-nav-route", spawnCandidates = origins.Count });
+        return false;
+    }
+
+    private static bool HasTurnOrHeightChange(NavPath path)
+    {
+        var points = path.Waypoints;
+        for (int i = 1; i < points.Count; i++)
+        {
+            if (MathF.Abs(points[i].Position.Z - points[i - 1].Position.Z) >= 18f) return true;
+            if (i < 2) continue;
+            var a = points[i - 1].Position - points[i - 2].Position;
+            var b = points[i].Position - points[i - 1].Position;
+            if (a.LengthSquared() > 1f && b.LengthSquared() > 1f &&
+                Vector3.Dot(Vector3.Normalize(a), Vector3.Normalize(b)) < 0.95f) return true;
+        }
         return false;
     }
 
@@ -130,9 +164,17 @@ public sealed class FirstBot : DeadworksPluginBase
             else if (state.Follower is { } follower)
             {
                 var next = follower.Update(pawn.Position);
-                Bots.SetMoveInput(cmd, pawn, next ?? pawn.Position, lookAt: state.Goal,
+                var target = next ?? (Vector3.Distance(pawn.Position, state.Goal) > 25f ? state.Goal : pawn.Position);
+                Bots.SetMoveInput(cmd, pawn, target, lookAt: state.Goal,
                     jump: next != null && follower.ShouldJump(pawn.Position));
-                if (next != null) state.Applied++;
+                if (next != null || target != pawn.Position) state.Applied++;
+                float distance = Vector3.Distance(pawn.Position, state.Goal);
+                if (distance < 120f && cmd.Base is { } baseCmd)
+                {
+                    float scale = Math.Clamp(distance / 120f, 0.1f, 1f);
+                    baseCmd.Forwardmove *= scale;
+                    baseCmd.Leftmove *= scale;
+                }
             }
         }
     }
@@ -169,18 +211,29 @@ public sealed class FirstBot : DeadworksPluginBase
             if (distance < state.BestDistance - 5f) { state.BestDistance = distance; state.LastProgress = GlobalVars.CurTime; }
             Log("sample", new { handle = id, mode = state.Mode, position = Point(pawn.Position), distance,
                 moved, pawn.Health, commands = state.Commands, applied = state.Applied });
+            if (state.Arrived && distance > 55f)
+            {
+                state.Arrived = false; state.WithinSince = null; state.Ordered = false;
+                state.LastProgress = GlobalVars.CurTime;
+                Log("arrival-lost", new { handle = id, mode = state.Mode, distance, moved });
+            }
             if (state.Ready && !state.Arrived && !state.Stalled)
             {
                 if (distance <= 55f && moved >= 195f)
                 {
-                    state.Arrived = true;
-                    Log("arrival", new { handle = id, mode = state.Mode, distance, moved });
+                    state.WithinSince ??= GlobalVars.CurTime;
+                    if (GlobalVars.CurTime - state.WithinSince >= 2f)
+                    {
+                        state.Arrived = true;
+                        Log("arrival", new { handle = id, mode = state.Mode, distance, moved, heldSeconds = GlobalVars.CurTime - state.WithinSince });
+                    }
                 }
                 else if (GlobalVars.CurTime - state.LastProgress >= 5f)
                 {
                     state.Stalled = true;
                     Log("stall", new { handle = id, mode = state.Mode, distance, moved, commands = state.Commands });
                 }
+                if (distance > 55f) state.WithinSince = null;
             }
         }
     }
@@ -213,7 +266,11 @@ public sealed class FirstBot : DeadworksPluginBase
             if (controller != null) Server.Kick(controller.Slot);
         }
         _owned.Clear();
-        if (_previousAi is { } previous) Bots.SetAiEnabled(previous);
+        if (_previousAi is { } previous)
+        {
+            bool result = Bots.SetAiEnabled(previous);
+            Log("ai-restored", new { requested = previous, result, observed = Bots.AiEnabled });
+        }
         _previousAi = null;
     }
     public override void OnUnload() => Cleanup();

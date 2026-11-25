@@ -11,12 +11,13 @@ spec.loader.exec_module(evidence)
 
 
 def fixture():
-    p = [{'kind': 'load'}, {'kind': 'origin'}]
+    p = [{'kind': 'load'}, {'kind': 'origin'},
+         {'kind': 'ai-state', 'data': {'requested': False, 'result': True, 'observed': False}}]
     for h, mode in enumerate(('path', 'brain')):
         p.append({'kind': 'added', 'data': {'handle': h, 'mode': mode}})
         for d in (300, 200, 40):
             p.append({'kind': 'sample', 'data': {'handle': h, 'distance': d}})
-        p.append({'kind': 'arrival', 'data': {'handle': h}})
+        p.append({'kind': 'arrival', 'data': {'handle': h, 'heldSeconds': 2}})
     s = [{'time': t, 'sequence': t + 1, 'matchState': 'test-fixture', 'heroes': [],
           'troopers': [{'lane': 1, 'team': 2, 'count': 1}], 'captureMs': 0.1} for t in range(601)]
     return p, s, []
@@ -57,6 +58,16 @@ class EvidenceTests(unittest.TestCase):
 
     def test_empty_log_fails(self):
         self.assertTrue(evidence.check([], [], []))
+
+    def test_lost_arrival_fails(self):
+        p, s, e = fixture()
+        p.append({'kind': 'arrival-lost', 'data': {'handle': 0}})
+        self.assertTrue(any('arrival lost' in f for f in evidence.check(p, s, e)))
+
+    def test_native_ai_disable_not_proved_fails(self):
+        p, s, e = fixture()
+        p = [r for r in p if r['kind'] != 'ai-state']
+        self.assertTrue(any('AI disable' in f for f in evidence.check(p, s, e)))
 
 
 unittest.main()

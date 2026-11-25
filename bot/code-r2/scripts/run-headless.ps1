@@ -4,6 +4,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $botRoot = Split-Path -Parent $PSScriptRoot
+if (Test-Path -LiteralPath (Join-Path $botRoot 'runtime-hold.json')) {
+    throw 'Runtime is on hold pending USER ruling; server was not started.'
+}
 $serverRoot = Join-Path $botRoot 'server'
 $exeRoot = Join-Path $serverRoot 'game\bin\win64'
 $required = @('game\citadel\steam.inf', 'game\citadel\gameinfo.gi', 'game\bin\win64\engine2.dll', 'game\citadel\bin\win64\server.dll', 'game\bin\win64\deadworks.exe')
