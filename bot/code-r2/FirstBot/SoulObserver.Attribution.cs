@@ -32,6 +32,14 @@ public sealed partial class SoulObserver
             catch(Exception ex) { Log("counter-error",new {actor=handle,error=ex.GetType().Name,ex.Message}); }
         }
     }
+    [GameEventHandler("entity_killed")]
+    public HookResult EntityKilled(GameEvent e)
+    {
+        int? index=Integer(e,"entindex_killed");
+        if(index is {} i && CBaseEntity.FromIndex<CNPC_Trooper>(i) is { IsValid:true } victim)
+            SoulOriginTracker.Record(victim);
+        return HookResult.Continue;
+    }
     [GameEventHandler("currency_denied")]
     public HookResult Denied(GameEvent e)
     {
