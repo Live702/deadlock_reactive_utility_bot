@@ -16,10 +16,21 @@ public sealed partial class SoulObserver : DeadworksPluginBase
         isReload, candidates=Designers, targetSelection="developer-default nearest admitted soul candidate; USER perception and pickup semantics pending",
         admissionMaxAge=SoulActuator.MaximumAdmissionAge,
         developerVisibility=new {enabled=DeveloperPerception.Enabled,authority=DeveloperPerception.Authority,fov=DeveloperPerception.FieldOfView},
+        developerPhase=Environment.GetEnvironmentVariable("N5_BOT_PHASE")??"laning",
+        phaseAuthority="developer default until strategic phase integration; not USER phase classification",
         originCorrelation=new {maximumDelay=SoulOriginTracker.MaximumDelay,maximumDistance=SoulOriginTracker.MaximumSeparation,authority="developer default; causal mapping unverified"},
         eventSchemaSource="GameTracking-Deadlock/e835dad025d2d4ec7ef126aa13863d1df25d726d/game/citadel/pak01_dir/resource/game.gameevents"
     });
     public override void OnStartupServer() { _next=0;_seen.Clear();_attribution.Clear();_counters.Clear();_nextCounters=0;SoulOriginTracker.Clear();SoulSelector.Clear(); }
+    [Command("meta_visibility",Description="Toggle provisional developer visibility; changing config invalidates a mixed evidence run")]
+    public void SetVisibility(Caller caller,bool enabled)
+    {
+        if(caller.Player!=null) throw new CommandException("Use the dedicated server console.");
+        DeveloperPerception.SetEnabled(enabled);
+        Log("developer-config-changed",new {enabled,authority=DeveloperPerception.Authority,
+            mixedEvidenceRunInvalidated=true,admissionsWithdrawn=!enabled});
+        caller.Reply("Developer perception changed; treat this as a new configuration candidate.");
+    }
     public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
     {
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime<_next) return;

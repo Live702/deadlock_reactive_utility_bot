@@ -121,5 +121,6 @@ public static class SoulActuator
         }
     }
     internal static void Remove(uint handle) { Targets.Remove(handle);AttackHeld.Remove(handle); }
+    internal static void RevokeTargets() => Targets.Clear(); // retain held flags until the next command releases them
     internal static void Clear() { Targets.Clear();AttackHeld.Clear(); }
 }
