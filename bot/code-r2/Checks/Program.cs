@@ -142,4 +142,10 @@ Require(!TargetCombat.Allows(TargetKind.Unknown,AttackKind.Gun),"unknown target 
 var pulse=new MeleePulse();
 Require(pulse.Held(1,true) && pulse.Held(1.5f,true) && !pulse.Held(1.9f,true),"heavy input candidate holds then releases");
 pulse.Reset();Require(pulse.Held(5,false) && !pulse.Held(5.1f,false),"light input candidate taps then releases");
+var combatRaw=new DiagnosticFrame(50,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(2,3,new(10,0,0),"Trooper",AttackKind.Gun)});
+var unseenCombat=PerceptionBoundary.Project(combatRaw,1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Hidden,50,"fixture")},0);
+Require(TargetCombat.Nearest(unseenCombat,"Trooper",100)==null,"raw hidden target cannot enter combat selection");
+var seenCombat=PerceptionBoundary.Project(combatRaw,1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Visible,50,"fixture")},0);
+Require(TargetCombat.Nearest(seenCombat,"Trooper",100)?.Handle==2,"combat locates admitted matching class");
+Require(TargetCombat.Nearest(seenCombat,"EnemyHero",100)==null,"combat requested class cannot silently change");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

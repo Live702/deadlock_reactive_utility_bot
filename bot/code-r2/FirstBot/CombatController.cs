@@ -1,0 +1,211 @@
+using System.Numerics;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+
+// Opt-in ordinary-input controller. Requests, pre-damage hooks and kills are distinct evidence.
+public sealed class CombatController : DeadworksPluginBase
+{
+    public override string Name=>"CombatController";
+    private sealed class Intent(string kind)
+    {
+        public string Kind=kind;
+        public uint? Target;
+        public NavPathFollower? Route;
+        public Vector3 RouteGoal;
+        public float RepathAt,LogAt;
+        public int? LastHealth;
+        public MeleePulse Melee=new();
+        public ulong Held;
+    }
+    private static readonly Dictionary<uint,Intent> Actors=new();
+    private static float _next;
+    internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value}));
+    internal static void Remove(uint actor){Actors.Remove(actor);}
+    internal static void Clear(){Actors.Clear();}
+    [Command("meta_combat",Description="Opt in owned actor to ordinary-input combat: EnemyHero/Trooper/NeutralUnit/Breakable/HeavyBox/RunePickup or off")]
+    public void Configure(Caller caller,uint actor,string kind)
+    {
+        if(caller.Player!=null) throw new CommandException("Dedicated server console only.");
+        if(!BotOwnership.IsInitialized(actor)) throw new CommandException("Owned initialized bot required.");
+        if(kind=="off") {if(Actors.TryGetValue(actor,out var current)) current.Kind="off";return;}
+        if(!Enum.TryParse<TargetKind>(kind,out var parsed) || parsed==TargetKind.Unknown) throw new CommandException("Unknown target class.");
+        ulong held=Actors.GetValueOrDefault(actor)?.Held??0;
+        Actors[actor]=new(parsed.ToString()){Held=held};
+        Log("configured",new{actor,targetClass=parsed.ToString(),authority="developer probe selection; not aggression score",NativeTargetFacts.Source,
+            NativeTargetFacts.PunchSource,MeleePulse.LightHoldSeconds,MeleePulse.HeavyHoldSeconds,MeleePulse.RecoverySeconds,
+            candidateRange=2500,repathSeconds=1,meleeDistance=100,gunDistance=600,limits="developer defaults; no combat safety or kill proof"});
+    }
+    public override void OnStartupServer(){Clear();_next=0;}
+    public override void OnEntityDeleted(EntityDeletedEvent e)
+    {
+        Remove(e.Entity.EntityHandle);
+        foreach(var state in Actors.Values.Where(s=>s.Target==e.Entity.EntityHandle))
+        {state.Target=null;state.Route=null;state.Melee.Reset();}
+    }
+    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    {
+        if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next) return;
+        _next=GlobalVars.CurTime+.2f;
+        foreach(var actor in Actors.Keys.ToArray())
+        {
+            try
+            {
+                if(!BotOwnership.IsInitialized(actor)){Remove(actor);continue;}
+                var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+                if(pawn==null || !pawn.IsValid){Remove(actor);continue;}
+                var state=Actors[actor];
+                if(state.Kind=="off") continue;
+                if(Bots.AiEnabled || !pawn.IsAlive){state.Target=null;state.Route=null;continue;}
+                var candidates=Entities.All.Where(e=>e.IsValid && e.EntityHandle!=actor &&
+                    Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500 &&
+                    NativeTargetFacts.Classify(e,pawn.TeamNum).ToString()==state.Kind && (e.Health>0 || state.Kind=="RunePickup")).ToArray();
+                var evidence=candidates.ToDictionary(e=>e.EntityHandle,e=>DeveloperPerception.Observe(pawn,e));
+                var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{new ObservedEntity(actor,pawn.TeamNum,pawn.Position)}
+                    .Concat(candidates.Select(e=>NativeTargetFacts.Observe(e,pawn.TeamNum))).ToArray());
+                var policy=PerceptionBoundary.Project(raw,actor,evidence,0);
+                var target=TargetCombat.Nearest(policy,state.Kind,2500);
+                if(state.Target!=target?.Handle)
+                {
+                    Log("locate",new{actor,previous=state.Target,target=target?.Handle,targetClass=state.Kind,source=policy.Boundary,
+                        unknown=policy.UnknownVisibilityCount,camp=target==null?null:NativeCampFacts.Observe(CBaseEntity.FromHandle(target.Handle)!),aiEnabled=Bots.AiEnabled});
+                    state.Target=target?.Handle;state.Route=null;state.LastHealth=null;state.Melee.Reset();state.RepathAt=0;
+                }
+                if(target==null) continue;
+                if(GlobalVars.CurTime>=state.RepathAt)
+                {
+                    state.RepathAt=GlobalVars.CurTime+1;
+                    var start=Nav.GetNearestPoint(policy.Self.Position);var end=Nav.GetNearestPoint(target.Position);
+                    var path=start==null || end==null?null:Nav.FindPath(start.Value,end.Value,hull:0,allowPartial:false);
+                    state.Route=path!=null && Vector3.Distance(path.End,end!.Value)<=40?new(path,arriveRadius:25):null;
+                    state.RouteGoal=target.Position;
+                    Log("path",new{actor,target=target.Handle,complete=state.Route!=null,length=path?.Length,
+                        targetClass=target.Kind,authority="fresh admitted target; complete native route required"});
+                }
+            }
+            catch(Exception ex){Actors[actor].Target=null;Actors[actor].Route=null;Log("actor-error",new{actor,error=ex.GetType().Name,ex.Message});}
+        }
+    }
+    // Called before movement probes and soul inputs, giving one owner of the command at a time.
+    internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    {
+        if(!BotOwnership.IsInitialized(pawn.EntityHandle) || !Actors.TryGetValue(pawn.EntityHandle,out var state)) return false;
+        var cmd=command.Base??=new CBaseUserCmdPB();var buttons=cmd.ButtonsPb??=new CInButtonStatePB();
+        const ulong directions=(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight);
+        const ulong attacks=(ulong)(InputButton.Attack|InputButton.Weapon1|InputButton.Duck|InputButton.DuckToggle|InputButton.Speed);
+        ulong previous=state.Held;ulong desired=0;
+        string reason="no current admission";
+        if(state.Kind!="off" && !Bots.AiEnabled && state.Target is {} handle && CBaseEntity.FromHandle(handle) is {IsValid:true} target && (target.Health>0 || state.Kind=="RunePickup"))
+        {
+            var observation=DeveloperPerception.Observe(pawn,target);
+            var policy=PerceptionBoundary.Project(new(GlobalVars.CurTime,[new(pawn.EntityHandle,pawn.TeamNum,pawn.Position),
+                NativeTargetFacts.Observe(target,pawn.TeamNum)]),pawn.EntityHandle,
+                new Dictionary<uint,VisibilityEvidence>{[handle]=observation},0);
+            var admitted=policy.VisibleEntities.SingleOrDefault(e=>e.Handle==handle && e.Kind==state.Kind);
+            if(admitted!=null && state.Route!=null)
+            {
+                float distance=Vector3.Distance(policy.Self.Position,admitted.Position);
+                var attack=admitted.NativeAttack??AttackKind.None;
+                bool permitted=Enum.TryParse<TargetKind>(admitted.Kind,out var kind) && TargetCombat.Allows(kind,attack);
+                bool melee=attack is AttackKind.LightMelee or AttackKind.HeavyMelee;
+                float stop=melee?100:600;
+                var next=state.Route.Update(policy.Self.Position);
+                Bots.SetMoveInput(command,pawn,distance>stop?next??admitted.Position:policy.Self.Position,lookAt:admitted.Position);
+                var aim=Aim.At(pawn.EyePosition,admitted.Position,cmd.Viewangles?.Y??0,cmd.Forwardmove,cmd.Leftmove);
+                cmd.Viewangles=new CMsgQAngle{X=aim.Pitch,Y=aim.Yaw};cmd.Forwardmove=aim.Forward;cmd.Leftmove=aim.Left;
+                ulong direction=(MathF.Abs(aim.Forward)>.01f?(ulong)(aim.Forward>0?InputButton.Forward:InputButton.Back):0)|
+                    (MathF.Abs(aim.Left)>.01f?(ulong)(aim.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
+                buttons.Buttonstate1=(buttons.Buttonstate1&~directions)|direction;
+                buttons.Buttonstate2=(buttons.Buttonstate2&~directions)|direction;
+                if(permitted && melee && distance<=stop && NativeTargetFacts.NativePunchBindingKnown(pawn))
+                {
+                    bool heavy=attack==AttackKind.HeavyMelee;
+                    if(state.Melee.Held(GlobalVars.CurTime,heavy)) desired|=(ulong)InputButton.Weapon1;
+                }
+                else if(permitted && !melee && distance<=stop && pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary)?.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon)
+                {
+                    if(weapon.m_iClip>0 && !weapon.m_bInReload) desired|=(ulong)InputButton.Attack;
+                    else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
+                }
+                reason=distance>stop?"path and aim":"ordinary attack input candidate";
+                if(GlobalVars.CurTime>=state.LogAt)
+                {
+                    state.LogAt=GlobalVars.CurTime+1;
+                    var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
+                    Log("aim-move-input",new{actor=pawn.EntityHandle,target=handle,targetClass=admitted.Kind,distance,
+                        forward=cmd.Forwardmove,left=cmd.Leftmove,input=desired,requestedAttack=attack.ToString(),permitted,reason,
+                        observedMeleeType=meleeView?.m_eCurrentAttackType.ToString(),sliding=meleeView?.m_bAttackStartedWhileSliding,
+                        breakableMeleeHits=(target.Schema as Schema.CCitadel_BreakableProp)?.m_nMeleeHitsTaken,
+                        breakableBreaker=(target.Schema as Schema.CCitadel_BreakableProp)?.m_hBreaker?.Entity?.EntityHandle,
+                        healthObserved=target.Health,healthDelta=state.LastHealth is {} h?target.Health-h:(int?)null,
+                        evidence="requests and diagnostic health delta; not hit attribution or kill proof",aiEnabled=Bots.AiEnabled});
+                    state.LastHealth=target.Health;
+                }
+            }
+        }
+        if(reason=="no current admission")
+        {Bots.SetMoveInput(command,pawn,pawn.Position);state.Melee.Reset();}
+        const ulong managed=attacks|(ulong)(InputButton.Reload|InputButton.AllAbilities);
+        buttons.Buttonstate1=(buttons.Buttonstate1&~managed)|desired;
+        buttons.Buttonstate2=(buttons.Buttonstate2&~managed)|(previous^desired);
+        buttons.Buttonstate3&=~managed;
+        state.Held=desired;
+        if(state.Kind=="off") {Actors.Remove(pawn.EntityHandle);return true;}
+        return true;
+    }
+    public override HookResult OnTakeDamage(TakeDamageEvent e)
+    {
+        uint? actor=e.Info.Attacker?.EntityHandle;
+        if(actor is {} a && BotOwnership.Contains(a)) Log("native-damage-hook",new{actor=a,target=e.Entity.EntityHandle,
+            targetClass=NativeTargetFacts.Classify(e.Entity,e.Info.Attacker!.TeamNum).ToString(),amount=e.Info.Damage,
+            ability=e.Info.Ability?.DesignerName,damageType=e.Info.CitadelDamageType.ToString(),healthBefore=e.Entity.Health,
+            evidence="native pre-damage hook; applied damage/kill requires subsequent native state/event"});
+        return HookResult.Continue;
+    }
+    public override void OnModifierEvent(ModifierEvent e)
+    {
+        if(e.EventData==0) return;
+        try
+        {
+            if(e.Event==EModifierEvent.DamageTaken && e.Damage is {} damage && damage.Attacker is {} attacker && BotOwnership.Contains(attacker.EntityHandle))
+                Log("native-applied-damage",new{actor=attacker.EntityHandle,target=damage.Victim?.EntityHandle,
+                    targetClass=damage.Victim is {} victim?NativeTargetFacts.Classify(victim,attacker.TeamNum).ToString():"unknown",
+                    damage.HealthBefore,damage.HealthLost,damage.DamageDealt,damage.PreModifiedDamage,
+                    source="native DamageTaken modifier result; event delivery remains runtime-unverified"});
+            if(e.Event is EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityExecuted && e.Ability is {} cast && cast.Caster is {} caster && BotOwnership.Contains(caster.EntityHandle))
+                Log("native-ability-event",new{actor=caster.EntityHandle,eventName=e.Event.ToString(),ability=cast.Ability?.AbilityName,
+                    target=cast.Target?.EntityHandle,targetClass=cast.Target is {} victim?NativeTargetFacts.Classify(victim,caster.TeamNum).ToString():"unknown-no-native-target",
+                    intendedTarget=Actors.GetValueOrDefault(caster.EntityHandle)?.Target,
+                    intendedClass=Actors.GetValueOrDefault(caster.EntityHandle)?.Kind,
+                    attribution="native target and intended target kept separate; untargeted cast does not prove a hit"});
+        }
+        catch(Exception ex){Log("modifier-observation-error",new{error=ex.GetType().Name,ex.Message});}
+    }
+    [EntityOutputHook("*","OnCampCleared",HookMode.Post)]
+    public void CampCleared(EntityOutputEvent e)
+    {
+        Log("native-camp-cleared-output",new{campHandle=e.Caller?.EntityHandle,
+            camp=(e.Caller?.Schema as Schema.CInfoTrooperNeutralCamp)?.m_iszCampName,
+            activator=e.Activator?.EntityHandle,activatorOwned=e.Activator is {} actor && BotOwnership.Contains(actor.EntityHandle),
+            source="native OnCampCleared output; absent activator attribution is unknown, never inferred from disappearance"});
+    }
+    [EntityOutputHook("*","OnBreak",HookMode.Post)]
+    public void BreakOutput(EntityOutputEvent e)
+    {
+        if(e.Caller?.Schema is not Schema.CCitadel_BreakableProp box) return;
+        Log("native-break-output",new{target=e.Caller.EntityHandle,breaker=box.m_hBreaker?.Entity?.EntityHandle,
+            heavyOnly=box.VData?.m_bHeavyMeleeOnly,hits=box.m_nMeleeHitsTaken,
+            source="native OnBreak output and breaker handle; actual attack type checked separately"});
+    }
+    [GameEventHandler("entity_killed")]
+    public HookResult Killed(GameEvent e)
+    {
+        int victimIndex=e.GetInt("entindex_killed",-1),attackerIndex=e.GetInt("entindex_attacker",-1);
+        var attacker=attackerIndex>=0?CBaseEntity.FromIndex(attackerIndex):null;var victim=victimIndex>=0?CBaseEntity.FromIndex(victimIndex):null;
+        if(attacker!=null && BotOwnership.Contains(attacker.EntityHandle)) Log("native-kill-event",new{actor=attacker.EntityHandle,
+            victimIndex,target=victim?.EntityHandle,targetClass=victim==null?"unknown-deleted":NativeTargetFacts.Classify(victim,attacker.TeamNum).ToString(),
+            evidence="native event; no scripted death; camp completion unknown until all camp members are attributed"});
+        return HookResult.Continue;
+    }
+}
