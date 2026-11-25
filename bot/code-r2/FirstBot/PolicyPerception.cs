@@ -74,7 +74,7 @@ public sealed class PolicyPerception : N5PluginBase
         if(records.Count==0) return;
         Console.WriteLine("N5_PERCEPTION_AUDIT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
             rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),truncated=false,
-            producer="minimap allies + team-shared enemy vision; USER perception pending",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
+            producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
         Costs.Clear();
     }
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
