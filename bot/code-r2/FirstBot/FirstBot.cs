@@ -220,7 +220,7 @@ public sealed class FirstBot : N5PluginBase
         {
             input.Motion.Commands++;
             if(!input.Intent.Controls)continue;
-            bool fresh=input.Intent.Fresh(tick);
+            bool fresh=!PluginFrameCosts.WindowEnded && input.Intent.Fresh(tick);
             var value=input.Intent;
             var target=command.Base??=new CBaseUserCmdPB();
             target.Forwardmove=fresh?value.Forward:0;target.Leftmove=fresh?value.Left:0;

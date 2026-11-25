@@ -24,6 +24,7 @@ public abstract class N5PluginBase : DeadworksPluginBase
     protected virtual void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick) {}
     public sealed override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
     {
+        if(PluginFrameCosts.WindowEnded)return;
         using var cost=PluginFrameCosts.Measure(Name,"OnGameFrame");
         OnGameFrameCore(simulating,firstTick,lastTick);
     }

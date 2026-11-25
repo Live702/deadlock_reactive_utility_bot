@@ -20,6 +20,7 @@ internal static class PluginFrameCosts
     private static readonly SortedDictionary<int,Frame> Pending=new();
     private static string? Journal;
     private static long Sequence;private static bool WindowClosed;
+    internal static bool WindowEnded=>WindowClosed;
     internal static void EndWindow()
     {
         Console.WriteLine("N5_EVIDENCE_WINDOW_END "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,tick=GlobalVars.TickCount,scope="measured window ends before final evidence drain; bound-check/quit orchestration is outside window"}));
