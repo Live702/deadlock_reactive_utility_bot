@@ -158,6 +158,7 @@ public sealed class FirstBot : N5PluginBase
             Log("synthetic-model-warmup",new{elapsedMs=Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds,
                 scope="initialization only; pure synthetic lane/front/envelope paths; no native facts, issued admissions, controller decisions or actor movement"});
         }
+        StructureIdentityInventory.Prime(); // read-only identity seed before any actor is added
         var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance,int Attempts)>();
         foreach(int lane in new[]{1,4,6})
         {

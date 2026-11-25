@@ -87,6 +87,10 @@ Require(Vector3.Distance(clampedSafety,safetyStructure.Position)>1425,"clamped g
 Require(StructureSafetyRules.ClampFromPin(new(-2000,0,0),new(-1500,0,0),[safetyStructure])==new Vector3(-1500,0,0),"safe goal is not clamped");
 Require(StructureSafetyRules.Range(safetyStructure with {SafetyRange=1600})==1600,"runtime convar above1300 raises safety radius");
 Require(StructureSafetyRules.Range(safetyStructure with {Range=1800})==1800,"entity source above floor and convar remains respected");
+var batched=OrderedCandidateBatch.Select(new[]{(Id:10,Group:2),(Id:11,Group:0),(Id:12,Group:-1),(Id:13,Group:1),(Id:14,Group:0),(Id:11,Group:3)},4,x=>x.Group,x=>x.Id);
+Require(batched.Select(x=>x.Id).SequenceEqual(new[]{11,14,13,10}),"batched candidate inventory preserves legacy category priority and within-category order");
+Require(batched.Select(x=>x.Id).Distinct().Count()==batched.Length,"batched inventory deduplicates by packed identity across categories");
+Require(OrderedCandidateBatch.Select(Array.Empty<int>(),10,x=>0,x=>x).Length==0,"empty native inventory stays empty");
 var navBudget=new NativePathBudget();
 Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
 Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");

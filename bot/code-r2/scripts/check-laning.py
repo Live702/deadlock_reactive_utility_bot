@@ -5,6 +5,7 @@ from pathlib import Path
 
 def check(snapshots,raw,minimum_seconds=600):
  failures=[];births={};waves={};wave_duplicates=set()
+ if 'N5_CANDIDATE_INVENTORY_INVALID ' in raw:failures.append('candidate structure identity inventory mismatch')
  for line in raw.splitlines():
   if 'N5_PROBE ' in line:
    try:

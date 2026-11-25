@@ -5,6 +5,7 @@ from pathlib import Path
 
 def check(journal,raw,seconds=600,receipts="",initialization_seconds=15):
     failures=[];snapshots=[];markers=[];costs=[];warnings=[];components=[]
+    if 'N5_CANDIDATE_INVENTORY_INVALID ' in raw:failures.append('candidate structure identity inventory mismatch')
     for line in raw.splitlines():
         for prefix,destination in [('N5_SNAPSHOT_MARKER ',markers),('N5_OBSERVATION_PASS_COST ',costs),('N5_OBSERVATION_COMPONENT_COST ',components)]:
             if prefix in line:

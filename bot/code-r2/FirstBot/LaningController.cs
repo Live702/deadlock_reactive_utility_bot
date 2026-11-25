@@ -27,7 +27,7 @@ public sealed class LaningController : N5PluginBase
     {if(Actors.TryGetValue(actor,out var s)){s.PlanAt=0;s.RepathAt=0;s.HasIntent=false;s.Route=null;s.HasGoal=false;}}
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
     internal static void Remove(uint actor){Actors.Remove(actor);GlobalNav.SetRetreat(actor,false);}
-    internal static void Clear(){foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
+    internal static void Clear(){StructureIdentityInventory.Clear();foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
@@ -64,11 +64,11 @@ public sealed class LaningController : N5PluginBase
         {
             Context=Entities.ByClass<CNPC_Trooper>().Cast<CBaseEntity>()
                 .Concat(Entities.ByClass<CCitadelPlayerPawn>())
-                .Concat(GameEntities.OfType<Schema.CNPC_TrooperBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
-                .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier2>().Select(s=>s.Entity).OfType<CBaseEntity>())
-                .Concat(GameEntities.OfType<Schema.CNPC_BarrackBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(StructureIdentityInventory.For(0))
+                .Concat(StructureIdentityInventory.For(1))
+                .Concat(StructureIdentityInventory.For(2))
                 .Concat(Entities.ByDesignerName("destroyable_building"))
-                .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier3>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(StructureIdentityInventory.For(3))
                 .Concat(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>())
                 .Concat(Entities.ByDesignerName("citadel_item_punchable_gold")).Concat(Entities.ByDesignerName("citadel_pickup_gold"))
                 .DistinctBy(e=>e.EntityHandle).ToArray();_contextAt=GlobalVars.CurTime;
@@ -121,8 +121,10 @@ public sealed class LaningController : N5PluginBase
             if(configuredRiver!=null && (!float.TryParse(configuredRiver,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out riverY) || !float.IsFinite(riverY)))
                 throw new InvalidOperationException("Invalid developer river configuration.");
             long stageStart=Stopwatch.GetTimestamp();
-            var frame=PolicyPerception.Capture(pawn,Candidates(pawn),"lane-command");
-            double captureMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
+            var candidateSet=Candidates(pawn);
+            double candidateSetupMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
+            var frame=PolicyPerception.Capture(pawn,candidateSet,"lane-command");
+            double captureMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;double admissionMs=captureMs-candidateSetupMs;stageStart=Stopwatch.GetTimestamp();
             int lane=frame.Self.Lane??-1;
             if(!LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry))
             {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
@@ -318,7 +320,7 @@ public sealed class LaningController : N5PluginBase
                     routeComplete=state.Route!=null,movementSource=state.Route==null?"hold; no complete native movement route":"native complete path follower",
                     nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
-                    goalDeadband=50,selfHealth,outsideOnly,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
+                    goalDeadband=50,candidateSetupMs,admissionMs,selfHealth,outsideOnly,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
                     enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
                     laneGoalGeometrySource=geometry.Provenance,
                     movementRouteSource=state.Route==null?"none; complete native route unavailable":"native Nav.FindPath hull0, complete endpoint, NavPathFollower steering",
@@ -337,7 +339,7 @@ public sealed class LaningController : N5PluginBase
             }
             RecordBounds(pawn.EntityHandle,frame.AuditId,envelope,plan);
             double actionAndLogMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;
-            if(captureMs+policyMs+routeMs+actionAndLogMs>5)Log("planning-cost",new{actor=pawn.EntityHandle,captureMs,policyMs,envelopeMs,planMs,proactiveMs,routeMs,actionAndLogMs});
+            if(captureMs+policyMs+routeMs+actionAndLogMs>5)Log("planning-cost",new{actor=pawn.EntityHandle,candidateSetupMs,admissionMs,captureMs,policyMs,envelopeMs,planMs,proactiveMs,routeMs,actionAndLogMs});
             return true;
         }
         catch(Exception ex)
@@ -425,9 +427,11 @@ public sealed class LaningController : N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")!="1") return;
+        StructureIdentityInventory.Tick();
         foreach(uint actor in BotOwnership.Snapshot()) if(BotOwnership.IsInitialized(actor) && !Actors.ContainsKey(actor))
         {Actors[actor]=new();Log("autostart",new{actor,source="N5_LANE_AUTOSTART=1; owned initialized bot only"});}
     }
     protected override void OnStartupServerCore()=>Clear();
-    protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
+    protected override void OnEntityCreatedCore(EntityCreatedEvent e)=>StructureIdentityInventory.Created(e.Entity.EntityHandle);
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e){StructureIdentityInventory.Deleted(e.Entity.EntityHandle);Remove(e.Entity.EntityHandle);}
 }
