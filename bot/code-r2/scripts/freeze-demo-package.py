@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""New-folder-only package builder. Cold server copy requires valid owned-empty observation."""
+import argparse,datetime,hashlib,json,os,shutil,subprocess,sys,time
+from pathlib import Path
+
+SOURCE=Path('/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot')
+DEMO=SOURCE/'logs/demo-2026.11.25-12.40.57'
+COMMIT='ca409b10b4cf1cdaf7abd8a3fb1fd76e4a6530fd'
+PLUGIN='08c99ffc99e63a96796044128ae32e22cea2a4a34513bc4ab3a3fe92dde6ef24'
+
+def sha(path):
+ with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def write_new(path,text):
+ path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open('x',encoding='utf-8') as f:f.write(text)
+def json_new(path,data):write_new(path,json.dumps(data,indent=2)+'\n')
+def copy_new(src,dst):
+ dst=Path(dst);dst.parent.mkdir(parents=True,exist_ok=True)
+ with Path(src).open('rb') as source,dst.open('xb') as target:shutil.copyfileobj(source,target,1024*1024)
+ shutil.copystat(src,dst)
+def replace_once(text,old,new):
+ if text.count(old)!=1:raise ValueError('Template changed: '+old[:90])
+ return text.replace(old,new,1)
+
+def prepare(package):
+ package.mkdir(parents=True,exist_ok=False)
+ write_new(package/'.gitignore','*\n')
+ expected=json.loads((DEMO/'isolated-before.json').read_text())
+ json_new(package/'server-expected.json',expected)
+ diag=json.loads((SOURCE/'logs/s08-004-43-manifest.json').read_text())
+ json_new(package/'baseline-diagnostic-manifest.json',diag)
+ source_files=subprocess.check_output(['git','-C',str(SOURCE),'ls-tree','-r','--name-only',COMMIT,'--','FirstBot','config'],text=True).splitlines()
+ for name in source_files:copy_new(SOURCE/name,package/name)
+ copy_new(SOURCE/'downloads/native/cfg/valve_builds.kv3',package/'downloads/native/cfg/valve_builds.kv3')
+ for name in ['assert-runtime.ps1','observe-runtime.ps1','resolve-allowed-dns.ps1','steam-reresolution.py']:
+  copy_new(SOURCE/'scripts'/name,package/'scripts'/name)
+ copy_new(Path(__file__).with_name('demo-native-env.ps1'),package/'scripts/demo-native-env.ps1')
+ # Freeze one explicitly passing policy-cache record; still fetch fresh prefixes each launch.
+ for prior in sorted((SOURCE/'logs').glob('*-manifest.json'),key=lambda p:p.stat().st_mtime,reverse=True):
+  checker=Path(str(prior).replace('-manifest.json','-checker.json'))
+  try:
+   row=json.loads(prior.read_text())
+   if row.get('outcome')=='exited' and row.get('valveAnnouncedPrefixes') and json.loads(checker.read_text()).get('pass'):
+    copy_new(prior,package/'policy-cache'/prior.name);copy_new(checker,package/'policy-cache'/checker.name);break
+  except (OSError,ValueError):continue
+ template=Path(__file__).with_name('demo-run.py').read_text()
+ template=replace_once(template,'ROOT=Path('+repr(str(SOURCE))+')','ROOT=Path(__file__).resolve().parents[1]')
+ template=template.replace("(ROOT/'logs').glob('*-manifest.json')","(ROOT/'policy-cache').glob('*-manifest.json')")
+ template=template.replace("ROOT/'logs/s08-004-43-manifest.json'","ROOT/'baseline-diagnostic-manifest.json'")
+ start=template.index('def verify_config():');end=template.index('\ndef main():',start)
+ template=template[:start]+'''def package_manifest():
+    data=(ROOT/'package-manifest.json').read_bytes()
+    if hashlib.sha256(data).hexdigest()!=(ROOT/'package-manifest.sha256').read_text().strip():raise RuntimeError('Package manifest hash mismatch')
+    return json.loads(data)
+
+def verify_inputs():
+    manifest=package_manifest()
+    for name,expected in manifest['frozenInputs'].items():
+        if not (ROOT/name).is_file() or digest(ROOT/name)!=expected:raise RuntimeError('Frozen dependency mismatch: '+name)
+    if not (ROOT/'COPY-VERIFIED.json').is_file():raise RuntimeError('Cold server copy has not passed verification')
+    return manifest
+
+def verify_config():
+    manifest=verify_inputs();return {name:sha for name,sha in manifest['frozenInputs'].items() if name.startswith('config/')}
+
+def verify_server(actual):
+    expected=json.loads((ROOT/'server-expected.json').read_text())
+    left={r['path']:(r['size'],r['sha256']) for r in expected['files']}
+    right={r['path']:(r['size'],r['sha256']) for r in actual['files']}
+    if left!=right:raise RuntimeError('Frozen server differs from expected full hash manifest; no install/restore is permitted')
+
+'''+template[end:]
+ template=replace_once(template,"    if git('rev-parse','HEAD')!=EXPECTED_CANDIDATE:raise RuntimeError('Main source moved from exact approved ca409b1; no launch')\n    if git('status','--porcelain'):raise RuntimeError('Commit all source before a reviewed runtime run.')",'    verify_inputs()')
+ template=template.replace("logs=ROOT/'logs'/a.label;logs.mkdir(exist_ok=False)","logs=ROOT/'runs'/a.label;logs.mkdir(exist_ok=False)")
+ template=replace_once(template,"    for tree in ('FirstBot','config'):\n        if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')",'    # Frozen file hashes, not a mutable checkout, establish the source snapshot.')
+ template=template.replace("candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True",'candidateCommit=EXPECTED_CANDIDATE,sourceCommit=EXPECTED_CANDIDATE,sourceSnapshotVerified=True')
+ template=template.replace("pluginSHA256=digest(ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll')",'pluginSHA256=EXPECTED_PLUGIN')
+ template=replace_once(template,"        from frozen_004 import capture\n        manifest['frozenClassifierSHA256']=capture()","        manifest['frozenClassifierSHA256']=package_manifest()['classifierPins']")
+ remove="    manifest['scripts'].update({str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'scripts/series_004.py',ROOT/'scripts/check-004.py',ROOT/'scripts/acceptance_004.py',ROOT/'scripts/frozen_004.py']})\n"
+ template=replace_once(template,remove,'')
+ template=template.replace("    isolated_before=isolated_hashes();record(logs/'isolated-before.json',isolated_before)","    isolated_before=isolated_hashes();verify_server(isolated_before);record(logs/'isolated-before.json',isolated_before)")
+ template=template.replace("manifest['demoAuthority']='USER typed GO12.32 and nondestructive addendum via n1;1800s only'","manifest['demoAuthority']=os.environ['DEMO_USER_GO_REFERENCE']")
+ write_new(package/'scripts/demo-run.py',template)
+ write_new(package/'scripts/package-entry.py',ENTRY)
+ write_new(package/'scripts/package-stop.py',STOP)
+ write_new(package/'launch-demo.sh',LAUNCH);(package/'launch-demo.sh').chmod(0o755)
+ write_new(package/'stop-demo.sh',STOP_SH);(package/'stop-demo.sh').chmod(0o755)
+ write_new(package/'README.md',README)
+ (package/'runs').mkdir()
+ plugins=[]
+ for p in sorted((SOURCE/'server/game/bin/win64/managed/plugins').glob('*.dll')):
+  copy_new(p,package/'reference/plugins'/p.name);plugins.append(dict(path='server/game/bin/win64/managed/plugins/'+p.name,sha256=sha(p)))
+ frozen={str(p.relative_to(package)):sha(p) for p in sorted(package.rglob('*')) if p.is_file()}
+ manifest=dict(schema='frozen-laning-demo-v1',sourceCommit=COMMIT,pluginSHA256=PLUGIN,plugins=plugins,
+  serverBuild={'ClientVersion':'6868','ServerVersion':'6868'},steamInfSHA256=sha(SOURCE/'server/game/citadel/steam.inf'),
+  serverExpected='server-expected.json',serverBytes=sum(r['size'] for r in expected['files']),serverFiles=len(expected['files']),
+  frozenInputs=frozen,classifierPins=diag['frozenClassifierSHA256'],userData='USER gameplay data, local only',
+  userGoRequiredEveryLaunch=True,firewallRequiredFor=str(package/'server/game/bin/win64/deadworks.exe'),
+  dependencies={'python':sys.version,'scope':'Host WSL Python, cryptography, OpenSSL, wslpath and Windows PowerShell are prerequisites, not a VM image'},
+  firstUseProof='required: a package-local run with native GameInProgress; not yet performed')
+ json_new(package/'package-manifest.json',manifest)
+ write_new(package/'package-manifest.sha256',sha(package/'package-manifest.json')+'\n')
+ return manifest
+
+ENTRY='''#!/usr/bin/env python3
+from pathlib import Path
+import argparse,datetime,importlib.util,os,sys
+p=argparse.ArgumentParser();p.add_argument('--user-go',required=True,help='fresh explicit USER authorization for THIS launch');a=p.parse_args()
+if not a.user_go.strip():p.error('fresh USER go is required')
+print('Each launch requires its OWN explicit USER go. This argument records it; it does not grant standing authorization.',flush=True)
+os.environ['DEMO_USER_GO_REFERENCE']=a.user_go
+root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'scripts'))
+spec=importlib.util.spec_from_file_location('frozen_demo',root/'scripts/demo-run.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+sys.argv=[str(root/'scripts/demo-run.py'),'1800','demo-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'),'--mode','demo']
+m.main()
+'''
+STOP='''#!/usr/bin/env python3
+from pathlib import Path
+import argparse,datetime,json,subprocess
+p=argparse.ArgumentParser();p.add_argument('--user-stop',required=True);a=p.parse_args()
+root=Path(__file__).resolve().parents[1]
+exe=subprocess.check_output(['wslpath','-w',str(root/'server/game/bin/win64/deadworks.exe')],text=True).strip()
+script=(root/'scripts/observe-runtime.ps1').read_text()
+def q(s):return "'"+s.replace("'","''")+"'"
+cmd=['powershell.exe','-NoProfile','-Command','& {'+script+'} -ExpectedExecutable '+q(exe)+' -StopOwned']
+r=subprocess.run(cmd,text=True,capture_output=True)
+folder=root/'runs'/('user-stop-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'));folder.mkdir(exist_ok=False)
+(folder/'result.json').write_text(json.dumps(dict(userRequest=a.user_stop,returncode=r.returncode,stdout=r.stdout,stderr=r.stderr,classification='USER-requested demo stop; never a004 FAIL'),indent=2))
+print(r.stdout);raise SystemExit(r.returncode)
+'''
+LAUNCH='''#!/usr/bin/env bash
+set -euo pipefail
+package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+exec python3 "$package_root/scripts/package-entry.py" "$@"
+'''
+STOP_SH='''#!/usr/bin/env bash
+set -euo pipefail
+package_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+exec python3 "$package_root/scripts/package-stop.py" "$@"
+'''
+README='''# Frozen laning demo: ca409b1, build6868
+
+This is a local-only frozen server/launcher snapshot, not an OS image. The source
+commit, installed/reference plugin hashes, build/steam.inf, helper/config/data
+closure and expected full server inventory are in package-manifest.json and
+server-expected.json. Never install or restore these files over another tree.
+The server data copy is about38GiB; helpers/references add a small amount.
+
+Prerequisites: this Windows/WSL host with Python3, cryptography, OpenSSL, wslpath
+and Windows PowerShell; USER's own matching build6868 Deadlock client. No tool
+is downloaded or client launched by these scripts. The normal outbound guards
+and explicit upload-disabled flags travel with the package. UDP binds wildcard;
+-ip does NOT establish isolation. USER's enabled exact-executable inbound Block
+must cover THIS package's server/game/bin/win64/deadworks.exe. The launcher checks
+it and refuses if missing. Agents never change firewall rules. Whether USER can
+connect through that rule on loopback is a finding; do not weaken it automatically.
+
+Each launch needs a NEW explicit USER go. It is not standing permission. After
+the cold copy has COPY-VERIFIED.json and n2 reviews it, from this folder run:
+
+```bash
+./launch-demo.sh --user-go 'fresh USER go reference for this launch'
+```
+
+The launcher refuses a changed manifest, helper, config, plugin, build or any
+server-file hash mismatch; it does not copy replacements into a server. It
+verifies live-client/isolated build parity, clears/pins the complete N5 namespace
+(including absence of N5_BOT_PHASE), checks the Block rule immediately before
+launch, retains -nomaster/upload-disabled/network/live-hash/owned-PID guards,
+and allows/logs only the demo exception for TCP loopback to27067. Every run uses
+a NEW runs/demo-<timestamp>/ folder. Logs are USER gameplay data, LOCAL ONLY.
+Do not upload them. The full server is hashed before and after. A mismatch is
+reported, never silently repaired. First use is not proven until a package-local
+run records native GameInProgress and USER/n2 check the visible demo.
+
+When ready.json and the native GameInProgress line appear, USER starts their OWN
+client and types:
+
+```text
+connect 127.0.0.1:27067
+```
+
+Spectator mode is NOT FOUND. Joining as a player changes the no-hero fixture;
+this is an uncounted demo, not004 acceptance or a void. It ends itself after
+1800 simulation seconds (about30min); watchdog bounds an overrun. USER can leave
+with disconnect. For an explicitly requested early server stop:
+
+```bash
+./stop-demo.sh --user-stop 'USER early-stop request reference'
+```
+
+That stops ONLY this package's exact owned executable. It is not a004 FAIL.
+No004 ledger/preflight/seal is invoked. No original source/config/checker/DLL is
+changed, no framework fork is included, and no firewall change is performed.
+If build, dependency or firewall checks fail, preserve the finding and ask n1;
+do not fetch updates, restore files, or relax guards. The frozen tree should
+remain unchanged; repeatability is verified by refusal on drift, not by overwrite.
+'''
+
+def cold_copy(package,expected):
+ source=SOURCE/'server';destination=package/'server';destination.mkdir(exist_ok=False)
+ actual_source={str(p.relative_to(source)) for p in source.rglob('*') if p.is_file()}
+ expected_names={row['path'] for row in expected['files']}
+ findings=[]
+ if actual_source!=expected_names:findings.append(dict(kind='source-file-set-change',added=sorted(actual_source-expected_names),removed=sorted(expected_names-actual_source)))
+ for index,row in enumerate(expected['files'],1):
+  src=source/row['path'];dst=destination/row['path']
+  if not src.is_file():findings.append(dict(path=row['path'],kind='missing'));continue
+  copy_new(src,dst);actual=sha(dst)
+  if actual!=row['sha256'] or dst.stat().st_size!=row['size']:findings.append(dict(path=row['path'],kind='content-difference',expected=row['sha256'],actual=actual))
+  if index%100==0:print(json.dumps(dict(copyFiles=index,total=len(expected['files']))),flush=True)
+ report=dict(contentPass=not findings,files=len(expected['files']),findings=findings,sourcePreLaunchSHA256=sha(DEMO/'isolated-before.json'),copyPath=str(destination))
+ json_new(package/'COPY-REPORT.json',report)
+ if findings:raise RuntimeError('Copy differs from pre-launch baseline: review COPY-REPORT.json; no silent acceptance')
+ json_new(package/'COPY-VERIFIED.json',report)
+ print('FROZEN_COPY_VERIFIED '+str(package),flush=True)
+
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('package',type=Path);p.add_argument('--prepare',action='store_true');p.add_argument('--cold-copy',action='store_true');a=p.parse_args()
+ if a.prepare:print(json.dumps(prepare(a.package),indent=2))
+ if a.cold_copy:
+  # Caller must supply read-only proof that the source demo server has exited.
+  proof=json.loads((a.package/'SOURCE-SERVER-EXIT.json').read_text())
+  if proof.get('owned')!=[] or not proof.get('observedUTC'):raise RuntimeError('Valid owned-empty source-exit proof required; no copy')
+  cold_copy(a.package,json.loads((a.package/'server-expected.json').read_text()))
