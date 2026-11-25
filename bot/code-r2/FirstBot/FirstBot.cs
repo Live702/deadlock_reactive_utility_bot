@@ -30,6 +30,8 @@ public sealed class FirstBot : DeadworksPluginBase
     private float _nextAttempt;
     private int _attempts;
     private bool _autostartDone;
+    private float? _runStarted;
+    private bool _quitRequested;
 
     private static object Point(Vector3 p) => new { x = p.X, y = p.Y, z = p.Z };
     private static void Log(string kind, object data) =>
@@ -138,6 +140,16 @@ public sealed class FirstBot : DeadworksPluginBase
     public override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
     {
         if (!simulating) return;
+        _runStarted ??= GlobalVars.CurTime;
+        if (!_quitRequested && float.TryParse(Environment.GetEnvironmentVariable("N5_RUN_SECONDS"),
+            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+            out var duration) && float.IsFinite(duration) && duration >= 10f &&
+            GlobalVars.CurTime - _runStarted >= duration)
+        {
+            _quitRequested = true;
+            Log("run-ended", new { duration, reason = "operator-requested-bounded-probe" });
+            Server.ExecuteCommand("quit");
+        }
         if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)
         {
@@ -189,6 +201,7 @@ public sealed class FirstBot : DeadworksPluginBase
     public override void OnStartupServer()
     {
         _owned.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
+        _runStarted = null; _quitRequested = false;
     }
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
     public void Clear(Caller caller) { Cleanup(); caller.Reply("Probe bots removed."); }
