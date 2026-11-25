@@ -1,0 +1,116 @@
+using System.Numerics;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+public sealed class LaningController : DeadworksPluginBase
+{
+    public override string Name=>"LaningController";
+    private sealed class State
+    {
+        public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
+        public NavPathFollower? Route;public Vector3 Goal;public float RepathAt,LogAt;public string? LastReason;public int Lane=-1,Team=-1;
+    }
+    private static readonly Dictionary<uint,State> Actors=new();
+    private static CBaseEntity[] Context=[];private static float _contextAt=-1;
+    internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
+    internal static void Remove(uint actor)=>Actors.Remove(actor);
+    internal static void Clear(){Actors.Clear();Context=[];_contextAt=-1;}
+    [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
+    public void Configure(Caller caller,uint actor,bool enabled=true)
+    {
+        if(caller.Player!=null || !BotOwnership.IsInitialized(actor)) throw new CommandException("Dedicated console and owned initialized bot required.");
+        if(enabled) Actors[actor]=new();else {Remove(actor);CombatController.DisableLane(actor);SoulActuator.Withdraw(actor);}
+        Log("configured",new{actor,enabled,LanePositioning.HoldBehind,LanePositioning.FallbackBehindLast,LanePositioning.StructureMargin,
+            source="developer positioning defaults; not completed SME policy; structures use native VData range plus 100 margin; shared minimap perception provisional"});
+    }
+    private static void Log(string kind,object value)=>Console.WriteLine("N5_LANING "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,value}));
+    internal static IEnumerable<CBaseEntity> Candidates(CCitadelPlayerPawn pawn)
+    {
+        if(GlobalVars.CurTime<_contextAt || GlobalVars.CurTime-_contextAt>.2f)
+        {
+            Context=Entities.ByClass<CNPC_Trooper>().Cast<CBaseEntity>()
+                .Concat(GameEntities.OfType<Schema.CNPC_TrooperBoss>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier2>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(GameEntities.OfType<Schema.CNPC_Boss_Tier3>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>())
+                .Concat(Entities.ByDesignerName("citadel_item_punchable_gold")).Concat(Entities.ByDesignerName("citadel_pickup_gold"))
+                .DistinctBy(e=>e.EntityHandle).ToArray();_contextAt=GlobalVars.CurTime;
+        }
+        return Context.Where(e=>e.IsValid && (e.TeamNum==pawn.TeamNum || e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_Boss_Tier3 ||
+            Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500));
+    }
+    internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    {
+        if(!BotOwnership.IsInitialized(pawn.EntityHandle) || !Actors.TryGetValue(pawn.EntityHandle,out var state)) return false;
+        var ownership=state.Ownership.Evaluate(Bots.AiEnabled);
+        if(!ownership.Controls)
+        {
+            CombatController.Apply(pawn,command,true); // one release, then yield; no movement write
+            SoulActuator.ReleaseOwned(pawn,command);
+            if(ownership.LogYield) Log("yields",new{actor=pawn.EntityHandle,reason="native AI on; lane controller yields"});
+            return false;
+        }
+        try
+        {
+            if(Server.MapName!="dl_midtown") throw new InvalidOperationException("River geometry is not sourced for this map.");
+            var configuredRiver=Environment.GetEnvironmentVariable("N5_RIVER_Y");
+            float riverY=0;
+            if(configuredRiver!=null && (!float.TryParse(configuredRiver,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out riverY) || !float.IsFinite(riverY)))
+                throw new InvalidOperationException("Invalid developer river configuration.");
+            var frame=PolicyPerception.Capture(pawn,Candidates(pawn),"lane-command");
+            int lane=frame.Self.Lane??-1;
+            if(!LaneGeometryCatalog.Current.TryGetValue(lane,out var geometry))
+            {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);return true;}
+            if(state.Lane!=lane || state.Team!=frame.Self.Team)
+            {state.Lane=lane;state.Team=frame.Self.Team;state.Position=new();state.Route=null;state.LastReason=null;}
+            var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY);
+            var envelope=LanePositioning.Envelope(frame,lane,LaneGeometryCatalog.Current,riverY);
+            Vector3 destination=plan.Destination;
+            bool Gate(Vector3 point)=>envelope.Opportunity(point);
+            if(SoulActuator.RequestedGroundTarget(pawn.EntityHandle) is {} ground && frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==ground) is {} soul && Gate(soul.Position))
+                destination=soul.Position;
+            if(state.Route==null || GlobalVars.CurTime>=state.RepathAt || Vector3.Distance(destination,state.Goal)>80)
+            {
+                state.RepathAt=GlobalVars.CurTime+1;state.Goal=destination;
+                var start=Nav.GetNearestPoint(frame.Self.Position);var goal=Nav.GetNearestPoint(destination);
+                var route=start==null || goal==null?null:Nav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false);
+                state.Route=route!=null && Vector3.Distance(route.End,goal!.Value)<=40?new(route,arriveRadius:25):null;
+            }
+            var next=state.Route?.Update(frame.Self.Position)??destination;
+            bool move=state.Route!=null && (envelope.Safe(next) || envelope.RetreatStep(next));
+            Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination);
+            var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
+                .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
+            var attackTarget=trooper;
+            CombatController.OfferLaneTarget(pawn.EntityHandle,attackTarget?.Handle,attackTarget?.Kind??"Trooper");
+            if(SoulActuator.HasRequest(pawn.EntityHandle))
+            {
+                CombatController.ReleaseLane(pawn,command);
+                SoulActuator.Apply(pawn,command,true,Gate);
+            }
+            else CombatController.Apply(pawn,command,true,(_,target)=>Gate(target.Position));
+            if(GlobalVars.CurTime>=state.LogAt || state.LastReason!=plan.Reason)
+            {
+                state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;
+                Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,plan.Reason,plan.FriendlyFront,plan.EnemyFront,
+                    state.Position.LastFrontObservedAt,plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
+                    destination=new{x=destination.X,y=destination.Y,z=destination.Z},target=trooper?.Handle,
+                    structureExclusion=envelope.Structures,structureRangeSource="guardian VData player-autoattack range; walker/tier3 max authored weapon range; developer exclusion, not exhaustive ability reach",
+                opportunities="admitted target and actor inside assigned-lane front/structure envelope; ordinary attack opportunity, no hidden HP last-hit timing",
+                    fallback=plan.WavePresent?null:"developer 400 behind last admitted front, else native lane start; unknown is not safe"});
+            }
+            return true;
+        }
+        catch(Exception ex)
+        {Bots.SetMoveInput(command,pawn,pawn.Position);CombatController.DisableLane(pawn.EntityHandle);SoulActuator.Withdraw(pawn.EntityHandle);CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);Log("error",new{actor=pawn.EntityHandle,error=ex.GetType().Name,ex.Message});return true;}
+    }
+    public override void OnGameFrame(bool simulating,bool firstTick,bool lastTick)
+    {
+        if(!simulating || Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")!="1") return;
+        foreach(uint actor in BotOwnership.Snapshot()) if(BotOwnership.IsInitialized(actor) && !Actors.ContainsKey(actor))
+        {Actors[actor]=new();Log("autostart",new{actor,source="N5_LANE_AUTOSTART=1; owned initialized bot only"});}
+    }
+    public override void OnStartupServer()=>Clear();
+    public override void OnEntityDeleted(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
+}

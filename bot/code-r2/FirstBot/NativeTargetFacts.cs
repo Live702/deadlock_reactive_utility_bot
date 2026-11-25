@@ -38,6 +38,10 @@ internal static class NativeTargetFacts
             structureType=entity.SubclassVData?.Name;
             return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,lane,false,structureRange,structureType);
         }
+        if(entity.Schema is Schema.CNPC_Boss_Tier2 walker)
+            return Structure(entity,walker.m_iLane,walker.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange));
+        if(entity.Schema is Schema.CNPC_Boss_Tier3 tier3)
+            return Structure(entity,tier3.m_iLane,tier3.VData?.m_mapWeaponInfos.Select(p=>p.Value.m_flRange));
         if(entity.DesignerName is "citadel_item_punchable_gold" or "citadel_pickup_gold")
         {
             var origin=SoulSelector.Origin(entity.EntityHandle);
@@ -46,6 +50,12 @@ internal static class NativeTargetFacts
             return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Soul",AttackKind.Gun,true,Soul:soul);
         }
         return new(entity.EntityHandle,entity.TeamNum,entity.Position,kind.ToString(),attack,alive,lane,dormant);
+    }
+    private static ObservedEntity Structure(CBaseEntity e,int lane,IEnumerable<float>? ranges)
+    {
+        var valid=ranges?.Where(r=>float.IsFinite(r)&&r>0).ToArray();
+        return new(e.EntityHandle,e.TeamNum,e.Position,"Structure",AttackKind.None,e.IsAlive,lane,false,
+            valid?.Length>0?valid.Max():null,e.SubclassVData?.Name);
     }
     internal static CCitadelBaseAbility? Melee(CCitadelPlayerPawn pawn)=>pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponMelee);
     internal static bool NativePunchBindingKnown(CCitadelPlayerPawn pawn)=>Melee(pawn)?.Schema is Schema.CCitadel_Ability_HoldMelee;

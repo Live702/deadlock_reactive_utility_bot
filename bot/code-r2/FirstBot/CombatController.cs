@@ -12,6 +12,7 @@ public sealed class CombatController : DeadworksPluginBase
     private sealed class Intent(string kind)
     {
         public string Kind=kind;
+        public bool LaneManaged;
         public uint? Target;
         public NavPathFollower? Route;
         public Vector3 RouteGoal;
@@ -25,7 +26,7 @@ public sealed class CombatController : DeadworksPluginBase
     private static readonly Dictionary<uint,Intent> Actors=new();
     private static float _next,_nextCost;
     private static readonly List<double> PassCosts=new();
-    internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,positioningPolicy="no positioning policy; opt-in mechanics probe only; front and structure gate required before laning integration",value}));
+    internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,positioningPolicy="mechanics probe by default; LaneManaged requests carry N5_LANING front/structure gate for the same actor and command",value}));
     internal static void Remove(uint actor){Actors.Remove(actor);CombatAbilities.Remove(actor);}
     internal static void Clear(){Actors.Clear();CombatAbilities.Clear();}
     [Command("meta_combat",Description="Opt in owned actor to ordinary-input combat: EnemyHero/Trooper/NeutralUnit/Breakable/HeavyBox/RunePickup or off")]
@@ -61,7 +62,7 @@ public sealed class CombatController : DeadworksPluginBase
                 var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
                 if(pawn==null || !pawn.IsValid){Remove(actor);continue;}
                 var state=Actors[actor];
-                if(state.Kind=="off") continue;
+                if(state.Kind=="off" || state.LaneManaged) continue;
                 if(Bots.AiEnabled || !pawn.IsAlive){state.Target=null;state.Route=null;continue;}
                 var candidates=Candidates(state.Kind).Where(e=>e.IsValid && e.EntityHandle!=actor &&
                     Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500 &&
@@ -107,8 +108,23 @@ public sealed class CombatController : DeadworksPluginBase
             .Concat(Entities.ByDesignerName("citadel_breakable_prop_punchable_troll")),
         "RunePickup"=>Entities.ByDesignerName("citadel_pickup_modifier"),
         _=>[]};
+    internal static void OfferLaneTarget(uint actor,uint? target,string kind="Trooper")
+    {
+        if(!Actors.TryGetValue(actor,out var state) || !state.LaneManaged) Actors[actor]=state=new(kind){LaneManaged=true,Held=state?.Held??0};
+        if(state.Target!=target){state.Target=target;state.Melee.Reset();state.LastAttackState=null;}
+        state.Kind=kind;state.Route=null;
+    }
+    internal static void DisableLane(uint actor)
+    {if(Actors.TryGetValue(actor,out var state) && state.LaneManaged){state.Target=null;state.Route=null;state.Kind="off";}}
+    internal static void ReleaseLane(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    {
+        if(!Actors.TryGetValue(pawn.EntityHandle,out var state) || !state.LaneManaged) return;
+        var buttons=(command.Base??=new CBaseUserCmdPB()).ButtonsPb??=new CInButtonStatePB();
+        buttons.Buttonstate1&=~state.Held;buttons.Buttonstate2|=state.Held;buttons.Buttonstate3&=~state.Held;
+        state.Held=0;state.Target=null;state.Melee.Reset();CombatAbilities.Remove(pawn.EntityHandle);
+    }
     // Called before movement probes and soul inputs, giving one owner of the command at a time.
-    internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command,bool preserveMovement=false,Func<PolicyFrame,ObservedEntity,bool>? gate=null)
     {
         if(!BotOwnership.IsInitialized(pawn.EntityHandle) || !Actors.TryGetValue(pawn.EntityHandle,out var state)) return false;
         var cmd=command.Base??=new CBaseUserCmdPB();var buttons=cmd.ButtonsPb??=new CInButtonStatePB();
@@ -132,7 +148,7 @@ public sealed class CombatController : DeadworksPluginBase
         {
             var policy=PolicyPerception.Capture(pawn,[target],"combat-command",true);
             var admitted=policy.AdmittedEntities.SingleOrDefault(e=>e.Handle==handle && e.Kind==state.Kind);
-            if(admitted is {Alive:true,SelfLineOfFire:true} && PolicyPerception.Use(policy,"combat-command",admitted.Handle))
+            if(admitted is {Alive:true,SelfLineOfFire:true} && PolicyPerception.Use(policy,"combat-command",admitted.Handle) && (gate==null || gate(policy,admitted)))
             {
                 float distance=Vector3.Distance(policy.Self.Position,admitted.Position);
                 var attack=admitted.NativeAttack??AttackKind.None;
@@ -140,7 +156,7 @@ public sealed class CombatController : DeadworksPluginBase
                 bool melee=attack is AttackKind.LightMelee or AttackKind.HeavyMelee;
                 float stop=melee?100:600;
                 var next=state.Route?.Update(policy.Self.Position);
-                Bots.SetMoveInput(command,pawn,CombatReach.CanMove(true,state.Route!=null) && distance>stop?next??admitted.Position:policy.Self.Position,lookAt:admitted.Position);
+                if(!preserveMovement) Bots.SetMoveInput(command,pawn,CombatReach.CanMove(true,state.Route!=null) && distance>stop?next??admitted.Position:policy.Self.Position,lookAt:admitted.Position);
                 var aim=Aim.At(pawn.EyePosition,admitted.Position,cmd.Viewangles?.Y??0,cmd.Forwardmove,cmd.Leftmove);
                 cmd.Viewangles=new CMsgQAngle{X=aim.Pitch,Y=aim.Yaw};cmd.Forwardmove=aim.Forward;cmd.Leftmove=aim.Left;
                 ulong direction=(MathF.Abs(aim.Forward)>.01f?(ulong)(aim.Forward>0?InputButton.Forward:InputButton.Back):0)|
@@ -158,14 +174,14 @@ public sealed class CombatController : DeadworksPluginBase
                     else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
                 }
                 if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
-                reason=distance>stop?(state.Route!=null?"path and aim":"route unavailable; stationary out of range"):"stationary fire, developer default";
+                reason=preserveMovement?"lane-controller movement preserved while aiming":distance>stop?(state.Route!=null?"path and aim":"route unavailable; stationary out of range"):"stationary fire, developer default";
                 var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
                 string attackState=$"{handle}:{admitted.Kind}:{attack}:{desired}:{meleeView?.m_eCurrentAttackType}:{meleeView?.m_bAttackStartedWhileSliding}";
                 if(state.LastAttackState!=attackState)
                 {
                     state.LastAttackState=attackState;
                     Log("attack-state-change",new{actor=pawn.EntityHandle,target=handle,targetClass=admitted.Kind,
-                        requestedAttack=attack.ToString(),input=desired,observedMeleeType=meleeView?.m_eCurrentAttackType.ToString(),
+                        requestedAttack=attack.ToString(),laneManaged=state.LaneManaged,input=desired,observedMeleeType=meleeView?.m_eCurrentAttackType.ToString(),
                         sliding=meleeView?.m_bAttackStartedWhileSliding,evidence="input and native melee state transition; timings remain unproven"});
                 }
                 if(GlobalVars.CurTime>=state.LogAt)
@@ -183,7 +199,7 @@ public sealed class CombatController : DeadworksPluginBase
             }
         }
         if(reason=="no current admission")
-        {Bots.SetMoveInput(command,pawn,pawn.Position);state.Melee.Reset();}
+        {if(!preserveMovement) Bots.SetMoveInput(command,pawn,pawn.Position);state.Melee.Reset();}
         const ulong managed=attacks|(ulong)(InputButton.Reload|InputButton.AllAbilities);
         buttons.Buttonstate1=(buttons.Buttonstate1&~managed)|desired;
         buttons.Buttonstate2=(buttons.Buttonstate2&~managed)|(previous^desired);

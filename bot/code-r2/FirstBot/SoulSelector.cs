@@ -18,7 +18,7 @@ internal static class SoulSelector
     internal static void Select(IEnumerable<CBaseEntity> candidates)
     {
         if(Environment.GetEnvironmentVariable("N5_DEV_SOUL_SELECTOR")=="off") return;
-        if((Environment.GetEnvironmentVariable("N5_BOT_PHASE")??"laning")!="laning") return;
+        // Per-hero phase comes from PhaseController; source-only probes may remain unconfigured.
         var available=candidates.Where(e=>e.IsValid).ToArray();
         foreach(var owned in BotOwnership.Snapshot())
         {
@@ -36,8 +36,8 @@ internal static class SoulSelector
                 if(ranges==null || ranges.Length==0) continue;
                 float range=ranges.Min(v=>v.Range);
                 var nearby=available.Where(e=>Vector3.Distance(pawn.EyePosition,e.Position)<=range).ToArray();
-                var policy=PolicyPerception.Capture(pawn,nearby,"soul-select");
-                var targets=policy.AdmittedEntities.Where(e=>e.Soul is {OriginLane: {} originLane,OriginTeam: {} originTeam} && originLane==lane && originTeam is 2 or 3)
+                var policy=PolicyPerception.Capture(pawn,LaningController.Enabled(owned)?nearby.Concat(LaningController.Candidates(pawn)):nearby,"soul-select");
+                var targets=policy.AdmittedEntities.Where(e=>e.Kind=="Soul" && e.Soul is {OriginLane: {} originLane,OriginTeam: {} originTeam} && originLane==lane && originTeam is 2 or 3)
                     .OrderBy(e=>Vector3.DistanceSquared(pawn.EyePosition,e.Position)).ToArray();
                 if(targets.Length==0) continue;
                 foreach(var selected in targets)
@@ -46,6 +46,9 @@ internal static class SoulSelector
                 if(entity?.Schema is not Schema.CCitadelItemPickup pickup) continue;
                 var correlation=Origins[selected.Handle];
                 string action=selected.Soul!.OriginTeam==policy.Self.Team?"deny":"secure";
+                float riverY=0;var riverConfig=Environment.GetEnvironmentVariable("N5_RIVER_Y");
+                if(riverConfig!=null && (!float.TryParse(riverConfig,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out riverY) || !float.IsFinite(riverY))) continue;
+                if(LaningController.Enabled(owned) && !LanePositioning.Envelope(policy,lane,LaneGeometryCatalog.Current,riverY).Opportunity(selected.Position)) continue;
                 if(selected.Soul?.OnGround==null) continue;
                 if(action=="deny" && selected.Soul!.OnGround==true) continue; // ground-deny semantics not established
                 if(selected.Soul!.OnGround!=true && (weapon.m_bInReload || weapon.m_iClip<=0)) continue;

@@ -176,4 +176,28 @@ Require(!auditFixture.Use(issued with {},"fixture-consumer",new uint[]{9},80),"a
 var auditRows=auditFixture.Drain();
 Require(auditRows[0].FieldReads.Any(r=>r.Handle==9 && r.Field=="Position" && r.Allowed && r.Count==1),"audit counts actual field getter reads by source");
 Require(auditRows[0].Rejected.Contains(99u),"audit retains rejected raw reference for review");
+var lanePaths=new Dictionary<int,LaneGeometry>{
+ [1]=new(1,2,new[]{new Vector3(-500,-1000,0),new Vector3(-500,1000,0)},"lane fixture"),
+ [4]=new(4,2,new[]{new Vector3(0,-1000,0),new Vector3(0,1000,0)},"lane fixture"),
+ [6]=new(6,2,new[]{new Vector3(500,-1000,0),new Vector3(500,1000,0)},"lane fixture")};
+var laneUnits=new[]{new ObservedEntity(11,2,new(-500,400,0),"Trooper",Alive:true,Lane:1,Dormant:false),
+ new ObservedEntity(14,2,new(0,400,0),"Trooper",Alive:true,Lane:4,Dormant:false),
+ new ObservedEntity(16,2,new(500,400,0),"Trooper",Alive:true,Lane:6,Dormant:false),
+ new ObservedEntity(24,3,new(0,700,0),"Trooper",Alive:true,Lane:4,Dormant:false),
+ new ObservedEntity(30,3,new(0,900,0),"Structure",Alive:true,Lane:4,StructureRange:100,StructureType:"fixture guardian")};
+var laneFrame=new PolicyFrame(100,new(1,2,new(0,200,0),"Self",Lane:4),laneUnits,0,"synthetic lane fixture");
+var lanePosition=new LanePositioning();var hold=lanePosition.Plan(laneFrame,4,lanePaths);
+Near(hold.Destination.Y,200,"lane policy holds 200 behind actual friendly progress");
+Require(hold.WavePresent && hold.FrontComplete && hold.ThreatCoverageKnown,"lane hold records evidence coverage");
+var envelope=LanePositioning.Envelope(laneFrame,4,lanePaths);
+Require(envelope.Opportunity(new(0,300,0)) && !envelope.Opportunity(new(0,500,0)),"opportunities stay inside admitted front envelope");
+var noWaveFrame=laneFrame with {Time=101,AdmittedEntities=laneUnits.Where(e=>e.Handle!=14).ToArray()};
+var fallback=lanePosition.Plan(noWaveFrame,4,lanePaths);
+Near(fallback.Destination.Y,0,"dead or missing friendly wave falls back 400 behind last admitted front");
+Require(!LanePositioning.Envelope(noWaveFrame,4,lanePaths).Opportunity(new(0,0,0)),"missing-wave coverage never authorizes an attack");
+Near(new LanePositioning().Plan(noWaveFrame,4,lanePaths).Destination.Y,-1000,"never observed wave falls back toward native lane start");
+var guarded=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==30?e with {Position=new(0,100,0),StructureRange=100}:e).ToArray()};
+Require(!LanePositioning.Envelope(guarded,4,lanePaths).Safe(new(0,200,0)),"enemy structure range excludes a position without allied wave cover");
+var unknownRange=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==30?e with {StructureRange=null}:e).ToArray()};
+Require(!LanePositioning.Envelope(unknownRange,4,lanePaths).Safe(new(0,200,0)),"unknown structure range is not claimed safe");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

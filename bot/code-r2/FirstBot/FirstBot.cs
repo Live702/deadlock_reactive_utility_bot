@@ -151,6 +151,7 @@ public sealed class FirstBot : DeadworksPluginBase
         foreach (var cmd in e.Usercmds)
         {
             state.Commands++;
+            if(LaningController.Apply(pawn,cmd)) continue;
             if(CombatController.Apply(pawn,cmd)) continue;
             if (state.Arrived || state.Stalled)
             {

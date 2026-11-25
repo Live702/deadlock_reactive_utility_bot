@@ -10,7 +10,7 @@ internal static class BotOwnership
     internal static bool IsInitialized(uint handle) => Handles.Contains(handle) && Initialized.Contains(handle);
     internal static void MarkInitialized(uint handle) { if(Handles.Contains(handle)) Initialized.Add(handle); }
     internal static bool Contains(uint handle) => Handles.Contains(handle);
-    internal static void Remove(uint handle) { Handles.Remove(handle);Initialized.Remove(handle);Difficulties.Remove(handle);SoulActuator.Remove(handle);CombatController.Remove(handle);RuneObserver.RemoveOwned(handle); }
-    internal static void Clear() { Handles.Clear();Initialized.Clear();Difficulties.Clear();SoulActuator.Clear();CombatController.Clear();RuneObserver.RemoveAllOwned(); }
+    internal static void Remove(uint handle) { Handles.Remove(handle);Initialized.Remove(handle);Difficulties.Remove(handle);SoulActuator.Remove(handle);CombatController.Remove(handle);LaningController.Remove(handle);RuneObserver.RemoveOwned(handle); }
+    internal static void Clear() { Handles.Clear();Initialized.Clear();Difficulties.Clear();SoulActuator.Clear();CombatController.Clear();LaningController.Clear();RuneObserver.RemoveAllOwned(); }
     internal static uint[] Snapshot() => Handles.ToArray();
 }

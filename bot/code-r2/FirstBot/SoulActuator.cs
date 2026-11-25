@@ -48,7 +48,7 @@ public static class SoulActuator
         }));
         return true;
     }
-    internal static void Apply(CCitadelPlayerPawn pawn, CCitadelUserCmdPB command)
+    internal static void Apply(CCitadelPlayerPawn pawn, CCitadelUserCmdPB command,bool preserveMovement=false,Func<Vector3,bool>? positionGate=null)
     {
         if (!BotOwnership.Contains(pawn.EntityHandle)) return;
         if (!Targets.ContainsKey(pawn.EntityHandle) && !AttackHeld.GetValueOrDefault(pawn.EntityHandle)) return;
@@ -73,7 +73,8 @@ public static class SoulActuator
                 var policy=PolicyPerception.Capture(pawn,[live],"soul-command",true);
                 var admission=AimAdmission.Evaluate(policy,target.Handle,target.AdmittedAt,GlobalVars.CurTime,
                     MaximumAdmissionAge,DeveloperPerception.Enabled,live.IsValid);
-                active=admission.Allowed && PolicyPerception.Use(policy,"soul-command",target.Handle);
+                active=admission.Allowed && PolicyPerception.Use(policy,"soul-command",target.Handle) &&
+                    (positionGate==null || admission.ObservedPoint is {} admittedPoint && positionGate(admittedPoint));
                 stopReason=admission.Reason;
                 observedPoint=admission.ObservedPoint;
                 admissionMs=cost.Elapsed.TotalMilliseconds;
@@ -82,7 +83,7 @@ public static class SoulActuator
         bool fire = active && target!.Fire;
         if (active && observedPoint is {} point && target is {} currentTarget)
         {
-            if(currentTarget.GroundRoute is {} route)
+            if(!preserveMovement && currentTarget.GroundRoute is {} route)
             {
                 var next=route.Update(pawn.Position);
                 Bots.SetMoveInput(command,pawn,next??point,lookAt:point,jump:next!=null && route.ShouldJump(pawn.Position));
@@ -105,6 +106,17 @@ public static class SoulActuator
         SoulCommandTelemetry.Record(pawn.EntityHandle,target?.Handle,active,fire,stopReason,observedPoint,admissionMs);
         if (!active) Targets.Remove(pawn.EntityHandle);
     }
+    internal static uint? RequestedGroundTarget(uint actor)=>Targets.TryGetValue(actor,out var target) && target.GroundRoute!=null?target.Handle:null;
+    internal static bool HasRequest(uint actor)=>Targets.ContainsKey(actor) || AttackHeld.GetValueOrDefault(actor);
+    internal static void ReleaseOwned(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    {
+        Withdraw(pawn.EntityHandle);
+        if(!AttackHeld.GetValueOrDefault(pawn.EntityHandle)) return;
+        var buttons=(command.Base??=new CBaseUserCmdPB()).ButtonsPb??=new CInButtonStatePB();
+        ulong attack=(ulong)InputButton.Attack;buttons.Buttonstate1&=~attack;buttons.Buttonstate2|=attack;buttons.Buttonstate3&=~attack;
+        AttackHeld[pawn.EntityHandle]=false;
+    }
+    internal static void Withdraw(uint actor)=>Targets.Remove(actor); // next Apply releases held input
     internal static void Remove(uint handle) { Targets.Remove(handle);AttackHeld.Remove(handle);SoulCommandTelemetry.Remove(handle); }
     internal static void RevokeTargets()
     {
