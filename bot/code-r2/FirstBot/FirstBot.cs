@@ -111,7 +111,13 @@ public sealed class FirstBot : DeadworksPluginBase
                     entityPosition = Point(origin.Position), snapped = Point(plan.Start),
                     goal = Point(goal.Value), mode = plan.Mode, routeLength = plan.Path.Length,
                     longRoute, hasTurnOrHeightChange = HasTurnOrHeightChange(plan.Path),
-                    waypoints = plan.Path.Waypoints.Select(w => new { position = Point(w.Position), traverse = w.Traverse.ToString() }).ToArray() });
+                    waypointCount=plan.Path.Waypoints.Count });
+                for(int waypoint=0;waypoint<plan.Path.Waypoints.Count;waypoint++)
+                {
+                    var w=plan.Path.Waypoints[waypoint];
+                    Log("route-waypoint",new {mode=plan.Mode,index=waypoint,total=plan.Path.Waypoints.Count,
+                        position=Point(w.Position),traverse=w.Traverse.ToString()});
+                }
                 var bot = Bots.Add(Heroes.Inferno, team: 2, position: plan.Start,
                     difficulty: BotDifficulty.Easy, assignLane: false);
                 if (bot == null) { Log("refused", new { reason = "bot-add-null", mode = plan.Mode }); success = false; continue; }
@@ -184,12 +190,12 @@ public sealed class FirstBot : DeadworksPluginBase
                 {
                     state.BrainFalseSince ??= GlobalVars.CurTime;
                     // Pinned Deadworks CAI_BaseNPC.MoveTo: native paths may SCHED_FAIL;
-                    // reissue after failure. Developer bounds: 0.5s quiet, six retries.
-                    if (GlobalVars.CurTime-state.BrainFalseSince >= 0.5f && state.BrainRetries < 6)
+                    // reissue after failure. Developer bounds: 1s quiet, three retries (n2 01.02.54).
+                    if (GlobalVars.CurTime-state.BrainFalseSince >= 1f && state.BrainRetries < 3)
                     {
                         Log("brain-retry",new {handle=pawn.EntityHandle,attempt=++state.BrainRetries,
-                            schedule=brain.Schedule,brainPosition=Point(brain.Position),pawnPosition=Point(pawn.Position),
-                            reason="native-no-movement-outside-arrival-for-0.5s",source="CAI_BaseNPC.MoveTo docs d210ecf2"});
+                            schedule=brain.Schedule,npcState=brain.State.ToString(),brainPosition=Point(brain.Position),pawnPosition=Point(pawn.Position),
+                            reason="native-no-movement-outside-arrival-for-1s",source="CAI_BaseNPC.MoveTo docs d210ecf2"});
                         brain.MoveTo(state.Goal,run:true,tolerance:40f);
                         state.BrainFalseSince = null;
                     }
@@ -207,8 +213,13 @@ public sealed class FirstBot : DeadworksPluginBase
                 {
                     float scale = Math.Clamp(distance / BrakeDistance3D, 0.1f, 1f);
                     state.BrakeCommands++; state.LastBrakeScale=scale;
+                    float beforeForward=baseCmd.Forwardmove,beforeLeft=baseCmd.Leftmove;
                     baseCmd.Forwardmove *= scale;
                     baseCmd.Leftmove *= scale;
+                    Log("braking",new {handle=pawn.EntityHandle,command=state.Commands,distance,scale,
+                        velocity=Point(pawn.AbsVelocity),speed=pawn.AbsVelocity.Length(),
+                        beforeForward,beforeLeft,afterForward=baseCmd.Forwardmove,afterLeft=baseCmd.Leftmove,
+                        source="developer-axis-scaling-candidate; velocity observation is not causal proof"});
                 }
             }
             SoulActuator.Apply(pawn,cmd);
