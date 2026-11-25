@@ -14,6 +14,7 @@ public static class PolicyFields
             Alive=f.HasFlag(PolicyField.Alive)?e.Alive:null,Lane=f.HasFlag(PolicyField.Lane)?e.Lane:null,
             Dormant=f.HasFlag(PolicyField.Dormant)?e.Dormant:null,NativeAttack=f.HasFlag(PolicyField.AttackEligibility)?e.NativeAttack:null,
             StructureRange=f.HasFlag(PolicyField.StructureRange)?e.StructureRange:null,
+            StructureRole=f.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null,
             StructureType=f.HasFlag(PolicyField.StructureIdentity)?e.StructureType:null,
             Soul=f.HasFlag(PolicyField.SoulObservation)?e.Soul:null,
             SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,

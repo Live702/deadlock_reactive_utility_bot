@@ -8,14 +8,15 @@ internal static class TeamKnowledge
     private static readonly Dictionary<(uint Actor,uint Target),Transmission> Transmit=new();
     private static readonly Dictionary<uint,float> Tracked=new();
     private static CBaseEntity[] Allies=[];
-    private static float _alliesAt=-1,_traceTime=-1;
-    private static int _traces,_capped;
+    private static float _alliesAt=-1;
+    private static SharedTraceBudget Budget=new();
     internal const float ObserverRange=2500,MaximumNativeAge=.25f;
-    internal const int MaximumTracesPerTick=64,MaximumAlliesPerTarget=16;
+    internal const int MaximumAlliesPerTarget=16;
     private static float _nextTransmitLog;
-    internal static object Counters()=>new{tracesThisTick=_traces,capped=_capped,MaximumTracesPerTick,MaximumAlliesPerTarget,ObserverRange,MaximumNativeAge,
+    internal static object Counters()=>new{actorLimit=SharedTraceBudget.ActorLimit,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
+        cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
-    internal static void Clear(){Transmit.Clear();Tracked.Clear();Allies=[];_alliesAt=-1;_traceTime=-1;_traces=0;_capped=0;}
+    internal static void Clear(){Transmit.Clear();Tracked.Clear();Allies=[];_alliesAt=-1;Budget=new();}
     internal static void Remove(uint h)
     {Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
     internal static void RecordTransmit(CheckTransmitEvent e)
@@ -41,23 +42,33 @@ internal static class TeamKnowledge
                 records,source="network-transmission evidence; not fog visibility; never a policy admission"}));
         }
     }
-    private static VisibilityEvidence Check(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,string source)
+    private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,string source)
     {
         float now=GlobalVars.CurTime;
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
-        if(_traceTime!=now){_traceTime=now;_traces=0;}
         if(Vector3.DistanceSquared(eye,target.Position)>ObserverRange*ObserverRange)
             return new(Visibility.Hidden,now,source+"; outside developer observer range");
-        if(_traces>=MaximumTracesPerTick){_capped++;return new(Visibility.Unknown,now,"team LOS trace budget exhausted");}
-        _traces++;
-        var result=DeveloperPerception.ObserveFrom(observer,eye,angles,target);
+        if(!observer.IsValid || !observer.IsAlive) return new(Visibility.Unknown,now,"dead or invalid observer");
+        VisibilityEvidence result;
+        if(!Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result))
+        {
+            if(DeveloperPerception.FieldOfView is not {} fov) return new(Visibility.Unknown,now,"invalid developer FOV");
+            if(!VisibilityRules.InFieldOfView(eye,target.Position,angles,fov))
+                result=new(Visibility.Hidden,now,"outside developer FOV");
+            else
+            {
+                if(!Budget.Spend(actor,consumer,now)) return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");
+                result=DeveloperPerception.ObserveFrom(observer,eye,angles,target);
+            }
+            Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
+        }
         bool self=source=="self-LOS";
         return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
             Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=DeveloperPerception.FieldOfView};
     }
-    internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target)
-        =>Check(pawn,pawn.EyePosition,pawn.EyeAngles,target,"self-LOS");
-    internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts)
+    internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target,string consumer)
+        =>Check(pawn.EntityHandle,consumer,pawn,pawn.EyePosition,pawn.EyeAngles,target,"self-LOS");
+    internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts,string consumer)
     {
         float now=GlobalVars.CurTime;
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
@@ -66,7 +77,7 @@ internal static class TeamKnowledge
             return new(Visibility.Visible,now,"team-known: team-shared knowledge (minimap), developer default; USER perception rule pending",PolicyFields.TeamKnown);
         Tracked[entity.EntityHandle]=now;
         bool unknown=false;
-        var self=Check(pawn,pawn.EyePosition,pawn.EyeAngles,entity,"self-LOS");
+        var self=Check(pawn.EntityHandle,consumer,pawn,pawn.EyePosition,pawn.EyeAngles,entity,"self-LOS");
         if(self.State==Visibility.Visible) return self;
         unknown=self.State==Visibility.Unknown;
         if(now<_alliesAt || now-_alliesAt>.2f)
@@ -80,7 +91,7 @@ internal static class TeamKnowledge
         foreach(var ally in possible.Take(MaximumAlliesPerTarget))
         {
             var hero=ally.As<CCitadelPlayerPawn>();
-            var result=Check(ally,hero?.EyePosition??ally.Position+new Vector3(0,0,50),hero?.EyeAngles??ally.Rotation,entity,
+            var result=Check(pawn.EntityHandle,consumer,ally,hero?.EyePosition??ally.Position+new Vector3(0,0,50),hero?.EyeAngles??ally.Rotation,entity,
                 "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional");
             if(result.State==Visibility.Visible) return result;
             unknown|=result.State==Visibility.Unknown;

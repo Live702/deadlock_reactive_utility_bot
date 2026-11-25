@@ -37,7 +37,7 @@ public sealed class PolicyPerception : DeadworksPluginBase
             try
             {
                 var observed=NativeTargetFacts.Observe(entity,pawn.TeamNum);
-                visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity):TeamKnowledge.Observe(pawn,entity,observed);
+                visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
                 facts.Add(observed with {KnowledgeSource=visibility[entity.EntityHandle].Source});
             }
             catch(Exception ex)
@@ -68,7 +68,7 @@ public sealed class PolicyPerception : DeadworksPluginBase
         if(records.Count==0) return;
         Console.WriteLine("N5_PERCEPTION_AUDIT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,records,
             rejectedTotal=_rejectedTotal,rejectedFieldReads=records.SelectMany(r=>r.FieldReads).Where(r=>!r.Allowed).Sum(r=>r.Count),producerCost=CostStatistics.Summarize(Costs),truncated=false,
-            producer="minimap allies + team-shared enemy vision; USER perception pending",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
+            producer="minimap allies + team-shared enemy vision; USER perception pending",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"}));
         Costs.Clear();
     }
     public override void OnCheckTransmit(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);

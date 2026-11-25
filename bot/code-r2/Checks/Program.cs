@@ -207,4 +207,12 @@ Require(!phaseFixture.Observe(new(101,3,4,2,"native fixture"),2,4),"duplicate gu
 var ownLoss=new HeroPhase();
 Require(ownLoss.Observe(new(102,2,4,3,"native fixture"),2,4) && ownLoss.NextAction.Contains("farm"),"own assigned guardian loss requests admitted farm rotation");
 Require(!new HeroPhase().Observe(new(103,3,4,4,""),2,4),"unsourced disappearance never becomes guardian loss");
+var fairBudget=new SharedTraceBudget();
+Require(Enumerable.Range(0,SharedTraceBudget.Share("lane-command")).All(_=>fairBudget.Spend(1,"lane-command",1)),"lane consumer can fill its own share");
+Require(!fairBudget.Spend(1,"lane-command",1) && fairBudget.Spend(1,"combat-command",1),"lane share exhaustion cannot starve same actor's action share");
+Require(fairBudget.Spend(2,"lane-command",1),"first actor cannot starve second actor's lane share");
+fairBudget.Store(10,20,1,new(Visibility.Visible,1,"cached native trace fixture"));
+Require(fairBudget.TryCached(2,"soul-command",10,20,1,out var cached) && cached.State==Visibility.Visible,"observer-target trace result is shared within tick");
+Require(!fairBudget.TryCached(2,"soul-command",10,20,2,out _),"trace cache never survives into another tick");
+Require(fairBudget.Spend(1,"lane-command",2),"per-consumer share resets on next tick");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");
