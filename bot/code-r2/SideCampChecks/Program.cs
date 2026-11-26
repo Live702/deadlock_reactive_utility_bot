@@ -56,6 +56,11 @@ bool refused=false;try{_=new CampRoster(definition with {Slots=definition.Slots[
 var scene=new LeashScene{Actor=10,Tick=20,Alive=true,Self=PositionEstimate.From(Vector3.Zero,SourceId.OwnNative),Health=E(600),MaximumHealth=E(600),WeaponDamage=E(20),TargetWeights=new(1,1,1,1,.001f),TargetUtility=TargetUtilityProfile.Read(persona.RootElement.GetProperty("targetUtility"))};
 var neutral=new LeashTarget(111,LeashTargetClass.Neutral,PositionEstimate.From(new Vector3(200,0,0),SourceId.Admission),E(100),20,true,default,true);
 var minion=neutral with {Handle=222,Class=LeashTargetClass.Minion};scene.SetTargets([neutral,minion]);
+var negativeNeutral=LeashTargetSelection.Choose(scene,ActivityKind.FarmCamp);
+Check(!negativeNeutral.HasTarget&&negativeNeutral.RunnerUpTarget==111&&negativeNeutral.RunnerUpScore<0,"run19 native-free0 still beats an unattractive neutral; camp scope does not bypass NoOverride");
+// Isolate class/port routing with an explicitly positive synthetic trade. The
+// old fixture predated run16's neutral NoOverride option and selected negatives.
+scene.TargetWeights=new(10,1,10,1,.001f);
 scene.SetTargets([neutral with {AdmittedTick=19}]);Check(!LeashTargetSelection.Choose(scene,ActivityKind.FarmCamp).HasTarget,"last-seen camp target is not fresh firing authority");scene.SetTargets([neutral,minion]);
 Check(LeashTargetSelection.Choose(scene,ActivityKind.FarmCamp).Target.Handle==111,"FarmCamp chooses only its admitted neutral target");
 Check(LeashTargetSelection.Choose(scene,ActivityKind.LanePresence).Target.Handle==222,"lane does not opportunistically pull neutral targets");
