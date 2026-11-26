@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Committed WSL entry point; every launch delegates to exact-path firewall/process guard.
 set -euo pipefail
-bot_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+tool_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+bot_root="${N5_RUNTIME_ROOT:-$tool_root}"
 # Fail before build/deployment if the hold was not explicitly lifted.
 python3 - "$bot_root/runtime-hold.json" <<'PY'
 import json,sys
 if json.load(open(sys.argv[1])).get('status')!='lifted':raise SystemExit('Runtime HOLD; no server start.')
 PY
 for script in scripts/run-headless.sh scripts/runtime-run.py scripts/assert-runtime.ps1 scripts/observe-runtime.ps1 scripts/resolve-allowed-dns.ps1; do
-    git -C "$bot_root" ls-files --error-unmatch "$script" >/dev/null
-    git -C "$bot_root" diff --quiet HEAD -- "$script" || { echo 'Commit scripts before running them.' >&2; exit 2; }
+    git -C "$tool_root" ls-files --error-unmatch "$script" >/dev/null
+    git -C "$tool_root" diff --quiet HEAD -- "$script" || { echo 'Commit scripts before running them.' >&2; exit 2; }
 done
 # Preserve the accepted plugin revision metadata across harness-only commits.
 candidate_revision="$(git -C "$bot_root" rev-parse --verify "${N5_CANDIDATE_COMMIT:-HEAD}^{commit}")"
@@ -18,4 +19,4 @@ if [[ "${N5_004_PROFILE:-}" != '004-counted-v4' ]]; then
 fi
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
 [[ "${3:-0}" == 1 ]] && args+=(--long)
-exec python3 "$bot_root/scripts/runtime-run.py" "${args[@]}"
+exec python3 -B "$tool_root/scripts/runtime-run.py" "${args[@]}"

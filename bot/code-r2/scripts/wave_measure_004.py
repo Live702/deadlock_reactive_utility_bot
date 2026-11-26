@@ -7,6 +7,7 @@ def hashes(root):
  return {'scripts/'+name:hashlib.sha256((Path(root)/'scripts'/name).read_bytes()).hexdigest() for name in MEASURE_FILES}
 
 def point(value):
+ if not isinstance(value,dict) or any(type(value[k]) not in (int,float) for k in ('x','y','z')):raise ValueError('invalid position')
  p=tuple(float(value[k]) for k in ('x','y','z'))
  if not all(math.isfinite(x) for x in p):raise ValueError('nonfinite position')
  return p
@@ -55,7 +56,7 @@ class Eligibility:
  def decide(self,snapshot,hero,lane):
   """Unknown evidence never justifies removing a second from the denominator."""
   try:
-   if hero is None or hero.get('assignedLane')!=lane:return False,{'reason':'actor-or-native-lane-evidence-unavailable'}
+   if hero is None or type(hero.get('assignedLane')) is not int or hero.get('assignedLane')!=lane:return False,{'reason':'actor-or-native-lane-evidence-unavailable'}
    team=hero['team']
    if team not in (2,3):return False,{'reason':'actor-team-evidence-unavailable'}
    guardian=self.guardians[lane,team];bot=self.actor_projection(lane,team,point(hero['position']))[0]
@@ -65,6 +66,7 @@ class Eligibility:
    if not isinstance(troops,list):raise ValueError('trooper evidence unavailable')
    grounded=[];transit=0
    for troop in troops:
+    if type(troop['lane']) is not int or type(troop['team']) is not int or type(troop['dormant']) is not bool or type(troop['health']) not in (int,float) or not math.isfinite(troop['health']):raise ValueError('invalid trooper evidence')
     if troop['lane']!=lane or troop['team']!=team or troop['health']<=0 or troop['dormant']:continue
     p=point(troop['position'])
     if self.transit(lane,p):transit+=1;continue

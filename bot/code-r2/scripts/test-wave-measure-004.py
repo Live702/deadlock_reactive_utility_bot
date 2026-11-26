@@ -44,6 +44,8 @@ class Measure(unittest.TestCase):
  def test_unknown_evidence_never_excluded(self):
   for snapshot,h in [({},hero()),({'trooperEntities':None},hero()),({'trooperEntities':[]},None),({'trooperEntities':[]},dict(hero(),position=P(float('nan'))))]:
    self.assertFalse(rule().decide(snapshot,h,1)[0])
+  for change in [dict(health=float('nan')),dict(dormant=None),dict(team='2'),dict(lane=True),dict(position=dict(x='0',y=0,z=0))]:
+   self.assertFalse(rule().decide({'trooperEntities':[dict(troop(),**change)]},hero(),1)[0])
  def test_startup_uninitialized_can_be_proven_waiting(self):
   rows,raw=fixture()
   for row in rows[:5]:

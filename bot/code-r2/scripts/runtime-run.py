@@ -5,7 +5,8 @@ import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 from cryptography import x509
-ROOT=Path(__file__).resolve().parents[1]
+TOOL_ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
 ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3']
@@ -113,6 +114,8 @@ def main():
     acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile=='004-counted-v4'
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
+    tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
+    if v4 and tooling_status:raise RuntimeError('Commit acceptance tooling before runtime')
     status=git('status','--porcelain').splitlines();expected_additions=[line for line in status if v4 and line=='?? demos/']
     if any(line not in expected_additions for line in status):raise RuntimeError('Commit tracked source and resolve unexpected additions before runtime')
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
@@ -151,7 +154,10 @@ def main():
         manifest['acceptanceProfile']=acceptance_profile
         if v4:
             from wave_measure_004 import hashes
-            manifest['measureSHA256']=hashes(ROOT)
+            manifest['measureSHA256']=hashes(TOOL_ROOT)
+            manifest['toolingRoot']=str(TOOL_ROOT)
+            manifest['toolingCommit']=subprocess.check_output(['git','-C',str(TOOL_ROOT),'rev-parse','HEAD'],text=True).strip()
+            manifest['toolingClean']=not tooling_status
             manifest['measureAuthority']='n2 2026.11.25-16.44.24; prospective waiting-at-guardian no-wave exclusion'
             manifest['effectiveN5']={k:v for k,v in sorted(env.items()) if k.startswith('N5_')}
             manifest['effectiveWSLENV']=env['WSLENV']
@@ -162,8 +168,8 @@ def main():
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
     manifest['expectedPlugins']=sorted(set(name for source in (ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
-    manifest['scripts']={str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,ROOT/'scripts/resolve-allowed-dns.ps1',ROOT/'scripts/steam-reresolution.py']}
-    manifest['scripts'].update({str(p.relative_to(ROOT)):digest(p) for p in [ROOT/'scripts/series_004.py',ROOT/'scripts/check-004.py',ROOT/'scripts/acceptance_004.py',ROOT/'scripts/frozen_004.py']})
+    manifest['scripts']={str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,ROOT/'scripts/resolve-allowed-dns.ps1',ROOT/'scripts/steam-reresolution.py']}
+    manifest['scripts'].update({str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [TOOL_ROOT/'scripts/series_004.py',TOOL_ROOT/'scripts/check-004.py',TOOL_ROOT/'scripts/acceptance_004.py',TOOL_ROOT/'scripts/frozen_004.py']})
     guard_file=Path(str(prefix)+'-guard.json')
     invocation=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',win(exe),'-OutputFile',win(guard_file)]
     manifest['guardInvocation']=invocation;record(manifest_path,manifest)
@@ -231,7 +237,7 @@ def main():
             if any(not live_version.get(k) or live_version.get(k)!=isolated_version.get(k) for k in ('ClientVersion','ServerVersion')):raise RuntimeError('Live/isolated build mismatch')
             manifest['buildParityAtLaunch']=dict(live=live_version,isolated=isolated_version,matching=True)
             plan=Path(str(prefix)+'-native-plan.json');record(plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV']))
-            shim=ROOT/'scripts/native-env.ps1'
+            shim=TOOL_ROOT/'scripts/native-env.ps1'
             def quote(value):return "'"+value.replace("'","''")+"'"
             native_invocation=['powershell.exe','-NoProfile','-Command','& {'+shim.read_text()+'} -ExpectedExecutable '+quote(win(exe))+' -PlanPath '+quote(win(plan))+' -ProofPath '+quote(win(Path(str(prefix)+'-native-effective-environment.json')))]
             manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
