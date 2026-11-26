@@ -147,12 +147,12 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','locket1'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='locket1-proof' if a.mode=='locket1' else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
+    research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='locket1-proof' if a.mode=='locket1' else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=a.mode=='locket1' or proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
     if v4 and tooling_status:raise RuntimeError('Commit acceptance tooling before runtime')
-    status=git('status','--porcelain').splitlines();expected_additions=[line for line in status if (v4 or a.mode=='locket1') and line=='?? demos/']
+    status=git('status','--porcelain').splitlines();expected_additions=[line for line in status if v4 and line=='?? demos/']
     if any(line not in expected_additions for line in status):raise RuntimeError('Commit tracked source and resolve unexpected additions before runtime')
     native_source=source_identity(ROOT,SOURCE_ROOT)
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
