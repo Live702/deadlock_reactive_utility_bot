@@ -71,7 +71,7 @@ internal static class LeashFiringAuthority
             fraction=float.IsFinite(trace.Fraction)?(float?)trace.Fraction:null,startSolid=trace.StartInSolid,hit=hit is{IsValid:true}?hit.EntityHandle:0,
             hitClass=hit is{IsValid:true}?hit.DesignerName:null,hitTeam=hit is{IsValid:true}?(int?)hit.TeamNum:null,observerTeam=pawn.TeamNum,targetTeam=target.TeamNum,
             shapeEntity=trace.ShapeAttributes.EntityId,hitboxBone=trace.HitboxBoneIndex,hasNativeHitbox=trace.HitBox!=0,classification=kind.ToString(),
-            interactsWith=(ulong)(InteractionLayer.Solid|InteractionLayer.Hitbox),interactsExclude=(ulong)query.Exclude,interactsAs=(ulong)(InteractionLayer.CitadelBullet|query.Exclude),
+            interactsWith=(ulong)(InteractionLayer.Solid|InteractionLayer.Hitbox),interactsExclude=(ulong)(query.Exclude|InteractionLayer.Trigger),interactsAs=(ulong)(InteractionLayer.CitadelBullet|query.Exclude),
             scope="raw native query diagnostics, not policy inputs or runtime proof of the run4 hypothesis"});
         EvidenceJournalWorker.Enqueue(DiagnosticPath,line,"");
     }
