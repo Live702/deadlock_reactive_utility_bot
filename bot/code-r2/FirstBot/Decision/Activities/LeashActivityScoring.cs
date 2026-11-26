@@ -4,15 +4,16 @@ namespace MetaBot.Decision.Activities;
 
 // Developer score-scale hypotheses, not health eligibility thresholds or a rank model.
 public readonly record struct LeashHealthProfile(float RetreatWeight,float RetreatExponent,float ThreatWeight,
-    float UnknownHealthBonus,float UnknownThreatFraction)
+    float UnknownHealthBonus,float UnknownThreatFraction,float HealthyRetreatCost=0,float HomeAttractionWeight=1,float HomeStep=200,float HomeFarStep=600)
 {
     public static LeashHealthProfile Read(JsonElement element)
     {
         float Read(string key)=>element.GetProperty(key).GetSingle();
-        var p=new LeashHealthProfile(Read("retreatWeight"),Read("retreatExponent"),Read("threatWeight"),Read("unknownHealthBonus"),Read("unknownThreatFraction"));
+        float Optional(string key,float fallback)=>element.TryGetProperty(key,out var value)?value.GetSingle():fallback;
+        var p=new LeashHealthProfile(Read("retreatWeight"),Read("retreatExponent"),Read("threatWeight"),Read("unknownHealthBonus"),Read("unknownThreatFraction"),Optional("healthyRetreatCost",0),Optional("homeAttractionWeight",1),Optional("homeStep",200),Optional("homeFarStep",600));
         if(!float.IsFinite(p.RetreatWeight)||p.RetreatWeight<0||!float.IsFinite(p.RetreatExponent)||p.RetreatExponent<1||
            !float.IsFinite(p.ThreatWeight)||p.ThreatWeight<0||!float.IsFinite(p.UnknownHealthBonus)||p.UnknownHealthBonus<0||
-           !float.IsFinite(p.UnknownThreatFraction)||p.UnknownThreatFraction<0)throw new InvalidDataException("Invalid leash health scoring profile");
+           !float.IsFinite(p.UnknownThreatFraction)||p.UnknownThreatFraction<0||!float.IsFinite(p.HealthyRetreatCost)||p.HealthyRetreatCost<0||!float.IsFinite(p.HomeAttractionWeight)||p.HomeAttractionWeight<0||!float.IsFinite(p.HomeStep)||p.HomeStep<=0||!float.IsFinite(p.HomeFarStep)||p.HomeFarStep<p.HomeStep)throw new InvalidDataException("Invalid leash health scoring profile");
         return p;
     }
 }
@@ -24,8 +25,9 @@ public static class LeashActivityScoring
     {
         var fraction=Estimate.Divide(health,maximum);
         if(!fraction.TryValue(out float hp))return default;
-        float value=profile.RetreatWeight*MathF.Pow(1-Math.Clamp(hp,0,1),profile.RetreatExponent);
-        return Estimate.From(value,SourceId.Utility,profile.RetreatWeight*profile.RetreatExponent*fraction.Spread,
+        float fractionClamped=Math.Clamp(hp,0,1);
+        float value=profile.RetreatWeight*MathF.Pow(1-fractionClamped,profile.RetreatExponent)-profile.HealthyRetreatCost*fractionClamped*fractionClamped;
+        return Estimate.From(value,SourceId.Utility,(profile.RetreatWeight*profile.RetreatExponent+2*profile.HealthyRetreatCost)*fraction.Spread,
             fraction.Age,estimated:true);
     }
 

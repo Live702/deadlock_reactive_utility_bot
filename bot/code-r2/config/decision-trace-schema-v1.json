@@ -104,7 +104,7 @@
     "inRangePressureTargetUtility",
     "damageBudgetCost",
     "switchingCost",
-    "retreatHealthBonus",
+    "netRetreatHealthValue",
     "remainingHpThreatCost",
     "incomingStructureResponse",
     "seenWalkerWindupResponse",
@@ -116,7 +116,7 @@
     "1003": "inRangePressureTargetUtility",
     "1004": "damageBudgetCost",
     "1005": "switchingCost",
-    "1006": "retreatHealthBonus",
+    "1006": "netRetreatHealthValue: missingHP desirability minus finite healthy-retreat opportunity cost",
     "1007": "remainingHpThreatCost",
     "1008": "incomingStructureResponse",
     "1009": "seenWalkerWindupResponse",
@@ -273,5 +273,13 @@
     "modelScope": "delegation seats only; prospective gun value estimated from current own self-LOS+VisibleResources admitted targets, not future LOS/hit proof; healing rate/retreat travel/weights are developer priors; no new authority or actual shoot/buy/heal action",
     "hold": "physical displacement64u resets duration;5s grace, cubic rise toward30s capped32score units, productive factor0.5; remembered departed hold spot discourages immediate reversal, finite30s decay",
     "comparator": "Valve comparator retains original scoring; arrays still emitted with enabled=false"
+  },
+  "retreatHealReturn": {
+    "authority": "Phase2 n1 05.43; run14/14r audit, all new values n6-proposed uncalibrated",
+    "curve": "existing term5 is net recovery value: retreatWeight*(1-HPfraction)^retreatExponent - healthyRetreatCost*HPfraction^2, finite and monotonic; no new eligibility/forced state",
+    "geometry": "slots2/3 become current-relative home steps200/600 using local Z then existing native snap; same8query bank; current/front/urgent slots preserved; home pull missingHP^2*homeAttractionWeight",
+    "returnBehavior": "recovered health reduces recovery utility; same selector re-enters lane, no HP latch or camp/buy/return script",
+    "analysis": "scripts/retreat-cycle-report.py uses posthoc diagnostics only, clock tick/64 checked within JSON decimal precision; <=35/50% bands,80% recovery,1000u base and500u wave are labelled DIAGNOSTIC PROXIES, not acceptance thresholds",
+    "limits": "both baseline runs had no observed <=35% exposure; no full heal-return cycle proven; regen source unobserved;14r has41missing trace rows. Offline replay/geometry is not native heal/motion/fidelity proof"
   }
 }
