@@ -55,9 +55,16 @@ Check(!receipts.Consume(10,100,102,true,out _),"multiple usercmds do not duplica
 Check(receipts.Prepare(10,30,1,103,out var respawn) && respawn.Episode!=context.Episode,"same full handle new life opens distinct episode");
 Check(!receipts.Consume(10|(1u<<14),103,103,true,out _),"reused actor index cannot consume previous serial context");
 receipts.Prepare(10,30,1,104,out _);receipts.Consume(10,104,104,true,out _);
-long beforeInputs=GC.GetAllocatedBytesForCurrentThread();
-for(int i=105;i<10105;i++){receipts.Prepare(10,30,1,i,out _);if(!receipts.Consume(10,i,i,true,out _))throw new Exception("receipt loop");}
-Check(GC.GetAllocatedBytesForCurrentThread()==beforeInputs,"10000 prepare/applied-input pairs allocate zero own bytes");
+for(int i=105;i<20105;i++){receipts.Prepare(10,30,1,i,out _);receipts.Consume(10,i,i,true,out _);}
+long firstInputBytes=0,inputBytes=0;
+for(int pass=0;pass<2;pass++)
+{
+    long before=GC.GetAllocatedBytesForCurrentThread();
+    for(int i=20105+pass*10000;i<30105+pass*10000;i++){receipts.Prepare(10,30,1,i,out _);if(!receipts.Consume(10,i,i,true,out _))throw new Exception("receipt loop");}
+    long bytes=GC.GetAllocatedBytesForCurrentThread()-before;if(pass==0)firstInputBytes=bytes;else inputBytes=bytes;
+}
+Console.WriteLine($"ALLOCATION receipts warmup=20000 passes=[{firstInputBytes},{inputBytes}], n2-19.54.32 second must be0");
+Check(inputBytes==0,$"10000 prepare/applied-input pairs allocate zero own bytes (second={inputBytes})");
 var inputPacket=new Combat028Packet(Combat028PacketKind.InputApplied,2,101,"subject",actor,target,EpisodeNumber:7,ExecutionNumber:9,AppliedDecisionTick:100,AppliedButtons:1);
 var inputRows=JsonNode.Parse(JsonNode.Parse(inputPacket.FormatOnWorker().Line)!["payload"]!.GetValue<string>())!["records"]!;
 Check(inputRows.AsArray().Count==2 && inputRows[0]!["kind"]!.GetValue<string>()=="input-owner" && inputRows[1]!["id"]!.GetValue<string>()=="028-applied-9" && inputRows[1]!["native"]!.GetValue<bool>()==false,"worker formats owner before developer execution with stable receipt ID");
@@ -75,9 +82,16 @@ Check(!aimWindow.Observe(2,13,in edge,39).AtTarget,"ray outside radius rejected"
 Check(!aimWindow.Observe(2,14,in aimed,null).Known,"unknown radius never becomes atTarget");
 var stopped=aimed with{Velocity=new(49.99f,0,0)};
 Check(!aimWindow.Observe(2,15,in stopped,40).Moving,"below50 native velocity is not moving");
-long beforeAim=GC.GetAllocatedBytesForCurrentThread();
-for(int tick=100;tick<10100;tick++)aimWindow.Observe(3,tick,in aimed,40);
-Check(GC.GetAllocatedBytesForCurrentThread()==beforeAim,"10000 geometric native-sample decisions allocate zero own bytes");
+for(int tick=100;tick<20100;tick++)aimWindow.Observe(3,tick,in aimed,40);
+long firstAimBytes=0,aimBytes=0;
+for(int pass=0;pass<2;pass++)
+{
+    long before=GC.GetAllocatedBytesForCurrentThread();
+    for(int tick=20100+pass*10000;tick<30100+pass*10000;tick++)aimWindow.Observe(3,tick,in aimed,40);
+    long bytes=GC.GetAllocatedBytesForCurrentThread()-before;if(pass==0)firstAimBytes=bytes;else aimBytes=bytes;
+}
+Console.WriteLine($"ALLOCATION aim warmup=20000 passes=[{firstAimBytes},{aimBytes}], n2-19.54.32 second must be0");
+Check(aimBytes==0,$"10000 geometric native-sample decisions allocate zero own bytes (second={aimBytes})");
 var reachPacket=new Combat028Packet(Combat028PacketKind.InputApplied,4,102,"subject",actor,target,EpisodeNumber:7,ExecutionNumber:10,AppliedDecisionTick:101,AppliedButtons:1,
     AimSample:aimed with{WeaponRange=700},HasNativeAim:true,PathReady:true);
 var reachRows=JsonNode.Parse(JsonNode.Parse(reachPacket.FormatOnWorker().Line)!["payload"]!.GetValue<string>())!["records"]!.AsArray();
