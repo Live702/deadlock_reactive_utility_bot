@@ -258,5 +258,20 @@
     "1421": "cached-candidate soft response: elapsed ticks, has native-snapped choice, chosen XYZ, cachedOnly1; not movement achievement",
     "1422": "zone released: rolling fraction, last applied damage time, admitted low-exposure inference; not omniscient safe proof",
     "1424": "AI-on cancels previous own native order with typed Stop, clears local order lifecycle, then reissues newly scored goal; elapsed trigger ticks"
+  },
+  "positionValueDiagnostics": {
+    "marker": "N5_POSITION_VALUE",
+    "transport": "existing bounded worker diagnostics; three purpose-specific copied candidate arrays per planned decision, plus explicit hot-stove evaluations",
+    "purpose": {
+      "0": "LanePresence",
+      "1": "PressureStructure",
+      "2": "RetreatHeal"
+    },
+    "decision": "plan = next decision id; cached hot-stove = current decision id",
+    "candidates": "native-snapped point/null; score/null; reason; used-prior; Damage/Safety/Attractor/Travel terms; outgoing/incoming/travel/retreat/recovery/foregone opportunity/net damage; hold duration/revisit costs; structure/hot-stove costs",
+    "winnerMargin": "signed selected raw score minus best other scored candidate; null if unavailable/no alternative; bestRawCandidate separately given",
+    "modelScope": "delegation seats only; prospective gun value estimated from current own self-LOS+VisibleResources admitted targets, not future LOS/hit proof; healing rate/retreat travel/weights are developer priors; no new authority or actual shoot/buy/heal action",
+    "hold": "physical displacement64u resets duration;5s grace, cubic rise toward30s capped32score units, productive factor0.5; remembered departed hold spot discourages immediate reversal, finite30s decay",
+    "comparator": "Valve comparator retains original scoring; arrays still emitted with enabled=false"
   }
 }

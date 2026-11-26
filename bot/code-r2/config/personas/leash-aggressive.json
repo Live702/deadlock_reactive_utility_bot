@@ -96,5 +96,23 @@
     "positionWeight": 100000,
     "retreatWeight": 100000,
     "safeExposureFraction": 0.1
+  },
+  "positionNet": {
+    "authority": "USER short-horizon net-value and long-hold SME guidance; ALL numeric scales n4 developer priors, uncalibrated; damage/recovery estimates are not shot/heal proof",
+    "horizonSeconds": 3,
+    "damageScoreWeight": 0.035,
+    "moveSpeed": 320,
+    "recoveryHpPerSecond": 50,
+    "recoveryOpportunityFraction": 0.25,
+    "unknownIncomingPerThreat": 50,
+    "holdGraceSeconds": 5,
+    "holdRampSeconds": 30,
+    "holdWeight": 32,
+    "productiveHoldScale": 0.5,
+    "holdRadius": 100,
+    "movementResetDistance": 64,
+    "revisitSeconds": 30,
+    "revisitMinimumCost": 4,
+    "unknownRetreatSeconds": 2
   }
 }

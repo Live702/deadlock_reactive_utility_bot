@@ -1,0 +1,26 @@
+using System.Numerics;
+using DeadworksManaged.Api;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Fixtures;
+using MetaBot.Decision.Positioning;
+internal static partial class LeashingNativeController
+{
+    private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown; // matched policy comparator unchanged
+    private static PositionShot[] CurrentPositionShots(Actor a)
+    {
+        return a.Targets.Where(t=>t.Alive&&t.AdmittedTick==GlobalVars.TickCount&&t.Position.HasValue)
+            .Select(t=>new PositionShot(t.Handle,t.Position.Value,t.Health,a.Admitted.TryGetValue(t.Handle,out var fact)&&fact.Fields.HasFlag(PolicyField.VisibleResources|PolicyField.SelfLineOfFire))).ToArray();
+    }
+    private static void EmitPositionChoice(Actor a,int purpose,string evaluation,in PositionChoice choice,ReadOnlySpan<PositionNetTerms> net,ReadOnlySpan<HoldPositionTerms> hold)
+    {
+        // Only copied value arrays/records cross the worker boundary. No schema/entity/capability references.
+        var scores=new object[a.PositionTrace.Length];var summary=PositionMargins.Summarize(choice,a.PositionTrace);
+        for(int i=0;i<a.PositionTrace.Length;i++)
+        {
+            var s=a.PositionTrace[i];var point=a.Positions[i].Point;bool valid=s.Score.TryValue(out float value);
+            scores[i]=new{candidate=s.Id,point=point.HasValue?new{x=point.Value.X,y=point.Value.Y,z=point.Value.Z}:null,score=valid?(float?)value:null,reason=s.Reason.ToString(),s.UsedPrior,s.DamageTerm,s.SafetyTerm,s.AttractorTerm,s.TravelTerm,net=net[i],hold=hold[i],structureCost=a.DangerTerms[i].Total,hotStoveCost=point.HasValue?HotStoveCost.At(a.Scene.Self.Value,point.Value,a.HotView,a.HotProfile):(float?)null};
+        }
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,decision=evaluation=="plan"?a.Decision+1:a.Decision,purpose,evaluation,ownWeaponRange=a.Range,ownWeaponDps=a.Dps,weaponVDataBound=a.WeaponBound,selfPosition=a.SelfPoseKnown?new{x=a.Scene.Self.Value.X,y=a.Scene.Self.Value.Y,z=a.Scene.Self.Value.Z}:null,enabled=PositionValueEnabled(a),winner=choice.Id,winnerScore=summary.WinnerScore,runnerUpScore=summary.RunnerUp,winnerMargin=summary.Margin,bestRawCandidate=summary.BestRaw,bestRawScore=summary.BestRawScore,choice.KeptIncumbent,choice.HoldOnly,choice.Degraded,candidates=scores,scope="admitted model estimates and finite soft hold cost; no future-LOS/hit/heal or actual movement proof"});
+    }
+}

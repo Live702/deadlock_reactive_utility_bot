@@ -48,9 +48,9 @@ internal static partial class LeashingNativeController
         if(!a.HotPending)return;a.HotPending=false;
         // Pure rescore of the last native-snapped candidates. No extra admission, trace or nav query.
         // Every activity gets the finite positional cost; ordinary soft selection follows in the scheduled plan.
-        a.Scene.LanePoint=ChoosePoint(a,pawn,a.Scene.LanePoint.Point);
-        a.Scene.TowerPoint=ChoosePoint(a,pawn,a.Scene.TowerPoint.Point);
-        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.Scene.Self);
+        a.Scene.LanePoint=ChoosePoint(a,pawn,a.Scene.LanePoint.Point,evaluation:"hot-stove");
+        a.Scene.TowerPoint=ChoosePoint(a,pawn,a.Scene.TowerPoint.Point,purpose:1,evaluation:"hot-stove");
+        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.Scene.Self,purpose:2,evaluation:"hot-stove");
         a.HotResponseTick=GlobalVars.TickCount;
         var point=a.Activity==MetaBot.Decision.Selection.ActivityKind.RetreatHeal?a.Scene.RetreatPoint:a.Activity==MetaBot.Decision.Selection.ActivityKind.PressureStructure?a.Scene.TowerPoint:a.Scene.LanePoint;
         Emit(a,TraceRowType.Parameter,stackalloc float[6]{a.HotResponseTick-a.HotTriggerTick,point.HasChoice?1:0,point.Point.Value.X,point.Point.Value.Y,point.Point.Value.Z,1},1421);
