@@ -42,7 +42,7 @@ public sealed partial class FirstBot
                 else accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
             }
             Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
-                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,escapeSeat,source=escapeSeat?"USER run35 enemy Guardian exposure birth test":"USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
+                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,escapeSeat,source=escapeSeat?"n1-tasked run35b exposure test; seed from retained native snap":"USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
             if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return false;}
             var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
             plans.Add((seat,snap!.Value,walkGoal));
@@ -104,7 +104,7 @@ public sealed partial class FirstBot
         Log("guardian-escape-fixture",new{accepted,seed=Point(GuardianEscapeFixture.Seed),snapped=Point(point),guardianCount=guardian.Length,
             guardian=guardian.Length==1?Point(guardian[0].Position):null,distance=guardian.Length==1?(float?)Vector3.Distance(point,guardian[0].Position):null,
             bodies,scope="one-time public structure collision geometry; conservative scaled OBB sphere plus112u; no collision/LOS proof against map world or other actors",
-            test="run35 Amber lane4 only; ordinary birth API; no runtime policy change; suggested120s; qualifying damage required to test hot stove"});
+            test="run35b Amber lane4 only; ordinary birth API; no runtime policy change; suggested120s; qualifying damage required to test hot stove"});
         return accepted;
     }
 

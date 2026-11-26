@@ -5,7 +5,8 @@ namespace MetaBot.Decision.Fixtures;
 public static class GuardianEscapeFixture
 {
     public static readonly Vector3 Guardian=new(0,1792,376.03125f);
-    public static readonly Vector3 Seed=new(0,792,376.03125f);
+    // Repeated native snap in run35 capture, revalidated against post-spawn public Guardian/body geometry.
+    public static readonly Vector3 Seed=new(-4.6600394f,784.72504f,322.72345f);
     public const float MaxSnap=50,MinimumDistance=900,MaximumDistance=1100,BodyMargin=112;
     public static bool IsSeat(LeashingSeat seat)=>seat.Team==2&&seat.Lane==4;
     public static bool ValidSnap(Vector3 point,Vector3 guardian)=>PositionEstimate.Finite(point)&&PositionEstimate.Finite(guardian)&&Vector3.Distance(point,Seed)<=MaxSnap&&Vector3.Distance(guardian,Guardian)<=128&&Vector3.Distance(point,guardian)>=MinimumDistance&&Vector3.Distance(point,guardian)<=MaximumDistance;
