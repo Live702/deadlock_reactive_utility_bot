@@ -166,6 +166,11 @@ internal static class LeashingNativeController
         }
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
+        // LOOK may follow a planning-admitted/last-seen point before self FOV is
+        // acquired. It is never firing authority. Refresh from this actor's frame.
+        if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
+        {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
+        else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
@@ -198,7 +203,7 @@ internal static class LeashingNativeController
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
-        FiringLease proof=default;
+        FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
         {
             var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus);
@@ -207,13 +212,19 @@ internal static class LeashingNativeController
                 var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
                 var hp=seen.VisibleHealth is{} raw?Estimate.From(raw,SourceId.Admission):default;
                 Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,Vector3.Distance(pawn.Position,seen.Position)<=a.Range,seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
-                a.Scene.SetTargets(current);a.LastFace=current[0].Position;a.TargetAt=GlobalVars.CurTime;
+                a.Scene.SetTargets(current);
+                // The endpoint is native producer geometry, exposed for LOOK only
+                // after its matching target passes this frame's perception boundary.
+                a.LastFace=PositionEstimate.From(proof.Endpoint,SourceId.Admission);a.TargetAt=GlobalVars.CurTime;
             }
-            else if(a.Scene.Tick!=a.Targets.FirstOrDefault().AdmittedTick)a.Scene.SetTargets([]);
+            else a.Scene.SetTargets([]);
         }
+        else a.Scene.SetTargets([]);
         a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(a.Port.TargetChoice.HasTarget){a.Focus=a.Port.TargetChoice.Target.Handle;a.LastFace=a.Port.TargetChoice.Target.Position;a.TargetAt=GlobalVars.CurTime;}
-        var face=intent.Face;if(!a.Port.TargetChoice.HasTarget&&a.LastFace.HasValue&&GlobalVars.CurTime-a.TargetAt<=.25f)face=a.LastFace;
+        // Losing self LOS revokes attacks immediately, but must not redirect the
+        // motor to the stand point before reaction/turning can acquire the target.
+        var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
+            age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
         if(intent.MoveRequested)
         {
@@ -232,11 +243,19 @@ internal static class LeashingNativeController
         var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested,intent.FireRequested));
         var b=cmd.Base!;b.Forwardmove=motor.Forward;b.Leftmove=motor.Left;b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
-        bool fire=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&intent.FireRequested&&motor.ReactionReady&&motor.AimAligned&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
+        bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
+        var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
+            intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
+        bool fire=intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
         ulong buttons=fire?(ulong)InputButton.Attack:0;if(motor.Forward>.01f)buttons|=(ulong)InputButton.Forward;else if(motor.Forward<-.01f)buttons|=(ulong)InputButton.Back;
         if(motor.Left>.01f)buttons|=(ulong)InputButton.MoveLeft;else if(motor.Left<-.01f)buttons|=(ulong)InputButton.MoveRight;
         b.ButtonsPb!.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;
-        if(intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)(fire?0:!proof.Admitted?1:!proof.NativeReady?3:4),flags:fire?1u:0);
+        // Cached planning range is a diagnostic proposal ONLY. Every Attack still
+        // needs the fresh intent + exact current proof above, including on FOV loss.
+        bool proposed=false;
+        if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0)foreach(var plannedTarget in a.Targets)
+            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange){proposed=true;break;}
+        if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;
     }

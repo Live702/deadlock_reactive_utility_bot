@@ -107,7 +107,8 @@ public sealed class PolicyPerception : N5PluginBase
         var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{self,fact});var visible=new Dictionary<uint,VisibilityEvidence>{{target.EntityHandle,evidence}};
         var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visible,0,observer),"leash-firing",GlobalVars.TickCount,PerceptionBoundary.Diagnose(raw,pawn.EntityHandle,visible,0));
         bool admitted=frame.AdmittedEntities.Any(e=>e.Handle==target.EntityHandle)&&Audit.Use(frame,"leash-firing",new[]{target.EntityHandle},GlobalVars.CurTime);
-        proof=proof with {Admitted=admitted};return frame;
+        proof=proof with {Admitted=admitted,AdmissionDenial=!admitted&&proof.AdmissionDenial==MetaBot.Decision.Motor.FireDenial.None
+            ?MetaBot.Decision.Motor.FireDenial.AdmissionRejected:proof.AdmissionDenial};return frame;
     }
     internal static bool Use(PolicyFrame frame,string consumer,params uint[] handles)
     {
