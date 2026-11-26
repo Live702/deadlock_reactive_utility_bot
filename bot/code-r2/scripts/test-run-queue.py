@@ -1,4 +1,4 @@
-import importlib.util,json,pathlib,tempfile,unittest
+import importlib.util,json,pathlib,tempfile,unittest,subprocess,sys
 from unittest.mock import patch
 s=importlib.util.spec_from_file_location('queue',pathlib.Path(__file__).with_name('run-queue.py'));m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 class Queue(unittest.TestCase):
@@ -32,4 +32,14 @@ class Queue(unittest.TestCase):
    job['dll_sha256']='0'*64
    with patch.object(m.subprocess,'check_output',side_effect=['a'*40,'']):
     with self.assertRaises(ValueError):m.validate(job)
+ def test_synthetic_launcher_writes_ready_without_model_turn(self):
+  with tempfile.TemporaryDirectory() as d:
+   base=pathlib.Path(d);source=base/'source';source.mkdir();(source/'scripts').mkdir();dll=source/'FirstBot/bin/Release/net10.0/FirstBot.dll';dll.parent.mkdir(parents=True);dll.write_bytes(b'synthetic')
+   sha=m.digest(dll);(source/'.gitignore').write_text('FirstBot/bin/\nlogs/\n')
+   code="import pathlib,json,time\np=pathlib.Path('logs');p.mkdir(exist_ok=True)\n(p/'one-server.log').write_text('REG '+json.dumps({'Handle':7})+'\\n')\ntime.sleep(.15)\n(p/'one-manifest.json').write_text(json.dumps({'outcome':'exited','liveUnchanged':True,'pluginSHA256':"+repr(sha)+"}))\n"
+   (source/'scripts/runtime-run.py').write_text(code)
+   subprocess.run(['git','init','-q',str(source)],check=True);subprocess.run(['git','-C',str(source),'add','.'],check=True);subprocess.run(['git','-C',str(source),'-c','user.name=queue-test','-c','user.email=queue-test@localhost','commit','-qm','synthetic'],check=True)
+   commit=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip();out=base/'out';out.mkdir()
+   job=dict(label='one',source_root=str(source),runtime_root=str(source),commit=commit,dll=str(dll),dll_sha256=sha,n2_pass='SYNTHETIC',n1_announcement='SYNTHETIC',command=[sys.executable,'-B',str(source/'scripts/runtime-run.py'),'1','one'],ready=dict(file=str(source/'logs/one-server.log'),marker='REG ',identity_key='Handle',count=1))
+   self.assertEqual(m.run_job(job,out,.01),'COMPLETE');self.assertTrue((out/'one.READY.json').exists());self.assertTrue((out/'one.COMPLETE.json').exists())
 if __name__=='__main__':unittest.main()
