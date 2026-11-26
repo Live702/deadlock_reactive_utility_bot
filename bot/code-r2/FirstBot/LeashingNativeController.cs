@@ -33,6 +33,7 @@ internal static partial class LeashingNativeController
         internal readonly uint[] ActivityApproximate=new uint[3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
+        internal readonly float KnownFrontStandoff;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
@@ -68,6 +69,7 @@ internal static partial class LeashingNativeController
         internal Actor(JsonDocument profile,uint handle,string faultPath)
         {
             Profile=profile;Handle=handle;Scene.Actor=handle;var root=profile.RootElement;
+            KnownFrontStandoff=PositionAttractors.ReadKnownFrontStandoff(root);
             float Read(string key)=>root.GetProperty(key).GetSingle();
             var tw=root.GetProperty("targets");Scene.TargetWeights=new(tw.GetProperty("minion").GetSingle(),tw.GetProperty("tower").GetSingle(),tw.GetProperty("hero").GetSingle(),tw.GetProperty("lastHit").GetSingle(),tw.GetProperty("distancePenalty").GetSingle());
             Scene.TargetUtility=TargetUtilityProfile.Read(root.GetProperty("targetUtility"));
@@ -197,7 +199,7 @@ internal static partial class LeashingNativeController
         var currentField=Fields.At(self,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
         a.Scene.Threat=currentField.UnknownThreats==0?currentField.ExpectedDamage:default; // partial admitted sums are not complete exposure
         var p=a.Profile.RootElement;float standoff=p.GetProperty("standoff").GetSingle();
-        var behind=PositionAttractors.BehindFront(lane,a.Team,a.Front,K(standoff));
+        var behind=PositionAttractors.BehindFront(lane,a.Team,a.Front,K(a.KnownFrontStandoff));
         if(behind.HasValue&&a.Wave.HasValue)behind=behind with {Value=new Vector3(behind.Value.X,behind.Value.Y,a.Wave.Value.Z)}; // admitted ground-wave level, not fitted transport height
         PositionEstimate reference=behind.HasValue?behind:PositionAttractors.BehindGuardian(lane,a.Team,a.OwnGuardian,K(standoff));
         if(!reference.HasValue)reference=a.Scene.Self;
