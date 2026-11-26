@@ -313,7 +313,7 @@ def main():
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
     fresh_dns=resolver_module.SteamReResolution(probe=windows_dns.probe,allowed_names=allowed_names)
-    manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,resolver='Windows Resolve-DnsName for launch and fresh checks',cache='allowed names only; other names counted, never logged',ttl='Windows TTL where provided; null otherwise')
+    manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=10,roundSpacingSeconds=2,cap=4,resolver='Windows Resolve-DnsName for launch and fresh checks',cache='allowed names only; other names counted, never logged',ttl='Windows TTL where provided; null otherwise')
     process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
         native_invocation=[str(exe),*flags]
