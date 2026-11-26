@@ -8,6 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../config/leash-twelve.json" LogicalName="MetaBot.LeashTwelve" />
     <EmbeddedResource Include="../config/personas/leash-*.json" LogicalName="MetaBot.Persona.%(Filename)" />
     <EmbeddedResource Include="../config/travel-reference-inputs.json" LogicalName="MetaBot.TravelReferenceInputs" />
     <EmbeddedResource Include="../config/lane-selected.json" Condition="Exists('../config/lane-selected.json')" LogicalName="MetaBot.SelectedLaneGeometry" />

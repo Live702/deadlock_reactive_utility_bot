@@ -1,0 +1,74 @@
+using System.Numerics;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Decision.Fixtures;
+// Bounded, diagnostic-only setup inventory. Stored identities/copies are never policy inputs.
+internal sealed class TwelveBirthGeometry
+{
+    private const int EntitySlots=32768,ScanPerTick=256,CopyPerTick=8,Maximum=4096;
+    private int cursor,copied,lastTick=-1;private readonly List<uint> handles=new();
+    private readonly List<BirthBounds> bounds=new();private readonly List<object> unknown=new();
+    private readonly List<uint> triggers=new();private readonly HashSet<(int Team,int Lane)> guardians=new();
+    internal bool Complete=>cursor==EntitySlots&&copied==handles.Count;
+    internal bool Advance()
+    {
+        if(Complete)return true;
+        if(lastTick==GlobalVars.TickCount)return Complete;lastTick=GlobalVars.TickCount;
+        if(cursor<EntitySlots)
+        {
+            int end=Math.Min(EntitySlots,cursor+ScanPerTick);
+            for(;cursor<end;cursor++)
+            {
+                var e=CBaseEntity.FromIndex(cursor);if(e is not{IsValid:true})continue;
+                if(e.Schema is not(Schema.CBaseTrigger or Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_BarrackBoss or Schema.CNPC_Boss_Tier3)&&e.DesignerName!="destroyable_building")continue;
+                if(handles.Count==Maximum)throw new InvalidOperationException("twelve geometry inventory overflow");
+                handles.Add(e.EntityHandle);
+            }
+            return false;
+        }
+        int stop=Math.Min(handles.Count,copied+CopyPerTick);
+        for(;copied<stop;copied++)
+        {
+            var e=CBaseEntity.FromHandle(handles[copied]);if(e is not{IsValid:true}){unknown.Add(new{handle=handles[copied],reason="deleted during staged inventory"});continue;}
+            bool trigger=e.Schema is Schema.CBaseTrigger;
+            if(trigger){triggers.Add(e.EntityHandle);if(((Schema.CBaseTrigger)e.Schema!).m_bDisabled)continue;}
+            if(e.Schema is Schema.CNPC_TrooperBoss guardian&&e.SubclassVData?.Name is "npc_boss_tier1" or "alt_npc_boss_tier1")guardians.Add((e.TeamNum,guardian.m_iLane));
+            if(TryRead(e,trigger?"trigger":"structure",out var b)&&BirthGeometry.TryWorldBox(in b,out _,out _))bounds.Add(b);
+            else{unknown.Add(new{handle=e.EntityHandle,name=e.DesignerName,reason="missing/unsupported bounds, absolute scale or enclosure"});if(!trigger)throw new InvalidOperationException("required structure bounds unavailable");}
+        }
+        if(Complete)
+        {
+            if(!new[]{2,3}.All(team=>new[]{1,4,6}.All(lane=>guardians.Contains((team,lane)))))throw new InvalidOperationException("required six-Guardian structure inventory incomplete");
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_GEOMETRY",new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,scanSlots=EntitySlots,scanPerTick=ScanPerTick,copyPerTick=CopyPerTick,inventory=handles.Count,guardians=guardians.Count,
+                bounds=bounds.Select(b=>new{handle=b.Handle,b.Kind,origin=P(b.Origin),min=P(b.Min),max=P(b.Max),rotation=P(b.Rotation),b.AbsoluteScale,b.TriggerBloat,b.SolidType,b.SolidFlags}).ToArray(),unknown=unknown.ToArray(),
+                triggerVentCoverage="UNKNOWN: typed CBaseTrigger inventory/enclosures/touch is not complete brush/vent/spawn-filter coverage; no absence-as-clearance claim",policyInput=false});
+        }
+        return Complete;
+    }
+    internal void Validate(Vector3 point,float radius,float minimumZ,float maximumZ,uint pawn)
+    {
+        foreach(var b in bounds)
+        {
+            var current=CBaseEntity.FromHandle(b.Handle);
+            if(current is not{IsValid:true}||current.BodyComponent?.SceneNode is not{IsValid:true} node||node.AbsOrigin!=b.Origin||node.AbsRotation!=b.Rotation)throw new InvalidOperationException("setup geometry identity/pose changed since bounded capture");
+            if(BirthGeometry.TryWorldBox(in b,out var min,out var max)&&BirthGeometry.Overlaps(point,radius,minimumZ,maximumZ,min,max))
+                throw new InvalidOperationException("conservative birth enclosure overlap: "+b.Kind+" "+b.Handle);
+        }
+        foreach(uint handle in triggers)
+        {
+            if(CBaseEntity.FromHandle(handle)?.Schema is not Schema.CBaseTrigger t||t.m_bDisabled)continue;
+            var touching=t.m_hTouchingEntities;if(touching.Count>256)throw new InvalidOperationException("trigger touch-list validation bound exceeded");
+            for(int i=0;pawn!=0&&i<touching.Count;i++)if(touching.RawHandle(i)==pawn)throw new InvalidOperationException("native trigger touch witness at birth");
+        }
+    }
+    internal static bool TryRead(CBaseEntity e,string kind,out BirthBounds b)
+    {
+        b=default;var c=e.Collision;var node=e.BodyComponent?.SceneNode;
+        if(c is not{IsValid:true}||node is not{IsValid:true}||e.Schema is not Schema.CBaseEntity schema)return false;
+        float scale=schema.m_CBodyComponent?.m_pSceneNode?.m_flAbsScale??float.NaN;
+        float bloat=kind=="trigger"?schema.m_pCollision?.m_triggerBloat??0:0;
+        b=new(e.EntityHandle,kind,node.AbsOrigin,c.Mins,c.Maxs,node.AbsRotation,scale,bloat,(int)c.SolidType,(int)c.SolidFlags);
+        return scale==1&&BirthSeparation.TryRadius(b.Min,b.Max,out _);
+    }
+    internal static object P(Vector3 p)=>new{x=p.X,y=p.Y,z=p.Z};
+}

@@ -1,0 +1,27 @@
+using System.Numerics;
+namespace MetaBot.Decision.Fixtures;
+// Geometry witnesses only: a conservative enclosure can veto a placement; it
+// never proves complete native brush/trigger/vent coverage.
+public readonly record struct BirthBounds(uint Handle,string Kind,Vector3 Origin,Vector3 Min,Vector3 Max,Vector3 Rotation,float AbsoluteScale,float TriggerBloat=0,int SolidType=0,int SolidFlags=0);
+public static class BirthGeometry
+{
+    public static bool TryWorldBox(in BirthBounds b,out Vector3 min,out Vector3 max)
+    {
+        min=max=default;
+        if(!PositionFinite(b.Origin)||!PositionFinite(b.Rotation)||b.AbsoluteScale!=1||!BirthSeparation.TryRadius(b.Min,b.Max,out float r)||!float.IsFinite(b.TriggerBloat)||b.TriggerBloat<0)return false;
+        // For axis-aligned geometry the local enclosure translates directly.
+        // Other rotations use a full3D enclosing cube, avoiding guessed Euler conventions.
+        if(b.Rotation==Vector3.Zero){min=b.Origin+b.Min;max=b.Origin+b.Max;}
+        else{min=b.Origin-new Vector3(r);max=b.Origin+new Vector3(r);}
+        min-=new Vector3(b.TriggerBloat);max+=new Vector3(b.TriggerBloat);
+        return PositionFinite(min)&&PositionFinite(max);
+    }
+    public static bool Overlaps(Vector3 origin,float radius,float verticalMin,float verticalMax,Vector3 boxMin,Vector3 boxMax,float margin=16)
+    {
+        if(!PositionFinite(origin)||!PositionFinite(boxMin)||!PositionFinite(boxMax)||!float.IsFinite(radius)||radius<=0||!float.IsFinite(verticalMin)||!float.IsFinite(verticalMax)||verticalMin>verticalMax)return true;
+        if(origin.Z+verticalMax+margin<boxMin.Z||origin.Z+verticalMin-margin>boxMax.Z)return false;
+        float x=Math.Clamp(origin.X,boxMin.X,boxMax.X),y=Math.Clamp(origin.Y,boxMin.Y,boxMax.Y);
+        return Vector2.DistanceSquared(new(origin.X,origin.Y),new(x,y))<=(radius+margin)*(radius+margin);
+    }
+    private static bool PositionFinite(Vector3 p)=>float.IsFinite(p.X)&&float.IsFinite(p.Y)&&float.IsFinite(p.Z);
+}

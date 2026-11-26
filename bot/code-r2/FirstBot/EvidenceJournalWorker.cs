@@ -12,6 +12,9 @@ internal static class EvidenceJournalWorker
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
     private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false,object? Payload=null,bool PrefixPayload=false,bool IncludeFields=false);
     private const int Capacity=1024;
+#if REPLAY_PROFILING
+    internal static readonly List<double> ReplayFormatMs=new(),ReplayDurabilityMs=new();
+#endif
     private sealed class Session
     {
         internal readonly BlockingCollection<Record> Queue=new(new FixedRecordQueue<Record>(Capacity),Capacity);
@@ -114,6 +117,11 @@ internal static class EvidenceJournalWorker
     }
     private static Record Format(Record record)
     {
+#if REPLAY_PROFILING
+        long formatAt=Stopwatch.GetTimestamp();try
+        {
+#endif
+
         if(record.Payload is{} payload)
         {
             string json=JsonSerializer.Serialize(payload,record.IncludeFields?DiagnosticJson:null);
@@ -126,6 +134,10 @@ internal static class EvidenceJournalWorker
         if(record.Fault is{} fault)return new(record.Path,JsonSerializer.Serialize(new{kind="activity-fault",fault,scope="runtime failure, not a tactical veto"}),record.Marker);
         if(record.Snapshot is not{} packet)return record;
         var formatted=packet.FormatOnWorker();return new(record.Path,formatted.Line,formatted.Marker);
+
+#if REPLAY_PROFILING
+        }finally{ReplayFormatMs.Add(Stopwatch.GetElapsedTime(formatAt).TotalMilliseconds);}
+#endif
     }
     private static void Run(Session s)
     {
@@ -154,9 +166,15 @@ internal static class EvidenceJournalWorker
                     if(!streams.TryGetValue(record.Path,out var stream))streams[record.Path]=stream=new StreamWriter(new FileStream(record.Path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false));
                     stream.WriteLine(record.Line);touched.Add(stream);
                 }
+#if REPLAY_PROFILING
+                long durabilityAt=Stopwatch.GetTimestamp();
+#endif
                 foreach(var stream in touched){stream.Flush();((FileStream)stream.BaseStream).Flush(true);}
                 foreach(var record in batch)completion.WriteLine(JsonSerializer.Serialize(new{kind="record",journal=Path.GetFileName(record.Path),marker=record.Marker,completedUTC=DateTime.UtcNow}));
                 completion.Flush();((FileStream)completion.BaseStream).Flush(true);
+#if REPLAY_PROFILING
+                ReplayDurabilityMs.Add(Stopwatch.GetElapsedTime(durabilityAt).TotalMilliseconds);
+#endif
                 Interlocked.Add(ref s.Written,batch.Count);batch.Clear();
                 if(Stopwatch.GetElapsedTime(statsAt).TotalSeconds>=1){WriteStats(s,completion,false,0);statsAt=Stopwatch.GetTimestamp();}
             }
