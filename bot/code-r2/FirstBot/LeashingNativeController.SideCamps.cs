@@ -64,7 +64,7 @@ internal static partial class LeashingNativeController
         for(int i=a.Candidates.Count-1;i>=0;i--)
             if(a.CampSensing.Handles.Contains(a.Candidates[i].EntityHandle)){a.CampCandidateScratch.Add(a.Candidates[i]);a.Candidates.RemoveAt(i);}
         a.CampCandidateScratch.Sort((x,y)=>a.CampSensing.Compare(x.EntityHandle,y.EntityHandle,a.Camps[a.CampSensing.CampId-1].Members));
-        a.Candidates.InsertRange(0,a.CampCandidateScratch);a.CampCandidateScratch.Clear();
+        a.Candidates.InsertRange(a.Candidates.FindLastIndex(e=>e.TeamNum!=a.Team&&e.Schema is DeadworksManaged.Game.Schema.CCitadelPlayerPawn)+1,a.CampCandidateScratch);a.CampCandidateScratch.Clear();
     }
     private static void PlanCamps(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame)
     {

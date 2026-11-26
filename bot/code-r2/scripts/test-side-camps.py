@@ -39,6 +39,7 @@ class Checks(unittest.TestCase):
   plan=controller.split('private static void Plan(',1)[1]
   self.assertLess(plan.index('a.Candidates.Sort('),plan.index('PrioritizeCampCandidates(a);'));self.assertLess(plan.index('PrioritizeCampCandidates(a);'),plan.index('PolicyPerception.Capture('))
   self.assertIn('a.CampSensing.Focus(0)',s)
+  self.assertIn('FindLastIndex(e=>e.TeamNum!=a.Team&&e.Schema is DeadworksManaged.Game.Schema.CCitadelPlayerPawn)+1',s)
   branch=team.split('if(consumer=="leash-plan"&&LeashingNativeController.SideCampsEnabled&&facts.Kind=="NeutralUnit")',1)[1]
   self.assertTrue(branch.lstrip().startswith('return Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");'))
   self.assertIn('rosterObservationWindowSeconds=p.MaxEvidenceAge',s);self.assertIn('sensingScope=',s)

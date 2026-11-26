@@ -104,7 +104,7 @@ Check(cadence.Emit(key with {Breach=true},.5f,out _),"rewound evidence clock doe
 var cohort=new CampSensingCohort();cohort.Focus(definition.Id);for(int i=0;i<3;i++)cohort.Offer(i,(uint)(100+i));
 var focused=new CampRoster(definition);uint[] candidateIds=[900,901,100,101,102];
 Array.Sort(candidateIds,(a,b)=>cohort.Compare(a,b,focused.Members));
-Check(candidateIds[..3].SequenceEqual(new uint[]{100,101,102}),"cohort scheduling precedes general enemy candidates; no raw distance sort can undo it");
+Check(candidateIds[..3].SequenceEqual(new uint[]{100,101,102}),"cohort rank precedes nonhero candidates within its own scheduling tier");
 Check(!focused.Complete&&focused.Members.ToArray().All(m=>m.Handle==0),"cached producer identities are NOT roster/admission evidence");
 float first=64/64f,second=77/64f;
 CampObservation Fresh(int slot,int tick,float now,uint observer=10,uint handle=0)=>new(observer,handle==0?(uint)(100+slot):handle,tick,now,definition.Slots[slot],definition.Subclass,true,true,E(142));
@@ -140,4 +140,18 @@ cohort.Focus(0);cohort.Offer(0,321);Check(cohort.Handles[0]==0,"inactive sensing
 Check(CampSensingCohort.MatchSlot(definition.Slots[1],definition,p.SlotTolerance)==1,"public slot matching schedules an admission candidate only");
 Check(CampSensingCohort.MatchSlot(new(float.NaN,0,0),definition,p.SlotTolerance)== -1,"bad raw position cannot fabricate candidate membership");
 Check(CampSensingCohort.MatchSlot(definition.Slots[0],definition with{Slots=[definition.Slots[0],definition.Slots[0],definition.Slots[2]]},p.SlotTolerance)== -1,"ambiguous static slot match is not candidate coverage");
+// Whole candidate-list contract: visible enemy hero remains ahead of the cohort.
+var heroRoster=new CampRoster(definition);var heroCohort=new CampSensingCohort();heroCohort.Focus(definition.Id);for(int i=0;i<3;i++)heroCohort.Offer(i,(uint)(100+i));
+for(int plan=0;plan<8;plan++)
+{
+    int tick=640+plan*13;float now=tick/64f;
+    var general=new List<uint>{100,900,101,102};uint[] neutrals=[100,101,102];
+    general.RemoveAll(id=>heroCohort.Handles.Contains(id));Array.Sort(neutrals,(a,b)=>heroCohort.Compare(a,b,heroRoster.Members));
+    general.InsertRange(general.FindLastIndex(id=>id==900)+1,neutrals);
+    budget.BeginTick(now,[10u,11u,12u,13u,14u,15u]);var admittedIds=new List<uint>();var campSeen=new List<CampObservation>();
+    foreach(uint id in general)if(budget.Spend(10,"leash-plan",now)){admittedIds.Add(id);if(id is >=100 and <=102)campSeen.Add(Fresh((int)id-100,tick,now));}
+    Check(admittedIds.Count==2&&admittedIds[0]==900,"one visible enemy hero +3cohort neutrals under2rays admits the hero in EVERY plan");
+    heroRoster.Capture(10,1,tick,now,campSeen.ToArray(),p);
+}
+Check(!heroRoster.Complete,"hero-first pressure may leave camp incomplete; priority never grants camp authority");
 Console.WriteLine($"PASS {checks} camp model/utility/epoch/cohort/adversarial checks; supplied visibility, no native smoke or calibrated survival guarantee");
