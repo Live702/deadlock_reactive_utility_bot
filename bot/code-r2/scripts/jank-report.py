@@ -82,8 +82,14 @@ def analyze(samples,commands,damage,orders,queries,ability):
    held=bool(c['held']&bit)
    if held and not previous.get(key,False) and noProgress:out.append(dict(time=s['time'],command=c['command'],tick=c['tick'],source='known PB held edge + .5s no XY progress; native execution UNKNOWN'))
    previous[key]=held
+ positionKnown=sum(s['position'] is not None for s in samples)
  incoming=sum(r['amount'] for r in damage if r['incoming']);outgoing=sum(r['amount'] for r in damage if not r['incoming']);attacks=[r['time'] for r in damage if not r['incoming']]
- return dict(stationaryWindows=windows,stationarySeconds=sum(w['duration'] for w in windows),stationaryFarGoal=farstationary,stationaryFarGoalSeconds=sum(w['farGoalSeconds'] for w in farstationary),zeroInputFarGoal=zeroFar,zeroInputFarGoalSeconds=sum(w['farGoalSeconds'] for w in zeroFar),inputNoDisplacementCandidates=blocked,stationaryUnderDamage=holds,stationaryUnderDamageSeconds=sum(w['duration'] for w in holds),jumpInPlaceCandidates=jumps if maskknown else None,mantleInPlaceCandidates=mantles if maskknown else None,knownMaskCommands=maskknown,unknownMaskCommands=len(commands)-maskknown,directionFrameCounts=dict(keycounts),facingAwayShare=len(away)/len(eligible) if eligible else None,facingEligibleSamples=len(eligible),facingAwayOver1Second=facing,routeSnapFailures=[q for q in queries if q['reason']==111],yawSpikeCandidates=spikes,abilityNames=dict(collections.Counter(x.get('ability') or 'UNKNOWN' for x in ability)),abilityEventCount=len(ability),abilitySpam=None,reorders=orders,reordersPerMinute=len(orders)*60/elapsed if elapsed else None,fidelity=dict(duration=elapsed,observedSeconds=observed,distanceXY=distance,meanSpeedXY=distance/observed if observed else None,movingSeconds=moving,directionReversals=reversals,reversalsPerMinute=len(reversals)*60/elapsed if elapsed else None,damageDealt=outgoing,damageTaken=incoming,damageEventsPerMinute=len(attacks)*60/elapsed if elapsed else None,newThreatReactionSeconds=None,engagementRate=None,reactionGap='first observable admitted threat arrival / response pair not recorded; damage rate is not engagement rate'))
+ result=dict(positionKnownSamples=positionKnown,stationaryWindows=windows,stationarySeconds=sum(w['duration'] for w in windows),stationaryFarGoal=farstationary,stationaryFarGoalSeconds=sum(w['farGoalSeconds'] for w in farstationary),zeroInputFarGoal=zeroFar,zeroInputFarGoalSeconds=sum(w['farGoalSeconds'] for w in zeroFar),inputNoDisplacementCandidates=blocked,stationaryUnderDamage=holds,stationaryUnderDamageSeconds=sum(w['duration'] for w in holds),jumpInPlaceCandidates=jumps if maskknown else None,mantleInPlaceCandidates=mantles if maskknown else None,knownMaskCommands=maskknown,unknownMaskCommands=len(commands)-maskknown,directionFrameCounts=dict(keycounts),facingAwayShare=len(away)/len(eligible) if eligible else None,facingEligibleSamples=len(eligible),facingAwayOver1Second=facing,routeSnapFailures=[q for q in queries if q['reason']==111],yawSpikeCandidates=spikes,abilityNames=dict(collections.Counter(x.get('ability') or 'UNKNOWN' for x in ability)),abilityEventCount=len(ability),abilitySpam=None,reorders=orders,reordersPerMinute=len(orders)*60/elapsed if elapsed else None,fidelity=dict(duration=elapsed,observedSeconds=observed,distanceXY=distance,meanSpeedXY=distance/observed if observed else None,movingSeconds=moving,directionReversals=reversals,reversalsPerMinute=len(reversals)*60/elapsed if elapsed else None,damageDealt=outgoing,damageTaken=incoming,damageEventsPerMinute=len(attacks)*60/elapsed if elapsed else None,newThreatReactionSeconds=None,engagementRate=None,reactionGap='first observable admitted threat arrival / response pair not recorded; damage rate is not engagement rate'))
+ if positionKnown==0:
+  for field in ['stationaryWindows','stationarySeconds','stationaryFarGoal','stationaryFarGoalSeconds','zeroInputFarGoal','zeroInputFarGoalSeconds','inputNoDisplacementCandidates','stationaryUnderDamage','stationaryUnderDamageSeconds','jumpInPlaceCandidates','mantleInPlaceCandidates']:result[field]=None
+  for field in ['distanceXY','meanSpeedXY','movingSeconds','directionReversals','reversalsPerMinute']:result['fidelity'][field]=None
+  result['motionGap']='legacy context has no position channel; 1Hz snapshots cannot satisfy the matched <=.5s gap detector; no interpolation'
+ return result
 
 def read(prefix,until=None):
  context=collections.defaultdict(list);damage=collections.defaultdict(list);queries=collections.defaultdict(list);commands=collections.defaultdict(list);orders=collections.defaultdict(list);ability=collections.defaultdict(list);info={};previous=0;gaps=[];stats=None;maxTime=0
@@ -118,6 +124,19 @@ def read(prefix,until=None):
     commands[a].append(dict(time=t,tick=d['tick'],command=d.get('command'),held=held,axesKnown=known,nonzero=known and math.hypot(fw,left)>.01,frameType=receipt.get('FrameType','UNKNOWN'),directionHeld=d.get('finalDirectionHeld')))
    elif marker=='N5_NATIVE_ABILITY_OBSERVED':ability[a].append(d)
    else:orders[a].append(dict(time=t,tick=d['tick'],reason=d.get('reason','UNKNOWN'),kind=marker))
+ # Legacy AI-off H3 journal: actual final OUR masks/axes; callback tick only, no fabricated native command identity.
+ cp=Path(str(prefix)+'-leash-trace.jsonl.command-fire.jsonl')
+ if cp.exists():
+  for line in lines(cp):
+   try:d=json.loads(line)
+   except ValueError:continue
+   actor=d.get('actor')
+   if actor not in offsets:continue
+   for index,c in enumerate(d.get('commands',[])):
+    tick=c['CallbackTick'];time=tick/64-offsets[actor]
+    if time>maxTime:continue
+    fw,left=c.get('Forward'),c.get('Left');known=fw is not None and left is not None and math.isfinite(fw) and math.isfinite(left)
+    commands[actor].append(dict(time=time,tick=tick,command=None,receiptIndex=index,held=c.get('Final1'),axesKnown=known,nonzero=known and math.hypot(fw,left)>.01,frameType='AI-off own cached final PB'))
  bots={str(a):dict(info=info.get(a),**analyze(ss,commands[a],damage[a],orders[a],queries[a],ability[a])) for a,ss in context.items()}
  # Supplement kinematics with nearby structure snapshots; no invented inflictor or stun identity.
  snapshots=[];p=Path(str(prefix)+'-snapshots.jsonl')
@@ -143,6 +162,7 @@ def read(prefix,until=None):
    dangerStates.append(dict(sample,dangerKnown=known,insideStructures=inside))
   bot['lowHpStructureDanger']=intervals(dangerStates,lambda x:x['dangerKnown'] and bool(x['insideStructures']) and x['hp'] is not None and x['maxHp'] is not None and x['maxHp']>0 and x['hp']/x['maxHp']<=.3)
   bot['lowHpStructureDangerSeconds']=sum(e['duration'] for e in bot['lowHpStructureDanger'])
+  if not bot['positionKnownSamples']:bot['lowHpStructureDanger']=None;bot['lowHpStructureDangerSeconds']=None
   bot['dangerKnownSeconds']=sum(z['time']-x['time'] for x,z in zip(dangerStates,dangerStates[1:]) if x['dangerKnown'] and 0<z['time']-x['time']<=.5 and x['life']==z['life'])
   reactions=[];events=bot['structureDamageEvents'];groups=[]
   for event in events:

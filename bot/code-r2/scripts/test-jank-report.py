@@ -33,4 +33,8 @@ class Jank(unittest.TestCase):
    finally:m.codec.decode_rows=old
    self.assertEqual(r['bots']['7']['structureDamage'],10);self.assertEqual(r['bots']['7']['lowHpStructureDangerSeconds'],4)
    self.assertEqual(r['jank']['items'][0]['counts']['7'],1);self.assertTrue(r['jank']['items'][0]['upsideCheck'])
+ def test_missing_legacy_position_is_unknown_not_zero(self):
+  ss=[sample(i/4) for i in range(17)]
+  for s in ss:s['position']=None
+  r=m.analyze(ss,[],[],[],[],[]);self.assertIsNone(r['stationarySeconds']);self.assertIsNone(r['fidelity']['distanceXY']);self.assertIsNone(r['jumpInPlaceCandidates'])
 if __name__=='__main__':unittest.main()
