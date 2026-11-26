@@ -9,11 +9,14 @@ using MetaBot.Decision.Trace;
 internal static partial class LeashingNativeController
 {
     internal static bool HasHotStoveThreat(uint actor)=>Actors.TryGetValue(actor,out var a)&&a.HotView.Active;
-    private static void RecordHotStoveDamage(Actor a,CCitadelPlayerPawn pawn,int applied)
+    private static void RecordHotStoveDamage(Actor a,CBaseEntity pawn,int applied)
     {
-        float now=GlobalVars.CurTime;
-        bool edge=a.HotStove.Record(now,applied,pawn.GetMaxHealth(),pawn.Position);
-        a.HotView=a.HotStove.Read(now,pawn.GetMaxHealth());
+        ulong count=(ulong)++a.HotDamageRecordCalls;
+        float now=GlobalVars.CurTime;int maximum=pawn.GetMaxHealth();
+        bool edge=a.HotStove.Record(now,applied,maximum,pawn.Position);
+        a.HotView=a.HotStove.Read(now,maximum);
+        // Full-rate batched evidence, not another per-event JSON submission.
+        Emit(a,TraceRowType.Parameter,stackalloc float[9]{applied,maximum,a.HotView.DamageFractionPerSecond,count&65535,(count>>16)&65535,(count>>32)&65535,(count>>48)&65535,edge?1:0,a.HotView.Active?1:0},1426);
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         if(!edge)return;
         a.HotPending=true;a.HotCancelNative=true;a.HotTriggerTick=GlobalVars.TickCount;

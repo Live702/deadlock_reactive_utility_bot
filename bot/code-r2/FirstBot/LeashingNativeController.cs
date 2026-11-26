@@ -38,6 +38,7 @@ internal static partial class LeashingNativeController
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
+        internal long HotDamageRecordCalls;
         internal bool HotPending,HotCancelNative;internal uint HotLife=1;internal int HotTriggerTick=-1,HotResponseTick=-1;
         internal readonly List<StructureHazard> StructureHazards=new(32);
         internal readonly Dictionary<uint,float> SeenStompUntil=new(),VisibleWalkerAt=new();
@@ -439,17 +440,17 @@ internal static partial class LeashingNativeController
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our actual native request calls, not private Valve replans or adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our actual native request calls, not private Valve replans or adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
         ObserveStructureSignal(e);
         if(LeashAiGuard.NativeAim)ObserveNativeEvent(e);
         if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
-        uint victim=damage.Victim?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
+        var victimEntity=damage.Victim;uint victim=victimEntity?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordStructureDamage(own,damage.Attacker);
-            if(damage.Victim is CCitadelPlayerPawn hitPawn)RecordHotStoveDamage(own,hitPawn,damage.HealthLost);
+            if(OwnedDamageVictim.Matches(own.Handle,victimEntity))RecordHotStoveDamage(own,victimEntity!,damage.HealthLost);
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
             Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};
             var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);

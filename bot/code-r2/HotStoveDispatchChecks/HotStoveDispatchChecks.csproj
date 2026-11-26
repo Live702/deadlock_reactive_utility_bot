@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><DeadworksManagedDir Condition="'$(DeadworksManagedDir)'==''">$(MSBuildThisFileDirectory)../server/game/bin/win64/managed</DeadworksManagedDir></PropertyGroup>
+<ItemGroup><Compile Include="../FirstBot/OwnedDamageVictim.cs" Link="OwnedDamageVictim.cs"/><Compile Include="../FirstBot/Decision/Positioning/HotStove.cs" Link="HotStove.cs"/>
+<Reference Include="DeadworksManaged.Api"><HintPath>$(DeadworksManagedDir)/DeadworksManaged.Api.dll</HintPath></Reference>
+<Reference Include="DeadworksManaged.Game"><HintPath>$(DeadworksManagedDir)/DeadworksManaged.Game.dll</HintPath></Reference>
+<Reference Include="Google.Protobuf"><HintPath>$(DeadworksManagedDir)/Google.Protobuf.dll</HintPath></Reference></ItemGroup>
+</Project>
