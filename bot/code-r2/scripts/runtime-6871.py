@@ -164,8 +164,18 @@ def headless_build_parity(live,isolated,headless=False):
             raise RuntimeError('Live and isolated ClientVersion/ServerVersion must all equal6871')
     return dict(live=live,isolated=isolated,matching=True,headlessIsolated6868=False,clientJoinSupported=True,pinnedBuild='6871')
 
+COREHOST_KEYS=('COREHOST_TRACE','COREHOST_TRACEFILE','COREHOST_TRACE_VERBOSITY')
+def configure_corehost_trace(env,enabled,tracefile):
+    for key in list(env):
+        if key.upper().startswith('COREHOST_'):env.pop(key)
+    env['WSLENV']=':'.join(t for t in env.get('WSLENV','').split(':') if t and not t.split('/')[0].upper().startswith('COREHOST_'))
+    values=dict(zip(COREHOST_KEYS,('1',tracefile,'4'))) if enabled else {}
+    env.update(values)
+    if enabled:env['WSLENV']=':'.join(filter(None,[env['WSLENV'],*COREHOST_KEYS]))
+    return values
+
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');parser.add_argument('--corehost-trace',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     twelve=a.mode=='leash-twelve'
     if (a.twelve_births_approved or a.twelve_validate_only) and not twelve:raise RuntimeError('Twelve birth flags require explicit twelve mode')
@@ -208,6 +218,7 @@ def main():
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
     configure_twelve(env,twelve,a.twelve_births_approved,a.twelve_validate_only,a.label,os.environ)
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
+    corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
@@ -219,7 +230,7 @@ def main():
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    manifest=dict(corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
@@ -339,8 +350,8 @@ def main():
             if digest(plugin)!=manifest['pluginSHA256']:raise RuntimeError('Installed candidate changed during preflight')
             live_version=live_versions();isolated_version=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(ROOT/'server/game/citadel/steam.inf').read_text(),re.M))
             manifest['buildParityAtLaunch']=headless_build_parity(live_version,isolated_version,a.headless_isolated_6868)
-            plan=Path(str(prefix)+'-native-plan.json');record(plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV']))
-            shim=TOOL_ROOT/'scripts/native-env.ps1'
+            plan=Path(str(prefix)+'-native-plan.json');record(plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV'],corehostTrace=corehost_trace))
+            shim=TOOL_ROOT/'scripts/native-env-6871.ps1'
             def quote(value):return "'"+value.replace("'","''")+"'"
             native_invocation=['powershell.exe','-NoProfile','-Command','& {'+shim.read_text()+'} -ExpectedExecutable '+quote(win(exe))+' -PlanPath '+quote(win(plan))+' -ProofPath '+quote(win(Path(str(prefix)+'-native-effective-environment.json')))]
             manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
