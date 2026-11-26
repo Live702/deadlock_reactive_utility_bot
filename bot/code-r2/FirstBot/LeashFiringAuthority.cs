@@ -53,7 +53,7 @@ internal static class LeashFiringAuthority
         if(Cache.TryGetValue(key,out sample))return true;
         // Each query spends the existing per-actor firing quota; no cap/share increase or borrowing.
         if(!TeamKnowledge.SpendFiringTrace(pawn.EntityHandle))return false;
-        SightHit kind=NativeSight.TraceLine(pawn,target,eye,endpoint,out var trace);
+        SightHit kind=NativeSight.TraceLine(pawn,target,eye,endpoint,out var trace,viewRay);
         var hit=trace.HitEntity;
         sample=new(trace.Fraction,trace.StartInSolid,kind,hit is{IsValid:true}?hit.EntityHandle:0);Cache[key]=sample;
         bool refused=viewRay?!SightRules.Crosshair(sample.Fraction,sample.StartSolid,sample.Hit):SightRules.Line(sample.Fraction,sample.StartSolid,sample.Hit)!=Visibility.Visible;
@@ -72,6 +72,7 @@ internal static class LeashFiringAuthority
             hitClass=hit is{IsValid:true}?hit.DesignerName:null,hitTeam=hit is{IsValid:true}?(int?)hit.TeamNum:null,observerTeam=pawn.TeamNum,targetTeam=target.TeamNum,
             shapeEntity=trace.ShapeAttributes.EntityId,hitboxBone=trace.HitboxBoneIndex,hasNativeHitbox=trace.HitBox!=0,classification=kind.ToString(),
             interactsWith=(ulong)(InteractionLayer.Solid|InteractionLayer.Hitbox),interactsExclude=(ulong)(query.Exclude|InteractionLayer.Trigger),interactsAs=(ulong)(InteractionLayer.CitadelBullet|query.Exclude),
+            entityFilterSupported=NativeSightFilter.Supported,entityFilter="friendly Guardian roots; nav markup on outgoing-view only",
             scope="raw native query diagnostics, not policy inputs or runtime proof of the run4 hypothesis"});
         EvidenceJournalWorker.Enqueue(DiagnosticPath,line,"");
     }

@@ -144,5 +144,18 @@
     "2": "owned attacker damaged a tower; Target is victim",
     "4": "owned victim observer self-test; Target is attacker"
   },
-  "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts"
+  "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts",
+  "customFireLearningObservers": {
+    "150": "owned actor GunFired/BulletCreated observer registered; feature0=1",
+    "151": "typed GunFired callback whose Caster matches actor; event receipt, not damage",
+    "152": "typed BulletCreated callback whose Caster matches actor; event receipt, not damage",
+    "scope": "learning only; missing event is not proof of no native shot without callback coverage",
+    "probeSampleCounters": [
+      "fireProposedCommands",
+      "fireDeliveredPbCommands",
+      "fireFilteredCommands"
+    ],
+    "fireTiming": "post-frame permission composed at t; Attack copied only to command tick t+1, not t or t+2; movement retains separate two-tick lease",
+    "commandJournal": "${N5_LEASH_TRACE_FILE}.command-fire.jsonl: bounded32 copied receipts per actor, flushed once per frame via existing worker; full integer proposed/final triples, decision/callback/permission ticks, freshness, native readiness sampled at composition (null=unavailable), dropped count"
+  }
 }

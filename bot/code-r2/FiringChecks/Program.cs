@@ -67,5 +67,12 @@ foreach(string name in new[]{"cautious","aggressive"})
     Require(firstFovDenied&&turned&&fired&&firstFire>profile.ReactionSeconds,"turn from behind into FOV and native alignment after reaction, without .25s look expiry");
     Console.WriteLine($"PASS {name}: outside-FOV look reacquired/aligned at {firstFire:F3}s under synthetic native-aim feedback");
 }
+var nextFire=new ScalarCommandIntent(10,12,true,1,0,0,90,0,9,9,0,CurrentFireOnly:true,FireCommandTick:11);
+Require(nextFire.Fresh(10)&&nextFire.Fresh(12),"movement retains independent bounded lease");
+Require(nextFire.Buttons1At(10)==8&&nextFire.Buttons2At(10)==8,"post-frame fire is not delivered in composition tick");
+Require(nextFire.Buttons1At(11)==9&&nextFire.Buttons2At(11)==9,"authorized held/changed Attack reaches next command tick");
+Require(nextFire.Buttons1At(12)==8&&nextFire.Buttons2At(12)==8,"Attack cannot leak into second-next command");
+Require((nextFire with{Buttons1=8,Buttons2=8}).Buttons1At(11)==8,"next-tick scheduling cannot invent Attack");
+Require((nextFire with{FireCommandTick=null}).Buttons1At(10)==9,"legacy current-tick fire contract retained");
 AimGeometryChecks.Run(Require);
 Console.WriteLine("PASS current-fire denial classification, identity/query freshness, reaction and retained admitted-look acquisition; no native execution.");

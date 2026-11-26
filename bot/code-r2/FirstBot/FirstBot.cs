@@ -19,6 +19,8 @@ public sealed partial class FirstBot : N5PluginBase
     private const float ProgressStep3D = 5f;
     private const float ArrivalHoldSeconds = 2f;
     private const float MinimumStartSeparation = 80f;
+    private readonly record struct FireCommandReceipt(int DecisionTick,int CallbackTick,int? PermissionTick,bool Fresh,bool? NativeReadyAtComposition,ulong Proposed1,ulong Proposed2,ulong Proposed3,ulong Final1,ulong Final2,ulong Final3);
+    private static readonly string? FireCommandJournal=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE") is{} tracePath?tracePath+".command-fire.jsonl":null;
     private sealed class Motion
     {
         public required Vector3 Goal;
@@ -30,7 +32,8 @@ public sealed partial class FirstBot : N5PluginBase
         public bool Stalled;
         public long Commands;
         public long Applied;
-        public long InputsApplied,InputsExpired;public int MaximumInputLag;
+        public readonly Queue<FireCommandReceipt> FireReceipts=new(32);public long FireReceiptDropped;
+        public long InputsApplied,InputsExpired,FireProposedCommands,FireDeliveredCommands,FireFilteredCommands;public int MaximumInputLag;
         public readonly CCitadelUserCmdPB Scratch=new(){Base=new CBaseUserCmdPB{Viewangles=new CMsgQAngle(),ButtonsPb=new CInButtonStatePB()}};
         public float BestDistance;
         public float LastProgress;
@@ -235,6 +238,13 @@ public sealed partial class FirstBot : N5PluginBase
             target.Forwardmove=fresh?value.Forward:0;target.Leftmove=fresh?value.Left:0;
             var buttons=target.ButtonsPb??=new CInButtonStatePB();
             buttons.Buttonstate1=fresh?value.Buttons1At(tick):0;buttons.Buttonstate2=fresh?value.Buttons2At(tick):0;buttons.Buttonstate3=fresh?value.Buttons3At(tick):0;
+            if(((value.Buttons1|value.Buttons2)&1UL)!=0)
+            {input.Motion.FireProposedCommands++;if(((buttons.Buttonstate1|buttons.Buttonstate2)&1UL)!=0)input.Motion.FireDeliveredCommands++;else input.Motion.FireFilteredCommands++;}
+            if(value.CurrentFireOnly)
+            {
+                if(input.Motion.FireReceipts.Count<32)input.Motion.FireReceipts.Enqueue(new(value.DecisionTick,tick,value.FireCommandTick,fresh,value.NativeFireReady,value.Buttons1,value.Buttons2,value.Buttons3,buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3));
+                else input.Motion.FireReceiptDropped++;
+            }
             if(fresh)
             {
                 var angles=target.Viewangles??=new CMsgQAngle();angles.X=value.Pitch;angles.Y=value.Yaw;angles.Z=value.Roll;
@@ -334,16 +344,26 @@ public sealed partial class FirstBot : N5PluginBase
             if(controls)ComposeForFrame(pawn,state,scratch);
             var angles=cmd.Viewangles!;var buttons=cmd.ButtonsPb!;
             var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
-                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,CurrentFireOnly:LeashingNativeController.Enabled);
+                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,CurrentFireOnly:LeashingNativeController.Enabled,FireCommandTick:LeashingNativeController.Enabled?tick+1:null,NativeFireReady:LeashingNativeController.Enabled?LeashingNativeController.FireReadyAtComposition(entry.Key):null);
             _inputs[controller.Slot]=new(entry.Key,controller.EntityHandle,state,intent);
             _compositionBudget.Complete(Stopwatch.GetElapsedTime(actorStart).TotalMilliseconds);
         }
         if(LeashingNativeController.Enabled)LeashingNativeController.EndFrame();
     }
 
+    private void FlushFireReceipts()
+    {
+        if(FireCommandJournal==null)return;
+        foreach(var entry in _owned)
+        {
+            var state=entry.Value;if(state.FireReceipts.Count==0)continue;var rows=state.FireReceipts.ToArray();state.FireReceipts.Clear();
+            if(!EvidenceJournalWorker.Enqueue(FireCommandJournal,System.Text.Json.JsonSerializer.Serialize(new{actor=entry.Key,commands=rows,dropped=state.FireReceiptDropped,scope="post-cache PB masks; native readiness sampled at composition, NOT a shot receipt"}),""))state.FireReceiptDropped+=rows.Length;
+        }
+    }
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         if (!simulating) return;
+        FlushFireReceipts();
         _runStarted ??= GlobalVars.CurTime;
         if (!_quitRequested && float.TryParse(Environment.GetEnvironmentVariable("N5_RUN_SECONDS"),
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
@@ -394,6 +414,7 @@ public sealed partial class FirstBot : N5PluginBase
                 velocity = Point(pawn.AbsVelocity), brainSchedule=state.Mode=="brain" ? pawn.BotBrain?.Schedule : null,
                 brainPosition=state.Mode=="brain" && pawn.BotBrain is { } sampledBrain ? Point(sampledBrain.Position) : null,
                 inputsApplied=state.InputsApplied,inputsExpired=state.InputsExpired,maxInputLagTicks=state.MaximumInputLag,
+                fireProposedCommands=state.FireProposedCommands,fireDeliveredPbCommands=state.FireDeliveredCommands,fireFilteredCommands=state.FireFilteredCommands,fireReceiptDropped=state.FireReceiptDropped,
                 inputScope="game-frame composition; scalar usercmd apply only; max2-tick intent age",brainRetries=state.BrainRetries,brakeCommands=state.BrakeCommands,lastBrakeScale=state.LastBrakeScale,
                 distance, distanceXY, arrivalDomain = "3D", moved, pawn.Health, commands = state.Commands, applied = state.Applied });
             if(state.IntendedLane!=null){LaningController.ObserveStationaryRoute(pawn);continue;} // Movement-probe terminals do not apply to the lane fixture.

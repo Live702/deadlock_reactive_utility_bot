@@ -28,7 +28,7 @@ internal static class LeashingNativeController
     }
     private sealed class Actor
     {
-        internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
+        internal bool? LastFireReady;internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
         internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
@@ -69,6 +69,7 @@ internal static class LeashingNativeController
         var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,Home=PositionEstimate.From(new LeashingSeat(pawn.TeamNum,lane).BirthPoint,SourceId.PublicMap)};actor.Controller=pawn.Controller?.EntityHandle??0;
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
+        Emit(actor,TraceRowType.Parameter,stackalloc float[1]{1},150); // Typed owned GunFired/BulletCreated observer enabled.
         Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,scope="USER leashing, own policy on both teams; no ability/melee/buy execution"}));
     }
     internal static bool TryControllerLane(uint controller,out int lane)
@@ -209,14 +210,17 @@ internal static class LeashingNativeController
         }
         return PositionalScorer.Choose(a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),currentPosition:a.Scene.Self);
     }
+    internal static bool? FireReadyAtComposition(uint actor)=>Actors.TryGetValue(actor,out var a)?a.LastFireReady:null;
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
+        a.LastFireReady=null;
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.LookFocus!=0&&CBaseEntity.FromHandle(a.LookFocus) is{IsValid:true} target)
         {
-            var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.LookFocus);
+            var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);
+            a.LastFireReady=proof.AdmissionDenial is FireDenial.Invalid or FireDenial.OutsideObserverRange or FireDenial.OutsideFov or FireDenial.Deferred?null:proof.NativeReady;var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.LookFocus);
             if(seen is{Alive:true})
             {
                 var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
@@ -351,6 +355,8 @@ internal static class LeashingNativeController
     internal static void Finish(){Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);}
     internal static void Damage(ModifierEvent e)
     {
+        if(Enabled&&(e.Event is EModifierEvent.GunFired or EModifierEvent.BulletCreated)&&e.Caster is{} caster&&Actors.TryGetValue(caster.EntityHandle,out var shooter))
+            Emit(shooter,TraceRowType.Parameter,[],e.Event==EModifierEvent.GunFired?(ushort)151:(ushort)152);
         if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
         uint victim=damage.Victim?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
         if(Actors.TryGetValue(victim,out var own))
