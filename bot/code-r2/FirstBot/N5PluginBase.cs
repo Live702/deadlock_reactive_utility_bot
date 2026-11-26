@@ -59,6 +59,12 @@ public abstract class N5PluginBase : DeadworksPluginBase
         using var cost=PluginFrameCosts.Measure(Name,"OnStartupServer");
         OnStartupServerCore();
     }
+    protected virtual HookResult OnModifyCurrencyCore(ModifyCurrencyEvent e)=>HookResult.Continue;
+    public sealed override HookResult OnModifyCurrency(ModifyCurrencyEvent e)
+    {
+        using var cost=PluginFrameCosts.Measure(Name,"OnModifyCurrency");
+        return OnModifyCurrencyCore(e);
+    }
     protected virtual HookResult OnTakeDamageCore(TakeDamageEvent e) =>HookResult.Continue;
     public sealed override HookResult OnTakeDamage(TakeDamageEvent e)
     {

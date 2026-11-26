@@ -348,7 +348,7 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
-        if (!simulating) return;
+        if (!simulating || LocketOneResearch.Enabled) return;
         _runStarted ??= GlobalVars.CurTime;
         if (!_quitRequested && float.TryParse(Environment.GetEnvironmentVariable("N5_RUN_SECONDS"),
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,

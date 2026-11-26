@@ -1,0 +1,22 @@
+{
+  "authority": "developer proof-fixture priors; one Infernus team2 lane4, Valve aim and Valve movement; normal earned wallet only",
+  "team": 2,
+  "lane": 4,
+  "item": "upgrade_restorative_locket",
+  "planSeconds": 0.2,
+  "sampleSeconds": 1,
+  "farmWeight": 1,
+  "shopWeight": 30,
+  "buyWeight": 50,
+  "castWeight": 20,
+  "travelWeight": 0.0005,
+  "healthWeight": 5,
+  "incomingWeight": 5,
+  "waveStandoff": 250,
+  "guardianStandoff": 1500,
+  "moveTolerance": 40,
+  "requestTimeout": 3,
+  "retrySeconds": 2,
+  "maximumAttempts": 3,
+  "maximumRunSeconds": 1200
+}

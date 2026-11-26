@@ -10,7 +10,7 @@ ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
-ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR']
+ENV_KEYS=['N5_LOCKET1','N5_LOCKET1_FILE','N5_NATIVE_BASELINE','N5_RUN6_NATIVE_AIM','N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR']
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -47,6 +47,9 @@ def configure_leash(env,trace_file,native_aim,requested):
     env.update(N5_LEASH_TRACE_FILE=trace_file,N5_LEASH_NATIVE_AIM='1' if native_aim else '0',
         N5_LEASH_TEAM2_EXECUTOR=requested.get('N5_LEASH_TEAM2_EXECUTOR','ours'),N5_LEASH_TEAM3_EXECUTOR=requested.get('N5_LEASH_TEAM3_EXECUTOR','valve'))
     if any(env[k] not in ('ours','valve') for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):raise RuntimeError('Invalid per-team executor')
+def configure_locket(env,journal):
+    env.update(N5_LOCKET1='1',N5_LOCKET1_FILE=journal,N5_PROBE_AUTOSTART='0',N5_LANE_AUTOSTART='0',N5_LEASHING_SLICE='0',N5_LEASH_NATIVE_AIM='0',N5_NATIVE_BASELINE='0',N5_RUN6_NATIVE_AIM='0',N5_PROTO='0',N5_028_TROOPER='0',N5_DEV_SOUL_SELECTOR='0',N5_GUARDIAN_NAV_PROBE='0')
+
 def live_hashes():
     result=[]
     for rel in LIVE_FILES:
@@ -142,9 +145,9 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     return errors
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','locket1'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
+    research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='locket1-proof' if a.mode=='locket1' else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
@@ -170,13 +173,16 @@ def main():
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
+    env['N5_LOCKET1']='1' if a.mode=='locket1' else '0'
+    if a.mode=='locket1':
+        configure_locket(env,win(Path(str(prefix)+'-locket1.jsonl')))
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
-    acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
+    acceptance_profile='locket1-proof' if a.mode=='locket1' else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
     if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4','004-diagnostic-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
@@ -187,6 +193,7 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    if a.mode=='locket1':manifest.update(acceptanceProfile='locket1-proof',locketJournal=str(prefix)+'-locket1.jsonl',configSHA256={'config/locket1.json':digest(SOURCE_ROOT/'config/locket1.json')},fixture=dict(actors=1,teams=[2],lanes=[4],hero='Infernus',aim='Valve native',movement='Valve executor, our goals'),effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},behaviourAcceptance='purchase registration preflight; earned farm, shop arrival, inventory + wallet deduction, exact item event AND cooldown; no counted-series pass')
     if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy only for a non-null current admitted utility target; no-choice -> native free; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
     if leash:manifest['leashAiGuard']=dict(expectedAiByte=research,requiredSoloOff=True,initial=None,checks=[],failure=None,intervalSeconds=30,source='actual native reads in owned plugin; stdout receipt, not launch-flag inference')
     if a.mode=='lane':

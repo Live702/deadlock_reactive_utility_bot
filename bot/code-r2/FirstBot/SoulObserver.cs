@@ -35,6 +35,7 @@ public sealed partial class SoulObserver : N5PluginBase
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
+        if(LocketOneResearch.Enabled)return;
         if(LeashingNativeController.Enabled)return;
         if(!simulating || !GameRules.IsValid)return;
         if(GlobalVars.CurTime>=_next)Sample();
