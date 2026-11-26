@@ -17,6 +17,16 @@ internal static class NativeLeashObservation
             }
             else if(fact.Kind is "Trooper" or "Structure")fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
         }
+        if(evidence.Fields.HasFlag(PolicyField.StructureWindup)&&entity.Schema is Schema.CNPC_Boss_Tier2)
+        {
+            try
+            {
+                var stomp=entity.As<CAI_CitadelNPC>()?.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.Signature3);
+                fact=fact with {StructureWindup=stomp is{IsValid:true}&&stomp.AbilityName=="citadel_ability_tier2boss_stomp"&&stomp.Schema is Schema.CCitadelBaseAbility ability?ability.m_bInCastDelay:null};
+            }
+            catch(Exception){fact=fact with {StructureWindup=null};} // Missing wind-up never removes public structure danger.
+
+        }
         if(evidence.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&entity.Schema is Schema.CAI_BaseNPC npc)
         {
             var enemy=npc.m_pEnemyServices?.m_hEnemy;
