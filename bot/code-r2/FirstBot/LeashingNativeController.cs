@@ -108,7 +108,7 @@ internal static class LeashingNativeController
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
         var admittedTroops=LanePositioning.Troops(frame);var grounded=WaveFrontDefinition.Grounded(admittedTroops,ApprovedGroundMovement.ClassifierReference).ToArray();var groundedHandles=grounded.Select(t=>t.Handle).ToHashSet();float front=float.NegativeInfinity;
         foreach(var t in grounded)if(t.Team==a.Team&&t.Lane==a.Lane)
-        {float progress=lane.ProjectXY(t.Position,a.Team).Progress;if(progress>front){front=progress;a.Wave=PositionEstimate.From(t.Position,SourceId.Admission);}}
+        {float troopProgress=lane.ProjectXY(t.Position,a.Team).Progress;if(troopProgress>front){front=troopProgress;a.Wave=PositionEstimate.From(t.Position,SourceId.Admission);}}
         if(float.IsFinite(front))a.Front=Estimate.From(front,SourceId.Admission);
         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
@@ -235,7 +235,8 @@ internal static class LeashingNativeController
     {
         var begin=Header(a,TraceRowType.Begin) with {Total=3};Trace?.Append(in begin,[]);int recorded=0;
         for(int i=0;i<3;i++){var option=a.Options[i];var h=Header(a,TraceRowType.Candidate) with {Kind=(ushort)option.Key.Kind,Candidate=(ushort)i,Total=3,Score=option.Score.TryValue(out float value)?value:0,Flags=a.OptionTrace[i].Scored?1u:0,Reason=(ushort)a.OptionTrace[i].Reason};if(Trace?.Append(in h,[])==true)recorded++;}
-        var end=Header(a,TraceRowType.End) with {Total=3,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
+        ushort selected=0;for(ushort i=0;i<3;i++)if(a.Options[i].Key==choice.Key){selected=i;break;}
+        var end=Header(a,TraceRowType.End) with {Selected=selected,Total=3,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
         if(changed){var t=a.Port.TargetChoice;Span<float> terms=stackalloc float[6]{t.Top1.Contribution,t.Top2.Contribution,t.Top3.Contribution,(float)t.Top1.Kind*100+t.Top1.Slot,(float)t.Top2.Kind*100+t.Top2.Slot,(float)t.Top3.Kind*100+t.Top3.Slot};Emit(a,TraceRowType.Terms,terms);}
     }
     private static void EmitContext(Actor a,CCitadelPlayerPawn pawn,MotorOutput motor,LeashCommand intent)

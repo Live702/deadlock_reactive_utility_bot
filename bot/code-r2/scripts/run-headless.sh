@@ -3,6 +3,7 @@
 set -euo pipefail
 tool_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 bot_root="${N5_RUNTIME_ROOT:-$tool_root}"
+source_root="${N5_SOURCE_ROOT:-$bot_root}"
 # Fail before build/deployment if the hold was not explicitly lifted.
 python3 - "$bot_root/runtime-hold.json" <<'PY'
 import json,sys
@@ -13,9 +14,9 @@ for script in scripts/run-headless.sh scripts/runtime-run.py scripts/assert-runt
     git -C "$tool_root" diff --quiet HEAD -- "$script" || { echo 'Commit scripts before running them.' >&2; exit 2; }
 done
 # Preserve the accepted plugin revision metadata across harness-only commits.
-candidate_revision="$(git -C "$bot_root" rev-parse --verify "${N5_CANDIDATE_COMMIT:-HEAD}^{commit}")"
+candidate_revision="$(git -C "$source_root" rev-parse --verify "${N5_CANDIDATE_COMMIT:-HEAD}^{commit}")"
 if [[ "${N5_004_PROFILE:-}" != '004-counted-v4' ]]; then
-    dotnet build "$bot_root/FirstBot/FirstBot.csproj" -c Release --nologo "-p:SourceRevisionId=$candidate_revision"
+    dotnet build "$source_root/FirstBot/FirstBot.csproj" -c Release --nologo "-p:DeadworksManagedDir=$bot_root/server/game/bin/win64/managed" "-p:SourceRevisionId=$candidate_revision"
 fi
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
 [[ "${3:-0}" == 1 ]] && args+=(--long)

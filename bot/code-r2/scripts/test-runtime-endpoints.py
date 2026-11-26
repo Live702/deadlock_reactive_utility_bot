@@ -44,4 +44,6 @@ check('10.0.0.2',50001,'1.1.1.1',80,5,True,unknown_http=admitted,sdr_window=Fals
 for port,expected in [(27067,False),(49151,True),(49152,False),(65535,False)]:
     assert bool(runtime.endpoint_errors(dict(udp=[dict(LocalAddress='0.0.0.0',LocalPort=port)],tcp=[]),set()))==expected
     checks+=1
+for local,remote,port,expected in [('127.0.0.1','127.0.0.1',27067,False),('::1','::1',27067,False),('0.0.0.0','127.0.0.1',27067,True),('127.0.0.1','10.0.0.2',27067,True),('127.0.0.1','127.0.0.1',29000,True)]:
+    check(local,port,remote,50001,5,expected,allow_local_demo=True)
 print(f'{checks} endpoint safety checks passed; UDP peer visibility bounded by n2 ruling')
