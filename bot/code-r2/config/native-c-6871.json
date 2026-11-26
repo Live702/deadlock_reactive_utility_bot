@@ -1,0 +1,62 @@
+{
+  "kind": "6871 pure Valve Native C reference",
+  "preparedOnly": true,
+  "runtimeVariant": "new-path",
+  "runtimeRoot": "bot-6871",
+  "mode": "native-baseline",
+  "seconds": 480,
+  "sourceCommit": "d7b295afcfe6d2d23864fec965b0e02961385c46",
+  "sourceRootSuggestion": "/tmp/n6-native-c-6871-source",
+  "pluginSHA256": "0dd6a7cfdd00204889334b0cd827db6e0d585420bce8b7d759b5397c80ed55fc",
+  "pluginBytes": 2127360,
+  "toolingBaseCommit": "3f971fd6966f9c378378d68c0dfa590f5e99bcce",
+  "baselineManifest": "bot/logs/native-c-2026.11.26-05.49.14-manifest.json",
+  "fixture": {
+    "actors": 6,
+    "hero": "Infernus",
+    "difficulty": "Easy",
+    "teams": [
+      2,
+      3
+    ],
+    "lanes": [
+      1,
+      4,
+      6
+    ],
+    "births": "unchanged Native C/run36 LaneSpawn + selected lane/ground inputs; native hull0 nearest snap <=50u; own-side guard",
+    "policyOwner": "Valve",
+    "movementOwner": "Valve",
+    "aimFireOwner": "Valve",
+    "utilityEnabled": false
+  },
+  "requiredEnvironment": {
+    "N5_NATIVE_BASELINE": "1",
+    "N5_NATIVE_BASELINE_SECONDS": "480",
+    "N5_NATIVE_MOVEMENT_CAPTURE": "0",
+    "N5_LEASH_NATIVE_AIM": "0",
+    "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+    "N5_SIDE_CAMPS": "0",
+    "N5_PROBE_AUTOSTART": "0",
+    "N5_LANE_AUTOSTART": "0",
+    "N5_LEASHING_SLICE": "0",
+    "N5_PROTO": "0",
+    "N5_028_TROOPER": "0",
+    "N5_RUN_SECONDS": "0",
+    "N5_GUARDIAN_NAV_PROBE": "0",
+    "N5_LANE_DIAGNOSTIC": "0"
+  },
+  "launchEnvironment": {
+    "N5_CANDIDATE_COMMIT": "d7b295afcfe6d2d23864fec965b0e02961385c46"
+  },
+  "order": "Immediately after reviewed6871 remap headless smoke, before utility demo",
+  "prerequisites": [
+    "n2 reviewed ABI/remap applied to6871",
+    "headless6871 remap smoke PASS",
+    "USER exact-path Block rule or explicit covered-swap decision fulfilled",
+    "n2 exact source/DLL/job review and n1 launch announcement",
+    "live and isolated ClientVersion=ServerVersion=6871; all existing guard checks pass"
+  ],
+  "observation": "Bounded Native C raw pose/weapon/damage/event capture; heavy Native B capture OFF; omniscient research, never admitted policy/fitting input",
+  "outcome": "No run performed; native physics/AI/ABI/lane snap/frame/evidence acceptance NOT_EVALUATED"
+}

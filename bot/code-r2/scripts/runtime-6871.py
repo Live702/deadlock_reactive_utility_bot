@@ -13,6 +13,28 @@ GUARD_ROOT=TOOL_ROOT/'scripts/guards-6871'
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
 ENV_KEYS=['N5_NATIVE_MOVEMENT_CAPTURE','N5_LEASH_TWELVE','N5_TWELVE_BIRTHS_APPROVED','N5_TWELVE_VALIDATE_ONLY','N5_LEASH_RUN_ID','N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT']
+ENV_KEYS.extend(['N5_SIDE_CAMPS','N5_NATIVE_BASELINE','N5_NATIVE_BASELINE_FILE','N5_NATIVE_BASELINE_SECONDS'])
+
+def configure_native_baseline(env,trace_file,seconds):
+    # Native C owns creation and the clock; the ordinary plugin remains passive.
+    env.update(N5_NATIVE_BASELINE='1',N5_NATIVE_BASELINE_FILE=trace_file,N5_NATIVE_BASELINE_SECONDS=str(seconds),
+        N5_NATIVE_MOVEMENT_CAPTURE='0',N5_LEASH_NATIVE_AIM='0',N5_DELEGATION_HOLD_EXPERIMENT='0',N5_SIDE_CAMPS='0',
+        N5_PROBE_AUTOSTART='0',N5_LANE_AUTOSTART='0',N5_LEASHING_SLICE='0',N5_PROTO='0',N5_028_TROOPER='0',N5_RUN_SECONDS='0',
+        N5_GUARDIAN_NAV_PROBE='0',N5_LANE_DIAGNOSTIC='0')
+
+def native_baseline_receipts(path):
+    rows=[json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    def one(kind):
+        found=[r['data'] for r in rows if r.get('kind')==kind]
+        if len(found)!=1:raise ValueError('Native C requires one '+kind+' receipt')
+        return found[0]
+    initial=one('initial-ai-state');ready=one('READY');final=one('final');restored=one('restored-ai-state')
+    if type(initial.get('policyActors')) is not int or initial['policyActors']!=0:raise ValueError('Native C policy actors present')
+    if type(ready.get('actors')) is not int or ready['actors']!=6 or ready.get('ourControl') is not False or ready.get('aiByte') is not True:raise ValueError('Native C six native actors/AI/ownership not verified')
+    if final.get('final') is not True or final.get('aiByte') is not True or type(final.get('ourPolicyActors')) is not int or final['ourPolicyActors']!=0:raise ValueError('Native C final state missing or controlled')
+    for actual,prior in [('aiByte','previousAi'),('soloBotMatch','previousSolo')]:
+        if type(initial.get(prior)) is not bool or type(restored.get(actual)) is not bool or restored[actual]!=initial[prior]:raise ValueError('Native C restoration unknown/disagrees: '+actual)
+    return dict(initial=initial,ready=ready,final=final,restored=restored,scope='durable existing Native C receipts; no new setting or native call')
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
@@ -165,12 +187,13 @@ def headless_build_parity(live,isolated,headless=False):
     return dict(live=live,isolated=isolated,matching=True,headlessIsolated6868=False,clientJoinSupported=True,pinnedBuild='6871')
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve','native-baseline'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     twelve=a.mode=='leash-twelve'
     if (a.twelve_births_approved or a.twelve_validate_only) and not twelve:raise RuntimeError('Twelve birth flags require explicit twelve mode')
     if twelve and not (a.twelve_births_approved or a.twelve_validate_only):raise RuntimeError('Birth review approval or validation-only fixture required')
-    research=a.mode in ('native-aim','leash-twelve');leash=a.mode in ('leash','native-aim','leash-twelve');proto=a.mode in ('proto','leash','native-aim','leash-twelve');acceptance_profile='leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
+    native_baseline=a.mode=='native-baseline'
+    research=a.mode in ('native-aim','leash-twelve');leash=a.mode in ('leash','native-aim','leash-twelve');proto=a.mode in ('proto','leash','native-aim','leash-twelve','native-baseline');acceptance_profile='native-baseline-research' if native_baseline else 'leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     if a.delegation_hold_experiment and not research:raise RuntimeError('HOLD experiment is research-only')
     if twelve and a.delegation_hold_experiment:raise RuntimeError('Twelve mode requires HOLD OFF')
     if a.twelve_births_approved and a.twelve_validate_only:raise RuntimeError('Choose birth validation or approved play, not both')
@@ -188,6 +211,10 @@ def main():
     status=git('status','--porcelain').splitlines();expected_additions=[line for line in status if v4 and line=='?? demos/']
     if any(line not in expected_additions for line in status):raise RuntimeError('Commit tracked source and resolve unexpected additions before runtime')
     native_source=source_identity(CONTROL_ROOT,SOURCE_ROOT)
+    if native_baseline:
+        native_profile=json.loads((TOOL_ROOT/'config/native-c-6871.json').read_text())
+        if native_source['commit']!=native_profile['sourceCommit'] or a.seconds!=native_profile['seconds']:raise RuntimeError('Native C source/duration differs from reviewed reference profile')
+        if digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll')!=native_profile['pluginSHA256']:raise RuntimeError('Native C DLL differs from reviewed reference profile')
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
     if not exe.is_file() or not exe.is_relative_to((ROOT/'server').resolve()):raise RuntimeError('Isolated executable missing or outside isolated tree.')
     logs=ROOT/'logs';logs.mkdir(exist_ok=True);prefix=logs/a.label
@@ -199,10 +226,12 @@ def main():
         env['WSLENV']=':'.join(token for token in inherited.get('WSLENV','').split(':') if token and not token.split('/')[0].upper().startswith('N5_'))
         baseline=json.loads((CONTROL_ROOT/'logs/s08-004-43-manifest.json').read_text())['env']
         env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
+    env['N5_NATIVE_BASELINE']='0' # only the explicit native-baseline mode may enable its actor owner
     env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash','native-aim','leash-twelve') else '0')
     env.update(N5_PROTO='1' if proto and not leash else '0',N5_028_TROOPER='1' if proto and not leash else '0',N5_LEASHING_SLICE='1' if leash else '0')
     if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ,a.delegation_hold_experiment)
-    if proto and not leash:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
+    if native_baseline:configure_native_baseline(env,win(Path(str(prefix)+'-native-research.jsonl')),a.seconds)
+    if proto and not leash and not native_baseline:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
@@ -213,7 +242,7 @@ def main():
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
-    acceptance_profile='leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
+    acceptance_profile='native-baseline-research' if native_baseline else 'leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
     if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4','004-diagnostic-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
@@ -258,6 +287,13 @@ def main():
         observation_dir=logs/(a.label+'-sme');observation_dir.mkdir()
         observation_path=observation_dir/'observations.jsonl';observation_path.touch(exist_ok=False)
         manifest['observations']=dict(path=str(observation_path),writer='n3 only; harness initializes empty; bot never writes this sidecar')
+    if native_baseline:
+        manifest.update(profiles=[],research=True,ai='on',ourPolicyControl=False,
+            nativeReferenceProfile=dict(path=str(TOOL_ROOT/'config/native-c-6871.json'),sha256=digest(TOOL_ROOT/'config/native-c-6871.json'),sourceCommit=native_profile['sourceCommit'],pluginSHA256=native_profile['pluginSHA256'],seconds=native_profile['seconds']),
+            researchScope='Pure Valve Native C reference: no utility, SetEnemy/MoveTo/SetSchedule/ApplyMovement or usercmd writes; read-only omniscient research, never policy/fit input',
+            nativeResearchJournal=str(prefix)+'-native-research.jsonl',nativeResearchEvents=str(prefix)+'-native-research.jsonl.events.jsonl',
+            fixture=dict(actors=6,hero='Infernus',difficulty='Easy',teams=[2,3],lanes=[1,4,6],source='d7b295a NativeBaselineResearch.Start / LeashingFixture.LaneSpawn',spawn='same Native C/run36 lane seeds; native hull0 snap <=50u and own-side guard; no later movement orders',motorOwner='Valve',targetOwner='Valve',aimFireOwner='Valve'),
+            observationScope='omniscient research only; NEVER policy or fitting inputs')
     if twelve:
         descriptor=json.loads((SOURCE_ROOT/'config/leash-twelve.json').read_text())
         manifest['fixture'].update(spawn='candidate initial seeds, runtime checks and separate n2 birth review required; no inherent approval',seats=descriptor['seats'],ordinals=[0,1],expectedInitialRegisters=12,schedulerCapacity=12,phaseRule='seat index/64seconds; <=11ticks',birthReviewApproved=a.twelve_births_approved,birthValidationOnly=a.twelve_validate_only,birthProfileSHA256=digest(SOURCE_ROOT/'config/leash-twelve.json'),birthSnapsAndActualHulls='runtime receipts required; manifest seeds are not snap/collision proof')
@@ -350,6 +386,8 @@ def main():
             with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):
                     received=time.monotonic()
+                    if native_baseline and 'N5_NATIVE_RESEARCH_STOP ' in line:
+                        manifest['nativeBaselineFailure']=line.rstrip()
                     if research and 'N5_LEASH_AI_RESTORE ' in line:
                         try:manifest['nativeAimRestoration']=json.loads(line.split('N5_LEASH_AI_RESTORE ',1)[1])
                         except ValueError:manifest['nativeAimRestoration']={'error':'invalid restore receipt'}
@@ -402,6 +440,9 @@ def main():
         reader.join(timeout=5)
         if leash and (manifest['leashAiGuard']['initial'] is None or manifest['leashAiGuard']['failure']):raise RuntimeError('Leash AI-off guard missing or refused; STOP')
         if research:native_restore_receipt(manifest.get('nativeAimRestoration'))
+        if native_baseline:
+            if manifest.get('nativeBaselineFailure'):raise RuntimeError(manifest['nativeBaselineFailure'])
+            manifest['nativeBaselineReceipts']=native_baseline_receipts(Path(manifest['nativeResearchEvents']))
         manifest['serverExit']=process.returncode;manifest['outcome']='exited'
     except BaseException as error:
         safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error
