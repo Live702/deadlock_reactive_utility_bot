@@ -6,13 +6,15 @@ public sealed class Memory(int capacity=64)
 {
     private readonly EnemyMemory[] entries=new EnemyMemory[capacity];private int count;
     public ReadOnlySpan<EnemyMemory> Entries=>entries.AsSpan(0,count);
-    public bool Observe(uint player,uint pawn,float now,LifeWitness witness,PositionEstimate position=default,Estimate health=default,Estimate netWorth=default)
+    public bool Observe(uint player,uint pawn,float now,LifeWitness witness,PositionEstimate position=default,Estimate health=default,Estimate netWorth=default,uint? witnessLife=null)
     {
         if(player==0||!float.IsFinite(now)||now<0||witness==LifeWitness.None)return false;
         int i=0;for(;i<count;i++)if(entries[i].Identity.Player==player)break;
         if(i==count){if(count==entries.Length)return false;entries[count++]=new(new(player,0,false),0,default,default,now,false,default);}
         var old=entries[i];if(now<old.LastSeen)return false;
         bool dead=witness is LifeWitness.SeenDeath or LifeWitness.PublicDeath;
+        // Producer must bind a death to the life observed at event time, not the life current at delivery.
+        if(dead&&(old.Pawn!=pawn||witnessLife==null||witnessLife.Value!=old.Identity.Life))return false;
         bool reset=dead||witness==LifeWitness.AdmittedRespawn;
         uint life=old.Identity.Life;
         // Duplicated death/respawn receipts do not increment twice for the same already-known state/pawn.

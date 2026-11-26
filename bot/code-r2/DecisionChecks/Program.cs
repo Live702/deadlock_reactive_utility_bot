@@ -20,8 +20,8 @@ Require(!lease.IsCurrent(64),"rebuild invalidates previous lease even on same ti
 var memory=new Memory(2);var p=PositionEstimate.From(Vector3.One,SourceId.Admission);
 Require(memory.Observe(10,100,1,LifeWitness.AdmittedSighting,p,Estimate.From(100,SourceId.Admission),Estimate.From(4000,SourceId.Admission)),"admitted sighting stored");
 Require(!memory.Observe(10,100,2,LifeWitness.None),"unseen raw lifecycle not accepted");
-Require(memory.Observe(10,100,3,LifeWitness.SeenDeath)&&!memory.Entries[0].LastHealth.HasValue,"death clears life health");
-uint deadLife=memory.Entries[0].Identity.Life;memory.Observe(10,100,3,LifeWitness.PublicDeath);
+Require(memory.Observe(10,100,3,LifeWitness.SeenDeath,witnessLife:memory.Entries[0].Identity.Life)&&!memory.Entries[0].LastHealth.HasValue,"death clears life health");
+uint deadLife=memory.Entries[0].Identity.Life;memory.Observe(10,100,3,LifeWitness.PublicDeath,witnessLife:memory.Entries[0].Identity.Life);
 Require(memory.Entries[0].Identity.Life==deadLife,"duplicate death not double counted");
 memory.Observe(10,101,4,LifeWitness.AdmittedRespawn,p);
 Require(!memory.Entries[0].LastHealth.HasValue&&memory.Entries[0].PersistentNetWorth.HasValue,"life state reset, player observations persist");
@@ -88,6 +88,15 @@ Combatant[] partialActors=[fighters[0],fighters[1] with {Dps=Known(10)},fighters
 var partial=Fields.At(Vector3.Zero,2,partialActors,2,100);
 Require(partial.ExpectedDamage.TryValue(out float knownDamage)&&knownDamage==20&&partial.KnownThreats==1&&partial.UnknownThreats==1,"known damage preserved alongside unknown admitted contributors");
 Require(partial.ExpectedDamage.Status==EstimateStatus.Estimated&&partial.ExpectedDamage.Source==SourceId.Assessment&&partial.NearestUnknownThreatReach.TryValue(out float missingReach)&&missingReach==100,"partial field carries derived provenance and nearest unknown reach");
+var beforeLate=memory.Entries[0];Require(!memory.Observe(10,100,20,LifeWitness.PublicDeath,witnessLife:0)&&memory.Entries[0]==beforeLate,"old-pawn death cannot overwrite current life");
+Require(!memory.Observe(10,102,20,LifeWitness.PublicDeath,witnessLife:0)&&memory.Entries[0]==beforeLate,"same-handle stale-life receipt rejected");
+var timed=new Belief();timed.Capture(new(10,own,new[]{remote with {EvidenceAt=9.8f}},"timed"),1,default).TryEntities(1,out var timedFacts);
+Require(MathF.Abs(timedFacts[0].Position.Age-.2f)<.0001f,"copied belief preserves evidence age");
+timed.Capture(new(10,own,new[]{remote with {EvidenceAt=11}},"future"),2,default).TryEntities(2,out timedFacts);
+Require(!timedFacts[0].Position.HasValue,"future target timestamp never becomes fresh pose");
+Combatant[] uncertainRange=[new(2,3,PositionEstimate.From(Vector3.Zero,SourceId.Admission),Known(100),Known(20),Estimate.From(100,SourceId.Admission,50,age:10),Known(1),Known(1))];
+var ranged=Fields.At(new(120,0,0),2,uncertainRange,2,10);
+Require(ranged.ExpectedDamage.HasValue&&ranged.ExpectedDamage.Spread>0&&ranged.ExpectedDamage.Age==10,"uncertain range cannot become certain zero damage or fresh age");
 Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler/S0 checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {

@@ -18,18 +18,20 @@ public sealed class Belief(int capacity=256)
     public Lease Capture(PolicyFrame admitted,int tick,OwnState own)
     {
         count=0;revision++;Tick=tick;Time=admitted.Time;Sensing=admitted.Sensing;Own=own;Truncated=false;
-        Self=Copy(admitted.Self,true);
+        Self=Copy(admitted.Self,true,admitted.Time);
         for(int i=0;i<admitted.AdmittedEntities.Count;i++)
-        {if(count==entities.Length){Truncated=true;break;}entities[count++]=Copy(admitted.AdmittedEntities[i],false);}
+        {if(count==entities.Length){Truncated=true;break;}entities[count++]=Copy(admitted.AdmittedEntities[i],false,admitted.Time);}
         return new(this,revision);
     }
-    private static BeliefEntity Copy(ObservedEntity e,bool self)
+    private static BeliefEntity Copy(ObservedEntity e,bool self,float now)
     {
         var fields=e.Fields;
         bool Has(PolicyField f)=>self||fields.HasFlag(f);
-        var position=Has(PolicyField.Position)?PositionEstimate.From(e.Position,self?SourceId.OwnNative:SourceId.Admission):default;
-        var alive=Has(PolicyField.Alive)&&e.Alive is{} a?Estimate.From(a?1:0,SourceId.Admission):default;
-        var lane=Has(PolicyField.Lane)&&e.Lane is{} l?Estimate.From(l,SourceId.Admission):default;
+        bool current=self||e.EvidenceAt is{} at&&float.IsFinite(at)&&at<=now;
+        float age=self?0:current?now-e.EvidenceAt!.Value:0;
+        var position=current&&Has(PolicyField.Position)?PositionEstimate.From(e.Position,self?SourceId.OwnNative:SourceId.Admission,age:age):default;
+        var alive=current&&Has(PolicyField.Alive)&&e.Alive is{} a?Estimate.From(a?1:0,SourceId.Admission,age:age):default;
+        var lane=current&&Has(PolicyField.Lane)&&e.Lane is{} l?Estimate.From(l,SourceId.Admission,age:age):default;
         var kind=Has(PolicyField.Kind)?e.Kind switch {"Self"=>EntityKind.Self,"EnemyHero" or "AlliedHero"=>EntityKind.Hero,"Trooper"=>EntityKind.Trooper,"Structure"=>EntityKind.Structure,"NeutralUnit"=>EntityKind.Neutral,_=>EntityKind.Unknown}:EntityKind.Unknown;
         // Main's admission contract does not expose remote HP/player identity; never invent them from raw entities.
         return new(e.Handle,default,Has(PolicyField.Team)?e.Team:0,kind,position,alive,lane,default,default);

@@ -29,19 +29,24 @@ public static class Fields
             {Missing(actor,ally);continue;}
             float separation=Vector3.Distance(point,actor.Position.Value);
             float reach=Math.Clamp(1-MathF.Max(0,separation-range)/rangeFalloff,0,1);
-            if(reach==0)continue;
+            float reachWidth=actor.Range.Spread+actor.Range.Precision+actor.Position.Precision;
+            float reachLow=Math.Clamp(1-MathF.Max(0,separation+reachWidth-range)/rangeFalloff,0,1);
+            float reachHigh=Math.Clamp(1-MathF.Max(0,separation-reachWidth-range)/rangeFalloff,0,1);
+            if(reachHigh==0)continue;
+            float reachSpread=MathF.Max(reach-reachLow,reachHigh-reach);
+            float reachAge=MathF.Max(actor.Position.Age,actor.Range.Age);
             if(ally)
             {
                 if(!actor.Readiness.TryValue(out float ready)){Missing(actor,true);continue;}
-                knownSafety++;safety+=dps*reach*Math.Clamp(ready,0,1);safetySpread+=actor.Dps.Spread*reach+actor.Readiness.Spread*dps*reach;
-                safetyAge=MathF.Max(safetyAge,MathF.Max(actor.Position.Age,MathF.Max(actor.Dps.Age,actor.Readiness.Age)));
+                knownSafety++;safety+=dps*reach*Math.Clamp(ready,0,1);safetySpread+=actor.Dps.Spread*reach+actor.Readiness.Spread*dps*reach+reachSpread*(dps+actor.Dps.Spread);
+                safetyAge=MathF.Max(safetyAge,MathF.Max(reachAge,MathF.Max(actor.Dps.Age,actor.Readiness.Age)));
             }
             else
             {
                 if(!actor.TargetSelfProbability.TryValue(out float probability)){Missing(actor,false);continue;}
                 knownThreat++;float p=Math.Clamp(probability,0,1);damage+=dps*reach*p*horizon;
-                damageSpread+=(actor.Dps.Spread*p+actor.TargetSelfProbability.Spread*dps)*reach*horizon;
-                damageAge=MathF.Max(damageAge,MathF.Max(actor.Position.Age,MathF.Max(actor.Dps.Age,actor.TargetSelfProbability.Age)));
+                damageSpread+=(actor.Dps.Spread*p+actor.TargetSelfProbability.Spread*dps)*reach*horizon+reachSpread*(dps+actor.Dps.Spread)*horizon;
+                damageAge=MathF.Max(damageAge,MathF.Max(reachAge,MathF.Max(actor.Dps.Age,actor.TargetSelfProbability.Age)));
             }
         }
         return new(unknownThreat>0&&knownThreat==0?default:Estimate.From(damage,SourceId.Assessment,damageSpread,damageAge,estimated:true),
