@@ -1,0 +1,444 @@
+{
+  "limits": {
+    "maxAgeSeconds": 120,
+    "maxEntries": 128,
+    "maxPerName": 32,
+    "maxAllowedNames": 32,
+    "authority443": "api.steampowered.com only; preserves existing protocol scope",
+    "boundsStatus": "n5 proposal, not deployed"
+  },
+  "runs": [
+    {
+      "run": "twelve-upright-a-2026.11.26-09.11.08",
+      "cases": [
+        {
+          "address": "23.210.216.146",
+          "localPort": 64845,
+          "firstSeenUTC": "2026-11-26T17:15:59.8022134Z",
+          "decisionUTC": "2026-11-26T17:16:00.712419+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "173.223.234.132",
+            "173.223.234.134",
+            "173.223.234.135",
+            "173.223.234.136",
+            "173.223.234.140",
+            "173.223.234.142",
+            "173.223.234.143",
+            "173.223.234.144",
+            "173.223.234.145",
+            "173.223.234.147",
+            "173.223.234.148",
+            "173.223.234.149",
+            "173.223.234.150",
+            "173.223.234.155",
+            "173.223.234.156"
+          ],
+          "negativeControlsChecked": 14,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": [
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:48:42.7178856Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.4999070Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5124166Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5179293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5229293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5299292Z"
+            }
+          ]
+        },
+        {
+          "address": "23.210.216.146",
+          "localPort": 64843,
+          "firstSeenUTC": "2026-11-26T17:15:59.8022134Z",
+          "decisionUTC": "2026-11-26T17:16:00.712419+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "173.223.234.132",
+            "173.223.234.134",
+            "173.223.234.135",
+            "173.223.234.136",
+            "173.223.234.140",
+            "173.223.234.142",
+            "173.223.234.143",
+            "173.223.234.144",
+            "173.223.234.145",
+            "173.223.234.147",
+            "173.223.234.148",
+            "173.223.234.149",
+            "173.223.234.150",
+            "173.223.234.155",
+            "173.223.234.156"
+          ],
+          "negativeControlsChecked": 14,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": [
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:48:42.7178856Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.4999070Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5124166Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5179293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5229293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5299292Z"
+            }
+          ]
+        }
+      ],
+      "uniqueRejectedIPs": [
+        "23.210.216.146"
+      ],
+      "historyRepairedUniqueIPs": []
+    },
+    {
+      "run": "twelve-render-a-2026.11.26-09.52.36",
+      "cases": [
+        {
+          "address": "173.223.234.136",
+          "localPort": 50443,
+          "firstSeenUTC": "2026-11-26T18:03:18.6446797Z",
+          "decisionUTC": "2026-11-26T18:03:19.574921+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "173.223.234.144",
+            "23.199.232.70",
+            "23.199.232.71",
+            "23.199.232.76",
+            "23.199.232.86",
+            "23.199.232.92"
+          ],
+          "negativeControlsChecked": 14,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": [
+            {
+              "run": "twelve-upright-a-2026.11.26-09.11.08",
+              "completedUTC": "2026-11-26T17:15:46.6291289Z"
+            },
+            {
+              "run": "twelve-upright-a-2026.11.26-09.11.08",
+              "completedUTC": "2026-11-26T17:16:00.4923220Z"
+            },
+            {
+              "run": "twelve-upright-a-2026.11.26-09.11.08",
+              "completedUTC": "2026-11-26T17:16:00.4993170Z"
+            },
+            {
+              "run": "rec-smoke-27",
+              "completedUTC": "2026-11-26T17:12:01.3918008Z"
+            },
+            {
+              "run": "rec-smoke-27",
+              "completedUTC": "2026-11-26T17:12:01.4136837Z"
+            }
+          ]
+        },
+        {
+          "address": "173.223.234.136",
+          "localPort": 50441,
+          "firstSeenUTC": "2026-11-26T18:03:18.6446797Z",
+          "decisionUTC": "2026-11-26T18:03:19.574921+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "173.223.234.144",
+            "23.199.232.70",
+            "23.199.232.71",
+            "23.199.232.76",
+            "23.199.232.86",
+            "23.199.232.92"
+          ],
+          "negativeControlsChecked": 14,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": [
+            {
+              "run": "twelve-upright-a-2026.11.26-09.11.08",
+              "completedUTC": "2026-11-26T17:15:46.6291289Z"
+            },
+            {
+              "run": "twelve-upright-a-2026.11.26-09.11.08",
+              "completedUTC": "2026-11-26T17:16:00.4923220Z"
+            },
+            {
+              "run": "twelve-upright-a-2026.11.26-09.11.08",
+              "completedUTC": "2026-11-26T17:16:00.4993170Z"
+            },
+            {
+              "run": "rec-smoke-27",
+              "completedUTC": "2026-11-26T17:12:01.3918008Z"
+            },
+            {
+              "run": "rec-smoke-27",
+              "completedUTC": "2026-11-26T17:12:01.4136837Z"
+            }
+          ]
+        }
+      ],
+      "uniqueRejectedIPs": [
+        "173.223.234.136"
+      ],
+      "historyRepairedUniqueIPs": []
+    },
+    {
+      "run": "rec-smoke-24b",
+      "cases": [
+        {
+          "address": "23.210.216.161",
+          "localPort": 61200,
+          "firstSeenUTC": "2026-11-26T16:48:59.5137424Z",
+          "decisionUTC": "2026-11-26T16:49:00.728618+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "23.210.216.134",
+            "23.210.216.138",
+            "23.210.216.139",
+            "23.210.216.143",
+            "23.210.216.146"
+          ],
+          "negativeControlsChecked": 13,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": []
+        },
+        {
+          "address": "23.210.216.161",
+          "localPort": 61198,
+          "firstSeenUTC": "2026-11-26T16:48:59.5137424Z",
+          "decisionUTC": "2026-11-26T16:49:00.728618+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "23.210.216.134",
+            "23.210.216.138",
+            "23.210.216.139",
+            "23.210.216.143",
+            "23.210.216.146"
+          ],
+          "negativeControlsChecked": 13,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": []
+        }
+      ],
+      "uniqueRejectedIPs": [
+        "23.210.216.161"
+      ],
+      "historyRepairedUniqueIPs": []
+    },
+    {
+      "run": "rec-smoke-27",
+      "cases": [
+        {
+          "address": "23.210.216.138",
+          "localPort": 56099,
+          "firstSeenUTC": "2026-11-26T17:12:00.4760912Z",
+          "decisionUTC": "2026-11-26T17:12:01.610348+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "173.223.234.133",
+            "173.223.234.134",
+            "173.223.234.135",
+            "173.223.234.136",
+            "173.223.234.137",
+            "173.223.234.140",
+            "173.223.234.141",
+            "173.223.234.142",
+            "173.223.234.143",
+            "173.223.234.144",
+            "173.223.234.145",
+            "173.223.234.148",
+            "173.223.234.153",
+            "23.210.216.139",
+            "23.210.216.161"
+          ],
+          "negativeControlsChecked": 13,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": [
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:48:42.7178856Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.4999070Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5124166Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5179293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5229293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5299292Z"
+            }
+          ]
+        },
+        {
+          "address": "23.210.216.138",
+          "localPort": 56097,
+          "firstSeenUTC": "2026-11-26T17:12:00.4760912Z",
+          "decisionUTC": "2026-11-26T17:12:01.610348+00:00",
+          "oldGuardRejected": true,
+          "historyAdmits": false,
+          "witness": null,
+          "priorSameRunApiAnswerMatches": [],
+          "exactEligibleControls": [
+            "173.223.234.133",
+            "173.223.234.134",
+            "173.223.234.135",
+            "173.223.234.136",
+            "173.223.234.137",
+            "173.223.234.140",
+            "173.223.234.141",
+            "173.223.234.142",
+            "173.223.234.143",
+            "173.223.234.144",
+            "173.223.234.145",
+            "173.223.234.148",
+            "173.223.234.153",
+            "23.210.216.139",
+            "23.210.216.161"
+          ],
+          "negativeControlsChecked": 13,
+          "forbiddenScopeControls": 4,
+          "earlierOtherRunApiAnswersNotAuthority": [
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:48:42.7178856Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.4999070Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5124166Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5179293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5229293Z"
+            },
+            {
+              "run": "rec-smoke-24b",
+              "completedUTC": "2026-11-26T16:49:00.5299292Z"
+            }
+          ]
+        }
+      ],
+      "uniqueRejectedIPs": [
+        "23.210.216.138"
+      ],
+      "historyRepairedUniqueIPs": []
+    }
+  ],
+  "inputHashes": [
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/twelve-upright-a-2026.11.26-09.11.08-manifest.json",
+      "sha256": "379e1fd7ed6178404697d9d215c870bf43ad43438b93ce978c22d4366bf4a587"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/twelve-upright-a-2026.11.26-09.11.08-socket-list.json",
+      "sha256": "1535e291363e692d502037efd8f7e46387c43754ca8fe62b806b11f7068c3b70"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/twelve-upright-a-2026.11.26-09.11.08-dns-allowed-names.json",
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/twelve-render-a-2026.11.26-09.52.36-manifest.json",
+      "sha256": "d4d264ceb87c9676f464aea1e414605a3ec7856c23f13ff1452ce3dce05039db"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/twelve-render-a-2026.11.26-09.52.36-socket-list.json",
+      "sha256": "56551d5c48f263a5d1764cf3ed8ceb1a5e6fc059a146ae751f60bbb7532f7707"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/twelve-render-a-2026.11.26-09.52.36-dns-allowed-names.json",
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/rec-smoke-24b-manifest.json",
+      "sha256": "a1fa1823ff447540b3cf7b22d3fb207ff677805fa1aa3c83b904847bdadd4735"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/rec-smoke-24b-socket-list.json",
+      "sha256": "aea44cc63590daa0abadaedd05416eb15dba5e54913f3eb8931330ec93593e49"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/rec-smoke-24b-dns-allowed-names.json",
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/rec-smoke-27-manifest.json",
+      "sha256": "fd4b4387b40298d81c898d1a85f9db1f04f271e1f2df04640ef327cf0dfcf08c"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/rec-smoke-27-socket-list.json",
+      "sha256": "fc002c0667dd7eb34f335ddf4d1ae453420f781e8d210d4aef827a04e4e3d182"
+    },
+    {
+      "path": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/rec-smoke-27-dns-allowed-names.json",
+      "sha256": "8b946f405d93908e0d4a6815a5a2d5f543ac2141581f56cf7cfb907f9beb30a8"
+    }
+  ],
+  "conclusion": "None of these four rejected IPs has a same-run fresh API answer witness in the recorded evidence. No cross-run answers, TTL guesses, IP neighbours or rejected socket itself become authority. Synthetic rotate-after-observation fixture passes, but historical stops are NOT repaired by this evidence.",
+  "deployment": "NONE; old helper remains3dda3759"
+}

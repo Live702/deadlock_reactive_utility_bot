@@ -29,8 +29,9 @@ class WindowsDnsResolver:
   return value
  def launch(self,host):return self.probe('',timeout=15,host=host,attempts=1)
 class SteamReResolution:
- def __init__(self,resolver=None,probe=None,allowed_names=(HOST,)):
+ def __init__(self,resolver=None,probe=None,allowed_names=(HOST,),answer_history=None,run_id=None):
   if resolver is None and probe is None:raise ValueError('Windows-side probe required')
+  self.answer_history=answer_history;self.run_id=run_id
   self.resolver=resolver;self.probe=probe;self.allowed=set(allowed_names);self.admitted=set();self.denied=set();self.events=[]
  def admit(self,address,first_seen_utc):
   if address in self.admitted:return True
@@ -42,11 +43,17 @@ class SteamReResolution:
   try:age=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(first_seen_utc.replace('Z','+00:00'))).total_seconds()
   except (ValueError,TypeError):return deny('invalid first-seen timestamp')
   if age<0 or age>=2:return deny('first-seen two-second deadline missed')
+  if self.answer_history is not None:
+   witness=self.answer_history.witness(self.run_id,address,first_seen_utc)
+   if witness:
+    self.admitted.add(address);event.update(admitted=True,reason='admitted by bounded same-run allowed-name answer history',history=witness);return True
   deadline=time.monotonic()+2-age
   if self.probe is not None:
    try:result=self.probe(address,timeout=max(0,deadline-time.monotonic()))
    except Exception:return deny('Windows resolution failed or exceeded deadline; raw errors withheld')
    event['answers']=result.get('answers',[])
+   if self.answer_history is not None:
+    for row in event['answers']:self.answer_history.observe(self.run_id,HOST,row)
    event['cache']=sanitize_cache(result.get('cache',{}),self.allowed,address)
    event['resolver']='Windows Resolve-DnsName and privacy-filtered Get-DnsClientCache'
   else:

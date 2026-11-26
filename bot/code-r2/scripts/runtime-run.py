@@ -310,7 +310,14 @@ def main():
     manifest['liveClientAtLaunch']=manifest['guard'].get('liveClients',[])
     manifest['concurrentPlayNote']='USER live client present (expected)' if manifest['liveClientAtLaunch'] else 'No USER live client listed at launch'
     manifest['observerInvocation']=observe;manifest['startUTC']=utc();manifest['startMonotonic']=time.monotonic();manifest['outcome']='running';record(manifest_path,manifest)
-    fresh_dns=resolver_module.SteamReResolution(probe=windows_dns.probe,allowed_names=allowed_names)
+    history_spec=importlib.util.spec_from_file_location('dns_answer_history',ROOT/'scripts/dns_answer_history.py')
+    history_module=importlib.util.module_from_spec(history_spec);history_spec.loader.exec_module(history_module)
+    answer_history=history_module.AnswerHistory(a.label,allowed_names,manifest['utc'])
+    for name,result in dns_launch.items():
+        if name in allowed_names:
+            for answer in result.get('answers',[]):answer_history.observe(a.label,name,answer)
+    manifest['dnsAnswerHistory']=dict(runId=a.label,maxAgeSeconds=120,maxEntries=128,maxPerName=32,scope='same-run fresh answers only; bounds are n5 proposal pending n2 review; cache authority otherwise unchanged')
+    fresh_dns=resolver_module.SteamReResolution(probe=windows_dns.probe,allowed_names=allowed_names,answer_history=answer_history,run_id=a.label)
     manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,resolver='Windows Resolve-DnsName for launch and fresh checks',cache='allowed names only; other names counted, never logged',ttl='Windows TTL where provided; null otherwise')
     process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
