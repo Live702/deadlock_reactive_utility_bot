@@ -54,7 +54,7 @@ internal static partial class LeashingNativeController
         internal CampProjection CampProjection;internal CampOpportunity CampOpportunity;internal int CampId,CampCandidateId,CampCandidateCursor,CampObservedCount;
         internal float CampDeadlineAt=float.NaN;internal PositionEstimate CampReturnPoint;
         internal float CampPlanAt=float.NegativeInfinity,CampLastHp=float.NaN;internal bool CampCoverageExpired,CampDamageDirty,CampExitPending;
-        internal uint CampMemoryLife;internal readonly ulong[] CampStartedEpochs=new ulong[4];
+        internal uint CampMemoryLife;internal readonly ulong[] CampStartedEpochs=new ulong[4];internal readonly CampEvidenceCadence[] CampEvidence=Enumerable.Range(0,4).Select(_=>new CampEvidenceCadence()).ToArray();
         internal float CampRisk,CampOtherRisk;internal CampScore CampScore;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;

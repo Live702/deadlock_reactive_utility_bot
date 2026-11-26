@@ -21,6 +21,7 @@ class Checks(unittest.TestCase):
    self.assertNotIn(forbidden,source+producer)
   self.assertIn('fact.VisibleHealth is not{} hp',producer);self.assertIn('fact.Observer!=observer',producer);self.assertIn('fact.EvidenceAt!=frame.Time',producer)
   self.assertIn('SideCampsEnabled?4:3',(ROOT/'FirstBot/LeashingNativeController.cs').read_text())
+  self.assertLess(source.index('Emit(a,TraceRowType.Parameter,values,1500)'),source.index('out long coalescedSnapshots'))
   self.assertIn('admittedMemberCount=',source);self.assertIn('nearestSlotResidual=',source)
   self.assertIn('a.CampDeadlineAt-GlobalVars.CurTime',source);self.assertIn('a.CampReturnPoint.Value)<=GoalDelegationProfile.Default.Arrival',source)
   self.assertIn('UnknownRiskCost',(ROOT/'FirstBot/Decision/Camps/CampModel.cs').read_text())

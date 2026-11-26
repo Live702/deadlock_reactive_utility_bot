@@ -87,4 +87,12 @@ var twinA=new CampRoster(definition);var twinB=new CampRoster(definition with {I
 var same=new[]{Obs(0,1),Obs(1,1),Obs(2,1)};twinA.Capture(10,1,1,.1f,same,p);twinB.Capture(10,1,1,.1f,same,p);
 Check(!CampRoster.CheckDisjoint([twinA,twinB])&&!twinA.Complete&&!twinB.Complete,"one full handle cannot prove membership in two camps");
 twinA.Capture(10,1,2,.2f,new[]{Obs(0,2),Obs(1,2),Obs(2,2)},p);Check(twinA.Ambiguous&&!twinA.Complete,"conflicting membership cannot silently heal on the next capture");
+var cadence=new CampEvidenceCadence();var key=new CampEvidenceKey(1,100,101,102,0,true,false,"None",false,false);
+Check(cadence.Emit(key,1,out long suppressed)&&suppressed==0,"first full evidence emitted");
+Check(!cadence.Emit(key,1.2f,out _)&&!cadence.Emit(key,1.9f,out _),"unchanged full metadata bounded, compact trace handled separately");
+Check(cadence.Emit(key,2,out suppressed)&&suppressed==2,"1Hz heartbeat exposes coalesced count");
+Check(cadence.Emit(key with {Third=103},2.01f,out _),"membership identity transition immediate");
+Check(cadence.Emit(key with {Complete=false,Gap="IncompleteRoster"},2.02f,out _),"coverage/model loss immediate");
+Check(cadence.Emit(key with {Breach=true},2.03f,out _),"finish-reserve breach transition immediate");
+Check(cadence.Emit(key with {Breach=true},.5f,out _),"rewound evidence clock does not suppress first new sample");
 Console.WriteLine($"PASS {checks} camp model/utility/epoch/adversarial checks; no native proof, calibrated survival guarantee or runtime acceptance");
