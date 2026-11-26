@@ -10,7 +10,7 @@ ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
-ENV_KEYS=['N5_NATIVE_MOVEMENT_CAPTURE','N5_LEASH_TWELVE','N5_TWELVE_BIRTHS_APPROVED','N5_TWELVE_VALIDATE_ONLY','N5_LEASH_RUN_ID','N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT']
+ENV_KEYS=['N5_NATIVE_MOVEMENT_CAPTURE','N5_LEASH_TWELVE','N5_TWELVE_BIRTHS_APPROVED','N5_TWELVE_VALIDATE_ONLY','N5_LEASH_RUN_ID','N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT','N5_LEASH_GUARDIAN_ESCAPE_TEST']
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
@@ -51,7 +51,7 @@ def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experime
     delegated=any(env[k]=='delegation' for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR'))
     if delegated and not native_aim:raise RuntimeError('Delegation requires labelled native-aim research')
     if delegation_hold_experiment and not(native_aim and delegated):raise RuntimeError('HOLD experiment requires native-aim delegation')
-    env['N5_DELEGATION_HOLD_EXPERIMENT']='1' if delegation_hold_experiment else '0' # never inherit an accidental opt-in
+    env['N5_DELEGATION_HOLD_EXPERIMENT','N5_LEASH_GUARDIAN_ESCAPE_TEST']='1' if delegation_hold_experiment else '0' # never inherit an accidental opt-in
 def configure_twelve(env,enabled,approved=False,validation=False,run_id='',requested=None):
     requested={} if requested is None else requested
     if (approved or validation) and not enabled:raise RuntimeError('Twelve birth flags require explicit twelve mode')
@@ -155,6 +155,10 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     sample['endpointLabels']=labels
     return errors
 
+def configure_guardian_escape(env,enabled,mode):
+    if enabled and (mode!='native-aim' or env.get('N5_LEASH_TEAM2_EXECUTOR')!='delegation'):raise RuntimeError('Guardian escape fixture requires explicit native-aim Amber delegation')
+    env['N5_LEASH_GUARDIAN_ESCAPE_TEST']='1' if enabled else '0'
+
 def headless_build_parity(live,isolated,headless=False):
     keys=('ClientVersion','ServerVersion')
     matching=all(live.get(k) and live.get(k)==isolated.get(k) for k in keys)
@@ -164,7 +168,7 @@ def headless_build_parity(live,isolated,headless=False):
     return dict(live=live,isolated=isolated,matching=matching,headlessIsolated6868=headless,clientJoinSupported=matching,scope='Explicit headless6868 run may differ from USER live install; no copy/resync/client launch; live before/after hashes remain required')
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--guardian-escape-test',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     twelve=a.mode=='leash-twelve'
     if (a.twelve_births_approved or a.twelve_validate_only) and not twelve:raise RuntimeError('Twelve birth flags require explicit twelve mode')
@@ -200,6 +204,7 @@ def main():
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
     configure_twelve(env,twelve,a.twelve_births_approved,a.twelve_validate_only,a.label,os.environ)
+    configure_guardian_escape(env,a.guardian_escape_test,a.mode)
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
