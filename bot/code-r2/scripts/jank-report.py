@@ -3,6 +3,7 @@
 import argparse,bisect,collections,importlib.util,json,math
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('leash_codec',Path(__file__).with_name('leash-report.py'));codec=importlib.util.module_from_spec(spec);spec.loader.exec_module(codec)
+cspec=importlib.util.spec_from_file_location('native_command_v2',Path(__file__).with_name('native-command-binary.py'));commandCodec=importlib.util.module_from_spec(cspec);cspec.loader.exec_module(commandCodec)
 DEFINITIONS=dict(stationary='XY within1u of anchor for>=3s; same life; gaps<=.5s',farGoal='flat stand distance>300u (existing stall diagnostic distance)',facing='admitted utility target, observed facing error>90deg; engaged is a proxy, native-private threat/retreat reason unavailable',damageHold='positive incoming damage during stationary window; causality/intent UNKNOWN',reverse='successive displacement segments>1u with negative XY dot; gaps<=.5s; no smoothing',yawSpike='wrapped observed yaw derivative>720deg/s; diagnostic prior, not a human limit',lowHp='HP/maxHP<=.30, diagnostic prior',jump='known command held Jump2/Mantle2^48 rises; UNKNOWN hidden native masks do not become zero',lockstep='same team, time join<=.1s, movement direction cosine>=.99 on >1u segments; similarity proxy, not identical path proof')
 def lines(path):
  with path.open(errors="replace") as stream:yield from stream
@@ -103,7 +104,7 @@ def analyze(samples,commands,damage,orders,queries,ability):
  return result
 
 def read(prefix,until=None):
- context=collections.defaultdict(list);damage=collections.defaultdict(list);queries=collections.defaultdict(list);commands=collections.defaultdict(list);orders=collections.defaultdict(list);ability=collections.defaultdict(list);info={};previous=0;gaps=[];stats=None;maxTime=0
+ context=collections.defaultdict(list);damage=collections.defaultdict(list);queries=collections.defaultdict(list);commands=collections.defaultdict(list);orders=collections.defaultdict(list);ability=collections.defaultdict(list);info={};previous=0;gaps=[];stats=None;maxTime=0;binaryActors=set()
  trace=Path(str(prefix)+'-leash-trace.jsonl')
  for r in codec.decode_rows(lines(trace)):
   if r.get('kind')=='trace-stats':stats=r;continue
@@ -114,6 +115,11 @@ def read(prefix,until=None):
   maxTime=max(maxTime,r['time']);a=r['actor'];f=r['features']
   if r['type']=='context':context[a].append(dict(time=r['time'],tick=r['tick'],life=r['life'],team=f[31],position=f[16:19] if all(x is not None for x in f[16:19]) else None,stand=r['stand'],standKnown=f[30],target=r['target'],targetClass=((r['flags']>>8)&255) if 'flags' in r else None,facingError=f[6],yaw=f[5],hp=f[0],maxHp=f[1],activity=r['kind']))
   elif r['type']=='damage':damage[a].append(dict(time=r['time'],tick=r['tick'],amount=f[0],incoming=bool(r['flags']&4),source=r['target']))
+  elif r['type']=='parameter' and r['reason']==123:
+   command=commandCodec.decode(r)
+   if command is not None:
+    binaryActors.add(a);known=command['forward'] is not None and command['left'] is not None
+    commands[a].append(dict(time=r['time'],tick=r['tick'],life=r['life'],command=command['command'],held=command['masks'][0],masks=command['masks'],yaw=command['yaw'],pitch=command['pitch'],running=command['running'],axesKnown=known,nonzero=known and math.hypot(command['forward'],command['left'])>.01,frameType='binary123-v2 final PB',directionHeld=None))
   elif r['type']=='parameter' and r['reason'] in [110,111,112,113]:queries[a].append(dict(time=r['time'],reason=r['reason']))
  offsets={a:ss[0]['tick']/64-ss[0]['time'] for a,ss in context.items() if ss}
  markers=['N5_LEASH_REGISTER','N5_NATIVE_COMMAND_RECEIPT','N5_NATIVE_FACING_GOAL_RECEIPT','N5_NATIVE_MOVE_RECEIPT','N5_NATIVE_ABILITY_OBSERVED']
@@ -131,6 +137,7 @@ def read(prefix,until=None):
    t=d.get('tick',0)/64-offsets[a] if 'tick' in d else d.get('time',0)-offsets[a]
    if t>maxTime or (until is not None and t>until):continue
    if marker=='N5_NATIVE_COMMAND_RECEIPT':
+    if a in binaryActors:continue # sampled JSON must not dilute/duplicate full binary commands
     fw,left=d.get('finalForward'),d.get('finalLeft');known=fw is not None and left is not None and math.isfinite(fw) and math.isfinite(left);receipt=d.get('receipt',{});held=d.get('finalHeld',receipt.get('ButtonsAfter1'))
     commands[a].append(dict(time=t,tick=d['tick'],command=d.get('command'),held=held,axesKnown=known,nonzero=known and math.hypot(fw,left)>.01,frameType=receipt.get('FrameType','UNKNOWN'),directionHeld=d.get('finalDirectionHeld')))
    elif marker=='N5_NATIVE_ABILITY_OBSERVED':ability[a].append(d)

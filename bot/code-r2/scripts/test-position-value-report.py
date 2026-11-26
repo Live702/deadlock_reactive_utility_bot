@@ -10,6 +10,8 @@ class PositionValue(unittest.TestCase):
   d=read(row(10,None,None));self.assertEqual(d['missingAlternativeMargins'],1);self.assertEqual(d['winnerMargin']['count'],0)
  def test_signed_negative_margin(self):
   d=read(row(8,10,-2));self.assertEqual(d['negativeMarginRows'],1);self.assertEqual(d['marginArithmeticMismatches'],0)
+ def test_approved_ninth_incumbent(self):
+  r=row();r['candidates'].append(dict(candidate=8,score=None));d=m.report(['N5_POSITION_VALUE '+json.dumps(r)],9)['bots']['1'];self.assertEqual(d['malformedCandidateRows'],0);self.assertIsNone(d['malformedEightCandidateRows'])
  def test_bad_arithmetic_and_duplicates(self):
   r=row(10,9,3);r['candidates'][1]['candidate']=0;d=read(r);self.assertEqual(d['marginArithmeticMismatches'],1);self.assertEqual(d['malformedEightCandidateRows'],1)
 if __name__=='__main__':unittest.main()
