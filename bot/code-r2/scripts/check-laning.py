@@ -36,8 +36,9 @@ def check(snapshots,raw,minimum_seconds=600,eligibility=None):
    hero=next((h for h in snapshot['heroes'] if h['handle']==actor),None)
    phase=hero.get('phase','uninitialized') if hero else 'missing';phases[phase]+=1
    if phase=='roaming':continue
+   record=waves.get((snapshot['time'],actor))
    if eligibility is not None and phase in ('laning','uninitialized','missing'):
-    omit,evidence=eligibility.decide(snapshot,hero,birth['lane'])
+    omit,evidence=eligibility.decide(snapshot,hero,birth['lane'],record.get('Classification') if record else None)
     if omit:
      excluded.append(dict(time=snapshot['time'],**evidence));continue
    if phase not in ('laning','uninitialized','missing'):counts['unknown']+=1;reasons['unexpected-phase']+=1;continue

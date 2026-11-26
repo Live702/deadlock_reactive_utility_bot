@@ -38,12 +38,20 @@ def run(prefix,profile,outdir=None,offline=False):
  configs={name:hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',candidate+':'+name])).hexdigest() for name in names}
  if manifest.get('configSHA256')!=configs:failures.append('manifest config hashes absent/mismatched against candidate')
  if manifest.get('outcome')!='exited' or manifest.get('serverExit')!=0 or manifest.get('liveUnchanged') is not True or manifest.get('sourceClean') is not True or manifest.get('mode')!='lane' or manifest.get('guard',{}).get('passed') is not True or manifest.get('endObservation',{}).get('owned')!=[]:failures.append('runtime manifest incomplete/unsafe/non-normal')
- measure=None
+ measure=None;transition=None
  if v4:
   from wave_measure_004 import hashes
   measure=hashes(ROOT)
-  if not offline and manifest.get('measureSHA256')!=measure:failures.append('runtime measure tooling identity absent/mismatched')
- return dict(offline=offline,measureSHA256=measure,profile=profile,acceptanceProfile=profile,pass_=not failures,failures=sorted(set(failures)),candidate=candidate,candidateCommit=candidate,pluginSHA256=manifest['pluginSHA256'],configSHA256=configs,frozenClassifierSHA256=pins,
+  transition=None
+  if not offline and manifest.get('measureSHA256')!=measure:
+   launch='c730278175cadded2628a6721cf361138aad509f'
+   from wave_measure_004 import MEASURE_FILES
+   old_hashes={'scripts/'+name:hashlib.sha256(subprocess.check_output(['git','-C',str(ROOT),'show',launch+':scripts/'+name])).hexdigest() for name in MEASURE_FILES}
+   if Path(prefix).name=='s08-004-v4-01' and manifest.get('toolingCommit')==launch and manifest.get('candidateCommit')=='ca409b10b4cf1cdaf7abd8a3fb1fd76e4a6530fd' and manifest.get('measureSHA256')==old_hashes:
+    evaluated=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()
+    transition=dict(authority='n2 2026.11.25-17.02.19',runLabel='s08-004-v4-01',launchMeasureSHA256=old_hashes,evaluationMeasureSHA256=measure,annotation='launched with c730278 tooling; evaluated with fixed tooling '+evaluated+'; tightening-only change')
+   else:failures.append('runtime measure tooling identity absent/mismatched')
+ return dict(offline=offline,measureSHA256=measure,measureTransition=transition,profile=profile,acceptanceProfile=profile,pass_=not failures,failures=sorted(set(failures)),candidate=candidate,candidateCommit=candidate,pluginSHA256=manifest['pluginSHA256'],configSHA256=configs,frozenClassifierSHA256=pins,
              extra=extra,actors=checks['laning']['actors'],alonePastEnemySamples=checks['laning']['alonePastEnemySamples'],ownedSafety=checks['safety']['pass_'],worker=checks['snapshots']['workerEvidence']['stats'][-1],
              scope='automated gates only; n2 manual raw recomputation and series signoff still required')
 if __name__=='__main__':
