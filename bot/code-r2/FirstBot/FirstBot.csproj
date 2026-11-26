@@ -8,6 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../config/proto-profile-default.json" LogicalName="MetaBot.ProtoProfile" />
     <EmbeddedResource Include="../config/lane-selected.json" Condition="Exists('../config/lane-selected.json')" LogicalName="MetaBot.SelectedLaneGeometry" />
     <EmbeddedResource Include="../config/classifier-ground-reference-v3.json" LogicalName="MetaBot.ClassifierGroundReference" />
     <EmbeddedResource Include="../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture" />
