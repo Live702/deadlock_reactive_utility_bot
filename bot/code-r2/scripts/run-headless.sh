@@ -20,5 +20,6 @@ if [[ "${N5_004_PROFILE:-}" != '004-counted-v4' ]]; then
 fi
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
 [[ "${5:-0}" == 1 ]] && args+=(--delegation-hold-experiment)
+[[ "${6:-0}" == 1 ]] && args+=(--side-camps)
 [[ "${3:-0}" == 1 ]] && args+=(--long)
 exec python3 -B "$tool_root/scripts/runtime-run.py" "${args[@]}"
