@@ -6,7 +6,7 @@ internal static class RecordOnlyControl
     private static RecordOnlySession session=new(false,Server.ExecuteCommand);
     internal static void Reset()=>session=new(Environment.GetEnvironmentVariable("N5_RECORD_ONLY")=="1",Server.ExecuteCommand);
     private static void Receipt(string phase,object? detail)=>Console.WriteLine("N5_RECORDING_CONTROL "+JsonSerializer.Serialize(new{
-        phase,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,prefix=session.Prefix,detail,
+        phase,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,prefix=session.Prefix,commandPath=session.CommandPath,detail,
         scope="TV control request/readback only; file witnesses and USER playback separate"}));
     internal static void Tick()
     {

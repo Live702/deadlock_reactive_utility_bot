@@ -22,12 +22,17 @@ def output_plan(root,label):
     root=Path(root).resolve()
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,95}',label) or label.endswith('.') or '..' in label:
         raise ValueError('Recording label must be a simple bounded filename token')
-    directory=root/'demos'
+    game=root/'server/game/citadel'
+    for ancestor in (root,root/'server',root/'server/game',game):
+        if not ancestor.is_dir() or ancestor.is_symlink() or not ancestor.resolve().is_relative_to(root):
+            raise ValueError('Isolated game directory missing or redirected')
+    directory=game/'demos'
+    if directory.is_symlink():raise ValueError('Demo directory redirected')
     if not directory.resolve().is_relative_to(root):raise ValueError('Demo directory escapes isolated root')
     directory.mkdir(exist_ok=True)
     prefix=directory/('noon-'+label)
     if prefix.exists() or prefix.with_suffix(prefix.suffix+'.dem').exists():raise ValueError('Recording output collision')
-    return dict(prefix=prefix,demo=Path(str(prefix)+'.dem'),directory=directory)
+    return dict(prefix=prefix,demo=Path(str(prefix)+'.dem'),directory=directory,commandPath='demos/noon-'+label,handoffDemo=root/'demos'/('noon-'+label+'.dem'))
 def pin_flags(flags):
     # Remove duplicate inherited TV arguments, then insert the complete map-ready pin set.
     out=[];i=0

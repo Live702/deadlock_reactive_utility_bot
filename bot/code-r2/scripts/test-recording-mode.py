@@ -60,12 +60,17 @@ s=observation();s['recordingPortTcp']=[dict(LocalPort=27068,OwningProcess=99)]
 check(rejects(lambda:r.recording_socket_check(s,exe)))
 with tempfile.TemporaryDirectory(prefix='n8-recording-test-') as tmp:
     root=Path(tmp)
+    (root/'server/game/citadel').mkdir(parents=True)
     cfg=root/'server.cfg';cfg.write_text('tv_relayvoice 1\ntv_window_size 40\n')
     check(len(r.inherited_tv_coverage(cfg)['inheritedNames'])==2)
     cfg.write_text('tv_untested_future_setting 1\n');check(rejects(lambda:r.inherited_tv_coverage(cfg)))
     for label in ['..','x..y','../outside','x;quit','x\nquit','x"','x/y','x\\y','-x','x.']:
         check(rejects(lambda:r.output_plan(root,label)))
-    p=r.output_plan(root,'safe.2026');check(p['demo'].parent==root/'demos')
+    check(rejects(lambda:r.output_plan(root/'missing','safe')))
+    linked=root/'redirected';linked.symlink_to(root/'server/game/citadel',target_is_directory=True)
+    check(rejects(lambda:r.output_plan(linked,'safe')))
+    p=r.output_plan(root,'safe.2026');check(p['demo'].parent==root/'server/game/citadel/demos')
+    check(p['commandPath']=='demos/noon-safe.2026' and p['handoffDemo']==root/'demos/noon-safe.2026.dem')
     p['demo'].write_bytes(b'first');check(rejects(lambda:r.output_plan(root,'safe.2026')))
     s1=r.file_sample(p);p['demo'].write_bytes(b'first-and-growing');s2=r.file_sample(p)
     result=r.finish_file(p,[s1,s2],[dict(phase='record-requested'),dict(phase='stop-requested')]);check(result['fileWitnessPassed'] and not result['playbackProven'])

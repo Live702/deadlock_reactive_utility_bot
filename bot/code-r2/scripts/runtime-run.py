@@ -211,7 +211,7 @@ def main():
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
     manifest['recordOnly']=dict(enabled=a.record_only,pins=recording_mode.TV_PINS if a.record_only else {},
-        inheritedTV=inherited_tv,requestedPrefix=env.get('N5_RECORD_ONLY_PREFIX'),expectedFile=str(recording_plan['demo']) if recording_plan else None,
+        commandPath=recording_plan['commandPath'] if recording_plan else None,handoffDemo=str(recording_plan['handoffDemo']) if recording_plan else None,inheritedTV=inherited_tv,requestedPrefix=env.get('N5_RECORD_ONLY_PREFIX'),expectedFile=str(recording_plan['demo']) if recording_plan else None,
         startupEnable=0,activePins={**recording_mode.TV_PINS,'tv_enable':1} if a.record_only else {},
         enableOrder='argv +tv_enable 0 before +map; +tv_enable 1 after +map; second instance tv_enable1 stays0; native readback required',tvPort=27068 if a.record_only else None,playbackProven=False,
         scope='opt-in recorder-only control hooks over the behaviour parent; separately hashed rebuild; smoke file/bind/cost evidence, never playback proof')
@@ -350,7 +350,7 @@ def main():
                     if a.record_only and 'N5_RECORDING_CONTROL ' in line:
                         try:
                             receipt=json.loads(line.split('N5_RECORDING_CONTROL ',1)[1])
-                            if not isinstance(receipt,dict) or not recording_mode.same_windows_path(receipt.get('prefix'),env['N5_RECORD_ONLY_PREFIX']) or receipt.get('phase') not in ['active-pins-readback','record-requested','stop-requested','abort']:raise ValueError('Malformed recording-control receipt')
+                            if not isinstance(receipt,dict) or not recording_mode.same_windows_path(receipt.get('prefix'),env['N5_RECORD_ONLY_PREFIX']) or receipt.get('commandPath')!=recording_plan['commandPath'] or receipt.get('phase') not in ['active-pins-readback','record-requested','stop-requested','abort']:raise ValueError('Malformed recording-control receipt')
                             recording_receipts.append(receipt)
                             if receipt.get('phase')=='abort':recording_failures.append(receipt)
                         except (ValueError,TypeError) as error:recording_failures.append(dict(error=str(error)))
@@ -410,7 +410,9 @@ def main():
             snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
-            if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
+            if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:
+                summary=dict(clientCount=len(snapshot['clients']),ownedPids=[p['ProcessId'] for p in snapshot['owned']],unexpected=snapshot['unexpected'])
+                raise RuntimeError('Runtime guard STOP: '+json.dumps(summary,separators=(',',':')))
             saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
             time.sleep(1)
         reader.join(timeout=5)
