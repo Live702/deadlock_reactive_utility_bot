@@ -49,7 +49,7 @@ internal sealed class TwelveBirthGeometry
             if(!new[]{2,3}.All(team=>new[]{1,4,6}.All(lane=>guardians.Contains((team,lane)))))throw new InvalidOperationException("required six-Guardian structure inventory incomplete");
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_GEOMETRY",new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,scanSlots=EntitySlots,scanPerTick=ScanPerTick,copyPerTick=CopyPerTick,inventory=handles.Count,guardians=guardians.Count,
                 bounds=bounds.Select(b=>new{handle=b.Handle,b.Kind,origin=P(b.Origin),min=P(b.Min),max=P(b.Max),rotation=P(b.Rotation),b.AbsoluteScale,b.TriggerBloat,b.SolidType,b.SolidFlags}).ToArray(),unknown=unknown.ToArray(),
-                triggerVentCoverage="UNKNOWN: typed CBaseTrigger inventory/enclosures/touch is not complete brush/vent/spawn-filter coverage; no absence-as-clearance claim",policyInput=false});
+                scaledStructureEnvelope="non-unit structure radius=max(1,absoluteScale)*length(max(abs(mins),abs(maxs))); conservative over raw/already-scaled bounds and any rotation; hero/trigger unit requirement retained",triggerVentCoverage="UNKNOWN: typed CBaseTrigger inventory/enclosures/touch is not complete brush/vent/spawn-filter coverage; no absence-as-clearance claim",policyInput=false});
         }
         return Complete;
     }
@@ -59,6 +59,7 @@ internal sealed class TwelveBirthGeometry
         {
             var current=CBaseEntity.FromHandle(b.Handle);
             if(current is not{IsValid:true}||current.BodyComponent?.SceneNode is not{IsValid:true} node||node.AbsOrigin!=b.Origin||node.AbsRotation!=b.Rotation)throw new InvalidOperationException("setup geometry identity/pose changed since bounded capture");
+            if(b.Kind=="structure"&&b.AbsoluteScale!=1&&(!TryRead(current,b.Kind,out var live)||live.AbsoluteScale!=b.AbsoluteScale||live.Min!=b.Min||live.Max!=b.Max))throw new InvalidOperationException("scaled structure geometry changed since bounded capture");
             if(BirthGeometry.TryWorldBox(in b,out var min,out var max)&&BirthGeometry.Overlaps(point,radius,minimumZ,maximumZ,min,max))
                 throw new InvalidOperationException("conservative birth enclosure overlap: "+b.Kind+" "+b.Handle);
         }
@@ -74,7 +75,7 @@ internal sealed class TwelveBirthGeometry
         static float? F(float x)=>float.IsFinite(x)?x:null;
         static object V(Vector3 p)=>new{x=F(p.X),y=F(p.Y),z=F(p.Z)};
         bool copied=b.Handle==e.EntityHandle,collision=e.Collision is{IsValid:true},node=e.BodyComponent?.SceneNode is{IsValid:true},schema=e.Schema is Schema.CBaseEntity;
-        string reason=!collision?"CollisionUnavailable":!node?"SceneNodeUnavailable":!schema?"BaseSchemaUnavailable":!copied?"BoundsNotCopied":!float.IsFinite(b.AbsoluteScale)?"NonfiniteAbsoluteScale":b.AbsoluteScale!=1?"UnsupportedAbsoluteScale":!BirthSeparation.TryRadius(b.Min,b.Max,out _)?"InvalidLocalBounds":"UnsupportedWorldEnclosure";
+        string reason=!collision?"CollisionUnavailable":!node?"SceneNodeUnavailable":!schema?"BaseSchemaUnavailable":!copied?"BoundsNotCopied":!float.IsFinite(b.AbsoluteScale)?"NonfiniteAbsoluteScale":!BirthGeometry.SupportedScale(b.Kind,b.AbsoluteScale)?"UnsupportedAbsoluteScale":!BirthSeparation.TryRadius(b.Min,b.Max,out _)?"InvalidLocalBounds":"UnsupportedWorldEnclosure";
         return new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,handle=e.EntityHandle,name=e.DesignerName,nativeClass=e.Classname,schemaClass=e.Schema?.GetType().Name,
             reason,collisionAvailable=collision,sceneNodeAvailable=node,baseSchemaAvailable=schema,boundsCopied=copied,
             origin=copied?V(b.Origin):null,mins=copied?V(b.Min):null,maxs=copied?V(b.Max):null,rotation=copied?V(b.Rotation):null,
@@ -88,7 +89,7 @@ internal sealed class TwelveBirthGeometry
         float scale=schema.m_CBodyComponent?.m_pSceneNode?.m_flAbsScale??float.NaN;
         float bloat=kind=="trigger"?schema.m_pCollision?.m_triggerBloat??0:0;
         b=new(e.EntityHandle,kind,node.AbsOrigin,c.Mins,c.Maxs,node.AbsRotation,scale,bloat,(int)c.SolidType,(int)c.SolidFlags);
-        return scale==1&&BirthSeparation.TryRadius(b.Min,b.Max,out _);
+        return BirthGeometry.SupportedScale(kind,scale)&&BirthSeparation.TryRadius(b.Min,b.Max,out _);
     }
     internal static object P(Vector3 p)=>new{x=p.X,y=p.Y,z=p.Z};
 }

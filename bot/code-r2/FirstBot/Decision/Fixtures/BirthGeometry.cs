@@ -5,14 +5,16 @@ namespace MetaBot.Decision.Fixtures;
 public readonly record struct BirthBounds(uint Handle,string Kind,Vector3 Origin,Vector3 Min,Vector3 Max,Vector3 Rotation,float AbsoluteScale,float TriggerBloat=0,int SolidType=0,int SolidFlags=0);
 public static class BirthGeometry
 {
+    public static bool SupportedScale(string kind,float scale)=>float.IsFinite(scale)&&scale>0&&(kind=="structure"||scale==1);
     public static bool TryWorldBox(in BirthBounds b,out Vector3 min,out Vector3 max)
     {
         min=max=default;
-        if(!PositionFinite(b.Origin)||!PositionFinite(b.Rotation)||b.AbsoluteScale!=1||!BirthSeparation.TryRadius(b.Min,b.Max,out float r)||!float.IsFinite(b.TriggerBloat)||b.TriggerBloat<0)return false;
-        // For axis-aligned geometry the local enclosure translates directly.
-        // Other rotations use a full3D enclosing cube, avoiding guessed Euler conventions.
-        if(b.Rotation==Vector3.Zero){min=b.Origin+b.Min;max=b.Origin+b.Max;}
-        else{min=b.Origin-new Vector3(r);max=b.Origin+new Vector3(r);}
+        if(!PositionFinite(b.Origin)||!PositionFinite(b.Rotation)||!SupportedScale(b.Kind,b.AbsoluteScale)||!BirthSeparation.TryRadius(b.Min,b.Max,out float r)||!float.IsFinite(b.TriggerBloat)||b.TriggerBloat<0)return false;
+        // Preserve unit axis-aligned bounds. Non-unit structures use a sphere
+        // enclosure covering BOTH raw and uniformly scaled corners under ANY
+        // rotation, whether native mins/maxs were already scaled or not.
+        if(b.Rotation==Vector3.Zero&&b.AbsoluteScale==1){min=b.Origin+b.Min;max=b.Origin+b.Max;}
+        else{r*=MathF.Max(1,b.AbsoluteScale);min=b.Origin-new Vector3(r);max=b.Origin+new Vector3(r);}
         min-=new Vector3(b.TriggerBloat);max+=new Vector3(b.TriggerBloat);
         return PositionFinite(min)&&PositionFinite(max);
     }

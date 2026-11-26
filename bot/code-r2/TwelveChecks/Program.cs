@@ -80,4 +80,24 @@ uint encodedValid=TwelveCommandRow.Write(encoded,maskValues,180,1,-.5f,true,2,nu
 for(int m=0;m<6;m++){ulong decoded=0;for(int l=0;l<4;l++)decoded|=(ulong)(ushort)encoded[m*4+l]<<(16*l);Check(maskValues[m] is{} expected?decoded==expected&&(encodedValid>>(m*4)&15)==15:(encodedValid>>(m*4)&15)==0,"production command encoder exact64bit masks and absent distinction");}
 Check((encodedValid>>29&1)==0&&(encodedValid>>30&3)==3&&encoded[30]==65535&&encoded[31]==65535,"unknown pitch and exact32bit command counter");
 uint malformed=TwelveCommandRow.Write(encoded,maskValues,float.NaN,float.NaN,0,false,2,null,(long)uint.MaxValue+1);Check((malformed>>24&3)==0&&(malformed>>30&3)==0,"invalid yaw/axes/overflowcounter remain unknown, not fabricated0");
+// Actual failed native receipt: twelve-diag-2026.11.26-08.41.36, tick226.
+var patron=new BirthBounds(2281703108,"structure",new(1280,8048,632),new(-346.8134f,-574.3089f,-212.909f),new(500.99997f,574.309f,2135.0747f),new(0,270,0),.8f,0,6,1);
+Check(BirthGeometry.TryWorldBox(patron,out var patronMin,out var patronMax),"retained Patron.8scale now has supported conservative bounds; body is not skipped");
+Check(BirthGeometry.Overlaps(patron.Origin,20,0,80,patronMin,patronMax),"scaled body still vetoes a nearby synthetic spawn");
+Check(!BirthGeometry.Overlaps(new(38.835467f,2606.1305f,376.03125f),20,0,80,patronMin,patronMax),"retained Patron enclosure is separate from synthetic20radius80height body at public Sapphire-mid seed; not native birth proof");
+foreach(float scale in new[]{0f,-1f,float.NaN,float.PositiveInfinity})Check(!BirthGeometry.TryWorldBox(patron with{AbsoluteScale=scale},out _,out _),"invalid structure scale stays unsupported");
+Check(!BirthGeometry.TryWorldBox(patron with{Kind="hero"},out _,out _)&&!BirthGeometry.TryWorldBox(patron with{Kind="trigger"},out _,out _),"hero and trigger non-unit scale remain fail-closed");
+Check(!BirthGeometry.TryWorldBox(patron with{AbsoluteScale=float.MaxValue},out _,out _),"enclosure overflow cannot establish clearance");
+foreach(float scale in new[]{.8f,1.2f,2f})
+{
+    // Deliberately off-centre local box: shrinking its raw translated AABB
+    // would be unsafe if the native values were already scaled.
+    var structure=patron with{Min=new(10,20,30),Max=new(40,50,60),AbsoluteScale=scale,Rotation=Vector3.Zero};
+    Check(BirthGeometry.TryWorldBox(structure,out var lo,out var hi),"positive finite non-unit structure supported conservatively");
+    foreach(float x in new[]{structure.Min.X,structure.Max.X})foreach(float y in new[]{structure.Min.Y,structure.Max.Y})foreach(float z in new[]{structure.Min.Z,structure.Max.Z})foreach(float multiplier in new[]{1f,scale})
+    {
+        var corner=Vector3.Transform(new Vector3(x,y,z)*multiplier,Quaternion.CreateFromAxisAngle(Vector3.Normalize(new(1,2,3)),.73f))+structure.Origin;
+        Check(corner.X>=lo.X&&corner.X<=hi.X&&corner.Y>=lo.Y&&corner.Y<=hi.Y&&corner.Z>=lo.Z&&corner.Z<=hi.Z,"enclosure contains raw and scaled corners under arbitrary orthonormal rotation without assuming native Euler convention");
+    }
+}
 Console.WriteLine($"PASS {checks} twelve fixture/lifecycle/scheduler/fairness/nav/trace/birth checks; native-free");
