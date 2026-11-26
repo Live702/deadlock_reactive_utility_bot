@@ -19,7 +19,7 @@ $rows=[ordered]@{
 $plain=$rows | ConvertTo-Json -Depth 8 -Compress
 $sha=[Security.Cryptography.SHA256]::Create()
 try{$fingerprint=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($plain)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
-$windows=@(Get-Process | Where-Object {$_.MainWindowHandle -ne 0 -and ($_.ProcessName -eq 'FirewallUXBroker' -or $_.MainWindowTitle -match '(?i)\bfirewall\b')} | Select-Object Id,ProcessName,MainWindowTitle)
+$windows=@(Get-Process | Where-Object {$_.ProcessName -eq 'FirewallUXBroker'} | Select-Object Id,ProcessName)
 $sample | Add-Member -NotePropertyName firewallPolicySHA256 -NotePropertyValue $fingerprint
 $sample | Add-Member -NotePropertyName firewallPromptWindows -NotePropertyValue $windows
 $sample | Add-Member -NotePropertyName firewallObservationMs -NotePropertyValue $watch.Elapsed.TotalMilliseconds

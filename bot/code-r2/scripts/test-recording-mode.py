@@ -19,6 +19,9 @@ def ordinary_flags(source):
 parent=Path(__file__).resolve().parents[1]
 old=subprocess.check_output(['git','-C',str(parent),'show','4bb8b60:scripts/runtime-run.py'],text=True)
 check(ordinary_flags(old)==ordinary_flags(Path(__file__).with_name('runtime-run.py').read_text()))
+observer=(parent/'scripts/observe-recording.ps1').read_text()
+check('MainWindowTitle' not in observer)
+check("ProcessName -eq 'FirewallUXBroker'" in observer)
 cs=(parent/'FirstBot/RecordOnlySession.cs').read_text()
 actual={k:int(v) for k,v in re.findall(r'\("(tv_[a-z0-9_]+)",(\d+)\)',cs)}
 check(actual=={**r.TV_PINS,'tv_enable':1})
