@@ -27,6 +27,15 @@ def source_identity(runtime_root,source_root):
     return dict(root=str(Path(source_root).resolve()),commit=query(source_root,'rev-parse','HEAD'),clean=True,expectedUntracked=[row for row in status if row in allowed])
 
 def record(path,value):path.write_text(json.dumps(value,indent=2)+'\n')
+def leash_ai_receipt(line):
+    marker='N5_LEASH_AI_GUARD '
+    if marker not in line:return None
+    value=json.loads(line.split(marker,1)[1])
+    if not isinstance(value,dict):raise ValueError('Invalid leash AI guard object')
+    if type(value.get('passed')) is not bool:raise ValueError('Invalid leash AI guard receipt')
+    off=value.get('aiByte') is False and value.get('soloBotMatch') is False
+    if value['passed']!=off or not off:raise ValueError('Leash AI guard STOP: both AI inputs must be observed false')
+    return value
 def live_hashes():
     result=[]
     for rel in LIVE_FILES:
@@ -167,6 +176,7 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    if leash:manifest['leashAiGuard']=dict(requiredOff=['game-rules AI byte','citadel_solo_bot_match'],initial=None,checks=[],failure=None,intervalSeconds=30,source='actual native reads in owned plugin; stdout receipt, not launch-flag inference')
     if a.mode=='lane':
         from frozen_004 import capture
         manifest['frozenClassifierSHA256']=capture()
@@ -277,21 +287,37 @@ def main():
             native_invocation=['powershell.exe','-NoProfile','-Command','& {'+shim.read_text()+'} -ExpectedExecutable '+quote(win(exe))+' -PlanPath '+quote(win(plan))+' -ProofPath '+quote(win(Path(str(prefix)+'-native-effective-environment.json')))]
             manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
         process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
+        leash_guard_at=time.monotonic()
         def capture_output():
             with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):
                     received=time.monotonic()
+                    if leash and 'N5_LEASH_AI_GUARD ' in line:
+                        try:
+                            receipt=json.loads(line.split('N5_LEASH_AI_GUARD ',1)[1])
+                            if not isinstance(receipt,dict):raise ValueError('Invalid leash AI guard object')
+                            receipt=dict(receipt,receivedUTC=utc(),lineNumber=lineNumber)
+                            state=manifest['leashAiGuard'];state['checks'].append(receipt)
+                            if state['initial'] is None:state['initial']=receipt
+                            leash_ai_receipt(line) # retain failed readbacks too, then enforce STOP
+                            leash_guard_at_holder[0]=received
+                        except (ValueError,TypeError) as error:manifest['leashAiGuard']['failure']=str(error)
                     if 'https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in line and not sdr_capture:
                         sdr_capture.update(monotonic=received,utc=utc(),precision='host stdout line receipt; native buffering delay unknown')
                     if 'N5_OBSERVATION_PASS_COST ' in line or ('frame' in line.lower() and any(word in line.lower() for word in ('warning','long frame','slow frame','spike'))):
                         with Path(str(prefix)+'-timing-receipts.jsonl').open('a') as receipt:
                             receipt.write(json.dumps(dict(utc=utc(),monotonic=received,lineNumber=lineNumber,text=line.rstrip(),precision='host stdout receipt; native buffering latency unknown'))+'\n')
                     out.write(line);out.flush()
+        leash_guard_at_holder=[leash_guard_at]
         reader=threading.Thread(target=capture_output,daemon=True);reader.start()
         manifest['frameReceiptEvidence']=str(prefix)+'-timing-receipts.jsonl'
         manifest['launcherPID']=process.pid;record(manifest_path,manifest)
         deadline=time.monotonic()+a.seconds+180
         while process.poll() is None:
+            if leash:
+                state=manifest['leashAiGuard']
+                if state['failure'] or time.monotonic()-leash_guard_at_holder[0]>35:raise RuntimeError(state['failure'] or 'Leash AI guard receipt missing/stale; STOP')
+                record(manifest_path,manifest)
             if time.monotonic()>deadline:raise RuntimeError('Server watchdog exceeded; owned process must stop.')
             snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
@@ -313,6 +339,7 @@ def main():
             saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
             time.sleep(1)
         reader.join(timeout=5)
+        if leash and (manifest['leashAiGuard']['initial'] is None or manifest['leashAiGuard']['failure']):raise RuntimeError('Leash AI-off guard missing or refused; STOP')
         manifest['serverExit']=process.returncode;manifest['outcome']='exited'
     except BaseException as error:
         safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error

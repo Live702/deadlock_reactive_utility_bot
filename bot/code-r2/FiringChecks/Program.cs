@@ -9,6 +9,20 @@ var valid=new FiringLease(0x1000042,0x2000043,10,Vector3.Zero,Vector3.UnitX,true
 FireDenial Check(FiringLease proof,uint observer=0x1000042,uint target=0x2000043,int tick=10,bool current=true,bool range=true,bool reaction=true,bool aligned=true)
     =>proof.Denial(observer,target,tick,Vector3.Zero,Vector3.UnitX,current,range,reaction,aligned);
 Require(Check(valid)==FireDenial.None,"exact current proof permits aligned ordinary primary fire");
+Require(LeashExecutionRules.AiOff(false,false)&&!LeashExecutionRules.AiOff(true,false)&&!LeashExecutionRules.AiOff(false,true)&&!LeashExecutionRules.AiOff(false,null),"both AI inputs must be known off");
+var orders=new NativeMovementOrder();
+Require(orders.Update(1,99,Vector3.Zero,new(1000,0,0),0)==MoveOrderReason.Goal,"first utility goal needs a native order");
+Require(orders.Update(1,99,Vector3.Zero,new(1149,0,0),1)==MoveOrderReason.None,"sub150 movement does not spam native orders");
+Require(orders.Update(1,99,Vector3.Zero,new(1150,0,0),1)==MoveOrderReason.Goal,"exact150 goal change reissues MoveTo");
+Require(orders.Update(1,99,new(99,0,0),new(1150,0,0),4)==MoveOrderReason.Stall,"less than100u progress in3s and far goal triggers stall retry");
+Require(orders.Update(1,99,new(199,0,0),new(1150,0,0),7)==MoveOrderReason.None,"100u progress resets the stall window");
+Require(orders.Update(2,99,new(199,0,0),new(1150,0,0),7)==MoveOrderReason.Goal,"new life reissues native order");
+Require(orders.Update(2,100,new(199,0,0),new(1150,0,0),7)==MoveOrderReason.Goal,"brain generation change reissues order");
+orders.Clear();Require(orders.Update(2,100,new(900,0,0),new(1000,0,0),8)==MoveOrderReason.Goal&&orders.Update(2,100,new(900,0,0),new(1000,0,0),12)==MoveOrderReason.None,"near-goal holding does not count as a path stall");
+var limited=new MotorOutput(0,0,20,30,false,false,"reaction");Vector3 sourceEye=new(10000,-10000,1000),look=LeashExecutionRules.LookPoint(sourceEye,limited),direction=look-sourceEye;
+float reconstructedYaw=MathF.Atan2(direction.Y,direction.X)*180/MathF.PI,reconstructedPitch=-MathF.Atan2(direction.Z,new Vector2(direction.X,direction.Y).Length())*180/MathF.PI;
+Require(MathF.Abs(reconstructedYaw-limited.Yaw)<.001f&&MathF.Abs(reconstructedPitch-limited.Pitch)<.001f,"ApplyMovement lookAt reconstructs our limited angles, not target snap angles");
+Require(LeashExecutionRules.InRange(Vector3.Zero,new(2500,0,0),2500)&&!LeashExecutionRules.InRange(Vector3.Zero,new(2500.1f,0,0),2500)&&!LeashExecutionRules.InRange(Vector3.Zero,new(float.NaN,0,0),2500),"observer range clips proposals including the boundary and invalid coordinates");
 Require(Check(valid,current:false)==FireDenial.StaleIntent,"stale activity intent denied");
 Require(Check(valid,tick:11)==FireDenial.QueryMismatch&&Check(valid,observer:0x3000042)==FireDenial.QueryMismatch&&Check(valid,target:0x4000043)==FireDenial.QueryMismatch,"tick or full-handle generation mismatch denies fire");
 Require(valid.Denial(valid.Observer,valid.Target,10,Vector3.One,Vector3.UnitX,true,true,true,true)==FireDenial.QueryMismatch,"changed trace origin denied");

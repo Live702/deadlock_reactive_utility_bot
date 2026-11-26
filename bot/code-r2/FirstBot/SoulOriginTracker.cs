@@ -10,7 +10,25 @@ internal static class SoulOriginTracker
     internal const float DiagnosticHistory=5f;
     internal const float MaximumSeparation=200f;
     private static readonly List<TrooperDeath> Deaths=new();
-    internal static void Clear()=>Deaths.Clear();
+    private static readonly Dictionary<uint,(int Hits,int Denies)> LeashCounters=new();
+    internal static void Clear(){Deaths.Clear();LeashCounters.Clear();}
+    // Raw diagnostic correlation ONLY: never returned to the policy or represented as a killer witness.
+    internal static void LogLeashCounters(uint actor,Vector3 position,int hits,int denies)
+    {
+        bool prior=LeashCounters.TryGetValue(actor,out var previous);LeashCounters[actor]=(hits,denies);
+        if(prior&&previous.Hits==hits&&previous.Denies==denies)return;
+        TrooperDeath? nearest=null;float distance=float.PositiveInfinity;int candidates=0;
+        foreach(var death in Deaths)
+        {
+            float age=GlobalVars.CurTime-death.Time;if(age<0||age>DiagnosticHistory)continue;
+            candidates++;float d=Vector3.Distance(position,death.Position);if(d<distance){distance=d;nearest=death;}
+        }
+        Console.WriteLine("N5_LEASH_FARM_COUNTER "+JsonSerializer.Serialize(new{actor,time=GlobalVars.CurTime,hits,denies,
+            deltaHits=prior?(int?)(hits-previous.Hits):null,deltaDenies=prior?(int?)(denies-previous.Denies):null,
+            nearestTrooperDeath=nearest==null?null:new{handle=nearest.Handle,time=nearest.Time,age=GlobalVars.CurTime-nearest.Time,distance},
+            candidateCount=candidates,historySeconds=DiagnosticHistory,policyInput=false,
+            scope="nearest spatial death among recent index-event diagnostics only; source/attacker/kill attribution UNPROVEN"}));
+    }
     internal static void Record(CNPC_Trooper victim)
     {
         var death=new TrooperDeath(victim.EntityHandle,victim.TeamNum,victim.Lane,victim.Position,GlobalVars.CurTime);

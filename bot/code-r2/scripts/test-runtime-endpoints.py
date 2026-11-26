@@ -47,3 +47,11 @@ for port,expected in [(27067,False),(49151,True),(49152,False),(65535,False)]:
 for local,remote,port,expected in [('127.0.0.1','127.0.0.1',27067,False),('::1','::1',27067,False),('0.0.0.0','127.0.0.1',27067,True),('127.0.0.1','10.0.0.2',27067,True),('127.0.0.1','127.0.0.1',29000,True)]:
     check(local,port,remote,50001,5,expected,allow_local_demo=True)
 print(f'{checks} endpoint safety checks passed; UDP peer visibility bounded by n2 ruling')
+import json
+assert runtime.leash_ai_receipt('unrelated log line') is None
+assert runtime.leash_ai_receipt('prefix N5_LEASH_AI_GUARD '+json.dumps(dict(aiByte=False,soloBotMatch=False,passed=True)))['passed']
+for value in [dict(aiByte=True,soloBotMatch=False,passed=False),dict(aiByte=False,soloBotMatch=True,passed=False),dict(aiByte=False,soloBotMatch=None,passed=False),dict(aiByte=0,soloBotMatch=False,passed=True),dict(aiByte=False,soloBotMatch=False,passed=False),[]]:
+    try:runtime.leash_ai_receipt('N5_LEASH_AI_GUARD '+json.dumps(value))
+    except ValueError:pass
+    else:raise AssertionError('AI-on, missing, forged or malformed leash guard receipt accepted')
+print('PASS leash AI guard receipt checks; no engine invocation')

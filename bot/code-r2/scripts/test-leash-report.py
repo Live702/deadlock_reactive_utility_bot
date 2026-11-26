@@ -14,6 +14,10 @@ class ReportChecks(unittest.TestCase):
   r=module.report(module.decode_rows([self.batch(6,2,fs,2)]));self.assertEqual(r['bots'][10]['towerDamage'],12);self.assertEqual(r['capture']['gaps'],[[1,1]])
  def test_bad_payload(self):
   with self.assertRaises(ValueError):list(module.decode_rows([json.dumps(dict(kind='decision-batch',rows=2,payload=base64.b64encode(bytes(256)).decode()))]))
+ def test_victim_damage_does_not_become_outgoing_or_tower_damage(self):
+  fs=[0]*32;fs[0]=12
+  r=module.report(module.decode_rows([self.batch(6,1,fs,4),self.batch(6,2,fs,2),self.batch(9,3,reason=115)]));b=r['bots'][10]
+  self.assertEqual((b['incomingDamage'],b['outgoingDamage'],b['towerDamage'],b['victimDamageRows']),(12,12,12,1));self.assertEqual(b['nativeMoveOrders'][0]['reason'],115)
  def test_censored_set(self):
   base=dict(actor=1,decision=1,features=[None]*32,time=0,target=0,kind=0,flags=0,reason=0,stand=[0]*3,total=2,recorded=1)
   r=module.report([dict(base,type='begin',sequence=1),dict(base,type='candidate',sequence=2),dict(base,type='end',sequence=3)])
