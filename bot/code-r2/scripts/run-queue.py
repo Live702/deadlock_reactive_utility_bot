@@ -17,7 +17,7 @@ def validate(job):
  if not re.fullmatch(r'[A-Za-z0-9._-]+',label):raise ValueError('Invalid run label')
  if not job.get('n2_pass') or not job.get('n1_announcement'):raise ValueError('Operator must supply both existing authorization references')
  commit=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
- if commit!=job['commit']:raise ValueError('Source commit differs from queued candidate')
+ if commit!=job.get('source_commit',job['commit']):raise ValueError('Source commit differs from queued candidate')
  if subprocess.check_output(['git','-C',str(source),'status','--porcelain'],text=True).strip():raise ValueError('Queued source is dirty')
  dll=(source/'FirstBot/bin/Release/net10.0/FirstBot.dll').resolve()
  if Path(job['dll']).resolve()!=dll or digest(dll)!=job['dll_sha256']:raise ValueError('Queued DLL path/hash mismatch')
@@ -60,6 +60,15 @@ def ready_evidence(job,offset,identities):
   offset=f.tell()
  return offset,identities,len(identities)>=spec.get('count',1),blocked
 
+def notify(job,marker):
+ command=job.get('notify_command')
+ if not command:return
+ try:
+  result=subprocess.run(command,input='To n1/n2: automatic run-queue event.\n'+str(marker)+'\n'+json.dumps(load(marker),indent=2)+'\n',text=True,capture_output=True,timeout=30,cwd=job.get('notify_cwd'))
+  if result.returncode:raise RuntimeError(result.stderr)
+ except Exception as e:
+  write_new(marker.with_name(marker.name+'.NOTIFY_FAILED.json'),dict(error=str(e),scope='Marker remains authoritative; no native action changed'))
+
 def run_job(job,out,poll):
  source,runtime,manifest=validate(job);label=job['label'];offset=0;identities=set();ready=False;blocked=None
  environment=os.environ.copy();environment.update(job.get('env',{}));environment.update(N5_RUNTIME_ROOT=str(runtime),N5_SOURCE_ROOT=str(source),N5_CANDIDATE_COMMIT=job['commit'])
@@ -70,6 +79,7 @@ def run_job(job,out,poll):
    offset,identities,matched,found_block=ready_evidence(job,offset,identities);blocked=blocked or found_block
    if matched and not ready and not blocked:
     write_new(out/(label+'.READY.json'),dict(label=label,commit=job['commit'],dll_sha256=job['dll_sha256'],source=job['ready']['file'],matchedIdentities=sorted(identities),connect='connect 127.0.0.1:27067'));ready=True
+    notify(job,out/(label+'.READY.json'))
    code=process.poll()
    if code is not None:break
    time.sleep(poll)
@@ -82,6 +92,7 @@ def run_job(job,out,poll):
  elif blocked:status='STOP'
  else:status='COMPLETE'
  write_new(out/(label+'.'+status+'.json'),dict(label=label,exit=code,outcome=state.get('outcome'),liveUnchanged=state.get('liveUnchanged'),ready=ready,blocked=blocked,manifest=str(manifest)))
+ notify(job,out/(label+'.'+status+'.json'))
  if status=='STOP':raise RuntimeError('Run failed/guard stopped or live verification incomplete; queue will not advance')
  return status
 
@@ -98,7 +109,9 @@ def serve(plan_path,out,poll,once=False):
   if not pending:
    if once:return
    time.sleep(poll);continue
-  job=pending[0]
+  job=dict(pending[0])
+  for key in ['notify_command','notify_cwd']:
+   if key in plan:job.setdefault(key,plan[key])
   predecessor=plan.get('after_manifest')
   if predecessor and (not Path(predecessor).exists() or load(predecessor).get('outcome')=='running'):
    time.sleep(poll);continue
