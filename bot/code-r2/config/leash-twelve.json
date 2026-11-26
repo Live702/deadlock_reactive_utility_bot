@@ -16,11 +16,11 @@
       "lane": 1,
       "ordinal": 0,
       "xyz": [
-        -9472,
-        -2216,
-        251.03143
+        -8167.92,
+        -2384.3052,
+        259.24982
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded native hull0 snap21/area31514 from s08-004-18 and run36 birth; fresh twelve validation required"
     },
     {
       "team": 2,

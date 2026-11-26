@@ -56,7 +56,23 @@ public sealed partial class FirstBot
                 var seat=expected[twelveSnapIndex];var entry=twelveConfig!.RootElement.GetProperty("seats").EnumerateArray().Single(e=>e.GetProperty("team").GetInt32()==seat.Team&&e.GetProperty("lane").GetInt32()==seat.Lane&&e.GetProperty("ordinal").GetInt32()==seat.Ordinal);
                 var xyz=entry.GetProperty("xyz");var seed=new Vector3(xyz[0].GetSingle(),xyz[1].GetSingle(),xyz[2].GetSingle());
                 var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);var lane=LaneGeometryCatalog.Current[seat.Lane];var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team)??throw new InvalidOperationException("public Guardian reference absent");
-                if(snap is not{} point||Vector3.Distance(point,seed)>50||!GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian,seat.Team).Progress)||ApprovedGroundMovement.ClassifierReference.RailDistance(seat.Lane,point)<=100||MathF.Abs(point.Z-guardian.Z)>150)throw new InvalidOperationException("fixed birth failed snap/own-side/ground-height/rail check: "+seat.Mode);
+                InvalidOperationException RejectBirth(string check,Vector3? observed,float? distance)
+                {
+                    static float? F(float value)=>float.IsFinite(value)?value:null;
+                    static object? V(Vector3? value)=>value is{} p?new{x=F(p.X),y=F(p.Y),z=F(p.Z)}:null;
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_BIRTH_CHECK_FAILURE",new{
+                        runId=TwelveFixtureRuntime.RunId,check,seat,seed=V(seed),snapped=V(observed),
+                        displacement=distance is{} d?F(d):null,hasSnap=observed.HasValue,
+                        snapRadius=500,maximumDisplacement=50,guardian=V(guardian),
+                        scope="one existing fixed-seed query; failure-only receipt; all existing vetoes retained"});
+                    return new InvalidOperationException("fixed birth "+check+": "+seat.Mode);
+                }
+                if(snap is not{} point)throw RejectBirth("snap-unavailable",null,null);
+                float snapDisplacement=Vector3.Distance(point,seed);
+                if(snapDisplacement>50)throw RejectBirth("snap-displacement-exceeds-50",point,snapDisplacement);
+                if(!GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian,seat.Team).Progress))throw RejectBirth("own-side",point,snapDisplacement);
+                if(ApprovedGroundMovement.ClassifierReference.RailDistance(seat.Lane,point)<=100)throw RejectBirth("rail-clearance",point,snapDisplacement);
+                if(MathF.Abs(point.Z-guardian.Z)>150)throw RejectBirth("guardian-height",point,snapDisplacement);
                 twelveSnaps.Add(seat,point);twelveSnapIndex++;
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_BIRTH_SNAP",new{runId=TwelveFixtureRuntime.RunId,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,hull=0,snapRadius=500,maximumDisplacement=50,seat,seed=Point(seed),snapped=Point(point),displacement=Vector3.Distance(seed,point),source=entry.GetProperty("source").GetString(),groundAuthority="reviewed seed and sourced Guardian groundZ; native hull0 nearest point; frozen rail exclusion",approval="review required; no alternate spawn search"});return false;
             }

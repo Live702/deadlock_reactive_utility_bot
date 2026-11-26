@@ -4,6 +4,7 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Model;
 if(args is ["--geometry-replay",var input,var output]){RetainedGeometryReplay.Run(input,output);return;}
 if(args is ["--birth-preflight",var captured,var profile,var report]){RetainedGeometryReplay.RunProfile(captured,profile,report);return;}
+if(args is ["--recorded-birth",var captureFile,var profileFile,var reportFile]){RecordedBirthReplay.Run(captureFile,profileFile,reportFile);return;}
 int checks=0;void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
 var six=LeashingFixture.Seats.ToArray();var seats=LeashingFixture.TwelveSeats.ToArray();
 Check(six.Length==6&&six.All(s=>s.Ordinal==0)&&six.All(s=>s.Mode==$"leash-{s.Team}-{s.Lane}"),"legacy six labels/cardinality unchanged");
