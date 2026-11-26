@@ -20,7 +20,7 @@ def native_sample(r):
  position=r.get('position');position=position if r.get('sceneNodeAvailable') and finite_vector(position) else None
  eye=r.get('eyeAngles');yaw=eye[1] if finite_vector(eye) else None;enemy=brain.get('enemy');delta=chain(enemy,'delta');facing=None
  if yaw is not None and finite_vector(delta) and math.hypot(*delta[:2])>0:facing=jank.wrap(math.degrees(math.atan2(delta[1],delta[0]))-yaw)
- return dict(time=r['curTime'],tick=r['tick'],life=r['life'],team=r['team'],position=position,stand=point if goalKnown else position or [0,0,0],standKnown=int(goalKnown),target=chain(enemy,'handle') or 0,facingError=facing,yaw=yaw,hp=None,maxHp=None,activity=None,nativeGameClock=r['gameClock'])
+ return dict(alive=r.get('alive'),time=r['curTime'],tick=r['tick'],life=r['life'],team=r['team'],position=position,stand=point if goalKnown else position or [0,0,0],standKnown=int(goalKnown),target=chain(enemy,'handle') or 0,facingError=facing,yaw=yaw,hp=None,maxHp=None,activity=None,nativeGameClock=r['gameClock'])
 def read(prefix):
  samples=collections.defaultdict(list);commands=collections.defaultdict(list);coverage=collections.defaultdict(lambda:dict(phases=collections.Counter(),present=collections.Counter(),absent=collections.Counter(),errors=collections.Counter()))
  gaps=[];phaseGaps=collections.defaultdict(list);lastPhase={};previous=None;rows=0;minTime=maxTime=None;incompleteLine=False;abilityEdges=collections.defaultdict(lambda:collections.Counter());lastAbility={};takeoffs=collections.defaultdict(list);previousFrame={}
@@ -71,15 +71,18 @@ def read(prefix):
   return i>=0 and tick<=excluded[i][1]
  bots={}
  for a,c in coverage.items():
-  clean=[];excludedSamples=0
+  clean=[];excludedSamples=0;deadSamples=0
   for sample in samples[a]:
    if (a,sample['tick']) in hp:sample['hp'],sample['maxHp']=hp[(a,sample['tick'])]
+   if sample.get('alive') is not True:
+    deadSamples+=1;sample=dict(sample,position=None,standKnown=0,target=0,facingError=None,yaw=None)
    if excluded_tick(sample['tick']):
     excludedSamples+=1;sample=dict(sample,position=None,standKnown=0,target=0,facingError=None,yaw=None)
    clean.append(sample)
   result=jank.analyze(clean,[x for x in commands[a] if not excluded_tick(x['tick'])],outcomes[a],[],[],[])
   result['abilityEventCount']=None;result['abilityNames']=None;result['hotStoveTriggerLatency']=None
   result['excludedGameframeSamples']=excludedSamples
+  result['excludedDeadOrUnknownAliveSamples']=deadSamples
   result['nativeRepathCalls']=None
   stimes=[x['time'] for x in clean];stationaryTakeoffs=[]
   for takeoff in takeoffs[a]:

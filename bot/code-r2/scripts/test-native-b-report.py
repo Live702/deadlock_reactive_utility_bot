@@ -8,7 +8,7 @@ class Native(unittest.TestCase):
   loc['m_Type']=1;self.assertEqual(m.native_sample(r)['standKnown'],0)
  def test_node_fallback_and_enemy_yaw(self):
   r=dict(curTime=1,tick=64,life=1,team=2,gameClock=1,position=[0,0,0],sceneNodeAvailable=False,eyeAngles=[0,0,0],brain=dict(enemy=dict(handle=3,delta=[0,10,0])))
-  x=m.native_sample(r);self.assertIsNone(x['position']);self.assertAlmostEqual(x['facingError'],90)
+  x=m.native_sample(r);self.assertIsNone(x['alive']);self.assertIsNone(x['position']);self.assertAlmostEqual(x['facingError'],90)
  def test_full_mask_errors(self):
   self.assertEqual(list(m.errors(dict(service=dict(buttons0=18446744073709551615,readError='Failure')))),['service.readError:Failure'])
 if __name__=='__main__':unittest.main()
