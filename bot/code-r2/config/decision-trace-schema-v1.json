@@ -278,13 +278,14 @@
     "flag": "N5_SIDE_CAMPS defaultOFF; explicit --side-camps research-only; HOLD must stayOFF",
     "authority": "n2 04.51/04.58.38/05.16.47/05.18.52",
     "model": "finite softplus >=hot-stove cost, continuous reassessment; no hard HP exit/generator filter; .25 margin n7-proposed; remaining numeric priors n6-proposed/uncalibrated",
-    "admission": "only current self-LOS + VisibleResources of two gun-compatible weak subclasses; three distinct full-handle public slot bindings within8u; no unseen occupancy/spawn-origin/diagnostic join",
+    "admission": "Acquire each member only from current observer self-LOS+VisibleResources; three distinct full handles/public slots. Roster may combine observations within persona maxEvidenceAge0.5s (32ticks/64Hz), an n6-declared trial; current-frame native target/fire admission unchanged. Serial/epoch conflicts fail closed.",
     "death": "fresh same-full-handle live->dead/HP0 witness closes epoch slot; initial corpse/missing live/ambiguous death UNKNOWN; dead->alive/HP reset/new occupant invalidates old witnesses",
     "unknown": "explicit uncertainty cost, never zero incoming or partial smaller camp; unknown state may keep all camp options unattractive and is NOT a pass",
     "mechanics": "existing move/look/fire ports and utility selector; camp exit Stop/MoveTo only after better option selected; native request/adoption/firing latency unproven",
     "closed": "Sinners, midboss, buying/healing assumptions, abilities/melee as policy actions; IDLE hold experiment closed tonight",
     "evidence": "N5_SIDE_CAMP: per-camp model/terms/real ages, admitted count vs3slots, member handles+initial match residuals+current observed residuals, Unknown/terminal-memory distinctions. N5_CAMP_EVENT: actual damage start vs selection; unsupported starts; fatal neutral candidates require death join. Primitive copies only.",
     "limitations": "native research can attack/reselect independently; strict raw filtering absent. No absolute survival/camp completion/reward proof. Full natural run + loss-free coverage/frame/fidelity needed before enablement.",
-    "evidenceCadence": "Full worker snapshots1Hz per camp or immediate identity/coverage/model/breach/hot-stove transition, explicit coalesced count. Compact Parameter1500 score rows every decision/reassessment, actual damage events preserved. Sampling is diagnostic only; native coverage/frame gate still required."
+    "evidenceCadence": "Full worker snapshots1Hz per camp or immediate identity/coverage/model/breach/hot-stove transition, explicit coalesced count. Compact Parameter1500 score rows every decision/reassessment, actual damage events preserved. Sampling is diagnostic only; native coverage/frame gate still required.",
+    "rollingBelief": "Complete means all3epoch members supported by bounded recent belief, not simultaneous sight. Remaining HP adds per-member age*regenUpper and stays Estimated/LastSeen. Copied diagnostics expose oldest live member age/window. Safety weights and selector entry/exit unchanged."
   }
 }

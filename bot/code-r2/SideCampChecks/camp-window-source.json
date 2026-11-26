@@ -1,0 +1,59 @@
+{
+  "scope": "retained sampled self-admitted member facts; subset roster counterfactual only, no native entry/shoot/survival claim",
+  "sourcePrefix": "bot/logs/camps-2026.11.26-08.22.05",
+  "actor": 430115531,
+  "life": 1,
+  "camp": 4,
+  "captures": [
+    {
+      "tick": 22081,
+      "time": 345.015625,
+      "oldComplete": false,
+      "observations": [
+        {
+          "handle": 4111174715,
+          "position": [
+            -7040,
+            -1280,
+            256.03125
+          ],
+          "health": 156
+        },
+        {
+          "handle": 971770940,
+          "position": [
+            -7296,
+            -1280,
+            256.03125
+          ],
+          "health": 156
+        }
+      ]
+    },
+    {
+      "tick": 22107,
+      "time": 345.421875,
+      "oldComplete": false,
+      "observations": [
+        {
+          "handle": 1632570426,
+          "position": [
+            -7168,
+            -1408,
+            256.03125
+          ],
+          "health": 156
+        },
+        {
+          "handle": 4111174715,
+          "position": [
+            -7040,
+            -1280,
+            256.03125
+          ],
+          "health": 156
+        }
+      ]
+    }
+  ]
+}

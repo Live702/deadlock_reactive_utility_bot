@@ -37,8 +37,8 @@ CampObservation Obs(int slot,int tick,uint handle=0,bool alive=true,float hp=142
 void Capture(int tick,params CampObservation[] observations)=>roster.Capture(10,1,tick,tick*.1f,observations,p);
 Capture(1,Obs(0,1),Obs(1,1));Check(!roster.Complete&&!roster.Remaining(.1f,p,out _,out _),"two members cannot form a complete camp");
 Capture(2,Obs(0,2),Obs(1,2),Obs(2,2));Check(roster.Complete&&roster.Remaining(.2f,p,out var total,out int count)&&count==3&&total.TryValue(out float hp)&&hp==426,"fresh distinct3member roster complete");
-Check(!roster.Remaining(.46f,p,out _,out _),"expired cached roster unavailable, not fresh HP");
-Capture(3,Obs(0,3),Obs(1,3));Check(!roster.Complete,"lost member admission does not shrink remaining HP");
+Check(!roster.Remaining(.76f,p,out _,out _),"expired cached roster unavailable, not fresh HP");
+Capture(3,Obs(0,3),Obs(1,3));Check(roster.Complete&&roster.Remaining(.3f,p,out var remembered,out count)&&count==3&&remembered.TryValue(out float rememberedHp)&&rememberedHp>426&&remembered.Age>0,"recent unobserved live slot stays in full roster with age and regen, never a smaller camp");
 Capture(4,Obs(0,4),Obs(1,4),Obs(2,4,alive:false,hp:0));Check(roster.Complete&&roster.Remaining(.4f,p,out _,out count)&&count==2,"fresh full-handle live->dead observation closes only that epoch slot");
 Capture(5,Obs(0,5),Obs(1,5));Check(roster.Complete,"witnessed dead slot differs from lost live slot");
 Capture(6,Obs(2,6));Check(!roster.Complete,"same-handle dead->alive invalidates entire old roster, cannot inherit dead witnesses");
@@ -100,4 +100,32 @@ Check(cadence.Emit(key with {Third=103},2.01f,out _),"membership identity transi
 Check(cadence.Emit(key with {Complete=false,Gap="IncompleteRoster"},2.02f,out _),"coverage/model loss immediate");
 Check(cadence.Emit(key with {Breach=true},2.03f,out _),"finish-reserve breach transition immediate");
 Check(cadence.Emit(key with {Breach=true},.5f,out _),"rewound evidence clock does not suppress first new sample");
+// Actual roster, at most TWO new self-admitted observations per capture.
+var rolling=new CampRoster(definition);var started=.1f;
+rolling.Capture(10,1,1,started,new[]{Obs(0,1),Obs(1,1)},p);
+rolling.Capture(10,1,2,.2f,new[]{Obs(1,2),Obs(2,2)},p);
+Check(rolling.Complete&&rolling.Remaining(.2f,p,out var aged,out int aliveCount)&&aliveCount==3&&aged.Age>0&&aged.Status==EstimateStatus.Estimated,"2+2 rays across ticks assemble full bounded-age belief, not fresh3ray admission");
+Check(!rolling.Remaining(.7f,p,out _,out _),"oldest member expiry revokes full projection even with two recent members");
+rolling.Capture(10,1,8,.8f,new[]{Obs(0,8),Obs(1,8)},p);Check(!rolling.Complete,"fresh pair cannot refresh unseen third member");
+rolling.Capture(10,1,9,9*.1f,new[]{Obs(1,9),Obs(2,9)},p);Check(rolling.Complete,"later pair can restore all3 within rolling window");
+rolling.Capture(10,1,10,1f,new[]{Obs(0,10,handle:0x10064),Obs(1,10)},p);Check(rolling.Ambiguous&&!rolling.Complete,"serial conflict is quarantined even when old member was within memory age");
+rolling.Capture(10,1,11,1.1f,new[]{Obs(1,11),Obs(2,11)},p);Check(!rolling.Complete,"later partial sight cannot silently heal serial conflict");
+var resetRolling=new CampRoster(definition);resetRolling.Capture(10,1,1,.1f,new[]{Obs(0,1),Obs(1,1)},p);resetRolling.Capture(10,1,2,.2f,new[]{Obs(1,2),Obs(2,2)},p);
+resetRolling.Capture(10,2,3,.3f,new[]{Obs(0,3),Obs(1,3)},p);Check(!resetRolling.Complete,"rolling belief does not cross own life");
+resetRolling.Capture(10,2,4,.4f,new[]{Obs(1,4),Obs(2,4)},p);Check(resetRolling.Complete,"new own life can independently complete recent roster");
+resetRolling.Capture(10,2,5,.5f,new[]{Obs(0,5,hp:300)},p);Check(!resetRolling.Complete,"observed HP reset revokes all old rolling members");
+var oneSlot=new CampRoster(definition);for(int tick=1;tick<10;tick++)oneSlot.Capture(10,1,tick,tick*.1f,new[]{Obs(0,tick)},p);Check(!oneSlot.Complete,"one repeated member never fills missing slots across ticks");
+Check(p.MaxEvidenceAge==.5f,"declared32tick rolling trial is explicit persona value");
+using var retainedJson=JsonDocument.Parse(Assembly.GetExecutingAssembly().GetManifestResourceStream("CampWindowSource")!);
+var retained=retainedJson.RootElement;var fromRun=new CampRoster(definitions[retained.GetProperty("camp").GetInt32()-1]);var oldWindow=new CampRoster(fromRun.Definition);float at=0;
+foreach(var capture in retained.GetProperty("captures").EnumerateArray())
+{
+    int nativeTick=capture.GetProperty("tick").GetInt32();at=nativeTick/64f;uint actor=retained.GetProperty("actor").GetUInt32();
+    var observations=capture.GetProperty("observations").EnumerateArray().Select(o=>{var pos=o.GetProperty("position");return new CampObservation(actor,o.GetProperty("handle").GetUInt32(),nativeTick,at,new(pos[0].GetSingle(),pos[1].GetSingle(),pos[2].GetSingle()),fromRun.Definition.Subclass,true,true,E(o.GetProperty("health").GetSingle()));}).ToArray();
+    Check(observations.Length<=2&&!capture.GetProperty("oldComplete").GetBoolean(),"retained run never had3current admitted members or complete roster");
+    fromRun.Capture(actor,1,nativeTick,at,observations,p);oldWindow.Capture(actor,1,nativeTick,at,observations,p with {MaxEvidenceAge=.25f});
+}
+Check(fromRun.Complete&&fromRun.Remaining(at,p,out var retainedHp,out int retainedCount)&&retainedCount==3&&retainedHp.Age>.4f&&retainedHp.Age<.5f&&retainedHp.Status==EstimateStatus.Estimated,"retained2-capture case now supports explicitly aged3member belief");
+Check(!oldWindow.Complete&&!oldWindow.Remaining(at,p with {MaxEvidenceAge=.25f},out _,out _),"same retained case still unsupported with old.25s window; no hidden completeness assumption");
+Check(!fromRun.Remaining(at+.2f,p,out _,out _),"retained witness expires rather than promoting to permanent occupancy");
 Console.WriteLine($"PASS {checks} camp model/utility/epoch/adversarial checks; no native proof, calibrated survival guarantee or runtime acceptance");

@@ -115,7 +115,7 @@
     "revisitMinimumCost": 4,
     "unknownRetreatSeconds": 2
   },
-  "sideCampSource": "USER B8/B9 finish reserve; margin0.25 n7-proposed uncalibrated; remaining numeric priors n6-proposed uncalibrated, not native/calibrated bounds; feature defaultOFF",
+  "sideCampSource": "USER B8/B9 finish reserve; margin0.25 n7-proposed uncalibrated; remaining numeric priors n6-proposed uncalibrated, not native/calibrated bounds; feature defaultOFF; roster0.5s (32ticks at64Hz) is an n6-declared rolling-memory trial, not current sight or calibrated safety",
   "sideCamp": {
     "marginFraction": 0.25,
     "riskWeight": 100000,
@@ -138,7 +138,7 @@
     "memberRegenUpper": 1,
     "rewardLower": 30,
     "deadlinePriorSeconds": 30,
-    "maxEvidenceAge": 0.25,
+    "maxEvidenceAge": 0.5,
     "slotTolerance": 8,
     "travelSpeedLower": 250,
     "incomingRateFactor": 2,
