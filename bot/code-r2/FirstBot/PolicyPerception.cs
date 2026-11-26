@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using System.Text;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -54,7 +55,9 @@ public sealed class PolicyPerception : N5PluginBase
         if(consumer=="engagement-score") facts[0]=NativeHeroKnowledge.EnrichSelf(pawn,facts[0]);
         double observeMs=0,visibilityMs=0;int candidateCount=0;
         var visibility=new Dictionary<uint,VisibilityEvidence>();
-        foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
+        var observerPosition=facts[0].Position;int observerTeam=pawn.TeamNum;
+        foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle)
+            .OrderBy(e=>{try{var f=SharedWorldFact(e,observerTeam);return NearEnemyAwareness.Priority(f.Kind=="Trooper" && f.Team!=observerTeam,f.Dormant,Vector3.DistanceSquared(observerPosition,f.Position));}catch{return float.PositiveInfinity;}}))
         {
             try
             {

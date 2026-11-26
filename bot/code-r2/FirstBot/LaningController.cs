@@ -78,6 +78,9 @@ public sealed class LaningController : N5PluginBase
         ApprovedGroundMovement.ClassifierReference.ActorProjection(geometry,lane,team,point).Progress;
     private static bool EnemyGoalAllowed(Vector3 point,LaneGeometry geometry,int lane,int team,float? friendly,float? enemy)=>
         EnemyWaveGuard.GoalAllowed(ActorProgress(geometry,lane,team,point),friendly,enemy);
+    private static bool RetreatWaypointAllowed(State state,Vector3 from,Vector3 to)=>
+        !state.ForcedRetreat || LaneGeometryCatalog.Current.TryGetValue(state.Lane,out var g) &&
+            LaningGoalPolicy.RetreatStepAllowed(true,ActorProgress(g,state.Lane,state.Team,from),ActorProgress(g,state.Lane,state.Team,to));
     private static Func<Vector3,Vector3,bool> DetachedTraversal(LaneEnvelope envelope,float? health,int team,bool outsideOnly,
         LaneGeometry geometry,int lane,float? friendly,float? enemy,float? support)=>
         (from,to)=>StructureSafetyRules.MayTraverse(from,to,health,team,envelope.GroundedTroops,envelope.Structures,outsideOnly) &&
@@ -105,7 +108,7 @@ public sealed class LaningController : N5PluginBase
             bool planned=PlanAndApply(pawn,command);ApplyRecovery(pawn,command,state);return planned;
         }
         // Execute only a short-lived derived intent; never retain/re-read a scoped PolicyFrame.
-        bool move=state.IntentMove && now>=state.IntentAt && now-state.IntentAt<=.25f && Vector3.Distance(pawn.Position,state.IntentPoint)>25 && state.StructureTraverse?.Invoke(pawn.Position,state.IntentPoint)==true;
+        bool move=state.IntentMove && now>=state.IntentAt && now-state.IntentAt<=.25f && Vector3.Distance(pawn.Position,state.IntentPoint)>25 && state.StructureTraverse?.Invoke(pawn.Position,state.IntentPoint)==true && RetreatWaypointAllowed(state,pawn.Position,state.IntentPoint);
         Bots.SetMoveInput(command,pawn,move?state.IntentPoint:pawn.Position,lookAt:state.IntentLook,jump:move && state.IntentJump);
         RecordEscape(pawn.EntityHandle,state,pawn.Position,state.IntentPoint,move);
         if(state.IntentGate==null){CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);ApplyRecovery(pawn,command,state);return true;}
@@ -224,16 +227,17 @@ public sealed class LaningController : N5PluginBase
                     Log("clamped",LaneBranchEvidence.Clamp(pawn.EntityHandle,lane,unclamped,groundDestination.Point));
                 }
             }
-            if(enemyFrontRetreat)
+            if(plan.EnemyFront is{} admittedEnemyFront)
             {
-                float bound=EnemyWaveGuard.RetreatLimit(plan.FriendlyFront,plan.EnemyFront!.Value);
+                float bound=EnemyWaveGuard.RetreatLimit(plan.FriendlyFront,admittedEnemyFront);
                 if(ActorProgress(geometry,lane,selfTeam,groundDestination.Point)>bound)
                     groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(bound,selfTeam));
             }
             bool GoalAllowed(Vector3 point)=>LaningGoalPolicy.Allowed(ActorProgress(geometry,lane,selfTeam,point),plan.FriendlyFront,plan.EnemyFront,supportFront,enemyFrontRetreat,
                 StructureSafetyRules.MayOccupy(point,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly));
             destination=groundDestination.Point;
-            if(supportFront is{} body && !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront))
+            if(supportFront is{} body && (!SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront) ||
+                !LaningGoalPolicy.UnknownCoverageAllowed(ActorProgress(geometry,lane,selfTeam,destination),plan.EnemyFront,supportFront)))
             {
                 groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(SupportFrontPolicy.Goal(body,plan.EnemyFront),selfTeam));
                 destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;state.SideValid=false;
@@ -246,9 +250,9 @@ public sealed class LaningController : N5PluginBase
             bool enemyGoalClamped=!EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront);
             if(enemyGoalClamped)
             {
-                groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(EnemyWaveGuard.GoalLimit(plan.EnemyFront!.Value),selfTeam));
+                groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(EnemyWaveGuard.RetreatLimit(plan.FriendlyFront,plan.EnemyFront!.Value),selfTeam));
                 destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;
-                Log("enemy-front-goal-clamped",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"resolved enemy-front-300 goal; fresh ground legality required"));
+                Log("enemy-front-goal-clamped",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"F1e resolved min admitted fronts minus200 goal; fresh ground legality required"));
             }
             bool proposedAllowed=GoalAllowed(destination);
             if(proposedAllowed && LaningGoalPolicy.Replace(state.HasGoal,state.HasGoal && GoalAllowed(state.Goal),Vector3.Distance(destination,state.Goal),!envelope.Safe(state.Goal) && envelope.Safe(destination)))
@@ -374,7 +378,8 @@ public sealed class LaningController : N5PluginBase
             bool groundRejoinStep=!rotateFarm && !groundDestination.PinnedRetreat && envelope.GroundRejoinStep(next);
             bool move=state.Route!=null && routeNext!=null && (safeStep || retreatStep || groundRetreatStep || groundRejoinStep);
             bool structureSegmentSafe=StructureSafetyRules.MayTraverse(frame.Self.Position,next,selfHealth,frame.Self.Team,envelope.GroundedTroops,envelope.Structures,outsideOnly);
-            move &= structureSegmentSafe && enemyGoalLegal && state.StructureTraverse(frame.Self.Position,next);
+            bool retreatWaypointAllowed=RetreatWaypointAllowed(state,frame.Self.Position,next);
+            move &= structureSegmentSafe && enemyGoalLegal && state.StructureTraverse(frame.Self.Position,next) && retreatWaypointAllowed;
             if(rotateTarget!=null && !forceRetreat && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
             if(move)state.Fallback.Reset();
             else if(forceRetreat && routeNext!=null && Vector3.Distance(frame.Self.Position,destination)>25)
@@ -382,7 +387,7 @@ public sealed class LaningController : N5PluginBase
                 state.Fallback.Begin(actorRuleProgress);state.Route=null;
                 if(state.Fallback.Pending)state.RepathAt=GlobalVars.CurTime;
                 Log("native-retreat-move-withheld",new{actor=pawn.EntityHandle,candidate=state.Fallback.Candidate,next,
-                    safeStep,retreatStep,groundRetreatStep,groundRejoinStep,structureSegmentSafe,enemyGoalLegal,
+                    safeStep,retreatStep,groundRetreatStep,groundRejoinStep,structureSegmentSafe,enemyGoalLegal,retreatWaypointAllowed,
                     reason=state.Fallback.Pending?"safe backward fallback continues next policy tick":"all3 fallback candidates exhausted; hold"});
             }
             if(move && state.FrontResponseAt is{} observedAt)
@@ -498,7 +503,7 @@ public sealed class LaningController : N5PluginBase
         }
         if(state.Recovery.Active)
         {
-            bool move=state.SideValid && now>=state.IntentAt && now-state.IntentAt<=.25f && state.GroundThreatGate?.Invoke(state.SidePoint)==true && state.StructureTraverse?.Invoke(position,state.SidePoint)==true;
+            bool move=state.SideValid && now>=state.IntentAt && now-state.IntentAt<=.25f && state.GroundThreatGate?.Invoke(state.SidePoint)==true && state.StructureTraverse?.Invoke(position,state.SidePoint)==true && RetreatWaypointAllowed(state,position,state.SidePoint);
             Bots.SetMoveInput(command,pawn,move?state.SidePoint:position,lookAt:state.IntentLook);
             RecordEscape(pawn.EntityHandle,state,position,state.SidePoint,move);
         }

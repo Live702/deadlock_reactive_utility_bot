@@ -72,22 +72,30 @@ internal static class TeamKnowledge
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
             return new(Visibility.Hidden,now,source+"; outside developer observer range");
         if(!view.Alive) return new(Visibility.Unknown,now,"dead or invalid observer");
+        var trooper=target.As<CNPC_Trooper>();
+        bool? dormant=trooper?.IsDormant;
+        if(dormant==true)return new(Visibility.Hidden,now,"native dormant trooper; no admission");
+        // Observer-based rule, independent of consumer/actor, preserves the
+        // exact-tick observer/target LOS cache semantics across allied callers.
+        bool peripheral=BotOwnership.IsInitialized(observer.EntityHandle) &&
+            NearEnemyAwareness.Candidate(trooper!=null && NativeTargetFacts.Classify(target,observer.TeamNum)==TargetKind.Trooper && target.TeamNum!=observer.TeamNum,
+                dormant,Vector3.DistanceSquared(observer.Position,targetPoint));
         VisibilityEvidence result;
         if(!Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result))
         {
             if(DeveloperPerception.FieldOfView is not {} fov) return new(Visibility.Unknown,now,"invalid developer FOV");
-            if(!VisibilityRules.InFieldOfView(eye,targetPoint,angles,fov))
+            if(!peripheral && !VisibilityRules.InFieldOfView(eye,targetPoint,angles,fov))
                 result=new(Visibility.Hidden,now,"outside developer FOV");
             else
             {
                 if(!Budget.Spend(actor,consumer,now)) return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");
-                result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint);
+                result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint,peripheral);
             }
             Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
         }
         bool self=source=="self-LOS";
         return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
-            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=DeveloperPerception.FieldOfView};
+            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=peripheral?360:DeveloperPerception.FieldOfView};
     }
     internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target,string consumer)
         =>Check(pawn.EntityHandle,consumer,pawn,target,"self-LOS");

@@ -23,12 +23,12 @@ internal static class DeveloperPerception
     }
     internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity target)
         =>ObserveFrom(pawn,pawn.EyePosition,pawn.EyeAngles,target);
-    internal static unsafe VisibilityEvidence ObserveFrom(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,Vector3? targetPoint=null)
+    internal static unsafe VisibilityEvidence ObserveFrom(CBaseEntity observer,Vector3 eye,Vector3 angles,CBaseEntity target,Vector3? targetPoint=null,bool peripheral=false)
     {
         if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled developer LOS producer; no visibility admission");
         if(FieldOfView is not {} fov) return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid FOV configuration");
         var point=targetPoint??target.Position;
-        if(!VisibilityRules.InFieldOfView(eye,point,angles,fov))
+        if(!peripheral && !VisibilityRules.InFieldOfView(eye,point,angles,fov))
             return new(Visibility.Hidden,GlobalVars.CurTime,Authority+"; outside developer FOV");
         var trace=CGameTrace.Create();
         trace.Fraction=float.NaN;
@@ -39,6 +39,6 @@ internal static class DeveloperPerception
         if(!float.IsFinite(trace.Fraction) || trace.Fraction<0 || trace.Fraction>1)
             return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; physics-unready-or-invalid");
         bool visible=!trace.StartInSolid && (trace.Fraction>=.999f || trace.HitEntity?.EntityHandle==target.EntityHandle);
-        return new(visible?Visibility.Visible:Visibility.Hidden,GlobalVars.CurTime,Authority);
+        return new(visible?Visibility.Visible:Visibility.Hidden,GlobalVars.CurTime,peripheral?Authority+"; F1f near enemy trooper peripheral LOS, developer600 radius":Authority);
     }
 }
