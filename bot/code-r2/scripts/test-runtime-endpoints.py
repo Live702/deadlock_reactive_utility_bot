@@ -89,3 +89,16 @@ for bad in [None,{},dict(restored,aiByte=False),dict(restored,losGrace=0),dict(r
     except ValueError:pass
     else:raise AssertionError('failed restoration accepted')
 print('PASS native restoration readbacks')
+
+# Feature cannot be inherited or silently enabled in AI-off/other runs.
+camp={};runtime.configure_leash(camp,'trace',True,{'N5_SIDE_CAMPS':'1'})
+assert camp['N5_SIDE_CAMPS']=='0'
+runtime.configure_leash(camp,'trace',True,{},False,True);assert camp['N5_SIDE_CAMPS']=='1'
+try:runtime.configure_leash({},'trace',False,{},False,True)
+except RuntimeError:pass
+else:raise AssertionError('AI-off side camps accepted')
+print('PASS default-OFF explicit research-only side-camp configuration')
+
+try:runtime.configure_leash({},'trace',True,{'N5_LEASH_TEAM2_EXECUTOR':'delegation'},True,True)
+except RuntimeError:pass
+else:raise AssertionError('closed IDLE combined with side camps')
