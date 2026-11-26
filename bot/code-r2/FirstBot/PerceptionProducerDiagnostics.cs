@@ -4,7 +4,7 @@ using MetaBot.Model;
 // Diagnostic-only aggregates. No raw count, rejected identity or trace sample enters a policy frame.
 internal static class PerceptionProducerDiagnostics
 {
-    private static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_RUN6_NATIVE_AIM")=="1"||Environment.GetEnvironmentVariable("N5_PERCEPTION_PRODUCER_DIAGNOSTICS")=="1";
+    private static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_RUN6_NATIVE_AIM")=="1"||Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1"||Environment.GetEnvironmentVariable("N5_PERCEPTION_PRODUCER_DIAGNOSTICS")=="1";
     private static long SampleErrors;
     private static readonly Dictionary<(string Consumer,string Observer,string Stage,Visibility State),long> Stages=new();
     private static readonly Dictionary<(string Consumer,string Kind,bool Enemy,Visibility State,string Reason),long> Admissions=new();
@@ -14,17 +14,17 @@ internal static class PerceptionProducerDiagnostics
     {if(!Enabled)return;var key=(consumer,observer=="self-LOS"?"self":"ally",stage,state);Stages[key]=Stages.GetValueOrDefault(key)+1;}
     internal static void Admission(string consumer,string kind,bool enemy,VisibilityEvidence evidence)
     {if(!Enabled)return;var key=(consumer,kind,enemy,evidence.State,evidence.Source);Admissions[key]=Admissions.GetValueOrDefault(key)+1;}
-    internal static void TraceResult(CBaseEntity observer,CBaseEntity target,Vector3 eye,Vector3 end,in CGameTrace trace)
+    internal static void TraceResult(CBaseEntity observer,CBaseEntity target,Vector3 eye,Vector3 end,in CGameTrace trace,SightHit classification)
     {
         if(!Enabled)return;
         try
         {
         bool valid=float.IsFinite(trace.Fraction)&&trace.Fraction>=0&&trace.Fraction<=1;
-        var hit=trace.HitEntity;bool targetHit=hit?.EntityHandle==target.EntityHandle;
-        string result=!valid?"invalid":trace.StartInSolid?"start-solid":targetHit?"target":trace.Fraction>=.999f?"legacy-clear":"blocked";
+        var hit=trace.HitEntity;bool targetHit=classification==SightHit.Target;
+        string result=!valid?"invalid":trace.StartInSolid?"start-solid":targetHit?"target":classification==SightHit.None&&trace.Fraction==1?"clear":"blocked";
         var key=(result,trace.StartInSolid,targetHit);Traces[key]=Traces.GetValueOrDefault(key)+1;
         // At most eight copied query samples per existing audit flush; no native entity retained.
-        if(Samples.Count>=8||result is "target" or "legacy-clear")return;
+        if(Samples.Count>=8||result is "target" or "clear")return;
         Samples.Add(new{observer=observer.EntityHandle,target=target.EntityHandle,observerTeam=observer.TeamNum,targetTeam=target.TeamNum,targetClass=target.DesignerName,
             start=new[]{eye.X,eye.Y,eye.Z},end=new[]{end.X,end.Y,end.Z},fraction=valid?(float?)trace.Fraction:null,
             trace.StartInSolid,hit=hit?.EntityHandle,hitClass=hit?.DesignerName,hitTeam=hit?.TeamNum,

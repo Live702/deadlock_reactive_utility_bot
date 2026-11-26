@@ -27,7 +27,7 @@ internal static class TeamKnowledge
         Views.Store(tick,handle,view);return view;
     }
     private static Vector3 TargetPoint(CBaseEntity target)
-    {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=target.Position;Targets.Store(tick,target.EntityHandle,point);}return point;}
+    {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=NativeAimGeometry.TryBodyPoint(target,out var body)?body:new Vector3(float.NaN);Targets.Store(tick,target.EntityHandle,point);}return point;}
     private static SharedTraceBudget Budget=new();
     private enum TargetIssue { TraceBudgetExhausted, ObserverLimit, NoObserver, InvalidObservation, Stale }
     private static readonly long[] TargetIssues=new long[Enum.GetValues<TargetIssue>().Length];
@@ -87,6 +87,8 @@ internal static class TeamKnowledge
         BeginBudget(now);
         if(!DeveloperPerception.Enabled){return Done(new(Visibility.Unknown,now,"producer OFF; no policy admission"),"producer-off");}
         var view=View(observer);var eye=view.Eye;var angles=view.Angles;var targetPoint=TargetPoint(target);
+        if(!Finite(eye)||!Finite(targetPoint))
+        {RecordTargetIssue(TargetIssue.InvalidObservation);return Done(new(Visibility.Unknown,now,"invalid body query geometry"),"geometry");}
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
             return Done(new(Visibility.Hidden,now,source+"; outside developer observer range"),"range");
         if(!view.Alive){RecordTargetIssue(TargetIssue.NoObserver);return Done(new(Visibility.Unknown,now,"dead or invalid observer"),"observer");}

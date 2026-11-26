@@ -27,19 +27,17 @@ internal static class DeveloperPerception
     {
         if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled developer LOS producer; no visibility admission");
         if(FieldOfView is not {} fov) return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid FOV configuration");
-        var point=targetPoint??target.Position;
+        Vector3 point;
+        if(targetPoint is{} cached)point=cached;
+        else if(!NativeAimGeometry.TryBodyPoint(target,out point))
+            return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; unavailable body geometry");
+        if(!AimGeometry.Finite(eye)||!AimGeometry.Finite(point))
+            return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid body geometry");
         if(!VisibilityRules.InFieldOfView(eye,point,angles,fov))
             return new(Visibility.Hidden,GlobalVars.CurTime,Authority+"; outside developer FOV");
-        var trace=CGameTrace.Create();
-        trace.Fraction=float.NaN;
-        Trace.SimpleTrace(eye,point,RayType_t.Line,RnQueryObjectSet.All,
-            InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
-            CollisionGroup.Always,ref trace,observer);
-        PerceptionProducerDiagnostics.TraceResult(observer,target,eye,point,trace);
-        // SimpleTrace is a no-op before native physics is ready; a sentinel prevents false clear LOS.
-        if(!float.IsFinite(trace.Fraction) || trace.Fraction<0 || trace.Fraction>1)
-            return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; physics-unready-or-invalid");
-        bool visible=!trace.StartInSolid && (trace.Fraction>=.999f || trace.HitEntity?.EntityHandle==target.EntityHandle);
-        return new(visible?Visibility.Visible:Visibility.Hidden,GlobalVars.CurTime,Authority);
+        var hit=NativeSight.TraceLine(observer,target,eye,point,out var trace);
+        PerceptionProducerDiagnostics.TraceResult(observer,target,eye,point,trace,hit);
+        var state=SightRules.Line(trace.Fraction,trace.StartInSolid,hit);
+        return new(state,GlobalVars.CurTime,Authority+"; shared body/friendly-excluded/structure-family sight");
     }
 }

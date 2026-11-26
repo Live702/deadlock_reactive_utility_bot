@@ -53,12 +53,8 @@ internal static class LeashFiringAuthority
         if(Cache.TryGetValue(key,out sample))return true;
         // Each query spends the existing per-actor firing quota; no cap/share increase or borrowing.
         if(!TeamKnowledge.SpendFiringTrace(pawn.EntityHandle))return false;
-        var trace=CGameTrace.Create();trace.Fraction=float.NaN;
-        Trace.SimpleTrace(eye,endpoint,RayType_t.Line,RnQueryObjectSet.All,InteractionLayer.Solid|InteractionLayer.Hitbox,
-            team,InteractionLayer.CitadelBullet|team,CollisionGroup.Always,ref trace,pawn);
+        SightHit kind=NativeSight.TraceLine(pawn,target,eye,endpoint,out var trace);
         var hit=trace.HitEntity;
-        bool targetHit=NativeAimGeometry.HitBelongsTo(hit,target,trace.ShapeAttributes.EntityId);
-        SightHit kind=targetHit?SightHit.Target:trace.Fraction==1&&!trace.StartInSolid&&hit==null?SightHit.None:SightHit.Other;
         sample=new(trace.Fraction,trace.StartInSolid,kind,hit is{IsValid:true}?hit.EntityHandle:0);Cache[key]=sample;
         bool refused=viewRay?!SightRules.Crosshair(sample.Fraction,sample.StartSolid,sample.Hit):SightRules.Line(sample.Fraction,sample.StartSolid,sample.Hit)!=Visibility.Visible;
         if(refused)LogRefusal(pawn,target,key,trace,hit,kind);
