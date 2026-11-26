@@ -104,7 +104,9 @@
     "110": "path ok",
     "111": "snap fail / no approved short leg",
     "112": "native path fail",
-    "113": "budget or cached refusal"
+    "113": "budget or cached refusal",
+    "114": "native MoveTo initial/life/brain/150u goal change",
+    "115": "native MoveTo stall retry: <100u in3s, goal>300u"
   },
   "movementParameterFeatures": [
     "perLifeBootstrapAttempt",
@@ -130,5 +132,17 @@
     "12": "outside current primary range"
   },
   "shotScope": "Rows are diagnostic attack proposals, including FOV-denied planning targets. Only flags bit0 records an allowed ordinary Attack. Admitted remembered LOOK never authorizes fire.",
-  "healthScoringScope": "activityHealth persona curves are developer priors, not gates; appended candidate terms 5/6 are resolved utility contributions; approximation bits mark estimated/prior contributions; context expectedDamage is the complete admitted one-second field, Unknown when incomplete"
+  "healthScoringScope": "activityHealth persona curves are developer priors, not gates; appended candidate terms 5/6 are resolved utility contributions; approximation bits mark estimated/prior contributions; context expectedDamage is the complete admitted one-second field, Unknown when incomplete",
+  "nativeMovementParameterFeatures": [
+    "distanceToUtilityGoal",
+    "limitedMotorPitch",
+    "limitedMotorYaw",
+    "moveToMs"
+  ],
+  "damageFlags": {
+    "0": "owned attacker; Target is victim",
+    "2": "owned attacker damaged a tower; Target is victim",
+    "4": "owned victim observer self-test; Target is attacker"
+  },
+  "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts"
 }

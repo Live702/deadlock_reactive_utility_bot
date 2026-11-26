@@ -369,6 +369,8 @@ public sealed partial class FirstBot : N5PluginBase
             }
             return;
         }
+        if(LeashingNativeController.Enabled&&GameRules.IsValid&&!LeashAiGuard.Verify())
+        {_inputs.Clear();return;}
         if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)
         {

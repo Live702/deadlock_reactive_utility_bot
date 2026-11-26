@@ -32,6 +32,7 @@ internal static class LeashingNativeController
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
+        internal NativeMovementOrder NativeOrder;
         internal double LastPlanMs;internal long Snaps;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
@@ -72,7 +73,7 @@ internal static class LeashingNativeController
         Controllers.Remove(handle);
     }
     internal static void Reset()
-    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;}
+    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;LeashAiGuard.Reset();}
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
@@ -130,12 +131,12 @@ internal static class LeashingNativeController
             Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
-            if(fact.Team!=a.Team&&a.Targets.Count<64)
+            if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
             {
                 var cls=tower?LeashTargetClass.Tower:hero?LeashTargetClass.Hero:LeashTargetClass.Minion;
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
-                a.Targets.Add(new(fact.Handle,cls,fact.Position,fact.Health,GlobalVars.TickCount,Vector3.Distance(self,fact.Position.Value)<=a.Range,tank,true,RelativeTtk:ttk));
+                a.Targets.Add(new(fact.Handle,cls,fact.Position,fact.Health,GlobalVars.TickCount,LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,a.Range),tank,true,RelativeTtk:ttk));
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
@@ -211,7 +212,7 @@ internal static class LeashingNativeController
             {
                 var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
                 var hp=seen.VisibleHealth is{} raw?Estimate.From(raw,SourceId.Admission):default;
-                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,Vector3.Distance(pawn.Position,seen.Position)<=a.Range,seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
+                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,LeashExecutionRules.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
                 a.Scene.SetTargets(current);
                 // The endpoint is native producer geometry, exposed for LOOK only
                 // after its matching target passes this frame's perception boundary.
@@ -226,28 +227,46 @@ internal static class LeashingNativeController
         var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
-        if(intent.MoveRequested)move=Walk(a,pawn,move);
-        else {a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;}
         var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested,intent.FireRequested));
-        var b=cmd.Base!;b.Forwardmove=motor.Forward;b.Leftmove=motor.Left;b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
+        var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
+        var brain=pawn.BotBrain;
+        if(brain is{IsValid:true}&&!LeashAiGuard.Stopped&&PositionEstimate.Finite(pawn.Position)&&PositionEstimate.Finite(pawn.EyePosition)&&PositionEstimate.Finite(move))
+        {
+            if(intent.MoveRequested&&intent.Stand.HasValue)
+            {
+                var reason=a.NativeOrder.Update(a.Life,brain.EntityHandle,pawn.Position,move,GlobalVars.CurTime);
+                if(reason!=MoveOrderReason.None)
+                {
+                    long at=Stopwatch.GetTimestamp();brain.MoveTo(move,run:true,tolerance:40);
+                    Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,move),motor.Pitch,motor.Yaw,(float)Stopwatch.GetElapsedTime(at).TotalMilliseconds};
+                    Emit(a,TraceRowType.Parameter,values,(ushort)reason);
+                }
+            }
+            else if(a.NativeOrder.Active){brain.Stop();a.NativeOrder.Clear();}
+            brain.ApplyMovement(cmd,lookAt:LeashExecutionRules.LookPoint(pawn.EyePosition,motor));
+            if(!intent.MoveRequested){b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;}
+        }
+        else a.NativeOrder.Clear();
+        // ApplyMovement supplies locomotion/jump only. Preserve our exact custom view and replace all attack channels below.
+        b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
+        ulong movement=b.ButtonsPb.Buttonstate1&(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight|InputButton.Jump);
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
-        bool fire=intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
-        ulong buttons=fire?(ulong)InputButton.Attack:0;if(intent.MoveRequested&&a.NeedsJump)buttons|=(ulong)InputButton.Jump;if(motor.Forward>.01f)buttons|=(ulong)InputButton.Forward;else if(motor.Forward<-.01f)buttons|=(ulong)InputButton.Back;
-        if(motor.Left>.01f)buttons|=(ulong)InputButton.MoveLeft;else if(motor.Left<-.01f)buttons|=(ulong)InputButton.MoveRight;
-        b.ButtonsPb!.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;
+        bool fire=!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
+        ulong buttons=movement|(fire?(ulong)InputButton.Attack:0);
+        b.ButtonsPb.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;b.ButtonsPb.Buttonstate3=0;
         // Cached planning range is a diagnostic proposal ONLY. Every Attack still
         // needs the fresh intent + exact current proof above, including on FOV loss.
         bool proposed=false;
-        if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0)foreach(var plannedTarget in a.Targets)
-            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange){proposed=true;break;}
+        if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
+            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&LeashExecutionRules.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
         if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;
     }
-    // Thin executor over the 004 ground resolver, snapped native endpoints and ordinary follower.
+    // Parked 004 adapter retained for provenance; leash execution now uses MoveTo/ApplyMovement above.
     private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination)
     {
         Vector3 self=pawn.Position;
@@ -321,7 +340,7 @@ internal static class LeashingNativeController
         float closest=float.PositiveInfinity;foreach(var t in a.Targets)if(t.Class is LeashTargetClass.Hero or LeashTargetClass.Minion)closest=MathF.Min(closest,Vector3.Distance(pawn.Position,t.Position.Value));if(float.IsFinite(closest)){values[4]=closest;valid|=1u<<4;}
         values[5]=pawn.EyeAngles.Y;valid|=1u<<5;
         if(intent.Face.HasValue){var d=intent.Face.Value-pawn.EyePosition;float yaw=MathF.Atan2(d.Y,d.X)*180/MathF.PI;float angle=(yaw-pawn.EyeAngles.Y+540)%360-180;values[6]=angle;valid|=1u<<6;}
-        if(pawn.PlayerData is{} data){values[7]=data.LastHits;values[8]=data.Denies;valid|=3u<<7;}
+        if(pawn.PlayerData is{} data){values[7]=data.LastHits;values[8]=data.Denies;valid|=3u<<7;SoulOriginTracker.LogLeashCounters(pawn.EntityHandle,pawn.Position,data.LastHits,data.Denies);}
         if(a.Port.Parameters.TryRead((ushort)LeashParameterId.DamageBudget,GlobalVars.CurTime,out var budget))
         {if(budget.ConfirmedSpendLowerBound.TryValue(out float spent)){values[9]=spent;valid|=1u<<9;}if(budget.OverrunCost.TryValue(out float over)){values[10]=over;valid|=1u<<10;}}
         values[11]=GlobalVars.CurTime-a.EnteredAt;values[13]=(float)a.LastPlanMs;values[14]=500;valid|=(1u<<11)|(1u<<13)|(1u<<14);
@@ -334,7 +353,12 @@ internal static class LeashingNativeController
     {
         if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
         uint victim=damage.Victim?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
-        if(Actors.TryGetValue(victim,out var own))own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
+        if(Actors.TryGetValue(victim,out var own))
+        {
+            own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
+            Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};
+            var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);
+        }
         if(Actors.TryGetValue(attacker,out var actor))
         {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
     }
