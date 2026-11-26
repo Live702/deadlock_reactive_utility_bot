@@ -11,7 +11,7 @@ public sealed record PositionNetProfile(float HorizonSeconds,float DamageScoreWe
         return p;
     }
 }
-public readonly record struct PositionShot(uint Handle,Vector3 Position,Estimate Health,bool VisibleCurrent);
+public readonly record struct PositionShot(uint Handle,Vector3 Position,Estimate Health,bool VisibleCurrent,bool Hero=false);
 public readonly record struct PositionNetTerms(float Outgoing,float Incoming,float TravelSeconds,float RetreatSeconds,float RecoverySeconds,float RecoveryOpportunity,float NetDamage,float Score,bool ShotAvailable,bool UsedIncomingPrior,int UnknownShotInputs);
 public static class PositionNetValue
 {

@@ -97,6 +97,11 @@
     "retreatWeight": 100000,
     "safeExposureFraction": 0.1
   },
+  "heroPosition": {
+    "authority": "n4 run33 uncalibrated strategic spatial prior; not modeled damage or future LOS",
+    "weight": 4,
+    "distanceScale": 1200
+  },
   "positionNet": {
     "authority": "USER short-horizon net-value and long-hold SME guidance; ALL numeric scales n4 developer priors, uncalibrated; damage/recovery estimates are not shot/heal proof",
     "horizonSeconds": 3,

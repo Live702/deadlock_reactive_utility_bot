@@ -1,0 +1,26 @@
+using System.Numerics;
+using System.Text.Json;
+using MetaBot.Decision;
+using MetaBot.Decision.Positioning;
+int n=0;void Check(bool ok,string why){n++;if(!ok)throw new Exception(why);}
+var self=Vector3.Zero;var p=new HeroPositionProfile(4,1200);
+PositionShot hero=new(1,new(1000,0,0),default,true,true);
+float Gain(Vector3 at,PositionShot[]? shots=null,float range=2000)=>HeroPositionValue.Gain(self,at,shots??[hero],range,p);
+Check(Gain(self)==0,"self neutral");Check(Gain(new(200,0,0))>0,"closer wins");Check(Gain(new(-200,0,0))<0,"farther loses");
+Check(Gain(new(200,0,0),[hero,hero with{Handle=2}])==Gain(new(200,0,0)),"max not summed");
+Check(Gain(new(200,0,0),[hero with{Hero=false}])==0,"trooper unchanged");Check(Gain(new(200,0,0),[hero with{VisibleCurrent=false}])==0,"ally/public admission not enough");
+Check(Gain(new(200,0,0),[],2000)==0,"no target no bonus");Check(Gain(new(200,0,0),range:500)==0,"no chase of currently out of range hero");
+Check(Gain(new(-2000,0,0))<0,"outside candidate range is a finite cost");Check(MathF.Abs(Gain(new(1000,0,0)))<=4,"bounded");
+Check(Gain(new(float.NaN,0,0))==0&&Gain(self,range:float.NaN)==0,"invalid geometry/range neutral");
+using var legacy=JsonDocument.Parse("{}");Check(HeroPositionProfile.Read(legacy.RootElement).Weight==0,"legacy/aggressive off");
+Check(HeroPositionValue.Gain(self,new(200,0,0),[hero],2000,new(0,1200))==0,"disabled neutral");
+using var invalid=JsonDocument.Parse("{\"heroPosition\":{\"weight\":5,\"distanceScale\":1200}}");bool threw=false;try{HeroPositionProfile.Read(invalid.RootElement);}catch(InvalidDataException){threw=true;}Check(threw,"invalid cap fails closed");
+Estimate K(float v)=>Estimate.From(v,SourceId.DeveloperPrior);
+PositionCandidate Candidate(int id,Vector3 at,float cost=0)=>new(id,PositionEstimate.From(at,SourceId.DeveloperPrior),true,new(K(0),K(1)),K(Gain(at)-cost),K(0));
+PositionCandidate[] candidates=[Candidate(0,self),Candidate(1,new(200,0,0))];var trace=new PositionScore[2];
+PositionChoice Choose()=>PositionalScorer.Choose(candidates,trace,new(0,0,0,.01f,0),new(MetaBot.Decision.Selection.UncertainPolicy.Neutral,0,0,0),new(MetaBot.Decision.Selection.UncertainPolicy.Neutral,0,0,0));
+Check(Choose().Id==1,"real scorer selects closer candidate");candidates[1]=Candidate(1,new(200,0,0),150);Check(Choose().Id==0&&trace[1].Score.HasValue,"finite danger outweighs hero premium without banning point");
+using var cautious=JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json"));using var aggressive=JsonDocument.Parse(File.ReadAllText("config/personas/leash-aggressive.json"));
+Check(HeroPositionProfile.Read(cautious.RootElement)==p,"actual cautious profile bound");Check(HeroPositionProfile.Read(aggressive.RootElement).Weight==0,"actual aggressive profile unchanged");
+Check(cautious.RootElement.GetProperty("standoff").GetSingle()==500&&!cautious.RootElement.TryGetProperty("knownFrontStandoff",out _),"run32 lever absent");
+Console.WriteLine($"PASS {n} run33 checks");
