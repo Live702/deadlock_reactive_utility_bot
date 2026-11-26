@@ -112,7 +112,7 @@ def read(prefix,until=None):
   previous=r['sequence']
   if until is not None and r['time']>until:continue
   maxTime=max(maxTime,r['time']);a=r['actor'];f=r['features']
-  if r['type']=='context':context[a].append(dict(time=r['time'],tick=r['tick'],life=r['life'],team=f[31],position=f[16:19] if all(x is not None for x in f[16:19]) else None,stand=r['stand'],standKnown=f[30],target=r['target'],facingError=f[6],yaw=f[5],hp=f[0],maxHp=f[1],activity=r['kind']))
+  if r['type']=='context':context[a].append(dict(time=r['time'],tick=r['tick'],life=r['life'],team=f[31],position=f[16:19] if all(x is not None for x in f[16:19]) else None,stand=r['stand'],standKnown=f[30],target=r['target'],targetClass=((r['flags']>>8)&255) if 'flags' in r else None,facingError=f[6],yaw=f[5],hp=f[0],maxHp=f[1],activity=r['kind']))
   elif r['type']=='damage':damage[a].append(dict(time=r['time'],tick=r['tick'],amount=f[0],incoming=bool(r['flags']&4),source=r['target']))
   elif r['type']=='parameter' and r['reason'] in [110,111,112,113]:queries[a].append(dict(time=r['time'],reason=r['reason']))
  offsets={a:ss[0]['tick']/64-ss[0]['time'] for a,ss in context.items() if ss}
@@ -236,7 +236,7 @@ def read(prefix,until=None):
  item('B4','S1','BLATANT JANK','Walking into geometry','inputNoDisplacementCandidates','candidate; geometry obstruction unrecorded')
  item('B5','S1','BLATANT JANK','Jump in place','jumpInPlaceCandidates','known PB edge proxy; native raw input UNKNOWN')
  item('B5M','S1','BLATANT JANK','Mantle in place','mantleInPlaceCandidates','separate Mantle mask; execution UNKNOWN')
- item('B6','S1','BLATANT JANK','Facing away from known engaged enemy >1s','facingAwayOver1Second','candidate; target/retreat/no-other-reason proof missing')
+ item('legacy-selected-target-angle','DIAGNOSTIC','NOT B6','Legacy selected-target angle; tower references are not enemy-facing jank','facingAwayOver1Second','candidate; target/retreat/no-other-reason proof missing')
  item('J12','S3','BORDERLINE','Native major-stuck relocation candidate','relocationCandidates','large live same-life position step; no teleport attribution or travel-mode witness')
  item('B7','S1','BLATANT JANK','Structure damage >1s without outward motion','faceTankingStructureOver1s','first-hit cluster observation; actual SME-trigger event separate')
  item('B8','S1','BLATANT JANK','Death to neutral/jungle/mid boss','neutralKillerDeaths','UNKNOWN: retained death row does not identify the killer')
@@ -260,6 +260,8 @@ def compare_fidelity(current,previous):
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('prefix',type=Path);p.add_argument('--until',type=float);p.add_argument('--previous',type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();r=read(a.prefix,a.until)
+ bs=importlib.util.spec_from_file_location('b6_v2',Path(__file__).with_name('b6-report.py'));bm=importlib.util.module_from_spec(bs);bs.loader.exec_module(bm);r['facingV2']=bm.read_prefix(a.prefix) if a.until is None else dict(status='UNKNOWN',scope='B6 native observation time is not silently equated with the GameClock prefix cutoff; use the full-run B6 sidecar.')
+ r['facingScope']='Legacy facingAwayShare is selected-target angle only, not B6. Strict and Known are facingV2; zero/missing opportunities never PASS.'
  if a.previous:
   previous=json.loads(a.previous.read_text())
   if r['untilGameClock']!=previous.get('untilGameClock'):raise ValueError('Fidelity comparison requires identical --until windows')

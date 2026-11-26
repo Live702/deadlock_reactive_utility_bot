@@ -16,7 +16,7 @@ def report(prefix):
   elif r['type']=='damage':damage[a].append(r)
   elif r['type']=='end':
    key=(a,r['life']);old=prior.get(key)
-   if old is not None and old!=2 and r['kind']==2:starts[a].append(r)
+   if old is not None and old!=4 and r['kind']==4:starts[a].append(r)
    prior[key]=r['kind']
  bots={}
  for actor,rs in contexts.items():
