@@ -4,8 +4,10 @@ public enum UncertainPolicy : byte { Pessimistic,Neutral,Optimistic }
 public readonly record struct OptionKey(ActivityKind Kind,uint Target,int Goal);
 public readonly record struct Consideration(Estimate Value,float Weight,float Epsilon,UncertainPolicy Policy,float PessimisticPrior,float NeutralPrior,float OptimisticPrior);
 public readonly record struct PhysicalCost(Estimate Value,float Weight,UncertainPolicy Policy,float PessimisticPrior,float NeutralPrior,float OptimisticPrior);
-public readonly record struct ScoredOption(OptionKey Key,Estimate Score);
-public readonly record struct SelectionResult(bool HasChoice,OptionKey Key,float Score,bool EstimatedScore);
+public enum UnscoredReason : byte { None, MissingInputOrPrior, WorkDeferred, MechanicallyUnavailable, InvalidKind }
+public readonly record struct ScoredOption(OptionKey Key,Estimate Score,UnscoredReason Reason=UnscoredReason.None);
+public readonly record struct OptionAssessment(OptionKey Key,bool Scored,UnscoredReason Reason,bool KindBest,bool CrossKindTie);
+public readonly record struct SelectionResult(bool HasChoice,OptionKey Key,float Score,bool EstimatedScore,bool Degraded=false,int KindTieCount=0,bool ScoreKnown=true);
 public static class UtilityScoring
 {
     private static bool Resolve(Estimate input,UncertainPolicy policy,float pessimistic,float neutral,float optimistic,out float value,out bool prior)
@@ -42,19 +44,33 @@ public sealed class UtilitySelector
 {
     private const int Kinds=15;
     private readonly float[] bestScore=new float[Kinds];private readonly int[] bestIndex=new int[Kinds];
-    public SelectionResult Select(ReadOnlySpan<ScoredOption> options)
+    public SelectionResult Select(ReadOnlySpan<ScoredOption> options,Span<OptionAssessment> diagnostics,OptionKey? incumbent=null)
     {
+        if(diagnostics.Length<options.Length)throw new ArgumentException("One diagnostic slot per option required");
         Array.Fill(bestScore,float.NegativeInfinity);Array.Fill(bestIndex,-1);
         for(int i=0;i<options.Length;i++)
         {
             ref readonly var option=ref options[i];int kind=(int)option.Key.Kind;
-            if(kind>=Kinds||!option.Score.TryValue(out float score))continue;
+            bool valid=kind<Kinds&&option.Score.TryValue(out _);
+            var reason=valid?UnscoredReason.None:kind>=Kinds?UnscoredReason.InvalidKind:option.Reason!=UnscoredReason.None?option.Reason:option.Score.Status switch
+                {EstimateStatus.Deferred=>UnscoredReason.WorkDeferred,EstimateStatus.Unavailable=>UnscoredReason.MechanicallyUnavailable,_=>UnscoredReason.MissingInputOrPrior};
+            diagnostics[i]=new(option.Key,valid,reason,false,false);
+            if(!valid)continue;option.Score.TryValue(out float score);
             int old=bestIndex[kind];
-            if(score>bestScore[kind]||score==bestScore[kind]&&(old<0||Before(option.Key,options[old].Key))){bestScore[kind]=score;bestIndex[kind]=i;}
+            if(score>bestScore[kind]||score==bestScore[kind]&&(old<0||(option.Key==incumbent||options[old].Key!=incumbent&&Before(option.Key,options[old].Key)))){bestScore[kind]=score;bestIndex[kind]=i;}
         }
         int selected=-1;float best=float.NegativeInfinity;
         for(int kind=0;kind<Kinds;kind++)if(bestIndex[kind]>=0&&bestScore[kind]>best){selected=bestIndex[kind];best=bestScore[kind];}
-        return selected<0?default:new(true,options[selected].Key,best,options[selected].Score.Status==EstimateStatus.Estimated);
+        if(selected<0)return new(true,incumbent??new OptionKey(ActivityKind.LanePresence,0,0),0,false,true,0,false);
+        int ties=0;
+        for(int kind=0;kind<Kinds;kind++)if(bestIndex[kind]>=0&&bestScore[kind]==best)
+        {ties++;if(options[bestIndex[kind]].Key==incumbent)selected=bestIndex[kind];}
+        for(int i=0;i<options.Length;i++)
+        {
+            int kind=(int)options[i].Key.Kind;
+            if(diagnostics[i].Scored)diagnostics[i]=diagnostics[i] with {KindBest=bestIndex[kind]==i,CrossKindTie=ties>1&&bestScore[kind]==best};
+        }
+        return new(true,options[selected].Key,best,options[selected].Score.Status==EstimateStatus.Estimated,false,ties);
     }
     private static bool Before(OptionKey a,OptionKey b)=>a.Target<b.Target||a.Target==b.Target&&a.Goal<b.Goal;
 }

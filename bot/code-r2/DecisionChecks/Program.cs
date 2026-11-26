@@ -5,6 +5,7 @@ using MetaBot.Decision.Travel;
 using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Selection;
+using MetaBot.Decision.Activities;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -73,8 +74,8 @@ var failedGraph=new TravelGraph(two);failedGraph.SampleIdle(1,1,false,new Failed
 Require(failedGraph.FailuresFor(0,EdgeFailure.EndMismatch)==1 && failedGraph.Distance(0,1,2).Source==SourceId.DeveloperPrior,"failed intermediate sample disclosed per edge without declaring unreachable");
 var selector=new UtilitySelector();OptionKey laneKey=new(ActivityKind.LanePresence,0,0),campKey=new(ActivityKind.FarmCamp,2,0);
 var choices=new[]{new ScoredOption(laneKey,Known(1)),new ScoredOption(campKey,Known(1)),new ScoredOption(campKey with {Target=3},Known(1)),new ScoredOption(campKey with {Target=4},Known(1))};
-Require(selector.Select(choices).Key==laneKey,"three equal camps do not bias kind choice against one equal lane");
-Array.Reverse(choices);Require(selector.Select(choices).Key==laneKey,"S0 tie resolution independent of candidate order");
+Require(selector.Select(choices,new OptionAssessment[choices.Length]).Key==laneKey,"three equal camps do not bias kind choice against one equal lane");
+Array.Reverse(choices);Require(selector.Select(choices,new OptionAssessment[choices.Length]).Key==laneKey,"S0 tie resolution independent of candidate order");
 Consideration[] desirability=[new(Known(0),1,.02f,UncertainPolicy.Neutral,.02f,.5f,1)];
 PhysicalCost[] lowDanger=[new(Known(10),1,UncertainPolicy.Pessimistic,100,50,10)],highDanger=[new(Known(100),1,UncertainPolicy.Pessimistic,100,50,10)];
 var low=UtilityScoring.Score(desirability,lowDanger,0,laneKey,null,default);var high=UtilityScoring.Score(desirability,highDanger,0,laneKey,null,default);
@@ -83,7 +84,11 @@ var incumbentScore=UtilityScoring.Score([],[],0,laneKey,laneKey,Known(5));var sw
 Require(incumbentScore.TryValue(out float keep)&&keep==0&&switchingScore.TryValue(out float change)&&change==-5,"switching cost penalizes nonincumbent only");
 Consideration[] unknownTerm=[new(default,1,.02f,UncertainPolicy.Neutral,.1f,.5f,.9f)];
 Require(UtilityScoring.Score(unknownTerm,[],0,laneKey,null,default).Status==EstimateStatus.Estimated,"uncertain prior resolution explicit in result");
-Require(!selector.Select([new(laneKey,default)]).HasChoice,"missing scores defer selection instead of inventing zero");
+var unscored=new OptionAssessment[1];var fallbackChoice=selector.Select([new(laneKey,default)],unscored);
+Require(fallbackChoice.HasChoice&&fallbackChoice.Degraded&&!fallbackChoice.ScoreKnown&&fallbackChoice.Key==laneKey&&unscored[0].Reason==UnscoredReason.MissingInputOrPrior,"all-unscored decision retains a labelled degraded lane fallback");
+Require(selector.Select([new(laneKey,default)],unscored,campKey).Key==campKey,"all-unscored decision keeps incumbent");
+var tiedDiagnostics=new OptionAssessment[choices.Length];var tiedChoice=selector.Select(choices,tiedDiagnostics,campKey);
+Require(tiedChoice.Key==campKey&&tiedChoice.KindTieCount==2&&tiedDiagnostics.Any(x=>x.CrossKindTie),"cross-kind tie recorded and resolved incumbent-first");
 Combatant[] partialActors=[fighters[0],fighters[1] with {Dps=Known(10)},fighters[1] with {Handle=3,Dps=default}];
 var partial=Fields.At(Vector3.Zero,2,partialActors,2,100);
 Require(partial.ExpectedDamage.TryValue(out float knownDamage)&&knownDamage==20&&partial.KnownThreats==1&&partial.UnknownThreats==1,"known damage preserved alongside unknown admitted contributors");
@@ -97,7 +102,15 @@ Require(!timedFacts[0].Position.HasValue,"future target timestamp never becomes 
 Combatant[] uncertainRange=[new(2,3,PositionEstimate.From(Vector3.Zero,SourceId.Admission),Known(100),Known(20),Estimate.From(100,SourceId.Admission,50,age:10),Known(1),Known(1))];
 var ranged=Fields.At(new(120,0,0),2,uncertainRange,2,10);
 Require(ranged.ExpectedDamage.HasValue&&ranged.ExpectedDamage.Spread>0&&ranged.ExpectedDamage.Age==10,"uncertain range cannot become certain zero damage or fresh age");
-Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler/S0 checks; synthetic only, no native queries.");
+var runner=new ActivityRunner();var activity=new FakeActivity(ActivityKind.LanePresence,Channel.Move|Channel.Fire);var second=new FakeActivity(ActivityKind.RetreatHeal,Channel.Move|Channel.Ability);
+var context=new ActivityContext(1,1,1,0,default,Channel.None);runner.Select(activity,laneKey,context,Channel.None);runner.Tick(context,Channel.None);
+Require(activity.Enters==1&&activity.LastGranted.HasFlag(Channel.Fire),"activity enters and claims channels");
+runner.Select(second,new(ActivityKind.RetreatHeal,0,0),context,Channel.Melee);runner.Tick(context,Channel.Melee);
+Require(activity.Exits==1&&second.LastGranted.HasFlag(Channel.Move)&&!second.LastGranted.HasFlag(Channel.Ability),"switch releases compatible channels while atomic weapon mechanism defers incompatible channel only");
+runner.Tick(context,Channel.None);Require(second.LastGranted.HasFlag(Channel.Ability),"native completion releases latched channel");
+runner.Viability(context,Channel.None);Require(runner.Running,"low viability does not forcibly exit");
+runner.Yield(context);Require(!runner.Running&&second.Exits==1,"yield runs exit and clears ownership");
+Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler/S0/lifecycle checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
  public int Calls;public float Longest;
@@ -107,4 +120,13 @@ sealed class FakeSampler:ILegSampler
 sealed class FailedSampler:ILegSampler
 {
  public LegSample Sample(Vector3 a,Vector3 b,int tick)=>new(LegStatus.Complete,Vector3.Distance(a,b),a,b+new Vector3(100,0,0));
+}
+
+sealed class FakeActivity(ActivityKind kind,Channel channels):IActivity
+{
+ public ActivityKind Kind=>kind;public Channel Channels=>channels;public int Enters,Exits;public Channel LastGranted;
+ public void Enter(in ActivityContext context){Enters++;LastGranted=context.Granted;}
+ public ActivityOutcome Tick(in ActivityContext context){LastGranted=context.Granted;return new(OutcomeKind.Running);}
+ public Estimate Viability(in ActivityContext context)=>Estimate.From(0,SourceId.Assessment);
+ public void Exit(in ActivityContext context,ExitReason reason){Exits++;}
 }
