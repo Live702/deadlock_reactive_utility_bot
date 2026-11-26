@@ -34,7 +34,15 @@ internal sealed class TwelveBirthGeometry
             if(trigger){triggers.Add(e.EntityHandle);if(((Schema.CBaseTrigger)e.Schema!).m_bDisabled)continue;}
             if(e.Schema is Schema.CNPC_TrooperBoss guardian&&e.SubclassVData?.Name is "npc_boss_tier1" or "alt_npc_boss_tier1")guardians.Add((e.TeamNum,guardian.m_iLane));
             if(TryRead(e,trigger?"trigger":"structure",out var b)&&BirthGeometry.TryWorldBox(in b,out _,out _))bounds.Add(b);
-            else{unknown.Add(new{handle=e.EntityHandle,name=e.DesignerName,reason="missing/unsupported bounds, absolute scale or enclosure"});if(!trigger)throw new InvalidOperationException("required structure bounds unavailable");}
+            else
+            {
+                var detail=DescribeFailure(e,in b);unknown.Add(detail);
+                if(!trigger)
+                {
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_GEOMETRY_REQUIRED_FAILURE",detail);
+                    throw new InvalidOperationException("required structure bounds unavailable: "+e.EntityHandle+" "+e.DesignerName);
+                }
+            }
         }
         if(Complete)
         {
@@ -60,6 +68,18 @@ internal sealed class TwelveBirthGeometry
             var touching=t.m_hTouchingEntities;if(touching.Count>256)throw new InvalidOperationException("trigger touch-list validation bound exceeded");
             for(int i=0;pawn!=0&&i<touching.Count;i++)if(touching.RawHandle(i)==pawn)throw new InvalidOperationException("native trigger touch witness at birth");
         }
+    }
+    private static object DescribeFailure(CBaseEntity e,in BirthBounds b)
+    {
+        static float? F(float x)=>float.IsFinite(x)?x:null;
+        static object V(Vector3 p)=>new{x=F(p.X),y=F(p.Y),z=F(p.Z)};
+        bool copied=b.Handle==e.EntityHandle,collision=e.Collision is{IsValid:true},node=e.BodyComponent?.SceneNode is{IsValid:true},schema=e.Schema is Schema.CBaseEntity;
+        string reason=!collision?"CollisionUnavailable":!node?"SceneNodeUnavailable":!schema?"BaseSchemaUnavailable":!copied?"BoundsNotCopied":!float.IsFinite(b.AbsoluteScale)?"NonfiniteAbsoluteScale":b.AbsoluteScale!=1?"UnsupportedAbsoluteScale":!BirthSeparation.TryRadius(b.Min,b.Max,out _)?"InvalidLocalBounds":"UnsupportedWorldEnclosure";
+        return new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,handle=e.EntityHandle,name=e.DesignerName,nativeClass=e.Classname,schemaClass=e.Schema?.GetType().Name,
+            reason,collisionAvailable=collision,sceneNodeAvailable=node,baseSchemaAvailable=schema,boundsCopied=copied,
+            origin=copied?V(b.Origin):null,mins=copied?V(b.Min):null,maxs=copied?V(b.Max):null,rotation=copied?V(b.Rotation):null,
+            absoluteScale=copied?F(b.AbsoluteScale):null,triggerBloat=copied?F(b.TriggerBloat):null,solidType=copied?(int?)b.SolidType:null,solidFlags=copied?(int?)b.SolidFlags:null,
+            scope="diagnostic copied values only; required geometry remains a fail-closed abort; nonfinite components null/UNKNOWN"};
     }
     internal static bool TryRead(CBaseEntity e,string kind,out BirthBounds b)
     {
