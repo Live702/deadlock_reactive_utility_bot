@@ -85,7 +85,8 @@ public sealed partial class SoulObserver : N5PluginBase
         }
         _candidates=candidates.ToArray();
         _seen=current;
-        Log("observer-pass-cost",new {elapsedMs=pass.Elapsed.TotalMilliseconds,candidateCount=current.Count,
+        Log("observer-pass-cost",new {elapsedMs=pass.Elapsed.TotalMilliseconds,candidateCount=current.Count,soulPickupCandidateCount=current.Count,
+            candidateDomain="soul pickups only; not combat perception or utility target candidates",
             scope="two entity scans, observations, counters, provisional perception and selection; excludes this final cost line"});
     }
     private static int? Integer(GameEvent e,string key)

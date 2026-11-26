@@ -35,6 +35,7 @@ internal static class DeveloperPerception
         Trace.SimpleTrace(eye,point,RayType_t.Line,RnQueryObjectSet.All,
             InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
             CollisionGroup.Always,ref trace,observer);
+        PerceptionProducerDiagnostics.TraceResult(observer,target,eye,point,trace);
         // SimpleTrace is a no-op before native physics is ready; a sentinel prevents false clear LOS.
         if(!float.IsFinite(trace.Fraction) || trace.Fraction<0 || trace.Fraction>1)
             return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; physics-unready-or-invalid");

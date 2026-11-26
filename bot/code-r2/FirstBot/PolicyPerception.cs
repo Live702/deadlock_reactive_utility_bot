@@ -75,6 +75,7 @@ public sealed class PolicyPerception : N5PluginBase
                     var enriched=NativeHeroKnowledge.EnrichRemote(pawn,entity,observed,visibility[entity.EntityHandle]);
                     observed=enriched.Item1;visibility[entity.EntityHandle]=enriched.Item2;
                 }
+                PerceptionProducerDiagnostics.Admission(consumer,observed.Kind,entity.TeamNum!=pawn.TeamNum,visibility[entity.EntityHandle]);
                 facts.Add(observed with {KnowledgeSource=visibility[entity.EntityHandle].Source});
             }
             catch(Exception ex)
@@ -129,7 +130,7 @@ public sealed class PolicyPerception : N5PluginBase
         double drainMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,summary,
             rejectedTotal=_rejectedTotal,violations="every rejected use or field read emitted immediately as N5_PERCEPTION_VIOLATION; counters in summary",producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
-            producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"});
+            producer="minimap allies + USER-confirmed team-shared enemy vision policy; developer ally-LOS-union producer; native fog delivery unverified",visionBudget=TeamKnowledge.Counters(),producerDiagnostics=PerceptionProducerDiagnostics.Take(),scope="admitted references offered to each consumer, plus explicit target-use checks; raw class/range prefilters select admission-check candidates ONLY, not policy knowledge or absence proof; raw diagnostics are separate; static geometry and native objective-death events labelled separately"});
         if(AuditJournal==null)
         {
             string path=Environment.GetEnvironmentVariable("N5_POLICY_AUDIT_FILE")??throw new InvalidOperationException("Perception audit journal required");
@@ -151,6 +152,6 @@ public sealed class PolicyPerception : N5PluginBase
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    protected override void OnStartupServerCore(){Audit=NewAudit();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
+    protected override void OnStartupServerCore(){Audit=NewAudit();PerceptionProducerDiagnostics.Clear();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }

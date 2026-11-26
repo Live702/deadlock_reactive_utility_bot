@@ -82,21 +82,23 @@ internal static class TeamKnowledge
     private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,CBaseEntity target,string source)
     {
         float now=GlobalVars.CurTime;
+        VisibilityEvidence Done(VisibilityEvidence result,string stage)
+        {PerceptionProducerDiagnostics.Stage(consumer,source,stage,result.State);return result;}
         BeginBudget(now);
-        if(!DeveloperPerception.Enabled){return new(Visibility.Unknown,now,"producer OFF; no policy admission");}
+        if(!DeveloperPerception.Enabled){return Done(new(Visibility.Unknown,now,"producer OFF; no policy admission"),"producer-off");}
         var view=View(observer);var eye=view.Eye;var angles=view.Angles;var targetPoint=TargetPoint(target);
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
-            return new(Visibility.Hidden,now,source+"; outside developer observer range");
-        if(!view.Alive){RecordTargetIssue(TargetIssue.NoObserver);return new(Visibility.Unknown,now,"dead or invalid observer");}
+            return Done(new(Visibility.Hidden,now,source+"; outside developer observer range"),"range");
+        if(!view.Alive){RecordTargetIssue(TargetIssue.NoObserver);return Done(new(Visibility.Unknown,now,"dead or invalid observer"),"observer");}
         VisibilityEvidence result;
         if(!Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result))
         {
-            if(DeveloperPerception.FieldOfView is not {} fov){RecordTargetIssue(TargetIssue.InvalidObservation);return new(Visibility.Unknown,now,"invalid developer FOV");}
+            if(DeveloperPerception.FieldOfView is not {} fov){RecordTargetIssue(TargetIssue.InvalidObservation);return Done(new(Visibility.Unknown,now,"invalid developer FOV"),"invalid-fov");}
             if(!VisibilityRules.InFieldOfView(eye,targetPoint,angles,fov))
                 result=new(Visibility.Hidden,now,"outside developer FOV");
             else
             {
-                if(!Budget.Spend(actor,consumer,now)){RecordTargetIssue(TargetIssue.TraceBudgetExhausted);return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");}
+                if(!Budget.Spend(actor,consumer,now)){RecordTargetIssue(TargetIssue.TraceBudgetExhausted);return Done(new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted"),"quota");}
                 result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint);
             }
             Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
@@ -108,8 +110,9 @@ internal static class TeamKnowledge
         }
         if(result.State==Visibility.Unknown)RecordTargetIssue(TargetIssue.InvalidObservation);
         bool self=source=="self-LOS";
-        return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
-            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=DeveloperPerception.FieldOfView};
+        return Done(result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
+            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=DeveloperPerception.FieldOfView},
+            result.Source=="outside developer FOV"?"fov":result.State==Visibility.Unknown?"unknown-los":"los");
     }
     internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target,string consumer)
         =>Check(pawn.EntityHandle,consumer,pawn,target,"self-LOS");
