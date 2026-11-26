@@ -15,6 +15,8 @@ internal static class NativeLeashObservation
                 int max=entity.GetMaxHealth();float? fraction=max>0?Math.Clamp(MathF.Round((float)entity.Health/max*10,MidpointRounding.AwayFromZero)/10,0,1):null;
                 fact=fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction}; // 10% bins, not exact private max HP
             }
+            else if(LeashingNativeController.SideCampsEnabled&&fact.Kind=="NeutralUnit"&&NativeSideCampObservation.Supported(entity))
+                fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
             else if(fact.Kind is "Trooper" or "Structure")fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
         }
         if(evidence.Fields.HasFlag(PolicyField.StructureWindup)&&entity.Schema is Schema.CNPC_Boss_Tier2)

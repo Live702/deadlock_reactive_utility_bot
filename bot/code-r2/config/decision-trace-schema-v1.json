@@ -175,7 +175,9 @@
     "121": "native GunFired/BulletCreated/BulletHit; Target native event recipient or0Unknown; features event enum, utility chosen handle low16/high16 AT EVENT TIME; not projectile-lifetime join",
     "123": "decoded native usercmd; features Attack held (Unknown when absent), forward,left,executor; not GunFired proof",
     "124": "owned unique lethal trooper damage plus subsequent full-handle serial-checked dead witness; lower-bound attribution; retired/unwitnessed outcomes omitted",
-    "125": "delegation request/readback at orders or2Hz; header Goal is diagnostic physical/last request point, not adherence. action0None1MoveTo2Stop3IdleSchedule; reason0None1FirstGoal2OwnerChanged3GoalChanged4Resume5Arrived6HoldRequested7HoldPolicyChanged8NextLeg9StallRetry10UrgentIntent11InvalidInput12HoldRefresh13HoldExpired14HoldOverride; mode0Released1Travel2Hold; tolerance; continuous requested hold seconds; controller/request ms; IDLE experiment0off1on"
+    "125": "delegation request/readback at orders or2Hz; header Goal is diagnostic physical/last request point, not adherence. action0None1MoveTo2Stop3IdleSchedule; reason0None1FirstGoal2OwnerChanged3GoalChanged4Resume5Arrived6HoldRequested7HoldPolicyChanged8NextLeg9StallRetry10UrgentIntent11InvalidInput12HoldRefresh13HoldExpired14HoldOverride; mode0Released1Travel2Hold; tolerance; continuous requested hold seconds; controller/request ms; IDLE experiment0off1on",
+    "1500": "camp score snapshot: static campID, observed epoch (float diagnostic only), complete3-slot coverage0/1, surplusHP orUnknown, risk cost, utility score, trip seconds, deadline slack; exact identity/epoch/scoped members and status in worker JSON",
+    "1505": "camp order cancellation AFTER utility selects a replacement: prior campID and risk cost; typed Stop request only, not outward-motion proof"
   },
   "comparisonLimitations": "executor+persona+map-side confounded; no side/persona/sight change; initial lane placement only, base exit deferred; goal arrival/reversal metrics are diagnostic sample estimates, not behavioral pass bars; geometry collision cause Unknown; native buying/upgrades observed not disabled",
   "researchMovementParameterFeatures": [
@@ -281,5 +283,17 @@
     "returnBehavior": "recovered health reduces recovery utility; same selector re-enters lane, no HP latch or camp/buy/return script",
     "analysis": "scripts/retreat-cycle-report.py uses posthoc diagnostics only, clock tick/64 checked within JSON decimal precision; <=35/50% bands,80% recovery,1000u base and500u wave are labelled DIAGNOSTIC PROXIES, not acceptance thresholds",
     "limits": "both baseline runs had no observed <=35% exposure; no full heal-return cycle proven; regen source unobserved;14r has41missing trace rows. Offline replay/geometry is not native heal/motion/fidelity proof"
+  },
+  "sideCamps": {
+    "flag": "N5_SIDE_CAMPS defaultOFF; explicit --side-camps research-only; HOLD must stayOFF",
+    "authority": "n2 04.51/04.58.38/05.16.47/05.18.52",
+    "model": "finite softplus >=hot-stove cost, continuous reassessment; no hard HP exit/generator filter; .25 margin n7-proposed; remaining numeric priors n6-proposed/uncalibrated",
+    "admission": "only current self-LOS + VisibleResources of two gun-compatible weak subclasses; three distinct full-handle public slot bindings within8u; no unseen occupancy/spawn-origin/diagnostic join",
+    "death": "fresh same-full-handle live->dead/HP0 witness closes epoch slot; initial corpse/missing live/ambiguous death UNKNOWN; dead->alive/HP reset/new occupant invalidates old witnesses",
+    "unknown": "explicit uncertainty cost, never zero incoming or partial smaller camp; unknown state may keep all camp options unattractive and is NOT a pass",
+    "mechanics": "existing move/look/fire ports and utility selector; camp exit Stop/MoveTo only after better option selected; native request/adoption/firing latency unproven",
+    "closed": "Sinners, midboss, buying/healing assumptions, abilities/melee as policy actions; IDLE hold experiment closed tonight",
+    "evidence": "N5_SIDE_CAMP: per-camp model/terms/real ages, admitted count vs3slots, member handles+initial match residuals+current observed residuals, Unknown/terminal-memory distinctions. N5_CAMP_EVENT: actual damage start vs selection; unsupported starts; fatal neutral candidates require death join. Primitive copies only.",
+    "limitations": "native research can attack/reselect independently; strict raw filtering absent. No absolute survival/camp completion/reward proof. Full natural run + loss-free coverage/frame/fidelity needed before enablement."
   }
 }
