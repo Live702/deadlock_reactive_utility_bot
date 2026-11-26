@@ -257,6 +257,11 @@ bool allTraceRows=true;for(int i=0;i<64;i++)allTraceRows&=traceWriter.Append(tra
 Require(!traceWriter.Append(traceHeader,[65])&&traceWriter.Counters.RowCap==1&&traceWriter.Counters.Queued==64,"per-tick global writer row cap disclosed");
 traceWriter.Append(traceHeader with {Tick=13},[1]);traceWriter.Flush();
 Require(traceWriter.Counters.Queued==65,"next tick row capacity resets");foreach(var packet in traceSink.Packets)packet.FormatOnWorker();
+var resourceRaw=new DiagnosticFrame(1,new[]{own,remote with {VisibleHealth=500,VisibleMaximumHealth=1000,VisibleHealthFraction=.5f,StructureTargetsSelf=true}});
+var privateScoped=PerceptionBoundary.Project(resourceRaw,1,new Dictionary<uint,VisibilityEvidence>{{2,new(Visibility.Visible,1,"team-known",PolicyFields.TeamKnown)}},0);
+Require(privateScoped.AdmittedEntities[0].VisibleHealth==null&&privateScoped.AdmittedEntities[0].VisibleHealthFraction==null&&privateScoped.AdmittedEntities[0].StructureTargetsSelf==null,"team-known spatial data does not grant health or aggro");
+var visibleScoped=PerceptionBoundary.Project(resourceRaw,1,new Dictionary<uint,VisibilityEvidence>{{2,new(Visibility.Visible,1,"seen",PolicyFields.Seen)}},0);
+Require(visibleScoped.AdmittedEntities[0].VisibleHealth==null&&visibleScoped.AdmittedEntities[0].VisibleMaximumHealth==null&&visibleScoped.AdmittedEntities[0].VisibleHealthFraction==.5f,"enemy hero admission never grants exact health/max, only quantized fraction producer");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {

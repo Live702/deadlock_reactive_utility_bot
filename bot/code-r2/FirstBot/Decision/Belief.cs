@@ -2,7 +2,7 @@ using MetaBot.Model;
 namespace MetaBot.Decision;
 public enum EntityKind : byte { Unknown, Self, Hero, Trooper, Structure, Neutral, AirSoul, GroundSoul, HeavyBox }
 public readonly record struct PlayerLife(uint Player,uint Life,bool LifeKnown);
-public readonly record struct BeliefEntity(uint Handle,PlayerLife Identity,int Team,EntityKind Kind,PositionEstimate Position,Estimate Alive,Estimate Lane,Estimate Health,Estimate MaximumHealth);
+public readonly record struct BeliefEntity(uint Handle,PlayerLife Identity,int Team,EntityKind Kind,PositionEstimate Position,Estimate Alive,Estimate Lane,Estimate Health,Estimate MaximumHealth,Estimate HealthFraction=default);
 public readonly record struct OwnState(Estimate Health,Estimate MaximumHealth,Estimate Ammo,Estimate Reloading,Estimate Souls,Estimate Readiness);
 // Reusable game-thread storage. A lease expires on any rebuild; workers must detach scalar copies.
 public sealed class Belief(int capacity=256)
@@ -33,8 +33,11 @@ public sealed class Belief(int capacity=256)
         var alive=current&&Has(PolicyField.Alive)&&e.Alive is{} a?Estimate.From(a?1:0,SourceId.Admission,age:age):default;
         var lane=current&&Has(PolicyField.Lane)&&e.Lane is{} l?Estimate.From(l,SourceId.Admission,age:age):default;
         var kind=Has(PolicyField.Kind)?e.Kind switch {"Self"=>EntityKind.Self,"EnemyHero" or "AlliedHero"=>EntityKind.Hero,"Trooper"=>EntityKind.Trooper,"Structure"=>EntityKind.Structure,"NeutralUnit"=>EntityKind.Neutral,_=>EntityKind.Unknown}:EntityKind.Unknown;
-        // Main's admission contract does not expose remote HP/player identity; never invent them from raw entities.
-        return new(e.Handle,default,Has(PolicyField.Team)?e.Team:0,kind,position,alive,lane,default,default);
+        // Native adapter supplies only scoped visible resources; player identity is never invented from a raw handle.
+        var health=current&&Has(PolicyField.VisibleResources)&&e.VisibleHealth is{} hp?Estimate.From(hp,SourceId.Admission,age:age):default;
+        var maximum=current&&Has(PolicyField.VisibleResources)&&e.VisibleMaximumHealth is{} max?Estimate.From(max,SourceId.Admission,age:age):default;
+        var fraction=current&&Has(PolicyField.VisibleResources)&&e.VisibleHealthFraction is{} part?Estimate.From(part,SourceId.Admission,.05f,age,.1f,estimated:true):default;
+        return new(e.Handle,default,Has(PolicyField.Team)?e.Team:0,kind,position,alive,lane,health,maximum,fraction);
     }
     public readonly struct Lease
     {

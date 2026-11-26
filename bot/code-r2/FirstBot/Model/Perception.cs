@@ -37,6 +37,12 @@ public sealed record ObservedEntity
     public string? StructureRole {get{ReadSink?.Invoke(PolicyField.StructureIdentity);return _structureRole;} init=>_structureRole=value;}
     private HeroKnowledge? _hero;
     public HeroKnowledge? Hero {get{ReadSink?.Invoke(PolicyField.HeroResources);ReadSink?.Invoke(PolicyField.ScoreboardFarm);return _hero;} init=>_hero=value;}
+    private int? _visibleHealth,_visibleMaximumHealth;private float? _visibleHealthFraction;private bool? _targetsSelf,_tankedByFriendly;
+    public int? VisibleHealth {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleHealth;}init=>_visibleHealth=value;}
+    public int? VisibleMaximumHealth {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleMaximumHealth;}init=>_visibleMaximumHealth=value;}
+    public float? VisibleHealthFraction {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleHealthFraction;}init=>_visibleHealthFraction=value;}
+    public bool? StructureTargetsSelf {get{ReadSink?.Invoke(PolicyField.VisibleStructureTarget);return _targetsSelf;}init=>_targetsSelf=value;}
+    public bool? StructureTankedByFriendly {get{ReadSink?.Invoke(PolicyField.VisibleStructureTarget);return _tankedByFriendly;}init=>_tankedByFriendly=value;}
     public IReadOnlyDictionary<PolicyField,string>? FieldSources {get;init;}
     public float? VisionRange {get;init;}
     public float? VisionFov {get;init;}

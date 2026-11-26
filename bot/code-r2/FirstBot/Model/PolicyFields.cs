@@ -1,12 +1,12 @@
 namespace MetaBot.Model;
 [Flags]
-public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096 }
+public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleResources=8192,VisibleStructureTarget=16384 }
 public static class PolicyFields
 {
     public const PolicyField Spatial=PolicyField.Position|PolicyField.Team|PolicyField.Kind|PolicyField.Alive;
     public const PolicyField TeamKnown=Spatial|PolicyField.Lane|PolicyField.Dormant;
     public const PolicyField MapPublic=Spatial|PolicyField.Lane|PolicyField.StructureRange|PolicyField.StructureIdentity;
-    public const PolicyField Seen=TeamKnown|PolicyField.AttackEligibility|PolicyField.SoulObservation;
+    public const PolicyField Seen=TeamKnown|PolicyField.AttackEligibility|PolicyField.SoulObservation|PolicyField.VisibleResources;
     public static ObservedEntity Scope(ObservedEntity e,VisibilityEvidence v)
     {
         var f=v.Fields;
@@ -18,6 +18,9 @@ public static class PolicyFields
             StructureType=f.HasFlag(PolicyField.StructureIdentity)?e.StructureType:null,
             Soul=f.HasFlag(PolicyField.SoulObservation)?e.Soul:null,
             SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,
+            VisibleHealth=f.HasFlag(PolicyField.VisibleResources)&&e.Kind!="EnemyHero"?e.VisibleHealth:null,VisibleMaximumHealth=f.HasFlag(PolicyField.VisibleResources)&&e.Kind!="EnemyHero"?e.VisibleMaximumHealth:null,
+            VisibleHealthFraction=f.HasFlag(PolicyField.VisibleResources)?e.VisibleHealthFraction:null,
+            StructureTargetsSelf=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTargetsSelf:null,StructureTankedByFriendly=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTankedByFriendly:null,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,
             FieldSources=e.FieldSources,Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
     }
