@@ -4,7 +4,7 @@ var commands=new List<string>();var receipts=new List<string>();
 void Receipt(string phase,object? detail)=>receipts.Add(phase);
 string root=Path.Combine(Path.GetTempPath(),"n8-recording-fixture-"+Guid.NewGuid().ToString("N"));
 string exe=Path.Combine(root,"server/game/bin/win64/deadworks.exe");
-Directory.CreateDirectory(Path.Combine(root,"demos"));
+Directory.CreateDirectory(Path.Combine(root,"server/game/citadel"));
 try
 {
     var off=new RecordOnlySession(false,commands.Add);
@@ -13,7 +13,8 @@ try
     var pins=RecordOnlySession.Pins.ToDictionary(p=>p.Name,p=>(float)p.Value);
     var on=new RecordOnlySession(true,commands.Add);
     for(int i=0;i<100;i++)on.Start(()=>"safe-run.2026",()=>exe,n=>pins[n],Receipt);
-    Check(commands.Count==1&&commands[0]=="tv_record \""+Path.Combine(root,"demos/noon-safe-run.2026")+"\"");
+    Check(commands.Count==1&&commands[0]=="tv_record \"demos/noon-safe-run.2026\"");
+    Check(on.Prefix==Path.Combine(root,"server/game/citadel/demos/noon-safe-run.2026")&&on.CommandPath=="demos/noon-safe-run.2026");
     for(int i=0;i<100;i++)on.Stop(Receipt);
     Check(commands.Count==2&&commands[1]=="tv_stoprecord");
     Check(receipts.Count(p=>p=="record-requested")==1&&receipts.Count(p=>p=="stop-requested")==1);
@@ -32,7 +33,7 @@ try
     commands.Clear();receipts.Clear();var unsafeRoot=new RecordOnlySession(true,commands.Add);
     unsafeRoot.Start(()=>"safe-label",()=>Path.Combine(root,"bad;root/server/game/bin/win64/deadworks.exe"),n=>pins[n],Receipt);
     Check(commands.Count==0&&receipts.Contains("abort"));
-    File.WriteAllText(Path.Combine(root,"demos/noon-collision.dem"),"existing");
+    File.WriteAllText(Path.Combine(root,"server/game/citadel/demos/noon-collision.dem"),"existing");
     commands.Clear();receipts.Clear();var collision=new RecordOnlySession(true,commands.Add);
     collision.Start(()=>"collision",()=>exe,n=>pins[n],Receipt);
     Check(commands.Count==0&&receipts.Contains("abort"));
