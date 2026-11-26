@@ -89,6 +89,18 @@ public sealed class PolicyPerception : N5PluginBase
         if(total>4)Console.WriteLine("N5_PERCEPTION_CAPTURE_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,consumer,candidateCount,observeMs,visibilityMs,total,otherMs=total-observeMs-visibilityMs}));
         return frame;
     }
+    internal static PolicyFrame CaptureFiring(CCitadelPlayerPawn pawn,CBaseEntity target,out MetaBot.Decision.Motor.FiringLease proof)
+    {
+        if(!GlobalVars.IsValid||!BotOwnership.IsInitialized(pawn.EntityHandle))throw new InvalidOperationException("Owned initialized firing actor required");
+        var observer=TeamKnowledge.Sensing(pawn); // observer-only, before any target work
+        var evidence=LeashFiringAuthority.Observe(pawn,target,out proof);
+        var self=new ObservedEntity(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive);
+        var fact=SharedWorldFact(target,pawn.TeamNum);
+        var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{self,fact});var visible=new Dictionary<uint,VisibilityEvidence>{{target.EntityHandle,evidence}};
+        var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visible,0,observer),"leash-firing",GlobalVars.TickCount,PerceptionBoundary.Diagnose(raw,pawn.EntityHandle,visible,0));
+        bool admitted=frame.AdmittedEntities.Any(e=>e.Handle==target.EntityHandle)&&Audit.Use(frame,"leash-firing",new[]{target.EntityHandle},GlobalVars.CurTime);
+        proof=proof with {Admitted=admitted};return frame;
+    }
     internal static bool Use(PolicyFrame frame,string consumer,params uint[] handles)
     {
         bool allowed=Audit.Use(frame,consumer,handles,GlobalVars.CurTime);

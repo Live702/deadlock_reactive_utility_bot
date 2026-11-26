@@ -10,7 +10,7 @@ public readonly record struct UnknownContributionPrior(UncertainPolicy Policy,fl
 }
 public readonly record struct PositionWeights(float Threat,float Safety,float Travel,float SafetyFloor,float Hysteresis);
 public readonly record struct PositionCandidate(int Id,PositionEstimate Point,bool NativeSnapConfirmed,FieldResult Fields,Estimate Attractor,Estimate Travel);
-public enum PositionReason : byte { Scored, SnapUnready, UnknownField, UnknownAttractorOrTravel, InvalidConfiguration }
+public enum PositionReason : byte { Scored, SnapUnready, UnknownField, UnknownAttractorOrTravel, InvalidConfiguration, MechanicallyUnavailable }
 public readonly record struct PositionScore(int Id,Estimate Score,float DamageTerm,float SafetyTerm,float AttractorTerm,float TravelTerm,bool UsedPrior,PositionReason Reason);
 public readonly record struct PositionChoice(bool HasChoice,int Id,PositionEstimate Point,Estimate Score,bool KeptIncumbent,EstimateStatus Status,bool Degraded=false,bool HoldOnly=false,PositionReason Cause=PositionReason.Scored);
 public static class PositionAttractors
@@ -25,7 +25,7 @@ public static class PositionAttractors
     {
         if(team is not(2 or 3)||!friendlyFrontProgress.TryValue(out float front)||!standoff.TryValue(out float distance)||distance<0)return default;
         return PositionEstimate.From(lane.AtProgress(Math.Clamp(front-distance,0,lane.Length),team),SourceId.Assessment,
-            MathF.Max(friendlyFrontProgress.Age,standoff.Age),friendlyFrontProgress.Precision+standoff.Precision+standoff.Spread,estimated:true);
+            MathF.Max(friendlyFrontProgress.Age,standoff.Age),friendlyFrontProgress.Precision+friendlyFrontProgress.Spread+standoff.Precision+standoff.Spread,estimated:true);
     }
     // Proposals use team-oriented lane progress; Z remains unverified until native snap/level checks.
     public static int LaneCandidates(LaneGeometry lane,int team,Estimate behindProgress,Vector3 current,float step,Span<Vector3> candidates)
@@ -77,6 +77,7 @@ public static class PositionalScorer
         for(int i=0;i<candidates.Length;i++)
         {
             ref readonly var c=ref candidates[i];PositionReason reason=!configured?PositionReason.InvalidConfiguration:!c.NativeSnapConfirmed||!c.Point.HasValue?PositionReason.SnapUnready:PositionReason.Scored;
+            if(reason==PositionReason.Scored&&c.Travel.Status==EstimateStatus.Unavailable)reason=PositionReason.MechanicallyUnavailable;
             float damage=0,safety=0,attractor=0,travel=0,damageSpread=0,supportSpread=0,attractorSpread=0,travelSpread=0;bool damagePrior=false,safetyPrior=false,usedAttractorPrior=false,usedTravelPrior=false;
             if(reason==PositionReason.Scored&&(!Resolve(c.Fields.ExpectedDamage,c.Fields.UnknownThreats,threatPrior,out damage,out damagePrior,out damageSpread)||
                 !Resolve(c.Fields.Safety,c.Fields.UnknownSupports,supportPrior,out safety,out safetyPrior,out supportSpread)))reason=PositionReason.InvalidConfiguration;
@@ -90,6 +91,7 @@ public static class PositionalScorer
                 age:MathF.Max(c.Point.Age,MathF.Max(c.Fields.ExpectedDamage.Age,MathF.Max(c.Fields.Safety.Age,MathF.Max(c.Attractor.Age,c.Travel.Age)))),estimated:true):default;
             if(reason==PositionReason.Scored&&!score.HasValue){reason=PositionReason.InvalidConfiguration;d=s=attractor=t=0;}
             if(reason==PositionReason.InvalidConfiguration)aggregate=reason;
+            else if(reason==PositionReason.MechanicallyUnavailable&&aggregate==PositionReason.SnapUnready)aggregate=reason;
             else if(aggregate!=PositionReason.InvalidConfiguration&&reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel)aggregate=reason;
             deferred|=reason==PositionReason.SnapUnready&&c.Point.Status==EstimateStatus.Deferred;
             knowledgeMissing|=reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel||reason==PositionReason.SnapUnready&&c.Point.Status!=EstimateStatus.Deferred;
@@ -98,7 +100,7 @@ public static class PositionalScorer
             if(c.Id==incumbent)previous=i;
             if(value>maximum||value==maximum&&(best<0||c.Id==incumbent||candidates[best].Id!=incumbent&&c.Id<candidates[best].Id)){maximum=value;best=i;}
         }
-        if(best<0)return new(true,incumbent??-1,currentPosition,default,false,aggregate==PositionReason.InvalidConfiguration?EstimateStatus.Unavailable:deferred&&!knowledgeMissing?EstimateStatus.Deferred:EstimateStatus.Unknown,Degraded:true,HoldOnly:true,Cause:aggregate);
+        if(best<0)return new(true,incumbent??-1,currentPosition,default,false,aggregate is PositionReason.InvalidConfiguration or PositionReason.MechanicallyUnavailable?EstimateStatus.Unavailable:deferred&&!knowledgeMissing?EstimateStatus.Deferred:EstimateStatus.Unknown,Degraded:true,HoldOnly:true,Cause:aggregate);
         // HoldOnly is an explicit motor request: no fabricated snapped destination and no known score.
         bool kept=false;
         if(previous>=0&&previous!=best&&trace[previous].Score.TryValue(out float old)&&maximum<=old+weights.Hysteresis){best=previous;kept=true;}

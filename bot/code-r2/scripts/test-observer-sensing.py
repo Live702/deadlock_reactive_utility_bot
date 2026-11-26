@@ -8,7 +8,7 @@ assert 'MarkSensing' not in team and 'SensingStates' not in team
 observer = team.split('internal static SensingStatus Sensing(', 1)[1].split('internal const float ObserverRange', 1)[0]
 for forbidden in ['Budget.', 'TargetIssues', 'targetPoint', 'AllySamples', 'Targets.']:
     assert forbidden not in observer, forbidden
-capture = (root / 'FirstBot/PolicyPerception.cs').read_text().split('internal static PolicyFrame Capture(', 1)[1].split('internal static bool Use(', 1)[0]
+capture = (root / 'FirstBot/PolicyPerception.cs').read_text().split('internal static PolicyFrame Capture(', 1)[1].split('internal static PolicyFrame CaptureFiring(', 1)[0]
 assert capture.index('var observerSensing=') < capture.index('foreach(var entity')
 assert capture.count('TeamKnowledge.Sensing(') == 1
 assert 'visibility,.25f,observerSensing)' in capture

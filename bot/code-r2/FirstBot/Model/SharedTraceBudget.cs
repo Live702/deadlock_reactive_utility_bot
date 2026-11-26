@@ -3,7 +3,8 @@ public sealed record TraceShareStats(uint Actor,string Consumer,int Share,int Us
 public sealed class SharedTraceBudget
 {
     public const int ActorLimit=96,GlobalLimit=96; // developer ceiling, tune only with allowed runtime cost evidence
-    private static readonly string[] Consumers=["lane-command","soul-select","combat-select","front-farm-choice","rune-plan","combat-command","soul-command","engagement-score"];
+    private static readonly string[] Consumers=["leash-firing","leash-plan","lane-command","soul-select","combat-select","front-farm-choice","rune-plan","combat-command","soul-command","engagement-score"];
+    public static ReadOnlySpan<string> RegisteredConsumers=>Consumers;
     private float _slice=float.NaN;private int _serial;
     private uint[] Roster=[];
     private readonly Dictionary<uint,int> Allocation=new();
@@ -15,7 +16,7 @@ public sealed class SharedTraceBudget
     public float SliceTime=>_slice;
     public IReadOnlyDictionary<uint,int> ActorAllocation=>Allocation;
     public static int Share(string consumer)=>consumer switch {
-        "lane-command"=>48,"soul-select"=>32,"combat-select" or "front-farm-choice" or "rune-plan" or "engagement-score"=>24,
+        "leash-firing"=>32,"leash-plan"=>48,"lane-command"=>48,"soul-select"=>32,"combat-select" or "front-farm-choice" or "rune-plan" or "engagement-score"=>24,
         "combat-command" or "soul-command"=>8,_=>0};
     public void BeginTick(float now,IEnumerable<uint> actors)
     {

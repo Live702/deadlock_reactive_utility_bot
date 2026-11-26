@@ -1,0 +1,7 @@
+{
+  "name": "aggressive", "authority": "developer starting hypotheses; uncalibrated; team 3",
+  "motor": { "name": "aggressive", "authority": "developer starting hypotheses, not a rank model", "reactionSeconds": 0.12, "ballisticSeconds": 0.08, "overshootFraction": 0.08, "settleSeconds": 0.2, "trackingLagSeconds": 0.06, "aimErrorDegrees": 1.1, "angularSpeedErrorGain": 0.002, "turnRateDegrees": 420, "easing": 18, "fireAlignmentDegrees": 8 },
+  "position": { "threat": 0.035, "safety": 0.6, "travel": 0.0001, "safetyFloor": 0.01, "hysteresis": 0.1 },
+  "targets": { "minion": 1, "tower": 1, "hero": 1.5, "lastHit": 1.3, "distancePenalty": 0.0002 },
+  "standoff": 100, "stepForwardDepth": 140, "aggression": 1, "damageBudgetFraction": 0.3, "damageOverrunScale": 0.025
+}

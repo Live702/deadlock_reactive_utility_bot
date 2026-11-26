@@ -435,7 +435,7 @@ Require(fairBudget.Spend(1,"lane-command",2),"per-consumer share resets on next 
 var globalBudget=new SharedTraceBudget();var twelve=Enumerable.Range(1,12).Select(i=>(uint)i).ToArray();
 globalBudget.BeginTick(50,twelve);
 Require(globalBudget.ActorAllocation.Values.Sum()==SharedTraceBudget.GlobalLimit && globalBudget.ActorAllocation.Values.Max()-globalBudget.ActorAllocation.Values.Min()<=1,"global trace ceiling divides fairly across twelve actors");
-foreach(uint actor in twelve) foreach(string consumer in new[]{"lane-command","soul-select","combat-select","front-farm-choice","rune-plan","combat-command","soul-command","engagement-score"})
+foreach(uint actor in twelve) foreach(string consumer in SharedTraceBudget.RegisteredConsumers)
     while(globalBudget.Spend(actor,consumer,50)) { }
 Require(globalBudget.GlobalUsed==SharedTraceBudget.GlobalLimit,"total native trace spending never grows beyond global ceiling");
 Require(globalBudget.Statistics().Where(s=>s.Consumer=="combat-command").All(s=>s.NativeTraces>0),"every actor retains an action share at twelve-bot load");

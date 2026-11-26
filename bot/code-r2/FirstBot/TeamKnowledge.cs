@@ -77,6 +77,8 @@ internal static class TeamKnowledge
     }
     private static void BeginBudget(float now)
     {if(Budget.SliceTime!=now)Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));}
+    internal static bool SpendFiringTrace(uint actor)
+    {BeginBudget(GlobalVars.CurTime);return Budget.Spend(actor,"leash-firing",GlobalVars.CurTime);}
     private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,CBaseEntity target,string source)
     {
         float now=GlobalVars.CurTime;

@@ -233,7 +233,7 @@ public sealed class FirstBot : N5PluginBase
             var target=command.Base??=new CBaseUserCmdPB();
             target.Forwardmove=fresh?value.Forward:0;target.Leftmove=fresh?value.Left:0;
             var buttons=target.ButtonsPb??=new CInButtonStatePB();
-            buttons.Buttonstate1=fresh?value.Buttons1:0;buttons.Buttonstate2=fresh?value.Buttons2:0;buttons.Buttonstate3=fresh?value.Buttons3:0;
+            buttons.Buttonstate1=fresh?value.Buttons1At(tick):0;buttons.Buttonstate2=fresh?value.Buttons2At(tick):0;buttons.Buttonstate3=fresh?value.Buttons3At(tick):0;
             if(fresh)
             {
                 var angles=target.Viewangles??=new CMsgQAngle();angles.X=value.Pitch;angles.Y=value.Yaw;angles.Z=value.Roll;

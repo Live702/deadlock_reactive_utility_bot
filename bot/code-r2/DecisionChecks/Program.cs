@@ -8,6 +8,7 @@ using MetaBot.Decision.Selection;
 using MetaBot.Decision.Activities;
 using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Parameters;
+using MetaBot.Decision.Motor;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -221,6 +222,21 @@ Require(leashRunner.Running&&leashPort.OverBudgetCost.TryValue(out float leashCo
 leashRunner.Select(new RetreatHeal(leashPort),new(ActivityKind.RetreatHeal,0,0),context,Channel.None);leashRunner.Tick(context,Channel.None);
 Require(leashPort.Command.MoveRequested&&!leashPort.Command.FireRequested&&leashPort.Command.Face.Value.X>leashScene.Self.Value.X,"retreat moves toward own safety while facing admitted threat, no attack");
 Require(Enum.GetValues<ActivityKind>().Count(LeashingScope.Generated)==3&&LeashingScope.Exclusion(ActivityKind.MidBoss).Contains("scope"),"only three USER-confirmed activities generated; other kinds explicitly scoped out");
+using var personaDoc=System.Text.Json.JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json"));
+using var motorJson=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(personaDoc.RootElement.GetProperty("motor").GetRawText()));var motorProfile=MotorProfile.Read(motorJson);var motor=new CoupledMotor(motorProfile,1);
+var motorFrame=new MotorFrame(1,10,1,1,.015625f,new(200,0,0),new(200,0,0),0,0,PositionEstimate.From(Vector3.Zero,SourceId.Assessment),PositionEstimate.From(new(500,0,0),SourceId.Admission),true,true);
+var reaction=motor.Apply(motorFrame);Require(!reaction.ReactionReady&&reaction.Forward<0,"motor reaction delay independent of backpedal movement");
+var aimed=motor.Apply(motorFrame with {Now=2,Tick=65});Require(aimed.ReactionReady&&aimed.AimAligned&&aimed.Forward<0,"coupled motor uses native alignment and preserves retreat relative to view");
+var turn=motor.Apply(motorFrame with {Now=2.01f,Focus=11,Face=PositionEstimate.From(new(200,500,0),SourceId.Admission)});Require(!turn.ReactionReady,"new target reacquires with reaction latency");
+var leaseFire=new FiringLease(1,10,5,Vector3.Zero,Vector3.One,true,true,true);
+Require(leaseFire.Allows(1,10,5,Vector3.Zero,Vector3.One)&&!leaseFire.Allows(1,10,6,Vector3.Zero,Vector3.One)&&!leaseFire.Allows(1,10,5,Vector3.One,Vector3.One),"firing proof binds current tick and full query origin/endpoint");
+var fireIntent=new ScalarCommandIntent(5,7,true,1,0,0,0,0,3,1,1,CurrentFireOnly:true);
+Require(fireIntent.Fresh(6)&&fireIntent.Buttons1At(5)==3&&fireIntent.Buttons1At(6)==2&&fireIntent.Buttons2At(6)==0,"movement TTL cannot extend primary-fire authority");
+var fireBudget=new SharedTraceBudget();fireBudget.BeginTick(1,new uint[]{1,2,3,4,5,6});for(uint a=1;a<=6;a++)while(fireBudget.Spend(a,"leash-plan",1)){}
+Require(Enumerable.Range(1,6).All(a=>fireBudget.Spend((uint)a,"leash-firing",1)),"all six actors retain a dedicated firing trace after planning exhausts its own quota");
+var unavailableRoute=PositionalScorer.Choose([uncertainPoint with {Travel=Estimate.Missing(EstimateStatus.Unavailable)}],uncertainScores,positionWeights,unknownDamage,unknownSupport);
+Require(unavailableRoute.HoldOnly&&!uncertainScores[0].Score.HasValue&&uncertainScores[0].Reason==PositionReason.MechanicallyUnavailable,"mechanically unavailable route cannot acquire unknown travel prior");
+Require(PositionAttractors.BehindFront(leashLane,2,Estimate.From(500,SourceId.Admission,100),Known(100)).Precision==100,"behind-front reference preserves friendly-front spread");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {

@@ -1,0 +1,7 @@
+{
+  "name": "cautious", "authority": "developer starting hypotheses; uncalibrated; team 2",
+  "motor": { "name": "cautious", "authority": "developer starting hypotheses, not a rank model", "reactionSeconds": 0.25, "ballisticSeconds": 0.12, "overshootFraction": 0.05, "settleSeconds": 0.3, "trackingLagSeconds": 0.1, "aimErrorDegrees": 0.8, "angularSpeedErrorGain": 0.002, "turnRateDegrees": 240, "easing": 12, "fireAlignmentDegrees": 6 },
+  "position": { "threat": 0.06, "safety": 0.8, "travel": 0.0001, "safetyFloor": 0.01, "hysteresis": 0.1 },
+  "targets": { "minion": 1, "tower": 0.7, "hero": 1.1, "lastHit": 1.5, "distancePenalty": 0.0003 },
+  "standoff": 180, "stepForwardDepth": 80, "aggression": 0.6, "damageBudgetFraction": 0.15, "damageOverrunScale": 0.04
+}

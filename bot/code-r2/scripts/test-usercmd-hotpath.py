@@ -8,3 +8,5 @@ assert '_inputs.TryGetValue(e.PlayerSlot' in body
 assert 'Intent.Fresh(tick)' in body
 assert 'target.Forwardmove=fresh?value.Forward:0' in body
 print('native-free cached scalar usercmd core guard passed; no runtime cost claim')
+
+assert "value.Buttons1At(tick)" in body
