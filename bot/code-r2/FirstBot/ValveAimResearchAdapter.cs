@@ -14,7 +14,7 @@ public sealed class ValveAimResearchAdapter
         ulong? ButtonsBefore2, ulong? ButtonsBefore3, ulong? ButtonsAfter1, ulong? ButtonsAfter2,
         ulong? ButtonsAfter3, bool MovementAxesWritten);
 
-    // Caller supplies its own current admitted choice. Null means explicitly no chosen target.
+    // Caller supplies its own current admitted choice. Null leaves the native enemy free.
     // A disagreement is observed before correcting it; it is not proof who changed the enemy.
     public TargetReceipt TickTarget(CCitadelPlayerPawn pawn, CBaseEntity? chosen)
     {
@@ -35,8 +35,8 @@ public sealed class ValveAimResearchAdapter
         if (previous.TryGetValue(pawn.EntityHandle, out var last) && last.Brain == brain.EntityHandle)
             changedBetween = last.Enemy != before;
         if (chosen is { IsValid: false }) return Unknown("chosen entity invalid; no setter issued");
-        disagreement = before != choice;
-        if (disagreement == true)
+        disagreement = choice.HasValue ? before != choice : null;
+        if (chosen is not null && disagreement == true)
         {
             brain.SetEnemy(chosen);
             issued = true;
@@ -51,8 +51,10 @@ public sealed class ValveAimResearchAdapter
             else changedStatus = "UNKNOWN: nonfinite enemy-change time";
         }
         catch (Exception error) { changedStatus = "UNKNOWN: " + error.GetType().Name; }
-        return new("KNOWN", tick, time, pawn.EntityHandle, brainHandle, choice, before, after,
-            disagreement, after != choice, changedBetween, issued, changedTime, changedStatus);
+        return new(choice.HasValue ? "KNOWN" : "KNOWN: no-choice -> native free",
+            tick, time, pawn.EntityHandle, brainHandle, choice, before, after,
+            disagreement, choice.HasValue ? after != choice : null, changedBetween,
+            issued, changedTime, changedStatus);
 
         TargetReceipt Unknown(string reason) => new("UNKNOWN: " + reason, tick, time,
             pawn.EntityHandle, brainHandle, choice, before, after, disagreement, null,
