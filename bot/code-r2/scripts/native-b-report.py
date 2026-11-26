@@ -87,7 +87,7 @@ def read(prefix):
   for line in jank.lines(wp):
    try:x=json.loads(line)
    except ValueError:break
-   if x.get('kind')=='worker-stats':worker=x
+   if x.get('kind') in ['worker-stats','shutdown']:worker=x
  frames=[];fp=Path(str(prefix)+'-frame-costs.jsonl')
  if fp.exists():
   for line in jank.lines(fp):
