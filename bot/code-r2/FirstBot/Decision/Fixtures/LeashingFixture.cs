@@ -30,7 +30,7 @@ public static class LeashingFixture
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
     public static ReadOnlySpan<LeashingSeat> Seats=>seats;
     public static string PersonaForTeam(int team)=>team switch
-    {2=>"leash-aggressive",3=>"leash-aggressive",_=>throw new ArgumentOutOfRangeException(nameof(team))};
+    {2=>"leash-cautious",3=>"leash-aggressive",_=>throw new ArgumentOutOfRangeException(nameof(team))};
 
     // Match the existing fixture's roughly 550-unit guardian approach. A WALK goal only;
     // this distance is neither a policy preference nor an acceptance threshold.

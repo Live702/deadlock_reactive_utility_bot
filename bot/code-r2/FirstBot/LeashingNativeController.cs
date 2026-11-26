@@ -61,6 +61,7 @@ internal static partial class LeashingNativeController
         internal double ExecutorMs;internal long ExecutorCalls;internal double ExecutorTotalMs,ExecutorMaxMs;
         internal double LastPlanMs;internal long Snaps;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
+        internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
         internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
@@ -162,11 +163,11 @@ internal static partial class LeashingNativeController
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
-        var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
+        var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
         var admittedTroops=LanePositioning.Troops(frame);var grounded=WaveFrontDefinition.Grounded(admittedTroops,ApprovedGroundMovement.ClassifierReference).ToArray();var groundedHandles=grounded.Select(t=>t.Handle).ToHashSet();float front=float.NegativeInfinity;
         foreach(var t in grounded)if(t.Team==a.Team&&t.Lane==a.Lane)
         {float troopProgress=lane.ProjectXY(t.Position,a.Team).Progress;if(troopProgress>front){front=troopProgress;a.Wave=PositionEstimate.From(t.Position,SourceId.Admission);}}
-        if(float.IsFinite(front))a.Front=Estimate.From(front,SourceId.Admission);
+        if(float.IsFinite(front)){a.Front=Estimate.From(front,SourceId.Admission);a.FrontObservedTick=GlobalVars.TickCount;a.FrontObservedTime=frame.Time;a.FrontAuditId=frame.AuditId;}
         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
