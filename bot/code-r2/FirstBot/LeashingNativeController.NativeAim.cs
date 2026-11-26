@@ -33,7 +33,15 @@ internal static partial class LeashingNativeController
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
         RefreshNativeTarget(a,pawn,tick);
-        var receipt=NativeAdapter.TickTarget(pawn,a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen));
+        var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
+        if(chosen==null)
+        {
+            a.NativeChosen=0;
+            uint? enemy=pawn.BotBrain is{IsValid:true} brain?brain.Enemy?.EntityHandle:null;
+            Console.WriteLine("N5_NATIVE_TARGET_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,policyInput=false,scope="USER-approved F17 research exception; no SetEnemy correction"}));
+            return;
+        }
+        var receipt=NativeAdapter.TickTarget(pawn,chosen);
         Console.WriteLine("N5_NATIVE_TARGET_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt}));
         if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
         {

@@ -162,7 +162,7 @@
     "4": "owned victim observer self-test; Target is attacker"
   },
   "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts",
-  "nativeAimResearch": "explicit native-aim mode only: USER-approved native-perception research/F17 exception; not admission-compatible behavior evidence; no view write, no custom aim/fire, no Attack veto; actual native command Attack/Reload only; SetEnemy current admitted utility target each tick; native Enemy is not proof of actual aim recipient",
+  "nativeAimResearch": "explicit native-aim mode only: USER-approved native-perception research/F17 exception; not admission-compatible behavior evidence; no view write, no custom aim/fire, no Attack veto; actual native command Attack/Reload only; SetEnemy only for a non-null current admitted utility target; no-choice -> native free (no correction); native Enemy is not proof of actual aim recipient",
   "researchContextFlag": "0x80000000",
   "nativeResearchParameterReasons": {
     "120": "shared adapter enemy disagreement; Target EnemyBefore; features chosen low16/high16, post-correction disagreement 0/1; full before/after receipt in server log",

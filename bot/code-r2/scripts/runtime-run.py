@@ -187,7 +187,7 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
-    if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy current admitted utility target each tick; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
+    if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy only for a non-null current admitted utility target; no-choice -> native free; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
     if leash:manifest['leashAiGuard']=dict(expectedAiByte=research,requiredSoloOff=True,initial=None,checks=[],failure=None,intervalSeconds=30,source='actual native reads in owned plugin; stdout receipt, not launch-flag inference')
     if a.mode=='lane':
         from frozen_004 import capture

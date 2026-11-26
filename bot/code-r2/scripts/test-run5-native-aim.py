@@ -6,7 +6,11 @@ hook=source.split('internal static void ApplyNativeInput(',1)[1].split('private 
 for forbidden in ['Viewangles!.X=','Viewangles.X=','brain.ApplyMovement(','.Motor.Apply(','proof.Allows(']:assert forbidden not in hook,forbidden
 assert 'ValveAimResearchAdapter.ComposeNative(command,world)' in hook
 assert 'Viewangles' not in hook
-assert 'NativeAdapter.TickTarget(pawn,a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen))' in source
+target=source.split('private static void SetNativeEnemy(',1)[1].split('private static bool ApplyNativeAim(',1)[0]
+assert 'NativeAdapter.TickTarget(pawn,chosen)' in target
+null_branch=target.split('if(chosen==null)',1)[1].split('var receipt=NativeAdapter.TickTarget',1)[0]
+assert 'return;' in null_branch and 'status="no-choice -> native free"' in null_branch
+assert 'SetEnemy(' not in null_branch and 'TickTarget(' not in null_branch
 assert 'PolicyPerception.Capture(pawn,a.NativeCandidate' in source
 guard=(r/'FirstBot/LeashAiGuard.cs').read_text()
 assert 'movement.GetBool()' in guard and 'movement.Set' not in guard
