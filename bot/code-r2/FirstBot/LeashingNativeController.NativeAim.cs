@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
 using System.Numerics;
-using System.Text.Json;
 using DeadworksManaged.Api;
 using MetaBot.Model;
 using MetaBot.Decision;
@@ -25,7 +24,7 @@ internal static partial class LeashingNativeController
         a.NativeChosen=seen.Handle;
         var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         Span<LeashTarget> targets=stackalloc LeashTarget[1];
-        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),seen.VisibleHealth is{} hp?K(hp):default,
+        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
             tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
         a.Scene.SetTargets(targets);
     }
@@ -38,11 +37,11 @@ internal static partial class LeashingNativeController
         {
             a.NativeChosen=0;
             uint? enemy=pawn.BotBrain is{IsValid:true} brain?brain.Enemy?.EntityHandle:null;
-            Console.WriteLine("N5_NATIVE_TARGET_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,policyInput=false,scope="USER-approved F17 research exception; no SetEnemy correction"}));
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,policyInput=false,scope="USER-approved F17 research exception; no SetEnemy correction"});
             return;
         }
         var receipt=NativeAdapter.TickTarget(pawn,chosen);
-        Console.WriteLine("N5_NATIVE_TARGET_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt}));
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt});
         if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
         {
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
@@ -62,17 +61,34 @@ internal static partial class LeashingNativeController
             {
                 if(reason!=MoveOrderReason.None){a.Follower=null;a.BootstrapActive=false;a.NextPath=0;}
                 move=Walk(a,pawn,destination);
+                // Hint Valve's OWN navigation/facing with our route point. Our final
+                // usercmd axes stay authoritative; this never writes native view.
+                Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
+                if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
+                {
+                    var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
+                    if(facingReason!=MoveOrderReason.None)
+                    {
+                        var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,facingGoal,run:true,tolerance:40);
+                        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_FACING_GOAL_RECEIPT",new{actor=a.Handle,team=a.Team,lane=a.Lane,life=a.Life,
+                            command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",reason=facingReason.ToString(),
+                            goal=new{x=facingGoal.X,y=facingGoal.Y,z=facingGoal.Z},source="OUR004 waypoint, or OUR stand while route unavailable",
+                            movementExecutor="ours",viewOwner="native",receipt});
+                    }
+                }
+                else a.NativeFacingOrder.Clear();
             }
             else if(reason!=MoveOrderReason.None)
             {var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
-                Console.WriteLine("N5_NATIVE_MOVE_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt}));}
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
             if(reason!=MoveOrderReason.None)
             {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
         }
         else
         {
-            if(a.Executor==LeashMovementExecutor.Valve&&a.NativeOrder.Active&&brain is{IsValid:true})brain.Stop();
-            a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
+            bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
+            if(nativeGoalActive&&brain is{IsValid:true})brain.Stop();
+            a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
         var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
         a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
@@ -99,7 +115,7 @@ internal static partial class LeashingNativeController
         var receipt=ValveAimResearchAdapter.ComposeNative(command,world);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
-        Console.WriteLine("N5_NATIVE_COMMAND_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove}));
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
         a.NativeInputCalls++;a.NativeInputTick=tick;
         float attack=b.ButtonsPb is{} knownButtons?(knownButtons.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:float.NaN;
         Span<float> values=stackalloc float[4]{attack,b.Forwardmove,b.Leftmove,(float)a.Executor};
@@ -116,11 +132,11 @@ internal static partial class LeashingNativeController
             var value=(ability.AbilityName,ability.UpgradeBits);
             if(a.NativeAbilities.TryGetValue(ability.EntityHandle,out var old)&&old==value)continue;
             a.NativeAbilities[ability.EntityHandle]=value;
-            Console.WriteLine("N5_NATIVE_ACTION_OBSERVED "+JsonSerializer.Serialize(new{actor=a.Handle,time=GlobalVars.CurTime,ability=ability.EntityHandle,name=value.AbilityName,upgrades=value.UpgradeBits,isItem=ability.IsItem,
-                policyInput=false,scope="native item/upgrade inventory change; polling can miss transient states; baseline/new inventory is not proof of purchase causality; no proven buy-disable API used"}));
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ACTION_OBSERVED",new{actor=a.Handle,time=GlobalVars.CurTime,ability=ability.EntityHandle,name=value.AbilityName,upgrades=value.UpgradeBits,isItem=ability.IsItem,
+                policyInput=false,scope="native item/upgrade inventory change; polling can miss transient states; baseline/new inventory is not proof of purchase causality; no proven buy-disable API used"});
         }
         foreach(uint removed in a.NativeAbilities.Keys.ToArray())if(!abilities.Any(ability=>ability.EntityHandle==removed))
-        {a.NativeAbilities.Remove(removed);Console.WriteLine("N5_NATIVE_ACTION_OBSERVED "+JsonSerializer.Serialize(new{actor=a.Handle,time=GlobalVars.CurTime,ability=removed,change="removed from inventory",policyInput=false}));}
+        {a.NativeAbilities.Remove(removed);EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ACTION_OBSERVED",new{actor=a.Handle,time=GlobalVars.CurTime,ability=removed,change="removed from inventory",policyInput=false});}
     }
     private sealed record PendingKill(uint Attacker,uint Victim,int Tick,float Time,float Before,float Lost);
     private static readonly Dictionary<uint,PendingKill> NativeLethals=new();private static int ConfirmTick=-1;
@@ -141,7 +157,7 @@ internal static partial class LeashingNativeController
         if(e.Event==EModifierEvent.DamageTaken&&e.Damage is{} d&&d.HealthBefore>0&&d.HealthLost>=d.HealthBefore&&d.Attacker is{} attacker&&Actors.ContainsKey(attacker.EntityHandle)&&d.Victim is CNPC_Trooper victim)
             if(NativeLethals.Count<64)NativeLethals[victim.EntityHandle]=new(attacker.EntityHandle,victim.EntityHandle,GlobalVars.TickCount,GlobalVars.CurTime,d.HealthBefore,d.HealthLost);
         if(e.Ability is{} ability&&ability.Caster is{} owner&&Actors.TryGetValue(owner.EntityHandle,out var actorData))
-            Console.WriteLine("N5_NATIVE_ABILITY_OBSERVED "+JsonSerializer.Serialize(new{actor=actorData.Handle,time=GlobalVars.CurTime,eventType=e.Event.ToString(),ability=ability.Ability?.AbilityName,policyInput=false,scope="native research action disclosure; no utility ability command"}));
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ABILITY_OBSERVED",new{actor=actorData.Handle,time=GlobalVars.CurTime,eventType=e.Event.ToString(),ability=ability.Ability?.AbilityName,policyInput=false,scope="native research action disclosure; no utility ability command"});
     }
     private static void ConfirmNativeKills()
     {

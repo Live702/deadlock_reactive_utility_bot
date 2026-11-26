@@ -33,7 +33,7 @@ internal static partial class LeashingNativeController
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal NativeMovementOrder NativeOrder;
+        internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal LeashMovementExecutor Executor;
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
