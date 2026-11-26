@@ -19,6 +19,12 @@ using MetaBot.Decision.Trace;
 internal static class LeashingNativeController
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
+    internal static bool SimpleNativeAim=>Environment.GetEnvironmentVariable("N5_RUN6_NATIVE_AIM")=="1";
+    internal static LeashCommand SimpleNativeAimTick(CCitadelPlayerPawn pawn)
+    {
+        if(!SimpleNativeAim)throw new InvalidOperationException("Explicit run6 research mode required");
+        Register(pawn,4);var a=Actors[pawn.EntityHandle];Plan(a,pawn);a.Runner.Tick(Context(a),Channel.None);return a.Port.Command;
+    }
     private sealed class Actor
     {
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
@@ -107,7 +113,7 @@ internal static class LeashingNativeController
     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
     {
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
-        foreach(int category in new[]{NativeCandidateInventory.Guardian,NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper})
+        foreach(int category in new[]{NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper})
             foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category==NativeCandidateInventory.Guardian||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
@@ -124,14 +130,14 @@ internal static class LeashingNativeController
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
             bool tower=fact.Kind==EntityKind.Structure,hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
-            if(!tower&&!hero&&!trooper)continue;if(trooper&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SimpleNativeAim&&original.StructureRole=="walker"))continue;
             float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
             Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
-            if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
+            if(fact.Team!=a.Team&&a.Targets.Count<64&&(!SimpleNativeAim||trooper||tower&&original.StructureRole=="walker")&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
             {
                 var cls=tower?LeashTargetClass.Tower:hero?LeashTargetClass.Hero:LeashTargetClass.Minion;
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;

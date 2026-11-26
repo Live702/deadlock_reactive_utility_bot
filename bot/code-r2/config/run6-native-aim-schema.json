@@ -1,0 +1,93 @@
+{
+  "scope": "native-perception research run; USER-approved F17 exception, not admission-compatible evidence",
+  "fixture": {
+    "actors": 1,
+    "team": 2,
+    "lane": 4,
+    "spawn": "ApprovedGroundMovement.Pinned(4)",
+    "enemyHeroes": false
+  },
+  "commandOwnership": {
+    "view": "native, never written",
+    "movementAxes": "our ground-route executor, projected into same command native yaw",
+    "buttons": "native Attack+Reload only in all three states; no target-admission/equality veto"
+  },
+  "identity": {
+    "decision64": "our admitted chosen target full handle",
+    "belief64": "native brain.Enemy full handle at sampled phase",
+    "target32": "event recipient or context chosen handle; never use float features10/11 as exact identity"
+  },
+  "contextFeatures": [
+    "x",
+    "y",
+    "z",
+    "nativePitch",
+    "nativeYaw",
+    "health",
+    "maxHealth",
+    "distanceOurStand",
+    "worldMoveX",
+    "worldMoveY",
+    "chosenHandleApprox",
+    "nativeEnemyHandleApprox",
+    "nativeLastHitsCounter",
+    "nativeDeniesCounter",
+    "GunFiredEvents",
+    "ourOutgoingTrooperKills",
+    "commandCount"
+  ],
+  "shotFeatures": [
+    "nativeEventCode",
+    "enemyAgreesWithChosen",
+    "eventRecipientAgreesWithChosen",
+    "eventRecipientKnown"
+  ],
+  "damageFeatures": [
+    "appliedHealthLost",
+    "healthBefore",
+    "outgoing",
+    "outgoingTrooperKill"
+  ],
+  "limits": [
+    "no enemy heroes; utility targets troopers or enemy Walker",
+    "no global movement-disable cvar",
+    "native retarget and private aim/orb substitution may differ from chosen Enemy",
+    "native buying/upgrades observed by sampled inventory/UpgradeBits changes if no proven disable control",
+    "eye angles are observed aim, not proof of native ballistic convergence"
+  ],
+  "debt": {
+    "imperfect": "native retarget, strict type scope and sampled telemetry remain unproven at runtime",
+    "continuedUse": "couples prototype to native scheduling/perception and command phases",
+    "designPaths": "keep lower-level movement and custom aim paths open",
+    "mayPreclude": "precise humanlike motor calibration and advanced movement timing",
+    "limits": "one Infernus, mid ground, troopers/Walker, research exception",
+    "replacementCost": "separate mode/component and executor seam; existing alternatives preserved"
+  },
+  "targetReceipt210": {
+    "phase": "game callback, once per tick",
+    "features": [
+      "enemyChangedTime",
+      "setterIssued",
+      "disagreesBefore",
+      "disagreesAfter",
+      "changedBetweenSamples"
+    ],
+    "target32": "post-correction Enemy; unknown values use invalid feature bits"
+  },
+  "commandReceipt211": {
+    "phase": "ProcessUsercmds, every command",
+    "features": [
+      "nativeYaw",
+      "buttonsAfter1",
+      "buttonsAfter2",
+      "buttonsAfter3",
+      "axesWritten",
+      "buttonsBeforeKnown"
+    ],
+    "decision64": "original buttons1",
+    "belief64": "original buttons2",
+    "target32": "low32 original buttons3",
+    "flags32": "high32 original buttons3",
+    "identity": "actor/controller/life and command callback tick; this reason overrides generic target identity fields"
+  }
+}
