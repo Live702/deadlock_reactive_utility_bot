@@ -199,7 +199,8 @@ internal static partial class LeashingNativeController
         var p=a.Profile.RootElement;float standoff=p.GetProperty("standoff").GetSingle();
         var behind=PositionAttractors.BehindFront(lane,a.Team,a.Front,K(standoff));
         if(behind.HasValue&&a.Wave.HasValue)behind=behind with {Value=new Vector3(behind.Value.X,behind.Value.Y,a.Wave.Value.Z)}; // admitted ground-wave level, not fitted transport height
-        PositionEstimate reference=behind.HasValue?behind:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self;
+        PositionEstimate reference=behind.HasValue?behind:PositionAttractors.BehindGuardian(lane,a.Team,a.OwnGuardian,K(standoff));
+        if(!reference.HasValue)reference=a.Scene.Self;
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
         AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);

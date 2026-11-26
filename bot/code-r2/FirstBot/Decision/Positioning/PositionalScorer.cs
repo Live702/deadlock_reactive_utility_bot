@@ -27,6 +27,15 @@ public static class PositionAttractors
         return PositionEstimate.From(lane.AtProgress(Math.Clamp(front-distance,0,lane.Length),team),SourceId.Assessment,
             MathF.Max(friendlyFrontProgress.Age,standoff.Age),friendlyFrontProgress.Precision+friendlyFrontProgress.Spread+standoff.Precision+standoff.Spread,estimated:true);
     }
+    // No-front soft reference: use the persona standoff behind the public landmark.
+    // This estimates a position, not an observed wave front or a cleared native destination.
+    public static PositionEstimate BehindGuardian(LaneGeometry lane,int team,PositionEstimate guardian,Estimate standoff)
+    {
+        if(team is not(2 or 3)||!guardian.HasValue||!PositionEstimate.Finite(guardian.Value))return default;
+        var progress=Estimate.From(lane.ProjectXY(guardian.Value,team).Progress,SourceId.Assessment,age:guardian.Age,precision:guardian.Precision,estimated:true);
+        var behind=BehindFront(lane,team,progress,standoff);
+        return behind.HasValue?behind with {Value=new Vector3(behind.Value.X,behind.Value.Y,guardian.Value.Z)}:default;
+    }
     // Proposals use team-oriented lane progress; Z remains unverified until native snap/level checks.
     public static int LaneCandidates(LaneGeometry lane,int team,Estimate behindProgress,Vector3 current,float step,Span<Vector3> candidates)
     {
