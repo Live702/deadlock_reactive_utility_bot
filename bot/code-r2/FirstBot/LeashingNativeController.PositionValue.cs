@@ -21,7 +21,7 @@ internal static partial class LeashingNativeController
         for(int i=0;i<a.PositionTrace.Length;i++)
         {
             var s=a.PositionTrace[i];var point=a.Positions[i].Point;bool valid=s.Score.TryValue(out float value);
-            scores[i]=new{candidate=s.Id,point=point.HasValue?new{x=point.Value.X,y=point.Value.Y,z=point.Value.Z}:null,score=valid?(float?)value:null,reason=s.Reason.ToString(),commitmentCost=a.CommitmentCosts[i],incumbent=i==8,s.UsedPrior,s.DamageTerm,s.SafetyTerm,s.AttractorTerm,s.TravelTerm,net=net[i],hold=hold[i],structureCost=a.DangerTerms[i].Total,hotStoveCost=point.HasValue?HotStoveCost.At(a.Scene.Self.Value,point.Value,a.HotView,a.HotProfile):(float?)null};
+            scores[i]=new{candidate=s.Id,point=point.HasValue?new{x=point.Value.X,y=point.Value.Y,z=point.Value.Z}:null,score=valid?(float?)value:null,reason=s.Reason.ToString(),noFrontSwitchCost=a.NoFrontCosts[i],commitmentCost=a.CommitmentCosts[i],incumbent=i==8,s.UsedPrior,s.DamageTerm,s.SafetyTerm,s.AttractorTerm,s.TravelTerm,net=net[i],hold=hold[i],structureCost=a.DangerTerms[i].Total,hotStoveCost=point.HasValue?HotStoveCost.At(a.Scene.Self.Value,point.Value,a.HotView,a.HotProfile):(float?)null};
         }
         bool hasFront=a.Front.TryValue(out float front);var lane=LaneGeometryCatalog.Current[a.Lane];
         float? selectedProgress=choice.HasChoice&&choice.Point.HasValue?lane.ProjectXY(choice.Point.Value,a.Team).Progress:null;

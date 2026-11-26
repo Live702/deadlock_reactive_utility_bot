@@ -1,0 +1,22 @@
+using System.Numerics;
+using MetaBot.Decision;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+int n=0;void Check(bool v,string why){n++;if(!v)throw new Exception(why);}
+Estimate K(float v)=>Estimate.From(v,SourceId.DeveloperPrior);
+PositionEstimate P(Vector3 v)=>PositionEstimate.From(v,SourceId.DeveloperPrior);
+var m=new NoFrontGoalMemory();var self=Vector3.Zero;var other=new Vector3(200,0,0);
+Check(m.Cost(1,0,other)==0,"no invented memory");m.Observe(1,0,true,P(self));
+Check(m.Cost(1,0,self)==0&&m.Cost(1,0,other)==2,"same goal free and finite switch friction");
+Check(m.Cost(1,1,other)==1&&m.Cost(1,2,other)==0,"decays to zero after two seconds");
+m.Observe(1,1,true,P(self));Check(m.Cost(1,1,other)==1,"same goal observation does not renew dwell");
+Check(m.Cost(2,1,other)==0&&m.Cost(1,-1,other)==0,"life and clock invalidation");
+m.Observe(1,1,false,P(self));Check(m.Cost(1,1,other)==0,"front/activity exit clears");
+m.Observe(2,10,true,P(self));m.Observe(2,11,true,P(other));Check(m.Cost(2,11,self)==2&&m.Cost(2,11,other)==0,"changed selection starts short new episode");
+Check(m.Cost(2,11,new(100000,0,0))==2&&m.Cost(2,11,new(float.NaN,0,0))==0,"bounded and invalid geometry neutral");
+PositionCandidate C(int id,Vector3 at,float reward)=>new(id,P(at),true,new(K(0),K(1)),K(reward-m.Cost(2,11,at)),K(0));
+PositionCandidate[] candidates=[C(0,other,0),C(1,self,1)];var trace=new PositionScore[2];
+PositionChoice Choose()=>PositionalScorer.Choose(candidates,trace,new(0,0,0,.01f,0),new(UncertainPolicy.Neutral,0,0,0),new(UncertainPolicy.Neutral,0,0,0));
+Check(Choose().Id==0,"small churn reward loses softly");candidates[1]=C(1,self,150);Check(Choose().Id==1&&trace[0].Score.HasValue,"safety advantage overrides without exclusion");
+m.Observe(2,12,true,default);Check(m.Cost(2,12,self)==0,"unavailable chosen goal clears");
+Console.WriteLine($"PASS {n} run34 soft no-front switching checks");
