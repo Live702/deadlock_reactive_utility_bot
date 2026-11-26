@@ -55,3 +55,27 @@ for value in [dict(aiByte=True,soloBotMatch=False,passed=False),dict(aiByte=Fals
     except ValueError:pass
     else:raise AssertionError('AI-on, missing, forged or malformed leash guard receipt accepted')
 print('PASS leash AI guard receipt checks; no engine invocation')
+native=dict(aiByte=True,soloBotMatch=False,disableMovement=False,losGrace=0,disableAttacks=False,disableGun=0,forceSchedule=-1,puppet=0,passed=True)
+assert runtime.leash_ai_receipt('N5_LEASH_AI_GUARD '+json.dumps(native),True)['passed']
+for key,value in [('aiByte',False),('soloBotMatch',True),('disableMovement',True),('losGrace',.5),('disableAttacks',True),('disableGun',1),('forceSchedule',0),('puppet',1)]:
+    bad=dict(native);bad[key]=value
+    try:runtime.leash_ai_receipt('N5_LEASH_AI_GUARD '+json.dumps(bad),True)
+    except ValueError:pass
+    else:raise AssertionError('invalid native research state accepted')
+print('PASS native-aim research guard receipt checks')
+for research in (False,True):
+    env={};runtime.configure_leash(env,'trace-file',research,{})
+    assert all(isinstance(k,str) and isinstance(v,str) for k,v in env.items())
+    assert env['N5_LEASH_NATIVE_AIM']==('1' if research else '0') and env['N5_LEASH_TEAM2_EXECUTOR']=='ours' and env['N5_LEASH_TEAM3_EXECUTOR']=='valve'
+try:runtime.configure_leash({},'trace-file',True,{'N5_LEASH_TEAM2_EXECUTOR':'bad'})
+except RuntimeError:pass
+else:raise AssertionError('invalid executor accepted')
+print('PASS explicit research-mode environment and executor settings')
+
+restored=dict(restored=True,aiByte=True,PreviousAi=True,soloBotMatch=False,PreviousSolo=False,losGrace=.5,PreviousLos=.5)
+assert runtime.native_restore_receipt(restored)
+for bad in [None,{},dict(restored,aiByte=False),dict(restored,losGrace=0),dict(restored,restored=False)]:
+    try:runtime.native_restore_receipt(bad)
+    except ValueError:pass
+    else:raise AssertionError('failed restoration accepted')
+print('PASS native restoration readbacks')

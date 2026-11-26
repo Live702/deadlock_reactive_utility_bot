@@ -10,7 +10,7 @@ ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
-ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE']
+ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR']
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -27,15 +27,26 @@ def source_identity(runtime_root,source_root):
     return dict(root=str(Path(source_root).resolve()),commit=query(source_root,'rev-parse','HEAD'),clean=True,expectedUntracked=[row for row in status if row in allowed])
 
 def record(path,value):path.write_text(json.dumps(value,indent=2)+'\n')
-def leash_ai_receipt(line):
+def leash_ai_receipt(line,native_aim=False):
     marker='N5_LEASH_AI_GUARD '
     if marker not in line:return None
     value=json.loads(line.split(marker,1)[1])
     if not isinstance(value,dict):raise ValueError('Invalid leash AI guard object')
     if type(value.get('passed')) is not bool:raise ValueError('Invalid leash AI guard receipt')
-    off=value.get('aiByte') is False and value.get('soloBotMatch') is False
-    if value['passed']!=off or not off:raise ValueError('Leash AI guard STOP: both AI inputs must be observed false')
+    off=value.get('aiByte') is native_aim and value.get('soloBotMatch') is False
+    if native_aim:off=off and value.get('disableMovement') is False and value.get('losGrace')==0 and value.get('disableAttacks') is False and type(value.get('disableGun')) is int and value['disableGun']==0 and type(value.get('forceSchedule')) is int and value['forceSchedule']==-1 and type(value.get('puppet')) is int and value['puppet']==0
+    if value['passed']!=off or not off:raise ValueError('Leash AI guard STOP: expected mode-specific AI state not observed')
     return value
+def native_restore_receipt(value):
+    if not isinstance(value,dict) or value.get('restored') is not True:raise ValueError('Native research restoration missing or failed')
+    for actual,prior in [('aiByte','PreviousAi'),('soloBotMatch','PreviousSolo')]:
+        if type(value.get(actual)) is not bool or type(value.get(prior)) is not bool or value[actual]!=value[prior]:raise ValueError('Native research restoration disagrees: '+actual)
+    if not isinstance(value.get('PreviousLos'),(int,float)) or value.get('losGrace')!=value['PreviousLos']:raise ValueError('Native research LOS restoration missing or disagrees')
+    return value
+def configure_leash(env,trace_file,native_aim,requested):
+    env.update(N5_LEASH_TRACE_FILE=trace_file,N5_LEASH_NATIVE_AIM='1' if native_aim else '0',
+        N5_LEASH_TEAM2_EXECUTOR=requested.get('N5_LEASH_TEAM2_EXECUTOR','ours'),N5_LEASH_TEAM3_EXECUTOR=requested.get('N5_LEASH_TEAM3_EXECUTOR','valve'))
+    if any(env[k] not in ('ours','valve') for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):raise RuntimeError('Invalid per-team executor')
 def live_hashes():
     result=[]
     for rel in LIVE_FILES:
@@ -131,9 +142,9 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     return errors
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    leash=a.mode=='leash';proto=a.mode in ('proto','leash');acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
+    research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
@@ -152,9 +163,9 @@ def main():
         env['WSLENV']=':'.join(token for token in inherited.get('WSLENV','').split(':') if token and not token.split('/')[0].upper().startswith('N5_'))
         baseline=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())['env']
         env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
-    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash') else '0')
+    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash','native-aim') else '0')
     env.update(N5_PROTO='1' if proto and not leash else '0',N5_028_TROOPER='1' if proto and not leash else '0',N5_LEASHING_SLICE='1' if leash else '0')
-    if leash:env['N5_LEASH_TRACE_FILE']=win(Path(str(prefix)+'-leash-trace.jsonl'))
+    if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ)
     if proto and not leash:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
@@ -176,7 +187,8 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
-    if leash:manifest['leashAiGuard']=dict(requiredOff=['game-rules AI byte','citadel_solo_bot_match'],initial=None,checks=[],failure=None,intervalSeconds=30,source='actual native reads in owned plugin; stdout receipt, not launch-flag inference')
+    if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy current admitted utility target each tick; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
+    if leash:manifest['leashAiGuard']=dict(expectedAiByte=research,requiredSoloOff=True,initial=None,checks=[],failure=None,intervalSeconds=30,source='actual native reads in owned plugin; stdout receipt, not launch-flag inference')
     if a.mode=='lane':
         from frozen_004 import capture
         manifest['frozenClassifierSHA256']=capture()
@@ -197,7 +209,7 @@ def main():
         manifest.update(acceptanceProfile=acceptance_profile,prototype=True,
             configSHA256={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()},
             profiles=[dict(path=str(p.relative_to(SOURCE_ROOT)),sha256=digest(p)) for p in sorted((SOURCE_ROOT/'config').rglob('*leash*.json'))] if leash else [dict(path='config/proto-profile-default.json',sha256=digest(SOURCE_ROOT/'config/proto-profile-default.json'))],
-            fixture=dict(actors=6,hero='Infernus',teams=[2,3],lanes=[1,4,6],source='FirstBot/Decision/Fixtures/LeashingFixture.cs') if leash else None,
+            fixture=dict(actors=6,hero='Infernus',teams=[2,3],lanes=[1,4,6],source='FirstBot/Decision/Fixtures/LeashingFixture.cs',spawn='USER-approved lane placement; base exit deferred',executors={'2':env['N5_LEASH_TEAM2_EXECUTOR'],'3':env['N5_LEASH_TEAM3_EXECUTOR']}) if leash else None,
             leashTraceJournal=str(prefix)+'-leash-trace.jsonl' if leash else None,
             effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},effectiveWSLENV=env['WSLENV'],
             protoPlanJournal=str(prefix)+'-proto-plans.jsonl',behaviourAcceptance='USER SME review; no counted series or behavioural pass bars',
@@ -292,6 +304,9 @@ def main():
             with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):
                     received=time.monotonic()
+                    if research and 'N5_LEASH_AI_RESTORE ' in line:
+                        try:manifest['nativeAimRestoration']=json.loads(line.split('N5_LEASH_AI_RESTORE ',1)[1])
+                        except ValueError:manifest['nativeAimRestoration']={'error':'invalid restore receipt'}
                     if leash and 'N5_LEASH_AI_GUARD ' in line:
                         try:
                             receipt=json.loads(line.split('N5_LEASH_AI_GUARD ',1)[1])
@@ -299,7 +314,7 @@ def main():
                             receipt=dict(receipt,receivedUTC=utc(),lineNumber=lineNumber)
                             state=manifest['leashAiGuard'];state['checks'].append(receipt)
                             if state['initial'] is None:state['initial']=receipt
-                            leash_ai_receipt(line) # retain failed readbacks too, then enforce STOP
+                            leash_ai_receipt(line,research) # retain failed readbacks too, then enforce STOP
                             leash_guard_at_holder[0]=received
                         except (ValueError,TypeError) as error:manifest['leashAiGuard']['failure']=str(error)
                     if 'https://api.steampowered.com/ISteamApps/GetSDRConfig/v1' in line and not sdr_capture:
@@ -340,6 +355,7 @@ def main():
             time.sleep(1)
         reader.join(timeout=5)
         if leash and (manifest['leashAiGuard']['initial'] is None or manifest['leashAiGuard']['failure']):raise RuntimeError('Leash AI-off guard missing or refused; STOP')
+        if research:native_restore_receipt(manifest.get('nativeAimRestoration'))
         manifest['serverExit']=process.returncode;manifest['outcome']='exited'
     except BaseException as error:
         safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error

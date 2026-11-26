@@ -66,7 +66,24 @@
     "activityAge",
     "expectedDamage",
     "producerCostMs",
-    "developerNearWaveBand"
+    "developerNearWaveBand",
+    "distanceToUtilityStand",
+    "ownPositionX",
+    "ownPositionY",
+    "ownPositionZ",
+    "movementExecutor0Ours1Valve",
+    "executorLastMs",
+    "signedUnitsBehindAdmittedWave",
+    "moveRequested",
+    "nativeDecodedInputCalls",
+    "nativeGunFiredEvents",
+    "confirmedTrooperKillsLowerBound",
+    "executorCalls",
+    "executorTotalMs",
+    "executorMaxMs",
+    "lastNativeInputTick",
+    "standKnown",
+    "team"
   ],
   "termsFeatures": [
     "contribution0",
@@ -144,5 +161,25 @@
     "2": "owned attacker damaged a tower; Target is victim",
     "4": "owned victim observer self-test; Target is attacker"
   },
-  "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts"
+  "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts",
+  "nativeAimResearch": "explicit native-aim mode only: USER-approved native-perception research/F17 exception; not admission-compatible behavior evidence; no view write, no custom aim/fire, no Attack veto; actual native command Attack/Reload only; SetEnemy current admitted utility target each tick; native Enemy is not proof of actual aim recipient",
+  "researchContextFlag": "0x80000000",
+  "nativeResearchParameterReasons": {
+    "120": "shared adapter enemy disagreement; Target EnemyBefore; features chosen low16/high16, post-correction disagreement 0/1; full before/after receipt in server log",
+    "121": "native GunFired/BulletCreated/BulletHit; Target native event recipient or0Unknown; features event enum, utility chosen handle low16/high16 AT EVENT TIME; not projectile-lifetime join",
+    "123": "decoded native usercmd; features Attack held (Unknown when absent), forward,left,executor; not GunFired proof",
+    "124": "owned unique lethal trooper damage plus subsequent full-handle serial-checked dead witness; lower-bound attribution; retired/unwitnessed outcomes omitted"
+  },
+  "comparisonLimitations": "executor+persona+map-side confounded; no side/persona/sight change; initial lane placement only, base exit deferred; goal arrival/reversal metrics are diagnostic sample estimates, not behavioral pass bars; geometry collision cause Unknown; native buying/upgrades observed not disabled",
+  "researchMovementParameterFeatures": [
+    "distanceToUtilityGoal",
+    "executor0ours1valve",
+    "reserved",
+    "executorMs"
+  ],
+  "researchReceiptLogs": {
+    "N5_NATIVE_TARGET_RECEIPT": "shared adapter before/after Enemy, chosen, SetEnemy-on-change, enemy-change time, actor/command/tick/phase; UNKNOWN retained",
+    "N5_NATIVE_COMMAND_RECEIPT": "shared adapter before/after native masks and native yaw, final axes, actor/command/tick/phase; native view preserved",
+    "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof"
+  }
 }

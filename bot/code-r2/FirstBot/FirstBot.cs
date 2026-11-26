@@ -225,6 +225,11 @@ public sealed partial class FirstBot : N5PluginBase
     {
         if(e.Paused || !_inputs.TryGetValue(e.PlayerSlot,out var input))return;
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
+        if(LeashAiGuard.NativeAim)
+        {
+            foreach(var command in e.Usercmds){input.Motion.Commands++;LeashingNativeController.ApplyNativeInput(input.Actor,input.Intent,command,tick);}
+            return;
+        }
         foreach(var command in e.Usercmds)
         {
             input.Motion.Commands++;
@@ -314,7 +319,7 @@ public sealed partial class FirstBot : N5PluginBase
     private readonly ActorCompositionBudget _compositionBudget=new();
     private void PlanCommandIntents()
     {
-        int tick=GlobalVars.TickCount;bool controls=!Bots.AiEnabled;
+        int tick=GlobalVars.TickCount;bool controls=LeashAiGuard.NativeAim||!Bots.AiEnabled;
         if(LeashingNativeController.Enabled)LeashingNativeController.Pump();
         _compositionBudget.Begin();
         foreach(var entry in _owned.OrderByDescending(e=>_compositionBudget.Priority(e.Key,tick)))
@@ -474,7 +479,8 @@ public sealed partial class FirstBot : N5PluginBase
             BotOwnership.Remove(id);
         }
         _owned.Clear();
-        if (_previousAi is { } previous)
+        if(LeashAiGuard.NativeAim)LeashAiGuard.Restore();
+        else if (_previousAi is { } previous)
         {
             bool result = Bots.SetAiEnabled(previous);
             Log("ai-restored", new { requested = previous, result, observed = Bots.AiEnabled });

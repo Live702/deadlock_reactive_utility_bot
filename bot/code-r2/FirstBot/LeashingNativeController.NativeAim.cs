@@ -1,0 +1,152 @@
+using System.Diagnostics;
+using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
+using System.Numerics;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Fixtures;
+using MetaBot.Decision.Motor;
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Trace;
+
+internal static partial class LeashingNativeController
+{
+    private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
+    {
+        if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
+        a.Scene.Tick=tick;a.Scene.SetTargets([]);
+        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
+        a.NativeCandidate[0]=target;
+        var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target");
+        var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
+        if(seen==null)return;
+        a.NativeChosen=seen.Handle;
+        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
+        Span<LeashTarget> targets=stackalloc LeashTarget[1];
+        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),seen.VisibleHealth is{} hp?K(hp):default,
+            tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
+        a.Scene.SetTargets(targets);
+    }
+    private static readonly ValveAimResearchAdapter NativeAdapter=new();
+    private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
+    {
+        RefreshNativeTarget(a,pawn,tick);
+        var receipt=NativeAdapter.TickTarget(pawn,a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen));
+        Console.WriteLine("N5_NATIVE_TARGET_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt}));
+        if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
+        {
+            Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
+            var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
+        }
+    }
+    private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
+    {
+        SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
+        long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
+        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)
+        {
+            uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
+            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime);
+            if(a.Executor==LeashMovementExecutor.Ours)
+            {
+                if(reason!=MoveOrderReason.None){a.Follower=null;a.BootstrapActive=false;a.NextPath=0;}
+                move=Walk(a,pawn,destination);
+            }
+            else if(reason!=MoveOrderReason.None)
+            {var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
+                Console.WriteLine("N5_NATIVE_MOVE_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt}));}
+            if(reason!=MoveOrderReason.None)
+            {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
+        }
+        else
+        {
+            if(a.Executor==LeashMovementExecutor.Valve&&a.NativeOrder.Active&&brain is{IsValid:true})brain.Stop();
+            a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
+        }
+        var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
+        a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
+        a.ExecutorMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;a.ExecutorCalls++;a.ExecutorTotalMs+=a.ExecutorMs;a.ExecutorMaxMs=Math.Max(a.ExecutorMaxMs,a.ExecutorMs);
+        // Cached movement only. In research the actual native command retains view/Attack/Reload.
+        scratch.Base!.Forwardmove=a.NativeWorldMove.X;scratch.Base.Leftmove=a.NativeWorldMove.Y;
+        if(GlobalVars.CurTime>=a.NextContext)
+        {
+            a.NextContext=GlobalVars.CurTime+.2f;var angles=pawn.EyeAngles;
+            EmitContext(a,pawn,new(0,0,angles.X,angles.Y,false,false,"native-research"),intent);
+        }
+        ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+    }
+    internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
+    {
+        if(!Actors.TryGetValue(actor,out var a))return;
+        tick=GlobalVars.TickCount; // research callback: actual engine tick, not an inferred command timestamp
+        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+        var b=command.Base;if(b==null)return;
+        bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
+        if(running)SetNativeEnemy(a,pawn!,tick,"command");
+        Vector2? world=a.Executor==LeashMovementExecutor.Ours
+            ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        var receipt=ValveAimResearchAdapter.ComposeNative(command,world);
+        if(!running)
+        {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
+        Console.WriteLine("N5_NATIVE_COMMAND_RECEIPT "+JsonSerializer.Serialize(new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove}));
+        a.NativeInputCalls++;a.NativeInputTick=tick;
+        float attack=b.ButtonsPb is{} knownButtons?(knownButtons.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:float.NaN;
+        Span<float> values=stackalloc float[4]{attack,b.Forwardmove,b.Leftmove,(float)a.Executor};
+        Emit(a,TraceRowType.Parameter,values,123,0x80000000);
+        // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
+    }
+    private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)
+    {
+        if(GlobalVars.CurTime<a.NextNativeActions)return;a.NextNativeActions=GlobalVars.CurTime+1;
+        if(pawn.AbilityComponent is not{} component)return;
+        var abilities=component.Abilities;
+        foreach(var ability in abilities)
+        {
+            var value=(ability.AbilityName,ability.UpgradeBits);
+            if(a.NativeAbilities.TryGetValue(ability.EntityHandle,out var old)&&old==value)continue;
+            a.NativeAbilities[ability.EntityHandle]=value;
+            Console.WriteLine("N5_NATIVE_ACTION_OBSERVED "+JsonSerializer.Serialize(new{actor=a.Handle,time=GlobalVars.CurTime,ability=ability.EntityHandle,name=value.AbilityName,upgrades=value.UpgradeBits,isItem=ability.IsItem,
+                policyInput=false,scope="native item/upgrade inventory change; polling can miss transient states; baseline/new inventory is not proof of purchase causality; no proven buy-disable API used"}));
+        }
+        foreach(uint removed in a.NativeAbilities.Keys.ToArray())if(!abilities.Any(ability=>ability.EntityHandle==removed))
+        {a.NativeAbilities.Remove(removed);Console.WriteLine("N5_NATIVE_ACTION_OBSERVED "+JsonSerializer.Serialize(new{actor=a.Handle,time=GlobalVars.CurTime,ability=removed,change="removed from inventory",policyInput=false}));}
+    }
+    private sealed record PendingKill(uint Attacker,uint Victim,int Tick,float Time,float Before,float Lost);
+    private static readonly Dictionary<uint,PendingKill> NativeLethals=new();private static int ConfirmTick=-1;
+    private static void ObserveNativeEvent(ModifierEvent e)
+    {
+        if(!Enabled)return;
+        if(e.Event is EModifierEvent.GunFired or EModifierEvent.BulletCreated or EModifierEvent.BulletHit)
+        {
+            if(e.Caster is{} caster&&Actors.TryGetValue(caster.EntityHandle,out var a))
+            {
+                if(e.Event==EModifierEvent.GunFired)a.NativeGunFired++;
+                uint recipient=e.Target?.EntityHandle??0;
+                Span<float> values=stackalloc float[3]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16};
+                var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=7};Trace?.Append(in h,values);
+            }
+        }
+        if(e.Event==EModifierEvent.DamageTaken&&e.Damage is{} newer&&newer.Victim is{} changed&&NativeLethals.TryGetValue(changed.EntityHandle,out var prior)&&GlobalVars.TickCount>prior.Tick&&newer.HealthBefore>0)NativeLethals.Remove(changed.EntityHandle);
+        if(e.Event==EModifierEvent.DamageTaken&&e.Damage is{} d&&d.HealthBefore>0&&d.HealthLost>=d.HealthBefore&&d.Attacker is{} attacker&&Actors.ContainsKey(attacker.EntityHandle)&&d.Victim is CNPC_Trooper victim)
+            if(NativeLethals.Count<64)NativeLethals[victim.EntityHandle]=new(attacker.EntityHandle,victim.EntityHandle,GlobalVars.TickCount,GlobalVars.CurTime,d.HealthBefore,d.HealthLost);
+        if(e.Ability is{} ability&&ability.Caster is{} owner&&Actors.TryGetValue(owner.EntityHandle,out var actorData))
+            Console.WriteLine("N5_NATIVE_ABILITY_OBSERVED "+JsonSerializer.Serialize(new{actor=actorData.Handle,time=GlobalVars.CurTime,eventType=e.Event.ToString(),ability=ability.Ability?.AbilityName,policyInput=false,scope="native research action disclosure; no utility ability command"}));
+    }
+    private static void ConfirmNativeKills()
+    {
+        if(ConfirmTick==GlobalVars.TickCount||NativeLethals.Count==0)return;ConfirmTick=GlobalVars.TickCount;
+        Span<uint> remove=stackalloc uint[64];Span<float> values=stackalloc float[2];int count=0;
+        foreach(var pair in NativeLethals)
+        {
+            var p=pair.Value;if(GlobalVars.TickCount<=p.Tick)continue;
+            var victim=CBaseEntity.FromHandle(p.Victim);
+            if(victim is{IsValid:true,IsAlive:false}&&Actors.TryGetValue(p.Attacker,out var a))
+            {a.NativeConfirmedTrooperKills++;values[0]=p.Before;values[1]=p.Lost;var h=Header(a,TraceRowType.Parameter,124,0x80000000) with {Target=p.Victim,Valid=3};Trace?.Append(in h,values);remove[count++]=pair.Key;}
+            else if(victim==null||victim.IsAlive&&victim.Health>0||GlobalVars.CurTime-p.Time>1)remove[count++]=pair.Key;
+        }
+        for(int i=0;i<count;i++)NativeLethals.Remove(remove[i]);
+    }
+}

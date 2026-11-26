@@ -9,6 +9,7 @@ var valid=new FiringLease(0x1000042,0x2000043,10,Vector3.Zero,Vector3.UnitX,true
 FireDenial Check(FiringLease proof,uint observer=0x1000042,uint target=0x2000043,int tick=10,bool current=true,bool range=true,bool reaction=true,bool aligned=true)
     =>proof.Denial(observer,target,tick,Vector3.Zero,Vector3.UnitX,current,range,reaction,aligned);
 Require(Check(valid)==FireDenial.None,"exact current proof permits aligned ordinary primary fire");
+Require(NativeAimChannels.Guard(true,false,false,0)&&!NativeAimChannels.Guard(false,false,false,0)&&!NativeAimChannels.Guard(true,true,false,0)&&!NativeAimChannels.Guard(true,false,true,0)&&!NativeAimChannels.Guard(true,false,false,.5f)&&!NativeAimChannels.Guard(true,false,null,0),"research guard expects AI on, solo off, movement enabled and zero LOS persistence");
 Require(LeashExecutionRules.AiOff(false,false)&&!LeashExecutionRules.AiOff(true,false)&&!LeashExecutionRules.AiOff(false,true)&&!LeashExecutionRules.AiOff(false,null),"both AI inputs must be known off");
 var orders=new NativeMovementOrder();
 Require(orders.Update(1,99,Vector3.Zero,new(1000,0,0),0)==MoveOrderReason.Goal,"first utility goal needs a native order");

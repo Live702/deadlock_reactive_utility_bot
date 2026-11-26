@@ -16,7 +16,8 @@ using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Selection;
 using MetaBot.Decision.Trace;
-internal static class LeashingNativeController
+using MetaBot.Decision.Fixtures;
+internal static partial class LeashingNativeController
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
     private sealed class Actor
@@ -33,6 +34,14 @@ internal static class LeashingNativeController
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder;
+        internal LeashMovementExecutor Executor;
+        internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
+        internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
+        internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
+        internal long NativeGunFired,NativeConfirmedTrooperKills;
+        internal float NextNativeActions;
+        internal readonly Dictionary<uint,(string Name,int Upgrades)> NativeAbilities=new();
+        internal double ExecutorMs;internal long ExecutorCalls;internal double ExecutorTotalMs,ExecutorMaxMs;
         internal double LastPlanMs;internal long Snaps;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
@@ -60,10 +69,13 @@ internal static class LeashingNativeController
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
         TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
-        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,Home=OwnPosition(pawn)};actor.Controller=pawn.Controller?.EntityHandle??0;
+        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,
+            Executor=LeashingFixture.ExecutorForTeam(pawn.TeamNum,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")??"ours",Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_EXECUTOR")??"valve"),
+            Home=PositionEstimate.From(new LeashingSeat(pawn.TeamNum,lane).BirthPoint,SourceId.PublicMap)};actor.Controller=pawn.Controller?.EntityHandle??0;
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
-        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,scope="USER leashing, own policy on both teams; no ability/melee/buy execution"}));
+        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
+            scope=LeashAiGuard.NativeAim?"USER-approved native-perception research/F17 exception; native aim/fire; utility goals; native actions observed":"USER leashing; custom aim/fire"}));
     }
     internal static bool TryControllerLane(uint controller,out int lane)
     {if(Controllers.TryGetValue(controller,out var known)){lane=known.Lane;return true;}lane=0;return false;}
@@ -73,7 +85,7 @@ internal static class LeashingNativeController
         Controllers.Remove(handle);
     }
     internal static void Reset()
-    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;LeashAiGuard.Reset();}
+    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
@@ -81,7 +93,7 @@ internal static class LeashingNativeController
     internal static void Pump()
     {
         if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;
-        if(Bots.AiEnabled){foreach(var a in Actors.Values)a.Runner.Yield(Context(a));return;}
+        if(Bots.AiEnabled&&!LeashAiGuard.NativeAim){foreach(var a in Actors.Values)a.Runner.Yield(Context(a));return;}
         foreach(var a in Actors.Values)
         {
             var current=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);
@@ -118,6 +130,7 @@ internal static class LeashingNativeController
         if(float.IsFinite(front))a.Front=Estimate.From(front,SourceId.Admission);
         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
+        a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
         foreach(ref readonly var fact in facts)
         {
@@ -204,6 +217,7 @@ internal static class LeashingNativeController
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
+        if(LeashAiGuard.NativeAim)return ApplyNativeAim(a,pawn,cmd);
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
         {
@@ -266,7 +280,7 @@ internal static class LeashingNativeController
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;
     }
-    // Parked 004 adapter retained for provenance; leash execution now uses MoveTo/ApplyMovement above.
+    // Retained bounded 004 ground-route executor, selected per team in the comparison.
     private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination)
     {
         Vector3 self=pawn.Position;
@@ -334,7 +348,7 @@ internal static class LeashingNativeController
     }
     private static void EmitContext(Actor a,CCitadelPlayerPawn pawn,MotorOutput motor,LeashCommand intent)
     {
-        Span<float> values=stackalloc float[15];uint valid=0;
+        Span<float> values=stackalloc float[32];values.Clear();uint valid=0;
         values[0]=pawn.Health;values[1]=pawn.GetMaxHealth();valid|=3;
         if(a.OwnGuardian.HasValue){values[2]=Vector3.Distance(pawn.Position,a.OwnGuardian.Value);valid|=1u<<2;}if(a.Wave.HasValue){values[3]=Vector3.Distance(pawn.Position,a.Wave.Value);valid|=1u<<3;}
         float closest=float.PositiveInfinity;foreach(var t in a.Targets)if(t.Class is LeashTargetClass.Hero or LeashTargetClass.Minion)closest=MathF.Min(closest,Vector3.Distance(pawn.Position,t.Position.Value));if(float.IsFinite(closest)){values[4]=closest;valid|=1u<<4;}
@@ -345,12 +359,19 @@ internal static class LeashingNativeController
         {if(budget.ConfirmedSpendLowerBound.TryValue(out float spent)){values[9]=spent;valid|=1u<<9;}if(budget.OverrunCost.TryValue(out float over)){values[10]=over;valid|=1u<<10;}}
         values[11]=GlobalVars.CurTime-a.EnteredAt;values[13]=(float)a.LastPlanMs;values[14]=500;valid|=(1u<<11)|(1u<<13)|(1u<<14);
         if(a.Scene.Threat.TryValue(out float expectedDamage)){values[12]=expectedDamage;valid|=1u<<12;}
-        var h=Header(a,TraceRowType.Context,flags:(uint)intent.TargetClass<<8) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
+        if(intent.Stand.HasValue){values[15]=Vector3.Distance(pawn.Position,intent.Stand.Value);valid|=1u<<15;}
+        var position=pawn.Position;values[16]=position.X;values[17]=position.Y;values[18]=position.Z;values[19]=(float)a.Executor;values[20]=(float)a.ExecutorMs;
+        if(a.Front.TryValue(out float front)){values[21]=front-LaneGeometryCatalog.Current[a.Lane].ProjectXY(position,a.Team).Progress;valid|=1u<<21;}
+        values[22]=intent.MoveRequested?1:0;values[23]=a.NativeInputCalls;values[24]=a.NativeGunFired;values[25]=a.NativeConfirmedTrooperKills;
+        values[26]=a.ExecutorCalls;values[27]=(float)a.ExecutorTotalMs;values[28]=(float)a.ExecutorMaxMs;values[29]=a.NativeInputTick;values[30]=intent.Stand.HasValue?1:0;values[31]=a.Team;
+        valid|=0xffff0000u&~(1u<<21);
+        var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);}
+    internal static void Finish(){Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
+        if(LeashAiGuard.NativeAim)ObserveNativeEvent(e);
         if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
         uint victim=damage.Victim?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
         if(Actors.TryGetValue(victim,out var own))

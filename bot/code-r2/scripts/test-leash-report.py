@@ -2,10 +2,11 @@ import importlib.util,json,base64,struct,unittest
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('leash_report',Path(__file__).with_name('leash-report.py'));module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 class ReportChecks(unittest.TestCase):
- def batch(self,typ=1,seq=1,features=None,flags=0,total=0,recorded=0,candidate=0,selected=0,reason=0):
+ def batch(self,typ=1,seq=1,features=None,flags=0,total=0,recorded=0,candidate=0,selected=0,reason=0,time=0,stand=(0,0,0),target=0):
   b=bytearray(256);struct.pack_into('<IH',b,0,0x354e4454,1);b[6]=typ;struct.pack_into('<Q',b,8,seq);struct.pack_into('<I',b,36,10);struct.pack_into('<I',b,80,0xffffffff);struct.pack_into('<I',b,124,flags)
   struct.pack_into('<4H',b,70,candidate,total,recorded,selected)
   struct.pack_into('<H',b,78,reason)
+  struct.pack_into('<f',b,56,time);struct.pack_into('<3f',b,96,*stand);struct.pack_into('<I',b,64,target)
   struct.pack_into('<32f',b,128,*(features or [0]*32));return json.dumps(dict(kind='decision-batch',rows=1,payload=base64.b64encode(b).decode()))
  def test_missing_final_is_explicit(self):
   r=module.report(module.decode_rows([self.batch()]));self.assertIn('missing final trace counters',r['capture']['issues']);self.assertIsNone(r['bots'][10]['towerKills'])
@@ -14,6 +15,15 @@ class ReportChecks(unittest.TestCase):
   r=module.report(module.decode_rows([self.batch(6,2,fs,2)]));self.assertEqual(r['bots'][10]['towerDamage'],12);self.assertEqual(r['capture']['gaps'],[[1,1]])
  def test_bad_payload(self):
   with self.assertRaises(ValueError):list(module.decode_rows([json.dumps(dict(kind='decision-batch',rows=2,payload=base64.b64encode(bytes(256)).decode()))]))
+ def test_native_research_comparison_is_not_admission_compatible_or_native_counter_kill_credit(self):
+  lines=[]
+  for i,x in enumerate([0,100,200,100]):
+   f=[0]*32;f[15]=abs(200-x);f[16]=x;f[19]=0;f[21]=100;f[22]=1;f[23]=i;f[24]=i;f[25]=1 if i==3 else 0;f[26]=i;f[27]=2*i;f[28]=3;f[30]=1;f[31]=2;f[7]=10+(8 if i==3 else 0)
+   lines.append(self.batch(seq=i+1,features=f,flags=0x80000000,time=i,stand=(200,0,0)))
+  r=module.report(module.decode_rows(lines));b=r['bots'][10];m=b['movementComparison']
+  self.assertEqual(m['timeToStandSeconds'],[2]);self.assertEqual(m['arrivalRate'],1);self.assertEqual(m['directionReversals'],1)
+  self.assertEqual((m['executorMeanMs'],m['confirmedTrooperKillsLowerBound'],b['lastHits']),(2,1,8));self.assertIsNone(m['stuckAgainstGeometryEpisodes'])
+  self.assertIn('F17 exception',r['scope'])
  def test_victim_damage_does_not_become_outgoing_or_tower_damage(self):
   fs=[0]*32;fs[0]=12
   r=module.report(module.decode_rows([self.batch(6,1,fs,4),self.batch(6,2,fs,2),self.batch(9,3,reason=115)]));b=r['bots'][10]

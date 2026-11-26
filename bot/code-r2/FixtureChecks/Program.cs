@@ -5,6 +5,9 @@ using MetaBot.Model;
 
 void Require(bool value,string message){if(!value)throw new Exception(message);}
 var seats=LeashingFixture.Seats.ToArray();
+Require(LeashingFixture.ExecutorForTeam(2)==LeashMovementExecutor.Ours&&LeashingFixture.ExecutorForTeam(3)==LeashMovementExecutor.Valve,"one explicit executor per team");
+Require(LeashingFixture.ExecutorForTeam(2,"valve","ours")==LeashMovementExecutor.Valve,"executor setting is independent of persona and team geometry");
+bool badExecutor=false;try{LeashingFixture.ExecutorForTeam(2,"typo","valve");}catch(ArgumentException){badExecutor=true;}Require(badExecutor,"invalid executor refused");
 Require(seats.Length==6&&seats.Distinct().Count()==6,"six distinct seats required");
 Require(seats.Select(s=>s.BirthPoint).Distinct().Count()==6&&seats.All(s=>s.Team==2?s.BirthPoint.Y<0:s.BirthPoint.Y>0),"distinct native base birth points on their own team sides");
 foreach(int team in new[]{2,3})
@@ -43,6 +46,10 @@ foreach(var item in selected.RootElement.GetProperty("lanes").EnumerateArray())
     {
         var own=ground.Guardian(laneId,seat.Team)??throw new Exception("own guardian missing");
         Require(GroundHoldPolicy.Valid(lane.ProjectXY(seat.BirthPoint,seat.Team).Progress,lane.ProjectXY(own,seat.Team).Progress),"native base birth point is behind own guardian in both orientations");
+        using var pins=JsonDocument.Parse(File.ReadAllText("config/approved-ground-fixture.json"));
+        var pin=V(pins.RootElement.GetProperty("pins").EnumerateArray().Single(p=>p.GetProperty("lane").GetInt32()==laneId).GetProperty("approvalPoint"));
+        var spawn=LeashingFixture.LaneSpawn(lane,seat.Team,pin,own);
+        Require(spawn!=seat.BirthPoint&&GroundHoldPolicy.Valid(lane.ProjectXY(spawn,seat.Team).Progress,lane.ProjectXY(own,seat.Team).Progress),"lane setup stays on own side and is initial placement, not base birth");
     }
     Console.WriteLine(JsonSerializer.Serialize(new{team=3,lane=laneId,walkGoal=new{seed.X,seed.Y,seed.Z},persona=LeashingFixture.PersonaForTeam(3),nativeRoute="not executed; ordinary controller navigation required"}));
 }
