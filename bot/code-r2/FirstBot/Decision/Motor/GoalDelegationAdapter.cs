@@ -3,7 +3,9 @@ namespace MetaBot.Decision.Motor;
 
 public enum DelegationMode : byte { Released, Travel, Hold }
 public enum DelegationAction : byte { None, MoveTo, Stop, IdleSchedule }
-public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride, CompletedGoal, DriftRetry, NativeOwnershipLost, NativeRefused }
+public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride, CompletedGoal, DriftRetry, NativeOwnershipLost, NativeRefused, LegDeferred, LegInvalid }
+public enum DelegationLegStatus : byte { Ready, Deferred, Failed }
+public readonly record struct DelegationLegValidation(DelegationLegStatus Status,Vector3 Goal);
 public readonly record struct DelegationNativeReceipt(bool Known,bool ForcedGo,int TaskIndex,PositionEstimate WorldGoal,Vector3 Velocity,bool VelocityKnown);
 public readonly record struct DelegationOrder(DelegationAction Action,DelegationReason Reason,DelegationMode Mode,Vector3 Goal,float Tolerance,float HoldSeconds)
 {
@@ -38,7 +40,7 @@ public sealed class GoalDelegationAdapter
     private int lastTick=-1;private float lastTime,progressAt,holdAt,lastIdleAt;
     private Vector3 requestedUtilityGoal,leg,completedGoal,refusedGoal;private bool completed,refused;
     private float bestLegDistance,progressDistance,lastMoveAt,reassertWindowAt;
-    private int failedReasserts;
+    private int failedReasserts;private bool pendingValidation,pendingChange;
     public long Reassertions {get;private set;}
     public long NativeRefusals {get;private set;}
     public long CompletedGoalSuppressions {get;private set;}
@@ -50,14 +52,14 @@ public sealed class GoalDelegationAdapter
     {this.profile=profile??GoalDelegationProfile.Default;if(!this.profile.Valid)throw new ArgumentOutOfRangeException(nameof(profile));}
 
     public DelegationOrder Update(uint currentLife,uint currentBrain,ulong currentEpoch,int tick,float now,
-        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default)
+        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default,Func<Vector3,Vector3,DelegationLegValidation>? validateLeg=null)
     {
         bool valid=currentLife!=0&&currentBrain!=0&&tick>=0&&float.IsFinite(now)&&now>=0
             &&self.HasValue&&self.Source==SourceId.OwnNative&&self.Age==0&&Usable(self.Value)
             &&(!moveRequested||destination.HasValue&&destination.Source!=SourceId.None&&Usable(destination.Value));
         if(!valid)
         {
-            bool stop=requestedMove;initialized=false;requestedMove=false;completed=false;refused=false;Mode=DelegationMode.Released;
+            bool stop=requestedMove;initialized=false;requestedMove=false;completed=false;refused=false;pendingValidation=false;Mode=DelegationMode.Released;
             return new(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,Mode,default,profile.Tolerance,0);
         }
         bool ownerChanged=initialized&&(life!=currentLife||brain!=currentBrain||now<lastTime||tick<lastTick);
@@ -65,7 +67,7 @@ public sealed class GoalDelegationAdapter
         bool first=!initialized;
         bool epochChanged=initialized&&epoch!=currentEpoch;
         bool urgentChanged=initialized&&urgentRevision!=urgentIntentRevision;
-        if(first||ownerChanged){requestedMove=false;completed=false;refused=false;Mode=DelegationMode.Released;}
+        if(first||ownerChanged){requestedMove=false;completed=false;refused=false;pendingValidation=false;Mode=DelegationMode.Released;}
         initialized=true;life=currentLife;brain=currentBrain;epoch=currentEpoch;urgentRevision=urgentIntentRevision;lastTick=tick;lastTime=now;
         if(refused&&(urgentChanged||moveRequested&&Vector3.Distance(destination.Value,refusedGoal)>profile.Tolerance))refused=false;
         if(refused&&moveRequested)
@@ -88,6 +90,7 @@ public sealed class GoalDelegationAdapter
         bool holding=!moveRequested||arrived;
         if(holding)
         {
+            pendingValidation=false;
             if(arrived&&!idleHoldExperiment){completed=true;completedGoal=destination.Value;}
             bool blocked=threatOverride||urgentChanged;
             bool transition=Mode!=DelegationMode.Hold||ownerChanged||first||epochChanged||holdExperiment!=idleHoldExperiment||holdBlocked!=blocked;
@@ -114,7 +117,7 @@ public sealed class GoalDelegationAdapter
         }
         bool resume=Mode==DelegationMode.Hold;
         bool epochGoalChanged=epochChanged&&Vector3.Distance(requestedUtilityGoal,destination.Value)>profile.Tolerance;
-        bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||resume||Mode!=DelegationMode.Travel
+        bool changed=pendingValidation&&pendingChange||first||ownerChanged||epochGoalChanged||urgentChanged||resume||Mode!=DelegationMode.Travel
             ||Vector3.Distance(requestedUtilityGoal,destination.Value)>=profile.GoalChange;
         float distance=Vector3.Distance(self.Value,leg);
         bool reachedLeg=!changed&&distance<=profile.Arrival;
@@ -139,19 +142,33 @@ public sealed class GoalDelegationAdapter
         bool lost=native.Known&&(!native.ForcedGo||native.WorldGoal.HasValue&&native.WorldGoal.Source==SourceId.OwnNative&&native.WorldGoal.Age==0&&Usable(native.WorldGoal.Value)&&Vector3.Distance(native.WorldGoal.Value,leg)>profile.Tolerance);
         bool drift=distance>bestLegDistance+profile.DriftMargin;
         bool stalled=now-progressAt>=profile.RetrySeconds;
-        bool retry=!changed&&!reachedLeg&&settled&&!taskStarting&&(lost||drift||stalled);
+        bool retry=!changed&&!reachedLeg&&settled&&!taskStarting&&(pendingValidation||lost||drift||stalled);
         Mode=DelegationMode.Travel;holdExperiment=idleHoldExperiment;
         if(!changed&&!reachedLeg&&!retry)return Order(DelegationAction.None,DelegationReason.None,now);
         var moveReason=first?DelegationReason.FirstGoal:ownerChanged?DelegationReason.OwnerChanged:resume?DelegationReason.Resume
             :urgentChanged||epochGoalChanged?DelegationReason.UrgentIntent:changed?DelegationReason.GoalChanged:reachedLeg?DelegationReason.NextLeg:lost?DelegationReason.NativeOwnershipLost:drift?DelegationReason.DriftRetry:DelegationReason.StallRetry;
+        Vector3 proposed=leg;
         if(changed||reachedLeg||retry&&stalled&&!lost&&!drift&&distance>profile.LegLength)
         {
-            requestedUtilityGoal=destination.Value;
             var delta=destination.Value-self.Value;float length=delta.Length();
             if(!float.IsFinite(length))
             {initialized=false;bool stop=requestedMove;requestedMove=false;Mode=DelegationMode.Released;return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,now);}
-            leg=length>profile.LegLength?self.Value+delta/length*profile.LegLength:destination.Value;
+            proposed=length>profile.LegLength?self.Value+delta/length*profile.LegLength:destination.Value;
         }
+        if(validateLeg is not null)
+        {
+            var proof=validateLeg(self.Value,proposed);
+            if(proof.Status==DelegationLegStatus.Deferred)
+            {pendingValidation=true;pendingChange=changed;return Order(DelegationAction.None,DelegationReason.LegDeferred,now);}
+            if(proof.Status!=DelegationLegStatus.Ready||!Usable(proof.Goal)||Vector3.Distance(self.Value,proof.Goal)>profile.LegLength)
+            {
+                pendingValidation=false;refused=true;refusedGoal=destination.Value;Mode=DelegationMode.Released;
+                bool stop=requestedMove;requestedMove=false;
+                return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.LegInvalid,now);
+            }
+            proposed=proof.Goal;
+        }
+        pendingValidation=false;leg=proposed;requestedUtilityGoal=destination.Value;
         if(retry){failedReasserts++;Reassertions++;}
         bestLegDistance=progressDistance=Vector3.Distance(self.Value,leg);progressAt=lastMoveAt=now;requestedMove=true;
         return Order(DelegationAction.MoveTo,moveReason,now);

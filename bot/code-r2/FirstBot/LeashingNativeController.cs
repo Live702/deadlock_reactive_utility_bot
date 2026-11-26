@@ -35,6 +35,10 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
+        internal readonly FailedRetreatDestination FailedRetreat=new();
+        internal readonly float[] FailedRetreatCosts=new float[9];
+        internal string LegValidationStatus="not-requested";
+        internal readonly Func<Vector3,Vector3,DelegationLegValidation> LegValidator;
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
@@ -67,6 +71,7 @@ internal static partial class LeashingNativeController
         internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
         {
+            LegValidator=(from,to)=>ValidateDelegatedLeg(this,from,to);
             Profile=profile;Handle=handle;Scene.Actor=handle;var root=profile.RootElement;
             float Read(string key)=>root.GetProperty(key).GetSingle();
             var tw=root.GetProperty("targets");Scene.TargetWeights=new(tw.GetProperty("minion").GetSingle(),tw.GetProperty("tower").GetSingle(),tw.GetProperty("hero").GetSingle(),tw.GetProperty("lastHit").GetSingle(),tw.GetProperty("distancePenalty").GetSingle());
@@ -137,7 +142,7 @@ internal static partial class LeashingNativeController
     private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {
         if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
-        a.CommittedAt=GlobalVars.CurTime;
+        a.CommittedAt=GlobalVars.CurTime;a.FailedRetreat.Observe(a.Life,GlobalVars.CurTime);
         if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
         a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
@@ -276,6 +281,8 @@ internal static partial class LeashingNativeController
                 float adjustment=net[i].Score-hold[i].Total;
                 attractor=Estimate.From((attractor.TryValue(out float baseAttraction)?baseAttraction:0)+adjustment,SourceId.Utility,estimated:true);
             }
+            a.FailedRetreatCosts[i]=purpose==2?a.FailedRetreat.Cost(a.Life,GlobalVars.CurTime,at):0;
+            if(attractor.TryValue(out float beforeFailure))attractor=Estimate.From(beforeFailure-a.FailedRetreatCosts[i],SourceId.Utility,estimated:true);
             a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};

@@ -34,7 +34,13 @@ internal static partial class LeashingNativeController
         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
-            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
+            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt,a.LegValidator);
+        if(a.Activity==MetaBot.Decision.Selection.ActivityKind.RetreatHeal&&intent.Stand.HasValue&&
+            (order.Reason==DelegationReason.LegInvalid||order.Reason==DelegationReason.NativeRefused&&order.Action==DelegationAction.Stop))
+        {
+            a.FailedRetreat.Remember(a.Life,GlobalVars.CurTime,intent.Stand.Value);
+            a.NextPlan=GlobalVars.CurTime;Scheduler.MarkDirty(a.Handle,MetaBot.Decision.Scheduling.DirtyReason.Viability,GlobalVars.TickCount);
+        }
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         if(brain is{IsValid:true})
@@ -65,7 +71,7 @@ internal static partial class LeashingNativeController
                 (float)LeashMovementExecutor.Delegation,0,(float)a.ExecutorMs};
             Emit(a,TraceRowType.Parameter,move,order.Reason==DelegationReason.StallRetry?(ushort)115:(ushort)114,0x80000000);
         }
-        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||GlobalVars.CurTime>=a.NextDelegationReadback)
+        if(order.Action!=DelegationAction.None||order.Reason is DelegationReason.HoldExpired or DelegationReason.LegInvalid||GlobalVars.CurTime>=a.NextDelegationReadback)
         {
             a.NextDelegationReadback=GlobalVars.CurTime+.5f; // bounded diagnostic cadence, not native re-path cadence
             long readStarted=Stopwatch.GetTimestamp();
@@ -84,7 +90,7 @@ internal static partial class LeashingNativeController
                 utilityTarget=intent.Target,utilityFireRequested=intent.FireRequested,admittedChoice=a.NativeChosen,primaryRange=a.Range,gunFiredTotal=a.NativeGunFired,
                 requestedHoldExceedsDefaultLongStuckTime=order.HoldSeconds>=30,
                 longStuckExposure="UNKNOWN: native anchors/timers not captured; teleport call on brain does not prove pawn relocation",
-                request,native,ownershipBefore=ownership,reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
+                request,native,lastLegValidation=a.LegValidationStatus,ownershipBefore=ownership,reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
                 costScope="executorMs covers request/controller only; aggregate frame journal also includes readback/evidence/sensing",
                 scope="requests/readback only; finite IDLE experiment, combat unproven; no persistent hold/adherence/teleport-prevention proof; normal live command untouched"});
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
