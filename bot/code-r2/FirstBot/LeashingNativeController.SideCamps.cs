@@ -149,7 +149,7 @@ internal static partial class LeashingNativeController
     }
     private static void ResetCampLife(Actor a)
     {
-        for(int i=0;i<a.Camps.Length;i++)a.Camps[i]=new(CampDefinitions[i]);
+        for(int i=0;i<a.Camps.Length;i++){a.Camps[i]=new(CampDefinitions[i]);a.CampEvidence[i]=new();}
         Array.Clear(a.CampProjections);a.CampMemoryLife=a.Life;a.CampPlanAt=float.NegativeInfinity;
         a.CampUnboundHits.Clear();Array.Clear(a.CampProjectedAt);a.CampId=a.CampCandidateId=0;Array.Clear(a.CampStartedEpochs);
         a.CampDeadlineAt=float.NaN;a.CampReturnPoint=default;a.CampDamageDirty=a.CampExitPending=false;a.Scene.CampAttackSupported=false;
@@ -169,6 +169,7 @@ internal static partial class LeashingNativeController
                     kind=first?"B9-start-applied-damage":"camp-applied-damage",camp=camp.Definition.Id,epoch=camp.Epoch,victim,attacker,healthLost,
                     safetySnapshotAt=sampledAt,safetySnapshotFresh=fresh,estimateSupported=fresh&&estimate.Supported,
                     finishSurplus=fresh&&estimate.Surplus.TryValue(out float surplus)?(float?)surplus:null,
+                    finishHealth=estimate.FinishHealth.TryValue(out float finish)?(float?)finish:null,reserve=estimate.Reserve.TryValue(out float reserve)?(float?)reserve:null,clearSeconds=estimate.ClearSeconds.TryValue(out float clear)?(float?)clear:null,
                     activity=a.Activity.ToString(),voluntaryCampIntent=a.Activity==ActivityKind.FarmCamp,
                     scope="first actual applied damage, not selection/travel; join preceding snapshot; absent coverage UNKNOWN; residual native fire is not a new voluntary commitment"});
                 a.CampDamageDirty=true;return;
@@ -190,7 +191,13 @@ internal static partial class LeashingNativeController
     {
         static float? V(Estimate e)=>e.TryValue(out float x)?x:null;
         var p=a.CampProfile!;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_SIDE_CAMP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,camp=camp.Definition.Id,epoch=camp.Epoch,phase,
+        Span<float> values=stackalloc float[8]{camp.Definition.Id,(float)camp.Epoch,camp.Complete?1:0,V(projection.Surplus)??float.NaN,-score.Risk,V(score.Score)??float.NaN,V(score.TripSeconds)??float.NaN,V(score.DeadlineSlack)??float.NaN};
+        Emit(a,TraceRowType.Parameter,values,1500);
+        var m=camp.Members;byte dead=0;for(int i=0;i<3;i++)if(m[i].Dead)dead|=(byte)(1<<i);
+        var key=new CampEvidenceKey(camp.Epoch,m[0].Handle,m[1].Handle,m[2].Handle,dead,camp.Complete,camp.Ambiguous,projection.Gap,
+            projection.Surplus.TryValue(out float surplus)&&surplus<0,a.HotView.Active);
+        if(!a.CampEvidence[camp.Definition.Id-1].Emit(key,GlobalVars.CurTime,out long coalescedSnapshots))return;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SIDE_CAMP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,camp=camp.Definition.Id,epoch=camp.Epoch,phase,coalescedSnapshots,fullSnapshotCadence="1Hz or identity/coverage/model/risk transition; compact score trace every decision",
             complete=camp.Complete,ambiguous=camp.Ambiguous,observedClear=camp.ObservedClear,slotCount=3,eligibleSelfAdmittedCount=a.CampObservedCount,
             observations=a.CampObservations.AsSpan(0,a.CampObservedCount).ToArray().Select(o=>new{handle=o.Handle,subclass=o.Subclass,x=o.Position.X,y=o.Position.Y,z=o.Position.Z,nearestSlotResidual=camp.Definition.Slots.Min(s=>Vector3.Distance(s,o.Position))}).ToArray(),
             admittedMemberCount=camp.Members.ToArray().Count(m=>m.Handle!=0&&m.SeenTick==GlobalVars.TickCount),coveredSlotCount=camp.Members.ToArray().Count(m=>m.Handle!=0),
@@ -200,7 +207,5 @@ internal static partial class LeashingNativeController
             clearSeconds=V(projection.ClearSeconds),finishHealth=V(projection.FinishHealth),reserve=V(projection.Reserve),surplus=V(projection.Surplus),riskCost=-score.Risk,score=V(score.Score),scoreScope="base camp score before shared hot-stove/B8 costs; final alternatives in decision rows",
             income=score.Income,push=score.Pushed,health=score.Health,pending=score.Pending,lateness=score.Lateness,travel=score.Travel,tripSeconds=V(score.TripSeconds),slack=V(score.DeadlineSlack),
             margin=p.MarginFraction,marginSource="n7-proposed uncalibrated; USER reserve concept",modelSource="n6 uncalibrated weak-pattern/DPS/regen/burst/travel priors; not guaranteed bounds",scope="flag-gated research; requests/estimates not camp start, clear/reward or survival proof"});
-        Span<float> values=stackalloc float[8]{camp.Definition.Id,(float)camp.Epoch,camp.Complete?1:0,V(projection.Surplus)??float.NaN,-score.Risk,V(score.Score)??float.NaN,V(score.TripSeconds)??float.NaN,V(score.DeadlineSlack)??float.NaN};
-        Emit(a,TraceRowType.Parameter,values,1500);
     }
 }

@@ -271,6 +271,7 @@
     "mechanics": "existing move/look/fire ports and utility selector; camp exit Stop/MoveTo only after better option selected; native request/adoption/firing latency unproven",
     "closed": "Sinners, midboss, buying/healing assumptions, abilities/melee as policy actions; IDLE hold experiment closed tonight",
     "evidence": "N5_SIDE_CAMP: per-camp model/terms/real ages, admitted count vs3slots, member handles+initial match residuals+current observed residuals, Unknown/terminal-memory distinctions. N5_CAMP_EVENT: actual damage start vs selection; unsupported starts; fatal neutral candidates require death join. Primitive copies only.",
-    "limitations": "native research can attack/reselect independently; strict raw filtering absent. No absolute survival/camp completion/reward proof. Full natural run + loss-free coverage/frame/fidelity needed before enablement."
+    "limitations": "native research can attack/reselect independently; strict raw filtering absent. No absolute survival/camp completion/reward proof. Full natural run + loss-free coverage/frame/fidelity needed before enablement.",
+    "evidenceCadence": "Full worker snapshots1Hz per camp or immediate identity/coverage/model/breach/hot-stove transition, explicit coalesced count. Compact Parameter1500 score rows every decision/reassessment, actual damage events preserved. Sampling is diagnostic only; native coverage/frame gate still required."
   }
 }
