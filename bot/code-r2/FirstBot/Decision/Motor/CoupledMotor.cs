@@ -63,7 +63,23 @@ public sealed class CoupledMotor(MotorProfile profile,uint seed)
         float angle=yaw*MathF.PI/180;return new(Vector2.Dot(move,new(MathF.Cos(angle),MathF.Sin(angle))),Vector2.Dot(move,new(-MathF.Sin(angle),MathF.Cos(angle))),pitch,yaw,ready,aligned,phase);
     }
 }
-public readonly record struct FiringLease(uint Observer,uint Target,int Tick,Vector3 Origin,Vector3 Endpoint,bool Admitted,bool ClearLOS,bool NativeReady)
+public enum FireDenial : ushort
+{
+    None=0, Deferred=1, OutsideFov=2, NativeNotReady=3, Alignment=4, Occluded=5, Invalid=6,
+    OutsideObserverRange=7, AdmissionRejected=8, StaleIntent=9, QueryMismatch=10, Reaction=11, OutsidePrimaryRange=12
+}
+public readonly record struct FiringLease(uint Observer,uint Target,int Tick,Vector3 Origin,Vector3 Endpoint,bool Admitted,bool ClearLOS,bool NativeReady,FireDenial AdmissionDenial=FireDenial.None)
 {
     public bool Allows(uint observer,uint target,int tick,Vector3 origin,Vector3 endpoint)=>Observer==observer&&Target==target&&Tick==tick&&Origin==origin&&Endpoint==endpoint&&Admitted&&ClearLOS&&NativeReady;
+    public FireDenial Denial(uint observer,uint target,int tick,Vector3 origin,Vector3 endpoint,bool currentIntent,bool inPrimaryRange,bool reactionReady,bool aligned)
+    {
+        if(!currentIntent)return FireDenial.StaleIntent;
+        if(!Admitted)return AdmissionDenial==FireDenial.None?FireDenial.AdmissionRejected:AdmissionDenial;
+        if(Observer!=observer||Target!=target||Tick!=tick||Origin!=origin||Endpoint!=endpoint)return FireDenial.QueryMismatch;
+        if(!ClearLOS)return FireDenial.Occluded;
+        if(!inPrimaryRange)return FireDenial.OutsidePrimaryRange;
+        if(!NativeReady)return FireDenial.NativeNotReady;
+        if(!reactionReady)return FireDenial.Reaction;
+        return aligned?FireDenial.None:FireDenial.Alignment;
+    }
 }

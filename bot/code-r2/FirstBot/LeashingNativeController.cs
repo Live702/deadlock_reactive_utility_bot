@@ -31,6 +31,7 @@ internal static class LeashingNativeController
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal double LastPlanMs;internal long Snaps;
+        internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
         internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
@@ -120,10 +121,10 @@ internal static class LeashingNativeController
             var original=a.Admitted[fact.Handle];
             bool tower=fact.Kind==EntityKind.Structure,hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
             if(!tower&&!hero&&!trooper)continue;if(trooper&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
-            float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0)):hero?a.Range:700;
+            float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
-            Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(.5f,.5f):Prior(1,.25f);
+            Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
             if(fact.Team!=a.Team&&a.Targets.Count<64)
@@ -143,20 +144,20 @@ internal static class LeashingNativeController
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
         PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference);
-        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self);
-        var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
-        var activityProfile=p.GetProperty("activity");
+        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp));
+        var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
+        // n2 23.12: no free home attraction at full HP, no mandatory shot tax on LanePresence.
         Span<UtilityTerm> activityCosts=stackalloc UtilityTerm[3];
         Span<PhysicalCost> costs=stackalloc PhysicalCost[1];
         for(int i=0;i<3;i++)
         {
             var point=i==0?a.Scene.LanePoint:i==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
             float value=point.Score.TryValue(out float v)?v:0;
-            float bias=i==0?activityProfile.GetProperty("laneBaseline").GetSingle():i==1?activityProfile.GetProperty("pressureBaseline").GetSingle():activityProfile.GetProperty("retreatBaseline").GetSingle()+activityProfile.GetProperty("missingHealthWeight").GetSingle()*(1-hp)*(1-hp);
+            float bias=i==0?1:0; // original declared lane-presence baseline; no new retreat constants
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
-            float opportunity=target.HasTarget&&target.Target.InPrimaryRange?MathF.Max(0,target.Score)*activityProfile.GetProperty("targetOpportunityWeight").GetSingle():0;
+            float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             costs[0]=new(i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),1,UncertainPolicy.Neutral,0,0,0);
             activityCosts.Clear();
             var score=UtilityScoring.Score([],costs,value+bias+opportunity,new(choices[i],target.HasTarget?target.Target.Handle:0,0),a.Runner.Running?new(a.Activity,a.Focus,0):null,default,trace:activityCosts);
@@ -166,6 +167,11 @@ internal static class LeashingNativeController
         }
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
+        // LOOK may follow a planning-admitted/last-seen point before self FOV is
+        // acquired. It is never firing authority. Refresh from this actor's frame.
+        if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
+        {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
+        else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
@@ -183,13 +189,13 @@ internal static class LeashingNativeController
             a.Positions[i]=new(i,point,snap!=null,fields,default,Estimate.From(Vector3.Distance(pawn.Position,at),SourceId.Assessment));
         }
     }
-    private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference)
+    private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1)
     {
         var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
         for(int i=0;i<a.Positions.Length;i++)
         {
             var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:a.Proposals[i];
-            Estimate attractor=reference.HasValue?Estimate.From(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f,SourceId.DeveloperPrior,estimated:true):default;
+            Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
             a.Positions[i]=candidate with {Attractor=attractor};
         }
         return PositionalScorer.Choose(a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),currentPosition:a.Scene.Self);
@@ -198,7 +204,7 @@ internal static class LeashingNativeController
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
-        FiringLease proof=default;
+        FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
         {
             var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus);
@@ -207,38 +213,90 @@ internal static class LeashingNativeController
                 var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
                 var hp=seen.VisibleHealth is{} raw?Estimate.From(raw,SourceId.Admission):default;
                 Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,Vector3.Distance(pawn.Position,seen.Position)<=a.Range,seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
-                a.Scene.SetTargets(current);a.LastFace=current[0].Position;a.TargetAt=GlobalVars.CurTime;
+                a.Scene.SetTargets(current);
+                // The endpoint is native producer geometry, exposed for LOOK only
+                // after its matching target passes this frame's perception boundary.
+                a.LastFace=PositionEstimate.From(proof.Endpoint,SourceId.Admission);a.TargetAt=GlobalVars.CurTime;
             }
-            else if(a.Scene.Tick!=a.Targets.FirstOrDefault().AdmittedTick)a.Scene.SetTargets([]);
+            else a.Scene.SetTargets([]);
         }
+        else a.Scene.SetTargets([]);
         a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(a.Port.TargetChoice.HasTarget){a.Focus=a.Port.TargetChoice.Target.Handle;a.LastFace=a.Port.TargetChoice.Target.Position;a.TargetAt=GlobalVars.CurTime;}
-        var face=intent.Face;if(!a.Port.TargetChoice.HasTarget&&a.LastFace.HasValue&&GlobalVars.CurTime-a.TargetAt<=.25f)face=a.LastFace;
+        // Losing self LOS revokes attacks immediately, but must not redirect the
+        // motor to the stand point before reaction/turning can acquire the target.
+        var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
+            age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
-        if(intent.MoveRequested)
-        {
-            if(a.Follower==null||Vector3.Distance(a.PathGoal,move)>200||a.Follower.IsFinished)
-            {
-                if(a.Follower!=null&&Vector3.Distance(a.PathGoal,move)>200)a.Follower=null;
-                if(GlobalVars.CurTime>=a.NextPath)
-                {
-                    var delta=move-pawn.Position;float length=delta.Length();var end=length>850?pawn.Position+delta/length*850:move;
-                    var snapped=Nav.GetNearestPoint(end,maxDistance:200,hull:0);
-                    if(snapped is{} goal){var path=GlobalNav.FindPath(pawn.Position,goal,hull:0);if(path!=null){a.Follower=new(path,40);a.PathGoal=move;a.NextPath=GlobalVars.CurTime+.5f;}}
-                }
-            }
-            if(a.Follower?.Update(pawn.Position) is{} waypoint)move=waypoint;else move=pawn.Position;
-        }
+        if(intent.MoveRequested)move=Walk(a,pawn,move);
+        else {a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;}
         var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested,intent.FireRequested));
         var b=cmd.Base!;b.Forwardmove=motor.Forward;b.Leftmove=motor.Left;b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
-        bool fire=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&intent.FireRequested&&motor.ReactionReady&&motor.AimAligned&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
-        ulong buttons=fire?(ulong)InputButton.Attack:0;if(motor.Forward>.01f)buttons|=(ulong)InputButton.Forward;else if(motor.Forward<-.01f)buttons|=(ulong)InputButton.Back;
+        bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
+        var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
+            intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
+        bool fire=intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
+        ulong buttons=fire?(ulong)InputButton.Attack:0;if(intent.MoveRequested&&a.NeedsJump)buttons|=(ulong)InputButton.Jump;if(motor.Forward>.01f)buttons|=(ulong)InputButton.Forward;else if(motor.Forward<-.01f)buttons|=(ulong)InputButton.Back;
         if(motor.Left>.01f)buttons|=(ulong)InputButton.MoveLeft;else if(motor.Left<-.01f)buttons|=(ulong)InputButton.MoveRight;
         b.ButtonsPb!.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;
-        if(intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)(fire?0:!proof.Admitted?1:!proof.NativeReady?3:4),flags:fire?1u:0);
+        // Cached planning range is a diagnostic proposal ONLY. Every Attack still
+        // needs the fresh intent + exact current proof above, including on FOV loss.
+        bool proposed=false;
+        if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0)foreach(var plannedTarget in a.Targets)
+            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange){proposed=true;break;}
+        if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;
+    }
+    // Thin executor over the 004 ground resolver, snapped native endpoints and ordinary follower.
+    private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination)
+    {
+        Vector3 self=pawn.Position;
+        if(a.NavLife!=a.Life){a.NavLife=a.Life;a.BootstrapAttempts=0;a.BootstrapDone=false;a.BootstrapActive=false;a.Follower=null;a.NextPath=0;}
+        bool changedActivity=a.RouteActivity!=a.Activity;
+        if(changedActivity||!a.BootstrapActive&&Vector3.Distance(a.PathGoal,destination)>200){a.Follower=null;a.BootstrapActive=false;}
+        a.RouteActivity=a.Activity;
+        if(a.Follower?.IsFinished==true){a.Follower=null;a.BootstrapActive=false;}
+        if(a.Follower==null&&GlobalVars.CurTime>=a.NextPath)
+        {
+            bool bootstrap=!a.BootstrapDone&&a.BootstrapAttempts<5&&Vector3.Distance(self,destination)>1000;
+            var resolved=ApprovedGroundMovement.Resolve(a.Lane,destination);
+            // Do not replace a team3 or home goal with the team2-only fallback pin.
+            if(resolved.PinnedRetreat)resolved=new(destination,"policy-selected snapped goal; no team2 pin substitution",false);
+            var leg=bootstrap?new ApprovedGroundMovement.Target(destination,"n2 23.24.28 per-life native bootstrap",false):ApprovedGroundMovement.ShortLeg(a.Lane,self,resolved);
+            Vector3? from=Nav.GetNearestPoint(self,maxDistance:500,hull:0);
+            Vector3? goal=leg is{} selected?Nav.GetNearestPoint(selected.Point,maxDistance:200,hull:0):null;
+            int shortened=0;
+            while(!bootstrap&&from is{} begin&&goal is{} finish&&!SnappedLegPolicy.WithinCap(begin,finish)&&shortened<3)
+                goal=Nav.GetNearestPoint(SnappedLegPolicy.Shorten(begin,leg!.Value.Point,shortened++),maxDistance:200,hull:0);
+            long at=Stopwatch.GetTimestamp();NavPath? path=null;string status="snap-fail";
+            if(from is{} origin&&goal is{} endpoint)
+            {
+                try
+                {
+                    path=GlobalNav.FindPath(origin,endpoint,hull:0,allowPartial:false,bootstrap:bootstrap);
+                    status=path!=null?"ok":GlobalNav.LastStatus=="admitted"?"path-fail":GlobalNav.LastStatus;
+                }
+                catch(Exception){status="path-fail";} // bounded failure/backoff; never abort other actors' composition
+            }
+            bool deferred=status is "frame-token-busy" or "retreat-priority-pending";
+            if(!deferred){a.NextPath=GlobalVars.CurTime+(bootstrap?2:1);if(bootstrap)a.BootstrapAttempts++;}
+            if(path!=null)
+            {a.Follower=new(path,arriveRadius:25);a.PathGoal=destination;a.BootstrapActive=bootstrap;if(bootstrap)a.BootstrapDone=true;}
+            int legs=0;
+            if(path!=null)for(int i=1;i<path.Waypoints.Count;i++)legs+=(int)MathF.Ceiling(Vector3.Distance(path.Waypoints[i-1].Position,path.Waypoints[i].Position)/1000);
+            if(!deferred)
+            {
+                // Existing typed trace channel; reason IDs documented in schema, no additional logging system.
+                ushort reason=status=="ok"?(ushort)110:status=="snap-fail"?(ushort)111:status=="path-fail"?(ushort)112:(ushort)113;
+                Span<float> values=stackalloc float[5]{a.BootstrapAttempts,legs,(float)Stopwatch.GetElapsedTime(at).TotalMilliseconds,bootstrap?1:0,path?.Length??0};
+                Emit(a,TraceRowType.Parameter,values,reason);
+            }
+        }
+        if(a.Follower?.Update(self) is not{} waypoint){a.NeedsJump=false;return self;}
+        a.NeedsJump=a.Follower.ShouldJump(self);
+        // Split long native straight segments into <=1000 movement legs; preserve native route order.
+        var delta=waypoint-self;float distance=delta.Length();return distance>1000?self+delta/distance*1000:waypoint;
     }
     private static TraceHeader Header(Actor a,TraceRowType type,ushort reason=0,uint flags=0)=>new(type,a.Decision,0,GlobalVars.TickCount,a.Handle,a.Controller,a.Life,(uint)a.Port.Parameters.Epoch,GameRules.GameClock,(uint)Math.Max(0,Stopwatch.GetElapsedTime(Started).TotalMilliseconds),a.Focus,(ushort)a.Activity,0,0,0,0,reason,0,0,0,0,a.Port.Command.Stand.Value,0,0,(uint)a.Team,1,flags);
     private static void Emit(Actor a,TraceRowType type,ReadOnlySpan<float> values,ushort reason=0,uint flags=0)

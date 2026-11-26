@@ -216,6 +216,11 @@ var batched=OrderedCandidateBatch.Select(new[]{(Id:10,Group:2),(Id:11,Group:0),(
 Require(batched.Select(x=>x.Id).SequenceEqual(new[]{11,14,13,10}),"batched candidate inventory preserves legacy category priority and within-category order");
 Require(batched.Select(x=>x.Id).Distinct().Count()==batched.Length,"batched inventory deduplicates by packed identity across categories");
 Require(OrderedCandidateBatch.Select(Array.Empty<int>(),10,x=>0,x=>x).Length==0,"empty native inventory stays empty");
+var bootstrapBudget=new NativePathBudget();
+Require(bootstrapBudget.Admit(1,Vector3.Zero,new(10000,0,0),0,false,true)=="leg-over-1000-or-invalid","ordinary paths retain distance cap");
+Require(bootstrapBudget.Admit(1,Vector3.Zero,new(10000,0,0),0,false,true,bootstrap:true)=="admitted","explicit bounded-life bootstrap may request full native route");
+Require(bootstrapBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="frame-token-busy","bootstrap consumes the same single frame token");
+Require(bootstrapBudget.Admit(2,Vector3.Zero,new(float.NaN,0,0),0,false,true,bootstrap:true)=="leg-over-1000-or-invalid","bootstrap cannot bypass finite endpoints");
 var navBudget=new NativePathBudget();
 Require(navBudget.Admit(1,Vector3.Zero,new(900,0,0),0,false,true)=="admitted","first plugin gets global nav token");
 Require(navBudget.Admit(1,Vector3.Zero,new(800,0,0),0,false,true)=="frame-token-busy" && navBudget.Calls==1,"second plugin cannot call native on same tick");

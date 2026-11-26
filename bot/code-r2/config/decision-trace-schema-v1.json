@@ -84,16 +84,46 @@
   "candidateFeatures": [
     "positionUtility",
     "activityBaselineIncludingHealth",
-    "nonnegativeTargetOpportunity",
+    "inRangePressureTargetUtility",
     "damageBudgetCost",
     "switchingCost"
   ],
   "activityTermIds": {
     "1001": "positionUtility",
     "1002": "activityBaselineIncludingHealth",
-    "1003": "nonnegativeTargetOpportunity",
+    "1003": "inRangePressureTargetUtility",
     "1004": "damageBudgetCost",
     "1005": "switchingCost"
   },
-  "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms"
+  "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms",
+  "movementParameterReasons": {
+    "110": "path ok",
+    "111": "snap fail / no approved short leg",
+    "112": "native path fail",
+    "113": "budget or cached refusal"
+  },
+  "movementParameterFeatures": [
+    "perLifeBootstrapAttempt",
+    "routeLegCount",
+    "pathRequestMs",
+    "bootstrap",
+    "nativeRouteLength"
+  ],
+  "guardianExposurePrior": "public range=max(1300,native range,observed range)+100; DPS developer116; unknown target-self probability developer1 with uncertainty0.5; admitted friendly tank may reduce it; never hidden target lookup",
+  "shotReasons": {
+    "0": "allowed",
+    "1": "trace deferred",
+    "2": "outside self FOV",
+    "3": "native weapon not ready",
+    "4": "observed native aim not aligned",
+    "5": "self line of fire occluded",
+    "6": "invalid observer/target/geometry/physics",
+    "7": "outside observer range",
+    "8": "current perception admission rejected",
+    "9": "stale activity intent",
+    "10": "proof observer/target/tick/origin/endpoint mismatch",
+    "11": "motor reaction pending",
+    "12": "outside current primary range"
+  },
+  "shotScope": "Rows are diagnostic attack proposals, including FOV-denied planning targets. Only flags bit0 records an allowed ordinary Attack. Admitted remembered LOOK never authorizes fire."
 }
