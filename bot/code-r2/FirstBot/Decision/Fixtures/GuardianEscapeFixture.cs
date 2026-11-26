@@ -5,9 +5,11 @@ namespace MetaBot.Decision.Fixtures;
 public static class GuardianEscapeFixture
 {
     public static readonly Vector3 Guardian=new(0,1792,376.03125f);
-    // Repeated native snap in run35 capture, revalidated against post-spawn public Guardian/body geometry.
-    public static readonly Vector3 Seed=new(-4.6600394f,784.72504f,322.72345f);
-    public const float MaxSnap=50,MinimumDistance=900,MaximumDistance=1100,BodyMargin=112;
+    // Recorded scored/native-snapped lane-facing candidate in run36r; public Guardian/body geometry replayed offline.
+    public static readonly Vector3 Seed=new(84.857574f,1350.411f,384.53918f);
+    public const float MaxSnap=50,MinimumDistance=350,MaximumDistance=550,BodyMargin=112,LatestBirthSeconds=15;
+    public static bool EmptyWindow(float now,int liveTroopers)=>float.IsFinite(now)&&now>=0&&now<=LatestBirthSeconds&&liveTroopers==0;
+    public static bool DeepInside(Vector3 point,Vector3 guardian,float playerRange)=>float.IsFinite(playerRange)&&playerRange>0&&Vector3.Distance(point,guardian)<=playerRange*.65f;
     public static bool IsSeat(LeashingSeat seat)=>seat.Team==2&&seat.Lane==4;
     public static bool ValidSnap(Vector3 point,Vector3 guardian)=>PositionEstimate.Finite(point)&&PositionEstimate.Finite(guardian)&&Vector3.Distance(point,Seed)<=MaxSnap&&Vector3.Distance(guardian,Guardian)<=128&&Vector3.Distance(point,guardian)>=MinimumDistance&&Vector3.Distance(point,guardian)<=MaximumDistance;
     // Bounding sphere about entity origin encloses the entire scaled, arbitrarily rotated OBB.
