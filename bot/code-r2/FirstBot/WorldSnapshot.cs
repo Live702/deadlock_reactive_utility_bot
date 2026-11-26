@@ -106,7 +106,7 @@ public sealed class WorldSnapshot : N5PluginBase
                     classification=WaveClassifier.Classify(geometry,lane.Value,hero.team,
                         hero.position.Vector,ClassifiedTroops,new(),ApprovedGroundMovement.ClassifierReference);
                 }
-                Console.WriteLine("N5_WAVE "+JsonSerializer.Serialize(new ClassifiedHero(time,hero.handle,lane,classification)));
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_WAVE",new ClassifiedHero(time,hero.handle,lane,classification));
             }
             classifierMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
             section=Stopwatch.GetTimestamp();
@@ -117,21 +117,21 @@ public sealed class WorldSnapshot : N5PluginBase
         catch (Exception ex)
         {
             // Missing fields remain a failure, never emitted as a zero-valued snapshot.
-            Console.WriteLine("N5_SNAPSHOT_ERROR " + JsonSerializer.Serialize(new {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_SNAPSHOT_ERROR",new {
                 time, error = ex.GetType().Name, ex.Message
-            }));
+            });
         }
         finally
         {
             buffer?.Release();LiveTroopers.Clear();ClassifiedTroops.Clear();
-            Console.WriteLine("N5_OBSERVATION_COMPONENT_COST "+JsonSerializer.Serialize(new {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_OBSERVATION_COMPONENT_COST",new {
                 time,sequence=_sequence,catalogMs,captureMs,serializeMs,hashMs,envelopeMs,writeMs,markerMs,journalMs,frontMs,perceptionMs,classifierMs,payloadBytes,envelopeBytes,
                 journalScope="game-thread capture and bounded typed enqueue; payload/envelope serialization/hash on worker; durable completion marker in worker journal; byte counts unavailable here, exact bytes in journal; front excludes perception"
-            }));
-            Console.WriteLine("N5_OBSERVATION_PASS_COST " + JsonSerializer.Serialize(new {
+            });
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_OBSERVATION_PASS_COST",new {
                 time=GlobalVars.CurTime,sequence=_sequence,startedUTC,endedUTC=DateTime.UtcNow,elapsedMs=timer.Elapsed.TotalMilliseconds,
                 scope="entire world snapshot, lane/front classification and front policy-choice callback; excludes this timing line"
-            }));
+            });
         }
     }
 }

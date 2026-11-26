@@ -10,14 +10,14 @@ using System.Text.Json;
 internal static class EvidenceJournalWorker
 {
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
-    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false);
+    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false,object? Payload=null,bool PrefixPayload=false,bool IncludeFields=false);
     private const int Capacity=256;
     private sealed class Session
     {
         internal readonly BlockingCollection<Record> Queue=new(new FixedRecordQueue<Record>(Capacity),Capacity);
         internal readonly long[] Losses=new long[Enum.GetValues<LossReason>().Length],Depths=new long[Capacity+1];
         internal Thread? Worker;
-        internal string CompletionPath="";
+        internal string CompletionPath="",DiagnosticPath="";
         internal volatile Exception? Failure;
         internal long Attempted,Accepted,Written,LostAccepted,MaximumDepth,DrainStart,WrittenAtDrain;
         internal int Closing,Drained;
@@ -53,6 +53,7 @@ internal static class EvidenceJournalWorker
         try
         {
             s.CompletionPath=Environment.GetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE")??throw new InvalidOperationException("Evidence completion journal required");
+            s.DiagnosticPath=s.CompletionPath+".diagnostics.log";
             s.Worker=new Thread(()=>Run(s)){IsBackground=true,Name="N5 bounded evidence writer"};s.Worker.Start();
         }
         catch(Exception error){s.Failure=error;Lose(s,LossReason.StartFailed);Disclose("N5_EVIDENCE_INVALID",Summary(s));}
@@ -83,6 +84,12 @@ internal static class EvidenceJournalWorker
     {if(TryEnqueue(new(path,"","",Trace:packet)))return true;packet.Buffer.Release();return false;}
     internal static bool EnqueueFault(string path,in ActivityFault fault)=>TryEnqueue(new(path,"","N5_ACTIVITY_FAULT",Fault:fault));
     internal static bool Enqueue(string path,string line,string marker)=>TryEnqueue(new(path,line,marker));
+    // Transfer only immutable, copied managed values. No entities, schema wrappers,
+    // deferred native getters or references to buffers that the producer reuses.
+    internal static bool EnqueueJson(string path,object snapshot,string marker)=>TryEnqueue(new(path,"",marker,Payload:snapshot));
+    internal static bool EnqueueDiagnostic(string marker,object snapshot,bool includeFields=false)
+        =>TryEnqueue(new(State.DiagnosticPath,"",marker,Payload:snapshot,PrefixPayload:true,IncludeFields:includeFields));
+    private static readonly JsonSerializerOptions DiagnosticJson=new(){IncludeFields=true};
     // Always consumes packet ownership: accepted -> worker, rejected -> release here.
     internal static bool EnqueueSnapshot(string path,in WorldSnapshotPacket packet)
     {
@@ -107,6 +114,13 @@ internal static class EvidenceJournalWorker
     }
     private static Record Format(Record record)
     {
+        if(record.Payload is{} payload)
+        {
+            string json=JsonSerializer.Serialize(payload,record.IncludeFields?DiagnosticJson:null);
+            string line=record.PrefixPayload?record.Marker+" "+json:json;
+            // Existing readers append durable completion markers to the console stream.
+            return new(record.Path,line,record.PrefixPayload?line:record.Marker);
+        }
         if(record.TraceSummary is{} counters)return new(record.Path,JsonSerializer.Serialize(new{kind="trace-stats",counters,final=record.TraceFinal}),record.Marker);
         if(record.Trace is{} trace){var traceFormatted=trace.FormatOnWorker();return new(record.Path,traceFormatted.Line,traceFormatted.Marker);}
         if(record.Fault is{} fault)return new(record.Path,JsonSerializer.Serialize(new{kind="activity-fault",fault,scope="runtime failure, not a tactical veto"}),record.Marker);

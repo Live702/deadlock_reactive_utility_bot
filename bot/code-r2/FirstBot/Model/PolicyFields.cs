@@ -3,6 +3,8 @@ namespace MetaBot.Model;
 public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleResources=8192,VisibleStructureTarget=16384 }
 public static class PolicyFields
 {
+    public static int? VisibleHealthIfAdmitted(ObservedEntity entity)
+        =>entity.Fields.HasFlag(PolicyField.VisibleResources)?entity.VisibleHealth:null;
     public const PolicyField Spatial=PolicyField.Position|PolicyField.Team|PolicyField.Kind|PolicyField.Alive;
     public const PolicyField TeamKnown=Spatial|PolicyField.Lane|PolicyField.Dormant;
     public const PolicyField MapPublic=Spatial|PolicyField.Lane|PolicyField.StructureRange|PolicyField.StructureIdentity;
