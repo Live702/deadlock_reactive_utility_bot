@@ -1,0 +1,68 @@
+using System.Numerics;
+using MetaBot.Decision.Fixtures;
+using MetaBot.Decision.Scheduling;
+using MetaBot.Model;
+int checks=0;void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
+var six=LeashingFixture.Seats.ToArray();var seats=LeashingFixture.TwelveSeats.ToArray();
+Check(six.Length==6&&six.All(s=>s.Ordinal==0)&&six.All(s=>s.Mode==$"leash-{s.Team}-{s.Lane}"),"legacy six labels/cardinality unchanged");
+Check(seats.Length==12&&seats.Distinct().Count()==12&&seats.Select(s=>s.Mode).Distinct().Count()==12,"12 typed seats and unique external modes");
+foreach(var group in seats.GroupBy(s=>(s.Team,s.Lane)))Check(group.Select(s=>s.Ordinal).Order().SequenceEqual(new[]{0,1}),"two seats for every team/lane");
+var roster=new SeatRoster(seats);
+for(int i=0;i<12;i++)
+{
+ uint p=(uint)(i+100),c=(uint)(i+500);if(i%2==0)roster.Initialized(p);
+ Check(roster.Bind(seats[i],p,c,i*3),"all slots observed, not sequential, bind unique");
+ if(i%2!=0)roster.Initialized(p);
+ Check(roster.Ready(p,seats[i].Team,seats[i].Lane),"both initialization orders reconcile");
+ Check(roster.Bind(seats[i],p,c,i*3),"duplicate bind idempotent");
+}
+Check(roster.Complete,"complete12 seat/controller/slot bijection");
+Check(!roster.Bind(new(2,1,2),999,999,63)&&roster.LastRejection==SeatRejection.UnexpectedSeat,"unexpected13th seat rejected");
+var second=new SeatRoster(seats);Check(!second.Bind(seats[0],0,500,0)&&second.LastRejection==SeatRejection.InvalidHandle,"zero full handle rejected");
+Check(!second.Bind(seats[0],100,500,64)&&second.LastRejection==SeatRejection.InvalidSlot,"invalid SDK slot rejected");
+Check(second.Bind(seats[0],100,500,5)&&!second.Complete,"partial native creation does not imply complete fixture");
+Check(!second.Bind(seats[1],100,501,6)&&second.LastRejection==SeatRejection.DuplicatePawn,"one pawn cannot claim two ordinals");
+Check(!second.Bind(seats[1],101,500,6)&&second.LastRejection==SeatRejection.DuplicateController,"controller seat unique");
+Check(!second.Bind(seats[1],101,501,5)&&second.LastRejection==SeatRejection.DuplicateSlot,"slot seat unique");
+second.Initialized(100);Check(!second.Ready(100,3,1)&&second.LastRejection==SeatRejection.NativeIdentity,"native identity mismatch never ready");
+Check(roster.RetirePawn(100)&&roster.TryController(500,out var old)&&old.Pawn==0,"pawn retirement preserves verified controller/seat");
+roster.Initialized(900);Check(roster.Bind(seats[0],900,500,40)&&roster.Ready(900,2,1),"natural new-pawn rebind uses same ordinal, observed changed slot");
+Check(roster.TryPawn(900,out var rebound)&&rebound.Generation==2&&roster.Expected==12,"rebind increments once, never seat13");
+Check(!roster.RetirePawn(100)&&roster.TryPawn(900,out _),"late old-pawn delete cannot retire replacement");
+Check(!roster.Alive(900,false)&&roster.Alive(900,true)&&!roster.Alive(900,true),"same-pawn revival exactly once");
+Check(roster.TryPawn(900,out var revived)&&revived.Generation==3&&!revived.Ready,"revived generation requires native ready confirmation");
+Check(roster.Ready(900,2,1)&&roster.Complete,"ready revival retains12 seat bijection");
+Check(roster.DeleteController(500)&&!roster.Complete&&!roster.Bind(seats[0],901,500,40),"lost controller cannot silently mint/adopt a replacement binding");
+var scheduler=new WorkScheduler(12);for(uint a=1;a<=12;a++)Check(scheduler.Reserve(a),"reserve expected scheduler seats");
+Check(scheduler.Occupancy==12&&!scheduler.Reserve(13)&&scheduler.LastRejection==WorkRejection.Capacity,"13th scheduler handle disclosed capacity failure");
+Check(!scheduler.MarkDirty(0,DirtyReason.Damage,1)&&scheduler.LastRejection==WorkRejection.InvalidActor,"invalid actor differentiated");
+Check(!scheduler.MarkDirty(1,DirtyReason.None,1)&&scheduler.LastRejection==WorkRejection.InvalidReason,"invalid reason differentiated");
+var service=new Dictionary<uint,int>();int maxWait=0;
+for(int tick=0;tick<240;tick++)
+{
+ for(uint a=1;a<=12;a++)Check(scheduler.MarkDirty(a,tick%2==0?DirtyReason.Damage:DirtyReason.Admission,tick),"storm coalescing admitted");
+ Check(scheduler.TryRun(tick,true,out var work),"one service slot per frame");maxWait=Math.Max(maxWait,tick-work.RequestedTick);service[work.Actor]=service.GetValueOrDefault(work.Actor)+1;
+ Check(!scheduler.TryRun(tick,true,out _),"cannot service twice in frame");
+}
+Check(maxWait<=12&&service.Count==12&&service.Values.Max()-service.Values.Min()<=1,"storm fairness and earliest dirty age bounded by12ticks");
+Check(scheduler.Pending(1,out var before)&&scheduler.MarkDirty(1,DirtyReason.Outcome,999)&&scheduler.Pending(1,out var after)&&before.RequestedTick==after.RequestedTick&&before.Sequence==after.Sequence,"repeated event preserves earliest request and sequence");
+scheduler.Remove(1);Check(scheduler.Reserve(13)&&scheduler.Occupancy==12&&!scheduler.Pending(1,out _),"old queued handle removed before new-generation reserve");
+var budget=new SharedTraceBudget();var actors=Enumerable.Range(1,12).Select(i=>(uint)i).ToArray();var consumers=SharedTraceBudget.RegisteredConsumers.ToArray();
+for(int tick=0;tick<10;tick++)
+{
+ budget.BeginTick(tick,actors);var all=budget.AllStatistics();Check(all.Count==120,"all per-seat consumers including zero quota disclosed");
+ foreach(uint a in actors){var own=all.Where(s=>s.Actor==a).ToArray();Check(own.Sum(s=>s.Share)==8&&own.Count(s=>s.Share==0)==2,"8slots and2rotating zero consumers, unchanged96ceiling");}
+ foreach(uint a in actors)foreach(string c in consumers)for(int i=0;i<2;i++)budget.Spend(a,c,tick);
+ Check(budget.GlobalUsed==96,"no trace ceiling increase at12 actors");
+}
+budget.BeginTick(20,actors);budget.Store(1,99,20,new(Visibility.Visible,20,"synthetic"));int used=budget.GlobalUsed;Check(budget.TryCached(1,"leash-plan",1,99,20,out _)&&budget.GlobalUsed==used,"same-tick cache hit does not consume fresh trace");
+budget.BeginTick(20,actors.Append(13u));Check(!budget.ActorAllocation.ContainsKey(13),"new handle cannot borrow into frozen roster slice");
+var nav=new NativePathBudget();int calls=0;for(int a=0;a<12;a++)if(nav.Admit(1,Vector3.Zero,new(0,500,0),0,false,true)=="admitted")calls++;
+Check(calls==1&&nav.Calls==1,"one global controlled path token across12actors");
+Check(nav.Admit(2,Vector3.Zero,new(0,1001,0),0,false,true)!="admitted","ordinary1000u leg cap retained");
+Check(!BirthSeparation.TryRadius(Vector3.Zero,Vector3.Zero,out _),"missing/zero own bounds never safe");
+Check(BirthSeparation.TryRadius(new(-20,-20,0),new(20,20,80),out float full)&&full>80,"unknown rotation uses full3D enclosing radius");
+Check(BirthSeparation.TryOrientedRadius(new(-20,-20,0),new(20,20,80),new(0,90,0),out float flat)&&flat<30,"verified upright hull uses enclosing XY radius");
+Check(!BirthSeparation.Clear(Vector3.Zero,50,new(116,0,0),50)&&BirthSeparation.Clear(Vector3.Zero,50,new(117,0,0),50),"actual pair clearance is strict sum radii plus16");
+Check(!BirthSeparation.Clear(Vector3.Zero,float.NaN,new(1000,0,0),50),"unknown radius cannot pass");
+Console.WriteLine($"PASS {checks} twelve fixture/lifecycle/scheduler/fairness/nav/trace/birth checks; native-free");

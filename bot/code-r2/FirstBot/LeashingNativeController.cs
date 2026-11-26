@@ -23,7 +23,7 @@ internal static partial class LeashingNativeController
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
     {
-        internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
+        internal uint Handle,Controller,Life=1;internal int Team,Lane,Ordinal;internal JsonDocument Profile;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
         internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
@@ -42,6 +42,7 @@ internal static partial class LeashingNativeController
 
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
+        internal readonly TargetCadence[] TargetCadence=[new(),new()];
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal LeashMovementExecutor Executor;
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
@@ -71,20 +72,33 @@ internal static partial class LeashingNativeController
         }
     }
     private static readonly Dictionary<uint,Actor> Actors=new();
-    private static readonly Dictionary<uint,(int Team,int Lane,uint Life)> Controllers=new();private static readonly WorkScheduler Scheduler=new(6);
+    private static readonly Dictionary<uint,(int Team,int Lane,uint Life)> Controllers=new();private static WorkScheduler Scheduler=new(TwelveFixtureRuntime.Expected);
     private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
     {
         if(Actors.ContainsKey(pawn.EntityHandle))return;
+        MetaBot.Decision.Fixtures.SeatBinding? twelveBinding=null;
+        if(TwelveFixtureRuntime.Enabled)
+        {
+            if(!TwelveFixtureRuntime.Roster.TryPawn(pawn.EntityHandle,out var binding)||!binding.Ready||binding.Seat.Team!=pawn.TeamNum||binding.Seat.Lane!=lane){TwelveFixtureRuntime.Fail("controller registration lacks ready seat",new{pawn=pawn.EntityHandle,lane});return;}
+            twelveBinding=binding;
+        }
         string name=LeashingFixture.PersonaForTeam(pawn.TeamNum);
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
         TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
-        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,
+        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+(TwelveFixtureRuntime.Enabled?Array.IndexOf(LeashingFixture.TwelveSeats.ToArray(),twelveBinding!.Seat)/64f:Actors.Count/32f),
             Executor=LeashingFixture.ExecutorForTeam(pawn.TeamNum,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")??"ours",Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_EXECUTOR")??"valve"),
             Home=PositionEstimate.From(new LeashingSeat(pawn.TeamNum,lane).BirthPoint,SourceId.PublicMap)};actor.Controller=pawn.Controller?.EntityHandle??0;
-        if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
+        if(twelveBinding!=null){actor.Life=twelveBinding.Generation;actor.Ordinal=twelveBinding.Seat.Ordinal;}
+        else if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
+        if(TwelveFixtureRuntime.Enabled)
+        {
+            if(!Scheduler.Reserve(actor.Handle)){TwelveFixtureRuntime.Fail("scheduler reserve rejected",new{actor=actor.Handle,actor.Team,actor.Lane,actor.Ordinal,actor.Life,rejection=Scheduler.LastRejection.ToString(),Scheduler.Capacity,Scheduler.Occupancy});return;}
+            TwelveFixtureRuntime.Registered[actor.Handle]=actor.Life;
+            TwelveFixtureRuntime.Receipt(actor.Life==1?"REGISTER":"REGISTER_REBIND",twelveBinding!,new{hero=pawn.HeroID.ToString(),difficulty=BotOwnership.DifficultyAtCreation(actor.Handle)?.ToString(),observedTeam=pawn.TeamNum,observedLane=(int)pawn.BotLane,persona=name,personaResource="MetaBot.Persona."+name,personaHash=TwelveFixtureRuntime.PersonaHash(name),executor=actor.Executor.ToString(),nativeAi=Bots.AiEnabled,phaseSeconds=actor.NextPlan-GlobalVars.CurTime,capacity=Scheduler.Capacity});
+        }
         EmitStructureProfile(actor);
         Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
             scope=LeashAiGuard.NativeAim?"USER-approved native-perception research/F17 exception; native aim/fire; utility goals; native actions observed":"USER leashing; custom aim/fire"}));
@@ -94,31 +108,47 @@ internal static partial class LeashingNativeController
     internal static void Deleted(uint handle)
     {
         if(Actors.Remove(handle,out var actor)){actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
+        if(TwelveFixtureRuntime.Enabled){NativeAdapter.Forget(handle);foreach(uint victim in NativeLethals.Where(p=>p.Value.Attacker==handle||p.Value.Victim==handle).Select(p=>p.Key).ToArray())NativeLethals.Remove(victim);}
         Controllers.Remove(handle);
     }
     internal static void Reset()
-    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
+    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Scheduler=new(TwelveFixtureRuntime.Expected);Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
     private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,0),Channel.None);
     internal static void Pump()
     {
-        if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;
+        if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;
+        if(TwelveFixtureRuntime.Enabled&&(!TwelveFixtureRuntime.Ready||TwelveFixtureRuntime.Failed))return;PumpTick=GlobalVars.TickCount;
         if(Bots.AiEnabled&&!LeashAiGuard.NativeAim){foreach(var a in Actors.Values)a.Runner.Yield(Context(a));return;}
         foreach(var a in Actors.Values)
         {
             var current=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);
             if(current is{IsValid:true}&&!current.IsAlive&&a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;a.Runner.Yield(Context(a));}
-            if(current is{IsValid:true,IsAlive:true}&&!a.WasAlive){a.WasAlive=true;a.Life++;Controllers[a.Controller]=(a.Team,a.Lane,a.Life);}
-            if(GlobalVars.CurTime>=a.NextPlan){Scheduler.MarkDirty(a.Handle,DirtyReason.Scheduled,GlobalVars.TickCount);a.NextPlan=GlobalVars.CurTime+.2f;}
+            if(current is{IsValid:true,IsAlive:true}&&!a.WasAlive){a.WasAlive=true;if(!TwelveFixtureRuntime.Enabled){a.Life++;Controllers[a.Controller]=(a.Team,a.Lane,a.Life);}}
+            if((!TwelveFixtureRuntime.Enabled||current is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(a.Handle))&&GlobalVars.CurTime>=a.NextPlan){MarkActorDirty(a,DirtyReason.Scheduled);a.NextPlan=GlobalVars.CurTime+.2f;}
         }
-        if(Scheduler.TryRun(GlobalVars.TickCount,true,out var work)&&Actors.TryGetValue(work.Actor,out var actor))
+        bool compute=!TwelveFixtureRuntime.Enabled||!Scheduler.Peek(GlobalVars.TickCount,out var pending)||PolicyPerception.TryPlanActor(pending.Actor);
+        if(Scheduler.TryRun(GlobalVars.TickCount,compute,out var work)&&Actors.TryGetValue(work.Actor,out var actor))
         {
-            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor.Handle);
-            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle))try{long at=Stopwatch.GetTimestamp();Plan(actor,pawn);actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;}catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor.Handle);bool completed=false;long at=Stopwatch.GetTimestamp();
+            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle))try{ulong before=actor.Decision;Plan(actor,pawn);completed=actor.Decision!=before;actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;}catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
+            if(TwelveFixtureRuntime.Enabled)Emit(actor,TraceRowType.Parameter,stackalloc float[9]{work.RequestedTick,GlobalVars.TickCount-work.RequestedTick,(float)work.Reasons,(ushort)work.Sequence,(ushort)(work.Sequence>>16),completed?1:0,(float)Stopwatch.GetElapsedTime(at).TotalMilliseconds,GlobalVars.TickCount,actor.Scene.Tick},1451);
         }
     }
+    private static void MarkActorDirty(Actor a,DirtyReason reason)
+    {
+        int tick=GlobalVars.TickCount;bool coalesced=Scheduler.Pending(a.Handle,out _);
+        if(!Scheduler.MarkDirty(a.Handle,reason,tick))
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_LEASH_SCHEDULER_REJECTED",new{actor=a.Handle,seat=new LeashingSeat(a.Team,a.Lane,a.Ordinal),a.Life,reason=reason.ToString(),tick,rejection=Scheduler.LastRejection.ToString(),Scheduler.Capacity,Scheduler.Occupancy});
+            if(TwelveFixtureRuntime.Enabled)TwelveFixtureRuntime.Fail("scheduler MarkDirty rejected",new{actor=a.Handle,reason=reason.ToString()});
+            return;
+        }
+        if(TwelveFixtureRuntime.Enabled&&Scheduler.Pending(a.Handle,out var request))Emit(a,TraceRowType.Parameter,stackalloc float[8]{tick,request.RequestedTick,(float)reason,coalesced?1:0,(ushort)request.Sequence,(ushort)(request.Sequence>>16),Scheduler.Capacity,Scheduler.Occupancy},1450);
+    }
+
     private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {
         if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
@@ -390,10 +420,11 @@ internal static partial class LeashingNativeController
         values[22]=intent.MoveRequested?1:0;values[23]=a.NativeInputCalls;values[24]=a.NativeGunFired;values[25]=a.NativeConfirmedTrooperKills;
         values[26]=a.ExecutorCalls;values[27]=(float)a.ExecutorTotalMs;values[28]=(float)a.ExecutorMaxMs;values[29]=a.NativeInputTick;values[30]=intent.Stand.HasValue?1:0;values[31]=a.Team;
         valid|=0xffff0000u&~(1u<<21);
+        if(TwelveFixtureRuntime.Enabled){var xyz=pawn.Position;values[15]=xyz.X;values[16]=xyz.Y;values[17]=xyz.Z;values[19]=a.Team;values[20]=a.Ordinal;valid|=(7u<<15)|(3u<<19);if(intent.Stand.HasValue){values[18]=Vector3.Distance(xyz,intent.Stand.Value);valid|=1u<<18;}}
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){FinishTwelveTrace();Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
         ObserveStructureSignal(e);

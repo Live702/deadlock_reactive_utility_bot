@@ -18,7 +18,7 @@ internal static partial class LeashingNativeController
         a.HotPending=true;a.HotCancelNative=true;a.HotTriggerTick=GlobalVars.TickCount;
         // Abandon our previous route before its next command; do not let a bootstrap retain a dangerous order.
         a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;a.NextPath=now;a.NextPlan=now;
-        Scheduler.MarkDirty(a.Handle,DirtyReason.Damage,GlobalVars.TickCount);
+        MarkActorDirty(a,DirtyReason.Damage);
         Emit(a,TraceRowType.Parameter,stackalloc float[6]{a.HotView.DamageFractionPerSecond,a.HotProfile.TriggerFraction,a.HotView.Zone.X,a.HotView.Zone.Y,a.HotView.Zone.Z,a.HotTriggerTick},1420);
     }
     private static void RefreshHotStove(Actor a,CCitadelPlayerPawn pawn)

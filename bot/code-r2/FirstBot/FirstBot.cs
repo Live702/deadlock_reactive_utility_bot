@@ -1,5 +1,6 @@
 using DeadworksManaged.Game;
 using MetaBot.Model;
+using MetaBot.Decision.Fixtures;
 using System.Numerics;
 using System.Diagnostics;
 using System.Text.Json;
@@ -37,6 +38,7 @@ public sealed partial class FirstBot : N5PluginBase
         public bool? FirstApply;
         public bool Ready;
         public int? IntendedLane;
+        public LeashingSeat? Seat;
         public float? WithinSince;
         public float? BrainFalseSince;
         public int BrainRetries;
@@ -227,6 +229,7 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
+        if(TwelveFixtureRuntime.Enabled&&(!TwelveFixtureRuntime.Ready||TwelveFixtureRuntime.Failed))return;
         if(e.Paused || !_inputs.TryGetValue(e.PlayerSlot,out var input))return;
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
         if(LeashAiGuard.NativeAim)
@@ -328,6 +331,7 @@ public sealed partial class FirstBot : N5PluginBase
     private readonly ActorCompositionBudget _compositionBudget=new();
     private void PlanCommandIntents()
     {
+        if(TwelveFixtureRuntime.Enabled&&(!TwelveFixtureRuntime.Ready||TwelveFixtureRuntime.Failed))return;
         int tick=GlobalVars.TickCount;bool controls=LeashAiGuard.NativeAim||!Bots.AiEnabled;
         if(LeashingNativeController.Enabled)LeashingNativeController.Pump();
         _compositionBudget.Begin();
@@ -385,7 +389,9 @@ public sealed partial class FirstBot : N5PluginBase
         }
         if(LeashingNativeController.Enabled&&GameRules.IsValid&&!LeashAiGuard.Verify())
         {_inputs.Clear();return;}
-        if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
+        if(TwelveFixtureRuntime.Enabled&&GameRules.IsValid&&Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART")=="1")
+        {_autostartDone=AdvanceTwelveFixture();if(TwelveFixtureRuntime.Failed)return;}
+        else if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)
         {
             _nextAttempt = GlobalVars.CurTime + 5f;
@@ -440,6 +446,7 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)
     {
+        if(TwelveFixtureRuntime.Enabled)TwelveDeleted(e.Entity.EntityHandle);
         foreach(int slot in _inputs.Where(p=>p.Value.Actor==e.Entity.EntityHandle || p.Value.Controller==e.Entity.EntityHandle).Select(p=>p.Key).ToArray())_inputs.Remove(slot);
         if(LeashingNativeController.Enabled)LeashingNativeController.Deleted(e.Entity.EntityHandle);
         _owned.Remove(e.Entity.EntityHandle);
@@ -448,6 +455,12 @@ public sealed partial class FirstBot : N5PluginBase
     }
     protected override void OnPawnHeroInitializedCore(CCitadelPlayerPawn pawn)
     {
+        if(TwelveFixtureRuntime.Enabled)
+        {
+            _initialized.Add(pawn.EntityHandle);TwelveFixtureRuntime.Roster.Initialized(pawn.EntityHandle);
+            try{TryTwelveRebind(pawn);}catch(Exception error){TwelveFixtureRuntime.Fail(error.Message,new{stage="hero initialized",pawn=pawn.EntityHandle});}
+            return;
+        }
         if(LeashingNativeController.Enabled&&!_owned.ContainsKey(pawn.EntityHandle)&&pawn.Controller is{} owner&&LeashingNativeController.TryControllerLane(owner.EntityHandle,out int recoveredLane))
         {
             _owned[pawn.EntityHandle]=new(){Start=pawn.Position,Goal=pawn.Position,Mode="leash-"+pawn.TeamNum+"-"+recoveredLane,IntendedLane=recoveredLane,Ready=true};
@@ -468,6 +481,7 @@ public sealed partial class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
+        TwelveFixtureRuntime.Reset();twelveConfig?.Dispose();twelveConfig=null;twelveSnaps.Clear();twelveRadii.Clear();twelveStart=null;twelveSnapIndex=0;trustedRadius=0;nextTwelveSummary=0;
         LeashingNativeController.Reset();
         _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;

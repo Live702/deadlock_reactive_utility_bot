@@ -37,11 +37,15 @@ internal static partial class LeashingNativeController
         {
             a.NativeChosen=0;
             uint? enemy=pawn.BotBrain is{IsValid:true} brain?brain.Enemy?.EntityHandle:null;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,policyInput=false,scope="USER-approved F17 research exception; no SetEnemy correction"});
+            var copied=new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,policyInput=false,scope="USER-approved F17 research exception; no SetEnemy correction"};
+            if(TwelveFixtureRuntime.Enabled)EmitTwelveTarget(a,tick,phase,copied,new(0,enemy,enemy,false,"no-choice -> native free",null,null));
+            else EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",copied);
             return;
         }
         var receipt=NativeAdapter.TickTarget(pawn,chosen);
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt});
+        var copiedReceipt=new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt};
+        if(TwelveFixtureRuntime.Enabled)EmitTwelveTarget(a,tick,phase,copiedReceipt,new(a.NativeChosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.SetEnemyIssued,receipt.Status,receipt.DisagreesBefore,receipt.DisagreesAfter));
+        else EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",copiedReceipt);
         if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
         {
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
@@ -123,11 +127,12 @@ internal static partial class LeashingNativeController
         var receipt=ValveAimResearchAdapter.ComposeNative(command,world);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
+        if(TwelveFixtureRuntime.Enabled)EmitTwelveCommand(a,receipt,b,running);
+        else EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
         a.NativeInputCalls++;a.NativeInputTick=tick;
         float attack=b.ButtonsPb is{} knownButtons?(knownButtons.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:float.NaN;
         Span<float> values=stackalloc float[4]{attack,b.Forwardmove,b.Leftmove,(float)a.Executor};
-        Emit(a,TraceRowType.Parameter,values,123,0x80000000);
+        if(!TwelveFixtureRuntime.Enabled)Emit(a,TraceRowType.Parameter,values,123,0x80000000);
         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
     }
     private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)

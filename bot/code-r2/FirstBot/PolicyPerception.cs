@@ -91,6 +91,7 @@ public sealed class PolicyPerception : N5PluginBase
         // Record the complete set a consumer may inspect, even when it ultimately selects no target.
         if(!Audit.Use(frame,consumer,frame.AdmittedEntities.Select(e=>e.Handle).Append(frame.Self.Handle),GlobalVars.CurTime))
         { _rejectedTotal++;throw new InvalidOperationException("Perception audit refused policy frame."); }
+        if(TwelveFixtureRuntime.Enabled)TwelveFixtureRuntime.Perception(pawn.EntityHandle,consumer,candidateCount,visibility.Values.Count(v=>v.State==Visibility.Visible),visibility.Values.Count(v=>v.State==Visibility.Unknown),visibility.Values.Count(v=>v.State==Visibility.Hidden),frame.AdmittedEntities.Count);
         double total=timer.Elapsed.TotalMilliseconds;Costs.Add(total);
         if(total>4)Console.WriteLine("N5_PERCEPTION_CAPTURE_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,consumer,candidateCount,observeMs,visibilityMs,total,otherMs=total-observeMs-visibilityMs}));
         return frame;

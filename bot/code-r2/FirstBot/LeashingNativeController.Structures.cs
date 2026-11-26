@@ -89,7 +89,7 @@ internal static partial class LeashingNativeController
     {
         if(attacker?.Schema is not(Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2))return;
         a.LastStructureDamage=GlobalVars.CurTime;a.NextPlan=GlobalVars.CurTime;
-        Scheduler.MarkDirty(a.Handle,DirtyReason.Damage,GlobalVars.TickCount);
+        MarkActorDirty(a,DirtyReason.Damage);
         Span<float> value=stackalloc float[1]{a.LastStructureDamage};var h=Header(a,TraceRowType.Terms,1411) with {Target=attacker.EntityHandle,Valid=1};Trace?.Append(in h,value);
     }
     private static void ObserveStructureSignal(ModifierEvent e)
@@ -103,7 +103,7 @@ internal static partial class LeashingNativeController
             if(!a.VisibleWalkerAt.TryGetValue(handle,out var at)||now<at||now-at>TeamKnowledge.MaximumNativeAge)continue;
             if(cast.Ability?.AbilityName!="citadel_ability_tier2boss_stomp")continue;
             a.SeenStompUntil[handle]=now+StructureDanger.NominalWindup;a.NextPlan=now;
-            Scheduler.MarkDirty(a.Handle,DirtyReason.Admission,GlobalVars.TickCount);
+            MarkActorDirty(a,DirtyReason.Admission);
             var h=Header(a,TraceRowType.Terms,1412) with {Target=handle,Valid=3};Trace?.Append(in h,value);
         }
     }
