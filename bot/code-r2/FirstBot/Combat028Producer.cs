@@ -75,7 +75,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         OpponentPath=Path==null?null:Path+"-opponent";CatalogPath=Path==null?null:Path+"-catalog";
         CampEpochs=new();PendingDeaths.Clear();TrackedTargets.Clear();DeathWitnessed.Clear();Array.Clear(NativeClasses);Array.Clear(TrackedIndices);Array.Clear(ObservedDeadState);Array.Clear(LifeEpochs);NativeLives.Clear();NativeCallbackSequence=0;LivenessCursor=0;UnattributedGunSamples=0;
         Roles.EnsureCapacity(16384);Links.EnsureCapacity(4096);
-        AppliedInputs.Clear();AppliedLinks.Clear();Array.Clear(NextAimSample);Array.Clear(AimWindows);Array.Clear(LatestAim);Array.Clear(SampleActors);Array.Clear(SampleTargets);Array.Clear(CompletePathEpisodes);Array.Clear(NextPathTry);
+        AppliedInputs.Clear();AppliedLinks.Clear();HeavyInputs.Clear();HeavyExecutions.Clear();Array.Clear(NextAimSample);Array.Clear(AimWindows);Array.Clear(LatestAim);Array.Clear(SampleActors);Array.Clear(SampleTargets);Array.Clear(CompletePathEpisodes);Array.Clear(NextPathTry);
         Sequence=OpponentSequence=CatalogSequence=0;Archive=new();Roles.Clear();Links.Clear();Array.Clear(ClassKinds);Array.Clear(ClassGeneration);
         if(Path!=null)
         {
@@ -136,6 +136,8 @@ public sealed partial class Combat028Producer : N5PluginBase
         bool afterburn=(ability?.DesignerName.Contains("afterburn",StringComparison.OrdinalIgnoreCase)==true || inflictor?.DesignerName.Contains("afterburn",StringComparison.OrdinalIgnoreCase)==true);
         string source=Combat028DamageMechanism.Classify(citadelType,sourceBits,afterburn);
         var appliedLink=AppliedLink(actor,target);
+        var heavyExecution=ObserveHeavyExecution(actor,target,tick,lost,nativeDamageFlags);
+        if(heavyExecution.Execution!=0)appliedLink=heavyExecution;
         if(target is{} full && before>0 && lost>=before && !DeathWitnessed.Contains(full))
         {
             bool pending=false;foreach(var value in PendingDeaths)if(value.Target==full){pending=true;break;}
@@ -273,7 +275,9 @@ public sealed partial class Combat028Producer : N5PluginBase
         if(caller?.Schema is not Schema.CCitadel_BreakableProp box)return;
         var target=Capture(caller);var actor=Capture(box.m_hBreaker?.Entity);bool heavy=box.VData?.m_bHeavyMeleeOnly==true;
         int tick=GlobalVars.TickCount;string role=Role(actor);var link=Link(actor,target);
-        var packet=new Combat028Packet(Combat028PacketKind.Break,++Sequence,tick,role,actor,target,link.Episode,link.Execution,Flag:heavy);
+        var heavyLink=HeavyLink(actor,target);
+        var packet=new Combat028Packet(Combat028PacketKind.Break,++Sequence,tick,role,actor,target,link.Episode,link.Execution,Flag:heavy,
+            EpisodeNumber:heavyLink.Episode,ExecutionNumber:heavyLink.Execution,LifeEpoch:target is{} broken?NativeLives.GetValueOrDefault(broken,-1):-1);
         EvidenceJournalWorker.Enqueue028(Path,in packet);
     }
     [GameEventHandler("currency_claimed_display")]

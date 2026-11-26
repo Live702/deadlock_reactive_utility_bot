@@ -84,5 +84,12 @@ var reachRows=JsonNode.Parse(JsonNode.Parse(reachPacket.FormatOnWorker().Line)![
 Check(reachRows.Count==3 && reachRows[1]!["kind"]!.GetValue<string>()=="reach-observation" && reachRows[1]!["distance"]!.GetValue<float>()==100 && reachRows[1]!["range"]!.GetValue<float>()==700,"actual copied input includes separate native-distance/range observation before execution");
 var nearPacket=new Combat028Packet(Combat028PacketKind.NearObserver,5,102,"unknown",actor,target,NativeClearLOS:false,TraceFraction:.25f,StartInSolid:false,Source:"blocked");
 Check(nearPacket.FormatOnWorker().Marker.StartsWith("N5_NEAR_ADMISSION_MARKER "),"observer diagnostics have distinct durable marker namespace");
+Check(Combat028DamageMechanism.HeavyMelee(0x200000000UL) && !Combat028DamageMechanism.HeavyMelee(0x400000000UL) && !Combat028DamageMechanism.HeavyMelee(0x600000000UL) && !Combat028DamageMechanism.HeavyMelee(null),"heavy64bit flag retained, light/conflicting/missing flags never heavy credit");
+var heavyPacket=new Combat028Packet(Combat028PacketKind.HeavyExecution,100,200,"subject",actor,target,EpisodeNumber:7,ExecutionNumber:-100,AppliedInputSequence:9,AppliedDecisionTick:199,NativeDamageFlags:0x200000000UL);
+var heavyRow=JsonNode.Parse(JsonNode.Parse(heavyPacket.FormatOnWorker().Line)!["payload"]!.GetValue<string>())!["records"]![0]!;
+Check(heavyRow["id"]!.GetValue<string>()=="028-heavy-100" && heavyRow["appliedInput"]!.GetValue<string>()=="028-applied-9" && heavyRow["native"]!.GetValue<bool>() && heavyRow["action"]!.GetValue<string>()=="heavy_melee","native heavy execution has separate ID and actual input provenance");
+var meleeInput=new Combat028Packet(Combat028PacketKind.InputApplied,99,199,"subject",actor,target,EpisodeNumber:7,ExecutionNumber:9,AppliedButtons:0x100000000UL);
+var meleeRows=JsonNode.Parse(JsonNode.Parse(meleeInput.FormatOnWorker().Line)!["payload"]!.GetValue<string>())!["records"]!.AsArray();
+Check(meleeRows[1]!["kind"]!.GetValue<string>()=="input-applied" && !meleeRows[1]!["native"]!.GetValue<bool>(),"copied Weapon1 input alone never becomes native heavy execution");
 Combat028AllocationProof.Run();
 Console.WriteLine($"{checks} pure checks passed; runtimeProof=false");

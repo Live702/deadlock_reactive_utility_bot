@@ -65,13 +65,41 @@ public sealed partial class Combat028Producer
     // No SDK, formatting, native lookup or allocation in this usercmd receipt.
     internal static void AppliedInput(uint actor,in ScalarCommandIntent intent,int tick)
     {
-        if(Path==null || !AppliedInputs.Consume(actor,intent.DecisionTick,tick,(intent.Buttons1&(ulong)InputButton.Attack)!=0,out var applied))return;
+        if(Path==null || !AppliedInputs.Consume(actor,intent.DecisionTick,tick,(intent.Buttons1&(ulong)(InputButton.Attack|InputButton.Weapon1))!=0,out var applied))return;
         var packet=new Combat028Packet(Combat028PacketKind.InputApplied,++Sequence,tick,"subject",Combat028Identity.FromPacked(actor),Combat028Identity.FromPacked(applied.Target),
             LifeEpoch:applied.LifeEpoch,EpisodeNumber:applied.Episode,ExecutionNumber:applied.Execution,AppliedDecisionTick:intent.DecisionTick,AppliedButtons:intent.Buttons1,AppliedPitch:intent.Pitch,AppliedYaw:intent.Yaw,AimSample:LatestAim[actor&0x3fff],HasNativeAim:true,PathReady:CompletePathEpisodes[actor&0x3fff]==applied.Episode);
         var key=(actor,applied.Target);
         if(AppliedLinks.Count>=4096 && !AppliedLinks.ContainsKey(key))throw new InvalidOperationException("028 applied-link capacity exhausted");
         AppliedLinks[key]=(applied.Episode,applied.Execution,applied.LifeEpoch);
+        if((intent.Buttons1&(ulong)InputButton.Weapon1)!=0)
+        {
+            if(HeavyInputs.Count>=4096 && !HeavyInputs.ContainsKey(key))throw new InvalidOperationException("028 heavy input capacity exhausted");
+            HeavyInputs[key]=(applied.Episode,applied.Execution,applied.LifeEpoch,tick);
+        }
         EvidenceJournalWorker.Enqueue028(Path,in packet);
+    }
+    private static readonly Dictionary<(uint Actor,uint Target),(long Episode,long Input,int Life,int Tick)> HeavyInputs=new(4096);
+    private static readonly Dictionary<(Combat028Identity Actor,Combat028Identity Target),(long Episode,long Execution,int Life)> HeavyExecutions=new(4096);
+    private static (long Episode,long Execution) HeavyLink(Combat028Identity? actor,Combat028Identity? target)
+    {
+        if(actor is not{} a || target is not{} t)return default;
+        var found=HeavyExecutions.GetValueOrDefault((a,t));
+        return NativeLives.TryGetValue(t,out int life) && life==found.Life?(found.Episode,found.Execution):default;
+    }
+    private static (long Episode,long Execution) ObserveHeavyExecution(Combat028Identity? actor,Combat028Identity? target,int tick,int lost,ulong? flags)
+    {
+        if(actor is not{} a || target is not{} t || Role(a)!="subject" || lost<=0 || !Combat028DamageMechanism.HeavyMelee(flags))return default;
+        uint packedActor=(uint)(a.index|(a.generation<<14)),packedTarget=(uint)(t.index|(t.generation<<14));
+        var input=HeavyInputs.GetValueOrDefault((packedActor,packedTarget));
+        if(input.Input<=0 || input.Tick>tick || !NativeLives.TryGetValue(t,out int life) || input.Life!=life)return default;
+        if(HeavyExecutions.Count>=4096 && !HeavyExecutions.ContainsKey((a,t)))throw new InvalidOperationException("028 heavy execution capacity exhausted");
+        int ordinal=++Sequence;
+        var packet=new Combat028Packet(Combat028PacketKind.HeavyExecution,ordinal,tick,"subject",a,t,
+            LifeEpoch:life,EpisodeNumber:input.Episode,ExecutionNumber:-ordinal,AppliedInputSequence:input.Input,AppliedDecisionTick:input.Tick,
+            NativeDamageFlags:flags,AimSample:LatestAim[a.index]);
+        HeavyExecutions[(a,t)]=(input.Episode,-ordinal,life);
+        EvidenceJournalWorker.Enqueue028(Path!,in packet);
+        return(input.Episode,-ordinal);
     }
     private static readonly Dictionary<(uint Actor,uint Target),(long Episode,long Execution,int Life)> AppliedLinks=new(4096);
     private static (long Episode,long Execution) AppliedLink(Combat028Identity? actor,Combat028Identity? target)

@@ -3,21 +3,28 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace MetaBot.Model;
-public enum Combat028PacketKind {Damage,Kill,CampClear,Break,Reward,Opponent,CampMembership,DeathWitness,LifeBoundary,ModifierDiagnostic,Admission,InputApplied,NativeAimSample,NearAdmission,EpisodePath,NearObserver,NearPlanSummary}
+public enum Combat028PacketKind {Damage,Kill,CampClear,Break,Reward,Opponent,CampMembership,DeathWitness,LifeBoundary,ModifierDiagnostic,Admission,InputApplied,NativeAimSample,NearAdmission,EpisodePath,NearObserver,NearPlanSummary,HeavyExecution}
 // Game-thread capture value. Strings must be pre-existing source/context values;
 // id formatting, JSON, proof-object construction and hashing belong to worker.
 public readonly record struct Combat028Packet(Combat028PacketKind Kind,int Sequence,int Tick,string Role,
     Combat028Identity? Actor,Combat028Identity? Target,string? Episode=null,string? Execution=null,
     int Amount=0,string Source="unknown",bool Flag=false,string? Camp=null,OpponentDecision Decision=default,
     int? DiagnosticReward=null,Combat028Identity? DiagnosticOwner=null,Combat028Identity? DiagnosticClaimer=null,
-    Combat028Identity? DiagnosticCollection=null,ReadOnlyMemory<Combat028Identity> CampMembers=default,Combat028RewardProof? CreditProof=null,string? BreakEvent=null,Combat028Identity? CampController=null,int? CampEpoch=null,string? CampNativeName=null,string? CampTargetName=null,string? CampResolution=null,int? HealthBefore=null,long CallbackSequence=0,string? Witness=null,bool SerialChecked=false,bool NotAliveOrInvalid=false,bool DiagnosticOnly=false,string? NativeClass=null,int RawAttackerIndex=-1,int RawTargetIndex=-1,int LifeEpoch=0,string ActorCategory="unknown",Combat028Identity? GenericCastEntity=null,ReadOnlyMemory<int> CampMemberLives=default,int? RawPayloadDamageType=null,int? SourceDamageBits=null,ulong? NativeDamageFlags=null,int? CitadelDamageType=null,Combat028Identity? DamageAbility=null,Combat028Identity? DamageInflictor=null,bool IdentifiedAfterburn=false,long EpisodeNumber=0,long ExecutionNumber=0,int AppliedDecisionTick=0,ulong AppliedButtons=0,float AppliedPitch=0,float AppliedYaw=0,Combat028AimSample AimSample=default,string? VisibilityState=null,int DormantState=-1,Combat028AimResult AimResult=default,float PathLength=0,bool HasNativeAim=false,bool PathReady=false,bool? NativeClearLOS=null,float? TraceFraction=null,bool? StartInSolid=null,uint? TraceHit=null)
+    Combat028Identity? DiagnosticCollection=null,ReadOnlyMemory<Combat028Identity> CampMembers=default,Combat028RewardProof? CreditProof=null,string? BreakEvent=null,Combat028Identity? CampController=null,int? CampEpoch=null,string? CampNativeName=null,string? CampTargetName=null,string? CampResolution=null,int? HealthBefore=null,long CallbackSequence=0,string? Witness=null,bool SerialChecked=false,bool NotAliveOrInvalid=false,bool DiagnosticOnly=false,string? NativeClass=null,int RawAttackerIndex=-1,int RawTargetIndex=-1,int LifeEpoch=0,string ActorCategory="unknown",Combat028Identity? GenericCastEntity=null,ReadOnlyMemory<int> CampMemberLives=default,int? RawPayloadDamageType=null,int? SourceDamageBits=null,ulong? NativeDamageFlags=null,int? CitadelDamageType=null,Combat028Identity? DamageAbility=null,Combat028Identity? DamageInflictor=null,bool IdentifiedAfterburn=false,long EpisodeNumber=0,long ExecutionNumber=0,int AppliedDecisionTick=0,ulong AppliedButtons=0,float AppliedPitch=0,float AppliedYaw=0,Combat028AimSample AimSample=default,string? VisibilityState=null,int DormantState=-1,Combat028AimResult AimResult=default,float PathLength=0,bool HasNativeAim=false,bool PathReady=false,bool? NativeClearLOS=null,float? TraceFraction=null,bool? StartInSolid=null,uint? TraceHit=null,long AppliedInputSequence=0)
 {
     public (string Line,string Marker) FormatOnWorker()
     {
         string id=$"028-{Kind}-{Tick}-{Sequence}";
         string? episode=EpisodeNumber>0?$"028-episode-{EpisodeNumber}":Episode;
-        string? execution=ExecutionNumber>0?$"028-applied-{ExecutionNumber}":Execution;
+        string? execution=ExecutionNumber>0?$"028-applied-{ExecutionNumber}":ExecutionNumber<0?$"028-heavy-{-ExecutionNumber}":Execution;
+        bool primaryApplied=(AppliedButtons&1)!=0;
         JsonObject row=Kind switch {
+            Combat028PacketKind.HeavyExecution=>new(){["id"]=execution,["tick"]=Tick,["kind"]="executed",["channel"]="native-execution",["role"]=Role,
+                ["actor"]=Combat028Adapter.Identity(Actor),["target"]=Combat028Adapter.Identity(Target),["episode"]=episode,
+                ["native"]=true,["nativeSource"]="DamageTaken positive HealthLost with64bit HeavyMelee flag and saved actual Weapon1 input",
+                ["executed"]=true,["action"]="heavy_melee",["command"]=AppliedInputSequence,["damageFlags64"]=NativeDamageFlags,
+                ["appliedInput"]=$"028-applied-{AppliedInputSequence}",["appliedTick"]=AppliedDecisionTick,["observedMeleeAttackType"]=AimSample.MeleeAttackType,
+                ["attribution"]="saved full actor/target/life + native heavy flag; developer applied-input context; no native shot GUID"},
             Combat028PacketKind.NearPlanSummary=>new(){["id"]=id,["tick"]=Tick,["kind"]="near-plan-summary",["channel"]="N5_NEAR_ADMISSION",["role"]="unknown",
                 ["actor"]=Combat028Adapter.Identity(Actor),["observerRows"]=RawAttackerIndex,["targetRows"]=RawTargetIndex,
                 ["observerOverflow"]=Amount,["targetOverflow"]=HealthBefore,["observerCap"]=24,["targetCap"]=8,
@@ -58,9 +65,9 @@ public readonly record struct Combat028Packet(Combat028PacketKind Kind,int Seque
             Combat028PacketKind.Admission=>new(){["id"]=id,["tick"]=Tick,["kind"]="observe",["channel"]="N5_COMBAT",["role"]=Role,
                 ["actor"]=Combat028Adapter.Identity(Actor),["target"]=Combat028Adapter.Identity(Target),["episode"]=episode,
                 ["admitted"]=true,["scope"]="fresh combat-command PolicyPerception.Use + SelfLineOfFire + optional lane gate"},
-            Combat028PacketKind.InputApplied=>new(){["id"]=execution,["tick"]=Tick,["kind"]="executed",["channel"]="developer-execution",["role"]=Role,
+            Combat028PacketKind.InputApplied=>new(){["id"]=execution,["tick"]=Tick,["kind"]=primaryApplied?"executed":"input-applied",["channel"]="developer-execution",["role"]=Role,
                 ["actor"]=Combat028Adapter.Identity(Actor),["target"]=Combat028Adapter.Identity(Target),["episode"]=episode,
-                ["native"]=false,["executed"]=true,["action"]="fire",["attackApplied"]=true,["appliedTick"]=Tick,["decisionTick"]=AppliedDecisionTick,
+                ["native"]=false,["executed"]=true,["action"]=primaryApplied?"fire":"melee-input",["attackApplied"]=primaryApplied,["appliedTick"]=Tick,["decisionTick"]=AppliedDecisionTick,
                 ["command"]=ExecutionNumber,["commandIdentitySource"]="developer receipt sequence; not native command or shot GUID",
                 ["executionSource"]="FirstBot sole writer, after fresh scalar command copied",["appliedButtons1"]=AppliedButtons,["appliedPitch"]=AppliedPitch,["appliedYaw"]=AppliedYaw},
             Combat028PacketKind.Damage=>Combat028Adapter.Damage(id,Tick,Role,Actor,Target,episode,Amount,Source,execution,healthBefore:HealthBefore),
@@ -98,12 +105,12 @@ public readonly record struct Combat028Packet(Combat028PacketKind Kind,int Seque
             {
                 float distance=System.Numerics.Vector3.Distance(AimSample.EyePosition,AimSample.AdmittedTargetPosition);
                 bool nativeRange=AimSample.WeaponRange is{} range && float.IsFinite(range) && range>0;
-                float effectiveRange=nativeRange?AimSample.WeaponRange!.Value:600;
+                float effectiveRange=primaryApplied?(nativeRange?AimSample.WeaponRange!.Value:600):100;
                 rows.Add(new(){["id"]=id+"-reach",["tick"]=Tick,["kind"]="reach-observation",["channel"]="N5_COMBAT",
                     ["actor"]=Combat028Adapter.Identity(Actor),["target"]=Combat028Adapter.Identity(Target),["episode"]=episode,["lifeEpoch"]=LifeEpoch,
                     ["native"]=true,["nativeSource"]="captured native EyePosition and admitted target Position at composition",
                     ["distance"]=distance,["range"]=effectiveRange,["inRange"]=distance<=effectiveRange,
-                    ["rangeSource"]=nativeRange?"native primary ability VData.m_mapWeaponInfos[primary].m_flRange":"developer stop distance600(gun)",
+                    ["rangeSource"]=primaryApplied?(nativeRange?"native primary ability VData.m_mapWeaponInfos[primary].m_flRange":"developer stop distance600(gun)"):"developer stop distance100(melee)",
                     ["pathReady"]=PathReady,["sampleTick"]=AppliedDecisionTick,["appliedTick"]=Tick});
             }
         }
