@@ -65,7 +65,7 @@ internal static partial class LeashingNativeController
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
     {
         if(Actors.ContainsKey(pawn.EntityHandle))return;
-        string name=pawn.TeamNum==2?"leash-cautious":"leash-aggressive";
+        string name=LeashingFixture.PersonaForTeam(pawn.TeamNum);
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
         TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
