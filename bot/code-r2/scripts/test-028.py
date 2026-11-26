@@ -27,7 +27,7 @@ def fixture():
                        guardianConVar=1300, sourcedRange=1000, rangeSource='synthetic source', policyInput=False,
                        position=dict(x=10000, y=10000, z=0)) for team in [2, 3]]
     config = dict(schema='028-synthetic-v1', synthetic=True, actors=actors, targets=targets,
-                  camps=[dict(id='A', membershipSource='synthetic native spawn catalog', members=[ident(40), ident(41)])], structures=structures)
+                  camps=[dict(id='A',controller=ident(70),campEpoch='A-1', membershipSource='synthetic native spawn catalog', members=[ident(40), ident(41)])], structures=structures)
     rows = []
 
     def add(kind, tick, channel='N5_COMBAT', **fields):
@@ -50,16 +50,16 @@ def fixture():
         add('position', base+5, actor=ident(10), native=True, startTick=base+3, endTick=base+5, position=[5, 0, 0], velocity=[10, 0, 0])
         add('input-owner', base+5, actor=ident(10), command=base, writer='n5')
         add('request', base+5, **common)
-        execution = add('executed', base+6, 'native-execution', native=True, executed=True, nativeSource='synthetic AbilityExecuted/fire',
+        execution = add('executed', base+6, 'native-execution' if target==50 else 'developer-execution', native=target==50, executed=True, nativeSource='synthetic heavy-execution' if target==50 else None, executionSource='synthetic applied usercmd', attackApplied=True, appliedTick=base+6,
                         command=base, action='heavy_melee' if target == 50 else 'fire', **common)
         if target == 50:
             broken = add('break', base+7, 'native-break', native=True, nativeSource='synthetic OnBreak', execution=execution, heavyOnly=True, **common)
             add('reward', base+8, 'native-reward', native=True, nativeSource='synthetic reward', breakEvent=broken, amount=10, **common)
         else:
-            add('applied-damage', base+7, 'native-damage', native=True, nativeSource='synthetic DamageTaken', healthLost=10, execution=execution, **common)
+            add('applied-damage', base+7, 'native-damage', native=True, nativeSource='synthetic DamageTaken', healthLost=10, damageSource='bullet', execution=execution, **common)
             add('kill', base+8, 'native-kill', native=True, nativeSource='synthetic entity_killed', cause='combat', **common)
         if target == 41:
-            add('camp-cleared', base+9, 'native-camp', native=True, nativeSource='synthetic OnCampCleared', actor=ident(10), camp='A')
+            add('camp-cleared', base+9, 'native-camp', native=True, nativeSource='synthetic OnCampCleared', actor=None,controller=ident(70),campEpoch='A-1',camp='A')
     return config, rows
 
 
@@ -165,6 +165,28 @@ class Episodes(unittest.TestCase):
         result=check_episodes(self.config,self.rows)
         self.assertTrue(result['pass_'],result['failures'])
 
+    def test_fire_is_explicitly_developer_execution_not_native_shot(self):
+        row=self.event('executed');self.assertEqual(row['channel'],'developer-execution');self.assertFalse(row['native'])
+        self.assertTrue(check_episodes(self.config,self.rows)['pass_'])
+        row['attackApplied']=False;self.reject('requested-not-executed')
+
+    def test_native_shot_claim_does_not_replace_applied_input(self):
+        row=self.event('executed');row.update(channel='native-execution',native=True,nativeSource='GunFired no target payload')
+        self.reject('requested-not-executed')
+
+    def test_camp_clear_requires_controller_epoch_not_activator(self):
+        clear=next(e for e in self.rows if e['kind']=='camp-cleared');self.assertIsNone(clear['actor'])
+        self.assertTrue(check_episodes(self.config,self.rows)['pass_'])
+        clear['controller']=ident(70,3);self.reject('camp-controller-epoch-mismatch')
+
+    def test_camp_clear_before_final_kill_same_tick_reconciles(self):
+        clear=next(e for e in self.rows if e['kind']=='camp-cleared');last=self.event('kill',41);clear['tick']=last['tick']
+        self.rows.remove(clear);self.rows.insert(self.rows.index(last),clear)
+        self.assertTrue(check_episodes(self.config,self.rows)['pass_'])
+
+    def test_fire_input_requires_native_bullet_damage(self):
+        self.event('applied-damage')['damageSource']='unknown';self.reject('damage-execution-source-mismatch')
+
     def test_stationary_aim_fails(self):
         for e in self.rows:
             if e['kind'] == 'position':
@@ -179,7 +201,7 @@ class Episodes(unittest.TestCase):
 
     def test_requested_not_executed_fails(self):
         self.event('executed')['kind'] = 'request'
-        self.reject('applied-without-native-execution')
+        self.reject('applied-without-execution')
 
     def test_structure_death_fails(self):
         self.rows.append(dict(id='structure-death', tick=200, kind='kill', channel='native-kill', actor=ident(60), target=ident(10), native=True, nativeSource='entity_killed', cause='structure'))

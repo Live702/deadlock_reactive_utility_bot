@@ -95,7 +95,7 @@ def check_episodes(fixture, records):
         camps = {c['id']: c for c in fixture['camps']}
         for camp in camps.values():
             members = [identity(x) for x in camp['members']]
-            if not camp.get('membershipSource') or not members or len(set(members)) != len(members) or any(m not in targets or targets[m].get('camp') != camp['id'] for m in members):
+            if not camp.get('campEpoch') or not identity(camp['controller']) or not camp.get('membershipSource') or not members or len(set(members)) != len(members) or any(m not in targets or targets[m].get('camp') != camp['id'] for m in members):
                 raise ValueError('camp membership unknown/unsourced/incomplete')
     except (ValueError, KeyError, TypeError) as error:
         return dict(pass_=False, failures=[dict(code='fixture-invalid', event=None, detail=str(error))], runtimeProof=False)
@@ -149,10 +149,13 @@ def check_episodes(fixture, records):
             if kind == 'camp-cleared':
                 if channel != 'native-camp' or event.get('native') is not True or not event.get('nativeSource'):
                     fail('camp-terminal-not-native', event)
-                elif event.get('actor') is None:
-                    fail('unknown-attribution', event, 'camp activator absent')
                 else:
-                    clears.append(event)
+                    try:
+                        camp=camps[event['camp']]
+                        if identity(event['controller'])!=identity(camp['controller']) or event.get('campEpoch')!=camp['campEpoch']:
+                            fail('camp-controller-epoch-mismatch',event)
+                        else:clears.append(event) # activator stays observed/unknown; no substitution
+                    except (KeyError,TypeError,ValueError):fail('camp-controller-epoch-mismatch',event)
                 continue
             if kind == 'input-owner':
                 actor = identity(event['actor'])
@@ -245,7 +248,10 @@ def check_episodes(fixture, records):
                 pass  # Requests are retained but never native-execution proof.
             elif kind == 'executed':
                 action = event.get('action')
-                if not episode.observed or not episode.reached or channel != 'native-execution' or event.get('native') is not True or event.get('executed') is not True or not event.get('nativeSource') or action not in ('fire', 'cast', 'heavy_melee'):
+                developer_fire=action=='fire' and channel=='developer-execution' and event.get('native') is False and event.get('attackApplied') is True and event.get('appliedTick')==tick and bool(event.get('executionSource'))
+                native_action=action in ('cast','heavy_melee') and channel=='native-execution' and event.get('native') is True and bool(event.get('nativeSource')) and event.get('ambiguous') is not True
+                if action=='cast' and (event.get('ambiguous') is not False or not event.get('ability')):native_action=False
+                if not episode.observed or not episode.reached or event.get('executed') is not True or not (developer_fire or native_action):
                     fail('requested-not-executed', event)
                 else:
                     if writers.get((actor, event.get('command'))) != actors[actor]['controller']:
@@ -258,9 +264,12 @@ def check_episodes(fixture, records):
                 if channel != 'native-damage' or event.get('native') is not True or not event.get('nativeSource') or not positive(event.get('healthLost')):
                     fail('applied-damage-unproved', event)
                 elif event.get('execution') not in episode.executions:
-                    fail('applied-without-native-execution', event)
+                    fail('applied-without-execution', event)
                 else:
-                    episode.applied.append(event)
+                    execution=episode.executions[event['execution']]
+                    if execution['action']=='fire' and event.get('damageSource')!='bullet':fail('damage-execution-source-mismatch',event)
+                    elif execution['action']=='cast' and (not execution.get('ability') or event.get('ability')!=execution['ability']):fail('damage-execution-source-mismatch',event)
+                    else:episode.applied.append(event)
             elif kind == 'kill':
                 if target in dead_targets:
                     fail('duplicate-native-kill', event)
@@ -343,15 +352,14 @@ def check_episodes(fixture, records):
                                  disposition=disposition, aimWhileMoving=aim_moving, appliedDamageRecords=len(episode.applied), deleted=episode.target in deleted))
     for clear in clears:
         try:
-            subject = identity(clear['actor'])
             camp = camps[clear['camp']]
             members = [identity(x) for x in camp['members']]
-            if subject not in subjects or any((subject, m) not in member_kills or member_kills[subject, m]['tick'] > clear['tick'] for m in members):
-                fail('partial-camp', clear, 'all sourced members need same-subject attributed kills before OnCampCleared')
-            else:
-                matrix[subject]['camp'].append(clear['camp'])
+            eligible=[subject for subject in subjects if all((subject,m) in member_kills and member_kills[subject,m]['tick']<=clear['tick'] for m in members)]
+            if len(eligible)!=1:
+                fail('partial-camp',clear,'one subject must have all immutable-epoch member kills by clear tick; activator is not attribution')
+            else:matrix[eligible[0]]['camp'].append(clear['camp'])
         except (ValueError, KeyError, TypeError):
-            fail('unknown-attribution', clear, 'unknown camp/activator identity')
+            fail('unknown-attribution', clear, 'unknown camp/controller/epoch identity')
     for subject, categories in matrix.items():
         for category, successes in categories.items():
             if not successes:
