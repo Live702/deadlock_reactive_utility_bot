@@ -62,9 +62,22 @@ fighters[1]=fighters[1] with {Dps=default};Require(!Fields.At(Vector3.Zero,2,fig
 var assessmentCache=new AssessmentCache(2);var key=new AssessmentKey(1,1,10,1,Vector3.Zero);assessmentCache.Store(key,field);
 Require(assessmentCache.TryRead(key,out _)&&!assessmentCache.TryRead(key with {Observer=2},out _),"assessment cache cannot cross observer authority");
 Require(!assessmentCache.TryRead(key with {BeliefRevision=2},out _)&&!assessmentCache.TryRead(key with {Tick=11},out _),"assessment cache expires on belief revision/tick");
+int builds=graph.DistanceBuilds;for(int i=0;i<100;i++)graph.Distance(0,1,5+i);
+Require(graph.DistanceBuilds==builds,"same-source graph queries are cached until an edge changes");
+var sampledEstimate=graph.Distance(0,1,5);var fallbackEstimate=graph.Distance(1,0,5);
+Require(sampledEstimate.Spread<2500*.5f && sampledEstimate.Age==1,"sampled route narrower than fallback, retaining sample age");
+graph.SampleIdle(6,6,false,sampler);graph.SampleIdle(7,7,false,sampler);graph.SampleIdle(8,8,false,sampler);graph.Distance(0,1,9);
+Require(graph.DistanceBuilds==builds+1,"new edge invalidates source cache only once on the next query");
+var failedGraph=new TravelGraph(two);failedGraph.SampleIdle(1,1,false,new FailedSampler());
+Require(failedGraph.FailuresFor(0,EdgeFailure.EndMismatch)==1 && failedGraph.Distance(0,1,2).Source==SourceId.DeveloperPrior,"failed intermediate sample disclosed per edge without declaring unreachable");
 Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
  public int Calls;public float Longest;
  public LegSample Sample(Vector3 a,Vector3 b,int tick){Calls++;float d=Vector3.Distance(a,b);Longest=MathF.Max(Longest,d);return new(LegStatus.Complete,d,a,b);}
+}
+
+sealed class FailedSampler:ILegSampler
+{
+ public LegSample Sample(Vector3 a,Vector3 b,int tick)=>new(LegStatus.Complete,Vector3.Distance(a,b),a,b+new Vector3(100,0,0));
 }
