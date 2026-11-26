@@ -110,7 +110,26 @@ Require(activity.Exits==1&&second.LastGranted.HasFlag(Channel.Move)&&!second.Las
 runner.Tick(context,Channel.None);Require(second.LastGranted.HasFlag(Channel.Ability),"native completion releases latched channel");
 runner.Viability(context,Channel.None);Require(runner.Running,"low viability does not forcibly exit");
 runner.Yield(context);Require(!runner.Running&&second.Exits==1,"yield runs exit and clears ownership");
-Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler/S0/lifecycle checks; synthetic only, no native queries.");
+var switchingPrior=new SwitchingPrior(UncertainPolicy.Pessimistic,2,1,0);
+var challenger=UtilityScoring.Score([],[],100,campKey,laneKey,default,switchingPrior);
+Require(challenger.TryValue(out float challenge)&&challenge==98&&challenger.Status==EstimateStatus.Estimated,"unknown switching cost uses a declared defeasible prior");
+Require(selector.Select([new(laneKey,Known(0)),new(campKey,challenger)],new OptionAssessment[2],laneKey).Key==campKey,"better challenger defeats unknown commitment cost");
+var switchingResolution=UtilityScoring.ResolveSwitchingCost(default,switchingPrior);
+Require(switchingResolution.UsedPrior&&switchingResolution.Policy==UncertainPolicy.Pessimistic&&switchingResolution.Cost.Source==SourceId.DeveloperPrior,"switching prior policy and source available to trace");
+var futureGraph=new TravelGraph([new(0,"a","f",Vector3.Zero,"f"),new(1,"b","f",new(100,0,0),"f"),new(2,"c","f",new(200,0,0),"f")],2);
+for(int t=10;t<=60;t+=10)futureGraph.SampleIdle(t,t,false,new LongDirectSampler());
+Require(futureGraph.Distance(0,2,25).Source!=SourceId.NativeRouteSample,"mixed-age multi-hop path cannot expose a future edge through its oldest timestamp");
+Require(futureGraph.Distance(0,1,5).Source!=SourceId.NativeRouteSample,"rewound query never consumes a future sampled edge");
+foreach(var call in Enum.GetValues<ActivityCall>())
+{
+    var broken=new ThrowActivity(call);var guarded=new ActivityRunner(new ThrowFaultSink());
+    guarded.Select(broken,laneKey,context,Channel.None);
+    if(call==ActivityCall.Tick)Require(guarded.Tick(context,Channel.None).Kind==OutcomeKind.Failed,"tick exception becomes typed failure");
+    else if(call==ActivityCall.Viability)guarded.Viability(context,Channel.None);
+    else if(call==ActivityCall.Exit)guarded.Yield(context);
+    Require(guarded.FaultCount==1&&guarded.LostFaultRecords==1&&!guarded.Running,"activity and sink exceptions contained, channels released");
+}
+Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
  public int Calls;public float Longest;
@@ -129,4 +148,19 @@ sealed class FakeActivity(ActivityKind kind,Channel channels):IActivity
  public ActivityOutcome Tick(in ActivityContext context){LastGranted=context.Granted;return new(OutcomeKind.Running);}
  public Estimate Viability(in ActivityContext context)=>Estimate.From(0,SourceId.Assessment);
  public void Exit(in ActivityContext context,ExitReason reason){Exits++;}
+}
+
+sealed class ThrowFaultSink:IActivityFaultSink { public bool TryRecord(in ActivityFault fault)=>throw new IOException(); }
+sealed class ThrowActivity(ActivityCall call):IActivity
+{
+ public ActivityKind Kind=>ActivityKind.LanePresence;public Channel Channels=>Channel.Move;
+ public void Enter(in ActivityContext c){if(call==ActivityCall.Enter)throw new InvalidOperationException();}
+ public ActivityOutcome Tick(in ActivityContext c)=>call==ActivityCall.Tick?throw new ArgumentException():new(OutcomeKind.Running);
+ public Estimate Viability(in ActivityContext c)=>call==ActivityCall.Viability?throw new NullReferenceException():default;
+ public void Exit(in ActivityContext c,ExitReason r){if(call==ActivityCall.Exit)throw new OverflowException();}
+}
+
+sealed class LongDirectSampler:ILegSampler
+{
+ public LegSample Sample(Vector3 a,Vector3 b,int tick){float d=Vector3.Distance(a,b);return new(LegStatus.Complete,d>150?d*10:d,a,b);}
 }

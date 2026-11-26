@@ -10,7 +10,7 @@ public sealed class TravelGraph
 {
     private readonly TravelNode[] nodes;
     private readonly TravelEdge[] edges;
-    private readonly float[] distance,oldest,cachedDistance,cachedOldest;
+    private readonly float[] distance,oldest,newest,cachedDistance,cachedOldest,cachedNewest;
     private readonly int[] sourceRevision,edgeStarts;
     private readonly long[,] failures;
     private int revision;private bool hasSamples;
@@ -32,7 +32,7 @@ public sealed class TravelGraph
             int from=i;edgeStarts[i]=list.Count;
             foreach(int to in Enumerable.Range(0,nodes.Length).Where(j=>j!=from).OrderBy(j=>Vector3.DistanceSquared(nodes[from].Origin,nodes[j].Origin)).ThenBy(j=>j).Take(neighbours))list.Add(new(from,to,default,0));
         }
-        edgeStarts[nodes.Length]=list.Count;edges=list.ToArray();failures=new long[edges.Length,Enum.GetValues<EdgeFailure>().Length];cachedDistance=new float[nodes.Length*nodes.Length];cachedOldest=new float[cachedDistance.Length];sourceRevision=new int[nodes.Length];Array.Fill(sourceRevision,-1);distance=new float[nodes.Length];oldest=new float[nodes.Length];visited=new bool[nodes.Length];
+        edgeStarts[nodes.Length]=list.Count;edges=list.ToArray();failures=new long[edges.Length,Enum.GetValues<EdgeFailure>().Length];cachedDistance=new float[nodes.Length*nodes.Length];cachedOldest=new float[cachedDistance.Length];cachedNewest=new float[cachedDistance.Length];sourceRevision=new int[nodes.Length];Array.Fill(sourceRevision,-1);distance=new float[nodes.Length];oldest=new float[nodes.Length];newest=new float[nodes.Length];visited=new bool[nodes.Length];
     }
     public Estimate Distance(int from,int to,float now)
     {
@@ -42,14 +42,14 @@ public sealed class TravelGraph
         {
             if(sourceRevision[from]!=revision)BuildSource(from);
             int index=from*nodes.Length+to;float best=cachedDistance[index];
-            if(float.IsFinite(best)&&cachedOldest[index]<=now)return Estimate.From(best,SourceId.NativeRouteSample,best*sampledFractionalSpread,age:now-cachedOldest[index],estimated:true);
+            if(float.IsFinite(best)&&cachedNewest[index]<=now)return Estimate.From(best,SourceId.NativeRouteSample,best*sampledFractionalSpread,age:now-cachedOldest[index],estimated:true);
         }
         float geometric=Vector3.Distance(nodes[from].Origin,nodes[to].Origin)*fallbackScale;
         return Estimate.From(geometric,SourceId.DeveloperPrior,geometric*fallbackFractionalSpread,estimated:true);
     }
     private void BuildSource(int from)
     {
-        DistanceBuilds++;Array.Fill(distance,float.PositiveInfinity);Array.Clear(visited);distance[from]=0;oldest[from]=float.PositiveInfinity;
+        DistanceBuilds++;Array.Fill(distance,float.PositiveInfinity);Array.Clear(visited);distance[from]=0;oldest[from]=float.PositiveInfinity;newest[from]=float.NegativeInfinity;
         for(int pass=0;pass<nodes.Length;pass++)
         {
             int current=-1;float best=float.PositiveInfinity;
@@ -58,10 +58,10 @@ public sealed class TravelGraph
             for(int e=edgeStarts[current];e<edgeStarts[current+1];e++)
             {
                 var edge=edges[e];if(!edge.Length.TryValue(out float length))continue;
-                if(best+length<distance[edge.To]){distance[edge.To]=best+length;oldest[edge.To]=MathF.Min(oldest[current],edge.SampleTime);}
+                if(best+length<distance[edge.To]){distance[edge.To]=best+length;oldest[edge.To]=MathF.Min(oldest[current],edge.SampleTime);newest[edge.To]=MathF.Max(newest[current],edge.SampleTime);}
             }
         }
-        distance.CopyTo(cachedDistance,from*nodes.Length);oldest.CopyTo(cachedOldest,from*nodes.Length);sourceRevision[from]=revision;
+        distance.CopyTo(cachedDistance,from*nodes.Length);oldest.CopyTo(cachedOldest,from*nodes.Length);newest.CopyTo(cachedNewest,from*nodes.Length);sourceRevision[from]=revision;
     }
     public Estimate ArrivalSeconds(int from,int to,Estimate ordinarySpeed,float now)=>Estimate.Divide(Distance(from,to,now),ordinarySpeed);
     // Called after active bot navigation. At most one <=1000-unit native leg per native tick.

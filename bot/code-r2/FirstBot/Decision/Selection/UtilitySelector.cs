@@ -8,6 +8,12 @@ public enum UnscoredReason : byte { None, MissingInputOrPrior, WorkDeferred, Mec
 public readonly record struct ScoredOption(OptionKey Key,Estimate Score,UnscoredReason Reason=UnscoredReason.None);
 public readonly record struct OptionAssessment(OptionKey Key,bool Scored,UnscoredReason Reason,bool KindBest,bool CrossKindTie);
 public readonly record struct SelectionResult(bool HasChoice,OptionKey Key,float Score,bool EstimatedScore,bool Degraded=false,int KindTieCount=0,bool ScoreKnown=true);
+public readonly record struct SwitchingPrior(UncertainPolicy Policy,float Pessimistic,float Neutral,float Optimistic)
+{
+    // Developer prior in utility-score units, not an engine constant; profile/trace must retain this policy.
+    public static SwitchingPrior DeveloperDefault=>new(UncertainPolicy.Neutral,1,.5f,0);
+}
+public readonly record struct SwitchingResolution(Estimate Cost,bool UsedPrior,UncertainPolicy Policy);
 public static class UtilityScoring
 {
     private static bool Resolve(Estimate input,UncertainPolicy policy,float pessimistic,float neutral,float optimistic,out float value,out bool prior)
@@ -16,7 +22,13 @@ public static class UtilityScoring
         if(prior)value=policy switch {UncertainPolicy.Pessimistic=>pessimistic,UncertainPolicy.Neutral=>neutral,_=>optimistic};
         return float.IsFinite(value);
     }
-    public static Estimate Score(ReadOnlySpan<Consideration> terms,ReadOnlySpan<PhysicalCost> costs,float bias,OptionKey option,OptionKey? incumbent,Estimate switchingCost)
+    public static SwitchingResolution ResolveSwitchingCost(Estimate cost,SwitchingPrior prior)
+    {
+        if(cost.HasValue)return new(cost,false,prior.Policy);
+        float value=prior.Policy switch {UncertainPolicy.Pessimistic=>prior.Pessimistic,UncertainPolicy.Neutral=>prior.Neutral,_=>prior.Optimistic};
+        return new(value>=0?Estimate.From(value,SourceId.DeveloperPrior,estimated:true):default,true,prior.Policy);
+    }
+    public static Estimate Score(ReadOnlySpan<Consideration> terms,ReadOnlySpan<PhysicalCost> costs,float bias,OptionKey option,OptionKey? incumbent,Estimate switchingCost,SwitchingPrior? switchingPrior=null)
     {
         if(!float.IsFinite(bias))return default;float score=bias,spread=0,age=0;bool estimated=false;
         foreach(ref readonly var term in terms)
@@ -33,6 +45,8 @@ public static class UtilityScoring
         }
         if(incumbent is{} current&&current!=option)
         {
+            var resolution=ResolveSwitchingCost(switchingCost,switchingPrior??SwitchingPrior.DeveloperDefault);
+            switchingCost=resolution.Cost;
             if(!switchingCost.TryValue(out float penalty)||penalty<0)return default;
             score-=penalty;estimated|=switchingCost.Status==EstimateStatus.Estimated;age=MathF.Max(age,switchingCost.Age);spread+=switchingCost.Spread;
         }
