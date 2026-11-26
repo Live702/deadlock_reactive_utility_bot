@@ -6,6 +6,7 @@ using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Selection;
 using MetaBot.Decision.Activities;
+using MetaBot.Decision.Positioning;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -129,6 +130,22 @@ foreach(var call in Enum.GetValues<ActivityCall>())
     else if(call==ActivityCall.Exit)guarded.Yield(context);
     Require(guarded.FaultCount==1&&guarded.LostFaultRecords==1&&!guarded.Running,"activity and sink exceptions contained, channels released");
 }
+var proposals=new Vector3[8];Require(PositionAttractors.Ring(Vector3.Zero,100,proposals)==8,"bounded8-point proposal ring");
+var positionCandidates=new PositionCandidate[8];var positionTrace=new PositionScore[8];
+for(int i=0;i<8;i++)positionCandidates[i]=new(i,PositionEstimate.From(proposals[i],SourceId.Admission),true,new(Known(0),Known(1)),PositionAttractors.NearWave(proposals[i],PositionEstimate.From(Vector3.Zero,SourceId.Admission),100,1),Known(0));
+var positionWeights=new PositionWeights(1,1,1,.01f,.1f);var unknownDamage=new UnknownContributionPrior(UncertainPolicy.Neutral,20,10,0);var unknownSupport=new UnknownContributionPrior(UncertainPolicy.Neutral,0,1,2);
+Require(PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport).Id==0,"near-wave attractor favors wave center without hard boundary");
+positionCandidates[0]=positionCandidates[0] with {Fields=new(Known(50),Known(1))};
+Require(PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport).Id!=0,"large physical damage cost defeats wave attractor");
+positionCandidates[0]=positionCandidates[0] with {Fields=new(Known(0),Known(1),UnknownThreats:2)};
+PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport);
+Require(positionTrace[0].UsedPrior&&positionTrace[0].DamageTerm==-20,"unknown admitted contributors resolved by declared physical contribution prior");
+positionCandidates[0]=positionCandidates[0] with {NativeSnapConfirmed=false};PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport);
+Require(positionTrace[0].Reason==PositionReason.SnapUnready&&!positionTrace[0].Score.HasValue,"unsnapped proposal never masquerades as a usable goal");
+for(int i=0;i<8;i++)positionCandidates[i]=positionCandidates[i] with {NativeSnapConfirmed=true,Fields=new(Known(0),Known(1)),Attractor=Known(i==1?1.05f:1)};
+Require(PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport,0).KeptIncumbent,"small position improvement absorbed by finite hysteresis");
+positionCandidates[1]=positionCandidates[1] with {Attractor=Known(10)};
+Require(PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport,0).Id==1,"large improvement defeats positional hysteresis");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
