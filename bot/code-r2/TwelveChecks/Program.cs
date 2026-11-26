@@ -119,4 +119,27 @@ foreach(float yaw in new[]{0f,45f,90f,180.00003f,270f})
 foreach(var tilt in new[]{new Vector3(.001f,180,0),new Vector3(0,180,.001f)})
     Check(BirthGeometry.TryWorldBox(highTrigger with{Rotation=tilt},out var lo,out var hi)&&lo.Z<0,"nonzero pitch/roll uses previous3D conservative fallback, no tolerance relaxation");
 Check(!BirthGeometry.TryWorldBox(highTrigger with{AbsoluteScale=.8f},out _,out _),"upright trigger non-unit scale remains unsupported");
+// Actual huge bounds from twelve-upright-retry-a-2026.11.26-09.18.00.
+// Class strings below are supplied test inputs, corroborated by pinned map/schema;
+// the failed capture did NOT retain their native runtime classname fields.
+BirthBounds[] renderVolumes=[
+    new(1498482385,"trigger",new(0,-5376,1024),new(-9984,-10816,-1536),new(10752,4352,12768),Vector3.Zero,1),
+    new(3824748239,"trigger",new(4,0,256),new(-10240,-1024,-768),new(10752,1024,13536),Vector3.Zero,1),
+    new(1095304912,"trigger",new(0,5376,1024),new(-9984,-4352,-1536),new(10752,8448,12768),Vector3.Zero,1)];
+foreach(var volume in renderVolumes)
+{
+    string cpp="CPostProcessingVolume",designer="post_processing_volume";
+    Check(cpp!="post_processing_volume","old Classname-only FGD literal would exclude NONE of the three rendering volumes");
+    Check(BirthGeometry.IsRenderingVolume(cpp,designer),"exact native C++ and designer pair identifies rendering volume");
+    Check(BirthGeometry.TryWorldBox(volume,out var lo,out var hi)&&BirthGeometry.Overlaps(volume.Origin,30,0,100,lo,hi),"captured volume still geometrically overlaps a synthetic body before classification");
+    var samePose=new[]{(Bounds:volume,Cpp:cpp,Designer:designer),(Bounds:volume with{Handle=volume.Handle+1},Cpp:"CTriggerMultiple",Designer:"trigger_multiple")};
+    var kept=samePose.Where(e=>!BirthGeometry.IsRenderingVolume(e.Cpp,e.Designer)).ToArray();
+    Check(kept.Length==1&&kept[0].Cpp=="CTriggerMultiple","only rendering entity excluded; gameplay trigger at identical pose retained");
+    Check(BirthGeometry.TryWorldBox(kept[0].Bounds,out lo,out hi)&&BirthGeometry.Overlaps(volume.Origin,30,0,100,lo,hi),"gameplay trigger at same pose still vetoes the same body");
+}
+foreach(var names in new (string? Cpp,string? Designer)[]{
+    (null,"post_processing_volume"),("CPostProcessingVolume",null),("","post_processing_volume"),("CPostProcessingVolume",""),
+    ("post_processing_volume","post_processing_volume"),("CPostProcessingVolume","trigger_hurt"),("CTriggerMultiple","post_processing_volume"),
+    ("CPostProcessingVolume ","post_processing_volume"),("CPostProcessingVolume","POST_PROCESSING_VOLUME"),("CPostProcessingVolume","post_processing_volume ")})
+    Check(!BirthGeometry.IsRenderingVolume(names.Cpp,names.Designer),"unknown, unreadable, mismatched, nonexact name pair remains in checked inventory");
 Console.WriteLine($"PASS {checks} twelve fixture/lifecycle/scheduler/fairness/nav/trace/birth checks; native-free");

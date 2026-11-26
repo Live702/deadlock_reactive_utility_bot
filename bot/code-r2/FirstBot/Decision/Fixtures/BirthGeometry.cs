@@ -5,6 +5,9 @@ namespace MetaBot.Decision.Fixtures;
 public readonly record struct BirthBounds(uint Handle,string Kind,Vector3 Origin,Vector3 Min,Vector3 Max,Vector3 Rotation,float AbsoluteScale,float TriggerBloat=0,int SolidType=0,int SolidFlags=0);
 public static class BirthGeometry
 {
+    // Both names must come from this full-handle entity at runtime, not map coordinates.
+    public static bool IsRenderingVolume(string? nativeClass,string? designerName)
+        =>nativeClass=="CPostProcessingVolume"&&designerName=="post_processing_volume";
     public static bool SupportedScale(string kind,float scale)=>float.IsFinite(scale)&&scale>0&&(kind=="structure"||scale==1);
     public static bool TryWorldBox(in BirthBounds b,out Vector3 min,out Vector3 max)
     {

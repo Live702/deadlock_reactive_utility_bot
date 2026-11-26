@@ -29,4 +29,15 @@ class Tests(unittest.TestCase):
  def test_context_layout_unchanged(self):
   s=(ROOT/'FirstBot/LeashingNativeController.cs').read_text();context=s.split('private static void EmitContext',1)[1].split('internal static void EndFrame',1)[0]
   self.assertNotIn('TwelveFixtureRuntime.Enabled',context);self.assertIn('values[16]=position.X',context)
+ def test_rendering_identity_authority_and_disclosure(self):
+  geometry=(ROOT/'FirstBot/TwelveBirthGeometry.cs').read_text()
+  resolve=geometry.index('var e=CBaseEntity.FromHandle(handles[copied]);')
+  read=geometry.index('var identity=ReadIdentity(e);')
+  classify=geometry.index('BirthGeometry.IsRenderingVolume(identity.NativeClass,identity.DesignerName)')
+  touch_inventory=geometry.index('triggers.Add(e.EntityHandle)')
+  self.assertTrue(resolve<read<classify<touch_inventory)
+  self.assertIn('e.EntityHandle!=handles[copied]',geometry)
+  self.assertIn('nativeClass=e.Classname;',geometry);self.assertIn('designerName=e.DesignerName;',geometry)
+  self.assertIn('excludedRendering=excludedRendering.Select',geometry)
+  self.assertGreaterEqual(geometry.count('nativeClass=identities['),3);self.assertGreaterEqual(geometry.count('designerName=identities['),3)
 if __name__=='__main__':unittest.main()

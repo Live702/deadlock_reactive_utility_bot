@@ -8,6 +8,7 @@ internal sealed class TwelveBirthGeometry
     private const int EntitySlots=32768,ScanPerTick=256,CopyPerTick=8,Maximum=4096;
     private int cursor,copied,lastTick=-1;private readonly List<uint> handles=new();
     private readonly List<BirthBounds> bounds=new();private readonly List<object> unknown=new();
+    private readonly Dictionary<uint,(string? NativeClass,string? DesignerName)> identities=new();private readonly List<uint> excludedRendering=new(),disabledTriggers=new();
     private readonly List<uint> triggers=new();private readonly HashSet<(int Team,int Lane)> guardians=new();
     internal bool Complete=>cursor==EntitySlots&&copied==handles.Count;
     internal bool Advance()
@@ -29,18 +30,20 @@ internal sealed class TwelveBirthGeometry
         int stop=Math.Min(handles.Count,copied+CopyPerTick);
         for(;copied<stop;copied++)
         {
-            var e=CBaseEntity.FromHandle(handles[copied]);if(e is not{IsValid:true}){unknown.Add(new{handle=handles[copied],reason="deleted during staged inventory"});continue;}
+            var e=CBaseEntity.FromHandle(handles[copied]);if(e is not{IsValid:true}||e.EntityHandle!=handles[copied]){unknown.Add(new{handle=handles[copied],nativeClass=(string?)null,designerName=(string?)null,reason="deleted during staged inventory"});continue;}
+            var identity=ReadIdentity(e);identities.Add(e.EntityHandle,identity);
+            if(BirthGeometry.IsRenderingVolume(identity.NativeClass,identity.DesignerName)){excludedRendering.Add(e.EntityHandle);continue;}
             bool trigger=e.Schema is Schema.CBaseTrigger;
-            if(trigger){triggers.Add(e.EntityHandle);if(((Schema.CBaseTrigger)e.Schema!).m_bDisabled)continue;}
+            if(trigger){triggers.Add(e.EntityHandle);if(((Schema.CBaseTrigger)e.Schema!).m_bDisabled){disabledTriggers.Add(e.EntityHandle);continue;}}
             if(e.Schema is Schema.CNPC_TrooperBoss guardian&&e.SubclassVData?.Name is "npc_boss_tier1" or "alt_npc_boss_tier1")guardians.Add((e.TeamNum,guardian.m_iLane));
             if(TryRead(e,trigger?"trigger":"structure",out var b)&&BirthGeometry.TryWorldBox(in b,out _,out _))bounds.Add(b);
             else
             {
-                var detail=DescribeFailure(e,in b);unknown.Add(detail);
+                var detail=DescribeFailure(e,in b,identity);unknown.Add(detail);
                 if(!trigger)
                 {
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_GEOMETRY_REQUIRED_FAILURE",detail);
-                    throw new InvalidOperationException("required structure bounds unavailable: "+e.EntityHandle+" "+e.DesignerName);
+                    throw new InvalidOperationException("required structure bounds unavailable: "+e.EntityHandle+" "+identity.DesignerName);
                 }
             }
         }
@@ -48,7 +51,9 @@ internal sealed class TwelveBirthGeometry
         {
             if(!new[]{2,3}.All(team=>new[]{1,4,6}.All(lane=>guardians.Contains((team,lane)))))throw new InvalidOperationException("required six-Guardian structure inventory incomplete");
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_GEOMETRY",new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,scanSlots=EntitySlots,scanPerTick=ScanPerTick,copyPerTick=CopyPerTick,inventory=handles.Count,guardians=guardians.Count,
-                bounds=bounds.Select(b=>new{handle=b.Handle,b.Kind,origin=P(b.Origin),min=P(b.Min),max=P(b.Max),rotation=P(b.Rotation),b.AbsoluteScale,b.TriggerBloat,b.SolidType,b.SolidFlags}).ToArray(),unknown=unknown.ToArray(),
+                bounds=bounds.Select(b=>new{handle=b.Handle,b.Kind,nativeClass=identities[b.Handle].NativeClass,designerName=identities[b.Handle].DesignerName,origin=P(b.Origin),min=P(b.Min),max=P(b.Max),rotation=P(b.Rotation),b.AbsoluteScale,b.TriggerBloat,b.SolidType,b.SolidFlags}).ToArray(),unknown=unknown.ToArray(),
+                excludedRendering=excludedRendering.Select(handle=>new{handle,nativeClass=identities[handle].NativeClass,designerName=identities[handle].DesignerName,reason="native runtime post_processing_volume; rendering-only, not a gameplay spawn hazard"}).ToArray(),
+                disabledTriggers=disabledTriggers.Select(handle=>new{handle,nativeClass=identities[handle].NativeClass,designerName=identities[handle].DesignerName,reason="existing disabled-trigger rule; live touch check also requires enabled"}).ToArray(),
                 scaledStructureEnvelope="non-unit structure radius=max(1,absoluteScale)*length(max(abs(mins),abs(maxs))); conservative over raw/already-scaled bounds and any rotation; hero/trigger unit requirement retained",triggerVentCoverage="UNKNOWN: typed CBaseTrigger inventory/enclosures/touch is not complete brush/vent/spawn-filter coverage; no absence-as-clearance claim",policyInput=false});
         }
         return Complete;
@@ -70,13 +75,20 @@ internal sealed class TwelveBirthGeometry
             for(int i=0;pawn!=0&&i<touching.Count;i++)if(touching.RawHandle(i)==pawn)throw new InvalidOperationException("native trigger touch witness at birth");
         }
     }
-    private static object DescribeFailure(CBaseEntity e,in BirthBounds b)
+    private static (string? NativeClass,string? DesignerName) ReadIdentity(CBaseEntity e)
+    {
+        string? nativeClass=null,designerName=null;
+        try{nativeClass=e.Classname;}catch{ } // Unknown native class must stay in the checked inventory.
+        try{designerName=e.DesignerName;}catch{ }
+        return(string.IsNullOrEmpty(nativeClass)?null:nativeClass,string.IsNullOrEmpty(designerName)?null:designerName);
+    }
+    private static object DescribeFailure(CBaseEntity e,in BirthBounds b,(string? NativeClass,string? DesignerName) identity)
     {
         static float? F(float x)=>float.IsFinite(x)?x:null;
         static object V(Vector3 p)=>new{x=F(p.X),y=F(p.Y),z=F(p.Z)};
         bool copied=b.Handle==e.EntityHandle,collision=e.Collision is{IsValid:true},node=e.BodyComponent?.SceneNode is{IsValid:true},schema=e.Schema is Schema.CBaseEntity;
         string reason=!collision?"CollisionUnavailable":!node?"SceneNodeUnavailable":!schema?"BaseSchemaUnavailable":!copied?"BoundsNotCopied":!float.IsFinite(b.AbsoluteScale)?"NonfiniteAbsoluteScale":!BirthGeometry.SupportedScale(b.Kind,b.AbsoluteScale)?"UnsupportedAbsoluteScale":!BirthSeparation.TryRadius(b.Min,b.Max,out _)?"InvalidLocalBounds":"UnsupportedWorldEnclosure";
-        return new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,handle=e.EntityHandle,name=e.DesignerName,nativeClass=e.Classname,schemaClass=e.Schema?.GetType().Name,
+        return new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,handle=e.EntityHandle,name=identity.DesignerName,designerName=identity.DesignerName,nativeClass=identity.NativeClass,schemaClass=e.Schema?.GetType().Name,
             reason,collisionAvailable=collision,sceneNodeAvailable=node,baseSchemaAvailable=schema,boundsCopied=copied,
             origin=copied?V(b.Origin):null,mins=copied?V(b.Min):null,maxs=copied?V(b.Max):null,rotation=copied?V(b.Rotation):null,
             absoluteScale=copied?F(b.AbsoluteScale):null,triggerBloat=copied?F(b.TriggerBloat):null,solidType=copied?(int?)b.SolidType:null,solidFlags=copied?(int?)b.SolidFlags:null,
