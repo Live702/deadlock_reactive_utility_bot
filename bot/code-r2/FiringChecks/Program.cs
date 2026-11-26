@@ -19,6 +19,12 @@ Require(orders.Update(1,99,new(99,0,0),new(1150,0,0),4)==MoveOrderReason.Stall,"
 Require(orders.Update(1,99,new(199,0,0),new(1150,0,0),7)==MoveOrderReason.None,"100u progress resets the stall window");
 Require(orders.Update(2,99,new(199,0,0),new(1150,0,0),7)==MoveOrderReason.Goal,"new life reissues native order");
 Require(orders.Update(2,100,new(199,0,0),new(1150,0,0),7)==MoveOrderReason.Goal,"brain generation change reissues order");
+var routeOrders=new NativeMovementOrder();var facingOrders=new NativeMovementOrder();
+Require(routeOrders.Update(1,11,Vector3.Zero,new(5000,0,0),0)==MoveOrderReason.Goal&&facingOrders.Update(1,99,Vector3.Zero,new(1000,0,0),0)==MoveOrderReason.Goal,"independent utility-route and native-facing orders initialize");
+Require(facingOrders.Update(1,99,new(10,0,0),new(1160,0,0),.1f)==MoveOrderReason.Goal&&routeOrders.Update(1,11,new(10,0,0),new(5000,0,0),.1f)==MoveOrderReason.None,"native waypoint advancement never forces a route reset");
+var jitterOrders=new NativeMovementOrder();Require(jitterOrders.Update(1,99,Vector3.Zero,new(1000,0,0),0)==MoveOrderReason.Goal,"jitter fixture initial order");
+int jitterReorders=0;for(int t=1;t<=128;t++)if(jitterOrders.Update(1,99,new(t*4,0,0),new(1000+149*MathF.Sin(t*.1f),0,0),t/64f)!=MoveOrderReason.None)jitterReorders++;
+Require(jitterReorders==0,"sub150 waypoint jitter at64Hz does not cause a native re-order storm while progressing");
 orders.Clear();Require(orders.Update(2,100,new(900,0,0),new(1000,0,0),8)==MoveOrderReason.Goal&&orders.Update(2,100,new(900,0,0),new(1000,0,0),12)==MoveOrderReason.None,"near-goal holding does not count as a path stall");
 var limited=new MotorOutput(0,0,20,30,false,false,"reaction");Vector3 sourceEye=new(10000,-10000,1000),look=LeashExecutionRules.LookPoint(sourceEye,limited),direction=look-sourceEye;
 float reconstructedYaw=MathF.Atan2(direction.Y,direction.X)*180/MathF.PI,reconstructedPitch=-MathF.Atan2(direction.Z,new Vector2(direction.X,direction.Y).Length())*180/MathF.PI;

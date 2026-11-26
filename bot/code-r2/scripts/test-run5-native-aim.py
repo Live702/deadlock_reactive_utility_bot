@@ -24,3 +24,14 @@ assert 'ValveAimResearchAdapter.RequestValveMove' in source
 assert 'F17 exception' in (r/'scripts/runtime-run.py').read_text()
 assert 'LeashAiGuard.NativeAim' in (r/'FirstBot/FirstBot.cs').read_text()
 print('PASS run5 native command ownership/research boundary source checks; runtime hook delivery remains unverified')
+
+# Run8's native-facing hint is separated from the route order and uses only OUR goal.
+apply=source.split('private static bool ApplyNativeAim(',1)[1].split('internal static void ApplyNativeInput(',1)[0]
+ours=apply.split('if(a.Executor==LeashMovementExecutor.Ours)',1)[1].split('else if(reason!=MoveOrderReason.None)',1)[0]
+assert 'move=Walk(a,pawn,destination)' in ours and 'NativeFacingOrder.Update' in ours
+assert 'RequestValveMove(pawn,facingGoal' in ours and 'facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination' in ours
+for forbidden in ['ApplyMovement(','.Viewangles','.ButtonsPb','SetEnemy(']:assert forbidden not in ours,forbidden
+assert 'Console.WriteLine' not in source and 'JsonSerializer.Serialize' not in source
+assert 'PolicyFields.VisibleHealthIfAdmitted(seen)' in source
+assert 'a.NativeFacingOrder.Clear();a.NativeOrder.Clear();' in apply
+print('PASS run8 bounded OUR-goal native-facing hint, axes/view ownership and worker-only native receipt formatting source checks')
