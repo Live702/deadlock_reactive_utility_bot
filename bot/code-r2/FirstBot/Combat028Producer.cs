@@ -75,7 +75,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         OpponentPath=Path==null?null:Path+"-opponent";CatalogPath=Path==null?null:Path+"-catalog";
         CampEpochs=new();PendingDeaths.Clear();TrackedTargets.Clear();DeathWitnessed.Clear();Array.Clear(NativeClasses);Array.Clear(TrackedIndices);Array.Clear(ObservedDeadState);Array.Clear(LifeEpochs);NativeLives.Clear();NativeCallbackSequence=0;LivenessCursor=0;UnattributedGunSamples=0;
         Roles.EnsureCapacity(16384);Links.EnsureCapacity(4096);
-        AppliedInputs.Clear();AppliedLinks.Clear();Array.Clear(NextAimSample);
+        AppliedInputs.Clear();AppliedLinks.Clear();Array.Clear(NextAimSample);Array.Clear(AimWindows);Array.Clear(LatestAim);Array.Clear(SampleActors);Array.Clear(SampleTargets);Array.Clear(CompletePathEpisodes);Array.Clear(NextPathTry);
         Sequence=OpponentSequence=CatalogSequence=0;Archive=new();Roles.Clear();Links.Clear();Array.Clear(ClassKinds);Array.Clear(ClassGeneration);
         if(Path!=null)
         {

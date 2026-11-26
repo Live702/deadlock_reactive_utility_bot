@@ -61,5 +61,28 @@ Check(GC.GetAllocatedBytesForCurrentThread()==beforeInputs,"10000 prepare/applie
 var inputPacket=new Combat028Packet(Combat028PacketKind.InputApplied,2,101,"subject",actor,target,EpisodeNumber:7,ExecutionNumber:9,AppliedDecisionTick:100,AppliedButtons:1);
 var inputRows=JsonNode.Parse(JsonNode.Parse(inputPacket.FormatOnWorker().Line)!["payload"]!.GetValue<string>())!["records"]!;
 Check(inputRows.AsArray().Count==2 && inputRows[0]!["kind"]!.GetValue<string>()=="input-owner" && inputRows[1]!["id"]!.GetValue<string>()=="028-applied-9" && inputRows[1]!["native"]!.GetValue<bool>()==false,"worker formats owner before developer execution with stable receipt ID");
+var aimWindow=new Combat028AimWindow();
+var aimed=new Combat028AimSample(Vector3.Zero,Vector3.Zero,Vector3.Zero,new(50,0,0),new(100,0,0));
+for(int tick=0;tick<7;tick++)Check(!aimWindow.Observe(1,tick,in aimed,40).Qualified,"aim interval needs8 consecutive ticks "+tick);
+Check(aimWindow.Observe(1,7,in aimed,40).Qualified,"native geometric aim plus50velocity qualifies on8th tick");
+Check(!aimWindow.Observe(1,9,in aimed,40).Qualified,"missing tick resets aim interval");
+Check(!aimWindow.Observe(2,10,in aimed,40).Qualified,"new episode resets aim interval");
+var behind=aimed with{AdmittedTargetPosition=new(-10,0,0)};
+Check(!aimWindow.Observe(2,11,in behind,40).AtTarget,"target behind eye is not on forward ray even within radius");
+var edge=aimed with{AdmittedTargetPosition=new(100,40,0)};
+Check(aimWindow.Observe(2,12,in edge,40).AtTarget,"ray exactly native/developer radius boundary accepted");
+Check(!aimWindow.Observe(2,13,in edge,39).AtTarget,"ray outside radius rejected");
+Check(!aimWindow.Observe(2,14,in aimed,null).Known,"unknown radius never becomes atTarget");
+var stopped=aimed with{Velocity=new(49.99f,0,0)};
+Check(!aimWindow.Observe(2,15,in stopped,40).Moving,"below50 native velocity is not moving");
+long beforeAim=GC.GetAllocatedBytesForCurrentThread();
+for(int tick=100;tick<10100;tick++)aimWindow.Observe(3,tick,in aimed,40);
+Check(GC.GetAllocatedBytesForCurrentThread()==beforeAim,"10000 geometric native-sample decisions allocate zero own bytes");
+var reachPacket=new Combat028Packet(Combat028PacketKind.InputApplied,4,102,"subject",actor,target,EpisodeNumber:7,ExecutionNumber:10,AppliedDecisionTick:101,AppliedButtons:1,
+    AimSample:aimed with{WeaponRange=700},HasNativeAim:true,PathReady:true);
+var reachRows=JsonNode.Parse(JsonNode.Parse(reachPacket.FormatOnWorker().Line)!["payload"]!.GetValue<string>())!["records"]!.AsArray();
+Check(reachRows.Count==3 && reachRows[1]!["kind"]!.GetValue<string>()=="reach-observation" && reachRows[1]!["distance"]!.GetValue<float>()==100 && reachRows[1]!["range"]!.GetValue<float>()==700,"actual copied input includes separate native-distance/range observation before execution");
+var nearPacket=new Combat028Packet(Combat028PacketKind.NearObserver,5,102,"unknown",actor,target,NativeClearLOS:false,TraceFraction:.25f,StartInSolid:false,Source:"blocked");
+Check(nearPacket.FormatOnWorker().Marker.StartsWith("N5_NEAR_ADMISSION_MARKER "),"observer diagnostics have distinct durable marker namespace");
 Combat028AllocationProof.Run();
 Console.WriteLine($"{checks} pure checks passed; runtimeProof=false");

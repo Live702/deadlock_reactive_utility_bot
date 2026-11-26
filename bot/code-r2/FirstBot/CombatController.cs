@@ -164,6 +164,7 @@ public sealed class CombatController : N5PluginBase
                     (MathF.Abs(aim.Left)>.01f?(ulong)(aim.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
                 buttons.Buttonstate1=(buttons.Buttonstate1&~directions)|direction;
                 buttons.Buttonstate2=(buttons.Buttonstate2&~directions)|direction;
+                float? observedWeaponRange=null;
                 if(CombatReach.CanAttack(true,admitted.Alive==true,permitted,distance,stop) && melee && NativeTargetFacts.NativePunchBindingKnown(pawn))
                 {
                     bool heavy=attack==AttackKind.HeavyMelee;
@@ -171,13 +172,14 @@ public sealed class CombatController : N5PluginBase
                 }
                 else if(CombatReach.CanAttack(true,admitted.Alive==true,permitted,distance,stop) && !melee && pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary)?.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon)
                 {
+                    observedWeaponRange=weapon.VData?.m_mapWeaponInfos["primary"]?.m_flRange;
                     if(weapon.m_iClip>0 && !weapon.m_bInReload) desired|=(ulong)InputButton.Attack;
                     else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
                 }
                 if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
-                Combat028Producer.PrepareAppliedInput(pawn,target,admitted.Position,PluginFrameCosts.MeasuredTick);
                 reason=preserveMovement?"lane-controller movement preserved while aiming":distance>stop?(state.Route!=null?"path and aim":"route unavailable; stationary out of range"):"stationary fire, developer default";
                 var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
+                Combat028Producer.PrepareAppliedInput(pawn,target,admitted.Position,PluginFrameCosts.MeasuredTick,observedWeaponRange,meleeView==null?null:(uint)meleeView.m_eCurrentAttackType);
                 string attackState=$"{handle}:{admitted.Kind}:{attack}:{desired}:{meleeView?.m_eCurrentAttackType}:{meleeView?.m_bAttackStartedWhileSliding}";
                 if(state.LastAttackState!=attackState)
                 {

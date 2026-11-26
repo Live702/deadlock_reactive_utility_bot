@@ -17,6 +17,11 @@ public sealed class PolicyPerception : N5PluginBase
     private static int _auditTick=-1;private static float _nextSummary;
     private static string? AuditJournal;
     private static long AuditSequence;
+    private static string? NearJournal;private static int NearSequence;
+    private const int NearObserverCap=24,NearTargetCap=8; //32 fixed-value evidence rows + one summary per lane plan
+    private static int NearObserverRows,NearTargetRows,NearObserverOverflow,NearTargetOverflow;
+    private static uint NearActor;
+    private static void BeginNearPlan(uint actor){NearActor=actor;NearObserverRows=NearTargetRows=NearObserverOverflow=NearTargetOverflow=0;}
     private static long _rejectedTotal;
     private static int WorldFactsTick=-1,PlanTick=-1;private static uint PlannedActor;
     internal static bool TryPlanActor(uint actor)
@@ -50,6 +55,7 @@ public sealed class PolicyPerception : N5PluginBase
     {
         if(!GlobalVars.IsValid || !BotOwnership.IsInitialized(pawn.EntityHandle)) throw new InvalidOperationException("Owned initialized policy actor required.");
         var timer=Stopwatch.StartNew();
+        if(consumer=="lane-command")BeginNearPlan(pawn.EntityHandle);
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
             Lane:NativeBotLane.Read(pawn))};
         if(consumer=="engagement-score") facts[0]=NativeHeroKnowledge.EnrichSelf(pawn,facts[0]);
@@ -84,9 +90,44 @@ public sealed class PolicyPerception : N5PluginBase
         // Record the complete set a consumer may inspect, even when it ultimately selects no target.
         if(!Audit.Use(frame,consumer,frame.AdmittedEntities.Select(e=>e.Handle).Append(frame.Self.Handle),GlobalVars.CurTime))
         { _rejectedTotal++;throw new InvalidOperationException("Perception audit refused policy frame."); }
+        if(consumer=="lane-command" && NearJournal!=null)
+        {
+            foreach(var fact in facts)
+            {
+                if(fact.Kind!="Trooper" || fact.Team==observerTeam || Vector3.DistanceSquared(observerPosition,fact.Position)>600*600)continue;
+                var evidence=visibility.GetValueOrDefault(fact.Handle);
+                bool admitted=false;foreach(var offered in frame.AdmittedEntities)if(offered.Handle==fact.Handle){admitted=true;break;}
+                if(NearTargetRows>=NearTargetCap){NearTargetOverflow++;continue;}NearTargetRows++;
+                var packet=new Combat028Packet(Combat028PacketKind.NearAdmission,++NearSequence,GlobalVars.TickCount,"unknown",
+                    Combat028Identity.FromPacked(pawn.EntityHandle),Combat028Identity.FromPacked(fact.Handle),
+                    Source:evidence?.Source??"candidate missing visibility observation",Flag:admitted,
+                    AimSample:new(default,default,observerPosition,default,fact.Position),
+                    VisibilityState:evidence?.State switch{Visibility.Visible=>"visible",Visibility.Hidden=>"hidden",_=>"unknown"},
+                    DormantState:fact.Dormant is{} dormant?(dormant?1:0):-1);
+                EvidenceJournalWorker.Enqueue028(NearJournal,in packet);
+            }
+            if(NearTargetRows+NearObserverRows+NearObserverOverflow+NearTargetOverflow>0)
+            {
+                var summary=new Combat028Packet(Combat028PacketKind.NearPlanSummary,++NearSequence,GlobalVars.TickCount,"unknown",
+                    Combat028Identity.FromPacked(pawn.EntityHandle),null,Amount:NearObserverOverflow,HealthBefore:NearTargetOverflow,
+                    RawAttackerIndex:NearObserverRows,RawTargetIndex:NearTargetRows);
+                EvidenceJournalWorker.Enqueue028(NearJournal,in summary);
+            }
+        }
         double total=timer.Elapsed.TotalMilliseconds;Costs.Add(total);
         if(total>4)Console.WriteLine("N5_PERCEPTION_CAPTURE_COST "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,consumer,candidateCount,observeMs,visibilityMs,total,otherMs=total-observeMs-visibilityMs}));
         return frame;
+    }
+    internal static void RecordNearObserver(uint actor,string consumer,uint observer,uint target,Vector3 eye,Vector3 angles,Vector3 targetPoint,VisibilityEvidence result,bool peripheral,bool cached)
+    {
+        if(NearJournal==null || consumer!="lane-command")return;
+        if(actor!=NearActor || NearObserverRows>=NearObserverCap){NearObserverOverflow++;return;}NearObserverRows++;
+        var packet=new Combat028Packet(Combat028PacketKind.NearObserver,++NearSequence,GlobalVars.TickCount,"unknown",
+            Combat028Identity.FromPacked(actor),Combat028Identity.FromPacked(target),Source:result.Source,
+            DiagnosticOwner:Combat028Identity.FromPacked(observer),Flag:peripheral,DiagnosticOnly:cached,
+            AimSample:new(eye,angles,eye,default,targetPoint),VisibilityState:result.State switch{Visibility.Visible=>"visible",Visibility.Hidden=>"hidden",_=>"unknown"},
+            NativeClearLOS:result.NativeClearLOS,TraceFraction:result.NativeTraceFraction,StartInSolid:result.NativeStartInSolid,TraceHit:result.NativeTraceHit);
+        EvidenceJournalWorker.Enqueue028(NearJournal,in packet);
     }
     internal static bool Use(PolicyFrame frame,string consumer,params uint[] handles)
     {
@@ -129,6 +170,6 @@ public sealed class PolicyPerception : N5PluginBase
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    protected override void OnStartupServerCore(){Audit=NewAudit();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
+    protected override void OnStartupServerCore(){Audit=NewAudit();NearSequence=0;NearJournal=Environment.GetEnvironmentVariable("N5_FRAME_COST_FILE") is{} path?path.Replace("-frame-costs.jsonl","-near-admission.jsonl"):null;WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }

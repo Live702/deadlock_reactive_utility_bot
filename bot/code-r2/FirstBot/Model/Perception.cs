@@ -61,7 +61,8 @@ public sealed record ObservedEntity
     }
 }
 public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginLane,string OriginEvidence);
-public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null);
+public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null,
+    bool? NativeClearLOS=null,float? NativeTraceFraction=null,bool? NativeStartInSolid=null,uint? NativeTraceHit=null);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
 public sealed record PolicyFrame(float Time, ObservedEntity Self, IReadOnlyList<ObservedEntity> AdmittedEntities,
     int UnknownVisibilityCount, string Boundary,long AuditId=0,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates=null,int UnknownEnemyHeroCandidates=0);
