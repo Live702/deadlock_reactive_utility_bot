@@ -145,8 +145,14 @@ internal static partial class LeashingNativeController
     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
     {
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
-        foreach(int category in new[]{NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper})
+        foreach(int category in new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker})
             foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
+        // before optional public-structure enrichment. Ordering grants no policy knowledge.
+        a.Candidates.Sort((x,y)=>{
+            int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
+            int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
+            c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
@@ -164,7 +170,7 @@ internal static partial class LeashingNativeController
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
             bool tower=fact.Kind==EntityKind.Structure,hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
-            if(!tower&&!hero&&!trooper)continue;if(trooper&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
             float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
@@ -173,10 +179,9 @@ internal static partial class LeashingNativeController
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
             if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
             {
-                var cls=tower?LeashTargetClass.Tower:hero?LeashTargetClass.Hero:LeashTargetClass.Minion;
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
-                a.Targets.Add(new(fact.Handle,cls,fact.Position,fact.Health,GlobalVars.TickCount,LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,a.Range),tank,true,RelativeTtk:ttk));
+                if(LeashTargetProducer.Create(fact,a.Team,pawn.EyePosition,TeamKnowledge.ObserverRange,a.Range,GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
@@ -200,6 +205,7 @@ internal static partial class LeashingNativeController
             var point=i==0?a.Scene.LanePoint:i==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
             float value=point.Score.TryValue(out float v)?v:0;
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
             float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
@@ -417,7 +423,7 @@ internal static partial class LeashingNativeController
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
         ObserveStructureSignal(e);

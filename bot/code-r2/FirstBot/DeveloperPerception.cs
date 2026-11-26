@@ -27,18 +27,11 @@ internal static class DeveloperPerception
     {
         if(!Enabled) return new(Visibility.Unknown,GlobalVars.CurTime,"disabled developer LOS producer; no visibility admission");
         if(FieldOfView is not {} fov) return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid FOV configuration");
-        var point=targetPoint??target.Position;
+        var point=targetPoint??(NativePlanningSight.TryBodyPoint(target,out var body)?body:new Vector3(float.NaN));
+        if(!AimGeometry.Finite(eye)||!AimGeometry.Finite(point)||!AimGeometry.Finite(angles))
+            return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; invalid body/observer geometry");
         if(!VisibilityRules.InFieldOfView(eye,point,angles,fov))
             return new(Visibility.Hidden,GlobalVars.CurTime,Authority+"; outside developer FOV");
-        var trace=CGameTrace.Create();
-        trace.Fraction=float.NaN;
-        Trace.SimpleTrace(eye,point,RayType_t.Line,RnQueryObjectSet.All,
-            InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
-            CollisionGroup.Always,ref trace,observer);
-        // SimpleTrace is a no-op before native physics is ready; a sentinel prevents false clear LOS.
-        if(!float.IsFinite(trace.Fraction) || trace.Fraction<0 || trace.Fraction>1)
-            return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; physics-unready-or-invalid");
-        bool visible=!trace.StartInSolid && (trace.Fraction>=.999f || trace.HitEntity?.EntityHandle==target.EntityHandle);
-        return new(visible?Visibility.Visible:Visibility.Hidden,GlobalVars.CurTime,Authority);
+        return new(NativePlanningSight.Observe(observer,target,eye,point),GlobalVars.CurTime,Authority+"; body centre, bullet team/trigger filter; exact native line result");
     }
 }

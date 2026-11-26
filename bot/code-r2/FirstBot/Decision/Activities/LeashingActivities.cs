@@ -7,7 +7,7 @@ namespace MetaBot.Decision.Activities;
 public enum LeashTargetClass : byte { None, Minion, Tower, Hero }
 public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default);
 public readonly record struct TargetWeights(float Minion,float Tower,float Hero,float LastHit,float DistancePenalty);
-public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default);
+public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default,uint RunnerUpTarget=0,float? RunnerUpScore=null,int EligibleTargets=0);
 public readonly record struct LeashCommand(uint Actor,int Tick,ulong Epoch,PositionEstimate Stand,PositionEstimate Face,uint Target,LeashTargetClass TargetClass,bool MoveRequested,bool FireRequested,bool HoldOnly);
 public sealed class LeashScene(int targetCapacity=64)
 {
@@ -32,7 +32,7 @@ public static class LeashTargetSelection
     {
         if(activity==ActivityKind.RetreatHeal||scene.TargetUtility is not{} profile)return default;
         Span<Consideration> terms=stackalloc Consideration[2];Span<PhysicalCost> costs=stackalloc PhysicalCost[4];Span<UtilityTerm> trace=stackalloc UtilityTerm[7];
-        LeashTargetChoice best=default;
+        LeashTargetChoice best=default;float? runner=null;uint runnerTarget=0;int eligible=0;
         foreach(ref readonly var target in scene.Targets)
         {
             if(!target.Alive||target.Class==LeashTargetClass.None||target.AdmittedTick!=scene.Tick||!target.Position.HasValue)continue;
@@ -57,9 +57,13 @@ public static class LeashTargetSelection
             UtilityTerm first=default,second=default,third=default;bool usedPrior=false;
             foreach(ref readonly var t in trace){usedPrior|=t.UsedPrior;if(MathF.Abs(t.Contribution)>=MathF.Abs(first.Contribution)){third=second;second=first;first=t;}else if(MathF.Abs(t.Contribution)>=MathF.Abs(second.Contribution)){third=second;second=t;}else if(MathF.Abs(t.Contribution)>=MathF.Abs(third.Contribution))third=t;}
             // MAX over targets within each class and then classes is the same S0 argmax; no count bonus.
-            if(!best.HasTarget||value>best.Score||value==best.Score&&target.Handle<best.Target.Handle)best=new(true,target,value,usedPrior,first,second,third);
+            eligible++;
+            // NoOverride has utility0 and wins ties. Null means leave Valve's enemy free.
+            if(value>best.Score||best.HasTarget&&value==best.Score&&target.Handle<best.Target.Handle)
+            {runner=best.Score;runnerTarget=best.HasTarget?best.Target.Handle:0;best=new(true,target,value,usedPrior,first,second,third);}
+            else if(!runner.HasValue||value>runner||value==runner&&target.Handle<runnerTarget){runner=value;runnerTarget=target.Handle;}
         }
-        return best;
+        return best with {RunnerUpTarget=runnerTarget,RunnerUpScore=runner,EligibleTargets=eligible};
     }
 }
 public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParameterModel> parameterModels)

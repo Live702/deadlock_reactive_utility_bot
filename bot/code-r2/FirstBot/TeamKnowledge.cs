@@ -27,7 +27,7 @@ internal static class TeamKnowledge
         Views.Store(tick,handle,view);return view;
     }
     private static Vector3 TargetPoint(CBaseEntity target)
-    {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=target.Position;Targets.Store(tick,target.EntityHandle,point);}return point;}
+    {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=NativePlanningSight.TryBodyPoint(target,out var body)?body:new Vector3(float.NaN);Targets.Store(tick,target.EntityHandle,point);}return point;}
     private static SharedTraceBudget Budget=new();
     private enum TargetIssue { TraceBudgetExhausted, ObserverLimit, NoObserver, InvalidObservation, Stale }
     private static readonly long[] TargetIssues=new long[Enum.GetValues<TargetIssue>().Length];
@@ -78,13 +78,15 @@ internal static class TeamKnowledge
     private static void BeginBudget(float now)
     {if(Budget.SliceTime!=now)Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));}
     internal static bool SpendFiringTrace(uint actor)
-    {BeginBudget(GlobalVars.CurTime);return Budget.Spend(actor,"leash-firing",GlobalVars.CurTime);}
+    {if(LeashAiGuard.NativeAim)return false;BeginBudget(GlobalVars.CurTime);return Budget.Spend(actor,"leash-firing",GlobalVars.CurTime);}
     private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,CBaseEntity target,string source)
     {
         float now=GlobalVars.CurTime;
         BeginBudget(now);
+        if(consumer=="native-aim-utility-target"&&!LeashAiGuard.NativeAim)return new(Visibility.Unknown,now,"native target refresh unavailable on custom-firing seats");
         if(!DeveloperPerception.Enabled){return new(Visibility.Unknown,now,"producer OFF; no policy admission");}
         var view=View(observer);var eye=view.Eye;var angles=view.Angles;var targetPoint=TargetPoint(target);
+        if(!Finite(eye)||!Finite(angles)||!Finite(targetPoint)){RecordTargetIssue(TargetIssue.InvalidObservation);return new(Visibility.Unknown,now,"invalid body/observer geometry; no policy admission");}
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
             return new(Visibility.Hidden,now,source+"; outside developer observer range");
         if(!view.Alive){RecordTargetIssue(TargetIssue.NoObserver);return new(Visibility.Unknown,now,"dead or invalid observer");}

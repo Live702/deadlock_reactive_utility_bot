@@ -219,6 +219,7 @@ var leashPort=new LeashExecutionPort(leashScene,leashModels);var leashRunner=new
 leashRunner.Select(laneActivity,laneKey,context,Channel.None);leashRunner.Tick(context,Channel.None);
 Require(leashPort.Command.Target==10&&leashPort.Command.FireRequested&&leashPort.Command.MoveRequested,"lane activity favors admitted last hit and emits movement/fire intent through granted channels");
 leashScene.TargetWeights=new(1,1,100,10,0);leashRunner.Tick(context,Channel.None);Require(leashPort.Command.Target==11,"lane target choice also supports hero harass");
+leashScene.TargetWeights=leashScene.TargetWeights with {Tower=10};
 leashRunner.Select(new PressureStructure(leashPort),new(ActivityKind.PressureStructure,12,0),context,Channel.None);leashRunner.Tick(context,Channel.None);
 Require(leashPort.Command.Target==12,"pressure activity targets tower through same execution port");
 leashPort.Parameters.Consume(new(1,leashPort.Command.Epoch,1,Known(20),DamageAttribution.UniqueCompatible));leashRunner.Tick(context,Channel.None);
@@ -246,7 +247,7 @@ leashRunner.Tick(context with {Tick=2},Channel.None);Require(!leashPort.Command.
 leashScene.TargetWeights=new(0,0,5,0,0);leashScene.Aggression=Known(1);leashScene.Threat=Known(0);
 leashScene.SetTargets([leashTargets[1] with {RelativeTtk=Known(100)}]);var badTrade=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
 leashScene.SetTargets([leashTargets[1] with {RelativeTtk=Known(.5f)}]);var goodTrade=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
-Require(badTrade.HasTarget&&goodTrade.HasTarget&&goodTrade.Score>badTrade.Score,"hero target score includes configured relative-TTK cost");
+Require(!badTrade.HasTarget&&badTrade.Score==0&&badTrade.RunnerUpScore<0&&goodTrade.HasTarget&&goodTrade.Score>badTrade.Score,"bad hero trade loses to neutral NoOverride while positive hero utility wins");
 Require(goodTrade.Top1.Contribution!=0||goodTrade.Top2.Contribution!=0,"target choice retains top utility terms");
 var traceBytes=new byte[256];var traceHeader=new TraceHeader() with {Type=TraceRowType.Context,Tick=12,Actor=42,Valid=3,Goal=new(1,2,3)};
 DecisionRowCodec.Write(traceBytes,in traceHeader,7,[1,float.NaN]);
@@ -272,6 +273,56 @@ Require(privateScoped.AdmittedEntities[0].VisibleHealth==null&&privateScoped.Adm
 var visibleScoped=PerceptionBoundary.Project(resourceRaw,1,new Dictionary<uint,VisibilityEvidence>{{2,new(Visibility.Visible,1,"seen",PolicyFields.Seen)}},0);
 Require(visibleScoped.AdmittedEntities[0].VisibleHealth==null&&visibleScoped.AdmittedEntities[0].VisibleMaximumHealth==null&&visibleScoped.AdmittedEntities[0].VisibleHealthFraction==.5f,"enemy hero admission never grants exact health/max, only quantized fraction producer");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
+// Run16: target ranking includes a neutral option without a class ban.
+leashScene.Tick=1;leashScene.TargetWeights=new(1,1,1.5f,1.3f,.0002f);
+leashScene.TargetUtility=TargetUtilityProfile.Read(System.Text.Json.JsonDocument.Parse(File.ReadAllText("config/personas/leash-aggressive.json")).RootElement.GetProperty("targetUtility"));
+leashScene.SetTargets([leashTargets[2] with {Position=PositionEstimate.From(new(2200,0,0),SourceId.PublicMap),Health=default,FriendlyTankProbability=default}]);
+var negativeGuardian=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
+Require(!negativeGuardian.HasTarget&&negativeGuardian.Score==0&&negativeGuardian.RunnerUpTarget==12&&negativeGuardian.RunnerUpScore<0,"map-known negative Guardian loses to native-free0 with retained negative runner-up");
+leashScene.TargetWeights=leashScene.TargetWeights with {Tower=100};
+var positiveGuardian=LeashTargetSelection.Choose(leashScene,ActivityKind.PressureStructure);
+Require(positiveGuardian.HasTarget&&positiveGuardian.Target.Handle==12&&positiveGuardian.RunnerUpTarget==0&&positiveGuardian.RunnerUpScore==0,"positive Guardian can win: NoOverride is soft, not a class ban");
+leashScene.TargetUtility=leashScene.TargetUtility with {OtherOutcomeWeight=0,AggressionWeight=0,DamageWeight=0,TowerExposureWeight=0,RelativeTtkWeight=0};
+leashScene.TargetWeights=new(0,0,0,0,0);
+Require(!LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence).HasTarget,"exact utility0 tie preserves native freedom");
+leashScene.SetTargets([]);var emptyTargetChoice=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
+Require(!emptyTargetChoice.HasTarget&&emptyTargetChoice.Score==0&&emptyTargetChoice.RunnerUpScore==null,"empty target set has no invented runner-up");
+var targetRefreshBudget=new SharedTraceBudget();targetRefreshBudget.BeginTick(1,new uint[]{1,2,3,4,5,6});
+for(uint actor=1;actor<=6;actor++){
+ while(targetRefreshBudget.Spend(actor,"leash-plan",1)){}
+ Require(targetRefreshBudget.Spend(actor,"native-aim-utility-target",1),"fresh native target checks retain their own registered share after plan exhaustion");
+}
+Require(targetRefreshBudget.GlobalUsed<=96,"new target consumer preserves global trace ceiling");
+var ownSeen=new ObservedEntity(99,3,new(200,0,0),"Trooper",Alive:true,Fields:PolicyFields.Seen|PolicyField.SelfLineOfFire,SelfLineOfFire:true,Observer:1,EvidenceAt:5){VisibleHealth=10};
+Require(CurrentShotAdmission.Own(ownSeen,1,5),"exact-current own LOS and scoped resources allow modeled shot");
+Require(!CurrentShotAdmission.Own(ownSeen,2,5)&&!CurrentShotAdmission.Own(ownSeen,1,6),"other observer and prior tick cannot supply a current own shot");
+Require(!CurrentShotAdmission.Own(ownSeen with {Fields=PolicyFields.MapPublic},1,5)&&!CurrentShotAdmission.Own(ownSeen with {SelfLineOfFire=false},1,5),"map knowledge and an uncleared LOS cannot supply shot opportunity");
+Require(SightRules.Line(float.NaN,false,SightHit.None)==Visibility.Unknown&&SightRules.Line(1,true,SightHit.None)==Visibility.Hidden,"invalid physics and start-solid never admit visible enemies");
+Require(SightRules.Line(.9999f,false,SightHit.Other)==Visibility.Hidden&&SightRules.Line(.3f,false,SightHit.Target)==Visibility.Visible,"near-end wall remains blocking; exact target hit is visible");
+Require(AimGeometry.TryBodyCenter(new(10,20,30),Vector3.Zero,2,new(-10,-10,0),new(10,10,80),out var bodyPoint)&&bodyPoint==new Vector3(10,20,110),"producer endpoint uses scaled body centre above feet");
+Require(!AimGeometry.TryBodyCenter(Vector3.Zero,Vector3.Zero,float.NaN,Vector3.Zero,Vector3.One,out _),"missing body scale yields unknown geometry, not a fabricated endpoint");
+Console.WriteLine("PASS run16 neutral targeting, fresh own shot admission, bounded native target share and body/trace geometry.");
+
+var producerRaw=new DiagnosticFrame(5,new[]{new ObservedEntity(1,2,Vector3.Zero,"Self",Alive:true),ownSeen with {Dormant=false,Lane=4},ownSeen with {Handle=100,Kind="EnemyHero",VisibleHealth=null,VisibleHealthFraction=.5f}});
+var producerEvidence=new Dictionary<uint,VisibilityEvidence>{
+ [99]=new(Visibility.Visible,5,"self-LOS fixture",PolicyFields.Seen|PolicyField.SelfLineOfFire,1,true),
+ [100]=new(Visibility.Visible,5,"self-LOS fixture",PolicyFields.Seen|PolicyField.SelfLineOfFire,1,true)};
+var producerFrame=PerceptionBoundary.Project(producerRaw,1,producerEvidence,0);var producerBelief=new Belief();
+var producerLease=producerBelief.Capture(producerFrame,320,default);Require(producerLease.TryEntities(320,out var producerFacts),"producer consumes current actor belief lease");
+LeashTarget? producedTrooper=null,producedHero=null;
+foreach(ref readonly var fact in producerFacts){var candidate=LeashTargetProducer.Create(fact,2,Vector3.Zero,2500,1000,320);if(fact.Handle==99)producedTrooper=candidate;else producedHero=candidate;}
+Require(producedTrooper is{Class:LeashTargetClass.Minion,InPrimaryRange:true,Alive:true}&&producedTrooper.Value.Health.HasValue,"admitted self-seen in-range trooper enters combat targets independently of wave/rail classifier");
+Require(producedHero is{Class:LeashTargetClass.Hero,InPrimaryRange:true,Alive:true}&&!producedHero.Value.Health.HasValue,"admitted self-seen hero enters targets without inventing exact private HP");
+var hiddenProducerFrame=PerceptionBoundary.Project(producerRaw,1,new Dictionary<uint,VisibilityEvidence>{[99]=producerEvidence[99] with {State=Visibility.Hidden},[100]=producerEvidence[100] with {State=Visibility.Unknown}},0);
+Require(hiddenProducerFrame.AdmittedEntities.Count==0,"blocked or unknown raw enemies cannot enter producer by candidate identity");
+var productiveShots=producerFrame.AdmittedEntities.Select(e=>new MetaBot.Decision.Positioning.PositionShot(e.Handle,e.Position,e.VisibleHealth is{} hp?Known(hp):default,CurrentShotAdmission.Own(e,1,5))).ToArray();
+var productiveProfile=new MetaBot.Decision.Positioning.PositionNetProfile(3,.035f,320,50,.25f,50,5,30,32,.5f,100,64,30,4,2);
+var productive=MetaBot.Decision.Positioning.PositionNetValue.Score(Vector3.Zero,Vector3.Zero,productiveShots,1000,80,Known(0),0,productiveProfile);
+Require(productive.ShotAvailable&&productive.Outgoing>0,"full scoped admission-to-position-shot pipeline can exercise outgoing value");
+Console.WriteLine("PASS run16 scoped hero/trooper producer and positive outgoing opportunity; hidden/unknown rejection preserved.");
+
+Console.WriteLine($"PASS {checks} total decision checks including run16.");
+
 sealed class FakeSampler:ILegSampler
 {
  public int Calls;public float Longest;

@@ -18,7 +18,7 @@ internal static partial class LeashingNativeController
         a.Scene.Tick=tick;a.Scene.SetTargets([]);
         if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
         a.NativeCandidate[0]=target;
-        var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target");
+        var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
         var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
         if(seen==null)return;
         a.NativeChosen=seen.Handle;

@@ -68,7 +68,7 @@ public sealed class PolicyPerception : N5PluginBase
                     var seenStructure=TeamKnowledge.ObserveAction(pawn,entity,consumer);
                     if(seenStructure.State==Visibility.Visible)visibility[entity.EntityHandle]=seenStructure with {Fields=seenStructure.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget|PolicyField.StructureWindup};
                 }
-                if(consumer is "leash-plan")observed=NativeLeashObservation.Enrich(pawn,entity,observed,visibility[entity.EntityHandle]);
+                if(consumer is "leash-plan" or "native-aim-utility-target")observed=NativeLeashObservation.Enrich(pawn,entity,observed,visibility[entity.EntityHandle]);
                 visibilityMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;
                 if(consumer=="engagement-score")
                 {
