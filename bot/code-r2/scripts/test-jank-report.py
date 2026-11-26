@@ -37,4 +37,8 @@ class Jank(unittest.TestCase):
   ss=[sample(i/4) for i in range(17)]
   for s in ss:s['position']=None
   r=m.analyze(ss,[],[],[],[],[]);self.assertIsNone(r['stationarySeconds']);self.assertIsNone(r['fidelity']['distanceXY']);self.assertIsNone(r['jumpInPlaceCandidates'])
+ def test_relocation_requires_live_same_life_contiguous_samples(self):
+  a=sample(0);z=sample(.25,(2000,0,0));r=m.analyze([a,z],[],[],[],[],[]);self.assertEqual(len(r['relocationCandidates']),1);self.assertIn('UNKNOWN',r['relocationCandidates'][0]['cause'])
+  z['life']=2;self.assertFalse(m.analyze([a,z],[],[],[],[],[])['relocationCandidates'])
+  z['life']=1;z['hp']=0;self.assertFalse(m.analyze([a,z],[],[],[],[],[])['relocationCandidates'])
 if __name__=='__main__':unittest.main()
