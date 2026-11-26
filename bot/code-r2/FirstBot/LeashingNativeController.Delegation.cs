@@ -16,6 +16,7 @@ internal static partial class LeashingNativeController
 
     private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
     {
+        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
         bool valid=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&brain is{IsValid:true}
             &&intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&(intent.MoveRequested||intent.HoldOnly);
@@ -32,6 +33,7 @@ internal static partial class LeashingNativeController
         {
             if(order.Action==DelegationAction.MoveTo)
             {
+                a.DelegationMoveRequests++;
                 // An urgent replacement must revoke the pending forced goal,
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
@@ -39,7 +41,7 @@ internal static partial class LeashingNativeController
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
-            {if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
+            {a.DelegationStopRequests++;if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
             else if(order.Action==DelegationAction.IdleSchedule&&DelegationHoldExperiment&&!threatOverride)
             {idleAccepted=brain.SetSchedule("SCHED_BOT_IDLE");request=idleAccepted==true?"hold_idle_requested: native request accepted; combat/continued task state unproven":"hold_idle_requested: native request refused";}
         }

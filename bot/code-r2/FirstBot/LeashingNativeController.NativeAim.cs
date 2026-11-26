@@ -30,6 +30,7 @@ internal static partial class LeashingNativeController
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
+    private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
         RefreshNativeTarget(a,pawn,tick);
@@ -130,10 +131,15 @@ internal static partial class LeashingNativeController
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
+        if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
+        ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim
         a.NativeInputCalls++;a.NativeInputTick=tick;
-        float attack=b.ButtonsPb is{} knownButtons?(knownButtons.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:float.NaN;
-        Span<float> values=stackalloc float[4]{attack,b.Forwardmove,b.Leftmove,(float)a.Executor};
+        var finalButtons=b.ButtonsPb;var finalView=b.Viewangles;
+        Span<float> values=stackalloc float[NativeCommandRow.Features];
+        NativeCommandRow.Encode(values,finalButtons is{} fb?(fb.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:null,
+            b.Forwardmove,b.Leftmove,(int)a.Executor,finalView is{} vy&&float.IsFinite(vy.Y)?vy.Y:null,finalView is{} vp&&float.IsFinite(vp.X)?vp.X:null,
+            finalButtons?.Buttonstate1,finalButtons?.Buttonstate2,finalButtons?.Buttonstate3,observedCounter,running);
         Emit(a,TraceRowType.Parameter,values,123,0x80000000);
         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
     }

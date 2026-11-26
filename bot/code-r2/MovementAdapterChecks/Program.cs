@@ -34,7 +34,7 @@ Check(a.Action==DelegationAction.IdleSchedule&&a.Goal.X==980,"explicit opt-in ID
 a=Step(14,4.8f,P(980),P(1080),true,true);
 Check(a.Reason==DelegationReason.Resume,"movement resumes from experimental hold");
 a=Step(15,4.9f,P(980),P(1080),true,true,epoch:2);
-Check(a.Reason==DelegationReason.UrgentIntent,"activity epoch change overrides coalescing");
+Check(a.Action==DelegationAction.None,"activity epoch alone cannot reissue unchanged physical goal");
 a=Step(16,5,P(980),P(1080),true,true,epoch:2,urgent:1);
 Check(a.Reason==DelegationReason.UrgentIntent,"one explicit urgent revision reissues same short utility goal");
 Check(Step(17,5.1f,P(980),P(1080),true,true,epoch:2,urgent:1).Action==DelegationAction.None,"unchanged urgent revision does not spam");
@@ -93,4 +93,9 @@ Check(a.Action==DelegationAction.MoveTo&&a.Goal.X== -100&&a.Reason==DelegationRe
 a=adapter.Update(1,99,1,3,5.2f,P(0),default,false,true,1,true);
 Check(a.Action==DelegationAction.Stop&&a.Reason==DelegationReason.HoldOverride,"active episode suppresses IDLE when utility lacks a move");
 Check(!hot.Read(8,1000,true).Active&&adapter.Update(1,99,1,4,8,P(0),default,false,true,1,false).Action==DelegationAction.IdleSchedule,"episode release permits explicit13b HOLD again");
+var dedup=new GoalDelegationAdapter();
+_ = dedup.Update(1,99,1,1,0,P(0),P(500),true,false);
+Check(dedup.Update(1,99,2,2,.1f,P(20),P(500),true,false).Action==DelegationAction.None,"new utility epoch cannot reissue unchanged goal");
+Check(dedup.Update(1,99,3,3,.2f,P(40),P(530),true,false).Action==DelegationAction.None,"new epoch with destination within40u request tolerance remains coalesced");
+Check(dedup.Update(1,99,4,4,.3f,P(60),P(545),true,false).Action==DelegationAction.MoveTo,"meaningful changed epoch destination outside request tolerance can replace goal");
 Console.WriteLine($"PASS {count} delegation lifecycle/hot-stove request-contract checks; no native call/adherence/latency/combat pass claim");

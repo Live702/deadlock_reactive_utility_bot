@@ -57,8 +57,8 @@ public sealed class GoalDelegationAdapter
         initialized=true;life=currentLife;brain=currentBrain;epoch=currentEpoch;urgentRevision=urgentIntentRevision;lastTick=tick;lastTime=now;
         // Mechanical arrival hysteresis: derived from the declared50u/40u
         // arrival/request tolerances, not a recovered native constant. Urgent
-        // epochs bypass it, so a new danger response cannot inherit a hold.
-        float arrival=Mode==DelegationMode.Hold&&!epochChanged&&!urgentChanged&&!threatOverride
+        // explicit danger revisions bypass it, so a new danger response cannot inherit a hold.
+        float arrival=Mode==DelegationMode.Hold&&!urgentChanged&&!threatOverride
             ?profile.Arrival+(profile.Arrival-profile.Tolerance):profile.Arrival;
         bool arrived=moveRequested&&Vector3.Distance(self.Value,destination.Value)<=arrival;
         bool holding=!moveRequested||arrived;
@@ -88,7 +88,8 @@ public sealed class GoalDelegationAdapter
             return Order(DelegationAction.IdleSchedule,transition?reason:DelegationReason.HoldRefresh,now);
         }
         bool resume=Mode==DelegationMode.Hold;
-        bool changed=first||ownerChanged||epochChanged||urgentChanged||resume||Mode!=DelegationMode.Travel
+        bool epochGoalChanged=epochChanged&&Vector3.Distance(requestedUtilityGoal,destination.Value)>profile.Tolerance;
+        bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||resume||Mode!=DelegationMode.Travel
             ||Vector3.Distance(requestedUtilityGoal,destination.Value)>=profile.GoalChange;
         bool reachedLeg=!changed&&Vector3.Distance(self.Value,leg)<=profile.Arrival;
         if(!changed&&Vector3.Distance(progress,self.Value)>=profile.Progress){progress=self.Value;progressAt=now;}
@@ -96,7 +97,7 @@ public sealed class GoalDelegationAdapter
         Mode=DelegationMode.Travel;holdExperiment=idleHoldExperiment;
         if(!changed&&!reachedLeg&&!retry)return Order(DelegationAction.None,DelegationReason.None,now);
         var moveReason=first?DelegationReason.FirstGoal:ownerChanged?DelegationReason.OwnerChanged:resume?DelegationReason.Resume
-            :urgentChanged||epochChanged?DelegationReason.UrgentIntent:changed?DelegationReason.GoalChanged:reachedLeg?DelegationReason.NextLeg:DelegationReason.StallRetry;
+            :urgentChanged||epochGoalChanged?DelegationReason.UrgentIntent:changed?DelegationReason.GoalChanged:reachedLeg?DelegationReason.NextLeg:DelegationReason.StallRetry;
         if(changed||reachedLeg||retry&&Vector3.Distance(self.Value,leg)>profile.LegLength)
         {
             requestedUtilityGoal=destination.Value;

@@ -81,7 +81,7 @@ internal static class PluginFrameCosts
         {
             int current=GlobalVars.IsValid?GlobalVars.TickCount:int.MaxValue;
             frames=Pending.Values.Where(frame=>all || frame.Tick<current).ToArray();
-            foreach(var frame in frames)Pending.Remove(frame.Tick);
+
         }
         if(frames.Length==0)return;
         var totals=frames.Select(f=>f.TotalMs).Order().ToArray();
@@ -91,8 +91,14 @@ internal static class PluginFrameCosts
             frames=frames.Select(f=>new{tick=f.Tick,time=f.Time,startedUTC=f.StartedUTC,endedUTC=f.EndedUTC,totalMs=f.TotalMs,calls=f.Calls,navFindPathCalls=f.NavCalls,gc=new{gen0=f.Gc0,gen1=f.Gc1,gen2=f.Gc2,totalPauseMs=f.GcPauseMs},
                 parts=f.Parts.Select(p=>new{plugin=p.Key.Plugin,callback=p.Key.Callback,elapsedMs=p.Value}).ToArray()}).ToArray()});
         string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();
-        EvidenceJournalWorker.Enqueue(Journal,JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}),
-            "N5_PLUGIN_FRAME_COST_MARKER "+JsonSerializer.Serialize(new{sequence=Sequence,sha256,distribution}));
+        if(EvidenceJournalWorker.Enqueue(Journal,JsonSerializer.Serialize(new{sequence=Sequence,sha256,payload}),
+            "N5_PLUGIN_FRAME_COST_MARKER "+JsonSerializer.Serialize(new{sequence=Sequence,sha256,distribution})))
+        {
+            lock(Gate)foreach(var frame in frames)
+                if(Pending.TryGetValue(frame.Tick,out var same)&&ReferenceEquals(frame,same))Pending.Remove(frame.Tick);
+        }
+        // Rejection remains in worker loss/sequence accounting; retain frame facts for retry,
+        // never erase them before acceptance or reinterpret other channel loss as a pass.
     }
 }
 public sealed class FrameCostReporter:N5PluginBase

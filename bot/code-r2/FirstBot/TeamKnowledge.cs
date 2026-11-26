@@ -26,6 +26,8 @@ internal static class TeamKnowledge
         }
         Views.Store(tick,handle,view);return view;
     }
+    internal static (bool Alive,Vector3 Eye,Vector3 Angles) CopyOwnView(CCitadelPlayerPawn pawn)
+    {return Views.TryGet(GlobalVars.TickCount,pawn.EntityHandle,out var v)?(v.Alive,v.Eye,v.Angles):(false,new Vector3(float.NaN),new Vector3(float.NaN));}
     private static Vector3 TargetPoint(CBaseEntity target)
     {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=NativePlanningSight.TryBodyPoint(target,out var body)?body:new Vector3(float.NaN);Targets.Store(tick,target.EntityHandle,point);}return point;}
     private static SharedTraceBudget Budget=new();
