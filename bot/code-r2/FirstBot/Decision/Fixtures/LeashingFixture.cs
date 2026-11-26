@@ -1,7 +1,7 @@
 using System.Numerics;
 using MetaBot.Model;
 namespace MetaBot.Decision.Fixtures;
-public enum LeashMovementExecutor : byte { Ours, Valve }
+public enum LeashMovementExecutor : byte { Ours, Valve, Delegation }
 
 public readonly record struct LeashingSeat(int Team,int Lane)
 {
@@ -24,7 +24,7 @@ public static class LeashingFixture
 {
     public static LeashMovementExecutor ExecutorForTeam(int team,string team2="ours",string team3="valve")
         =>(team switch {2=>team2,3=>team3,_=>throw new ArgumentOutOfRangeException(nameof(team))}) switch
-        {"ours"=>LeashMovementExecutor.Ours,"valve"=>LeashMovementExecutor.Valve,_=>throw new ArgumentException("Executor must be ours or valve")};
+        {"ours"=>LeashMovementExecutor.Ours,"valve"=>LeashMovementExecutor.Valve,"delegation"=>LeashMovementExecutor.Delegation,_=>throw new ArgumentException("Executor must be ours, valve or delegation")};
     public static Vector3 LaneSpawn(LaneGeometry lane,int team,Vector3 amberPin,Vector3 ownGuardian)
         =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];

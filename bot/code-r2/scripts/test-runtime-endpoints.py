@@ -71,6 +71,15 @@ try:runtime.configure_leash({},'trace-file',True,{'N5_LEASH_TEAM2_EXECUTOR':'bad
 except RuntimeError:pass
 else:raise AssertionError('invalid executor accepted')
 print('PASS explicit research-mode environment and executor settings')
+delegation={};runtime.configure_leash(delegation,'trace',True,{'N5_LEASH_TEAM2_EXECUTOR':'delegation','N5_DELEGATION_HOLD_EXPERIMENT':'1'})
+assert delegation['N5_LEASH_TEAM2_EXECUTOR']=='delegation' and delegation['N5_DELEGATION_HOLD_EXPERIMENT']=='0'
+runtime.configure_leash(delegation,'trace',True,{'N5_LEASH_TEAM2_EXECUTOR':'delegation'},True)
+assert delegation['N5_DELEGATION_HOLD_EXPERIMENT']=='1'
+for native,requested,hold in [(False,{'N5_LEASH_TEAM2_EXECUTOR':'delegation'},False),(True,{},True)]:
+    try:runtime.configure_leash({},'trace',native,requested,hold)
+    except RuntimeError:pass
+    else:raise AssertionError('unlabelled delegation/HOLD accepted')
+print('PASS explicit delegation and default-OFF research HOLD')
 
 restored=dict(restored=True,aiByte=True,PreviousAi=True,soloBotMatch=False,PreviousSolo=False,losGrace=.5,PreviousLos=.5)
 assert runtime.native_restore_receipt(restored)

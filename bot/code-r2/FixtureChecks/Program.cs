@@ -7,6 +7,7 @@ void Require(bool value,string message){if(!value)throw new Exception(message);}
 var seats=LeashingFixture.Seats.ToArray();
 Require(LeashingFixture.ExecutorForTeam(2)==LeashMovementExecutor.Ours&&LeashingFixture.ExecutorForTeam(3)==LeashMovementExecutor.Valve,"one explicit executor per team");
 Require(LeashingFixture.ExecutorForTeam(2,"valve","ours")==LeashMovementExecutor.Valve,"executor setting is independent of persona and team geometry");
+Require(LeashingFixture.ExecutorForTeam(2,"delegation","valve")==LeashMovementExecutor.Delegation&&LeashingFixture.ExecutorForTeam(3,"delegation","valve")==LeashMovementExecutor.Valve,"delegation is an explicit Amber strategy without replacing Sapphire comparator");
 bool badExecutor=false;try{LeashingFixture.ExecutorForTeam(2,"typo","valve");}catch(ArgumentException){badExecutor=true;}Require(badExecutor,"invalid executor refused");
 Require(seats.Length==6&&seats.Distinct().Count()==6,"six distinct seats required");
 Require(seats.Select(s=>s.BirthPoint).Distinct().Count()==6&&seats.All(s=>s.Team==2?s.BirthPoint.Y<0:s.BirthPoint.Y>0),"distinct native base birth points on their own team sides");

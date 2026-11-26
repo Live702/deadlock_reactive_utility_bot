@@ -1,0 +1,111 @@
+using System.Numerics;
+namespace MetaBot.Decision.Motor;
+
+public enum DelegationMode : byte { Released, Travel, Hold }
+public enum DelegationAction : byte { None, MoveTo, Stop, IdleSchedule }
+public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride }
+public readonly record struct DelegationOrder(DelegationAction Action,DelegationReason Reason,DelegationMode Mode,Vector3 Goal,float Tolerance,float HoldSeconds);
+
+// Mechanical request priors, NOT recovered native scheduler thresholds:
+// 1000u legs reuse the existing bounded route convention; 150/100/3 reuse
+// NativeMovementOrder; 40u is the existing MoveTo request tolerance; the SDK
+// describes stopping "about50u" away, hence the declared approximate50u arrival.
+public readonly record struct GoalDelegationProfile(float LegLength,float GoalChange,float Arrival,float Tolerance,float RetrySeconds,float Progress,float IdleRefreshSeconds=1.5f,float HoldLimitSeconds=20)
+{
+    public static GoalDelegationProfile Default=>new(1000,150,50,40,3,100);
+    public bool Valid=>float.IsFinite(LegLength)&&LegLength>0&&float.IsFinite(GoalChange)&&GoalChange>0
+        &&float.IsFinite(Arrival)&&Arrival>0&&float.IsFinite(Tolerance)&&Tolerance>=0&&Tolerance<=Arrival
+        &&LegLength>Arrival&&float.IsFinite(RetrySeconds)&&RetrySeconds>0&&float.IsFinite(Progress)&&Progress>0
+        &&float.IsFinite(IdleRefreshSeconds)&&IdleRefreshSeconds>0&&IdleRefreshSeconds<2
+        &&float.IsFinite(HoldLimitSeconds)&&HoldLimitSeconds>IdleRefreshSeconds&&HoldLimitSeconds<28;
+}
+
+// Owns requests and cadence only. Valve's movement executor owns path finding,
+// stick values/keys, view, traversal and recovery. No native input is copied.
+public sealed class GoalDelegationAdapter
+{
+    private readonly GoalDelegationProfile profile;
+    private uint life,brain;private ulong epoch,urgentRevision;
+    private int lastTick=-1;private float lastTime,progressAt,holdAt,lastIdleAt;
+    private Vector3 requestedUtilityGoal,leg,progress;
+    private bool initialized,requestedMove,holdExperiment,holdBlocked,holdExpired;
+    public DelegationMode Mode {get;private set;}
+    public GoalDelegationAdapter(GoalDelegationProfile? profile=null)
+    {this.profile=profile??GoalDelegationProfile.Default;if(!this.profile.Valid)throw new ArgumentOutOfRangeException(nameof(profile));}
+
+    public DelegationOrder Update(uint currentLife,uint currentBrain,ulong currentEpoch,int tick,float now,
+        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false)
+    {
+        bool valid=currentLife!=0&&currentBrain!=0&&tick>=0&&float.IsFinite(now)&&now>=0
+            &&self.HasValue&&self.Source==SourceId.OwnNative&&self.Age==0&&Usable(self.Value)
+            &&(!moveRequested||destination.HasValue&&destination.Source!=SourceId.None&&Usable(destination.Value));
+        if(!valid)
+        {
+            bool stop=requestedMove;initialized=false;requestedMove=false;Mode=DelegationMode.Released;
+            return new(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,Mode,default,profile.Tolerance,0);
+        }
+        bool ownerChanged=initialized&&(life!=currentLife||brain!=currentBrain||now<lastTime||tick<lastTick);
+        if(initialized&&!ownerChanged&&tick==lastTick)return Order(DelegationAction.None,DelegationReason.None,now);
+        bool first=!initialized;
+        bool epochChanged=initialized&&epoch!=currentEpoch;
+        bool urgentChanged=initialized&&urgentRevision!=urgentIntentRevision;
+        if(first||ownerChanged){requestedMove=false;Mode=DelegationMode.Released;}
+        initialized=true;life=currentLife;brain=currentBrain;epoch=currentEpoch;urgentRevision=urgentIntentRevision;lastTick=tick;lastTime=now;
+        // Mechanical arrival hysteresis: derived from the declared50u/40u
+        // arrival/request tolerances, not a recovered native constant. Urgent
+        // epochs bypass it, so a new danger response cannot inherit a hold.
+        float arrival=Mode==DelegationMode.Hold&&!epochChanged&&!urgentChanged&&!threatOverride
+            ?profile.Arrival+(profile.Arrival-profile.Tolerance):profile.Arrival;
+        bool arrived=moveRequested&&Vector3.Distance(self.Value,destination.Value)<=arrival;
+        bool holding=!moveRequested||arrived;
+        if(holding)
+        {
+            bool blocked=threatOverride||urgentChanged;
+            bool transition=Mode!=DelegationMode.Hold||ownerChanged||first||epochChanged||holdExperiment!=idleHoldExperiment||holdBlocked!=blocked;
+            if(Mode!=DelegationMode.Hold||ownerChanged||first){holdAt=now;holdExpired=false;}
+            Mode=DelegationMode.Hold;
+            var reason=ownerChanged?DelegationReason.OwnerChanged:holdExperiment!=idleHoldExperiment?DelegationReason.HoldPolicyChanged
+                :arrived?DelegationReason.Arrived:DelegationReason.HoldRequested;
+            holdExperiment=idleHoldExperiment;holdBlocked=blocked;leg=self.Value;
+            if(now-holdAt>=profile.HoldLimitSeconds)
+            {
+                // Stop issuing finite2s waits well before native30s default.
+                // Do not fake progress, force a strafe or claim timer prevention.
+                bool firstExpiry=!holdExpired;holdExpired=true;requestedMove=false;
+                return Order(DelegationAction.None,firstExpiry?DelegationReason.HoldExpired:DelegationReason.None,now);
+            }
+            if(!idleHoldExperiment||blocked)
+            {
+                bool stop=requestedMove;requestedMove=false;
+                return Order(stop?DelegationAction.Stop:DelegationAction.None,transition?blocked?DelegationReason.HoldOverride:reason:DelegationReason.None,now);
+            }
+            if(!transition&&now-lastIdleAt<profile.IdleRefreshSeconds)return Order(DelegationAction.None,DelegationReason.None,now);
+            requestedMove=true;lastIdleAt=now;
+            return Order(DelegationAction.IdleSchedule,transition?reason:DelegationReason.HoldRefresh,now);
+        }
+        bool resume=Mode==DelegationMode.Hold;
+        bool changed=first||ownerChanged||epochChanged||urgentChanged||resume||Mode!=DelegationMode.Travel
+            ||Vector3.Distance(requestedUtilityGoal,destination.Value)>=profile.GoalChange;
+        bool reachedLeg=!changed&&Vector3.Distance(self.Value,leg)<=profile.Arrival;
+        if(!changed&&Vector3.Distance(progress,self.Value)>=profile.Progress){progress=self.Value;progressAt=now;}
+        bool retry=!changed&&!reachedLeg&&now-progressAt>=profile.RetrySeconds;
+        Mode=DelegationMode.Travel;holdExperiment=idleHoldExperiment;
+        if(!changed&&!reachedLeg&&!retry)return Order(DelegationAction.None,DelegationReason.None,now);
+        var moveReason=first?DelegationReason.FirstGoal:ownerChanged?DelegationReason.OwnerChanged:resume?DelegationReason.Resume
+            :urgentChanged||epochChanged?DelegationReason.UrgentIntent:changed?DelegationReason.GoalChanged:reachedLeg?DelegationReason.NextLeg:DelegationReason.StallRetry;
+        if(changed||reachedLeg||retry&&Vector3.Distance(self.Value,leg)>profile.LegLength)
+        {
+            requestedUtilityGoal=destination.Value;
+            var delta=destination.Value-self.Value;float length=delta.Length();
+            if(!float.IsFinite(length))
+            {initialized=false;bool stop=requestedMove;requestedMove=false;Mode=DelegationMode.Released;return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,now);}
+            leg=length>profile.LegLength?self.Value+delta/length*profile.LegLength:destination.Value;
+        }
+        progress=self.Value;progressAt=now;requestedMove=true;
+        return Order(DelegationAction.MoveTo,moveReason,now);
+    }
+    private DelegationOrder Order(DelegationAction action,DelegationReason reason,float now)
+        =>new(action,reason,Mode,leg,profile.Tolerance,Mode==DelegationMode.Hold?MathF.Max(0,now-holdAt):0);
+    private static bool Usable(Vector3 point)=>PositionEstimate.Finite(point)
+        &&MathF.Abs(point.X)!=float.MaxValue&&MathF.Abs(point.Y)!=float.MaxValue&&MathF.Abs(point.Z)!=float.MaxValue;
+}

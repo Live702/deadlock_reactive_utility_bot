@@ -19,5 +19,6 @@ if [[ "${N5_004_PROFILE:-}" != '004-counted-v4' ]]; then
     dotnet build "$source_root/FirstBot/FirstBot.csproj" -c Release --nologo "-p:DeadworksManagedDir=$bot_root/server/game/bin/win64/managed" "-p:SourceRevisionId=$candidate_revision"
 fi
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
+[[ "${5:-0}" == 1 ]] && args+=(--delegation-hold-experiment)
 [[ "${3:-0}" == 1 ]] && args+=(--long)
 exec python3 -B "$tool_root/scripts/runtime-run.py" "${args[@]}"

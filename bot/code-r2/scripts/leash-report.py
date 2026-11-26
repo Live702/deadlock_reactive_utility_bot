@@ -18,7 +18,7 @@ def decode_rows(lines):
             mask=struct.unpack_from('<I',b,80)[0];features=struct.unpack_from('<32f',b,128)
             yield dict(type=TYPES.get(b[6],'unknown'),sequence=struct.unpack_from('<Q',b,8)[0],decision=struct.unpack_from('<Q',b,16)[0],tick=struct.unpack_from('<I',b,32)[0],actor=struct.unpack_from('<I',b,36)[0],life=struct.unpack_from('<I',b,44)[0],time=struct.unpack_from('<f',b,56)[0],target=struct.unpack_from('<I',b,64)[0],kind=struct.unpack_from('<H',b,68)[0],candidate=struct.unpack_from('<H',b,70)[0],total=struct.unpack_from('<H',b,72)[0],recorded=struct.unpack_from('<H',b,74)[0],selected=struct.unpack_from('<H',b,76)[0],reason=struct.unpack_from('<H',b,78)[0],score=struct.unpack_from('<f',b,88)[0],stand=list(struct.unpack_from('<3f',b,96)),flags=struct.unpack_from('<I',b,124)[0],features=[x if mask&(1<<i) else None for i,x in enumerate(features)])
 def report(rows):
-    bots=defaultdict(lambda:dict(samples=[],switches=[],deferredFireRequests=0,allowedFireRequests=0,deniedFireRequestsByReason={},towerDamage=0.0,incomingDamage=0.0,outgoingDamage=0.0,victimDamageRows=0,nativeResearch=False,reselectionRows=0,nativeInputRows=0,nativeRecipientEvents=0,nonChosenRecipientEvents=0,unknownRecipientEvents=0,movementQueries=[],nativeMoveOrders=[],deaths=[],lastHits=None,denies=None))
+    bots=defaultdict(lambda:dict(samples=[],switches=[],deferredFireRequests=0,allowedFireRequests=0,deniedFireRequestsByReason={},towerDamage=0.0,incomingDamage=0.0,outgoingDamage=0.0,victimDamageRows=0,nativeResearch=False,reselectionRows=0,nativeInputRows=0,nativeRecipientEvents=0,nonChosenRecipientEvents=0,unknownRecipientEvents=0,movementQueries=[],nativeMoveOrders=[],delegationOrders=[],deaths=[],lastHits=None,denies=None))
     decisions={};stats=None;previous=None;gaps=[];issues=[]
     for r in rows:
         if r.get('kind')=='trace-stats':stats=r;continue
@@ -59,7 +59,9 @@ def report(rows):
         elif typ=='parameter' and r['reason'] in (110,111,112,113):
             b['movementQueries'].append(dict(time=r['time'],reason=r['reason'],attempt=f[0],legs=f[1],pathRequestMs=f[2],bootstrap=f[3],routeLength=f[4]))
         elif typ=='parameter' and r['reason'] in (114,115):
-            b['nativeMoveOrders'].append(dict(time=r['time'],reason=r['reason'],distanceToUtilityGoal=f[0],moveToMs=f[3],**(dict(executor='ours' if f[1]==0 else 'valve') if r['flags']&0x80000000 else dict(limitedPitch=f[1],limitedYaw=f[2]))))
+            b['nativeMoveOrders'].append(dict(time=r['time'],reason=r['reason'],distanceToUtilityGoal=f[0],moveToMs=f[3],**(dict(executor={0:'ours',1:'valve',2:'delegation'}.get(f[1],'UNKNOWN')) if r['flags']&0x80000000 else dict(limitedPitch=f[1],limitedYaw=f[2]))))
+        elif typ=='parameter' and r['reason']==125:
+            b['delegationOrders'].append(dict(time=r['time'],action=f[0],reason=f[1],mode=f[2],tolerance=f[3],requestedHoldSeconds=f[4],controllerMs=f[5],holdExperiment=f[6]))
         elif typ=='parameter' and r['reason']==120:b['reselectionRows']+=1
         elif typ=='parameter' and r['reason']==123:b['nativeInputRows']+=1
         elif typ=='parameter' and r['reason']==121:
@@ -87,7 +89,7 @@ def report(rows):
     if incomplete:issues.append('censored or incomplete candidate sets; exclude from complete-choice fitting')
     return dict(protocol='leash-report-v1',bots=dict(bots),capture=dict(counters=stats,gaps=gaps,incompleteDecisions=incomplete,duplicateCandidateDecisions=duplicates,issues=issues),scope=('native-perception research run (F17 exception, USER-approved quick experiment); NOT evidence of admission-compatible behavior; recipient events are compared with the utility choice at event time, not projectile-lifetime attribution; ' if any(b['nativeResearch'] for b in bots.values()) else '')+'admitted utility features and labelled native research outcomes; sample shares are not time shares; fire requests are not native shots; no behavioral pass bar')
 def movement_comparison(bot):
-    samples=[s for s in bot['samples'] if s.get('position') is not None and s.get('executor') in (0,1)]
+    samples=[s for s in bot['samples'] if s.get('position') is not None and s.get('executor') in (0,1,2)]
     if not samples:return None
     episodes=[];current=None;reversals=0;prior_delta=None
     for i,s in enumerate(samples):
@@ -106,9 +108,11 @@ def movement_comparison(bot):
     arrivals=[e['arrivalSeconds'] for e in episodes if e['arrivalSeconds'] is not None]
     closed=[e for e in episodes if e['closed'] or e['arrivalSeconds'] is not None]
     behind=[s['behindWave'] for s in samples if s.get('behindWave') is not None]
-    return dict(executor='ours' if last['executor']==0 else 'valve',team=last.get('team'),goalEpisodes=len(episodes),closedOrArrivedEpisodes=len(closed),
+    return dict(executor={0:'ours',1:'valve',2:'delegation: Valve executor, our goals'}[last['executor']],team=last.get('team'),goalEpisodes=len(episodes),closedOrArrivedEpisodes=len(closed),
         arrivalRate=sum(e['arrivalSeconds'] is not None for e in closed)/len(closed) if closed else None,timeToStandSeconds=arrivals,
         unfinishedFinalGoal=bool(episodes and episodes[-1]['arrivalSeconds'] is None),reorders=len(bot['nativeMoveOrders']),stallRetries=sum(r['reason']==115 for r in bot['nativeMoveOrders']),
+        delegationStopRequests=sum(r['action']==2 for r in bot.get('delegationOrders',[])) if last['executor']==2 else None,
+        delegationIdleRequests=sum(r['action']==3 for r in bot.get('delegationOrders',[])) if last['executor']==2 else None,
         directionReversals=reversals,reversalsPerMinute=reversals*60/elapsed if elapsed>0 else None,stuckAgainstGeometryEpisodes=None,
         behindWaveUnitsMean=sum(behind)/len(behind) if behind else None,executorCalls=calls,executorMeanMs=total/calls if calls else None,executorMaxMs=last.get('executorMaxMs'),
         nativeInputCalls=last.get('nativeInputCalls'),nativeGunFired=last.get('nativeGunFired'),confirmedTrooperKillsLowerBound=last.get('confirmedTrooperKills'),

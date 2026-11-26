@@ -71,7 +71,7 @@
     "ownPositionX",
     "ownPositionY",
     "ownPositionZ",
-    "movementExecutor0Ours1Valve",
+    "movementExecutor0Ours1Valve2Delegation",
     "executorLastMs",
     "signedUnitsBehindAdmittedWave",
     "moveRequested",
@@ -172,7 +172,8 @@
     "120": "shared adapter enemy disagreement; Target EnemyBefore; features chosen low16/high16, post-correction disagreement 0/1; full before/after receipt in server log",
     "121": "native GunFired/BulletCreated/BulletHit; Target native event recipient or0Unknown; features event enum, utility chosen handle low16/high16 AT EVENT TIME; not projectile-lifetime join",
     "123": "decoded native usercmd; features Attack held (Unknown when absent), forward,left,executor; not GunFired proof",
-    "124": "owned unique lethal trooper damage plus subsequent full-handle serial-checked dead witness; lower-bound attribution; retired/unwitnessed outcomes omitted"
+    "124": "owned unique lethal trooper damage plus subsequent full-handle serial-checked dead witness; lower-bound attribution; retired/unwitnessed outcomes omitted",
+    "125": "delegation request/readback at orders or2Hz; header Goal is diagnostic physical/last request point, not adherence. action0None1MoveTo2Stop3IdleSchedule; reason0None1FirstGoal2OwnerChanged3GoalChanged4Resume5Arrived6HoldRequested7HoldPolicyChanged8NextLeg9StallRetry10UrgentIntent11InvalidInput12HoldRefresh13HoldExpired14HoldOverride; mode0Released1Travel2Hold; tolerance; continuous requested hold seconds; controller/request ms; IDLE experiment0off1on"
   },
   "comparisonLimitations": "executor+persona+map-side confounded; no side/persona/sight change; initial lane placement only, base exit deferred; goal arrival/reversal metrics are diagnostic sample estimates, not behavioral pass bars; geometry collision cause Unknown; native buying/upgrades observed not disabled",
   "researchMovementParameterFeatures": [
@@ -186,7 +187,8 @@
     "N5_NATIVE_COMMAND_RECEIPT": "shared adapter before/after native masks and native yaw, final axes, actor/command/tick/phase; native view preserved",
     "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof",
     "N5_NATIVE_ABILITY_OBSERVED": "bounded worker log for each delivered owned AbilityCastStarted/AbilityExecuted (plus AbilityPreExecuted): actor full handle, life, tick/time, eventType, explicit native abilityName and abilityHandle, nameStatus and caster source. Missing payload/name emits UNKNOWN when an owned caster is resolvable; zero EventData is never dereferenced. Observe-only; event delivery coverage remains unproven",
-    "N5_DIRECTION_COMMAND": "worker log: AI-off actual applied cached command after freshness/fire filtering; actor/tick/command, final axes, full held/changed/scroll triple and held+changed direction masks"
+    "N5_DIRECTION_COMMAND": "worker log: AI-off actual applied cached command after freshness/fire filtering; actor/tick/command, final axes, full held/changed/scroll triple and held+changed direction masks",
+    "N5_DELEGATION_RECEIPT": "bounded worker primitive snapshot: actor/life/tick/epoch/urgency, actual own pose/node/velocity, utility stand, requested MoveTo goal ornull, action/reason/mode/tolerance/hold duration, hold_idle_requested/result, threatOverride/cancelledBeforeMove/release cause, own schedule/local task index/status, MovementTask UNKNOWN, cached native goal/type, controller/readback cost. Request does not establish adoption, combat preservation or long-stuck prevention. Native private timer/anchor and pawn relocation UNKNOWN."
   },
   "structureDangerTerms": {
     "rowType": "terms",
@@ -228,7 +230,24 @@
     "1411": "own incoming structure damage timestamp; header target is source full handle",
     "1412": "seen Walker cast-start time, predicted nominal windup end; header target is admitted Walker"
   },
-  "buttonMaskEnforcementLimit": "ABILITIES POSSIBLE: restored run8 AI-on composition masks Attack|Reload only when incoming PB buttons exist; absent PB stays absent. Pinned native bridge skips numeric-zero-equal copies, so even explicit zeros cannot enforce a raw zero mask. No framework patch; USER noon decision per n1 03.30.13. Ability-name logs disclose delivered native casts",
+  "buttonMaskEnforcementLimit": "ABILITIES POSSIBLE: delegation leaves live commands entirely native during normal operation. Other native-aim modes retain run8 existing-PB mask/absent-PB gap. No framework patch or independent fresh-input seam; noon USER decision still required",
   "run10Composition": "base7968a9f; goal sync retained; AI-off SDK .01 direction keys retained; b22c70b ability-name logging; AI-on composition byte-identical to run8. 02302b5 AI-on replacement and95b95fb snapshot partial clear excluded",
-  "movementRetryScope": "Optional near-stall fix: only AI-on OUR utility-route order supplies the SDK follower ArriveRadius (25u fallback, existing arrival setting). Test current desired stand in XY so reached/new nearby stands are not judged against an old cached goal. Existing100u progress/3s retry backoff retained; native Valve executor, native-facing order and AI-off calls keep their300u default. Reason115 is a route reset/request, not native MoveTo/adherence proof"
+  "movementRetryScope": "Optional near-stall fix: only AI-on OUR utility-route order supplies the SDK follower ArriveRadius (25u fallback, existing arrival setting). Test current desired stand in XY so reached/new nearby stands are not judged against an old cached goal. Existing100u progress/3s retry backoff retained; native Valve executor, native-facing order and AI-off calls keep their300u default. Reason115 is a route reset/request, not native MoveTo/adherence proof",
+  "delegationAdapter": {
+    "label": "delegation adapter: Valve movement executor driven by our goals",
+    "authority": "n2 04.00.12, n1 04.00.31, n2 04.02.55; homebrew AI-on seam deferred to USER noon decision; n2 04.22.20 finite IDLE experiment, n8 04.31 idle support",
+    "inputs": "current own finite physical pose with node + utility-authored admitted/public stand/hold intent; own life/brain identity, epoch, tick/time, explicit urgent episode revision",
+    "mechanics": "fixed bounded1000u goal legs;150u goal coalescing; approximate50u arrival from SDK note;40u request tolerance;100u progress/3s retry/backoff. Declared mechanical priors, not recovered native scheduler cadence or behavioral acceptance bars; HOLD resume hysteresis derives60u from50u arrival plus the50-40u tolerance gap; urgent/activity revisions bypass it",
+    "actuation": "typed MoveTo/Stop and flagged SetSchedule(SCHED_BOT_IDLE) only. Native engine owns path/projection/sign keys/facing/Mantle/stuck recovery/re-path; no normal live usercmd writes and no processed native button carry. Shared terminal STOP remains existing behavior",
+    "hold": "defaultOFF: release our order once, native AI may resume. Opt-in typed SCHED_BOT_IDLE request: pinned single TASK_WAIT(2), finite; refresh1.5s, continuous request-series cap20s, no IDLE under threat override. Bool result + schedule/local index/status logged. Combat preservation UNKNOWN. Long-stuck checks precede task gate; prior native age/attempt count UNKNOWN, so cap is not timer-prevention proof. No fake progress/strafe or private writes.",
+    "readback": "2Hz or request; schedule-local index is NOT global task identity. MovementTask=null/UNKNOWN. Cached relative goal coordinates/sentinels are not fresh WORLD/adherence facts. Readback never enters goal selection",
+    "comparison": "same utility/personas, delegation request cadence and optional IDLE over Valve motor versus existing utility-driven Valve executor; not a homebrew motor claim. NativeB gap-excluded evidence descriptive, not matched acceptance. UNKNOWN never pass; USER requires match/beat jank and fidelity else both teams use Valve.",
+    "sources": [
+      "2026.11.25-23.37_effort_native-bot-reuse/binary/2026.11.26-03.48_research_native-movement-chain.md",
+      "2026.11.25-23.37_effort_native-bot-reuse/binary/2026.11.26-03.58_research_safe-motor-seam.md",
+      "2026.11.25-23.37_effort_native-bot-reuse/binary/2026.11.26-04.07_research_typed-current-task-identity.md",
+      "2026.11.25-23.37_effort_native-bot-reuse/binary/2026.11.26-04.11_research_native-b-static-cross-check.md",
+      "2026.11.25-23.37_effort_native-bot-reuse/binary/2026.11.26-04.31_research_native-idle-hold-entry-exit.md"
+    ]
+  }
 }

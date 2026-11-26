@@ -28,6 +28,21 @@ class ReportChecks(unittest.TestCase):
   fs=[0]*32;fs[0]=12
   r=module.report(module.decode_rows([self.batch(6,1,fs,4),self.batch(6,2,fs,2),self.batch(9,3,reason=115)]));b=r['bots'][10]
   self.assertEqual((b['incomingDamage'],b['outgoingDamage'],b['towerDamage'],b['victimDamageRows']),(12,12,12,1));self.assertEqual(b['nativeMoveOrders'][0]['reason'],115)
+ def test_delegation_is_not_mislabelled_homebrew_motor(self):
+  f=[0]*32;f[19]=2;f[30]=1;f[31]=2
+  r=module.report(module.decode_rows([self.batch(features=f,flags=0x80000000)]))
+  self.assertEqual(r['bots'][10]['movementComparison']['executor'],'delegation: Valve executor, our goals')
+ def test_delegation_requests_and_stops_are_observed_separately(self):
+  f=[0]*32;f[19]=2;f[30]=1;f[31]=2
+  order=[2,6,2,40,3,.1,1]+[0]*25
+  r=module.report(module.decode_rows([self.batch(features=f,flags=0x80000000),self.batch(9,2,order,reason=125)]))
+  self.assertEqual(r['bots'][10]['delegationOrders'][0]['action'],2)
+  self.assertEqual(r['bots'][10]['movementComparison']['delegationStopRequests'],1)
+ def test_idle_requests_are_not_counted_as_move_orders(self):
+  f=[0]*32;f[19]=2;f[30]=1;f[31]=2
+  order=[3,12,2,40,1.5,.1,1]+[0]*25
+  r=module.report(module.decode_rows([self.batch(features=f,flags=0x80000000),self.batch(9,2,order,reason=125)]))
+  m=r['bots'][10]['movementComparison'];self.assertEqual(m['delegationIdleRequests'],1);self.assertEqual(m['reorders'],0);self.assertEqual(m['delegationStopRequests'],0)
  def test_censored_set(self):
   base=dict(actor=1,decision=1,features=[None]*32,time=0,target=0,kind=0,flags=0,reason=0,stand=[0]*3,total=2,recorded=1)
   r=module.report([dict(base,type='begin',sequence=1),dict(base,type='candidate',sequence=2),dict(base,type='end',sequence=3)])

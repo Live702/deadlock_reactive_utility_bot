@@ -110,6 +110,16 @@ public sealed class ValveAimResearchAdapter
             buttons?.Buttonstate3, written);
     }
 
+    // Delegation owns GOALS only. Even an existing PB triple is left untouched.
+    public static CommandReceipt ObserveCommand(CCitadelUserCmdPB command)
+    {
+        var native=command.Base;var view=native?.Viewangles;var buttons=native?.ButtonsPb;
+        float? yaw=view is not null&&float.IsFinite(view.Y)?view.Y:null;
+        return new(buttons is null?"UNKNOWN: raw native buttons unobserved; PB absent":"OBSERVED: PB only; native command not modified",
+            yaw,buttons?.Buttonstate1,buttons?.Buttonstate2,buttons?.Buttonstate3,
+            buttons?.Buttonstate1,buttons?.Buttonstate2,buttons?.Buttonstate3,false);
+    }
+
     public static ulong MaskButtons(ulong nativeButtons) =>
         nativeButtons & (ulong)(InputButton.Attack | InputButton.Reload);
 
