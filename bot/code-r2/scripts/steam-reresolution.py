@@ -29,44 +29,54 @@ class WindowsDnsResolver:
   return value
  def launch(self,host):return self.probe('',timeout=15,host=host,attempts=1)
 class SteamReResolution:
- def __init__(self,resolver=None,probe=None,allowed_names=(HOST,)):
+ # n2 08.51.46: five rounds, allowed names only, one bounded ten-second window.
+ def __init__(self,resolver=None,probe=None,allowed_names=(HOST,),clock=time.monotonic,sleep=time.sleep):
   if resolver is None and probe is None:raise ValueError('Windows-side probe required')
-  self.resolver=resolver;self.probe=probe;self.allowed=set(allowed_names);self.admitted=set();self.denied=set();self.events=[]
+  self.resolver=resolver;self.probe=probe;self.allowed=sorted(set(str(n).rstrip('.').lower() for n in allowed_names));self.clock=clock;self.sleep=sleep
+  if not self.allowed or any(not n or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789.-' for c in n) for n in self.allowed):raise ValueError('Invalid allowed names')
+  self.admitted=set();self.denied=set();self.events=[]
  def admit(self,address,first_seen_utc):
+  import concurrent.futures
+  try:address=str(ipaddress.ip_address(address))
+  except ValueError:return False
   if address in self.admitted:return True
   if address in self.denied:return False
-  event=dict(address=address,port=443,hostname=HOST,firstSeenUTC=first_seen_utc,answers=[],admitted=False,cap=4)
+  event=dict(address=address,port=443,firstSeenUTC=first_seen_utc,answers=[],admitted=False,cap=4,maximumRounds=5,windowSeconds=10,allowedNames=self.allowed)
   self.events.append(event)
-  def deny(reason):event['reason']=reason;self.denied.add(address);return False
+  def deny(reason):event.update(reason=reason,completedUTC=utc());self.denied.add(address);return False
   if len(self.admitted)>=4:return deny('re-resolution admission cap exceeded')
   try:age=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(first_seen_utc.replace('Z','+00:00'))).total_seconds()
-  except (ValueError,TypeError):return deny('invalid first-seen timestamp')
-  if age<0 or age>=2:return deny('first-seen two-second deadline missed')
-  deadline=time.monotonic()+2-age
-  if self.probe is not None:
-   try:result=self.probe(address,timeout=max(0,deadline-time.monotonic()))
-   except Exception:return deny('Windows resolution failed or exceeded deadline; raw errors withheld')
-   event['answers']=result.get('answers',[])
-   event['cache']=sanitize_cache(result.get('cache',{}),self.allowed,address)
-   event['resolver']='Windows Resolve-DnsName and privacy-filtered Get-DnsClientCache'
-  else:
-   # Injected deterministic provider for pure synthetic tests; no WSL resolver fallback.
-   completed=queue.Queue()
-   def resolve(index):
-    started=utc()
-    try:row=dict(index=index,startedUTC=started,addresses=self.resolver(),ttl=None,ttlSource='not exposed by synthetic resolver')
-    except Exception:row=dict(index=index,startedUTC=started,addresses=[],error='resolver failed')
-    row['completedUTC']=utc();completed.put(row)
-   for index in range(5):threading.Thread(target=resolve,args=(index,),daemon=True).start()
-   while len(event['answers'])<5:
-    try:event['answers'].append(completed.get(timeout=max(0,deadline-time.monotonic())))
-    except queue.Empty:break
-   event['answers'].sort(key=lambda row:row['index'])
-  event['completedUTC']=utc()
-  if time.monotonic()>deadline or len(event['answers'])!=5:return deny('five fresh checks incomplete or exceeded two seconds')
-  cache_match=any(row['name']==HOST and row['address']==address for row in event.get('cache',{}).get('allowedEntries',[]))
-  fresh_match=any(address in row.get('addresses',[]) and not row.get('error') for row in event['answers'])
-  if not (cache_match or fresh_match):return deny('exact address absent from allowed Windows cache and fresh answers')
-  self.admitted.add(address);event['admitted']=True
-  event['reason']='admitted by Windows DNS cache' if cache_match else 'admitted by re-resolution'
-  return True
+  except (ValueError,TypeError,AttributeError):return deny('invalid first-seen timestamp')
+  if age<0 or age>=10:return deny('first-seen ten-second deadline missed')
+  started=self.clock();deadline=started+10-age
+  def query(host,timeout):
+   if self.probe is not None:return self.probe(address,timeout=timeout,host=host,attempts=1)
+   return dict(answers=[dict(requestedName=host,addresses=self.resolver(),ttl=None)],cache={})
+  for index in range(5):
+   target=started+index*2
+   if self.clock()<target:self.sleep(min(target-self.clock(),max(0,deadline-self.clock())))
+   remaining=deadline-self.clock()
+   if remaining<=0:break
+   budget=min(2,remaining);pool=concurrent.futures.ThreadPoolExecutor(max_workers=len(self.allowed));pending={pool.submit(query,host,budget):host for host in self.allowed}
+   done,_=concurrent.futures.wait(pending,timeout=budget)
+   matched=False
+   for future,host in pending.items():
+    row=dict(index=index,requestedName=host,completedUTC=utc(),addresses=[])
+    if future not in done:row['error']='allowed-name resolution timed out';future.cancel()
+    else:
+     try:
+      result=future.result();addresses=[]
+      for answer in result.get('answers',[]):
+       if answer.get('requestedName',host)!=host or answer.get('error'):continue
+       for value in answer.get('addresses',[]):
+        try:addresses.append(str(ipaddress.ip_address(value)))
+        except ValueError:continue
+      row['addresses']=sorted(set(addresses));row['records']=[dict(address=v.get('address'),ttl=v.get('ttl')) for a in result.get('answers',[]) for v in a.get('records',[]) if v.get('address') in row['addresses']]
+      # Never transport raw cache names or exceptions. Fresh answers alone admit.
+     except Exception:row['error']='allowed-name resolution failed; raw error withheld'
+    event['answers'].append(row)
+    matched=matched or address in row['addresses']
+   pool.shutdown(wait=False,cancel_futures=True)
+   if matched and self.clock()<=deadline:
+    self.admitted.add(address);event.update(admitted=True,reason='admitted by exact allowed-name fresh answer',completedUTC=utc());return True
+  return deny('exact address absent from bounded allowed-name fresh answers')
