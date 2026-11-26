@@ -36,7 +36,13 @@ public sealed class SimpleNativeAimResearch:N5PluginBase
             var intent=LeashingNativeController.SimpleNativeAimTick(pawn);chosen=intent.Target;
             var target=chosen==0?null:CBaseEntity.FromHandle(chosen);
             if(target!=null&&!AllowedTarget(target))throw new InvalidOperationException("Utility target outside trooper/Walker scope");
-            var receipt=aim.TickTarget(pawn,target); // observe each tick; SetEnemy only when correction is needed
+            // A missing utility choice grants native freedom in this F17 research probe.
+            // Do not pass null to the original adapter: that explicitly clears Enemy.
+            var brain=target==null?pawn.BotBrain:null;
+            var freeEnemy=brain is{IsValid:true}?brain.Enemy?.EntityHandle:null;
+            var receipt=target!=null?aim.TickTarget(pawn,target):new ValveAimResearchAdapter.TargetReceipt(
+                "no-choice -> native free",GlobalVars.TickCount,GlobalVars.CurTime,pawnHandle,brain?.EntityHandle,
+                null,freeEnemy,freeEnemy,null,null,null,false,null,"UNKNOWN: not read in native-free mode");
             uint before=receipt.EnemyBefore??0;lastEnemy=before;requested++;
             if(chosen!=0){selectedTicks++;if(receipt.DisagreesBefore==false)selectedAgreement++;}
             if(receipt.DisagreesBefore==false)agreement++;else if(receipt.DisagreesBefore==true){reselected++;Append(TraceRowType.Fault,[],reason:201,target:before);}

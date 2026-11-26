@@ -7,7 +7,7 @@ class Checks(unittest.TestCase):
  def test_native_view_and_scope(self):
   source=(ROOT/'FirstBot/SimpleNativeAimResearch.cs').read_text();hook=source.split('protected override void OnProcessUsercmdsCore',1)[1].split('private void Start()',1)[0]
   self.assertNotRegex(hook,r'Viewangles\s*=|view\.[XYZ]\s*=');self.assertNotIn('.ApplyMovement(',source);self.assertNotIn('.MoveTo(',source)
-  self.assertIn('aim.TickTarget(pawn,target)',source);self.assertIn('ValveAimResearchAdapter.ComposeNative',hook)
+  self.assertIn('target!=null?aim.TickTarget(pawn,target)',source);self.assertIn('no-choice -> native free',source);self.assertIn('ValveAimResearchAdapter.ComposeNative',hook)
   for name in ['Ability1','Attack2','Teleport','Zipline','Jump','Duck']:self.assertNotIn('InputButton.'+name,hook)
   self.assertIn('Schema.CNPC_Trooper or Schema.CNPC_Boss_Tier2',source);self.assertIn('Run6 forbids enemy heroes',source)
  def test_settings_guard(self):

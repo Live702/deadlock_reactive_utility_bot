@@ -89,5 +89,6 @@
     "target32": "low32 original buttons3",
     "flags32": "high32 original buttons3",
     "identity": "actor/controller/life and command callback tick; this reason overrides generic target identity fields"
-  }
+  },
+  "noUtilityChoice": "native free: do not correct or clear Enemy; log no-choice -> native free, disagreement UNKNOWN without a chosen target"
 }
