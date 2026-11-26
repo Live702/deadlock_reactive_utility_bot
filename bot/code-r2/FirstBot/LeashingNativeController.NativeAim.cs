@@ -113,14 +113,27 @@ internal static partial class LeashingNativeController
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
-        var service=ValveAimResearchAdapter.NeedsDirectionKeys(command,world)?ReadServiceButtons(pawn):null;
-        bool jump=running&&intent.Fresh(tick)&&a.Executor==LeashMovementExecutor.Ours&&a.NeedsJump;
+        bool ownKeys=ValveAimResearchAdapter.NeedsDirectionKeys(command,world);
+        var service=world.HasValue&&running?ReadServiceButtons(pawn):null;
+        bool? grounded=a.Executor==LeashMovementExecutor.Ours&&running?pawn!.IsOnGround:null;
+        var waypoint=a.Follower?.Target;
+        Vector3? jumpPosition=a.Executor==LeashMovementExecutor.Ours&&running?pawn!.Position:null;
+        bool jumpForward=ownKeys&&running&&intent.Fresh(tick)&&world is{} worldMove&&jumpPosition is{} self&&waypoint is{} ahead
+            &&RouteJumpPulse.TowardWaypoint(worldMove,self,ahead.Position);
+        // Forward means along OUR route, even when native aim makes that a
+        // camera-relative strafe/backward move. No timer-based stuck jump.
+        var jumpDecision=a.JumpPulse.Decide(a.Life,waypoint?.Position,
+            jumpPosition is{} jumpAt&&a.Follower?.ShouldJump(jumpAt)==true,jumpForward,grounded==true);
+        bool jump=jumpDecision.Press;
         var receipt=ValveAimResearchAdapter.ComposeNative(command,world,service,jump);
         if(a.DirectionFrameTick!=tick){a.DirectionFrameTick=tick;a.DirectionFrameKinds=0;}
-        a.DirectionFrameKinds|=(byte)(receipt.DirectionKeysWritten?1:2);
+        a.DirectionFrameKinds|=(byte)(receipt.DirectionKeysWritten?1:receipt.PartialTraversalClearWritten?4:2);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove,
+            jumpRequested=jump,jumpReason=jumpDecision.Reason,jumpForwardRouteIntent=jumpForward,grounded,
+            jumpWaypoint=waypoint is{} jumpPoint?new{x=jumpPoint.Position.X,y=jumpPoint.Position.Y,z=jumpPoint.Position.Z,traverse=jumpPoint.Traverse}:null,
+            jumpScope="OUR obstacle pulse plus snapshot-fire-only partial clear; raw native Jump/Mantle and snapshot age UNKNOWN",
             finalHeld=b.ButtonsPb?.Buttonstate1,finalChanged=b.ButtonsPb?.Buttonstate2,finalScroll=b.ButtonsPb?.Buttonstate3,
             finalDirectionHeld=b.ButtonsPb is{} heldBits?(ulong?)(heldBits.Buttonstate1&DirectionalInput.Mask):null,
             finalDirectionChanged=b.ButtonsPb is{} changedBits?(ulong?)(changedBits.Buttonstate2&DirectionalInput.Mask):null});
@@ -172,7 +185,7 @@ internal static partial class LeashingNativeController
                 Span<float> values=stackalloc float[4]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16,frameKind};
                 var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=15};Trace?.Append(in h,values);
                 if(e.Event==EModifierEvent.GunFired)EvidenceJournalWorker.EnqueueDiagnostic("N5_GUN_COMMAND_FRAME",new{actor=a.Handle,tick=GlobalVars.TickCount,
-                    frameKind,frameType=frameKind==1?"key-write":frameKind==2?"button-pass-through":frameKind==3?"mixed":"UNKNOWN: no same-tick command receipt yet",
+                    frameKind,frameType=frameKind==1?"key-write":frameKind==2?"button-pass-through":frameKind==4?"traversal-clear":frameKind>0?"mixed":"UNKNOWN: no same-tick command receipt yet",
                     scope="same actor/tick association only; event has no command identity; never use previous tick as current"});
             }
         }

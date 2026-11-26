@@ -21,6 +21,9 @@ public sealed class ValveAimResearchAdapter
         public string FrameType {get;init;}="button-pass-through";
         public ServiceButtons? ServiceSnapshot {get;init;}
         public string ButtonSource {get;init;}="incoming PB untouched; raw CInButtonState unobserved";
+        public bool PartialTraversalClearWritten {get;init;}
+        public ulong? SnapshotTraversalHeld {get;init;}
+        public string TraversalStatus {get;init;}="raw native Jump/Mantle UNKNOWN";
     }
 
     // Caller supplies its own current admitted choice. Null means explicitly no chosen target.
@@ -94,19 +97,22 @@ public sealed class ValveAimResearchAdapter
         var view=native.Viewangles;float? yaw=view is not null&&float.IsFinite(view.Y)?view.Y:null;
         var before=native.ButtonsPb;ulong? b1=before?.Buttonstate1,b2=before?.Buttonstate2,b3=before?.Buttonstate3;
         string status=before is null?"UNKNOWN: native PB buttons absent":"KNOWN: incoming PB snapshot";
-        bool written=false;ulong? directions=null;
+        bool written=false,projectionKnown=false;ulong? directions=null;
         if(ourWorldMove is{} move)
         {
             written=true;
             if(yaw is{} nativeYaw&&TryProjectAxes(move,nativeYaw,out var axes))
             {
+                projectionKnown=true;
                 var encoded=DirectionalInput.Encode(axes.X,axes.Y);
                 native.Forwardmove=encoded.Forward;native.Leftmove=encoded.Left;directions=encoded.Buttons;
             }
             else
             {native.Forwardmove=0;native.Leftmove=0;directions=0;status="UNKNOWN: native yaw or movement invalid; our axes stopped";}
         }
-        bool keyWrite=directions is{} keys&&keys!=0;
+        bool keyWrite=directions is{} keys&&keys!=0,partialClear=false;
+        ulong? traversalHeld=serviceSnapshot?.Held is{} held?held&(ulong)(InputButton.Jump|InputButton.Mantle):null;
+        string traversalStatus="raw native Jump/Mantle UNKNOWN; Valve executor pass-through";
         if(keyWrite)
         {
             var buttons=native.ButtonsPb??=new CInButtonStatePB();
@@ -119,12 +125,34 @@ public sealed class ValveAimResearchAdapter
             status=serviceSnapshot is{Held:not null,Changed:not null,Scroll:not null}
                 ?"RESEARCH: native fire carried from movement-service snapshot; age UNKNOWN, potentially prior processed input"
                 :"UNKNOWN: movement-service buttons unavailable; native fire suppressed on key-write frame";
+            traversalStatus="OUR keys replace traversal; only own grounded obstacle pulse may add Jump; raw native traversal UNKNOWN";
         }
-        // No PB assignment/mask on zero-axis or Valve-executor frames.
+        else if(ourWorldMove.HasValue)
+        {
+            // n2 03.19.41/03.23.43: no invented bit to force a zero-axis clear.
+            // A REAL snapshot fire bit may make the PB triple differ, allowing
+            // the SDK hook to replace raw Jump/Mantle. Not current fire intent.
+            ulong fire1=MaskButtons(serviceSnapshot?.Held??0),fire2=MaskButtons(serviceSnapshot?.Changed??0),fire3=MaskButtons(serviceSnapshot?.Scroll??0);
+            bool hookDelta=(b1??0)!=fire1||(b2??0)!=fire2||(b3??0)!=fire3;
+            if(projectionKnown&&traversalHeld is >0&&(fire1|fire2|fire3)!=0&&hookDelta)
+            {
+                var buttons=native.ButtonsPb??=new CInButtonStatePB();
+                buttons.Buttonstate1=fire1;buttons.Buttonstate2=fire2;buttons.Buttonstate3=fire3;
+                partialClear=true;
+                status="RESEARCH: zero-axis snapshot fire-only traversal clear; age UNKNOWN, potentially prior processed input";
+                traversalStatus="partial native Jump/Mantle clear requested via changed PB; incoming raw state/behavior UNKNOWN";
+            }
+            else traversalStatus=!projectionKnown?"native jump/mantle not clearable: own movement or native yaw invalid; PB untouched":traversalHeld==0
+                ?"no Jump/Mantle held in service snapshot; incoming raw traversal UNKNOWN; PB untouched"
+                :"native jump/mantle not clearable: service traversal UNKNOWN, fire bits zero, or PB triple unchanged; PB untouched";
+        }
+        // Valve executor is untouched. Zero-axis PB is touched ONLY by the
+        // approved snapshot-fire partial clear above; never synthetic direction.
         var after=native.ButtonsPb;
         return new(status,yaw,b1,b2,b3,after?.Buttonstate1,after?.Buttonstate2,after?.Buttonstate3,written)
-        {DirectionKeysWritten=keyWrite,RequestedDirectionKeys=directions,FrameType=keyWrite?"key-write":"button-pass-through",
-            ServiceSnapshot=serviceSnapshot,ButtonSource=keyWrite?"movement-service snapshot Attack|Reload + OUR motion; command age UNKNOWN":"incoming PB untouched; raw CInButtonState unobserved"};
+        {DirectionKeysWritten=keyWrite,RequestedDirectionKeys=directions,FrameType=keyWrite?"key-write":partialClear?"traversal-clear":"button-pass-through",
+            ServiceSnapshot=serviceSnapshot,PartialTraversalClearWritten=partialClear,SnapshotTraversalHeld=traversalHeld,TraversalStatus=traversalStatus,
+            ButtonSource=keyWrite?"movement-service snapshot Attack|Reload + OUR motion; command age UNKNOWN":partialClear?"movement-service snapshot Attack|Reload only; command age UNKNOWN":"incoming PB untouched; raw CInButtonState unobserved"};
     }
 
     public static bool NeedsDirectionKeys(CCitadelUserCmdPB command,Vector2? ourWorldMove)
