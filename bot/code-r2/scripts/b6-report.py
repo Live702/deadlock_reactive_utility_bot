@@ -21,7 +21,10 @@ def runs(segments,minimum=0):
    if current is None or abs(current['end']-s['start'])>1e-6:
     if current and current['end']-current['start']>=minimum:out.append(current)
     current=dict(s,samples=2,maximumGap=s['end']-s['start'])
-   else:current.update(end=s['end'],samples=current['samples']+1,maximumGap=max(current['maximumGap'],s['end']-s['start']))
+    if 'evidence' in s:current.update(firstEvidence=s['evidence']['first'],lastEvidence=s['evidence']['last'],errorMinimum=s['evidence']['errorMinimum'],errorMaximum=s['evidence']['errorMaximum'])
+   else:
+    current.update(end=s['end'],samples=current['samples']+1,maximumGap=max(current['maximumGap'],s['end']-s['start']))
+    if 'evidence' in s:current.update(lastEvidence=s['evidence']['last'],errorMinimum=min(current['errorMinimum'],s['evidence']['errorMinimum']),errorMaximum=max(current['errorMaximum'],s['evidence']['errorMaximum']))
   if current and current['end']-current['start']>=minimum:out.append(current)
  return out
 def primary_strata(e,o):
@@ -37,6 +40,10 @@ def reason(o,mask):
  valid=valid and isinstance(o.get('reasonKnownBits'),int) and isinstance(o.get('reasonActiveBits'),int)
  known=o['reasonKnownBits'] if valid else 0;active=o['reasonActiveBits'] if valid else 0
  return 'excluded' if active&known&mask else 'clear' if known&mask==mask else 'unknown'
+def evidence(old,new,beforeBearing,afterBearing,other):
+ def endpoint(o,b):return dict(tick=o['observedTick'],time=o['observedTime'],auditId=o.get('auditId'),consumer=o.get('consumer'),phase=o.get('phase'),ownYaw=o['ownYaw'],ownPitch=o.get('ownPitch'),ownPosition=o.get('ownPosition'),referenceBearing=b,reasonKnownBits=o.get('reasonKnownBits'),reasonActiveBits=o.get('reasonActiveBits'),reasonSource=o.get('reasonSource'),epoch=o.get('epoch'))
+ errors=[abs(wrap(old['ownYaw']-beforeBearing)),abs(wrap(new['ownYaw']-afterBearing))]
+ return dict(first=endpoint(old,beforeBearing),last=endpoint(new,afterBearing),errorMinimum=min(errors),errorMaximum=max(errors),otherCurrentAdmittedBearings=[dict(handle=h,**{'class':e['class']},bearing=e['bearing'],distance3d=e['distance3d']) for h,e in other.items()],upside='PENDING: another bearing is not an engagement witness; missing translation/vertical/intent context remains UNKNOWN')
 def analyze(envelopes):
  segments=collections.defaultdict(list);counts=collections.Counter();actors={};observations=0;fovs=[];sequences={};continuity={};lastOwn={};acq={};memory={};seeds=[];seenEnvelopes=0;epochs=collections.Counter()
  def reset(actor):
@@ -84,7 +91,7 @@ def analyze(envelopes):
     if k[1] in listed:counts['invalidListedEntityCensor']+=1;continue
     if old is None or not 0<t-last['observedTime']<=GAP+1e-6:counts['unknownLossBoundary']+=1;continue
     if last['observedTime']-state['start']>=MINIMUM and 'weapon' in primary_strata(e,last) and last.get('weaponProfile') is not None:
-     seed=dict(actor=actor,life=life,enemy=k[1],**{'class':e['class']},start=t,lastAdmittedAt=last['observedTime'],boundaryUncertainty=t-last['observedTime'],expires=t+KNOWN,bearing=e['bearing'],strata=primary_strata(e,last),weaponProfile=last['weaponProfile'],weaponRange=last['weaponRange'],rangeSource=last['rangeSource'],ownPositionAtEnd=o.get('ownPosition'),acquisitionStart=state['start'])
+     seed=dict(actor=actor,life=life,enemy=k[1],**{'class':e['class']},start=t,acquisitionSamples=state['samples'],acquisitionMaximumGap=state['maximumGap'],acquisitionInRangeSeconds=state['inRangeSeconds'],lastAdmittedAt=last['observedTime'],boundaryUncertainty=t-last['observedTime'],expires=t+KNOWN,bearing=e['bearing'],strata=primary_strata(e,last),weaponProfile=last['weaponProfile'],weaponRange=last['weaponRange'],rangeSource=last['rangeSource'],ownPositionAtEnd=o.get('ownPosition'),acquisitionStart=state['start'])
      memory[k]=seed;seeds.append(seed.copy());counts['knownSeeds']+=1
    for k,mem in list(memory.items()):
     if k[0]!=actor:continue
@@ -94,7 +101,7 @@ def analyze(envelopes):
     if t>mem['expires']+1e-6:counts['knownExpiries']+=1;del memory[k];continue
     if old and old['observedTime']>=mem['start']:
      start=old['observedTime'];r1=reason(old,15);r2=reason(o,15);r=r1 if r1==r2 else 'unknown';away=abs(wrap(old['ownYaw']-mem['bearing']))>90 and abs(wrap(yaw-mem['bearing']))>90
-     extra=dict(frozenBearing=mem['bearing'],lastAdmittedAt=mem['lastAdmittedAt'],boundaryUncertainty=mem['boundaryUncertainty'],bearingAgeAtEnd=t-mem['lastAdmittedAt'],ownPositionAtStart=old.get('ownPosition'),ownPositionAtEnd=o.get('ownPosition'),lastSeenNotCurrent=True,upsideReview='PENDING: frozen target may move/die; own translation/other admitted engagement context required')
+     extra=dict(frozenBearing=mem['bearing'],lastAdmittedAt=mem['lastAdmittedAt'],boundaryUncertainty=mem['boundaryUncertainty'],bearingAgeAtEnd=t-mem['lastAdmittedAt'],ownPositionAtStart=old.get('ownPosition'),ownPositionAtEnd=o.get('ownPosition'),evidence=evidence(old,o,mem['bearing'],mem['bearing'],valid),lastSeenNotCurrent=True,upsideReview='PENDING: frozen target may move/die; own translation/other admitted engagement context required')
      append('known','eligible',actor,life,k[1],mem['class'],mem['strata'],start,t,**extra)
      append('known','reason-'+r,actor,life,k[1],mem['class'],mem['strata'],start,t,**extra)
      if away:
@@ -105,12 +112,13 @@ def analyze(envelopes):
     if prior and (prior['enemy']['class']!=cls or prior['last'].get('weaponProfile')!=o.get('weaponProfile')):prior=None;counts['identityClassOrProfileReset']+=1
     if prior and old:
      last=prior['last'];prev=prior['enemy'];common=set(strata)&set(primary_strata(prev,last));r1=reason(last,7);r2=reason(o,7);r=r1 if r1==r2 else 'unknown';away=abs(wrap(last['ownYaw']-prev['bearing']))>90 and abs(wrap(yaw-e['bearing']))>90
-     append('strict','eligible',actor,life,handle,cls,common,last['observedTime'],t)
-     append('strict','reason-'+r,actor,life,handle,cls,common,last['observedTime'],t)
+     witness=evidence(last,o,prev['bearing'],e['bearing'],{h:v for h,v in valid.items() if h!=handle})
+     append('strict','eligible',actor,life,handle,cls,common,last['observedTime'],t,evidence=witness)
+     append('strict','reason-'+r,actor,life,handle,cls,common,last['observedTime'],t,evidence=witness)
      if away:
-      append('strict','away',actor,life,handle,cls,common,last['observedTime'],t)
-      if r=='clear':append('strict','candidate',actor,life,handle,cls,common,last['observedTime'],t,upsideReview='PENDING: other admitted bearings/engagement and vertical context require review')
-    acq[k]=dict(start=prior['start'] if prior else t,last=o,enemy=e)
+      append('strict','away',actor,life,handle,cls,common,last['observedTime'],t,evidence=witness)
+      if r=='clear':append('strict','candidate',actor,life,handle,cls,common,last['observedTime'],t,evidence=witness,upsideReview='PENDING: other admitted bearings/engagement and vertical context require review')
+    acq[k]=dict(start=prior['start'] if prior else t,last=o,enemy=e,samples=prior['samples']+1 if prior else 1,maximumGap=max(prior['maximumGap'],t-prior['last']['observedTime']) if prior else 0,inRangeSeconds=prior['inRangeSeconds']+(t-prior['last']['observedTime'] if 'weapon' in strata and 'weapon' in primary_strata(prior['enemy'],prior['last']) else 0) if prior else 0)
    lastOwn[actor]=o
  panels={}
  for mode in ['strict','known']:
