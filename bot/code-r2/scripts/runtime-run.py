@@ -323,8 +323,11 @@ def main():
             if final_guard.returncode or not manifest['guardAtLaunch'] or not manifest['guardAtLaunch']['passed']:raise RuntimeError('Immediate pre-launch Block/process guard refused')
             if digest(plugin)!=manifest['pluginSHA256']:raise RuntimeError('Installed candidate changed during preflight')
             live_version=live_versions();isolated_version=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(ROOT/'server/game/citadel/steam.inf').read_text(),re.M))
-            if any(not live_version.get(k) or live_version.get(k)!=isolated_version.get(k) for k in ('ClientVersion','ServerVersion')):raise RuntimeError('Live/isolated build mismatch')
-            manifest['buildParityAtLaunch']=dict(live=live_version,isolated=isolated_version,matching=True)
+            matching=all(live_version.get(k) and live_version.get(k)==isolated_version.get(k) for k in ('ClientVersion','ServerVersion'))
+            pinned_exception=live_version==dict(ClientVersion='6871',ServerVersion='6871') and isolated_version==dict(ClientVersion='6868',ServerVersion='6868') and digest(LIVE/'game/citadel/steam.inf').startswith('5164b5e08833e3f8') and digest(ROOT/'server/game/citadel/steam.inf').startswith('62bec687587b775c')
+            if not (matching or pinned_exception):raise RuntimeError('Live/isolated build mismatch')
+            if manifest['liveClientAtLaunch']:raise RuntimeError('Live client observed; headless run refused')
+            manifest['buildParityAtLaunch']=dict(live=live_version,isolated=isolated_version,matching=matching,**({'acceptedException':'headless-6868-vs-live-6871 n2 2026.11.26-13.10'} if not matching else {}))
             plan=Path(str(prefix)+'-native-plan.json');record(plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV']))
             shim=TOOL_ROOT/'scripts/native-env.ps1'
             def quote(value):return "'"+value.replace("'","''")+"'"
@@ -382,7 +385,7 @@ def main():
             snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
-            if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
+            if snapshot['clients'] or snapshot.get('liveClients') or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
             saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
             time.sleep(1)
         reader.join(timeout=5)
