@@ -9,6 +9,8 @@ using MetaBot.Decision.Activities;
 using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Parameters;
 using MetaBot.Decision.Motor;
+using MetaBot.Decision.Trace;
+using System.Buffers.Binary;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -246,6 +248,15 @@ leashScene.SetTargets([leashTargets[1] with {RelativeTtk=Known(100)}]);var badTr
 leashScene.SetTargets([leashTargets[1] with {RelativeTtk=Known(.5f)}]);var goodTrade=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
 Require(badTrade.HasTarget&&goodTrade.HasTarget&&goodTrade.Score>badTrade.Score,"hero target score includes configured relative-TTK cost");
 Require(goodTrade.Top1.Contribution!=0||goodTrade.Top2.Contribution!=0,"target choice retains top utility terms");
+var traceBytes=new byte[256];var traceHeader=new TraceHeader() with {Type=TraceRowType.Context,Tick=12,Actor=42,Valid=3,Goal=new(1,2,3)};
+DecisionRowCodec.Write(traceBytes,in traceHeader,7,[1,float.NaN]);
+Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes)==0x354e4454&&BinaryPrimitives.ReadUInt64LittleEndian(traceBytes.AsSpan(8))==7&&BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(36))==42,"256-byte trace offsets pinned independently");
+Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(80))==1,"nonfinite feature cannot retain known-valid bit");
+var traceSink=new CollectTraceSink();var traceWriter=new DecisionTraceWriter(traceSink);
+bool allTraceRows=true;for(int i=0;i<64;i++)allTraceRows&=traceWriter.Append(traceHeader,[i]);Require(allTraceRows,"bounded native trace copy accepted");
+Require(!traceWriter.Append(traceHeader,[65])&&traceWriter.Counters.RowCap==1&&traceWriter.Counters.Queued==64,"per-tick global writer row cap disclosed");
+traceWriter.Append(traceHeader with {Tick=13},[1]);traceWriter.Flush();
+Require(traceWriter.Counters.Queued==65,"next tick row capacity resets");foreach(var packet in traceSink.Packets)packet.FormatOnWorker();
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
@@ -293,4 +304,10 @@ sealed class GetterActivity:IActivity
  public ActivityKind Kind=>ActivityKind.LanePresence;public Channel Channels=>throw new InvalidOperationException();public int Exits;
  public void Enter(in ActivityContext c){}public ActivityOutcome Tick(in ActivityContext c)=>new(OutcomeKind.Running);
  public Estimate Viability(in ActivityContext c)=>default;public void Exit(in ActivityContext c,ExitReason r){Exits++;}
+}
+
+sealed class CollectTraceSink:ITraceBatchSink
+{
+ public readonly List<DecisionTracePacket> Packets=[];
+ public bool TrySend(in DecisionTracePacket packet){Packets.Add(packet);return true;}
 }

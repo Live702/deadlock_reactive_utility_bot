@@ -6,4 +6,4 @@
 <Compile Include="../FirstBot/Decision/Selection/UtilitySelector.cs" Link="Decision/UtilitySelector.cs" />
 <Compile Include="../FirstBot/Decision/Estimate.cs" Link="Decision/Estimate.cs" />
 <Compile Include="../FirstBot/ActivityFaultJournal.cs" Link="ActivityFaultJournal.cs" />
-</ItemGroup></Project>
+</ItemGroup><ItemGroup><Compile Include="../FirstBot/Decision/Trace/DecisionTrace.cs" Link="Decision/DecisionTrace.cs" /></ItemGroup></Project>

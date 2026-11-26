@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using MetaBot.Model;
 using MetaBot.Decision.Activities;
+using MetaBot.Decision.Trace;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -9,7 +10,7 @@ using System.Text.Json;
 internal static class EvidenceJournalWorker
 {
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
-    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null);
+    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false);
     private const int Capacity=256;
     private sealed class Session
     {
@@ -77,6 +78,9 @@ internal static class EvidenceJournalWorker
         }
         Lose(s,loss.Value);return false;
     }
+    internal static bool EnqueueTraceSummary(string path,TraceCounters counters,bool final)=>TryEnqueue(new(path,"","N5_DECISION_TRACE_SUMMARY",TraceSummary:counters,TraceFinal:final));
+    internal static bool EnqueueTrace(string path,in DecisionTracePacket packet)
+    {if(TryEnqueue(new(path,"","",Trace:packet)))return true;packet.Buffer.Release();return false;}
     internal static bool EnqueueFault(string path,in ActivityFault fault)=>TryEnqueue(new(path,"","N5_ACTIVITY_FAULT",Fault:fault));
     internal static bool Enqueue(string path,string line,string marker)=>TryEnqueue(new(path,line,marker));
     // Always consumes packet ownership: accepted -> worker, rejected -> release here.
@@ -94,7 +98,7 @@ internal static class EvidenceJournalWorker
         if(s.Worker is {IsAlive:true} && !s.Worker.Join(TimeSpan.FromSeconds(30)))
         {Lose(s,LossReason.DrainTimeout);Disclose("N5_EVIDENCE_DRAIN",new{complete=false,loss=Summary(s)});return false;}
         // Failed workers cannot serialize outstanding packets, but must return their pool leases.
-        while(s.Queue.TryTake(out var pending))pending.Snapshot?.Buffer.Release();
+        while(s.Queue.TryTake(out var pending)){pending.Snapshot?.Buffer.Release();pending.Trace?.Buffer.Release();}
         s.LostAccepted=Interlocked.Read(ref s.Accepted)-Interlocked.Read(ref s.Written);
         Volatile.Write(ref s.Drained,1);
         Disclose("N5_EVIDENCE_DRAIN",new{drainMs=s.DrainStart==0?0:Stopwatch.GetElapsedTime(s.DrainStart).TotalMilliseconds,
@@ -103,6 +107,8 @@ internal static class EvidenceJournalWorker
     }
     private static Record Format(Record record)
     {
+        if(record.TraceSummary is{} counters)return new(record.Path,JsonSerializer.Serialize(new{kind="trace-stats",counters,final=record.TraceFinal}),record.Marker);
+        if(record.Trace is{} trace){var traceFormatted=trace.FormatOnWorker();return new(record.Path,traceFormatted.Line,traceFormatted.Marker);}
         if(record.Fault is{} fault)return new(record.Path,JsonSerializer.Serialize(new{kind="activity-fault",fault,scope="runtime failure, not a tactical veto"}),record.Marker);
         if(record.Snapshot is not{} packet)return record;
         var formatted=packet.FormatOnWorker();return new(record.Path,formatted.Line,formatted.Marker);
@@ -148,7 +154,7 @@ internal static class EvidenceJournalWorker
         finally
         {
             foreach(var stream in streams.Values)try{stream.Dispose();}catch(Exception error){s.Failure??=error;}
-            if(s.Failure!=null){s.Queue.CompleteAdding();while(s.Queue.TryTake(out var pending))pending.Snapshot?.Buffer.Release();s.LostAccepted=Interlocked.Read(ref s.Accepted)-Interlocked.Read(ref s.Written);Disclose("N5_EVIDENCE_INVALID",Summary(s));}
+            if(s.Failure!=null){s.Queue.CompleteAdding();while(s.Queue.TryTake(out var pending)){pending.Snapshot?.Buffer.Release();pending.Trace?.Buffer.Release();}s.LostAccepted=Interlocked.Read(ref s.Accepted)-Interlocked.Read(ref s.Written);Disclose("N5_EVIDENCE_INVALID",Summary(s));}
         }
     }
     private static void WriteStats(Session s,StreamWriter stream,bool final,double drainMs)

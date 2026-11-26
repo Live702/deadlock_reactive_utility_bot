@@ -2,6 +2,7 @@ using System.Text.Json;
 using MetaBot.Model;
 using MetaBot.Decision.Activities;
 using MetaBot.Decision.Selection;
+using MetaBot.Decision.Trace;
 static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
 static JsonElement Stats()=>JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());
 static long Loss(string reason)=>Stats().GetProperty("losses").GetProperty(reason).GetInt64();
@@ -59,6 +60,10 @@ try
     if(!new ActivityFaultJournal(Path.Combine(root,"faults.jsonl")).TryRecord(in fault))throw new Exception("typed fault admission");
     EvidenceJournalWorker.Detach();
     Require(JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"faults.jsonl"))).RootElement.GetProperty("fault").GetProperty("Epoch").GetUInt64()==3,"fault formatted and durably written by worker");
+    Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"trace-completed.jsonl"));EvidenceJournalWorker.Attach();
+    var traceBuffer=TraceBuffer.TryRent()??throw new Exception("trace pool");traceBuffer.Count=1;var header=new TraceHeader() with {Actor=7,Type=TraceRowType.Context,Valid=1};DecisionRowCodec.Write(traceBuffer.Bytes,in header,1,[42]);var tracePacket=new DecisionTracePacket(traceBuffer);
+    Require(EvidenceJournalWorker.EnqueueTrace(Path.Combine(root,"trace.jsonl"),in tracePacket),"typed trace admission");EvidenceJournalWorker.EnqueueTraceSummary(Path.Combine(root,"trace.jsonl"),new(1,1,0,0,0,0),true);EvidenceJournalWorker.Detach();
+    var traceLines=File.ReadAllLines(Path.Combine(root,"trace.jsonl"));Require(JsonDocument.Parse(traceLines[0]).RootElement.GetProperty("rows").GetInt32()==1&&JsonDocument.Parse(traceLines[1]).RootElement.GetProperty("final").GetBoolean(),"trace batch and counters durably formatted off producer");
     Console.WriteLine("PASS bounded worker: durable ordered writes, reference lifecycle, queue-full/closing/not-running/I-O/start loss, exact counters, rejected snapshot lease, restart; synthetic files only.");
 }
 finally{Directory.Delete(root,true);}
