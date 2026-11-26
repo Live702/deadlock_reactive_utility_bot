@@ -3,7 +3,7 @@ namespace MetaBot.Decision.Motor;
 
 public enum DelegationMode : byte { Released, Travel, Hold }
 public enum DelegationAction : byte { None, MoveTo, Stop, IdleSchedule }
-public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride }
+public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride, CompletedGoal }
 public readonly record struct DelegationOrder(DelegationAction Action,DelegationReason Reason,DelegationMode Mode,Vector3 Goal,float Tolerance,float HoldSeconds)
 {
     // Shared request contract for the native binding and offline integration check.
@@ -31,7 +31,10 @@ public sealed class GoalDelegationAdapter
     private readonly GoalDelegationProfile profile;
     private uint life,brain;private ulong epoch,urgentRevision;
     private int lastTick=-1;private float lastTime,progressAt,holdAt,lastIdleAt;
-    private Vector3 requestedUtilityGoal,leg,progress;
+    private Vector3 requestedUtilityGoal,leg,progress,completedGoal;private bool completed;
+    public long CompletedGoalSuppressions {get;private set;}
+    public bool IsCompleted(Vector3 goal)=>completed&&Usable(goal)&&Vector3.Distance(goal,completedGoal)<=profile.Tolerance;
+    public bool MayRetainIncumbent(PositionEstimate goal)=>initialized&&Mode==DelegationMode.Travel&&goal.HasValue&&Usable(goal.Value)&&!IsCompleted(goal.Value)&&Vector3.Distance(goal.Value,requestedUtilityGoal)<=profile.Tolerance;
     private bool initialized,requestedMove,holdExperiment,holdBlocked,holdExpired;
     public DelegationMode Mode {get;private set;}
     public GoalDelegationAdapter(GoalDelegationProfile? profile=null)
@@ -45,7 +48,7 @@ public sealed class GoalDelegationAdapter
             &&(!moveRequested||destination.HasValue&&destination.Source!=SourceId.None&&Usable(destination.Value));
         if(!valid)
         {
-            bool stop=requestedMove;initialized=false;requestedMove=false;Mode=DelegationMode.Released;
+            bool stop=requestedMove;initialized=false;requestedMove=false;completed=false;Mode=DelegationMode.Released;
             return new(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,Mode,default,profile.Tolerance,0);
         }
         bool ownerChanged=initialized&&(life!=currentLife||brain!=currentBrain||now<lastTime||tick<lastTick);
@@ -53,8 +56,17 @@ public sealed class GoalDelegationAdapter
         bool first=!initialized;
         bool epochChanged=initialized&&epoch!=currentEpoch;
         bool urgentChanged=initialized&&urgentRevision!=urgentIntentRevision;
-        if(first||ownerChanged){requestedMove=false;Mode=DelegationMode.Released;}
+        if(first||ownerChanged){requestedMove=false;completed=false;Mode=DelegationMode.Released;}
         initialized=true;life=currentLife;brain=currentBrain;epoch=currentEpoch;urgentRevision=urgentIntentRevision;lastTick=tick;lastTime=now;
+        // A completed utility goal is an edge-triggered navigation request, not an
+        // anchor to resurrect whenever the autonomous motor drifts away. A genuinely
+        // changed destination or explicit safety cancellation starts a new request.
+        if(urgentChanged||threatOverride||moveRequested&&completed&&!IsCompleted(destination.Value))completed=false;
+        if(!idleHoldExperiment&&moveRequested&&IsCompleted(destination.Value))
+        {
+            requestedMove=false;Mode=DelegationMode.Released;CompletedGoalSuppressions++;
+            return Order(DelegationAction.None,DelegationReason.CompletedGoal,now);
+        }
         // Mechanical arrival hysteresis: derived from the declared50u/40u
         // arrival/request tolerances, not a recovered native constant. Urgent
         // explicit danger revisions bypass it, so a new danger response cannot inherit a hold.
@@ -64,6 +76,7 @@ public sealed class GoalDelegationAdapter
         bool holding=!moveRequested||arrived;
         if(holding)
         {
+            if(arrived&&!idleHoldExperiment){completed=true;completedGoal=destination.Value;}
             bool blocked=threatOverride||urgentChanged;
             bool transition=Mode!=DelegationMode.Hold||ownerChanged||first||epochChanged||holdExperiment!=idleHoldExperiment||holdBlocked!=blocked;
             if(Mode!=DelegationMode.Hold||ownerChanged||first){holdAt=now;holdExpired=false;}
