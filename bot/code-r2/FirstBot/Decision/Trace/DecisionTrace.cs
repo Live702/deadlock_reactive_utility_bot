@@ -16,9 +16,10 @@ public static class DecisionRowCodec
         U64(destination,8,sequence);U64(destination,16,h.Decision);U64(destination,24,h.Belief);U32(destination,32,(uint)h.Tick);U32(destination,36,h.Actor);
         U32(destination,40,h.Controller);U32(destination,44,h.Life);U32(destination,48,h.ActionEpoch);U32(destination,52,1);F32(destination,56,h.GameTime);U32(destination,60,h.ElapsedMs);
         U32(destination,64,h.Target);U16(destination,68,h.Kind);U16(destination,70,h.Candidate);U16(destination,72,h.Total);U16(destination,74,h.Recorded);U16(destination,76,h.Selected);U16(destination,78,h.Reason);
-        uint mask=h.Valid,approx=h.Approximate;
+        uint supplied=features.Length==32?uint.MaxValue:(1u<<features.Length)-1;
+        uint mask=h.Valid&supplied;
         for(int i=0;i<features.Length;i++){float value=features[i];if(!float.IsFinite(value)){mask&=~(1u<<i);value=0;}F32(destination,128+i*4,value);}
-        U32(destination,80,mask);U32(destination,84,approx);F32(destination,88,h.Score);F32(destination,92,h.LogProbability);
+        U32(destination,80,mask);U32(destination,84,h.Approximate&mask);F32(destination,88,h.Score);F32(destination,92,h.LogProbability);
         F32(destination,96,h.Goal.X);F32(destination,100,h.Goal.Y);F32(destination,104,h.Goal.Z);F32(destination,108,h.Param0);F32(destination,112,h.Param1);
         U32(destination,116,h.Profile);U32(destination,120,h.TimeAnchor);U32(destination,124,h.Flags);
     }

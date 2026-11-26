@@ -252,6 +252,15 @@ var traceBytes=new byte[256];var traceHeader=new TraceHeader() with {Type=TraceR
 DecisionRowCodec.Write(traceBytes,in traceHeader,7,[1,float.NaN]);
 Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes)==0x354e4454&&BinaryPrimitives.ReadUInt64LittleEndian(traceBytes.AsSpan(8))==7&&BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(36))==42,"256-byte trace offsets pinned independently");
 Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(80))==1,"nonfinite feature cannot retain known-valid bit");
+var maskHeader=traceHeader with {Valid=uint.MaxValue,Approximate=uint.MaxValue};
+DecisionRowCodec.Write(traceBytes,in maskHeader,8,[42]);
+Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(80))==1&&BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(84))==1,"omitted features cannot retain valid or approximate bits");
+DecisionRowCodec.Write(traceBytes,in maskHeader,9,[]);
+Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(80))==0&&BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(84))==0,"empty feature vector has no known zero slots");
+DecisionRowCodec.Write(traceBytes,in maskHeader,10,new float[32]);
+Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(80))==uint.MaxValue,"all32 supplied features retain the high valid bit");
+DecisionRowCodec.Write(traceBytes,in maskHeader,11,[42,float.NaN]);
+Require(BinaryPrimitives.ReadUInt32LittleEndian(traceBytes.AsSpan(84))==1,"nonfinite feature cannot retain approximate bit either");
 var traceSink=new CollectTraceSink();var traceWriter=new DecisionTraceWriter(traceSink);
 bool allTraceRows=true;for(int i=0;i<64;i++)allTraceRows&=traceWriter.Append(traceHeader,[i]);Require(allTraceRows,"bounded native trace copy accepted");
 Require(!traceWriter.Append(traceHeader,[65])&&traceWriter.Counters.RowCap==1&&traceWriter.Counters.Queued==64,"per-tick global writer row cap disclosed");
