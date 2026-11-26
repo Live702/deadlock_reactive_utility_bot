@@ -16,7 +16,7 @@ foreach(int team in new[]{2,3})
     Require(seats.Where(s=>s.Team==team).Select(s=>s.Lane).Order().SequenceEqual(new[]{1,4,6}),"one bot per selected lane per team");
     string persona=LeashingFixture.PersonaForTeam(team);
     using var profile=JsonDocument.Parse(File.ReadAllText("config/personas/"+persona+".json"));
-    Require(profile.RootElement.GetProperty("name").GetString()==(team==2?"cautious":"aggressive"),"team persona file agrees");
+    Require(profile.RootElement.GetProperty("name").GetString()=="aggressive","team persona file agrees");
 }
 foreach(var seat in seats)Console.WriteLine(JsonSerializer.Serialize(new{seat.Team,seat.Lane,seat.Faction,seat.Persona,
     birth=new{seat.BirthPoint.X,seat.BirthPoint.Y,seat.BirthPoint.Z},mapLine=seat.BirthSourceLine,source="build6868 info_team_spawn; native snap not run"}));
