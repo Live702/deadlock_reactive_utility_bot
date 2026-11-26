@@ -1,0 +1,32 @@
+using System.Numerics;
+using System.Text.Json;
+using MetaBot.Decision;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+int n=0;void Check(bool v,string why){n++;if(!v)throw new Exception(why);}
+Estimate K(float v)=>Estimate.From(v,SourceId.DeveloperPrior);
+PositionEstimate P(float x)=>PositionEstimate.From(new(x,0,0),SourceId.DeveloperPrior);
+var a=new NoFrontLifeAnchor();Check(a.Cost(1,0,Vector3.Zero)==0,"no invented anchor");
+a.Observe(1,0,false,false,P(0));
+for(int i=1;i<=1000;i++)a.Observe(1,i*.203125f,false,false,P(i));
+var view=a.Read(1,204);Check(view.Known&&view.X==0&&view.AcquiredAt==0&&view.Acquisitions==1&&view.Releases==0,"1000 moving replans including>200u cannot reset anchor or time");
+Check(a.Cost(1,204,new(100,0,0))==1&&a.Cost(1,204,new(200,0,0))==2,"finite spatial friction remains after2s");
+Check(a.Cost(1,204,Vector3.Zero)==0&&a.Cost(1,204,new(100000,0,0))==2,"same anchor free and finite cap");
+a.Observe(1,205,false,false);Check(a.Read(1,205).Known&&a.Read(1,205).Acquisitions==1,"ordinary activity/missing proposal cannot release");
+a.Observe(1,206,true,false,P(500));Check(!a.Read(1,206).Known&&a.Read(1,206).ReleaseCause=="front-known","known front releases");
+a.Observe(1,207,false,false,P(600));Check(a.Read(1,207).X==600&&a.Read(1,207).Acquisitions==2,"new unknown episode acquires selected stand");
+a.Observe(1,208,false,true,P(900));Check(!a.Read(1,208).Known&&a.Read(1,208).ReleaseCause=="safety-branch","safety releases before any seed");
+a.Observe(1,209,false,true,P(900));Check(!a.Read(1,209).Known,"safety cannot reacquire");
+a.Observe(1,210,false,false,P(1000));Check(a.Read(1,210).X==1000,"safety exit can seed");
+Check(a.Cost(2,211,new(1200,0,0))==0,"life mismatch cannot consume old anchor");
+a.Observe(2,211,false,false,P(1200));Check(a.Read(2,211).X==1200&&a.Read(2,211).AcquiredAt==211,"new life reinitializes");
+a.Observe(2,1,false,false,P(300));Check(a.Read(2,1).X==300&&a.Read(2,1).AcquiredAt==1,"clock reset cannot retain old-life time");
+Check(a.Cost(2,float.NaN,Vector3.Zero)==0&&a.Cost(2,0,Vector3.Zero)==0&&a.Cost(2,1,new(float.NaN,0,0))==0,"invalid time/geometry neutral");
+PositionCandidate C(int id,float x,float value)=>new(id,P(x),true,new(K(0),K(1)),K(value-a.Cost(2,1,new(x,0,0))),K(0));
+PositionCandidate[] candidates=[C(0,300,0),C(1,500,1)];var trace=new PositionScore[2];
+PositionChoice Choose()=>PositionalScorer.Choose(candidates,trace,new(0,0,0,.01f,0),new(UncertainPolicy.Neutral,0,0,0),new(UncertainPolicy.Neutral,0,0,0));
+Check(Choose().Id==0,"finite friction defeats small churn reward");candidates[1]=C(1,500,150);Check(Choose().Id==1&&trace.All(t=>t.Score.HasValue),"large safety/reward can override with all points eligible");
+// Existing hold pressure remains capable of outweighing this bounded friction.
+using var profile=JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json"));var hold=new HoldPositionHistory(PositionNetProfile.Read(profile.RootElement.GetProperty("positionNet")));hold.Observe(2,new(300,0,0),0);
+Check(hold.Cost(new(300,0,0),30,false).Total>a.Cost(2,30,new(500,0,0)),"actual configured long-hold pressure can outweigh bounded anchor friction");
+Console.WriteLine($"PASS {n} run38 persistent-anchor checks; no runtime reversal/speed guarantee");

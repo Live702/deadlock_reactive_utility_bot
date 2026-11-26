@@ -35,6 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
+        internal readonly NoFrontLifeAnchor NoFrontAnchor=new();internal readonly float[] NoFrontCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
@@ -204,6 +205,7 @@ internal static partial class LeashingNativeController
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
         AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);
+        if(a.Executor==LeashMovementExecutor.Delegation)a.NoFrontAnchor.Observe(a.Life,GlobalVars.CurTime,a.Front.HasValue,NoFrontSafetyBranch(a));
         PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
@@ -232,6 +234,7 @@ internal static partial class LeashingNativeController
         else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
         if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
+        if(a.Executor==LeashMovementExecutor.Delegation)a.NoFrontAnchor.Observe(a.Life,GlobalVars.CurTime,a.Front.HasValue,NoFrontSafetyBranch(a),index==0&&a.Scene.LanePoint.HasChoice&&!a.Scene.LanePoint.HoldOnly?a.Scene.LanePoint.Point:default);
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
@@ -257,6 +260,7 @@ internal static partial class LeashingNativeController
         a.DangerTerms[8]=ScoreStructurePoint(a,pawn.Position,atOld);
         a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(pawn.Position,atOld),SourceId.Assessment));
     }
+    private static bool NoFrontSafetyBranch(Actor a)=>a.Activity==ActivityKind.RetreatHeal||a.HotView.Active||a.DelegationThreatOverride||a.StructureIncomingBonus>0||a.StructureWindupBonus>0;
     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
         var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
@@ -277,6 +281,8 @@ internal static partial class LeashingNativeController
                 float adjustment=net[i].Score-hold[i].Total;
                 attractor=Estimate.From((attractor.TryValue(out float baseAttraction)?baseAttraction:0)+adjustment,SourceId.Utility,estimated:true);
             }
+            a.NoFrontCosts[i]=enabled&&purpose==0&&!a.Front.HasValue&&!NoFrontSafetyBranch(a)?a.NoFrontAnchor.Cost(a.Life,GlobalVars.CurTime,at):0;
+            if(attractor.TryValue(out float beforeAnchor))attractor=Estimate.From(beforeAnchor-a.NoFrontCosts[i],SourceId.Utility,estimated:true);
             a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};
