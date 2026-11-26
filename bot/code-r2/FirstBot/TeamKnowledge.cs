@@ -63,39 +63,45 @@ internal static class TeamKnowledge
     }
     private static void BeginBudget(float now)
     {if(Budget.SliceTime!=now)Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));}
-    private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,CBaseEntity target,string source)
+    private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,CBaseEntity target,string source,bool recordNear=false)
     {
         float now=GlobalVars.CurTime;
         BeginBudget(now);
         if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
         var view=View(observer);var eye=view.Eye;var angles=view.Angles;var targetPoint=TargetPoint(target);
+        VisibilityEvidence Finish(VisibilityEvidence result,bool peripheral=false,bool cached=false)
+        {
+            if(recordNear)PolicyPerception.RecordNearObserver(actor,consumer,observer.EntityHandle,target.EntityHandle,eye,angles,targetPoint,result,peripheral,cached);
+            return result;
+        }
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
-            return new(Visibility.Hidden,now,source+"; outside developer observer range");
-        if(!view.Alive) return new(Visibility.Unknown,now,"dead or invalid observer");
+            return Finish(new(Visibility.Hidden,now,source+"; outside developer observer range"));
+        if(!view.Alive) return Finish(new(Visibility.Unknown,now,"dead or invalid observer"));
         var trooper=target.As<CNPC_Trooper>();
         bool? dormant=trooper?.IsDormant;
-        if(dormant==true)return new(Visibility.Hidden,now,"native dormant trooper; no admission");
+        if(dormant==true)return Finish(new(Visibility.Hidden,now,"native dormant trooper; no admission"));
         // Observer-based rule, independent of consumer/actor, preserves the
         // exact-tick observer/target LOS cache semantics across allied callers.
         bool peripheral=BotOwnership.IsInitialized(observer.EntityHandle) &&
             NearEnemyAwareness.Candidate(trooper!=null && NativeTargetFacts.Classify(target,observer.TeamNum)==TargetKind.Trooper && target.TeamNum!=observer.TeamNum,
                 dormant,Vector3.DistanceSquared(observer.Position,targetPoint));
         VisibilityEvidence result;
-        if(!Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result))
+        bool cached=Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result);
+        if(!cached)
         {
-            if(DeveloperPerception.FieldOfView is not {} fov) return new(Visibility.Unknown,now,"invalid developer FOV");
+            if(DeveloperPerception.FieldOfView is not {} fov) return Finish(new(Visibility.Unknown,now,"invalid developer FOV"));
             if(!peripheral && !VisibilityRules.InFieldOfView(eye,targetPoint,angles,fov))
                 result=new(Visibility.Hidden,now,"outside developer FOV");
             else
             {
-                if(!Budget.Spend(actor,consumer,now)) return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");
+                if(!Budget.Spend(actor,consumer,now)) return Finish(new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted"),peripheral);
                 result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint,peripheral);
             }
             Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
         }
         bool self=source=="self-LOS";
-        return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
-            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=peripheral?360:DeveloperPerception.FieldOfView};
+        return Finish(result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
+            Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=peripheral?360:DeveloperPerception.FieldOfView},peripheral,cached);
     }
     internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target,string consumer)
         =>Check(pawn.EntityHandle,consumer,pawn,target,"self-LOS");
@@ -109,7 +115,8 @@ internal static class TeamKnowledge
             return new(Visibility.Visible,now,"team-known: minimap allies, USER-confirmed policy 2026.11.25",PolicyFields.TeamKnown);
         Tracked[entity.EntityHandle]=now;
         bool unknown=false;
-        var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
+        bool recordNear=consumer=="lane-command" && facts.Kind=="Trooper" && facts.Team!=pawn.TeamNum && Vector3.DistanceSquared(pawn.Position,facts.Position)<=600*600;
+        var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS",recordNear);
         if(self.State==Visibility.Visible) return self;
         unknown=self.State==Visibility.Unknown;
         if(now<_alliesAt || now-_alliesAt>.2f)
@@ -132,7 +139,7 @@ internal static class TeamKnowledge
         {
             var ally=sample.Entity;
             var result=Check(pawn.EntityHandle,consumer,ally,entity,
-                "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional");
+                "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional",recordNear);
             if(result.State==Visibility.Visible) return result;
             unknown|=result.State==Visibility.Unknown;
         }

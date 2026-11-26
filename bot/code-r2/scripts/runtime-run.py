@@ -10,7 +10,7 @@ ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
-ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3']
+ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE']
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -80,7 +80,7 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
-def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None):
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None,allow_local_demo=False):
     errors=[];labels=[]
     for row in sample['udp']:
         if row['LocalPort']==27067:continue
@@ -97,6 +97,8 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
         if state in (3,4,5,6,7,8,9,10,11,12):
             if remote in forbidden:
                 errors.append(dict(reason='forbidden Deadworks API endpoint',socket=row));continue
+            if allow_local_demo and port==27067 and local in ('127.0.0.1','::1') and remote in ('127.0.0.1','::1'):
+                labels.append(dict(label='USER loopback live demo connection to27067',socket=row));continue
             if port in set(listener_ports)|{27067,29000}:
                 errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
             address=ipaddress.ip_address(remote)
@@ -120,9 +122,9 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     return errors
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
+    proto=a.mode=='proto';acceptance_profile='proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
@@ -141,7 +143,11 @@ def main():
         env['WSLENV']=':'.join(token for token in inherited.get('WSLENV','').split(':') if token and not token.split('/')[0].upper().startswith('N5_'))
         baseline=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())['env']
         env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
-    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='lane' else '0')
+    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto') else '0')
+    env.update(N5_PROTO='1' if proto else '0',N5_028_TROOPER='1' if proto else '0')
+    if proto:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
+    else:
+        env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
@@ -149,10 +155,10 @@ def main():
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
-    acceptance_profile=os.environ.get('N5_004_PROFILE')
+    acceptance_profile='proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
     if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4','004-diagnostic-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
-    preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
+    if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
     manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),runtimeRootCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
@@ -176,6 +182,17 @@ def main():
             manifest['effectiveWSLENV']=env['WSLENV']
             manifest['env']['N5_BOT_PHASE']=None
         manifest['configSHA256']={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()}
+    if proto:
+        manifest.update(acceptanceProfile='proto-1',prototype=True,
+            configSHA256={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()},
+            profile=dict(name='default',path='config/proto-profile-default.json',sha256=digest(SOURCE_ROOT/'config/proto-profile-default.json')),
+            effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},effectiveWSLENV=env['WSLENV'],
+            protoPlanJournal=str(prefix)+'-proto-plans.jsonl',behaviourAcceptance='USER SME review; no counted series or behavioural pass bars',
+            safetyFrameBars=dict(p95Ms=5,maxMs=15.6,warmupSeconds=15),
+            liveJoin='USER opens own client; connect127.0.0.1:27067; only loopback TCP to27067 added to existing endpoint policy')
+        observation_dir=logs/(a.label+'-sme');observation_dir.mkdir()
+        observation_path=observation_dir/'observations.jsonl';observation_path.touch(exist_ok=False)
+        manifest['observations']=dict(path=str(observation_path),writer='n3 only; harness initializes empty; bot never writes this sidecar')
     for source in (SOURCE_ROOT/'FirstBot').glob('*.cs'):
         for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
@@ -285,7 +302,7 @@ def main():
             owned_pids={row['ProcessId'] for row in snapshot['owned']}
             def fresh_admission(row):
                 return row.get('OwningProcess') in owned_pids and fresh_dns.admit(row['RemoteAddress'],snapshot['utc'])
-            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission)
+            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission,allow_local_demo=proto)
             snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')

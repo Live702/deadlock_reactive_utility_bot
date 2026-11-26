@@ -1,12 +1,12 @@
 namespace MetaBot.Model;
 [Flags]
-public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096 }
+public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleHealth=8192 }
 public static class PolicyFields
 {
     public const PolicyField Spatial=PolicyField.Position|PolicyField.Team|PolicyField.Kind|PolicyField.Alive;
     public const PolicyField TeamKnown=Spatial|PolicyField.Lane|PolicyField.Dormant;
     public const PolicyField MapPublic=Spatial|PolicyField.Lane|PolicyField.StructureRange|PolicyField.StructureIdentity;
-    public const PolicyField Seen=TeamKnown|PolicyField.AttackEligibility|PolicyField.SoulObservation;
+    public const PolicyField Seen=TeamKnown|PolicyField.AttackEligibility|PolicyField.SoulObservation|PolicyField.VisibleHealth;
     public static ObservedEntity Scope(ObservedEntity e,VisibilityEvidence v)
     {
         var f=v.Fields;
@@ -16,6 +16,8 @@ public static class PolicyFields
             StructureRange=f.HasFlag(PolicyField.StructureRange)?e.StructureRange:null,
             StructureRole=f.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null,
             StructureType=f.HasFlag(PolicyField.StructureIdentity)?e.StructureType:null,
+            VisibleMaximumHealth=f.HasFlag(PolicyField.VisibleHealth)?e.VisibleMaximumHealth:null,
+            VisibleHealth=f.HasFlag(PolicyField.VisibleHealth)?e.VisibleHealth:null,
             Soul=f.HasFlag(PolicyField.SoulObservation)?e.Soul:null,
             SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,

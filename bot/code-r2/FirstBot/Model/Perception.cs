@@ -37,6 +37,10 @@ public sealed record ObservedEntity
     public string? StructureRole {get{ReadSink?.Invoke(PolicyField.StructureIdentity);return _structureRole;} init=>_structureRole=value;}
     private HeroKnowledge? _hero;
     public HeroKnowledge? Hero {get{ReadSink?.Invoke(PolicyField.HeroResources);ReadSink?.Invoke(PolicyField.ScoreboardFarm);return _hero;} init=>_hero=value;}
+    private int? _visibleHealth;
+    public int? VisibleHealth {get{ReadSink?.Invoke(PolicyField.VisibleHealth);return _visibleHealth;}init=>_visibleHealth=value;}
+    private int? _visibleMaximumHealth;
+    public int? VisibleMaximumHealth {get{ReadSink?.Invoke(PolicyField.VisibleHealth);return _visibleMaximumHealth;}init=>_visibleMaximumHealth=value;}
     public IReadOnlyDictionary<PolicyField,string>? FieldSources {get;init;}
     public float? VisionRange {get;init;}
     public float? VisionFov {get;init;}
@@ -61,7 +65,8 @@ public sealed record ObservedEntity
     }
 }
 public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginLane,string OriginEvidence);
-public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null);
+public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null,
+    bool? NativeClearLOS=null,float? NativeTraceFraction=null,bool? NativeStartInSolid=null,uint? NativeTraceHit=null);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
 public sealed record PolicyFrame(float Time, ObservedEntity Self, IReadOnlyList<ObservedEntity> AdmittedEntities,
     int UnknownVisibilityCount, string Boundary,long AuditId=0,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates=null,int UnknownEnemyHeroCandidates=0);

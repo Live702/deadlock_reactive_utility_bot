@@ -38,7 +38,9 @@ internal static class DeveloperPerception
         // SimpleTrace is a no-op before native physics is ready; a sentinel prevents false clear LOS.
         if(!float.IsFinite(trace.Fraction) || trace.Fraction<0 || trace.Fraction>1)
             return new(Visibility.Unknown,GlobalVars.CurTime,Authority+"; physics-unready-or-invalid");
-        bool visible=!trace.StartInSolid && (trace.Fraction>=.999f || trace.HitEntity?.EntityHandle==target.EntityHandle);
-        return new(visible?Visibility.Visible:Visibility.Hidden,GlobalVars.CurTime,peripheral?Authority+"; F1f near enemy trooper peripheral LOS, developer600 radius":Authority);
+        uint? hit=trace.HitEntity?.EntityHandle;
+        bool visible=!trace.StartInSolid && (trace.Fraction>=.999f || hit==target.EntityHandle);
+        return new(visible?Visibility.Visible:Visibility.Hidden,GlobalVars.CurTime,peripheral?Authority+"; F1f near enemy trooper peripheral LOS, developer600 radius":Authority,
+            NativeClearLOS:visible,NativeTraceFraction:trace.Fraction,NativeStartInSolid:trace.StartInSolid,NativeTraceHit:hit);
     }
 }

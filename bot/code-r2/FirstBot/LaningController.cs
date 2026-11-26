@@ -16,6 +16,8 @@ public sealed class LaningController : N5PluginBase
         public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool LastFightDecision,LosingWave,ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
         public RetreatFallbackDecision Fallback=new();
         public float PlanAt,IntentAt;public float? FriendlyFront,EnemyFront,SupportFront;public bool HasIntent,IntentMove,IntentJump,EnemyFrontRetreat;
+        public LaneFacingControl Facing;public Vector3? AttackLook,NearestLook;public float AttackLookUntil,NearestLookUntil;
+        public Func<Vector3,bool>? FireSelfGate;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
         public Func<Vector3,Vector3,bool>? StructureTraverse;public Func<Vector3,bool>? GroundThreatGate;public bool SideValid,RoutePinnedRetreat;public PublicGroundObstacle? EpisodeObstacle;public Func<Vector3,bool>? IntentGate;
@@ -27,8 +29,8 @@ public sealed class LaningController : N5PluginBase
     internal static void UrgentRetreat(uint actor)
     {if(Actors.TryGetValue(actor,out var s)){s.PlanAt=0;s.RepathAt=0;s.HasIntent=false;s.Route=null;s.HasGoal=false;}}
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
-    internal static void Remove(uint actor){Actors.Remove(actor);GlobalNav.SetRetreat(actor,false);}
-    internal static void Clear(){StructureIdentityInventory.Clear();NativeCandidateInventory.Clear();foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();stateCandidates.Clear();LastPlanningTick=-1;}
+    internal static void Remove(uint actor){ProtoUtilityController.Remove(actor);Actors.Remove(actor);GlobalNav.SetRetreat(actor,false);}
+    internal static void Clear(){ProtoUtilityController.Clear();StructureIdentityInventory.Clear();NativeCandidateInventory.Clear();foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();stateCandidates.Clear();LastPlanningTick=-1;}
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
@@ -94,8 +96,38 @@ public sealed class LaningController : N5PluginBase
         if(progress>enemy)Log("enemy-front-escape-step",LaneBranchEvidence.Escape(actor,state.Lane,progress,ActorProgress(geometry,state.Lane,state.Team,to),
             ActorProgress(geometry,state.Lane,state.Team,state.Goal),state.FriendlyFront,enemy));
     }
+    internal static void ObserveAttackLook(uint actor,Vector3 point,float time)
+    {if(Actors.TryGetValue(actor,out var state)){state.AttackLook=point;state.AttackLookUntil=time+.25f;}}
+    internal static void ApplyFacing(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
+    {
+        if(ProtoUtilityController.Enabled)return;
+        if(!Combat028Producer.TrooperOnly || !Actors.TryGetValue(pawn.EntityHandle,out var state) || !LaneGeometryCatalog.Current.TryGetValue(state.Lane,out var geometry))return;
+        var cmd=command.Base!;var buttons=cmd.ButtonsPb!;float now=GlobalVars.CurTime;
+        bool firing=(buttons.Buttonstate1&(ulong)InputButton.Attack)!=0;
+        var own=pawn.Position;
+        var look=firing && now<=state.AttackLookUntil && state.AttackLook is{} attack?attack:
+            now<=state.NearestLookUntil && state.NearestLook is{} nearest?nearest:
+            geometry.AtProgress(MathF.Min(geometry.Length,ActorProgress(geometry,state.Lane,state.Team,own)+1000),state.Team);
+        var delta=look-own;float yaw=MathF.Atan2(delta.Y,delta.X)*180/MathF.PI;
+        var angles=cmd.Viewangles!;
+        var applied=state.Facing.Apply(now,pawn.EyeAngles,firing?angles.X:0,yaw,angles.Y,cmd.Forwardmove,cmd.Leftmove);
+        angles.X=applied.Pitch;angles.Y=applied.Yaw;angles.Z=0;cmd.Forwardmove=applied.Forward;cmd.Leftmove=applied.Left;
+        const ulong mask=(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight);
+        ulong directions=(MathF.Abs(applied.Forward)>.01f?(ulong)(applied.Forward>0?InputButton.Forward:InputButton.Back):0)|
+            (MathF.Abs(applied.Left)>.01f?(ulong)(applied.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
+        buttons.Buttonstate1=(buttons.Buttonstate1&~mask)|directions;
+        buttons.Buttonstate2=(buttons.Buttonstate2&~mask)|directions;buttons.Buttonstate3&=~mask;
+    }
+    private static bool FireGate(State state,PolicyFrame frame,ObservedEntity target)
+    {
+        if(!Combat028Producer.TrooperOnly || target.Kind!="Trooper")return state.IntentGate?.Invoke(target.Position)==true;
+        if(!LaneGeometryCatalog.Current.TryGetValue(state.Lane,out var geometry) || target.Team==frame.Self.Team || target.Lane!=state.Lane)return false;
+        return LaningGoalPolicy.Allowed(ActorProgress(geometry,state.Lane,frame.Self.Team,frame.Self.Position),state.FriendlyFront,state.EnemyFront,state.SupportFront,state.EnemyFrontRetreat,
+            state.FireSelfGate?.Invoke(frame.Self.Position)==true);
+    }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
     {
+        if(ProtoUtilityController.Enabled && BotOwnership.IsInitialized(pawn.EntityHandle))return ProtoUtilityController.Apply(pawn,command);
         if(!BotOwnership.IsInitialized(pawn.EntityHandle)||!Actors.TryGetValue(pawn.EntityHandle,out var state))return false;
         if(Bots.AiEnabled){state.HasIntent=false;return PlanAndApply(pawn,command);}
         float now=GlobalVars.CurTime;
@@ -112,9 +144,9 @@ public sealed class LaningController : N5PluginBase
         Bots.SetMoveInput(command,pawn,move?state.IntentPoint:pawn.Position,lookAt:state.IntentLook,jump:move && state.IntentJump);
         RecordEscape(pawn.EntityHandle,state,pawn.Position,state.IntentPoint,move);
         if(state.IntentGate==null){CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true);ApplyRecovery(pawn,command,state);return true;}
-        if(SoulActuator.HasRequest(pawn.EntityHandle))
+        if(!Combat028Producer.TrooperOnly && SoulActuator.HasRequest(pawn.EntityHandle))
         {CombatController.ReleaseLane(pawn,command);SoulActuator.Apply(pawn,command,true,state.IntentGate);}
-        else CombatController.Apply(pawn,command,true,(_,target)=>state.IntentGate(target.Position));
+        else CombatController.Apply(pawn,command,true,(current,target)=>FireGate(state,current,target));
         ApplyRecovery(pawn,command,state);return true;
     }
     private static bool PlanAndApply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command)
@@ -159,13 +191,14 @@ public sealed class LaningController : N5PluginBase
             var plan=state.Position.Plan(frame,lane,LaneGeometryCatalog.Current,riverY,envelope,ApprovedGroundMovement.ClassifierReference);
             float? supportFront=plan.SupportFront; // reuse the existing filtered projections; no extra native scan or geometry projections
             state.FriendlyFront=plan.FriendlyFront;state.EnemyFront=plan.EnemyFront;state.SupportFront=supportFront;
+            state.FireSelfGate=point=>StructureSafetyRules.MayOccupy(point,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly);
             state.StructureTraverse=DetachedTraversal(envelope,selfHealth,selfTeam,outsideOnly,geometry,lane,plan.FriendlyFront,plan.EnemyFront,supportFront);
             plan=plan with {Destination=supportFront is{} support?geometry.AtProgress(SupportFrontPolicy.Goal(support,plan.EnemyFront),selfTeam):ApprovedGroundMovement.Pinned(lane),
                 Reason=plan.Reason+"; developer default: second-furthest grounded friendly support front, stay with wave body; fewer than2 uses approved pin"};
             double planMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;policyStage=Stopwatch.GetTimestamp();
             ProactiveExitObserver.Evaluate(frame,phase,envelope);
             double proactiveMs=Stopwatch.GetElapsedTime(policyStage).TotalMilliseconds;
-            bool rotateFarm=phase.Phase=="roaming" && (phase.Cause?.Team==frame.Self.Team || phase.ExitKind=="proactive last-standing guardian");
+            bool rotateFarm=!Combat028Producer.TrooperOnly && phase.Phase=="roaming" && (phase.Cause?.Team==frame.Self.Team || phase.ExitKind=="proactive last-standing guardian");
             var farm=rotateFarm?frame.AdmittedEntities.Where(e=>e.Kind=="NeutralUnit" && e.Alive==true && envelope.FarmSafe(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault():null;
             var proactiveTarget=phase.ExitKind=="proactive last-standing guardian"?frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==phase.OpportunityTarget && e.Alive==true &&
@@ -396,29 +429,33 @@ public sealed class LaningController : N5PluginBase
             state.IntentMove=move;state.IntentPoint=next;state.IntentLook=destination;state.IntentAt=GlobalVars.CurTime;state.IntentJump=move && state.Route?.ShouldJump(frame.Self.Position)==true;
             Bots.SetMoveInput(command,pawn,move?next:frame.Self.Position,lookAt:destination,jump:state.IntentJump);
             RecordEscape(pawn.EntityHandle,state,frame.Self.Position,next,move);
-            var trooper=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
+            float? nativeRange=CombatController.PrimaryRange(pawn);
+            var trooper=Combat028Producer.TrooperOnly?TrooperAttackPolicy.Select(frame,lane,pawn.EyePosition,nativeRange):
+                frame.AdmittedEntities.Where(e=>e.Kind=="Trooper" && e.Team!=frame.Self.Team && e.Lane==lane && e.Alive==true && envelope.Opportunity(e.Position))
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).FirstOrDefault();
-            var acceptedHero=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero" && e.Alive==true && Gate(e.Position) && EngagementObserver.Decision(pawn.EntityHandle,e.Handle)?.Decision.Action=="accept")
+            if(Combat028Producer.TrooperOnly)
+            {
+                ObservedEntity? nearest=null;float nearestDistance=float.PositiveInfinity;
+                foreach(var e in frame.AdmittedEntities)
+                {
+                    if(e.Team==selfTeam || e.Kind is not("Trooper" or "EnemyHero") || e.Alive!=true || e.Dormant==true)continue;
+                    float distance=Vector3.DistanceSquared(e.Position,frame.Self.Position);
+                    if(distance<nearestDistance){nearest=e;nearestDistance=distance;}
+                }
+                state.NearestLook=nearest?.Position;state.NearestLookUntil=frame.Time+.25f;
+                Combat028Producer.FacingObservation(pawn,frame,nativeRange,phase.Phase,lane);
+            }
+            var acceptedHero=Combat028Producer.TrooperOnly?null:frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero" && e.Alive==true && Gate(e.Position) && EngagementObserver.Decision(pawn.EntityHandle,e.Handle)?.Decision.Action=="accept")
                 .OrderByDescending(e=>EngagementObserver.Decision(pawn.EntityHandle,e.Handle)!.Decision.PostureAdvantage??0).FirstOrDefault();
             state.LastFightDecision=acceptedHero!=null;
             var attackTarget=rotateFarm?rotateTarget:acceptedHero??trooper;
-            if(attackTarget!=null && command.Base is {} baseCmd)
-            {
-                var aimed=Aim.At(pawn.EyePosition,attackTarget.Position,baseCmd.Viewangles?.Y??0,baseCmd.Forwardmove,baseCmd.Leftmove);
-                baseCmd.Viewangles=new CMsgQAngle{X=aimed.Pitch,Y=aimed.Yaw};baseCmd.Forwardmove=aimed.Forward;baseCmd.Leftmove=aimed.Left;
-                var buttons=baseCmd.ButtonsPb??=new CInButtonStatePB();
-                const ulong movement=(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight);
-                ulong direction=(MathF.Abs(aimed.Forward)>.01f?(ulong)(aimed.Forward>0?InputButton.Forward:InputButton.Back):0)|
-                    (MathF.Abs(aimed.Left)>.01f?(ulong)(aimed.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
-                buttons.Buttonstate1=(buttons.Buttonstate1&~movement)|direction;buttons.Buttonstate2=(buttons.Buttonstate2&~movement)|direction;
-            }
             CombatController.OfferLaneTarget(pawn.EntityHandle,attackTarget?.Handle,attackTarget?.Kind??"Trooper");
-            if(SoulActuator.HasRequest(pawn.EntityHandle))
+            if(!Combat028Producer.TrooperOnly && SoulActuator.HasRequest(pawn.EntityHandle))
             {
                 CombatController.ReleaseLane(pawn,command);
                 SoulActuator.Apply(pawn,command,true,Gate);
             }
-            else CombatController.Apply(pawn,command,true,(_,target)=>Gate(target.Position));
+            else CombatController.Apply(pawn,command,true,(current,target)=>FireGate(state,current,target));
             if(GlobalVars.CurTime>=state.LogAt || state.LastReason!=plan.Reason)
             {
                 state.LogAt=GlobalVars.CurTime+1;state.LastReason=plan.Reason;

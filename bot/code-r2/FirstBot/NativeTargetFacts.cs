@@ -55,7 +55,7 @@ internal static class NativeTargetFacts
             soul=new(pickup?.m_bOnGround,origin?.Death?.Team,origin?.Death?.Lane,origin?.Evidence??"unknown origin");
             return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Soul",AttackKind.Gun,true,Soul:soul);
         }
-        return new(entity.EntityHandle,entity.TeamNum,entity.Position,entity.Is<CCitadelPlayerPawn>() && entity.TeamNum==ownTeam?"AlliedHero":kind.ToString(),attack,alive,lane,dormant);
+        return new(entity.EntityHandle,entity.TeamNum,entity.Position,entity.Is<CCitadelPlayerPawn>() && entity.TeamNum==ownTeam?"AlliedHero":kind.ToString(),attack,alive,lane,dormant){VisibleHealth=kind is TargetKind.Trooper or TargetKind.EnemyHero or TargetKind.NeutralUnit?entity.Health:null,VisibleMaximumHealth=kind is TargetKind.Trooper or TargetKind.EnemyHero or TargetKind.NeutralUnit?entity.MaxHealth:null};
     }
     private static float? ValidRange(float? value)=>value is {} r && float.IsFinite(r) && r>0?r:null;
     private static ObservedEntity Structure(CBaseEntity e,int lane,IEnumerable<float>? ranges,string role)

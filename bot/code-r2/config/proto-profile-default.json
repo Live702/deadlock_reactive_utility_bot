@@ -1,20 +1,107 @@
 {
   "name": "default",
   "authority": "Developer starting values for USER SME tuning; not engine facts or rank claims",
-  "execution": { "turnRateDegreesPerSecond": 360, "turnEasingPerSecond": 8, "aimErrorDegrees": 0.5, "reactionDelaySeconds": 0.1, "lastHitPrecision": 0.85 },
-  "planning": { "periodSeconds": 0.2, "hysteresis": 2, "candidateRadius": 400, "maximumLeg": 750, "navSnapDistance": 200, "waypointRadius": 25, "repathSeconds": 1 },
-  "model": { "ownDps": 100, "waveBehind": 200, "waveBodyBand": 600, "waveFalloff": 600, "laneFalloff": 500, "rangeFalloff": 600, "safetyEpsilon": 5, "healthFloor": 0.1, "relativeTtkMinimum": 0.25, "relativeTtkMaximum": 4, "readinessRisk": 0.5, "timeScaleSeconds": 1200, "targetSelfMultiplier": 4, "tankedStructureMultiplier": 0.1 },
+  "execution": {
+    "turnRateDegreesPerSecond": 360,
+    "turnEasingPerSecond": 8,
+    "aimErrorDegrees": 0.5,
+    "reactionDelaySeconds": 0.1,
+    "lastHitPrecision": 0.85
+  },
+  "planning": {
+    "periodSeconds": 0.2,
+    "hysteresis": 2,
+    "candidateRadius": 400,
+    "maximumLeg": 750,
+    "navSnapDistance": 200,
+    "waypointRadius": 25,
+    "repathSeconds": 1,
+    "radialSamples": 8,
+    "goalChangeDistance": 50,
+    "maximumFrameDelta": 0.1,
+    "reportSeconds": 1,
+    "rangeFallback": 600,
+    "failedRoutePenalty": 200
+  },
+  "model": {
+    "ownDps": 52.4,
+    "waveBehind": 200,
+    "waveBodyBand": 600,
+    "waveFalloff": 600,
+    "laneFalloff": 500,
+    "rangeFalloff": 600,
+    "safetyEpsilon": 5,
+    "healthFloor": 0.1,
+    "relativeTtkMinimum": 0.25,
+    "relativeTtkMaximum": 4,
+    "readinessRisk": 0.5,
+    "timeScaleSeconds": 1200,
+    "targetSelfMultiplier": 4,
+    "tankedStructureMultiplier": 0.1,
+    "railRadius": 100,
+    "unknownReadiness": 0.5,
+    "memorySeconds": 5,
+    "memoryMaximumSeconds": 20
+  },
   "classes": {
-    "Trooper": { "dps": 35, "health": 350, "range": 800 },
-    "EnemyHero": { "dps": 120, "health": 900, "range": 1500 },
-    "AlliedHero": { "dps": 120, "health": 900, "range": 1500 },
-    "Structure": { "dps": 116, "health": 8000, "range": 1300 },
-    "NeutralUnit": { "dps": 35, "health": 400, "range": 500 }
+    "Trooper": {
+      "dps": 35,
+      "health": 350,
+      "range": 800
+    },
+    "EnemyHero": {
+      "dps": 120,
+      "health": 900,
+      "range": 1500
+    },
+    "AlliedHero": {
+      "dps": 120,
+      "health": 900,
+      "range": 1500
+    },
+    "Structure": {
+      "dps": 116,
+      "health": 8000,
+      "range": 1300
+    },
+    "NeutralUnit": {
+      "dps": 35,
+      "health": 400,
+      "range": 500
+    }
   },
   "phases": {
-    "laning": { "nearWave": 100, "lanePresence": 30, "threat": 20, "attack": 15, "lastHit": 30 },
-    "roaming": { "nearWave": 45, "lanePresence": 10, "threat": 25, "attack": 20, "lastHit": 20 },
-    "ending": { "nearWave": 25, "lanePresence": 5, "threat": 25, "attack": 25, "lastHit": 10 }
+    "laning": {
+      "nearWave": 100,
+      "lanePresence": 30,
+      "threat": 20,
+      "attack": 15,
+      "lastHit": 30
+    },
+    "roaming": {
+      "nearWave": 45,
+      "lanePresence": 10,
+      "threat": 25,
+      "attack": 20,
+      "lastHit": 20
+    },
+    "ending": {
+      "nearWave": 25,
+      "lanePresence": 5,
+      "threat": 25,
+      "attack": 25,
+      "lastHit": 10
+    }
   },
-  "notInFirstCut": ["souls", "guardian-pressure", "camp", "rune", "hero-attacks", "roaming-objective-execution"]
+  "notInFirstCut": [
+    "souls",
+    "guardian-pressure",
+    "camp",
+    "rune",
+    "hero-attacks",
+    "roaming-objective-execution",
+    "ability-use",
+    "healing",
+    "relative-farm-scaling"
+  ]
 }

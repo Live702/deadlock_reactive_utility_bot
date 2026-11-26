@@ -195,6 +195,7 @@ public sealed partial class FirstBot : N5PluginBase
             _owned[pawn.EntityHandle]=new(){Start=plan.Spawn,Goal=plan.Spawn,Mode="lane-"+plan.Lane,IntendedLane=plan.Lane,
                 BestDistance=0,LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
             BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
+            if(Combat028Producer.TrooperOnly)Combat028Producer.Register(pawn.EntityHandle,"subject");
             bool assigned=pawn.SetBotLane((LaneColor)plan.Lane);
             Log("lane-fixture-created",new{handle=pawn.EntityHandle,lane=plan.Lane,assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
@@ -238,9 +239,9 @@ public sealed partial class FirstBot : N5PluginBase
             {
                 var angles=target.Viewangles??=new CMsgQAngle();angles.X=value.Pitch;angles.Y=value.Yaw;angles.Z=value.Roll;
                 input.Motion.InputsApplied++;input.Motion.MaximumInputLag=Math.Max(input.Motion.MaximumInputLag,tick-value.DecisionTick);
-                Combat028Producer.AppliedInput(input.Actor,in value,tick);
             }
             else input.Motion.InputsExpired++;
+            Combat028Producer.AppliedInput(input.Actor,input.Controller,in value,tick,fresh);
         }
     }
     private void ComposeForFrame(CCitadelPlayerPawn pawn,Motion state,CCitadelUserCmdPB cmd)
@@ -329,7 +330,7 @@ public sealed partial class FirstBot : N5PluginBase
             var state=entry.Value;var scratch=state.Scratch;var cmd=scratch.Base!;
             cmd.Forwardmove=0;cmd.Leftmove=0;cmd.Viewangles!.X=0;cmd.Viewangles.Y=0;cmd.Viewangles.Z=0;
             cmd.ButtonsPb!.Buttonstate1=0;cmd.ButtonsPb.Buttonstate2=0;cmd.ButtonsPb.Buttonstate3=0;
-            if(controls)ComposeForFrame(pawn,state,scratch);
+            if(controls){ComposeForFrame(pawn,state,scratch);LaningController.ApplyFacing(pawn,scratch);}
             var angles=cmd.Viewangles!;var buttons=cmd.ButtonsPb!;
             var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
                 buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3);
@@ -372,6 +373,7 @@ public sealed partial class FirstBot : N5PluginBase
             Log("trigger", new { source = "autostart", attempt = ++_attempts });
             _autostartDone = TryAdd("both") || _attempts >= 12;
         }
+        if(ProtoUtilityController.Enabled && _owned.Count>0 && Bots.AiEnabled){EvidenceJournalWorker.Invalidate("PROTO native AI enabled");return;}
         PlanCommandIntents();
         if (GlobalVars.CurTime < _nextReport) return;
         _nextReport = PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.1875f);

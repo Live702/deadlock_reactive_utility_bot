@@ -124,6 +124,12 @@ public sealed class CombatController : N5PluginBase
         buttons.Buttonstate1&=~state.Held;buttons.Buttonstate2|=state.Held;buttons.Buttonstate3&=~state.Held;
         state.Held=0;state.Target=null;state.Melee.Reset();CombatAbilities.Remove(pawn.EntityHandle);
     }
+    internal static float? PrimaryRange(CCitadelPlayerPawn pawn)
+    {
+        var weapon=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary)?.Schema as Schema.CCitadel_Ability_PrimaryWeapon;
+        float? value=weapon?.VData?.m_mapWeaponInfos["primary"]?.m_flRange;
+        return value is{} r && float.IsFinite(r) && r>0?r:null;
+    }
     // Called before movement probes and soul inputs, giving one owner of the command at a time.
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB command,bool preserveMovement=false,Func<PolicyFrame,ObservedEntity,bool>? gate=null)
     {
@@ -151,15 +157,18 @@ public sealed class CombatController : N5PluginBase
             var admitted=policy.AdmittedEntities.SingleOrDefault(e=>e.Handle==handle && e.Kind==state.Kind);
             if(admitted is {Alive:true,SelfLineOfFire:true} && PolicyPerception.Use(policy,"combat-command",admitted.Handle) && (gate==null || gate(policy,admitted)))
             {
-                float distance=Vector3.Distance(policy.Self.Position,admitted.Position);
+                var eye=pawn.EyePosition;
+                float distance=state.LaneManaged && admitted.Kind=="Trooper"?Vector3.Distance(eye,admitted.Position):Vector3.Distance(policy.Self.Position,admitted.Position);
                 var attack=admitted.NativeAttack??AttackKind.None;
                 bool permitted=Enum.TryParse<TargetKind>(admitted.Kind,out var kind) && TargetCombat.Allows(kind,attack);
                 bool melee=attack is AttackKind.LightMelee or AttackKind.HeavyMelee;
-                float stop=melee?100:600;
+                float? nativeRange=state.LaneManaged && admitted.Kind=="Trooper"?PrimaryRange(pawn):null;
+                float stop=melee?100:state.LaneManaged && admitted.Kind=="Trooper"?nativeRange??0:600;
+                if(state.LaneManaged && admitted.Kind=="Trooper" && nativeRange==null)permitted=false;
                 var next=state.Route?.Update(policy.Self.Position);
                 if(!preserveMovement) Bots.SetMoveInput(command,pawn,CombatReach.CanMove(true,state.Route!=null) && distance>stop?next??admitted.Position:policy.Self.Position,lookAt:admitted.Position);
-                var aim=Aim.At(pawn.EyePosition,admitted.Position,cmd.Viewangles?.Y??0,cmd.Forwardmove,cmd.Leftmove);
-                cmd.Viewangles=new CMsgQAngle{X=aim.Pitch,Y=aim.Yaw};cmd.Forwardmove=aim.Forward;cmd.Leftmove=aim.Left;
+                var aim=Aim.At(eye,admitted.Position,cmd.Viewangles?.Y??0,cmd.Forwardmove,cmd.Leftmove);
+                var view=cmd.Viewangles??=new CMsgQAngle();view.X=aim.Pitch;view.Y=aim.Yaw;view.Z=0;cmd.Forwardmove=aim.Forward;cmd.Leftmove=aim.Left;
                 ulong direction=(MathF.Abs(aim.Forward)>.01f?(ulong)(aim.Forward>0?InputButton.Forward:InputButton.Back):0)|
                     (MathF.Abs(aim.Left)>.01f?(ulong)(aim.Left>0?InputButton.MoveLeft:InputButton.MoveRight):0);
                 buttons.Buttonstate1=(buttons.Buttonstate1&~directions)|direction;
@@ -174,8 +183,10 @@ public sealed class CombatController : N5PluginBase
                     if(weapon.m_iClip>0 && !weapon.m_bInReload) desired|=(ulong)InputButton.Attack;
                     else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
                 }
-                if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
-                Combat028Producer.PrepareAppliedInput(pawn,target,admitted.Position,PluginFrameCosts.MeasuredTick);
+                if(permitted && !melee && !Combat028Producer.TrooperOnly) desired|=CombatAbilities.Input(pawn,admitted,distance);
+                if((desired&(ulong)InputButton.Attack)!=0 && admitted.Kind=="Trooper" && nativeRange is{} range)
+                    Combat028Producer.PrepareAppliedInput(pawn,target,admitted.Position,PluginFrameCosts.MeasuredTick,range);
+                LaningController.ObserveAttackLook(pawn.EntityHandle,admitted.Position,GlobalVars.CurTime);
                 reason=preserveMovement?"lane-controller movement preserved while aiming":distance>stop?(state.Route!=null?"path and aim":"route unavailable; stationary out of range"):"stationary fire, developer default";
                 var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
                 string attackState=$"{handle}:{admitted.Kind}:{attack}:{desired}:{meleeView?.m_eCurrentAttackType}:{meleeView?.m_bAttackStartedWhileSliding}";

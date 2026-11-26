@@ -14,6 +14,13 @@ using MetaBot.Model;
 public sealed partial class Combat028Producer : N5PluginBase
 {
     public override string Name=>"Combat028Producer";
+    internal static bool TrooperOnly {get;private set;}
+    private static long FrameUtcTicks;private static float? FrameMatchTime;private static int FrameClockTick;
+    private static void EnqueueStamped(string path,in Combat028Packet packet)
+    {
+        var stamped=packet with{CapturedUtcTicks=FrameUtcTicks,CapturedMatchTime=FrameMatchTime,ClockStampTick=FrameClockTick};
+        EvidenceJournalWorker.Enqueue028(path,in stamped);
+    }
     private static string? Path,OpponentPath,CatalogPath;
     private static readonly Schema.CInfoTrooperNeutralSpawn?[] CampSpawns=new Schema.CInfoTrooperNeutralSpawn?[128];
     private static readonly Schema.CNPC_TrooperNeutral?[] CampNeutrals=new Schema.CNPC_TrooperNeutral?[128];
@@ -54,7 +61,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         {
             LifeEpochs[id.index]++;ObservedDeadState[id.index]=false;DeathWitnessed.Remove(id);
             if(Path!=null){var boundary=new Combat028Packet(Combat028PacketKind.LifeBoundary,++Sequence,GlobalVars.TickCount,Role(id),id,null,
-                CallbackSequence:NativeCallbackSequence,LifeEpoch:LifeEpochs[id.index]);EvidenceJournalWorker.Enqueue028(Path,in boundary);}
+                CallbackSequence:NativeCallbackSequence,LifeEpoch:LifeEpochs[id.index]);EnqueueStamped(Path,in boundary);}
         }
         if(NativeLives.Count>=16384 && !NativeLives.ContainsKey(id))throw new InvalidOperationException("028 native life archive capacity exhausted");
         NativeLives[id]=LifeEpochs[id.index];
@@ -66,16 +73,17 @@ public sealed partial class Combat028Producer : N5PluginBase
     {
         if(OpponentPath==null)return;
         var packet=new Combat028Packet(Combat028PacketKind.Opponent,++OpponentSequence,tick,"opponent",Combat028Identity.FromPacked(actor),null,Decision:decision);
-        EvidenceJournalWorker.Enqueue028(OpponentPath,in packet);
+        EnqueueStamped(OpponentPath,in packet);
     }
     protected override void OnLoadCore(bool reload)
     {
+        TrooperOnly=Environment.GetEnvironmentVariable("N5_028_TROOPER")=="1";
         Path=Environment.GetEnvironmentVariable("N5_028_RECORD_FILE");
         if(string.IsNullOrWhiteSpace(Path))Path=null;
         OpponentPath=Path==null?null:Path+"-opponent";CatalogPath=Path==null?null:Path+"-catalog";
         CampEpochs=new();PendingDeaths.Clear();TrackedTargets.Clear();DeathWitnessed.Clear();Array.Clear(NativeClasses);Array.Clear(TrackedIndices);Array.Clear(ObservedDeadState);Array.Clear(LifeEpochs);NativeLives.Clear();NativeCallbackSequence=0;LivenessCursor=0;UnattributedGunSamples=0;
         Roles.EnsureCapacity(16384);Links.EnsureCapacity(4096);
-        AppliedInputs.Clear();AppliedLinks.Clear();Array.Clear(NextAimSample);
+        AppliedInputs.Clear();Array.Clear(LatestFire);Array.Clear(FireFacts);
         Sequence=OpponentSequence=CatalogSequence=0;Archive=new();Roles.Clear();Links.Clear();Array.Clear(ClassKinds);Array.Clear(ClassGeneration);
         if(Path!=null)
         {
@@ -115,7 +123,7 @@ public sealed partial class Combat028Producer : N5PluginBase
             {
                 var observation=new Combat028Packet(Combat028PacketKind.ModifierDiagnostic,++Sequence,GlobalVars.TickCount,"unknown",caster,genericTarget,
                     Source:gun,CallbackSequence:callback,GenericCastEntity:created,DiagnosticOnly:true);
-                EvidenceJournalWorker.Enqueue028(Path,in observation);
+                EnqueueStamped(Path,in observation);
             }
             return; // No EventData layout guessed; generic arguments are not a shot/target join.
         }
@@ -145,7 +153,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         var packet=new Combat028Packet(Combat028PacketKind.Damage,++Sequence,tick,role,actor,target,link.Episode,link.Execution,lost,source,
             HealthBefore:before,CallbackSequence:callback,NativeClass:target is{} captured && ClassGeneration[captured.index]==captured.generation?NativeClasses[captured.index]:null,LifeEpoch:target is{} scoped?NativeLives.GetValueOrDefault(scoped,-1):-1,ActorCategory:actor is{} sourceActor?Class(sourceActor) switch{2=>"structure",1=>"combat",_=>"unknown"}:"unknown",
             RawPayloadDamageType:rawPayloadDamageType,SourceDamageBits:sourceBits,NativeDamageFlags:nativeDamageFlags,CitadelDamageType:citadelType,DamageAbility:ability is{IsValid:true}?Combat028Identity.FromPacked(ability.EntityHandle):null,DamageInflictor:inflictor is{IsValid:true}?Combat028Identity.FromPacked(inflictor.EntityHandle):null,IdentifiedAfterburn:afterburn,EpisodeNumber:appliedLink.Episode,ExecutionNumber:appliedLink.Execution);
-        EvidenceJournalWorker.Enqueue028(Path,in packet);
+        EnqueueStamped(Path,in packet);
     }
     [GameEventHandler("entity_killed")]
     public HookResult Killed(GameEvent e)
@@ -160,7 +168,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         int tick=GlobalVars.TickCount;var link=Link(actor,target);string role=Role(actor);
         string cause=actor is {} attacker && Class(attacker)==2?"structure":actor is {} combatant && Class(combatant)==1?"combat":"unknown";
         var packet=new Combat028Packet(Combat028PacketKind.Kill,++Sequence,tick,role,actor,target,link.Episode,Source:cause,CallbackSequence:callback,RawAttackerIndex:e.GetInt("entindex_attacker",-1),RawTargetIndex:e.GetInt("entindex_killed",-1));
-        EvidenceJournalWorker.Enqueue028(Path,in packet);
+        EnqueueStamped(Path,in packet);
         return HookResult.Continue;
     }
     [EntityOutputHook("*","OnKilled",HookMode.Pre)]
@@ -183,11 +191,13 @@ public sealed partial class Combat028Producer : N5PluginBase
         if(!diagnosticOnly){DeathWitnessed.Add(target);if(notAliveOrInvalid && serialChecked && ClassGeneration[target.index]==target.generation)ObservedDeadState[target.index]=true;CampEpochs.WitnessedDead(target);}
         var packet=new Combat028Packet(Combat028PacketKind.DeathWitness,++Sequence,GlobalVars.TickCount,"unknown",null,target,
             CallbackSequence:callback,Witness:witness,SerialChecked:serialChecked,NotAliveOrInvalid:notAliveOrInvalid,DiagnosticOnly:diagnosticOnly,NativeClass:nativeClass,LifeEpoch:lifeEpoch??NativeLives.GetValueOrDefault(target,-1));
-        EvidenceJournalWorker.Enqueue028(Path!,in packet);
+        EnqueueStamped(Path!,in packet);
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
-        if(Path==null || !simulating || PendingDeaths.Count==0)return;
+        if(Path==null || !simulating)return;
+        FrameUtcTicks=DateTime.UtcNow.Ticks;FrameMatchTime=GameRules.IsValid?GameRules.GameClock:null;FrameClockTick=GlobalVars.TickCount;
+        if(PendingDeaths.Count==0)return;
         long callback=++NativeCallbackSequence;
         for(int read=0;read<8 && PendingDeaths.Count>0;read++)
         {
@@ -250,7 +260,7 @@ public sealed partial class Combat028Producer : N5PluginBase
             var packet=new Combat028Packet(Combat028PacketKind.CampMembership,++CatalogSequence,GlobalVars.TickCount,"unknown",null,null,
                 Source:"native exact controller name + spawn squad/subclass/team + unique live neutral spawn-origin within8; developer epoch",Camp:camp,CampMembers:epoch.Members,
                 CampController:epoch.Controller,CampEpoch:epoch.Number,CampNativeName:epoch.NativeName,CampTargetName:epoch.TargetName,CampResolution:epoch.Resolution,CampMemberLives:epoch.MemberLives);
-            EvidenceJournalWorker.Enqueue028(CatalogPath!,in packet);
+            EnqueueStamped(CatalogPath!,in packet);
         }
         finally {Array.Clear(CampSpawns);Array.Clear(CampNeutrals);}
     }
@@ -263,7 +273,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         var epoch=controller is{} known?CampEpochs.Cleared(known):null;
         string? camp=epoch?.Camp??(e.Caller?.Schema as Schema.CInfoTrooperNeutralCamp)?.m_iszCampName;
         var packet=new Combat028Packet(Combat028PacketKind.CampClear,++Sequence,tick,role,actor,null,Camp:camp,CampController:controller,CampEpoch:epoch?.Number);
-        EvidenceJournalWorker.Enqueue028(Path,in packet);
+        EnqueueStamped(Path,in packet);
     }
     [EntityOutputHook("*","OnBreak",HookMode.Post)]
     public void Broken(EntityOutputEvent e)
@@ -274,7 +284,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         var target=Capture(caller);var actor=Capture(box.m_hBreaker?.Entity);bool heavy=box.VData?.m_bHeavyMeleeOnly==true;
         int tick=GlobalVars.TickCount;string role=Role(actor);var link=Link(actor,target);
         var packet=new Combat028Packet(Combat028PacketKind.Break,++Sequence,tick,role,actor,target,link.Episode,link.Execution,Flag:heavy);
-        EvidenceJournalWorker.Enqueue028(Path,in packet);
+        EnqueueStamped(Path,in packet);
     }
     [GameEventHandler("currency_claimed_display")]
     public HookResult Currency(GameEvent e)
@@ -289,7 +299,7 @@ public sealed partial class Combat028Producer : N5PluginBase
         var owner=Capture(gold?.m_hOwnerEntity?.Entity);var claimer=Capture(gold?.m_hAssignedClaimer?.Entity);var collected=Capture(pickup);
         var packet=new Combat028Packet(Combat028PacketKind.Reward,++Sequence,tick,role,actor,null,
             DiagnosticReward:diagnosticReward,DiagnosticOwner:owner,DiagnosticClaimer:claimer,DiagnosticCollection:collected);
-        EvidenceJournalWorker.Enqueue028(Path,in packet);
+        EnqueueStamped(Path,in packet);
         return HookResult.Continue;
     }
 }
