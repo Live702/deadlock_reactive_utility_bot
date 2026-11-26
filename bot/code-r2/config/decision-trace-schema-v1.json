@@ -273,5 +273,12 @@
     "modelScope": "delegation seats only; prospective gun value estimated from current own self-LOS+VisibleResources admitted targets, not future LOS/hit proof; healing rate/retreat travel/weights are developer priors; no new authority or actual shoot/buy/heal action",
     "hold": "physical displacement64u resets duration;5s grace, cubic rise toward30s capped32score units, productive factor0.5; remembered departed hold spot discourages immediate reversal, finite30s decay",
     "comparator": "Valve comparator retains original scoring; arrays still emitted with enabled=false"
+  },
+  "lastHitReadyValue": {
+    "authority": "n1 Phase2 build delegation; n8 06.39.50 log curve saturates at0; n6 finite terminal-value hypothesis",
+    "curve": "targets.lastHit * clamp(2 - admittedHP/baseBulletEstimate,0,1); no new weight/threshold gate",
+    "inputs": "current full-handle admitted minion, current admitted exact HP/position, in primary range; positively bound own primary VData bullet damage; unbound fallback20 excluded; unknown/stale gives labelled neutral0",
+    "trace": "target score has separate Bias slot1; N5_TARGET_UTILITY winning lastHitReadyValue/status/spread, null for NoOverride; existing target argmax and bounded transport, no additional records",
+    "limits": "base VData estimate is not effective live damage or lethal proof; armor/falloff/upgrades/Valve private aim matter; native still owns aim/fire; higher danger/another target/NoOverride can win"
   }
 }

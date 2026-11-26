@@ -24,7 +24,7 @@ internal static partial class LeashingNativeController
         a.NativeChosen=seen.Handle;
         var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         Span<LeashTarget> targets=stackalloc LeashTarget[1];
-        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
+        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?Estimate.From(hp,SourceId.Admission):default,
             tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
         a.Scene.SetTargets(targets);
     }

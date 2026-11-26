@@ -7,12 +7,12 @@ namespace MetaBot.Decision.Activities;
 public enum LeashTargetClass : byte { None, Minion, Tower, Hero }
 public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default);
 public readonly record struct TargetWeights(float Minion,float Tower,float Hero,float LastHit,float DistancePenalty);
-public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default,uint RunnerUpTarget=0,float? RunnerUpScore=null,int EligibleTargets=0);
+public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default,uint RunnerUpTarget=0,float? RunnerUpScore=null,int EligibleTargets=0,Estimate LastHitReadyValue=default);
 public readonly record struct LeashCommand(uint Actor,int Tick,ulong Epoch,PositionEstimate Stand,PositionEstimate Face,uint Target,LeashTargetClass TargetClass,bool MoveRequested,bool FireRequested,bool HoldOnly);
 public sealed class LeashScene(int targetCapacity=64)
 {
     private readonly LeashTarget[] targets=new LeashTarget[targetCapacity];private int count;
-    public uint Actor;public int Tick;public bool Alive;
+    public uint Actor;public int Tick;public bool Alive;public bool WeaponDamageBound;
     public PositionEstimate Self;public Estimate Health,MaximumHealth,WeaponDamage,Aggression,Threat;
     public PositionChoice LanePoint,TowerPoint,RetreatPoint;
     public TargetWeights TargetWeights;
@@ -31,7 +31,7 @@ public static class LeashTargetSelection
     public static LeashTargetChoice Choose(LeashScene scene,ActivityKind activity)
     {
         if(activity==ActivityKind.RetreatHeal||scene.TargetUtility is not{} profile)return default;
-        Span<Consideration> terms=stackalloc Consideration[2];Span<PhysicalCost> costs=stackalloc PhysicalCost[4];Span<UtilityTerm> trace=stackalloc UtilityTerm[7];
+        Span<Consideration> terms=stackalloc Consideration[2];Span<PhysicalCost> costs=stackalloc PhysicalCost[4];Span<UtilityTerm> trace=stackalloc UtilityTerm[8];
         LeashTargetChoice best=default;float? runner=null;uint runnerTarget=0;int eligible=0;
         foreach(ref readonly var target in scene.Targets)
         {
@@ -54,13 +54,17 @@ public static class LeashTargetSelection
             costs[3]=new(distance,scene.TargetWeights.DistancePenalty,profile.Policy,0,0,0);
             var score=UtilityScoring.Score(terms,costs,bias,new(activity,target.Handle,0),null,default,trace:trace);
             if(!score.TryValue(out float value))continue;
+            var finishing=LastHitReadiness.Value(scene,in target);finishing.TryValue(out float bonus);
+            value+=bonus;
+            if(!float.IsFinite(value))continue;
+            trace[7]=new(UtilityTermKind.Bias,1,bonus,finishing.Source==SourceId.DeveloperPrior);
             UtilityTerm first=default,second=default,third=default;bool usedPrior=false;
             foreach(ref readonly var t in trace){usedPrior|=t.UsedPrior;if(MathF.Abs(t.Contribution)>=MathF.Abs(first.Contribution)){third=second;second=first;first=t;}else if(MathF.Abs(t.Contribution)>=MathF.Abs(second.Contribution)){third=second;second=t;}else if(MathF.Abs(t.Contribution)>=MathF.Abs(third.Contribution))third=t;}
             // MAX over targets within each class and then classes is the same S0 argmax; no count bonus.
             eligible++;
             // NoOverride has utility0 and wins ties. Null means leave Valve's enemy free.
             if(value>best.Score||best.HasTarget&&value==best.Score&&target.Handle<best.Target.Handle)
-            {runner=best.Score;runnerTarget=best.HasTarget?best.Target.Handle:0;best=new(true,target,value,usedPrior,first,second,third);}
+            {runner=best.Score;runnerTarget=best.HasTarget?best.Target.Handle:0;best=new(true,target,value,usedPrior,first,second,third,LastHitReadyValue:finishing);}
             else if(!runner.HasValue||value>runner||value==runner&&target.Handle<runnerTarget){runner=value;runnerTarget=target.Handle;}
         }
         return best with {RunnerUpTarget=runnerTarget,RunnerUpScore=runner,EligibleTargets=eligible};
