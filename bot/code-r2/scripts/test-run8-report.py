@@ -22,6 +22,11 @@ class Tests(unittest.TestCase):
   snap=dict(time=0,structures=[dict(team=3,role='walker',alive=True,position=dict(x=0,y=0,z=0))])
   samples=[dict(time=t,simulationTime=t,position=[0,0,0],team=2,life=1) for t in [0,.5]]
   r=m.structure_time(samples,[snap],{'walker':dict(role='walker')});self.assertEqual(r['envelopeUnknownSeconds'],{'walker':.5});self.assertEqual(r['seconds'],{})
+ def test_reviewed_horizontal_envelope_margin(self):
+  snap=dict(time=0,structures=[dict(team=3,role='guardian',alive=True,position=dict(x=0,y=0,z=0),actualAttackRange=100)])
+  samples=[dict(time=t,simulationTime=t,position=[110,0,1000],team=2,life=1) for t in [0,.5]]
+  env={'native':dict(role='guardian',radiusField='actualAttackRange'),'danger':dict(role='guardian',radiusField='actualAttackRange',minimumRadius=100,radiusPadding=20,distance='xy')}
+  r=m.structure_time(samples,[snap],env);self.assertEqual(r['seconds'],{'danger':.5})
  def test_enemy_structure_union_and_stale(self):
   snap=dict(time=0,structures=[dict(team=3,role='guardian',alive=True,position=dict(x=0,y=0,z=0),actualAttackRange=100),dict(team=3,role='guardian',alive=True,position=dict(x=0,y=0,z=0),actualAttackRange=100)])
   samples=[dict(time=t,simulationTime=t,position=[0,0,0],team=2,life=1) for t in [0,.5,1,1.5,2,2.5]]

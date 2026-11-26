@@ -54,7 +54,9 @@ def summarize(rows):
  bots={};teams=collections.defaultdict(lambda:dict(actors=[],eligibleTargetSamples=0,awayOver90=0,damageTaken=0.,damageDealt=0.,stallProxyEpisodes=0))
  for actor,b in base['bots'].items():
   samples=b['samples'];fa=facing(samples);st=stalls(samples);team=next((s.get('team') for s in reversed(samples) if s.get('team') is not None),None)
-  bots[str(actor)]=dict(team=team,facing=fa,stallProxy=st,damageTaken=b['incomingDamage'],damageDealt=b['outgoingDamage'],nativeEvents=dict(events[str(actor)]),nativeLastHitCredits=b['lastHits'],movement=b['movementComparison'])
+  structureRows=[r for r in rows if r.get('actor')==actor and r.get('reason') in (1400,1402,1410,1411,1412)]
+  structureTerms=collections.Counter(str(r['reason']) for r in structureRows)
+  bots[str(actor)]=dict(structureTermRows=dict(structureTerms),team=team,facing=fa,stallProxy=st,damageTaken=b['incomingDamage'],damageDealt=b['outgoingDamage'],nativeEvents=dict(events[str(actor)]),nativeLastHitCredits=b['lastHits'],movement=b['movementComparison'])
   if team is not None:
    t=teams[str(int(team))];t['actors'].append(str(actor));t['eligibleTargetSamples']+=fa['eligibleTargetSamples'];t['awayOver90']+=fa['awayOver90'];t['damageTaken']+=b['incomingDamage'];t['damageDealt']+=b['outgoingDamage'];t['stallProxyEpisodes']+=st['count']
  for t in teams.values():t['awayShare']=t['awayOver90']/t['eligibleTargetSamples'] if t['eligibleTargetSamples'] else None
@@ -77,7 +79,8 @@ def structure_time(samples,snapshots,envelopes):
     if e.get('team')==team or e.get('team') not in [2,3] or not e.get('alive') or e.get('role')!=envelope['role']:continue
     radius=envelope.get('radius',e.get(envelope.get('radiusField','actualAttackRange')))
     if radius is None or not math.isfinite(radius) or radius<0:radiusUnknown=True;continue
-    p=e['position'];inside|=math.dist(position,[p['x'],p['y'],p['z']])<=radius
+    radius=max(radius,envelope.get('minimumRadius',0))+envelope.get('radiusPadding',0)
+    p=e['position'];other=[p['x'],p['y'],p['z']];distance=math.dist(position[:2],other[:2]) if envelope.get('distance')=='xy' else math.dist(position,other);inside|=distance<=radius
    if inside:seconds[name]+=dt
    elif radiusUnknown:envelopeUnknown[name]+=dt
  return dict(seconds=dict(seconds),envelopeUnknownSeconds=dict(envelopeUnknown),coveredSeconds=covered,unknownSeconds=unknown,envelopes=envelopes,scope='Sample-and-hold geometric time in supplied reviewed envelopes; alive enemy structures only, per-family union. Native aggro/LOS, visible wind-up and private action state are not inferred.')
