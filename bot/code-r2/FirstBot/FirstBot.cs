@@ -7,7 +7,7 @@ using DeadworksManaged.Api;
 
 // Headless adaptation of the source-checked FirstBot exercise. This is a probe,
 // not a claim that the gameplay policy or server compatibility has passed.
-public sealed class FirstBot : N5PluginBase
+public sealed partial class FirstBot : N5PluginBase
 {
     public override string Name => "FirstBot";
     // Developer probe thresholds; runtime logs identify the exact governing rule.
@@ -78,6 +78,7 @@ public sealed class FirstBot : N5PluginBase
     private bool TryAdd(string mode)
     {
         if (!GameRules.IsValid) { Log("refused", new { reason = "game-rules-unready" }); return false; }
+        if(Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1")return TryAddLeashingFixture();
         if(Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")=="1")return TryAddLaneFixture();
         // Resolve an actual map entity each attempt; never infer an origin from zero coordinates.
         var origins = Entities.All.Where(e => e.IsValid &&

@@ -1,0 +1,82 @@
+using System.Numerics;
+using DeadworksManaged.Api;
+using MetaBot.Decision.Fixtures;
+using MetaBot.Model;
+
+public sealed partial class FirstBot
+{
+    private bool TryAddLeashingFixture()
+    {
+        if(Server.MapName!="dl_midtown")
+        {Log("refused",new{reason="leashing fixture requires sourced dl_midtown map"});return false;}
+        if(_owned.Values.Any(state=>!state.Mode.StartsWith("leash-",StringComparison.Ordinal)))
+        {Log("refused",new{reason="leashing fixture requires no other owned probe roles"});return false;}
+        LaneGeometryCatalog.Update();
+        if(!new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey))
+        {Log("refused",new{reason="three selected lane geometries required for both teams"});return false;}
+
+        StructureIdentityInventory.Prime();NativeCandidateInventory.Prime();
+        var plans=new List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>();
+        foreach(var seat in LeashingFixture.Seats)
+        {
+            // A partial native-add failure can be retried without duplicating any seat.
+            if(_owned.Values.Any(state=>state.Mode==seat.Mode))continue;
+            var lane=LaneGeometryCatalog.Current[seat.Lane];
+            var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team);
+            if(guardian==null){Log("refused",new{seat.Team,seat.Lane,reason="sourced own guardian missing"});return false;}
+            var seed=seat.BirthPoint;
+            var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
+            float? displacement=snap==null?null:Vector3.Distance(seed,snap.Value);
+            bool accepted=displacement<=50;
+            if(snap is{} point)
+            {
+                accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
+            }
+            Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
+                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="build6868 native info_team_spawn",mapLine=seat.BirthSourceLine});
+            if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return false;}
+            var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
+            plans.Add((seat,snap!.Value,walkGoal));
+        }
+
+        // Both embedded persona files must be present before mutating the fixture.
+        foreach(int team in new[]{2,3})
+        {
+            using var profile=typeof(FirstBot).Assembly.GetManifestResourceStream("MetaBot.Persona."+LeashingFixture.PersonaForTeam(team));
+            if(profile==null)throw new InvalidOperationException("Missing leashing persona for team"+team);
+        }
+        // As in the existing lane fixture, finish every snap before adding any actor.
+        _previousAi??=Bots.AiEnabled;
+        bool previous=Bots.AiEnabled,result=Bots.SetAiEnabled(false),observed=Bots.AiEnabled;
+        Log("ai-state",new{previous,requested=false,result,observed,fixture="six owned leashing bots"});
+        if(!result||observed)return false;
+        foreach(var plan in plans)
+        {
+            var seat=plan.Seat;
+            var pawn=Bots.Add(Heroes.Inferno,seat.Team,plan.Spawn,BotDifficulty.Easy,assignLane:false);
+            if(pawn==null){Log("refused",new{seat.Team,seat.Lane,reason="leashing native creation failed; existing seats retained for retry"});return false;}
+            _owned[pawn.EntityHandle]=new Motion{Start=plan.Spawn,Goal=plan.WalkGoal,Mode=seat.Mode,IntendedLane=seat.Lane,
+                BestDistance=Vector3.Distance(plan.Spawn,plan.WalkGoal),LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
+            BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
+            bool assigned=pawn.SetBotLane((LaneColor)seat.Lane);
+            Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Faction,
+                persona=seat.Persona,personaResource="MetaBot.Persona."+seat.Persona,hero="Infernus",assigned,observedBotLane=(int)pawn.BotLane,
+                controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
+                ready=_initialized.Contains(pawn.EntityHandle),nativeBirthPoint=Point(seat.BirthPoint),spawn=Point(plan.Spawn),walkGoal=Point(plan.WalkGoal),mapSourceLine=seat.BirthSourceLine,
+                setup="initial native creation only; no relocation, health, currency, item or ability writes; shared input owner on both teams"});
+            if(pawn.TeamNum!=seat.Team||Bots.AiEnabled)
+            {
+                // Keep the created pawn owned for normal cleanup, but never count a
+                // mismatched seat as successful or create more actors on a retry.
+                _owned[pawn.EntityHandle].Mode="refused-leash";_owned[pawn.EntityHandle].Ready=false;
+                Log("refused",new{seat.Team,seat.Lane,reason="native team/AI state disagrees with fixture"});return false;
+            }
+        }
+        bool complete=LeashingFixture.Seats.ToArray().All(seat=>_owned.Values.Count(state=>state.Mode==seat.Mode)==1);
+        Log("leash-fixture-roster",new{complete,actors=_owned.Count,team2="Hidden King / Amber",team3="Archmother / Sapphire",
+            lanes=new[]{1,4,6},nativeAI=Bots.AiEnabled,personas=new[]{LeashingFixture.PersonaForTeam(2),LeashingFixture.PersonaForTeam(3)},
+            source="Bots.Add teams: pinned Deadworks Bots.cs:18; patrons: build6868 MAP245590-245619 / npc_units.vdata5633-5642,5828-5837",
+            initialization="each seat uses existing OnPawnHeroInitialized lane reassignment and BotOwnership ready path; ready event is not play/acceptance proof"});
+        return complete;
+    }
+}

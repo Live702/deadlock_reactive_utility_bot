@@ -1,0 +1,38 @@
+using System.Numerics;
+using MetaBot.Model;
+namespace MetaBot.Decision.Fixtures;
+
+public readonly record struct LeashingSeat(int Team,int Lane)
+{
+    public string Mode=>$"leash-{Team}-{Lane}";
+    public string Persona=>LeashingFixture.PersonaForTeam(Team);
+    public string Faction=>Team==2?"Hidden King / Amber":"Archmother / Sapphire";
+    // Build6868 dl_midtown default_ents.vents, authored info_team_spawn origins.
+    // Birth coordinates passed to native CreateBotByHeroName, never a relocation.
+    public Vector3 BirthPoint=>(Team,Lane) switch
+    {
+        (2,1)=>new(-1344,-9984,1230.72998f),(2,4)=>new(-1280,-9984,1230.733398f),(2,6)=>new(-1216,-9984,1230.72998f),
+        (3,1)=>new(1216,10240,1218),(3,4)=>new(1280,10240,1218),(3,6)=>new(1344,10240,1218),
+        _=>throw new ArgumentOutOfRangeException(nameof(Lane))
+    };
+    public int BirthSourceLine=>(Team,Lane) switch
+    {(2,1)=>248948,(2,4)=>249542,(2,6)=>248934,(3,1)=>249255,(3,4)=>249241,(3,6)=>249227,_=>throw new ArgumentOutOfRangeException(nameof(Lane))};
+}
+// USER's six-seat fixture, not an opponent AI or an alternative input owner.
+public static class LeashingFixture
+{
+    private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
+    public static ReadOnlySpan<LeashingSeat> Seats=>seats;
+    public static string PersonaForTeam(int team)=>team switch
+    {2=>"leash-cautious",3=>"leash-aggressive",_=>throw new ArgumentOutOfRangeException(nameof(team))};
+
+    // Match the existing fixture's roughly 550-unit guardian approach. A WALK goal only;
+    // this distance is neither a policy preference nor an acceptance threshold.
+    // Fitted curve Z can be a zipline: use the sourced guardian ground height.
+    public static Vector3 GuardianApproach(LaneGeometry lane,int team,Vector3 guardian)
+    {
+        float progress=lane.ProjectXY(guardian,team).Progress;
+        var seed=lane.AtProgress(MathF.Max(0,progress-550),team);
+        return new(seed.X,seed.Y,guardian.Z);
+    }
+}
