@@ -51,15 +51,20 @@
     "towerExposureWeight": 0.02
   },
   "activityHealth": {
-    "authority": "developer starting hypothesis, uncalibrated; soft score terms only, no HP eligibility threshold",
-    "retreatCurve": "retreatWeight * (1 - clamp(ownHealth / ownMaxHealth, 0, 1)) ^ retreatExponent; about 35% HP gives 3.57 cautious / 2.86 aggressive score units; may be outweighed",
+    "authority": "n6 developer hypotheses from run14/14r recovery audit; uncalibrated finite soft terms, no HP gate",
+    "retreatCurve": "retreatWeight * (1 - clamp(ownHealth/ownMaxHealth,0,1)) ^ retreatExponent - healthyRetreatCost * clamp(ownHealth/ownMaxHealth,0,1)^2; net term may be negative; same selector and danger costs",
     "retreatWeight": 16,
-    "retreatExponent": 4,
+    "retreatExponent": 2,
     "threatCurve": "threatWeight * admittedExpectedDamageOverOneSecond / ownHealth; cost for LanePresence and PressureStructure",
     "threatWeight": 3,
     "unknownHealthBonus": 0,
     "unknownThreatFraction": 0.25,
-    "unknownPolicy": "neutral declared priors; unknown expected damage is not measured zero; incomplete admitted threat sums remain Unknown"
+    "unknownPolicy": "neutral declared priors; unknown expected damage is not measured zero; incomplete admitted threat sums remain Unknown",
+    "healthyRetreatCost": 4,
+    "homeAttractionWeight": 8,
+    "homeStep": 200,
+    "homeFarStep": 600,
+    "homeCurve": "(1 - HP_fraction)^2 * homeAttractionWeight scales home attraction; two current-relative XY home steps reuse slots2/3 and8-snap budget; ordinary native validation required"
   },
   "structureDanger": {
     "authority": "L5 developer priors, uncalibrated; finite SOFT stand/path/retreat score terms; native-unit margins, not guaranteed immunity",

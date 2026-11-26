@@ -40,6 +40,18 @@ public static class PositionAttractors
         for(int i=8;i<candidates.Length;i++){float angle=(i-8)*MathF.Tau/(candidates.Length-8);candidates[i]=Point(0)+new Vector3(MathF.Cos(angle),MathF.Sin(angle),0)*step;}
         return candidates.Length;
     }
+    // Goal-relative backward options, independent of the current wave front.
+    // Reuse two existing backward slots, preserving current/front/urgent escape
+    // slots and the8 native snaps. XY proposals still require native validation.
+    public static bool HomeCandidates(Vector3 current,PositionEstimate home,float step,float farStep,Span<Vector3> candidates)
+    {
+        if(candidates.Length<8||!PositionEstimate.Finite(current)||!home.HasValue||!PositionEstimate.Finite(home.Value)||!float.IsFinite(step)||step<=0||!float.IsFinite(farStep)||farStep<step)return false;
+        var delta=new Vector2(home.Value.X-current.X,home.Value.Y-current.Y);float length=delta.Length();
+        if(!float.IsFinite(length))return false;
+        var direction=length>0?delta/length:Vector2.Zero;
+        Vector3 Point(float amount)=>current+new Vector3(direction.X,direction.Y,0)*MathF.Min(amount,length);
+        candidates[2]=Point(step);candidates[3]=Point(farStep);return true;
+    }
     public static int Ring(Vector3 center,float radius,Span<Vector3> candidates)
     {
         if(candidates.Length<8||candidates.Length>16||!PositionEstimate.Finite(center)||!float.IsFinite(radius)||radius<0)return 0;
