@@ -9,7 +9,26 @@ using MetaBot.Decision.Positioning;
 int checks=0;void Check(bool condition,string name){if(!condition)throw new Exception(name);checks++;}
 static Estimate E(float x,float spread=0)=>Estimate.From(x,SourceId.DeveloperPrior,spread,estimated:true);
 using var persona=JsonDocument.Parse(Assembly.GetExecutingAssembly().GetManifestResourceStream("CampPersona")!);
-var p=SideCampProfile.Read(persona.RootElement.GetProperty("sideCamp"));
+var p=SideCampProfile.Read(persona.RootElement.GetProperty("sideCamp")) with{RosterObservedSpanSeconds=0};
+if(args.Length==2&&args[0]=="--retained-window")
+{
+    using var retained=JsonDocument.Parse(File.ReadAllText(args[1]));
+    var memory=SideCampProfile.Read(persona.RootElement.GetProperty("sideCamp"));
+    using var catalogue=Assembly.GetExecutingAssembly().GetManifestResourceStream("CampPublic")!;var definitionsForReplay=CampCatalogue.Load(catalogue);
+    var results=new List<object>();
+    foreach(var row in retained.RootElement.EnumerateArray())
+    {
+        var def=definitionsForReplay.Single(d=>d.Id==row.GetProperty("camp").GetInt32());
+        bool strictComplete=MemoryFixture.Replay(row,p,def,out _),memoryComplete=MemoryFixture.Replay(row,memory,def,out var replayed);
+        bool remaining=replayed.Remaining(row.GetProperty("time").GetSingle(),memory,out var upper,out _);
+        bool counted=replayed.RecordWidenedAdmission(row.GetProperty("tick").GetInt32());
+        results.Add(new{sourceLine=row.GetProperty("sourceLine").GetInt32(),actor=row.GetProperty("actor").GetUInt32(),camp=def.Id,strictComplete,memoryComplete,
+            strictWindow=p.MaxEvidenceAge,memoryWindow=memory.RosterMaxEvidenceAge,remaining,remainingHealth=upper.TryValue(out float replayTotal)?(float?)replayTotal:null,
+            source=upper.Source.ToString(),age=upper.Age,counted,widenedOnlyAdmissions=replayed.WidenedAdmissionCount,
+            scope="conditional replay of retained own admitted members at original positions/times; not unsampled admissions, current vision, fire, safety or utility-win proof"});
+    }
+    Console.WriteLine(JsonSerializer.Serialize(results));return;
+}
 var safe=CampSurvival.Project(E(450),E(600),E(320),E(40),E(12),E(2),E(30),p);
 Check(safe.ClearSeconds.TryValue(out float clear)&&clear==8&&safe.FinishHealth.TryValue(out float finish)&&finish==354&&safe.Reserve.TryValue(out float reserve)&&reserve==204&&safe.Surplus.TryValue(out float surplus)&&surplus==150,"spec synthetic arithmetic");
 var unsafeCamp=CampSurvival.Project(E(280),E(600),E(240),E(20),E(16),E(2),E(30),p);
@@ -155,4 +174,5 @@ for(int plan=0;plan<8;plan++)
 }
 Check(!heroRoster.Complete,"hero-first pressure may leave camp incomplete; priority never grants camp authority");
 RefreshFixture.Run(Check,p,definition);
+MemoryFixture.Run(Check,SideCampProfile.Read(persona.RootElement.GetProperty("sideCamp")),definition);
 Console.WriteLine($"PASS {checks} camp model/utility/epoch/cohort/adversarial checks; supplied visibility, no native smoke or calibrated survival guarantee");

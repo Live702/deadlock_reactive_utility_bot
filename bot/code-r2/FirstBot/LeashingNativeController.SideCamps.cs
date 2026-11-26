@@ -78,6 +78,7 @@ internal static partial class LeashingNativeController
         a.CampObservedCount=count;a.CampPlanAt=frame.Time;a.CampLastHp=pawn.Health;a.CampCoverageExpired=false;
         foreach(var camp in a.Camps)camp.Capture(a.Handle,a.Life,GlobalVars.TickCount,frame.Time,a.CampObservations.AsSpan(0,count),p);
         CampRoster.CheckDisjoint(a.Camps);
+        foreach(var camp in a.Camps)RecordCampMemoryAdmission(a,camp);
         float best=float.NegativeInfinity;int winner=0;
         for(int i=0;i<a.Camps.Length;i++)
         {
@@ -234,10 +235,10 @@ internal static partial class LeashingNativeController
         Emit(a,TraceRowType.Parameter,values,1500);
         var m=camp.Members;byte dead=0;for(int i=0;i<3;i++)if(m[i].Dead)dead|=(byte)(1<<i);
         var key=new CampEvidenceKey(camp.Epoch,m[0].Handle,m[1].Handle,m[2].Handle,dead,camp.Complete,camp.Ambiguous,projection.Gap,
-            projection.Surplus.TryValue(out float surplus)&&surplus<0,a.HotView.Active);
+            projection.Surplus.TryValue(out float surplus)&&surplus<0,a.HotView.Active){WidenedWindowOnly=camp.WidenedWindowOnly};
         if(!a.CampEvidence[camp.Definition.Id-1].Emit(key,GlobalVars.CurTime,out long coalescedSnapshots))return;
         float? oldestLiveMemberAge=null;foreach(var member in camp.Members)if(member.Handle!=0&&!member.Dead){float age=GlobalVars.CurTime-member.SeenAt;if(float.IsFinite(age))oldestLiveMemberAge=MathF.Max(oldestLiveMemberAge??0,age);}
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_SIDE_CAMP",new{rosterObservationWindowSeconds=p.MaxEvidenceAge,oldestLiveMemberAge,rosterSource="bounded per-camp observer/life/epoch admitted memory; not3current LOS results",sensingFocusCamp=a.CampSensing.CampId,sensingCandidateHandles=a.CampSensing.Handles.ToArray(),sensingScope="identity-only producer work order; not occupancy, admitted roster, utility choice or attack authority",actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,camp=camp.Definition.Id,epoch=camp.Epoch,phase,coalescedSnapshots,fullSnapshotCadence="1Hz or identity/coverage/model/risk transition; compact score trace every decision",
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SIDE_CAMP",new{rosterObservationWindowSeconds=p.MaxEvidenceAge,rosterMemoryMaxAgeSeconds=p.RosterMaxEvidenceAge,rosterMemoryEnabled=CampRosterMemoryEnabled,strictComplete=camp.StrictComplete,widenedWindowOnly=camp.WidenedWindowOnly,widenedOnlyAdmissions=camp.WidenedAdmissionCount,oldestLiveMemberAge,rosterSource="bounded per-camp observer/life/epoch admitted memory; not3current LOS results",sensingFocusCamp=a.CampSensing.CampId,sensingCandidateHandles=a.CampSensing.Handles.ToArray(),sensingScope="identity-only producer work order; not occupancy, admitted roster, utility choice or attack authority",actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,camp=camp.Definition.Id,epoch=camp.Epoch,phase,coalescedSnapshots,fullSnapshotCadence="1Hz or identity/coverage/model/risk transition; compact score trace every decision",
             complete=camp.Complete,ambiguous=camp.Ambiguous,observedClear=camp.ObservedClear,slotCount=3,eligibleSelfAdmittedCount=a.CampObservedCount,
             observations=a.CampObservations.AsSpan(0,a.CampObservedCount).ToArray().Select(o=>new{handle=o.Handle,subclass=o.Subclass,x=o.Position.X,y=o.Position.Y,z=o.Position.Z,nearestSlotResidual=camp.Definition.Slots.Min(s=>Vector3.Distance(s,o.Position))}).ToArray(),
             admittedMemberCount=camp.Members.ToArray().Count(m=>m.Handle!=0&&m.SeenTick==GlobalVars.TickCount),coveredSlotCount=camp.Members.ToArray().Count(m=>m.Handle!=0),

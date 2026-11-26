@@ -9,11 +9,19 @@ public sealed record SideCampProfile(float MarginFraction,float RiskWeight,float
     float TravelScale,float CollectionSeconds,float DelaySeconds,float ExitSeconds,float PendingBurst,float DpsLowerFactor,
     float MemberDpsUpper,float MemberRegenUpper,float RewardLower,float DeadlinePriorSeconds,float MaxEvidenceAge,float SlotTolerance,float TravelSpeedLower,float IncomingRateFactor,float UnseenThreatDpsUpper)
 {
+    // n1-directed optional roster MEMORY calibration, not a current-vision lease.
+    // Retained line146685 spans65/64 seconds across already admitted members.
+    public float RosterObservedSpanSeconds {get;init;}
+    public float RosterMemoryMultiplier {get;init;}
+    public float RosterMemoryCapSeconds {get;init;}
+    public float RosterMaxEvidenceAge=>RosterObservedSpanSeconds>0
+        ?MathF.Max(MaxEvidenceAge,MathF.Min(RosterMemoryCapSeconds,RosterObservedSpanSeconds*RosterMemoryMultiplier)):MaxEvidenceAge;
     public static SideCampProfile Read(JsonElement json)
     {
         var p=JsonSerializer.Deserialize<SideCampProfile>(json.GetRawText(),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})??throw new InvalidDataException("Missing camp priors");
         foreach(var field in typeof(SideCampProfile).GetProperties())if(field.GetValue(p) is float x&&(!float.IsFinite(x)||x<0))throw new InvalidDataException("Invalid camp prior");
         if(p.MarginFraction>=1||p.RiskScaleFraction<=0||p.RateScale<=0||p.PushScale<=0||p.MaxEvidenceAge<=0||p.SlotTolerance<=0||p.DpsLowerFactor<=0||p.DpsLowerFactor>1||p.DeadlinePriorSeconds<=0||p.MemberDpsUpper<=0||p.TravelSpeedLower<=0||p.IncomingRateFactor<1||p.RiskWeight>1000000000||p.UnknownRiskCost>1000000000000||p.RiskWeight<100000||p.UnknownRiskCost<p.RiskWeight)throw new InvalidDataException("Unsupported camp risk/profile scales");
+        if(p.RosterObservedSpanSeconds>0&&(p.RosterMemoryMultiplier<1||p.RosterMemoryCapSeconds<p.MaxEvidenceAge||p.RosterMemoryCapSeconds>2))throw new InvalidDataException("Unsupported bounded roster memory calibration");
         return p;
     }
 }

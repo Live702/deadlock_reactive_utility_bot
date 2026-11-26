@@ -1,6 +1,7 @@
 namespace MetaBot.Decision.Camps;
 // Diagnostic-only key: no health/value fields or state from unadmitted actors.
-public readonly record struct CampEvidenceKey(ulong Epoch,uint First,uint Second,uint Third,byte Dead,bool Complete,bool Ambiguous,string Gap,bool Breach,bool HotStove);
+public readonly record struct CampEvidenceKey(ulong Epoch,uint First,uint Second,uint Third,byte Dead,bool Complete,bool Ambiguous,string Gap,bool Breach,bool HotStove)
+{public bool WidenedWindowOnly {get;init;}}
 public sealed class CampEvidenceCadence
 {
     private bool initialized;private float last;private CampEvidenceKey previous;private long suppressed;

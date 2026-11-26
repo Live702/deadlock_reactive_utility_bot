@@ -10,7 +10,7 @@ ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
-ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT','N5_SIDE_CAMPS','N5_CAMP_PRODUCER_REFRESH']
+ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT','N5_SIDE_CAMPS','N5_CAMP_PRODUCER_REFRESH','N5_CAMP_ROSTER_MEMORY']
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -43,7 +43,7 @@ def native_restore_receipt(value):
         if type(value.get(actual)) is not bool or type(value.get(prior)) is not bool or value[actual]!=value[prior]:raise ValueError('Native research restoration disagrees: '+actual)
     if not isinstance(value.get('PreviousLos'),(int,float)) or value.get('losGrace')!=value['PreviousLos']:raise ValueError('Native research LOS restoration missing or disagrees')
     return value
-def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experiment=False,side_camps=False,camp_roster_refresh=False):
+def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experiment=False,side_camps=False,camp_roster_refresh=False,camp_roster_memory=False):
     env.update(N5_LEASH_TRACE_FILE=trace_file,N5_LEASH_NATIVE_AIM='1' if native_aim else '0',
         N5_LEASH_TEAM2_EXECUTOR=requested.get('N5_LEASH_TEAM2_EXECUTOR','ours'),N5_LEASH_TEAM3_EXECUTOR=requested.get('N5_LEASH_TEAM3_EXECUTOR','valve'))
     if any(env[k] not in ('ours','valve','delegation') for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):raise RuntimeError('Invalid per-team executor')
@@ -56,6 +56,8 @@ def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experime
     env['N5_SIDE_CAMPS']='1' if side_camps else '0'
     if camp_roster_refresh and not(side_camps and native_aim):raise RuntimeError('Camp refresh requires explicit side camps and native aim')
     env['N5_CAMP_PRODUCER_REFRESH']='1' if camp_roster_refresh else '0' # n1-directed; never inherit opt-in
+    if camp_roster_memory and not(side_camps and native_aim):raise RuntimeError('Camp memory requires explicit side camps and native aim')
+    env['N5_CAMP_ROSTER_MEMORY']='1' if camp_roster_memory else '0' # independent n1-directed opt-in
 def live_hashes():
     result=[]
     for rel in LIVE_FILES:
@@ -151,7 +153,7 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     return errors
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--side-camps',action='store_true');parser.add_argument('--camp-roster-refresh',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--side-camps',action='store_true');parser.add_argument('--camp-roster-refresh',action='store_true');parser.add_argument('--camp-roster-memory',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     if a.side_camps and not research:raise RuntimeError('Side camps are research-only')
@@ -176,8 +178,9 @@ def main():
         env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
     env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash','native-aim') else '0')
     env.update(N5_PROTO='1' if proto and not leash else '0',N5_028_TROOPER='1' if proto and not leash else '0',N5_LEASHING_SLICE='1' if leash else '0')
+    if a.camp_roster_memory and not(research and a.side_camps):raise RuntimeError('Camp memory requires native aim and explicit side camps')
     if a.camp_roster_refresh and not(research and a.side_camps):raise RuntimeError('Camp refresh requires native aim and explicit side camps')
-    if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ,a.delegation_hold_experiment,a.side_camps,a.camp_roster_refresh)
+    if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ,a.delegation_hold_experiment,a.side_camps,a.camp_roster_refresh,a.camp_roster_memory)
     if proto and not leash:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)

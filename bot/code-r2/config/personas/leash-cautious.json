@@ -142,6 +142,10 @@
     "slotTolerance": 8,
     "travelSpeedLower": 250,
     "incomingRateFactor": 2,
-    "unseenThreatDpsUpper": 3
+    "unseenThreatDpsUpper": 3,
+    "rosterObservedSpanSeconds": 1.015625,
+    "rosterMemoryMultiplier": 1.5,
+    "rosterMemoryCapSeconds": 2,
+    "rosterMemorySource": "n1-directed optional memory; retained camp-on36 line146685 member span65/64s times1.5, capped2s; not a measured mean cadence or fresh firing evidence"
   }
 }

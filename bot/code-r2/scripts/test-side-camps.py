@@ -52,4 +52,12 @@ class Checks(unittest.TestCase):
   for forbidden in ['NativeCandidateInventory.For','GameEntities.','SeenAt=','ApplyMovement(','SetEnemy(','a.Admitted.Clear','Console.WriteLine']:
    self.assertNotIn(forbidden,s)
   self.assertIn('CampRefreshBudget.TryStart(tick,now,false)',s);self.assertIn('N5_CAMP_PRODUCER_REFRESH',s)
+ def test_memory_does_not_extend_fire_or_death_witness(self):
+  s=(ROOT/'FirstBot/LeashingNativeController.SideCamps.cs').read_text();roster=(ROOT/'FirstBot/Decision/Camps/CampRoster.cs').read_text();controller=(ROOT/'FirstBot/LeashingNativeController.cs').read_text()
+  self.assertIn('age>p.MaxEvidenceAge',s);self.assertIn('now-members[slot].SeenAt>p.MaxEvidenceAge',roster)
+  self.assertIn('elapsed>p.RosterMaxEvidenceAge',roster);self.assertIn('RosterObservedSpanSeconds=0',controller)
+  self.assertIn('widenedWindowOnly=camp.WidenedWindowOnly',s)
+  for name in ['leash-cautious.json','leash-aggressive.json']:
+   p=json.loads((ROOT/'config/personas'/name).read_text())['sideCamp'];self.assertEqual(p['maxEvidenceAge'],.25)
+   self.assertEqual(p['rosterObservedSpanSeconds']*p['rosterMemoryMultiplier'],1.5234375);self.assertEqual(p['rosterMemoryCapSeconds'],2)
 if __name__=='__main__':unittest.main()

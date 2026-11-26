@@ -30,8 +30,8 @@ internal static partial class LeashingNativeController
             NextCampRefreshSummary=now+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_REFRESH",new{time=now,tick,direction="n1-directed",enabled=true,
                 maxCapturesPerSecond=CampRefreshLimiter.PerSecond,maxCandidatesPerCapture=CampRefreshLimiter.PerCapture,onlySpareFullPlanFrames=true,
-                rosterWindowSeconds=.25f,measuredTicks=CampRefreshMeasuredTicks,totalAddedTickWallMs=CampRefreshTotalMs,maxAddedTickWallMs=CampRefreshMaxTickMs,scope="cumulative added work and measured game-tick wall time; admission only, not occupancy or fire authority",
-                actors=Actors.Values.Select(a=>new{actor=a.Handle,life=a.Life,captures=a.CampRefreshCaptures,candidateAttempts=a.CampRefreshCandidates,
+                freshObservationWindowSeconds=.25f,rosterMemoryEnabled=CampRosterMemoryEnabled,measuredTicks=CampRefreshMeasuredTicks,totalAddedTickWallMs=CampRefreshTotalMs,maxAddedTickWallMs=CampRefreshMaxTickMs,scope="cumulative added work and measured game-tick wall time; admission only, not occupancy or fire authority",
+                actors=Actors.Values.Select(a=>new{actor=a.Handle,life=a.Life,rosterMaxAgeSeconds=a.CampProfile?.RosterMaxEvidenceAge,captures=a.CampRefreshCaptures,candidateAttempts=a.CampRefreshCandidates,
                     chargedNativeProbes=a.CampRefreshRays,admitted=a.CampRefreshAdmitted,completeCaptures=a.CampRefreshComplete,
                     captureWallMs=a.CampRefreshMs,maxCaptureWallMs=a.CampRefreshMaxMs}).ToArray()});
         }
@@ -65,7 +65,7 @@ internal static partial class LeashingNativeController
             // Never overwrite the full-plan frame, targets, leases, safety projection
             // timestamp or HP. Only genuinely admitted members update this roster.
             camp.Capture(actor.Handle,actor.Life,tick,frame.Time,actor.CampRefreshObservations.AsSpan(0,admitted),actor.CampProfile!);
-            CampRoster.CheckDisjoint(actor.Camps);actor.CampRefreshAdmitted+=admitted;if(camp.Complete)actor.CampRefreshComplete++;
+            CampRoster.CheckDisjoint(actor.Camps);RecordCampMemoryAdmission(actor,camp);actor.CampRefreshAdmitted+=admitted;if(camp.Complete)actor.CampRefreshComplete++;
         }
         catch(Exception error){EvidenceJournalWorker.Invalidate("camp producer refresh: "+error.GetType().Name);}
         finally

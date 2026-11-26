@@ -90,7 +90,9 @@ internal static partial class LeashingNativeController
             NetProfile=PositionNetProfile.Read(root.GetProperty("positionNet"));HoldHistory=new(NetProfile);
             HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile);
             LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
-            CampProfile=SideCampsEnabled?SideCampProfile.Read(root.GetProperty("sideCamp")):null;Camps=SideCampsEnabled?CampDefinitions.Select(d=>new CampRoster(d)).ToArray():[];
+            CampProfile=SideCampsEnabled?SideCampProfile.Read(root.GetProperty("sideCamp")):null;
+            if(CampProfile is{} rosterProfile&&!CampRosterMemoryEnabled)CampProfile=rosterProfile with{RosterObservedSpanSeconds=0};
+            Camps=SideCampsEnabled?CampDefinitions.Select(d=>new CampRoster(d)).ToArray():[];
             if(CampProfile is{} cp&&cp.RiskWeight<MathF.Max(HotProfile.PositionWeight,HotProfile.RetreatWeight))throw new InvalidDataException("Camp cost must remain in the hot-stove weight class");
             Port=new(Scene,models);Activities=SideCampsEnabled?[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port),new FarmCamp(Port)]:[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
@@ -101,7 +103,7 @@ internal static partial class LeashingNativeController
     private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
     {
-        if(CampProducerRefreshEnabled&&!SideCampsEnabled)throw new InvalidOperationException("Camp refresh requires explicit side-camps opt-in");
+        if((CampProducerRefreshEnabled||CampRosterMemoryEnabled)&&!SideCampsEnabled)throw new InvalidOperationException("Camp producer/memory experiments require explicit side-camps opt-in");
         if(Actors.ContainsKey(pawn.EntityHandle))return;
         string name=LeashingFixture.PersonaForTeam(pawn.TeamNum);
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");

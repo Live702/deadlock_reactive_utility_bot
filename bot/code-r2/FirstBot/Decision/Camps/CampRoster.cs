@@ -14,14 +14,23 @@ public sealed class CampRoster
     public CampDefinition Definition=>definition;
     public ulong Epoch {get;private set;}
     public bool Complete {get;private set;}
+    public bool StrictComplete {get;private set;}
+    public bool WidenedWindowOnly=>Complete&&!StrictComplete;
+    public long WidenedAdmissionCount {get;private set;}
+    private int lastRecordedTick=-1;
+    public bool RecordWidenedAdmission(int tick)
+    {
+        if(tick!=lastTick||tick==lastRecordedTick||!WidenedWindowOnly)return false;
+        lastRecordedTick=tick;WidenedAdmissionCount++;return true;
+    }
     public bool ObservedClear {get;private set;}
     public bool Ambiguous {get;private set;}
     public ReadOnlySpan<CampMember> Members=>members;
     public void Capture(uint actor,uint actorLife,int tick,float now,ReadOnlySpan<CampObservation> seen,SideCampProfile p)
     {
-        if(actor==0||actorLife==0||tick<0||!float.IsFinite(now)){Complete=false;ObservedClear=false;return;}
-        if(observer!=actor||life!=actorLife||tick<lastTick||now<lastTime){Array.Clear(members);ObservedClear=false;Ambiguous=false;Epoch++;}
-        observer=actor;life=actorLife;lastTick=tick;lastTime=now;Complete=false;
+        if(actor==0||actorLife==0||tick<0||!float.IsFinite(now)){Complete=StrictComplete=false;ObservedClear=false;return;}
+        if(observer!=actor||life!=actorLife||tick<lastTick||now<lastTime){Array.Clear(members);ObservedClear=false;Ambiguous=false;Epoch++;lastRecordedTick=-1;WidenedAdmissionCount=0;}
+        observer=actor;life=actorLife;lastTick=tick;lastTime=now;Complete=StrictComplete=false;
         if(Ambiguous)return; // quarantine conflicting membership until a new observer/life; not a health preference
         // A witnessed dead->alive or live HP increase is a reset/regen ambiguity.
         // Rebind a new epoch only from all authored slots, never keep a dead subset.
@@ -58,12 +67,12 @@ public sealed class CampRoster
             float residual=members[slot].Handle==e.Handle?members[slot].MatchResidual:Vector3.Distance(e.Position,definition.Slots[slot]);
             current[slot]=new(e.Handle,e.Position,e.Health,dead,tick,now,residual);visited[slot]=true;
         }
-        current.CopyTo(members);Complete=true;ObservedClear=true;
+        current.CopyTo(members);Complete=StrictComplete=true;ObservedClear=true;
         foreach(var m in members)
         {
             float age=now-m.SeenAt;
-            bool fresh=m.Handle!=0&&(m.Dead||float.IsFinite(age)&&age>=0&&age<=p.MaxEvidenceAge);
-            Complete&=fresh;ObservedClear&=fresh&&m.Dead;
+            bool fresh=m.Handle!=0&&(m.Dead||float.IsFinite(age)&&age>=0&&age<=p.RosterMaxEvidenceAge);
+            Complete&=fresh;StrictComplete&=m.Handle!=0&&(m.Dead||float.IsFinite(age)&&age>=0&&age<=p.MaxEvidenceAge);ObservedClear&=fresh&&m.Dead;
         }
     }
     public static bool CheckDisjoint(ReadOnlySpan<CampRoster> camps)
@@ -72,7 +81,7 @@ public sealed class CampRoster
         for(int i=0;i<camps.Length;i++)for(int j=i+1;j<camps.Length;j++)
             foreach(var a in camps[i].members)foreach(var b in camps[j].members)
                 if(a.Handle!=0&&a.Handle==b.Handle)
-                {camps[i].Ambiguous=camps[j].Ambiguous=true;camps[i].Complete=camps[j].Complete=false;camps[i].ObservedClear=camps[j].ObservedClear=false;unique=false;}
+                {camps[i].Ambiguous=camps[j].Ambiguous=true;camps[i].Complete=camps[j].Complete=camps[i].StrictComplete=camps[j].StrictComplete=false;camps[i].ObservedClear=camps[j].ObservedClear=false;unique=false;}
         return unique;
     }
     public bool Remaining(float now,SideCampProfile p,out Estimate hp,out int alive)
@@ -83,7 +92,7 @@ public sealed class CampRoster
         {
             if(m.Dead)continue;
             float elapsed=now-m.SeenAt;
-            if(elapsed<0||elapsed>p.MaxEvidenceAge||!CampSurvival.Upper(m.Health,out float value))return false;
+            if(elapsed<0||elapsed>p.RosterMaxEvidenceAge||!CampSurvival.Upper(m.Health,out float value))return false;
             upper+=value+p.MemberRegenUpper*elapsed;age=MathF.Max(age,elapsed);alive++;
         }
         hp=Estimate.From(upper,SourceId.LastSeen,age:age,estimated:true);return hp.HasValue;
