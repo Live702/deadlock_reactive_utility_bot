@@ -48,7 +48,9 @@
     "towerDps": 116,
     "engageHorizon": 1,
     "policy": 1,
-    "towerExposureWeight": 0.04
+    "towerExposureWeight": 0.04,
+    "lastHitReadyAuthority": "n6 developer hypothesis using existing targets.lastHit weight unchanged; uncalibrated, no kill or native-aim guarantee",
+    "lastHitReadyCurve": "add targets.lastHit * clamp(2 - current admitted trooper HP / bound base-VData bullet estimate,0,1) for in-primary-range targets; unknown/stale/unbound contributes neutral0; existing threat/distance costs and NoOverride0 remain"
   },
   "activityHealth": {
     "authority": "n6 developer hypotheses from run14/14r recovery audit; uncalibrated finite soft terms, no HP gate",
