@@ -35,4 +35,6 @@ public static class LeashingFixture
         var seed=lane.AtProgress(MathF.Max(0,progress-550),team);
         return new(seed.X,seed.Y,guardian.Z);
     }
+    public static Vector3 LaneSpawn(LaneGeometry lane,int team,Vector3 amberPin,Vector3 ownGuardian)
+        =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
 }

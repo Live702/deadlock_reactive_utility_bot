@@ -3,13 +3,14 @@ using System.Text.Json;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Decision.Fixtures;
+using MetaBot.Model;
 using MetaBot.Decision.Trace;
 // Pure native-AI research. This component never registers policy actors or writes usercmds.
 public sealed class NativeBaselineResearch:N5PluginBase
 {
     public override string Name=>"NativeBaselineResearch";
     private static bool Enabled=>Environment.GetEnvironmentVariable("N5_NATIVE_BASELINE")=="1";
-    private sealed class Actor {public uint Pawn,Controller,Life=1;public int Slot=-1,Team,Lane;public bool Alive=true;public int CommandTick=-1;public ulong Buttons;}
+    private sealed class Actor {public uint Pawn,Controller,Life=1;public int Slot=-1,Team,Lane;public bool Alive=true;public int NextContextTick;public int CommandTick=-1;public ulong Buttons;}
     private readonly List<Actor> actors=new(6);
     private readonly NativeMovementCapture movement=new();
     private readonly Dictionary<(int,int),List<Vector3>> waves=new();
@@ -33,6 +34,8 @@ public sealed class NativeBaselineResearch:N5PluginBase
             Span<float> v=stackalloc float[23];
             foreach(var a in actors)
             {
+                if(GlobalVars.TickCount<a.NextContextTick)continue;
+                a.NextContextTick=GlobalVars.TickCount+13; // same ~0.2s own-pose cadence as run14; outcome events unchanged.
                 var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Pawn);if(pawn is not{IsValid:true})continue;
                 if(pawn.Controller is{} controller){a.Controller=controller.EntityHandle;a.Slot=controller.Slot;}
                 if(!pawn.IsAlive&&a.Alive){a.Alive=false;Append(a,TraceRowType.Death,[]);}
@@ -84,6 +87,7 @@ public sealed class NativeBaselineResearch:N5PluginBase
     private void Start()
     {
         if(Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART")!="0"||Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1")throw new InvalidOperationException("Research env must disable our autostart/controller");
+        if(NativeMovementCapture.Enabled)throw new InvalidOperationException("Native C forbids heavy movement capture");
         if(NativeMovementCapture.Enabled&&string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("N5_NATIVE_MOVEMENT_FILE")))throw new InvalidOperationException("Movement capture output required");
         path=Environment.GetEnvironmentVariable("N5_NATIVE_BASELINE_FILE")??throw new InvalidOperationException("Research output required");trace=new(new NativeDecisionTraceSink(path));
         previousAi=Bots.AiEnabled;previousSolo=ConVar.Find("citadel_solo_bot_match")?.GetBool();
@@ -91,8 +95,19 @@ public sealed class NativeBaselineResearch:N5PluginBase
         var variables=Server.EnumerateConVars();
         foreach(var name in Queries){var entry=variables.FirstOrDefault(v=>v.Name==name);Record("cvar-query",new{name,available=entry!=null,entry});}
         var births=new List<(LeashingSeat Seat,Vector3 Point)>();
+        LaneGeometryCatalog.Update();
+        if(!new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey))throw new InvalidOperationException("Matched lane geometry missing");
         foreach(var seat in LeashingFixture.Seats)
-        {var point=Nav.GetNearestPoint(seat.BirthPoint,maxDistance:500,hull:0);if(point==null||Vector3.Distance(point.Value,seat.BirthPoint)>50)throw new InvalidOperationException("Authored birth snap refused");births.Add((seat,point.Value));}
+        {
+            var lane=LaneGeometryCatalog.Current[seat.Lane];
+            var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team)??throw new InvalidOperationException("Matched own guardian missing");
+            var seed=LeashingFixture.LaneSpawn(lane,seat.Team,ApprovedGroundMovement.Pinned(seat.Lane),guardian);
+            var point=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
+            bool accepted=point.HasValue&&Vector3.Distance(point.Value,seed)<=50&&GroundHoldPolicy.Valid(lane.ProjectXY(point.Value,seat.Team).Progress,lane.ProjectXY(guardian,seat.Team).Progress);
+            Record("matched-lane-snap",new{seat.Team,seat.Lane,seed,snapped=point,accepted,maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,fixtureReference="run14 91e74d7 LeashingFixture lane birth; no subsequent utility orders"});
+            if(!accepted)throw new InvalidOperationException("Matched lane snap/ground/own-side guard refused");
+            births.Add((seat,point!.Value));
+        }
         started=true;start=GlobalVars.CurTime;
         if(!Bots.SetAiEnabled(true)||!Bots.AiEnabled)throw new InvalidOperationException("Native AI enable refused");
         foreach(var birth in births)
