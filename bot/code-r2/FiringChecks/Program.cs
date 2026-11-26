@@ -36,6 +36,15 @@ foreach(string name in new[]{"cautious","aggressive"})
     using var document=JsonDocument.Parse(File.ReadAllText($"config/personas/leash-{name}.json"));
     using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(document.RootElement.GetProperty("motor").GetRawText()));
     var profile=MotorProfile.Read(bytes);var motor=new CoupledMotor(profile,1);
+    var routeMotor=new CoupledMotor(profile,1);
+    var walk=routeMotor.Apply(new(1,0,1,1/64f,1/64f,Vector3.Zero,new(0,0,64),0,90,
+        PositionEstimate.From(new Vector3(100,0,0),SourceId.OwnNative),default,true,false));
+    float rad=walk.Yaw*MathF.PI/180;
+    var reconstructed=new Vector2(walk.Forward*MathF.Cos(rad)-walk.Left*MathF.Sin(rad),walk.Forward*MathF.Sin(rad)+walk.Left*MathF.Cos(rad));
+    Require(Vector2.Distance(reconstructed,Vector2.UnitX)<.0001f,"route movement preserves world direction under the same custom view yaw");
+    var hold=routeMotor.Apply(new(1,0,2,2/64f,1/64f,Vector3.Zero,new(0,0,64),0,90,
+        PositionEstimate.From(new Vector3(100,0,0),SourceId.OwnNative),default,false,false));
+    Require(hold.Forward==0&&hold.Left==0,"holding clears route axes despite a retained waypoint");
     Vector3 eye=new(0,0,64),target=new(1000,0,40);float yaw=180,pitch=0;bool firstFovDenied=false,turned=false,fired=false;float firstFire=0;
     for(int tick=1;tick<=256;tick++)
     {

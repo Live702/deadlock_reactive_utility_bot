@@ -44,6 +44,10 @@ foreach(var item in selected.RootElement.GetProperty("lanes").EnumerateArray())
         var own=ground.Guardian(laneId,seat.Team)??throw new Exception("own guardian missing");
         Require(GroundHoldPolicy.Valid(lane.ProjectXY(seat.BirthPoint,seat.Team).Progress,lane.ProjectXY(own,seat.Team).Progress),"native base birth point is behind own guardian in both orientations");
     }
+    var amber=ground.Guardian(laneId,2)??throw new Exception("team2 guardian missing");
+    var pin=new Vector3(100,200,300); // Synthetic helper identity input; native approved pins are unchanged.
+    Require(LeashingFixture.LaneSpawn(lane,2,pin,amber)==pin,"Amber lane birth preserves the supplied approved pin exactly");
+    Require(LeashingFixture.LaneSpawn(lane,3,pin,guardian)==seed,"Sapphire lane birth equals sourced guardian approach");
     Console.WriteLine(JsonSerializer.Serialize(new{team=3,lane=laneId,walkGoal=new{seed.X,seed.Y,seed.Z},persona=LeashingFixture.PersonaForTeam(3),nativeRoute="not executed; ordinary controller navigation required"}));
 }
 Console.WriteLine("PASS six-seat fixture roster, team/persona mapping, invalid-team rejection, both-team orientation and sourced team3 ground walk goals; no native execution.");

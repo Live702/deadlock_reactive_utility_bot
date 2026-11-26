@@ -21,6 +21,9 @@ public readonly record struct LeashingSeat(int Team,int Lane)
 // USER's six-seat fixture, not an opponent AI or an alternative input owner.
 public static class LeashingFixture
 {
+    // Same USER-approved run-5 creation seeds; never a runtime relocation.
+    public static Vector3 LaneSpawn(LaneGeometry lane,int team,Vector3 amberPin,Vector3 ownGuardian)
+        =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
     public static ReadOnlySpan<LeashingSeat> Seats=>seats;
     public static string PersonaForTeam(int team)=>team switch

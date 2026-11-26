@@ -25,7 +25,7 @@ public sealed partial class FirstBot
             var lane=LaneGeometryCatalog.Current[seat.Lane];
             var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team);
             if(guardian==null){Log("refused",new{seat.Team,seat.Lane,reason="sourced own guardian missing"});return false;}
-            var seed=seat.BirthPoint;
+            var seed=LeashingFixture.LaneSpawn(lane,seat.Team,ApprovedGroundMovement.Pinned(seat.Lane),guardian.Value);
             var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
             float? displacement=snap==null?null:Vector3.Distance(seed,snap.Value);
             bool accepted=displacement<=50;
@@ -34,7 +34,7 @@ public sealed partial class FirstBot
                 accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
             }
             Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
-                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="build6868 native info_team_spawn",mapLine=seat.BirthSourceLine});
+                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="USER-approved lane birth: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
             if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return false;}
             var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
             plans.Add((seat,snap!.Value,walkGoal));
@@ -63,8 +63,8 @@ public sealed partial class FirstBot
             Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Faction,
                 persona=seat.Persona,personaResource="MetaBot.Persona."+seat.Persona,hero="Infernus",assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
-                ready=_initialized.Contains(pawn.EntityHandle),nativeBirthPoint=Point(seat.BirthPoint),spawn=Point(plan.Spawn),walkGoal=Point(plan.WalkGoal),mapSourceLine=seat.BirthSourceLine,
-                setup="initial native creation only; no relocation, health, currency, item or ability writes; shared input owner on both teams"});
+                ready=_initialized.Contains(pawn.EntityHandle),referenceBaseBirthPoint=Point(seat.BirthPoint),spawn=Point(plan.Spawn),walkGoal=Point(plan.WalkGoal),mapSourceLine=seat.BirthSourceLine,
+                setup="USER-approved initial lane creation only; base exit deferred; no relocation, health, currency, item or ability writes; our ground-route movement and custom aim/fire on both teams"});
             if(pawn.TeamNum!=seat.Team||Bots.AiEnabled)
             {
                 // Keep the created pawn owned for normal cleanup, but never count a

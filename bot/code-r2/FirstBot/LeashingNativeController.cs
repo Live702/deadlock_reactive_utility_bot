@@ -16,6 +16,7 @@ using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Selection;
 using MetaBot.Decision.Trace;
+using MetaBot.Decision.Fixtures;
 internal static class LeashingNativeController
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
@@ -38,7 +39,6 @@ internal static class LeashingNativeController
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal NativeMovementOrder NativeOrder;
         internal double LastPlanMs;internal long Snaps;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus,LookFocus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
@@ -66,7 +66,7 @@ internal static class LeashingNativeController
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
         TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
-        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,Home=OwnPosition(pawn)};actor.Controller=pawn.Controller?.EntityHandle??0;
+        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,Home=PositionEstimate.From(new LeashingSeat(pawn.TeamNum,lane).BirthPoint,SourceId.PublicMap)};actor.Controller=pawn.Controller?.EntityHandle??0;
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
         Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,scope="USER leashing, own policy on both teams; no ability/melee/buy execution"}));
@@ -235,36 +235,22 @@ internal static class LeashingNativeController
         // motor to the stand point before reaction/turning can acquire the target.
         var face=a.LookFocus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
-        Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
+        // Run7 uses the retained 004 route follower on BOTH teams, never native MoveTo.
+        Vector3 move=pawn.Position;
+        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)move=Walk(a,pawn,intent.Stand.Value);
+        else{a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;}
         var motor=a.Motor.Apply(new(pawn.EntityHandle,a.LookFocus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested,intent.FireRequested));
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
-        var brain=pawn.BotBrain;
-        if(brain is{IsValid:true}&&!LeashAiGuard.Stopped&&PositionEstimate.Finite(pawn.Position)&&PositionEstimate.Finite(pawn.EyePosition)&&PositionEstimate.Finite(move))
-        {
-            if(intent.MoveRequested&&intent.Stand.HasValue)
-            {
-                var reason=a.NativeOrder.Update(a.Life,brain.EntityHandle,pawn.Position,move,GlobalVars.CurTime);
-                if(reason!=MoveOrderReason.None)
-                {
-                    long at=Stopwatch.GetTimestamp();brain.MoveTo(move,run:true,tolerance:40);
-                    Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,move),motor.Pitch,motor.Yaw,(float)Stopwatch.GetElapsedTime(at).TotalMilliseconds};
-                    Emit(a,TraceRowType.Parameter,values,(ushort)reason);
-                }
-            }
-            else if(a.NativeOrder.Active){brain.Stop();a.NativeOrder.Clear();}
-            brain.ApplyMovement(cmd,lookAt:LeashExecutionRules.LookPoint(pawn.EyePosition,motor));
-            if(!intent.MoveRequested){b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;}
-        }
-        else a.NativeOrder.Clear();
-        // ApplyMovement supplies locomotion/jump only. Preserve our exact custom view and replace all attack channels below.
+        // Projected axes and view come from the same custom motor output.
+        b.Forwardmove=LeashAiGuard.Stopped?0:motor.Forward;b.Leftmove=LeashAiGuard.Stopped?0:motor.Left;
         b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
-        ulong movement=b.ButtonsPb.Buttonstate1&(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight|InputButton.Jump);
+        ulong movement=!LeashAiGuard.Stopped&&intent.MoveRequested&&a.NeedsJump?(ulong)InputButton.Jump:0;
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,aligned:true);
         // An angular tolerance does not establish a hit. Trace the exact outgoing view,
-        // after native movement and our custom motor have finished composing it.
+        // after our route movement and custom motor have finished composing it.
         if(denial==FireDenial.None)
             denial=CBaseEntity.FromHandle(a.Focus) is{IsValid:true} rayTarget
                 ?LeashFiringAuthority.ValidateView(pawn,rayTarget,proof,new(b.Viewangles.X,b.Viewangles.Y,0),a.Range):FireDenial.Invalid;
@@ -280,7 +266,7 @@ internal static class LeashingNativeController
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;
     }
-    // Parked 004 adapter retained for provenance; leash execution now uses MoveTo/ApplyMovement above.
+    // Retained 004 bounded route follower, active for both teams in run7.
     private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination)
     {
         Vector3 self=pawn.Position;

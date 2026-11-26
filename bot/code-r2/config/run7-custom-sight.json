@@ -1,0 +1,39 @@
+{
+  "mode": "leash",
+  "seconds": 480,
+  "parent": "264b42a",
+  "fixtureSource": "n6 b3db599 lane birth helper and snap rules only; no native-aim branch merge",
+  "fixture": {
+    "hero": "Infernus",
+    "teams": [
+      2,
+      3
+    ],
+    "lanes": [
+      1,
+      4,
+      6
+    ],
+    "actors": 6,
+    "birth": "Amber approved ground pins; Sapphire sourced own guardian approach; native snap <=50u",
+    "retreatHome": "map-public native BASE birth point, not lane birth"
+  },
+  "ownership": {
+    "movement": "ours: retained bounded004 Walk + CoupledMotor axes on both teams",
+    "aim": "ours: existing CoupledMotor + retained admitted look",
+    "fire": "ours: current admission/LOS/readiness/reaction + exact outgoing view-ray proof",
+    "AI": "OFF: both native AI byte and citadel_solo_bot_match must be known false",
+    "researchModes": "run6 and native-baseline explicitly pinned0"
+  },
+  "sight": "n4 reviewed shared body-centre trace and friendly exclusion; structure ownership match; missing geometry Unknown; no near-end wall leak",
+  "budget": "global96, actor allocations, consumer shares unchanged; own enemy sight nearest-first before ally fallback",
+  "producerBoundary": "raw enemy distance orders candidate sight checks ONLY; no knowledge admitted without own LOS/range/FOV. Producer scheduling, no raw counts in PolicyFrame.",
+  "debt": {
+    "imperfect": "quota starvation, exact ray alignment and cost need runtime evidence",
+    "continuedUse": "build-specific native geometry and typed bindings; existing allocation and custom motor assumptions",
+    "closedPaths": "none permanently; native-aim research and previous branches preserved",
+    "precludedFeatures": "abilities/melee/buying and advanced locomotion are outside this slice",
+    "limits": "six Infernus, lane births, two existing personas confounded with side; no behavioral or frame-cost pass before native evidence",
+    "replacementCost": "small fixture/controller adapter delta; native runtime validation still required"
+  }
+}
