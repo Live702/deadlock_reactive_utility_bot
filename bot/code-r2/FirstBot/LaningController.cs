@@ -23,12 +23,12 @@ public sealed class LaningController : N5PluginBase
     }
     protected override void OnLoadCore(bool isReload)=>ApprovedGroundMovement.ValidateHolds();
     private static readonly Dictionary<uint,State> Actors=new();
-    private static CBaseEntity[] Context=[];private static float _contextAt=-1;private static int LastPlanningTick=-1;
+    private static int LastPlanningTick=-1;
     internal static void UrgentRetreat(uint actor)
     {if(Actors.TryGetValue(actor,out var s)){s.PlanAt=0;s.RepathAt=0;s.HasIntent=false;s.Route=null;s.HasGoal=false;}}
     internal static bool Enabled(uint actor)=>Actors.ContainsKey(actor);
     internal static void Remove(uint actor){Actors.Remove(actor);GlobalNav.SetRetreat(actor,false);}
-    internal static void Clear(){StructureIdentityInventory.Clear();foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();Context=[];_contextAt=-1;LastPlanningTick=-1;}
+    internal static void Clear(){StructureIdentityInventory.Clear();NativeCandidateInventory.Clear();foreach(var actor in Actors.Keys)GlobalNav.SetRetreat(actor,false);Actors.Clear();CollisionRadii.Clear();stateCandidates.Clear();LastPlanningTick=-1;}
     [Command("meta_lane",Description="Opt in an owned initialized bot to admitted wave positioning")]
     public void Configure(Caller caller,uint actor,bool enabled=true)
     {
@@ -61,22 +61,16 @@ public sealed class LaningController : N5PluginBase
     }
     internal static IEnumerable<CBaseEntity> Candidates(CCitadelPlayerPawn pawn)
     {
-        if(GlobalVars.CurTime<_contextAt || GlobalVars.CurTime-_contextAt>.2f)
-        {
-            Context=Entities.ByClass<CNPC_Trooper>().Cast<CBaseEntity>()
-                .Concat(Entities.ByClass<CCitadelPlayerPawn>())
-                .Concat(StructureIdentityInventory.For(0))
-                .Concat(StructureIdentityInventory.For(1))
-                .Concat(StructureIdentityInventory.For(2))
-                .Concat(Entities.ByDesignerName("destroyable_building"))
-                .Concat(StructureIdentityInventory.For(3))
-                .Concat(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>())
-                .Concat(Entities.ByDesignerName("citadel_item_punchable_gold")).Concat(Entities.ByDesignerName("citadel_pickup_gold"))
-                .DistinctBy(e=>e.EntityHandle).ToArray();_contextAt=GlobalVars.CurTime;
-        }
-        return Context.Where(e=>e.IsValid && (e.TeamNum==pawn.TeamNum || e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_Boss_Tier3 or Schema.CNPC_BarrackBoss || e.DesignerName=="destroyable_building" ||
-            Vector3.DistanceSquared(e.Position,pawn.Position)<=2500*2500));
+        var candidates=stateCandidates;
+        candidates.Clear();
+        var self=pawn.Position;int team=pawn.TeamNum;
+        for(int category=0;category<NativeCandidateInventory.Categories;category++)
+            foreach(var entity in NativeCandidateInventory.For(category))
+                if(entity.IsValid && (entity.TeamNum==team || category is >=2 and <=6 || Vector3.DistanceSquared(entity.Position,self)<=2500*2500))
+                    candidates.Add(entity);
+        return candidates;
     }
+    private static readonly List<CBaseEntity> stateCandidates=new(16384);
     private static Vector3 QuantizedEndpoint(Vector3 point)=>new(MathF.Round(point.X/25)*25,MathF.Round(point.Y/25)*25,MathF.Round(point.Z/25)*25);
     private static Func<Vector3,bool> DetachedGate(LaneEnvelope envelope,bool farm,Vector3 actorPoint)=>
         point=>farm?envelope.FarmSafe(actorPoint)&&envelope.FarmSafe(point):envelope.Opportunity(point);
@@ -236,13 +230,15 @@ public sealed class LaningController : N5PluginBase
                 if(ActorProgress(geometry,lane,selfTeam,groundDestination.Point)>bound)
                     groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(bound,selfTeam));
             }
+            bool GoalAllowed(Vector3 point)=>LaningGoalPolicy.Allowed(ActorProgress(geometry,lane,selfTeam,point),plan.FriendlyFront,plan.EnemyFront,supportFront,enemyFrontRetreat,
+                StructureSafetyRules.MayOccupy(point,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,outsideOnly));
             destination=groundDestination.Point;
             if(supportFront is{} body && !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront))
             {
                 groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(SupportFrontPolicy.Goal(body,plan.EnemyFront),selfTeam));
                 destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;state.SideValid=false;
             }
-            if(state.HasGoal && (!EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) || !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,state.Goal),supportFront)))
+            if(state.HasGoal && !GoalAllowed(state.Goal))
             {
                 state.Route=null;state.RepathAt=0;state.HasGoal=false;state.SideValid=false;
                 Log("wave-bound-cached-goal-withdrawn",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"previous final goal violates enemy or support front; invalidate route and sidestep"));
@@ -254,10 +250,11 @@ public sealed class LaningController : N5PluginBase
                 destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;
                 Log("enemy-front-goal-clamped",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"resolved enemy-front-300 goal; fresh ground legality required"));
             }
-            bool enemyGoalLegal=EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) && SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront) && (!enemyFrontRetreat || ActorProgress(geometry,lane,selfTeam,destination)<=EnemyWaveGuard.RetreatLimit(plan.FriendlyFront,plan.EnemyFront!.Value));
-            if(enemyGoalLegal && (!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination) || !EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) || !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,state.Goal),supportFront)))
+            bool proposedAllowed=GoalAllowed(destination);
+            if(proposedAllowed && LaningGoalPolicy.Replace(state.HasGoal,state.HasGoal && GoalAllowed(state.Goal),Vector3.Distance(destination,state.Goal),!envelope.Safe(state.Goal) && envelope.Safe(destination)))
             {if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50)state.Fallback.Reset();state.Goal=destination;state.HasGoal=true;}
-            else if(enemyGoalLegal)destination=state.Goal; // developer 50-unit deadband; changed exclusions override it
+            else if(proposedAllowed && state.HasGoal)destination=state.Goal;
+            bool enemyGoalLegal=GoalAllowed(destination); // validate the final destination, including any cached reuse
             var actorProjection=geometry.Project(frame.Self.Position,frame.Self.Team);
             var classifierXY=geometry.ProjectXY(frame.Self.Position,frame.Self.Team);
             float classifierRailDistance=ApprovedGroundMovement.ClassifierReference.RailDistance(lane,actorProjection.Point);
@@ -540,6 +537,6 @@ public sealed class LaningController : N5PluginBase
         {Actors[actor]=new();Log("autostart",new{actor,source="N5_LANE_AUTOSTART=1; owned initialized bot only"});}
     }
     protected override void OnStartupServerCore()=>Clear();
-    protected override void OnEntityCreatedCore(EntityCreatedEvent e)=>StructureIdentityInventory.Created(e.Entity.EntityHandle);
-    protected override void OnEntityDeletedCore(EntityDeletedEvent e){StructureIdentityInventory.Deleted(e.Entity.EntityHandle);Remove(e.Entity.EntityHandle);}
+    protected override void OnEntityCreatedCore(EntityCreatedEvent e){StructureIdentityInventory.Created(e.Entity.EntityHandle);NativeCandidateInventory.Created(e.Entity.EntityHandle);}
+    protected override void OnEntityDeletedCore(EntityDeletedEvent e){StructureIdentityInventory.Deleted(e.Entity.EntityHandle);NativeCandidateInventory.Deleted(e.Entity.EntityHandle);Remove(e.Entity.EntityHandle);}
 }

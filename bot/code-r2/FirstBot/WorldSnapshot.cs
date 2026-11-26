@@ -13,8 +13,11 @@ public sealed class WorldSnapshot : N5PluginBase
     public override string Name => "WorldSnapshot";
     private float _next;
     private long _sequence;
+    private static readonly int[] StructureCategories=[NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Barrack,NativeCandidateInventory.Patron,NativeCandidateInventory.Building];
 
     private string? _journal;
+    private static readonly List<CNPC_Trooper> LiveTroopers=new(16384);
+    private static readonly List<TrooperObservation> ClassifiedTroops=new(16384);
     protected override void OnLoadCore(bool isReload)
     {
         string? path=Environment.GetEnvironmentVariable("N5_SNAPSHOT_FILE");
@@ -43,74 +46,55 @@ public sealed class WorldSnapshot : N5PluginBase
         var timer = Stopwatch.StartNew();
         var startedUTC=DateTime.UtcNow;
         double catalogMs=0,captureMs=0,serializeMs=0,hashMs=0,envelopeMs=0,writeMs=0,markerMs=0,journalMs=0,frontMs=0,perceptionMs=0,classifierMs=0;int payloadBytes=0,envelopeBytes=0;
+        SnapshotBuffer? buffer=null;
         try
         {
+            buffer=SnapshotBuffer.Rent();
             long section=Stopwatch.GetTimestamp();
             LaneGeometryCatalog.Update();
             catalogMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
             section=Stopwatch.GetTimestamp();
-            var heroes = Entities.ByClass<CCitadelPlayerPawn>()
-                .Where(p => p.IsValid)
-                .Select(p => {
-                    var position=p.Position;var controller=p.Controller;
-                    return new {
-                        handle=p.EntityHandle,team=p.TeamNum,
-                        assignedLane=NativeBotLane.Read(p),controllerAssignedLane=controller==null?(int?)null:(int)controller.AssignedLane,
-                        laneSource="native pawn.BotLane, controller fallback only if valid; pinned API warns controller can remain0",
-                        ownedProbe=BotOwnership.Contains(p.EntityHandle),phase=PhaseController.PhaseOf(p.EntityHandle)??"uninitialized",
-                        position=new {x=position.X,y=position.Y,z=position.Z},
-                        health=p.Health,alive=p.IsAlive,souls=p.GetCurrency(ECurrencyType.EGold)
-                    };
-                }).ToArray();
-            var liveTroopers = Entities.ByClass<CNPC_Trooper>()
-                .Where(p => p.IsValid && p.IsAlive && p.Health > 0 && !p.IsDormant)
-                .ToArray();
-            var trooperEntities = liveTroopers.Select(p => {
-                var position=p.Position;
-                return new {
-                    handle=p.EntityHandle,team=p.TeamNum,lane=p.Lane,
-                    position=new {x=position.X,y=position.Y,z=position.Z},
-                    health=p.Health,dormant=p.IsDormant
-                };
-            }).ToArray();
-            var troopers = trooperEntities
-                .GroupBy(p => (lane: p.lane, team: p.team))
-                .Select(g => new { g.Key.lane, g.Key.team, count = g.Count() }).ToArray();
-            var structures=Enumerable.Range(0,4).SelectMany(StructureIdentityInventory.For)
-                .Concat(Entities.ByDesignerName("destroyable_building")).DistinctBy(e=>e.EntityHandle)
-                .Where(e=>e.IsValid && e.TeamNum is 2 or 3).Select(e=>
-                {
-                    var fact=NativeTargetFacts.Observe(e,2);var position=e.Position;
-                    float? convar=fact.StructureRole=="guardian"?StructureSafetyObserver.RuntimeGuardianRange():null;
-                    float range=fact.StructureRole=="guardian"?MathF.Max(1300,MathF.Max(convar??0,fact.StructureRange??0)):fact.StructureRange??1300;
-                    return new{handle=e.EntityHandle,team=e.TeamNum,alive=e.IsAlive,health=e.Health,position=new{x=position.X,y=position.Y,z=position.Z},
-                        role=fact.StructureRole,type=fact.StructureType,sourcedRange=fact.StructureRange,guardianConVar=convar,actualAttackRange=range,
-                        rangeSource=NativeTargetFacts.Source+"; guardian=max(runtime ConVar/entity,1300), others=sourced else1300",policyInput=false};
-                }).ToArray();
+            var heroes=buffer.Heroes;var trooperEntities=buffer.Troopers;var structures=buffer.Structures;
+            LiveTroopers.Clear();ClassifiedTroops.Clear();
+            foreach(var identity in NativeCandidateInventory.For(NativeCandidateInventory.Hero))
+            {
+                var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(identity.EntityHandle);if(pawn is not{IsValid:true})continue;
+                if(heroes.Count==heroes.Capacity)throw new InvalidOperationException("Snapshot hero capture overflow");
+                var controller=pawn.Controller;
+                heroes.Add(new(pawn.EntityHandle,pawn.TeamNum,NativeBotLane.Read(pawn),controller==null?null:(int)controller.AssignedLane,
+                    "native pawn.BotLane, controller fallback only if valid; pinned API warns controller can remain0",BotOwnership.Contains(pawn.EntityHandle),PhaseController.PhaseOf(pawn.EntityHandle)??"uninitialized",
+                    new(pawn.Position),pawn.Health,pawn.IsAlive,pawn.GetCurrency(ECurrencyType.EGold)));
+            }
+            foreach(var identity in NativeCandidateInventory.For(NativeCandidateInventory.Trooper))
+            {
+                var pawn=CBaseEntity.FromHandle<CNPC_Trooper>(identity.EntityHandle);if(pawn is not{IsValid:true} || !pawn.IsAlive || pawn.Health<=0 || pawn.IsDormant)continue;
+                if(trooperEntities.Count==trooperEntities.Capacity)throw new InvalidOperationException("Snapshot troop capture overflow");
+                var troop=new SnapshotTrooper(pawn.EntityHandle,pawn.TeamNum,pawn.Lane,new(pawn.Position),pawn.Health,pawn.IsDormant);
+                trooperEntities.Add(troop);LiveTroopers.Add(pawn);ClassifiedTroops.Add(new(troop.handle,troop.team,troop.lane,troop.position.Vector,troop.health>0,troop.dormant));
+                int count=-1;
+                for(int i=0;i<buffer.Counts.Count;i++)if(buffer.Counts[i].lane==troop.lane && buffer.Counts[i].team==troop.team){count=i;break;}
+                if(count<0){if(buffer.Counts.Count==buffer.Counts.Capacity)throw new InvalidOperationException("Snapshot troop group overflow");buffer.Counts.Add(new(troop.lane,troop.team,1));}
+                else buffer.Counts[count]=buffer.Counts[count] with {count=buffer.Counts[count].count+1};
+            }
+            // The same structure classes/designer as before, with fresh fields and no policy lease.
+            foreach(int category in StructureCategories)
+            foreach(var entity in NativeCandidateInventory.For(category))
+            {
+                if(!entity.IsValid || entity.TeamNum is not(2 or 3))continue;
+                if(structures.Count==structures.Capacity)throw new InvalidOperationException("Snapshot structure capture overflow");
+                var fact=NativeTargetFacts.Observe(entity,2);float? convar=fact.StructureRole=="guardian"?StructureSafetyObserver.RuntimeGuardianRange():null;
+                float range=fact.StructureRole=="guardian"?MathF.Max(1300,MathF.Max(convar??0,fact.StructureRange??0)):fact.StructureRange??1300;
+                structures.Add(new(entity.EntityHandle,entity.TeamNum,entity.IsAlive,entity.Health,new(entity.Position),fact.StructureRole,fact.StructureType,fact.StructureRange,convar,range,
+                    NativeTargetFacts.Source+"; guardian=max(runtime ConVar/entity,1300), others=sourced else1300",false));
+            }
             captureMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
+            if(_journal==null)throw new InvalidOperationException("N5_SNAPSHOT_FILE is required for complete snapshot evidence");
+            ++_sequence;
             section=Stopwatch.GetTimestamp();
-            string snapshot = JsonSerializer.Serialize(new {
-                time, sequence = ++_sequence, source = "full-server-state",
-                matchState = GameRules.GameState.ToString(), heroes, troopers, trooperEntities,structures,
-                captureMs
-            });
-            serializeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;payloadBytes=Encoding.UTF8.GetByteCount(snapshot);
-            if(_journal==null) throw new InvalidOperationException("N5_SNAPSHOT_FILE is required for complete snapshot evidence.");
-            section=Stopwatch.GetTimestamp();
-            string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))).ToLowerInvariant();
-            hashMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
-            section=Stopwatch.GetTimestamp();
-            string envelope=JsonSerializer.Serialize(new {sequence=_sequence,sha256,payload=snapshot});
-            envelopeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;envelopeBytes=Encoding.UTF8.GetByteCount(envelope);section=Stopwatch.GetTimestamp();
-            EvidenceJournalWorker.Enqueue(_journal,envelope,"N5_SNAPSHOT_MARKER "+JsonSerializer.Serialize(new {time,sequence=_sequence,sha256}));
-            writeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;section=Stopwatch.GetTimestamp();
-            markerMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;journalMs=envelopeMs+writeMs+markerMs;
-            section=Stopwatch.GetTimestamp();
-            perceptionMs=FrontObserver.Record(liveTroopers);
+            perceptionMs=FrontObserver.Record(LiveTroopers);
             frontMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds-perceptionMs;
             section=Stopwatch.GetTimestamp();
             // Reuse captured values rather than reparsing our own serialized full snapshot.
-            TrooperObservation[]? classifiedTroops=null;
             foreach(var hero in heroes)
             {
                 int? lane=hero.assignedLane is null or 0?null:hero.assignedLane;
@@ -119,14 +103,16 @@ public sealed class WorldSnapshot : N5PluginBase
                 else
                 {
                     LaneGeometryCatalog.Current.TryGetValue(lane.Value,out var geometry);
-                    if(geometry!=null) classifiedTroops ??= trooperEntities.Select(t=>new TrooperObservation(
-                        t.handle,t.team,t.lane,new Vector3(t.position.x,t.position.y,t.position.z),t.health>0,t.dormant)).ToArray();
                     classification=WaveClassifier.Classify(geometry,lane.Value,hero.team,
-                        new Vector3(hero.position.x,hero.position.y,hero.position.z),classifiedTroops,new(),ApprovedGroundMovement.ClassifierReference);
+                        hero.position.Vector,ClassifiedTroops,new(),ApprovedGroundMovement.ClassifierReference);
                 }
                 Console.WriteLine("N5_WAVE "+JsonSerializer.Serialize(new ClassifiedHero(time,hero.handle,lane,classification)));
             }
             classifierMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
+            section=Stopwatch.GetTimestamp();
+            var packet=new WorldSnapshotPacket(time,_sequence,GameRules.GameState.ToString(),captureMs,buffer);
+            EvidenceJournalWorker.EnqueueSnapshot(_journal,in packet);buffer=null; // ownership transferred after final game-thread read
+            writeMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;journalMs=writeMs;
         }
         catch (Exception ex)
         {
@@ -137,9 +123,10 @@ public sealed class WorldSnapshot : N5PluginBase
         }
         finally
         {
+            buffer?.Release();LiveTroopers.Clear();ClassifiedTroops.Clear();
             Console.WriteLine("N5_OBSERVATION_COMPONENT_COST "+JsonSerializer.Serialize(new {
                 time,sequence=_sequence,catalogMs,captureMs,serializeMs,hashMs,envelopeMs,writeMs,markerMs,journalMs,frontMs,perceptionMs,classifierMs,payloadBytes,envelopeBytes,
-                journalScope="envelope serialization, bounded worker enqueue; durable completion marker in worker journal; front excludes perception"
+                journalScope="game-thread capture and bounded typed enqueue; payload/envelope serialization/hash on worker; durable completion marker in worker journal; byte counts unavailable here, exact bytes in journal; front excludes perception"
             }));
             Console.WriteLine("N5_OBSERVATION_PASS_COST " + JsonSerializer.Serialize(new {
                 time=GlobalVars.CurTime,sequence=_sequence,startedUTC,endedUTC=DateTime.UtcNow,elapsedMs=timer.Elapsed.TotalMilliseconds,

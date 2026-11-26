@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using MetaBot.Model;
 
+if(args.Length==2 && args[0]=="--snapshot-packet-check"){SnapshotPacketCheck.Run(args[1]);return;}
 if(args.Length==3 && args[0]=="--warmup-check")
 {
     var paths=SnapshotClassifier.LoadGeometry(args[1]);var reference=ActorGroundReference.FromJson(File.ReadAllText(args[2]));
@@ -90,6 +91,40 @@ Require(fallbackDecision.Candidate==1,"failed native query consumes exactly one 
 fallbackDecision.CompleteAttempt("invalid-or-unsafe-snap");fallbackDecision.CompleteAttempt("cached-failure");
 Require(!fallbackDecision.Pending && fallbackDecision.Candidate==3,"three failed candidates hold without unbounded retries");
 fallbackDecision.Reset();Require(fallbackDecision.Candidate==-1,"successful route or changed final goal resets fallback");
+var candidateIndex=new CandidateIdentityIndex(3);var candidateOutput=new uint[16384];
+candidateIndex.Observe(100,2);candidateIndex.Observe(50,0);candidateIndex.Observe(40,0);
+Require(candidateIndex.CopyTo(candidateOutput)==3 && candidateOutput.Take(3).SequenceEqual(new uint[]{40,50,100}),"candidate identities stable category then index");
+candidateIndex.Observe(50+(1u<<14),0);candidateIndex.Deleted(50);
+Require(candidateIndex.Count==3 && candidateIndex.CopyTo(candidateOutput)==3 && candidateOutput[1]==50+(1u<<14),"stale delete cannot remove reused generation");
+candidateIndex.Deleted(50+(1u<<14));Require(candidateIndex.Count==2,"exact generation delete removes identity");
+for(int i=0;i<10;i++)candidateIndex.CopyTo(candidateOutput);
+long indexAllocation=GC.GetAllocatedBytesForCurrentThread();for(int i=0;i<100;i++)candidateIndex.CopyTo(candidateOutput);
+Require(indexAllocation==GC.GetAllocatedBytesForCurrentThread(),"identity candidate copy allocates zero own bytes");
+candidateIndex.Clear();Require(candidateIndex.Count==0 && candidateIndex.CopyTo(candidateOutput)==0,"map reset clears candidate inventory");
+Require(LaningGoalPolicy.Allowed(800,null,1000,null,true,true),"old800 goal fits old800 retreat bound");
+Require(!LaningGoalPolicy.Allowed(800,null,990,null,true,true) && LaningGoalPolicy.Allowed(790,null,990,null,true,true),"tightened enemy990 retreat bound790 invalidates cached800");
+Require(LaningGoalPolicy.Replace(true,false,10,false),"tightened retreat limit overrides50unit deadband");
+Require(!LaningGoalPolicy.Allowed(790,null,990,null,true,false),"final goal also requires structure safety");
+var snapshotBuffer=SnapshotBuffer.Rent();
+snapshotBuffer.Heroes.Add(new(1,2,4,null,"native lane",true,"laning",new(1,2,3),100,true,42));
+snapshotBuffer.Troopers.Add(new(2,2,4,new(4,5,6),10,false));snapshotBuffer.Counts.Add(new(4,2,1));
+snapshotBuffer.Structures.Add(new(3,3,true,1000,new(7,8,9),"guardian","native",1300,1300,1300,"source",false));
+var snapshotPacket=new WorldSnapshotPacket(10,1,"InProgress",.5,snapshotBuffer);
+var snapshotFormatted=snapshotPacket.FormatOnWorker();using(var snapshotDocument=JsonDocument.Parse(snapshotFormatted.Line))
+{
+    var snapshotEnvelope=snapshotDocument.RootElement;string payload=snapshotEnvelope.GetProperty("payload").GetString()!;
+    Require(snapshotEnvelope.GetProperty("sha256").GetString()==Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(payload))).ToLowerInvariant(),"worker snapshot hash covers exact payload");
+    using var snapshotValues=JsonDocument.Parse(payload);var value=snapshotValues.RootElement;
+    Require(value.GetProperty("heroes")[0].GetProperty("souls").GetInt32()==42 && value.GetProperty("trooperEntities")[0].GetProperty("lane").GetInt32()==4 && value.GetProperty("structures")[0].GetProperty("actualAttackRange").GetInt32()==1300,"worker snapshot preserves hero/troop/structure fields");
+    Require(value.GetProperty("heroes")[0].GetProperty("position").EnumerateObject().Count()==3,"snapshot positions retain exact xyz shape");
+}
+var snapshotSlots=new SnapshotBuffer[16];for(int i=0;i<16;i++)snapshotSlots[i]=SnapshotBuffer.Rent();
+bool poolRefused=false;try{SnapshotBuffer.Rent();}catch(InvalidOperationException){poolRefused=true;}
+Require(poolRefused,"snapshot pool exhaustion refuses without overwriting queued capture");foreach(var slot in snapshotSlots)slot.Release();
+long poolAllocation=GC.GetAllocatedBytesForCurrentThread();for(int i=0;i<100;i++){var slot=SnapshotBuffer.Rent();slot.Heroes.Add(new(1,2,4,null,"native lane",true,"laning",new(1,2,3),100,true,42));slot.Release();}
+Require(poolAllocation==GC.GetAllocatedBytesForCurrentThread(),"steady snapshot slot rental/capture uses no own allocation");
+var fixedQueue=new FixedRecordQueue<int>(2);Require(fixedQueue.TryAdd(1) && fixedQueue.TryAdd(2) && !fixedQueue.TryAdd(3),"fixed worker queue enforces capacity");
+Require(fixedQueue.TryTake(out var queued) && queued==1 && fixedQueue.TryTake(out queued) && queued==2,"fixed worker queue preserves ordering");
 var compositionBudget=new ActorCompositionBudget();compositionBudget.Begin();
 Require(compositionBudget.Admit(1,10),"first actor composes before budget is spent");
 compositionBudget.Complete(3);

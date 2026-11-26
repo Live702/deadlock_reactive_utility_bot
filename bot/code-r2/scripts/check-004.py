@@ -24,7 +24,8 @@ def run(prefix,profile,outdir=None,offline=False):
  raw=Path(prefix+'-server.log').read_text();manifest=json.loads(Path(prefix+'-manifest.json').read_text())
  expected_profile=profile.removesuffix('-v4') if offline and v4 else profile
  if manifest.get('acceptanceProfile')!=expected_profile:failures.append('profile differs from preregistered manifest')
- extra=dict(frames=frame_checks(iter_frames(prefix+'-frame-costs.jsonl')),snapshots=snapshot_checks(snapshots,minimum),inventory=inventory_checks(raw,snapshots[0]['time'],snapshots[-1]['time']))
+ candidate_inventory=subprocess.check_output(['git','-C',str(ROOT),'ls-tree','--name-only',manifest['candidateCommit'],'--','FirstBot/NativeCandidateInventory.cs'],text=True).strip()=='FirstBot/NativeCandidateInventory.cs'
+ extra=dict(frames=frame_checks(iter_frames(prefix+'-frame-costs.jsonl')),snapshots=snapshot_checks(snapshots,minimum),inventory=inventory_checks(raw,snapshots[0]['time'],snapshots[-1]['time'],candidate_inventory))
  if diagnostic:extra['warmup']=warmup_checks(raw)
  for name,r in extra.items():failures.extend(name+': '+f for f in r['failures'])
  cost=extra['frames'];p95bar,maxbar=(4.5,14.6) if diagnostic else (5,15.6)

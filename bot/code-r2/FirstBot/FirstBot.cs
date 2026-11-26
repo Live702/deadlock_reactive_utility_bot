@@ -164,7 +164,7 @@ public sealed class FirstBot : N5PluginBase
                 branches=warmup.Branches.Concat(pathBranches).ToArray(),warmup.FirstFrameEqual,
                 scope="initialization only; pure synthetic values and SDK managed path processing; local decision state discarded; only static map geometry and CLR code/serializer type metadata warmed; no mutable policy caches, native calls, issued admissions, controllers or commands"});
         }
-        StructureIdentityInventory.Prime(); // read-only identity seed before any actor is added
+        StructureIdentityInventory.Prime();NativeCandidateInventory.Prime(); // read-only identity seeds before any actor is added
         var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance,int Attempts)>();
         foreach(int lane in new[]{1,4,6})
         {
