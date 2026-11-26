@@ -26,8 +26,15 @@ internal static partial class LeashingNativeController
         var self=poseKnown?OwnPosition(pawn):default;
         bool recentStructureDamage=GlobalVars.CurTime>=a.LastStructureDamage&&GlobalVars.CurTime-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
         bool threatOverride=a.DelegationThreatOverride||recentStructureDamage;
+        // Current own-brain readback only. Cached/relative navigator coordinates
+        // are UNKNOWN and cannot become a mismatched world-goal trigger.
+        var ownership=ReadDelegationState(brain);
+        var ownedVelocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
+        PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
+        var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
+            ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
-            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride);
+            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         if(brain is{IsValid:true})
@@ -77,7 +84,7 @@ internal static partial class LeashingNativeController
                 utilityTarget=intent.Target,utilityFireRequested=intent.FireRequested,admittedChoice=a.NativeChosen,primaryRange=a.Range,gunFiredTotal=a.NativeGunFired,
                 requestedHoldExceedsDefaultLongStuckTime=order.HoldSeconds>=30,
                 longStuckExposure="UNKNOWN: native anchors/timers not captured; teleport call on brain does not prove pawn relocation",
-                request,native,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
+                request,native,ownershipBefore=ownership,reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
                 costScope="executorMs covers request/controller only; aggregate frame journal also includes readback/evidence/sensing",
                 scope="requests/readback only; finite IDLE experiment, combat unproven; no persistent hold/adherence/teleport-prevention proof; normal live command untouched"});
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
