@@ -4,6 +4,7 @@ using MetaBot.Decision;
 using MetaBot.Decision.Travel;
 using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Scheduling;
+using MetaBot.Decision.Selection;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -70,7 +71,20 @@ graph.SampleIdle(6,6,false,sampler);graph.SampleIdle(7,7,false,sampler);graph.Sa
 Require(graph.DistanceBuilds==builds+1,"new edge invalidates source cache only once on the next query");
 var failedGraph=new TravelGraph(two);failedGraph.SampleIdle(1,1,false,new FailedSampler());
 Require(failedGraph.FailuresFor(0,EdgeFailure.EndMismatch)==1 && failedGraph.Distance(0,1,2).Source==SourceId.DeveloperPrior,"failed intermediate sample disclosed per edge without declaring unreachable");
-Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler checks; synthetic only, no native queries.");
+var selector=new UtilitySelector();OptionKey laneKey=new(ActivityKind.LanePresence,0,0),campKey=new(ActivityKind.FarmCamp,2,0);
+var choices=new[]{new ScoredOption(laneKey,Known(1)),new ScoredOption(campKey,Known(1)),new ScoredOption(campKey with {Target=3},Known(1)),new ScoredOption(campKey with {Target=4},Known(1))};
+Require(selector.Select(choices).Key==laneKey,"three equal camps do not bias kind choice against one equal lane");
+Array.Reverse(choices);Require(selector.Select(choices).Key==laneKey,"S0 tie resolution independent of candidate order");
+Consideration[] desirability=[new(Known(0),1,.02f,UncertainPolicy.Neutral,.02f,.5f,1)];
+PhysicalCost[] lowDanger=[new(Known(10),1,UncertainPolicy.Pessimistic,100,50,10)],highDanger=[new(Known(100),1,UncertainPolicy.Pessimistic,100,50,10)];
+var low=UtilityScoring.Score(desirability,lowDanger,0,laneKey,null,default);var high=UtilityScoring.Score(desirability,highDanger,0,laneKey,null,default);
+Require(low.TryValue(out float lowV)&&high.TryValue(out float highV)&&lowV>highV,"floored desirability remains soft while unbounded danger keeps ranking");
+var incumbentScore=UtilityScoring.Score([],[],0,laneKey,laneKey,Known(5));var switchingScore=UtilityScoring.Score([],[],0,campKey,laneKey,Known(5));
+Require(incumbentScore.TryValue(out float keep)&&keep==0&&switchingScore.TryValue(out float change)&&change==-5,"switching cost penalizes nonincumbent only");
+Consideration[] unknownTerm=[new(default,1,.02f,UncertainPolicy.Neutral,.1f,.5f,.9f)];
+Require(UtilityScoring.Score(unknownTerm,[],0,laneKey,null,default).Status==EstimateStatus.Estimated,"uncertain prior resolution explicit in result");
+Require(!selector.Select([new(laneKey,default)]).HasChoice,"missing scores defer selection instead of inventing zero");
+Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler/S0 checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
  public int Calls;public float Longest;
