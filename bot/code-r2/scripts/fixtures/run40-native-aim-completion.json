@@ -1,0 +1,21 @@
+{
+  "mode": "native-aim",
+  "outcome": "exited",
+  "serverExit": 0,
+  "liveUnchanged": true,
+  "nativeAimRestoration": {
+    "restored": true,
+    "aiByte": false,
+    "soloBotMatch": false,
+    "losGrace": 0.5,
+    "PreviousAi": false,
+    "PreviousSolo": false,
+    "PreviousLos": 0.5
+  },
+  "provenance": {
+    "run": "run40-2026.11.26-15.08.25",
+    "sourceSHA256": "7417416e9433d5f4f0384acd1eadd5abaaf3e3aeb160f1e48e647255520bb947",
+    "checkerFilePresent": false,
+    "projection": "Only completion-relevant original manifest fields retained"
+  }
+}
