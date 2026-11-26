@@ -35,6 +35,8 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
+        internal FriendlyBody ClearanceBody;internal int ClearanceCaptureTick=-1;internal readonly List<FriendlyFootprint> FriendlySolids=new(16);
+        internal readonly FriendlyClearanceTerms[] ClearanceTerms=new FriendlyClearanceTerms[9];
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
@@ -92,13 +94,14 @@ internal static partial class LeashingNativeController
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
         var executor=LeashingFixture.ExecutorForTeam(pawn.TeamNum,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")??"ours",Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_EXECUTOR")??"valve");
         if(executor==LeashMovementExecutor.Delegation&&!LeashAiGuard.NativeAim)throw new InvalidOperationException("Delegation requires labelled native-aim research mode");
+        if(executor==LeashMovementExecutor.Delegation)_=FriendlyPublicGeometry.Value; // Parse public setup data before the planning hot path.
         var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,
             Executor=executor,
             Home=PositionEstimate.From(new LeashingSeat(pawn.TeamNum,lane).BirthPoint,SourceId.PublicMap)};actor.Controller=pawn.Controller?.EntityHandle??0;
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
         EmitStructureProfile(actor);
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_PROFILE",new{actor=actor.Handle,life=actor.Life,executor=actor.Executor.ToString(),appliesTo="delegation only; comparator unchanged",profile=actor.Profile.RootElement.GetProperty("positionNet").Clone()});
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_PROFILE",new{actor=actor.Handle,life=actor.Life,executor=actor.Executor.ToString(),appliesTo="delegation only; comparator unchanged",profile=actor.Profile.RootElement.GetProperty("positionNet").Clone(),friendlyClearance=new{version=1,maximumCost=FriendlyClearance.MaximumCost,unknownPriorCost=FriendlyClearance.MaximumCost,appliesTo="known-front only, all9 candidates and purposes",bodySource="OwnNative current collision enclosing radius/height",geometrySource="PublicMap friendly-structure-geometry.json, unique admitted origin join",authority="run31 developer trial utility points; finite enclosing-shape risk, not exact collision or exclusion"}});
         Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
             movementMechanism=actor.Executor==LeashMovementExecutor.Delegation?"delegation adapter: Valve movement executor driven by our goals":"existing comparator",
             scope=LeashAiGuard.NativeAim?"USER-approved native-perception research/F17 exception; native aim/fire; utility goals; native actions observed":"USER leashing; custom aim/fire"}));
@@ -173,6 +176,7 @@ internal static partial class LeashingNativeController
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
         RefreshStructureHazards(a,frame,pawn);
+        RefreshFriendlyClearance(a,frame,pawn);
         foreach(ref readonly var fact in facts)
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
@@ -269,6 +273,8 @@ internal static partial class LeashingNativeController
             var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:i<a.Proposals.Length?a.Proposals[i]:pawn.Position;
             Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
             float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile);
+            a.ClearanceTerms[i]=FriendlyClearance.Score(enabled&&a.Front.HasValue,at,a.ClearanceBody,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.FriendlySolids));
+            structureCost+=a.ClearanceTerms[i].Cost;
             attractor=attractor.TryValue(out float attraction)?Estimate.From(attraction-structureCost,SourceId.DeveloperPrior,estimated:true):Estimate.From(-structureCost,SourceId.DeveloperPrior,estimated:true);
             if(enabled)
             {

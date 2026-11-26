@@ -1,0 +1,263 @@
+{
+  "source": "n8 friendly-footprints-n8/lane4-bank-reconstruction.json",
+  "sourceSha256": "c89ebb2fddb5a7520191755a271f125083cbac0e67f269269e6c5e898ac3cc63",
+  "scope": "Actual retained scored banks; no actual own-body radius was retained. Replays are conditional on supplied body geometry, not native motion proof.",
+  "actor": 2864614094,
+  "life": 1,
+  "rows": [
+    {
+      "tick": 28758,
+      "frontKnown": true,
+      "decision": 2206,
+      "sourceDiagnosticLine": 136633,
+      "baselineWinner": 1,
+      "baselineKept": false,
+      "candidates": [
+        {
+          "id": 0,
+          "point": {
+            "x": 43.874992,
+            "y": -1852.4688,
+            "z": 379.2497
+          },
+          "score": 5.954399,
+          "clearanceXY": 20.83236346265157,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.18355809
+        },
+        {
+          "id": 1,
+          "point": {
+            "x": 28.341473,
+            "y": -1846.181,
+            "z": 379.2497
+          },
+          "score": 6.1707277,
+          "clearanceXY": 14.18100000000004,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.047808193
+        },
+        {
+          "id": 2,
+          "point": {
+            "x": 63.063145,
+            "y": -2400.9475,
+            "z": 379.2497
+          },
+          "score": 3.0697038,
+          "clearanceXY": 569.4147579735236,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.61364114
+        },
+        {
+          "id": 3,
+          "point": {
+            "x": 112.59051,
+            "y": -2003.9073,
+            "z": 380.11475
+          },
+          "score": 4.62313,
+          "clearanceXY": 186.6052049544016,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.6405483
+        },
+        {
+          "id": 4,
+          "point": {
+            "x": 2.7678127,
+            "y": -1761.1079,
+            "z": 379.2497
+          },
+          "score": 5.6948543,
+          "clearanceXY": -9.107899999999972,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.035252023
+        },
+        {
+          "id": 5,
+          "point": {
+            "x": -111.3576,
+            "y": -1565.4489,
+            "z": 379.9153
+          },
+          "score": 4.491526,
+          "clearanceXY": 199.73285943142736,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.16050199
+        },
+        {
+          "id": 6,
+          "point": {
+            "x": 58.320522,
+            "y": -3052.3816,
+            "z": 379.2497
+          },
+          "score": 0.8781633,
+          "clearanceXY": 1220.5191073029036,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.611001
+        },
+        {
+          "id": 7,
+          "point": {
+            "x": 658.27704,
+            "y": -3058.7493,
+            "z": 387.24976
+          },
+          "score": 0.41855532,
+          "clearanceXY": 1373.7468282721777,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.64134973
+        },
+        {
+          "id": 8,
+          "point": {
+            "x": 15.326996,
+            "y": -1802.8872,
+            "z": 379.2497
+          },
+          "score": 5.973979,
+          "clearanceXY": -24.673000000000002,
+          "footLevelInsideZ": true,
+          "incumbent": true,
+          "commitmentCost": 0
+        }
+      ]
+    },
+    {
+      "tick": 28875,
+      "frontKnown": true,
+      "decision": 2215,
+      "sourceDiagnosticLine": 137251,
+      "baselineWinner": 8,
+      "baselineKept": true,
+      "candidates": [
+        {
+          "id": 0,
+          "point": {
+            "x": 43.874992,
+            "y": -1852.4688,
+            "z": 379.2497
+          },
+          "score": 5.6045995,
+          "clearanceXY": 20.83236346265157,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.2968908
+        },
+        {
+          "id": 1,
+          "point": {
+            "x": -0.7052326,
+            "y": -1749.5543,
+            "z": 379.2497
+          },
+          "score": 6.4818654,
+          "clearanceXY": 2.445699999999988,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.015873505
+        },
+        {
+          "id": 2,
+          "point": {
+            "x": 91.29204,
+            "y": -2175.7073,
+            "z": 381.38953
+          },
+          "score": 3.8240664,
+          "clearanceXY": 347.513426864327,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.63175434
+        },
+        {
+          "id": 3,
+          "point": {
+            "x": 24.868408,
+            "y": -1834.6276,
+            "z": 379.2497
+          },
+          "score": 5.9606476,
+          "clearanceXY": 2.6276000000000295,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.061415713
+        },
+        {
+          "id": 4,
+          "point": {
+            "x": -26.278881,
+            "y": -1664.4811,
+            "z": 379.2497
+          },
+          "score": 5.9171214,
+          "clearanceXY": 87.51890000000003,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.08750059
+        },
+        {
+          "id": 5,
+          "point": {
+            "x": -111.16269,
+            "y": -1417.0876,
+            "z": 384.13528
+          },
+          "score": 4.6120396,
+          "clearanceXY": 342.3893095333648,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.16142514
+        },
+        {
+          "id": 6,
+          "point": {
+            "x": 58.320522,
+            "y": -3052.3816,
+            "z": 379.2497
+          },
+          "score": 0.8324358,
+          "clearanceXY": 1220.5191073029036,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.6205921
+        },
+        {
+          "id": 7,
+          "point": {
+            "x": 658.27704,
+            "y": -3058.7493,
+            "z": 387.24976
+          },
+          "score": 0.3872779,
+          "clearanceXY": 1373.7468282721777,
+          "footLevelInsideZ": true,
+          "incumbent": false,
+          "commitmentCost": 0.6414983
+        },
+        {
+          "id": 8,
+          "point": {
+            "x": 4.989393,
+            "y": -1768.498,
+            "z": 379.2497
+          },
+          "score": 6.4003067,
+          "clearanceXY": -16.498000000000047,
+          "footLevelInsideZ": true,
+          "incumbent": true,
+          "commitmentCost": 0
+        }
+      ]
+    }
+  ]
+}
