@@ -14,6 +14,13 @@ public static class BirthGeometry
         // enclosure covering BOTH raw and uniformly scaled corners under ANY
         // rotation, whether native mins/maxs were already scaled or not.
         if(b.Rotation==Vector3.Zero&&b.AbsoluteScale==1){min=b.Origin+b.Min;max=b.Origin+b.Max;}
+        else if(b.Kind=="trigger"&&b.AbsoluteScale==1&&b.Rotation.X==0&&b.Rotation.Z==0&&BirthSeparation.TryOrientedRadius(b.Min,b.Max,b.Rotation,out float planar))
+        {
+            // Native (pitch,yaw,roll): pure yaw preserves vertical bounds.
+            // Enclose XY under ANY yaw without projecting a wide brush below its Z span.
+            min=new(b.Origin.X-planar,b.Origin.Y-planar,b.Origin.Z+b.Min.Z);
+            max=new(b.Origin.X+planar,b.Origin.Y+planar,b.Origin.Z+b.Max.Z);
+        }
         else{r*=MathF.Max(1,b.AbsoluteScale);min=b.Origin-new Vector3(r);max=b.Origin+new Vector3(r);}
         min-=new Vector3(b.TriggerBloat);max+=new Vector3(b.TriggerBloat);
         return PositionFinite(min)&&PositionFinite(max);

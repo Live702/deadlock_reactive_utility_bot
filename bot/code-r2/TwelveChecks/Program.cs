@@ -70,7 +70,8 @@ Check(BirthGeometry.TryWorldBox(box,out var bmin,out var bmax)&&bmin==new Vector
 Check(BirthGeometry.Overlaps(new(100,100,0),20,0,80,bmin,bmax),"positive enclosure witness vetoes birth");
 Check(!BirthGeometry.Overlaps(new(250,100,0),20,0,80,bmin,bmax)&&!BirthGeometry.Overlaps(new(100,100,500),20,0,80,bmin,bmax),"separation checked with whole body and actual vertical interval");
 Check(!BirthGeometry.TryWorldBox(box with {AbsoluteScale=2},out _,out _)&&!BirthGeometry.TryWorldBox(box with {TriggerBloat=-1},out _,out _),"unsupported scale/bloat stays unknown");
-Check(BirthGeometry.TryWorldBox(box with {Rotation=new(0,45,0)},out var rotatedMin,out var rotatedMax)&&rotatedMin.Z<-50&&rotatedMax.Z>50,"nonidentity rotation uses enclosing3D cube without invented Euler transform");
+Check(BirthGeometry.TryWorldBox(box with {Rotation=new(0,45,0)},out var rotatedMin,out var rotatedMax)&&rotatedMin.Z== -5&&rotatedMax.Z==55,"upright trigger retains real vertical interval plus bloat under yaw");
+Check(BirthGeometry.TryWorldBox(box with {Rotation=new(1,45,0)},out rotatedMin,out rotatedMax)&&rotatedMin.Z<-50&&rotatedMax.Z>50,"tilted trigger retains conservative3D fallback");
 Check(BirthGeometry.Overlaps(new(float.NaN,0,0),20,0,80,bmin,bmax),"invalid body cannot establish clearance");
 var timed=new WorkScheduler(12,trackWallTime:true);timed.MarkDirty(1,DirtyReason.Damage,1);timed.Pending(1,out var firstTime);timed.MarkDirty(1,DirtyReason.Admission,2);timed.TryRun(2,true,out var endTime);
 Check(firstTime.RequestedUtcTicks>0&&firstTime.RequestedStamp>0&&firstTime.RequestedUtcTicks==endTime.RequestedUtcTicks&&firstTime.RequestedStamp==endTime.RequestedStamp,"earliest native-free wall timing retained across coalescence");
@@ -100,4 +101,22 @@ foreach(float scale in new[]{.8f,1.2f,2f})
         Check(corner.X>=lo.X&&corner.X<=hi.X&&corner.Y>=lo.Y&&corner.Y<=hi.Y&&corner.Z>=lo.Z&&corner.Z<=hi.Z,"enclosure contains raw and scaled corners under arbitrary orthonormal rotation without assuming native Euler convention");
     }
 }
+// Retained high trigger from twelve-scale-a-2026.11.26-09.00.53.
+var highTrigger=new BirthBounds(1123091085,"trigger",new(0,7360,2560),new(-10752.002f,-4928,-1024),new(10752.002f,7359.994f,1024),new(0,180.00003f,0),1,0,6,0);
+Check(BirthGeometry.TryWorldBox(highTrigger,out var highMin,out var highMax)&&highMin.Z==1536&&highMax.Z==3584,"retained high upright trigger no longer projects wide XY extent into vertical domain");
+Check(!BirthGeometry.Overlaps(new(-8167.9062f,-2384.3125f,255.84375f),30,0,100,highMin,highMax),"retained first initialized Amber1pose below trigger with labelled synthetic30radius100height; actual native hull validation still required");
+Check(BirthGeometry.Overlaps(new(-8167.9062f,-2384.3125f,2000),30,0,100,highMin,highMax),"same XY inside actual trigger Z remains vetoed");
+Check(BirthGeometry.Overlaps(new(0,7360,1430),30,0,100,highMin,highMax),"whole body plus existing16margin touching high trigger still vetoes");
+foreach(float yaw in new[]{0f,45f,90f,180.00003f,270f})
+{
+    var rotated=highTrigger with{Rotation=new(0,yaw,0)};Check(BirthGeometry.TryWorldBox(rotated,out var lo,out var hi),"all upright yaw enclosures supported without angle rounding");
+    foreach(float x in new[]{rotated.Min.X,rotated.Max.X})foreach(float y in new[]{rotated.Min.Y,rotated.Max.Y})foreach(float z in new[]{rotated.Min.Z,rotated.Max.Z})
+    {
+        var corner=Vector3.Transform(new(x,y,z),Quaternion.CreateFromAxisAngle(Vector3.UnitZ,yaw*MathF.PI/180))+rotated.Origin;
+        Check(corner.X>=lo.X&&corner.X<=hi.X&&corner.Y>=lo.Y&&corner.Y<=hi.Y&&corner.Z>=lo.Z&&corner.Z<=hi.Z,"upright trigger enclosure contains every transformed native-local corner");
+    }
+}
+foreach(var tilt in new[]{new Vector3(.001f,180,0),new Vector3(0,180,.001f)})
+    Check(BirthGeometry.TryWorldBox(highTrigger with{Rotation=tilt},out var lo,out var hi)&&lo.Z<0,"nonzero pitch/roll uses previous3D conservative fallback, no tolerance relaxation");
+Check(!BirthGeometry.TryWorldBox(highTrigger with{AbsoluteScale=.8f},out _,out _),"upright trigger non-unit scale remains unsupported");
 Console.WriteLine($"PASS {checks} twelve fixture/lifecycle/scheduler/fairness/nav/trace/birth checks; native-free");
