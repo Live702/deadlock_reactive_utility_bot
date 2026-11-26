@@ -83,17 +83,21 @@
   "scope": "admitted policy feature vector only; global diagnostics remain separate; requests not shot receipts; native killer attribution required for tower kills",
   "candidateFeatures": [
     "positionUtility",
-    "activityBaselineIncludingHealth",
+    "activityBaseline",
     "inRangePressureTargetUtility",
     "damageBudgetCost",
-    "switchingCost"
+    "switchingCost",
+    "retreatHealthBonus",
+    "remainingHpThreatCost"
   ],
   "activityTermIds": {
     "1001": "positionUtility",
-    "1002": "activityBaselineIncludingHealth",
+    "1002": "activityBaseline",
     "1003": "inRangePressureTargetUtility",
     "1004": "damageBudgetCost",
-    "1005": "switchingCost"
+    "1005": "switchingCost",
+    "1006": "retreatHealthBonus",
+    "1007": "remainingHpThreatCost"
   },
   "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms",
   "movementParameterReasons": {
@@ -125,5 +129,6 @@
     "11": "motor reaction pending",
     "12": "outside current primary range"
   },
-  "shotScope": "Rows are diagnostic attack proposals, including FOV-denied planning targets. Only flags bit0 records an allowed ordinary Attack. Admitted remembered LOOK never authorizes fire."
+  "shotScope": "Rows are diagnostic attack proposals, including FOV-denied planning targets. Only flags bit0 records an allowed ordinary Attack. Admitted remembered LOOK never authorizes fire.",
+  "healthScoringScope": "activityHealth persona curves are developer priors, not gates; appended candidate terms 5/6 are resolved utility contributions; approximation bits mark estimated/prior contributions; context expectedDamage is the complete admitted one-second field, Unknown when incomplete"
 }
