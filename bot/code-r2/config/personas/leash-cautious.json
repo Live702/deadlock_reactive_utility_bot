@@ -29,7 +29,7 @@
     "lastHit": 1.5,
     "distancePenalty": 0.0003
   },
-  "standoff": 180,
+  "standoff": 500,
   "stepForwardDepth": 80,
   "aggression": 0.6,
   "damageBudgetFraction": 0.15,
