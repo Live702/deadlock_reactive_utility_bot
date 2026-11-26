@@ -21,8 +21,9 @@ internal static partial class LeashingNativeController
         var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
         var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
         if(seen==null)return;
+        if(a.Activity==ActivityKind.FarmCamp&&(!a.Scene.CampAttackSupported||seen.Kind!="NeutralUnit"||!NativeSideCampObservation.Supported(target)))return;
+        var cls=seen.Kind=="NeutralUnit"?LeashTargetClass.Neutral:seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         a.NativeChosen=seen.Handle;
-        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         Span<LeashTarget> targets=stackalloc LeashTarget[1];
         targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
             tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
@@ -55,12 +56,15 @@ internal static partial class LeashingNativeController
     }
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
+        if(SideCampsEnabled)ReassessCampRisk(a,pawn);
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative)
+        bool hotCancellation=a.HotCancelNative;
+        if(hotCancellation||a.CampExitPending)
         {
             if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
-            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+            if(hotCancellation)Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+            if(a.CampExitPending){Emit(a,TraceRowType.Parameter,stackalloc float[2]{a.CampId,a.CampRisk},1505);a.CampExitPending=false;}
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;

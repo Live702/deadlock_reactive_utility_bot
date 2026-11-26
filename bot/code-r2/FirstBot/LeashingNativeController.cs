@@ -17,6 +17,7 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Selection;
 using MetaBot.Decision.Trace;
 using MetaBot.Decision.Fixtures;
+using MetaBot.Decision.Camps;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
@@ -29,8 +30,8 @@ internal static partial class LeashingNativeController
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
         internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[9];internal readonly PositionScore[] PositionTrace=new PositionScore[9];
-        internal readonly float[] ActivityTerms=new float[3*ActivityTraceTermCount]; // schema IDs1001..1009
-        internal readonly uint[] ActivityApproximate=new uint[3];
+        internal readonly float[] ActivityTerms=new float[(SideCampsEnabled?4:3)*ActivityTraceTermCount]; // schema IDs1001..1009
+        internal readonly uint[] ActivityApproximate=new uint[SideCampsEnabled?4:3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
@@ -45,8 +46,18 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[9];
         internal float LastStructureDamage=float.NegativeInfinity,StructureRetreatBonus,StructureIncomingBonus,StructureWindupBonus,StructureRouteCost;
 
-        internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
+        internal readonly ScoredOption[] Options=new ScoredOption[SideCampsEnabled?4:3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[SideCampsEnabled?4:3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
+        internal readonly SideCampProfile? CampProfile;internal readonly CampRoster[] Camps;
+        internal readonly CampObservation[] CampObservations=new CampObservation[32];
+        internal readonly CampProjection[] CampProjections=new CampProjection[4];internal readonly float[] CampProjectedAt=new float[4];
+        internal readonly HashSet<uint> CampUnboundHits=new(64);
+        internal CampProjection CampProjection;internal CampOpportunity CampOpportunity;internal int CampId,CampCandidateId,CampCandidateCursor,CampObservedCount;
+        internal readonly CampSensingCohort CampSensing=new();internal readonly List<CBaseEntity> CampCandidateScratch=new(12);
+        internal float CampDeadlineAt=float.NaN;internal PositionEstimate CampReturnPoint;
+        internal float CampPlanAt=float.NegativeInfinity,CampLastHp=float.NaN;internal bool CampCoverageExpired,CampDamageDirty,CampExitPending;
+        internal uint CampMemoryLife;internal readonly ulong[] CampStartedEpochs=new ulong[4];internal readonly CampEvidenceCadence[] CampEvidence=Enumerable.Range(0,4).Select(_=>new CampEvidenceCadence()).ToArray();
+        internal float CampRisk,CampOtherRisk;internal CampScore CampScore;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;
         internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
@@ -76,7 +87,9 @@ internal static partial class LeashingNativeController
             NetProfile=PositionNetProfile.Read(root.GetProperty("positionNet"));HoldHistory=new(NetProfile);
             HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile);
             LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
-            Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
+            CampProfile=SideCampsEnabled?SideCampProfile.Read(root.GetProperty("sideCamp")):null;Camps=SideCampsEnabled?CampDefinitions.Select(d=>new CampRoster(d)).ToArray():[];
+            if(CampProfile is{} cp&&cp.RiskWeight<MathF.Max(HotProfile.PositionWeight,HotProfile.RetreatWeight))throw new InvalidDataException("Camp cost must remain in the hot-stove weight class");
+            Port=new(Scene,models);Activities=SideCampsEnabled?[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port),new FarmCamp(Port)]:[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
         }
     }
@@ -91,6 +104,8 @@ internal static partial class LeashingNativeController
         TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
         var executor=LeashingFixture.ExecutorForTeam(pawn.TeamNum,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")??"ours",Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_EXECUTOR")??"valve");
+        if(SideCampsEnabled&&DelegationHoldExperiment)throw new InvalidOperationException("IDLE experiment closed; side camps require HOLD OFF");
+        if(SideCampsEnabled&&!LeashAiGuard.NativeAim)throw new InvalidOperationException("Side camps require labelled native-aim research");
         if(executor==LeashMovementExecutor.Delegation&&!LeashAiGuard.NativeAim)throw new InvalidOperationException("Delegation requires labelled native-aim research mode");
         var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,
             Executor=executor,
@@ -115,7 +130,7 @@ internal static partial class LeashingNativeController
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
-    private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,0),Channel.None);
+    private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,a.Activity==ActivityKind.FarmCamp?a.CampId:0),Channel.None);
     internal static void Pump()
     {
         if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;
@@ -139,6 +154,7 @@ internal static partial class LeashingNativeController
         if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
         a.CommittedAt=GlobalVars.CurTime;
         if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
+        if(SideCampsEnabled&&a.CampMemoryLife!=a.Life)ResetCampLife(a);
         a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
@@ -155,12 +171,14 @@ internal static partial class LeashingNativeController
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
         foreach(int category in new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker})
             foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        if(SideCampsEnabled)AddCampCandidates(a,self);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
             int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
             int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
+        if(SideCampsEnabled)PrioritizeCampCandidates(a);
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
@@ -219,22 +237,35 @@ internal static partial class LeashingNativeController
             float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
-                a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
+                a.Runner.Running?new(a.Activity,a.Focus,a.Activity==ActivityKind.FarmCamp?a.CampId:0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
             score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
-        var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
-        bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
+        if(SideCampsEnabled)PlanCamps(a,pawn,frame);
+        SelectLeashOption(a,pawn,frame.Time);CaptureBearing(a,pawn,frame);
+    }
+    private static void SelectLeashOption(Actor a,CCitadelPlayerPawn pawn,float evidenceTime)
+    {
+        var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,a.Activity==ActivityKind.FarmCamp?a.CampId:0):null);
+        bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running;
+        if(SideCampsEnabled&&(selected.Key.Kind!=a.Activity||selected.Key.Target!=a.Focus))a.NativeAdmissionTick=-1;
+        if(SideCampsEnabled&&a.Activity==ActivityKind.FarmCamp&&(selected.Key.Kind!=ActivityKind.FarmCamp||selected.Key.Goal!=a.CampId))a.CampExitPending=true;
+        a.Activity=selected.Key.Kind;
+        if(SideCampsEnabled&&a.Activity==ActivityKind.FarmCamp)
+        {
+            a.CampId=selected.Key.Goal;
+            if(!float.IsFinite(a.CampDeadlineAt)){a.CampDeadlineAt=GlobalVars.CurTime+a.CampProfile!.DeadlinePriorSeconds;a.CampReturnPoint=a.Scene.LanePoint.Point.HasValue?a.Scene.LanePoint.Point:a.OwnGuardian;}
+        }
         // LOOK may follow a planning-admitted/last-seen point before self FOV is
         // acquired. It is never firing authority. Refresh from this actor's frame.
         if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
-        {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
+        {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,evidenceTime==GlobalVars.CurTime?SourceId.Admission:SourceId.LastSeen,age:MathF.Max(0,GlobalVars.CurTime-evidenceTime));a.TargetAt=evidenceTime;}
         else{a.Focus=0;a.LastFace=default;}
-        int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
-        if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
+        int index=a.Activity==ActivityKind.FarmCamp?3:a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
+        if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==3?a.Scene.CampPoint:index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
-        EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
+        EmitDecision(a,selected,changed);
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {
@@ -409,10 +440,10 @@ internal static partial class LeashingNativeController
     {var header=Header(a,type,reason,flags) with {Valid=values.Length==32?uint.MaxValue:(1u<<values.Length)-1};Trace?.Append(in header,values);}
     private static void EmitDecision(Actor a,SelectionResult choice,bool changed)
     {
-        var begin=Header(a,TraceRowType.Begin) with {Total=3};Trace?.Append(in begin,[]);int recorded=0;
-        for(int i=0;i<3;i++){var option=a.Options[i];var h=Header(a,TraceRowType.Candidate) with {Kind=(ushort)option.Key.Kind,Candidate=(ushort)i,Total=3,Score=option.Score.TryValue(out float value)?value:0,Flags=a.OptionTrace[i].Scored?1u:0,Reason=(ushort)a.OptionTrace[i].Reason,Valid=(1u<<ActivityTraceTermCount)-1,Approximate=a.ActivityApproximate[i]};if(Trace?.Append(in h,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount))==true)recorded++;}
-        ushort selected=0;for(ushort i=0;i<3;i++)if(a.Options[i].Key==choice.Key){selected=i;break;}
-        var end=Header(a,TraceRowType.End) with {Selected=selected,Total=3,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
+        var begin=Header(a,TraceRowType.Begin) with {Total=(ushort)a.Options.Length};Trace?.Append(in begin,[]);int recorded=0;
+        for(int i=0;i<a.Options.Length;i++){var option=a.Options[i];var h=Header(a,TraceRowType.Candidate) with {Kind=(ushort)option.Key.Kind,Candidate=(ushort)i,Total=(ushort)a.Options.Length,Score=option.Score.TryValue(out float value)?value:0,Flags=a.OptionTrace[i].Scored?1u:0,Reason=(ushort)a.OptionTrace[i].Reason,Valid=(1u<<ActivityTraceTermCount)-1,Approximate=a.ActivityApproximate[i]};if(Trace?.Append(in h,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount))==true)recorded++;}
+        ushort selected=0;for(ushort i=0;i<a.Options.Length;i++)if(a.Options[i].Key==choice.Key){selected=i;break;}
+        var end=Header(a,TraceRowType.End) with {Selected=selected,Total=(ushort)a.Options.Length,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
         if(changed)
         {
             var values=a.ActivityTerms.AsSpan(selected*ActivityTraceTermCount,ActivityTraceTermCount);Span<int> order=stackalloc int[10]{0,1,2,3,4,5,6,7,8,9};
@@ -449,10 +480,12 @@ internal static partial class LeashingNativeController
         if(LeashAiGuard.NativeAim)ObserveNativeEvent(e);
         if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
         var victimEntity=damage.Victim;uint victim=victimEntity?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
+        if(SideCampsEnabled)ObserveCampDamage(victim,attacker,damage.HealthBefore,damage.HealthLost,victimEntity?.Schema is Schema.CNPC_TrooperNeutral);
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordStructureDamage(own,damage.Attacker);
             if(OwnedDamageVictim.Matches(own.Handle,victimEntity))RecordHotStoveDamage(own,victimEntity!,damage.HealthLost);
+            if(SideCampsEnabled){own.CampDamageDirty=true;Scheduler.MarkDirty(own.Handle,DirtyReason.Damage,GlobalVars.TickCount);}
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
             Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};
             var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);
