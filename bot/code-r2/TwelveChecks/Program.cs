@@ -2,6 +2,7 @@ using System.Numerics;
 using MetaBot.Decision.Fixtures;
 using MetaBot.Decision.Scheduling;
 using MetaBot.Model;
+if(args is ["--geometry-replay",var input,var output]){RetainedGeometryReplay.Run(input,output);return;}
 int checks=0;void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
 var six=LeashingFixture.Seats.ToArray();var seats=LeashingFixture.TwelveSeats.ToArray();
 Check(six.Length==6&&six.All(s=>s.Ordinal==0)&&six.All(s=>s.Mode==$"leash-{s.Team}-{s.Lane}"),"legacy six labels/cardinality unchanged");
@@ -70,7 +71,7 @@ Check(BirthGeometry.TryWorldBox(box,out var bmin,out var bmax)&&bmin==new Vector
 Check(BirthGeometry.Overlaps(new(100,100,0),20,0,80,bmin,bmax),"positive enclosure witness vetoes birth");
 Check(!BirthGeometry.Overlaps(new(250,100,0),20,0,80,bmin,bmax)&&!BirthGeometry.Overlaps(new(100,100,500),20,0,80,bmin,bmax),"separation checked with whole body and actual vertical interval");
 Check(!BirthGeometry.TryWorldBox(box with {AbsoluteScale=2},out _,out _)&&!BirthGeometry.TryWorldBox(box with {TriggerBloat=-1},out _,out _),"unsupported scale/bloat stays unknown");
-Check(BirthGeometry.TryWorldBox(box with {Rotation=new(0,45,0)},out var rotatedMin,out var rotatedMax)&&rotatedMin.Z== -5&&rotatedMax.Z==55,"upright trigger retains real vertical interval plus bloat under yaw");
+Check(BirthGeometry.TryWorldBox(box with {Rotation=new(0,45,0)},out var rotatedMin,out var rotatedMax)&&rotatedMin.Z< -5&&rotatedMin.Z>= -6&&rotatedMax.Z>55&&rotatedMax.Z<=56,"upright trigger retains real vertical interval plus bloat under yaw");
 Check(BirthGeometry.TryWorldBox(box with {Rotation=new(1,45,0)},out rotatedMin,out rotatedMax)&&rotatedMin.Z<-50&&rotatedMax.Z>50,"tilted trigger retains conservative3D fallback");
 Check(BirthGeometry.Overlaps(new(float.NaN,0,0),20,0,80,bmin,bmax),"invalid body cannot establish clearance");
 var timed=new WorkScheduler(12,trackWallTime:true);timed.MarkDirty(1,DirtyReason.Damage,1);timed.Pending(1,out var firstTime);timed.MarkDirty(1,DirtyReason.Admission,2);timed.TryRun(2,true,out var endTime);
@@ -103,9 +104,10 @@ foreach(float scale in new[]{.8f,1.2f,2f})
 }
 // Retained high trigger from twelve-scale-a-2026.11.26-09.00.53.
 var highTrigger=new BirthBounds(1123091085,"trigger",new(0,7360,2560),new(-10752.002f,-4928,-1024),new(10752.002f,7359.994f,1024),new(0,180.00003f,0),1,0,6,0);
-Check(BirthGeometry.TryWorldBox(highTrigger,out var highMin,out var highMax)&&highMin.Z==1536&&highMax.Z==3584,"retained high upright trigger no longer projects wide XY extent into vertical domain");
+Check(BirthGeometry.TryWorldBox(highTrigger,out var highMin,out var highMax)&&highMin.Z<=1536&&highMin.Z>=1535&&highMax.Z>=3584&&highMax.Z<=3585,"retained high upright trigger no longer projects wide XY extent into vertical domain");
 Check(!BirthGeometry.Overlaps(new(-8167.9062f,-2384.3125f,255.84375f),30,0,100,highMin,highMax),"retained first initialized Amber1pose below trigger with labelled synthetic30radius100height; actual native hull validation still required");
-Check(BirthGeometry.Overlaps(new(-8167.9062f,-2384.3125f,2000),30,0,100,highMin,highMax),"same XY inside actual trigger Z remains vetoed");
+Check(!BirthGeometry.Overlaps(new(-8167.9062f,-2384.3125f,2000),30,0,100,highMin,highMax),"prior synthetic XY positive was another circle-envelope false positive, now separated");
+Check(BirthGeometry.Overlaps(new(0,7360,2000),30,0,100,highMin,highMax),"body really inside the high trigger still vetoed");
 Check(BirthGeometry.Overlaps(new(0,7360,1430),30,0,100,highMin,highMax),"whole body plus existing16margin touching high trigger still vetoes");
 foreach(float yaw in new[]{0f,45f,90f,180.00003f,270f})
 {
@@ -142,4 +144,38 @@ foreach(var names in new (string? Cpp,string? Designer)[]{
     ("post_processing_volume","post_processing_volume"),("CPostProcessingVolume","trigger_hurt"),("CTriggerMultiple","post_processing_volume"),
     ("CPostProcessingVolume ","post_processing_volume"),("CPostProcessingVolume","POST_PROCESSING_VOLUME"),("CPostProcessingVolume","post_processing_volume ")})
     Check(!BirthGeometry.IsRenderingVolume(names.Cpp,names.Designer),"unknown, unreadable, mismatched, nonexact name pair remains in checked inventory");
+// Retained district3 blocker from twelve-render-resume-a, complete geometry tick263.
+// Body pose is native; radii/heights below are explicit fixture inputs, not a measured native hull.
+var district=new BirthBounds(2365589515,"trigger",new(-6911.999f,896,1536),new(-639.999f,-2815.9995f,-1792),new(2687.9995f,2687.999f,1792),new(0,179.99995f,0),1,0,6,0);
+var firstPose=new Vector3(-8167.9062f,-2384.3125f,255.84375f);
+Check(BirthGeometry.TryWorldBox(district,out var districtMin,out var districtMax),"retained district box supported without class exclusion");
+Check(districtMin.Y> -1793&&districtMin.Y< -1791,"true south face near -1792, not origin-centred circle -2997");
+float districtGap=districtMin.Y-firstPose.Y;
+Check(districtGap>591&&districtGap<593,"retained first body is about592u south of the actual rotated enclosure");
+foreach(float radius in new[]{16f,24f,32f,64f,128f})Check(!BirthGeometry.Overlaps(firstPose,radius,0,100,districtMin,districtMax),"retained birth clears district for labelled finite body fixture; native hull not invented");
+Check(!BirthGeometry.IsRenderingVolume(null,"citadel_trigger_in_map_district"),"unknown runtime district class never becomes rendering exclusion");
+foreach(float yaw in new[]{0f,45f,90f,179.99995f,180f,270f})
+foreach(float pitch in new[]{0f,BirthGeometry.UprightToleranceDegrees*.5f,-BirthGeometry.UprightToleranceDegrees})
+foreach(float roll in new[]{0f,BirthGeometry.UprightToleranceDegrees*.5f,-BirthGeometry.UprightToleranceDegrees})
+{
+ var shape=district with{Rotation=new(pitch,yaw,roll)};
+ Check(BirthGeometry.TryWorldBox(shape,out var lo,out var hi),"upright tolerance explicitly bounded");
+ // Independent full-Euler transform, including tolerated pitch/roll; all8 actual corners must be enclosed.
+ var matrix=Matrix4x4.CreateRotationX(roll*MathF.PI/180)*Matrix4x4.CreateRotationY(pitch*MathF.PI/180)*Matrix4x4.CreateRotationZ(yaw*MathF.PI/180);
+ foreach(float x in new[]{shape.Min.X,shape.Max.X})foreach(float y in new[]{shape.Min.Y,shape.Max.Y})foreach(float z in new[]{shape.Min.Z,shape.Max.Z})
+ {
+  var corner=Vector3.Transform(new Vector3(x,y,z),matrix)+shape.Origin;
+  Check(corner.X>=lo.X&&corner.X<=hi.X&&corner.Y>=lo.Y&&corner.Y<=hi.Y&&corner.Z>=lo.Z&&corner.Z<=hi.Z,"rotated local corners remain inside padded enclosure including small tilt");
+ }
+ var centre=Vector3.Transform((shape.Min+shape.Max)*.5f,matrix)+shape.Origin;
+ Check(BirthGeometry.Overlaps(centre,30,0,100,lo,hi),"body genuinely inside rotated trigger still vetoed");
+}
+foreach(var tilt in new[]{new Vector3(BirthGeometry.UprightToleranceDegrees*2,180,0),new Vector3(0,180,-BirthGeometry.UprightToleranceDegrees*2)})
+{
+ var tilted=district with{Rotation=tilt};Check(BirthGeometry.TryWorldBox(tilted,out var lo,out var hi)&&lo.Z<0,"outside explicit tolerance keeps original3D fallback");
+}
+var huge=district with{Min=new(-1e8f,-1e8f,-1e8f),Max=new(1e8f,1e8f,1e8f)};
+Check(BirthGeometry.TryWorldBox(huge,out var hugeLo,out var hugeHi)&&hugeLo.Z< -1e8f,"unbounded numerical inflation retains3D fallback rather than under-enclosing");
+foreach(var invalid in new[]{district with{Min=new(float.NaN,0,0)},district with{Min=new(3000,0,0)},district with{AbsoluteScale=.8f},district with{TriggerBloat=-1},district with{Rotation=new(float.PositiveInfinity,0,0)}})
+ Check(!BirthGeometry.TryWorldBox(invalid,out _,out _),"malformed/unverified bounds remain unavailable");
 Console.WriteLine($"PASS {checks} twelve fixture/lifecycle/scheduler/fairness/nav/trace/birth checks; native-free");

@@ -66,14 +66,36 @@ internal sealed class TwelveBirthGeometry
             if(current is not{IsValid:true}||current.BodyComponent?.SceneNode is not{IsValid:true} node||node.AbsOrigin!=b.Origin||node.AbsRotation!=b.Rotation)throw new InvalidOperationException("setup geometry identity/pose changed since bounded capture");
             if(b.Kind=="structure"&&b.AbsoluteScale!=1&&(!TryRead(current,b.Kind,out var live)||live.AbsoluteScale!=b.AbsoluteScale||live.Min!=b.Min||live.Max!=b.Max))throw new InvalidOperationException("scaled structure geometry changed since bounded capture");
             if(BirthGeometry.TryWorldBox(in b,out var min,out var max)&&BirthGeometry.Overlaps(point,radius,minimumZ,maximumZ,min,max))
-                throw new InvalidOperationException("conservative birth enclosure overlap: "+b.Kind+" "+b.Handle);
+                throw OverlapFailure("conservative birth enclosure overlap",current,b,min,max,point,radius,minimumZ,maximumZ,pawn);
         }
         foreach(uint handle in triggers)
         {
-            if(CBaseEntity.FromHandle(handle)?.Schema is not Schema.CBaseTrigger t||t.m_bDisabled)continue;
+            var current=CBaseEntity.FromHandle(handle);
+            if(current?.Schema is not Schema.CBaseTrigger t||t.m_bDisabled)continue;
             var touching=t.m_hTouchingEntities;if(touching.Count>256)throw new InvalidOperationException("trigger touch-list validation bound exceeded");
-            for(int i=0;pawn!=0&&i<touching.Count;i++)if(touching.RawHandle(i)==pawn)throw new InvalidOperationException("native trigger touch witness at birth");
+            for(int i=0;pawn!=0&&i<touching.Count;i++)if(touching.RawHandle(i)==pawn)
+            {
+                bool copied=TryRead(current,"trigger",out var b);
+                Vector3? min=null,max=null;if(copied&&BirthGeometry.TryWorldBox(in b,out var lo,out var hi)){min=lo;max=hi;}
+                throw OverlapFailure("native trigger touch witness at birth",current,copied?b:null,min,max,point,radius,minimumZ,maximumZ,pawn);
+            }
         }
+    }
+    private InvalidOperationException OverlapFailure(string reason,CBaseEntity entity,BirthBounds? bounds,Vector3? enclosureMin,Vector3? enclosureMax,Vector3 point,float radius,float minimumZ,float maximumZ,uint pawn)
+    {
+        identities.TryGetValue(entity.EntityHandle,out var identity);
+        static float? F(float value)=>float.IsFinite(value)?value:null;
+        static object? V(Vector3? value)=>value is{} p?new{x=F(p.X),y=F(p.Y),z=F(p.Z)}:null;
+        var detail=new{reason,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,handle=entity.EntityHandle,
+            nativeClass=identity.NativeClass,designerName=identity.DesignerName,schemaClass=entity.Schema?.GetType().Name,kind=bounds?.Kind,
+            origin=V(bounds?.Origin),min=V(bounds?.Min),max=V(bounds?.Max),rotation=V(bounds?.Rotation),
+            absoluteScale=bounds is{} b?F(b.AbsoluteScale):null,triggerBloat=bounds is{} bl?F(bl.TriggerBloat):null,
+            solidType=bounds?.SolidType,solidFlags=bounds?.SolidFlags,enclosureMin=V(enclosureMin),enclosureMax=V(enclosureMax),
+            body=new{pawn,position=V(point),radius=F(radius),minimumZ=F(minimumZ),maximumZ=F(maximumZ)},
+            scope="copied failure witness; unknown nativeClass/bounds stay null; veto remains fail-closed"};
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_BIRTH_OVERLAP",detail);
+        // The existing failure/invalid record also carries this bounded witness into server.log.
+        return new InvalidOperationException(reason+": "+entity.EntityHandle+" "+System.Text.Json.JsonSerializer.Serialize(detail));
     }
     private static (string? NativeClass,string? DesignerName) ReadIdentity(CBaseEntity e)
     {
