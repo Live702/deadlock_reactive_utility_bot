@@ -1,5 +1,7 @@
 using System.Text.Json;
 using MetaBot.Model;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Selection;
 static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
 static JsonElement Stats()=>JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());
 static long Loss(string reason)=>Stats().GetProperty("losses").GetProperty(reason).GetInt64();
@@ -52,6 +54,11 @@ try
     // A fresh session after a failed session must remain usable.
     Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"restart-completed.jsonl"));EvidenceJournalWorker.Attach();
     Require(EvidenceJournalWorker.Enqueue(Path.Combine(root,"restart.jsonl"),"fresh","fresh"),"fresh worker restarts after failure");EvidenceJournalWorker.Detach();Require(!EvidenceJournalWorker.Invalid,"session counters reset explicitly");
+    Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"fault-completed.jsonl"));EvidenceJournalWorker.Attach();
+    var fault=new ActivityFault(1,2,3,ActivityKind.LanePresence,ActivityCall.Tick,ActivityException.Argument);
+    if(!new ActivityFaultJournal(Path.Combine(root,"faults.jsonl")).TryRecord(in fault))throw new Exception("typed fault admission");
+    EvidenceJournalWorker.Detach();
+    Require(JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"faults.jsonl"))).RootElement.GetProperty("fault").GetProperty("Epoch").GetUInt64()==3,"fault formatted and durably written by worker");
     Console.WriteLine("PASS bounded worker: durable ordered writes, reference lifecycle, queue-full/closing/not-running/I-O/start loss, exact counters, rejected snapshot lease, restart; synthetic files only.");
 }
 finally{Directory.Delete(root,true);}

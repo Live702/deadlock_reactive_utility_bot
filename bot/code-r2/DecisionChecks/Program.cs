@@ -163,6 +163,18 @@ parameters.Consume(receipt with {ReceiptId=2});Require(parameters.Consume(receip
 parameters.TryRead(1,16,out reading);Require(!reading.Spent.HasValue&&!reading.OverrunCost.HasValue&&parameters.LostReceipts==1,"receipt capacity loss leaves budget uncertainty explicit");
 Require(parameters.TryRead(2,16,out reading)&&reading.Value.TryValue(out float liveValue)&&liveValue==300,"live standoff independent of budget accumulation");
 Require(LeashParameterSpecs.Standoff.Timing==ParamTiming.Live&&LeashParameterSpecs.StepForwardDepth.Timing==ParamTiming.Live&&LeashParameterSpecs.Aggression.Timing==ParamTiming.Live&&LeashParameterSpecs.DamageBudget(2).Timing==ParamTiming.FrozenAtEnter,"named leash parameters declare live versus committed timing");
+foreach(var terminal in new[]{OutcomeKind.Abandoned,OutcomeKind.Interrupted})
+{
+    var terminalActivity=new TerminalActivity(terminal);var terminalRunner=new ActivityRunner();terminalRunner.Select(terminalActivity,laneKey,context,Channel.None);terminalRunner.Tick(context,Channel.None);
+    Require(!terminalRunner.Running&&terminalActivity.Exits==1,"abandoned/interrupted are explicit terminal cleanup, not silent running");
+}
+var unavailableOptions=new[]{new ScoredOption(campKey,Estimate.Missing(EstimateStatus.Unavailable))};
+var viableFallback=selector.Select(unavailableOptions,new OptionAssessment[1],campKey);
+Require(viableFallback.Key==laneKey&&viableFallback.Degraded,"mechanically unavailable incumbent cannot be resurrected by fallback");
+var invalidLane=new[]{new ScoredOption(laneKey,Estimate.Missing(EstimateStatus.Unavailable)),new ScoredOption(campKey,default)};
+Require(selector.Select(invalidLane,new OptionAssessment[2],laneKey).Key==campKey,"fallback also respects an unavailable default lane");
+var getter=new GetterActivity();var getterRunner=new ActivityRunner();getterRunner.Select(getter,laneKey,context,Channel.None);
+Require(getterRunner.FaultCount==1&&!getterRunner.Running&&getter.Exits==1,"throwing capability getter contained inside context preparation");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
@@ -197,4 +209,17 @@ sealed class ThrowActivity(ActivityCall call):IActivity
 sealed class LongDirectSampler:ILegSampler
 {
  public LegSample Sample(Vector3 a,Vector3 b,int tick){float d=Vector3.Distance(a,b);return new(LegStatus.Complete,d>150?d*10:d,a,b);}
+}
+
+sealed class TerminalActivity(OutcomeKind outcome):IActivity
+{
+ public ActivityKind Kind=>ActivityKind.LanePresence;public Channel Channels=>Channel.Move;public int Exits;
+ public void Enter(in ActivityContext c){}public ActivityOutcome Tick(in ActivityContext c)=>new(outcome);
+ public Estimate Viability(in ActivityContext c)=>default;public void Exit(in ActivityContext c,ExitReason r){Exits++;}
+}
+sealed class GetterActivity:IActivity
+{
+ public ActivityKind Kind=>ActivityKind.LanePresence;public Channel Channels=>throw new InvalidOperationException();public int Exits;
+ public void Enter(in ActivityContext c){}public ActivityOutcome Tick(in ActivityContext c)=>new(OutcomeKind.Running);
+ public Estimate Viability(in ActivityContext c)=>default;public void Exit(in ActivityContext c,ExitReason r){Exits++;}
 }

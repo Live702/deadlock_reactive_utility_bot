@@ -3,7 +3,7 @@ namespace MetaBot.Decision.Activities;
 [Flags]
 public enum Channel : byte { None=0,Move=1,Look=2,Fire=4,Melee=8,Ability=16,Buy=32 }
 public enum OutcomeKind : byte { Running, Deferred, Completed, Abandoned, Invalidated, Failed, Interrupted, Unsupported }
-public enum ExitReason : byte { BetterOption, Completed, MechanicalInvalidity, Failed, Unsupported, OwnershipLost }
+public enum ExitReason : byte { BetterOption, Completed, MechanicalInvalidity, Failed, Unsupported, OwnershipLost, Abandoned, Interrupted }
 public readonly record struct ActivityOutcome(OutcomeKind Kind,ushort Cause=0);
 public enum ActivityCall : byte { Enter, Tick, Viability, Exit }
 public enum ActivityException : ushort { InvalidOperation=1, Argument=2, NullReference=3, Overflow=4, Other=255 }
@@ -67,23 +67,23 @@ public sealed class ActivityRunner(IActivityFaultSink? faultSink=null)
         Released=Channel.None;claims.Refresh(nativeBusy);
         if(current==activity&&option==next)return new(OutcomeKind.Running);
         Exit(in frame,ExitReason.BetterOption,nativeBusy);current=activity;option=next;epoch++;
-        var context=Context(frame,nativeBusy);
-        try{activity.Enter(in context);return new(OutcomeKind.Running);}catch(Exception error){var outcome=Fault(error,ActivityCall.Enter,in context);Exit(in frame,ExitReason.Failed,nativeBusy);return outcome;}
+        ActivityContext context=frame;
+        try{context=Context(frame,nativeBusy);activity.Enter(in context);return new(OutcomeKind.Running);}catch(Exception error){var outcome=Fault(error,ActivityCall.Enter,in context);Exit(in frame,ExitReason.Failed,nativeBusy);return outcome;}
     }
     private ActivityContext Context(ActivityContext frame,Channel busy)=>frame with {Epoch=epoch,Option=option,Granted=current==null?Channel.None:claims.Claim(epoch,current.Channels,busy)};
     public ActivityOutcome Tick(in ActivityContext frame,Channel nativeBusy)
     {
         claims.Refresh(nativeBusy);if(current==null)return new(OutcomeKind.Deferred);
-        var context=Context(frame,nativeBusy);ActivityOutcome outcome;
-        try{outcome=current.Tick(in context);}catch(Exception error){outcome=Fault(error,ActivityCall.Tick,in context);}
-        if(outcome.Kind is OutcomeKind.Completed or OutcomeKind.Invalidated or OutcomeKind.Failed or OutcomeKind.Unsupported)
-            Exit(in frame,outcome.Kind switch {OutcomeKind.Completed=>ExitReason.Completed,OutcomeKind.Invalidated=>ExitReason.MechanicalInvalidity,OutcomeKind.Unsupported=>ExitReason.Unsupported,_=>ExitReason.Failed},nativeBusy);
+        ActivityContext context=frame;ActivityOutcome outcome;
+        try{context=Context(frame,nativeBusy);outcome=current.Tick(in context);}catch(Exception error){outcome=Fault(error,ActivityCall.Tick,in context);}
+        if(outcome.Kind is OutcomeKind.Completed or OutcomeKind.Invalidated or OutcomeKind.Failed or OutcomeKind.Unsupported or OutcomeKind.Abandoned or OutcomeKind.Interrupted)
+            Exit(in frame,outcome.Kind switch {OutcomeKind.Completed=>ExitReason.Completed,OutcomeKind.Invalidated=>ExitReason.MechanicalInvalidity,OutcomeKind.Unsupported=>ExitReason.Unsupported,OutcomeKind.Abandoned=>ExitReason.Abandoned,OutcomeKind.Interrupted=>ExitReason.Interrupted,_=>ExitReason.Failed},nativeBusy);
         return outcome;
     }
     public Estimate Viability(in ActivityContext frame,Channel busy)
     {
-        if(current==null)return default;var context=Context(frame,busy);
-        try{return current.Viability(in context);}catch(Exception error){Fault(error,ActivityCall.Viability,in context);Exit(in frame,ExitReason.Failed,busy);return default;}
+        if(current==null)return default;ActivityContext context=frame;
+        try{context=Context(frame,busy);return current.Viability(in context);}catch(Exception error){Fault(error,ActivityCall.Viability,in context);Exit(in frame,ExitReason.Failed,busy);return default;}
     }
     private void Exit(in ActivityContext frame,ExitReason reason,Channel busy)
     {

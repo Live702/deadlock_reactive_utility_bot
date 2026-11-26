@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using MetaBot.Model;
+using MetaBot.Decision.Activities;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -8,7 +9,7 @@ using System.Text.Json;
 internal static class EvidenceJournalWorker
 {
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
-    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null);
+    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null);
     private const int Capacity=256;
     private sealed class Session
     {
@@ -76,6 +77,7 @@ internal static class EvidenceJournalWorker
         }
         Lose(s,loss.Value);return false;
     }
+    internal static bool EnqueueFault(string path,in ActivityFault fault)=>TryEnqueue(new(path,"","N5_ACTIVITY_FAULT",Fault:fault));
     internal static bool Enqueue(string path,string line,string marker)=>TryEnqueue(new(path,line,marker));
     // Always consumes packet ownership: accepted -> worker, rejected -> release here.
     internal static bool EnqueueSnapshot(string path,in WorldSnapshotPacket packet)
@@ -101,6 +103,7 @@ internal static class EvidenceJournalWorker
     }
     private static Record Format(Record record)
     {
+        if(record.Fault is{} fault)return new(record.Path,JsonSerializer.Serialize(new{kind="activity-fault",fault,scope="runtime failure, not a tactical veto"}),record.Marker);
         if(record.Snapshot is not{} packet)return record;
         var formatted=packet.FormatOnWorker();return new(record.Path,formatted.Line,formatted.Marker);
     }

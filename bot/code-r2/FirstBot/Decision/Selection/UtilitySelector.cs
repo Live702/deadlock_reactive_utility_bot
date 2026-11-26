@@ -75,7 +75,16 @@ public sealed class UtilitySelector
         }
         int selected=-1;float best=float.NegativeInfinity;
         for(int kind=0;kind<Kinds;kind++)if(bestIndex[kind]>=0&&bestScore[kind]>best){selected=bestIndex[kind];best=bestScore[kind];}
-        if(selected<0)return new(true,incumbent??new OptionKey(ActivityKind.LanePresence,0,0),0,false,true,0,false);
+        if(selected<0)
+        {
+            bool Viable(OptionKey key,ReadOnlySpan<ScoredOption> values)
+            {foreach(ref readonly var value in values)if(value.Key==key&&(value.Score.Status==EstimateStatus.Unavailable||value.Reason==UnscoredReason.MechanicallyUnavailable||value.Reason==UnscoredReason.InvalidKind))return false;return true;}
+            if(incumbent is{} kept&&Viable(kept,options))return new(true,kept,0,false,true,0,false);
+            var lane=new OptionKey(ActivityKind.LanePresence,0,0);
+            if(Viable(lane,options))return new(true,lane,0,false,true,0,false);
+            foreach(ref readonly var candidate in options)if((int)candidate.Key.Kind<Kinds&&Viable(candidate.Key,options))return new(true,candidate.Key,0,false,true,0,false);
+            return new(false,lane,0,false,true,0,false);
+        }
         int ties=0;
         for(int kind=0;kind<Kinds;kind++)if(bestIndex[kind]>=0&&bestScore[kind]==best)
         {ties++;if(options[bestIndex[kind]].Key==incumbent)selected=bestIndex[kind];}
