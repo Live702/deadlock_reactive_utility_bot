@@ -358,6 +358,7 @@ public sealed partial class FirstBot : N5PluginBase
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         if (!simulating) return;
+        RecordOnlyControl.Tick();
         _runStarted ??= GlobalVars.CurTime;
         if (!_quitRequested && float.TryParse(Environment.GetEnvironmentVariable("N5_RUN_SECONDS"),
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
@@ -366,6 +367,7 @@ public sealed partial class FirstBot : N5PluginBase
         {
             _quitRequested = true;
             Log("run-ended", new { duration, reason = "operator-requested-bounded-probe" });
+            RecordOnlyControl.Stop(); // queue tv_stoprecord before native quit
             PluginFrameCosts.EndWindow();
             long shutdownStart=Stopwatch.GetTimestamp();
             bool shutdownComplete=false;
@@ -472,6 +474,7 @@ public sealed partial class FirstBot : N5PluginBase
         _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
+        RecordOnlyControl.Reset();
     }
     protected override void OnModifierEventCore(ModifierEvent e)=>LeashingNativeController.Damage(e);
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
@@ -479,6 +482,7 @@ public sealed partial class FirstBot : N5PluginBase
         using var callbackCost=PluginFrameCosts.Measure(Name,"Clear"); Cleanup(); caller.Reply("Probe bots removed."); }
     private void Cleanup()
     {
+        RecordOnlyControl.Stop();
         _compositionBudget.Clear();
         _inputs.Clear();
         foreach (var id in _owned.Keys.ToArray())
