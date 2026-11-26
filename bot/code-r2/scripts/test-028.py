@@ -27,7 +27,7 @@ def fixture():
                        guardianConVar=1300, sourcedRange=1000, rangeSource='synthetic source', policyInput=False,
                        position=dict(x=10000, y=10000, z=0)) for team in [2, 3]]
     config = dict(schema='028-synthetic-v1', synthetic=True, actors=actors, targets=targets,
-                  camps=[dict(id='A',controller=ident(70),campEpoch='A-1', membershipSource='synthetic native spawn catalog', members=[ident(40), ident(41)])], structures=structures)
+                  camps=[dict(id='A',controller=ident(70),campEpoch='developer-epoch-1', membershipSource='synthetic native spawn catalog', members=[ident(40), ident(41)])], structures=structures)
     rows = []
 
     def add(kind, tick, channel='N5_COMBAT', **fields):
@@ -59,7 +59,7 @@ def fixture():
             add('applied-damage', base+7, 'native-damage', native=True, nativeSource='synthetic DamageTaken', healthLost=10, damageSource='bullet', execution=execution, **common)
             add('kill', base+8, 'native-kill', native=True, nativeSource='synthetic entity_killed', cause='combat', **common)
         if target == 41:
-            add('camp-cleared', base+9, 'native-camp', native=True, nativeSource='synthetic OnCampCleared', actor=None,controller=ident(70),campEpoch='A-1',camp='A')
+            add('camp-cleared', base+9, 'native-camp', native=True, nativeSource='synthetic OnCampCleared', actor=None,controller=ident(70),campEpoch='developer-epoch-1',developerEpochNumber=1,camp='A')
     return config, rows
 
 

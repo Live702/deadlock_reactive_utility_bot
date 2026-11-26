@@ -51,6 +51,17 @@ if(args.Length==4 && args[0]=="--recheck-ground")
 {
     GroundClassifierRecheck.Run(args[1],args[2],args[3]);return;
 }
+var campEpochs=new Combat028CampEpochs();var campController=new Combat028Identity(70,2);
+Combat028Identity[] campMembers=[new(40,2),new(41,2),new(42,2)];
+var firstCampEpoch=campEpochs.Capture(campController,"[PR#]se_utility_neutrals","","[PR#]se_utility_neutrals",campMembers);
+if(firstCampEpoch.Resolution!="developer-exact-controller-targetname-to-spawn-squad")throw new Exception("Camp fallback stripped or invented native name");
+var beforeClear=campEpochs.Cleared(campController); // same-tick clear before last kill is permitted
+campEpochs.Killed(campMembers[0]);campEpochs.Killed(campMembers[1]);
+bool partialRefused=false;try{campEpochs.Capture(campController,"[PR#]se_utility_neutrals","","[PR#]se_utility_neutrals",[new(40,3),new(41,3),new(42,3)]);}catch(InvalidOperationException){partialRefused=true;}
+if(!partialRefused)throw new Exception("Partial live epoch was overwritten");
+campEpochs.Killed(campMembers[2]);var secondCampEpoch=campEpochs.Capture(campController,"[PR#]se_utility_neutrals","","[PR#]se_utility_neutrals",[new(40,3),new(41,3),new(42,3)]);
+if(firstCampEpoch.Number==secondCampEpoch.Number || !firstCampEpoch.Members.Span.SequenceEqual(campMembers))throw new Exception("Respawn mixed/replaced immutable original roster");
+if(campEpochs.Cleared(new(70,3))!=null)throw new Exception("Reused controller generation inherited old epoch");
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);

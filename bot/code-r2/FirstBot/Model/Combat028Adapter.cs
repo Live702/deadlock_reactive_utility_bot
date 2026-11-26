@@ -48,13 +48,20 @@ public static class Combat028Adapter
     }
     public static JsonObject KillRecord(string id,int tick,string role,Combat028Identity? actor,Combat028Identity? target,string? episode,string cause="combat")
     {var row=Record(id,tick,"kill","native-kill",role,actor,target,episode,"entity_killed; pre-deletion identity archive");row["cause"]=cause;return row;}
-    public static JsonObject CampClear(string id,int tick,string role,Combat028Identity? actor,string? camp)
-    {var row=Record(id,tick,"camp-cleared","native-camp",role,actor,null,null,"OnCampCleared; explicit native activator");row["camp"]=camp;row["attribution"]=actor==null||string.IsNullOrWhiteSpace(camp)?"unknown":"explicit-native-activator";return row;}
-    public static JsonObject CampMembership(string camp,IReadOnlyList<Combat028Identity> members,string nativeSource)
+    public static JsonObject CampClear(string id,int tick,string role,Combat028Identity? actor,string? camp,Combat028Identity? controller=null,int? epoch=null)
+    {
+        var row=Record(id,tick,"camp-cleared","native-camp",role,actor,null,null,"OnCampCleared; archived native Caller, observed Activator");
+        row["camp"]=camp;row["controller"]=controller==null?null:Identity(controller);row["campEpoch"]=epoch==null?null:"developer-epoch-"+epoch;
+        row["activatorAttribution"]=actor==null?"unknown":"observed-native-activator; not sole-clearer proof";
+        row["attribution"]=controller==null || epoch==null?"unknown-controller-epoch":"archived-controller-immutable-developer-epoch";return row;
+    }
+    public static JsonObject CampMembership(string camp,IReadOnlyList<Combat028Identity> members,string nativeSource,Combat028Identity? controller=null,int? epoch=null,string? nativeName=null,string? targetName=null,string? resolution=null)
     {
         if(string.IsNullOrWhiteSpace(camp)||string.IsNullOrWhiteSpace(nativeSource)||members.Count==0||members.Any(m=>!m.Valid)||members.Distinct().Count()!=members.Count)
             throw new ArgumentException("sourced nonempty unique camp membership required");
-        return new(){["id"]=camp,["members"]=new JsonArray(members.Select(m=>(JsonNode)Identity(m)).ToArray()),["membershipSource"]=nativeSource};
+        return new(){["id"]=camp,["members"]=new JsonArray(members.Select(m=>(JsonNode)Identity(m)).ToArray()),["membershipSource"]=nativeSource,
+            ["controller"]=controller==null?null:Identity(controller),["campEpoch"]=epoch==null?null:"developer-epoch-"+epoch,["epochSource"]="developer-generated; immutable roster, not native counter",
+            ["rawNativeName"]=nativeName,["rawTargetName"]=targetName,["resolution"]=resolution};
     }
     public static JsonObject Break(string id,int tick,string role,Combat028Identity? actor,Combat028Identity? target,string? episode,bool heavyOnly,string? execution)
     {var row=Record(id,tick,"break","native-break",role,actor,target,episode,"OnBreak; native breaker and heavy-only VData");row["heavyOnly"]=heavyOnly;row["execution"]=execution;return row;}
@@ -84,7 +91,7 @@ public static class Combat028Adapter
         JsonObject output=Text("kind") switch {
             "applied-damage" or "pre-damage"=>Damage(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["healthLost"]?.GetValue<int>()??0,Text("damageSource"),raw["execution"]?.GetValue<string>(),Text("kind")=="applied-damage"),
             "kill"=>KillRecord(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),Text("cause")),
-            "camp-cleared"=>CampClear(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Text("camp")),
+            "camp-cleared"=>CampClear(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Text("camp"),Id("controller"),raw["developerEpochNumber"]?.GetValue<int>()),
             "break"=>Break(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["heavyOnly"]?.GetValue<bool>()==true,raw["execution"]?.GetValue<string>()),
             "reward"=>Reward(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["breakEvent"]?.GetValue<string>(),raw["amount"]?.GetValue<int>(),raw["nativeSource"]?.GetValue<string>(),proof),
             _=>(JsonObject)raw.DeepClone()};

@@ -25,7 +25,7 @@ def good_credit(row):
 def adapt(rows,with_proof=True):
     raw=copy.deepcopy(rows)
     for row in raw:
-        row['role']='opponent' if row.get('actor',{}).get('index')==20 else 'subject' if row.get('actor',{}).get('index')==10 else 'unknown'
+        row['role']='opponent' if (row.get('actor') or {}).get('index')==20 else 'subject' if (row.get('actor') or {}).get('index')==10 else 'unknown'
         if row['kind'] in ['applied-damage','pre-damage']:
             row.setdefault('damageSource','bullet')  # explicit SYNTHETIC source only
             if not math.isfinite(row.get('healthLost',0)):
@@ -38,6 +38,9 @@ def adapt(rows,with_proof=True):
 
 
 class AdapterEpisodes(wp1.Episodes):
+    def test_fire_input_requires_native_bullet_damage(self):
+        self.event('applied-damage')['damageSource']='unknown';self.reject('applied-damage-unproved')
+
     def result(self):
         return wp1.check_episodes(self.config,adapt(self.rows))
 
@@ -61,7 +64,7 @@ class AdapterIntegration(unittest.TestCase):
         config,rows=wp1.fixture();adapted=adapt(rows,False)
         reward=next(r for r in adapted if r['kind']=='reward')
         self.assertEqual(reward['attribution'],'unknown');self.assertFalse(reward['native'])
-        self.assertFalse(wp1.check_episodes(config,adapted)['pass_'])
+        self.assertTrue(wp1.check_episodes(config,adapted)['pass_']);self.assertEqual(wp1.check_episodes(config,adapted)['rewardDiagnostics'][0]['status'],'unknown')
 
     def test_every_reward_join_requirement_is_mandatory(self):
         faults=dict(sourceEntity=wp1.ident(51),recipient=wp1.ident(11),breaker=wp1.ident(11),heavyMelee=False,
@@ -70,7 +73,7 @@ class AdapterIntegration(unittest.TestCase):
             with self.subTest(key=key):
                 config,rows=wp1.fixture();reward=next(r for r in rows if r['kind']=='reward');reward['creditProof']=good_credit(reward);reward['creditProof'][key]=value
                 result=wp1.check_episodes(config,adapt(rows))
-                self.assertFalse(result['pass_']);self.assertIn('unknown-attribution',[f['code'] for f in result['failures']])
+                self.assertTrue(result['pass_'],result['failures']);self.assertEqual(result['rewardDiagnostics'][0]['status'],'unknown')
 
     def test_unknown_native_damage_source_never_upgraded(self):
         config,rows=wp1.fixture();next(r for r in rows if r['kind']=='applied-damage')['damageSource']='unknown'

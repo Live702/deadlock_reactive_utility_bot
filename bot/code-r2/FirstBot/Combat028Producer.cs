@@ -17,9 +17,7 @@ public sealed class Combat028Producer : N5PluginBase
     private static string? Path,OpponentPath,CatalogPath;
     private static readonly Schema.CInfoTrooperNeutralSpawn?[] CampSpawns=new Schema.CInfoTrooperNeutralSpawn?[128];
     private static readonly Schema.CNPC_TrooperNeutral?[] CampNeutrals=new Schema.CNPC_TrooperNeutral?[128];
-    private static readonly Combat028Identity[] CampPool=new Combat028Identity[64*128];
-    private static readonly string?[] CampNames=new string?[64];
-    private static int CampSlots;
+    private static Combat028CampEpochs CampEpochs=new();
     private static int Sequence,OpponentSequence,CatalogSequence;
     private static Combat028IdentityArchive Archive=new();
     private static readonly Dictionary<uint,string> Roles=new();
@@ -55,7 +53,7 @@ public sealed class Combat028Producer : N5PluginBase
         Path=Environment.GetEnvironmentVariable("N5_028_RECORD_FILE");
         if(string.IsNullOrWhiteSpace(Path))Path=null;
         OpponentPath=Path==null?null:Path+"-opponent";CatalogPath=Path==null?null:Path+"-catalog";
-        CampSlots=0;Array.Clear(CampNames);Array.Clear(CampPool);
+        CampEpochs=new();
         Roles.EnsureCapacity(16384);Links.EnsureCapacity(4096);
         Sequence=OpponentSequence=CatalogSequence=0;Archive=new();Roles.Clear();Links.Clear();Array.Clear(ClassKinds);Array.Clear(ClassGeneration);
         if(Path!=null)
@@ -96,7 +94,9 @@ public sealed class Combat028Producer : N5PluginBase
         if(Path==null)return HookResult.Continue;
         // Intentionally no FromIndex fallback after deletion or reuse.
         var actor=Archive.Resolve(e.GetInt("entindex_attacker",-1));var target=Archive.Resolve(e.GetInt("entindex_killed",-1));
-        if(Role(actor)=="unknown" && Role(target)=="unknown")return HookResult.Continue;
+        bool campMember=target is{} killed && CampEpochs.ForMember(killed)!=null;
+        if(target is{} dead)CampEpochs.Killed(dead);
+        if(Role(actor)=="unknown" && Role(target)=="unknown" && !campMember)return HookResult.Continue;
         int tick=GlobalVars.TickCount;var link=Link(actor,target);string role=Role(actor);
         string cause=actor is {} attacker && Class(attacker)==2?"structure":actor is {} combatant && Class(combatant)==1?"combat":"unknown";
         var packet=new Combat028Packet(Combat028PacketKind.Kill,++Sequence,tick,role,actor,target,link.Episode,Source:cause);
@@ -108,32 +108,49 @@ public sealed class Combat028Producer : N5PluginBase
     {
         using var cost=PluginFrameCosts.Measure(Name,"Membership");
         if(caller.Player!=null || Path==null)throw new CommandException("Dedicated enabled capture required");
-        if(GlobalVars.CurTime>=15 || CampSlots==64)throw new CommandException("Camp catalog is bounded first15s initialization only");
-        for(int slot=0;slot<CampSlots;slot++)if(CampNames[slot]==camp)throw new CommandException("Camp membership already captured");
-        int spawnCount=0,neutralCount=0,memberCount=0;
+        Schema.CInfoTrooperNeutralCamp? controller=null;string nativeName="",targetName="";
+        foreach(var candidate in GameEntities.OfType<Schema.CInfoTrooperNeutralCamp>())
+        {
+            if(candidate.Entity is not{IsValid:true})continue;
+            string raw=candidate.m_iszCampName,name=candidate.Entity.Name;
+            if((string.IsNullOrEmpty(raw)?name:raw)!=camp)continue;
+            if(controller!=null)throw new CommandException("Ambiguous exact controller name");
+            controller=candidate;nativeName=raw;targetName=name;
+        }
+        var controllerIdentity=Capture(controller?.Entity)??throw new CommandException("Resolved native controller required");
+        int spawnCount=0,neutralCount=0,memberCount=0,expectedSpawns=0;
+        Span<Combat028Identity> members=stackalloc Combat028Identity[128];
+        Span<bool> usedSpawns=stackalloc bool[128];usedSpawns.Clear();
         try
         {
             foreach(var spawn in GameEntities.OfType<Schema.CInfoTrooperNeutralSpawn>())
-            {if(spawn.Entity is not {IsValid:true})continue;if(spawnCount==128)throw new CommandException("Spawn catalog overflow");CampSpawns[spawnCount++]=spawn;}
+            {if(spawn.Entity is not {IsValid:true})continue;if(spawnCount==128)throw new CommandException("Spawn catalog overflow");
+                if(spawn.m_iszSquadName==camp){if(spawn.m_iszNeutralSubclass!="neutral_specimen_weak" || spawn.Entity.TeamNum!=4)throw new CommandException("Expected utility spawn subclass/team mismatch");expectedSpawns++;}
+                CampSpawns[spawnCount++]=spawn;}
             foreach(var neutral in GameEntities.OfType<Schema.CNPC_TrooperNeutral>())
             {if(neutral.Entity is not {IsValid:true})continue;if(neutralCount==128)throw new CommandException("Neutral catalog overflow");CampNeutrals[neutralCount++]=neutral;}
+            if(expectedSpawns!=3)throw new CommandException("Expected all3 authored utility spawn points");
             for(int i=0;i<neutralCount;i++)
             {
-                var neutral=CampNeutrals[i]!;int matches=0;bool requested=false;
+                var neutral=CampNeutrals[i]!;if(neutral.Entity is not{IsValid:true,IsAlive:true} || neutral.Entity.Health<=0)continue;int matches=0,matched=-1;bool requested=false;
                 for(int j=0;j<spawnCount;j++)
                 {
                     var spawn=CampSpawns[j]!;
                     if(System.Numerics.Vector3.DistanceSquared(spawn.Entity!.Position,neutral.m_vecSpawnOrigin)>64)continue;
-                    matches++;if(spawn.m_iszSquadName==camp)requested=true;
+                    matches++;if(spawn.m_iszSquadName==camp){requested=true;matched=j;}
                 }
                 if(requested && matches!=1)throw new CommandException("Ambiguous native spawn membership");
-                if(requested && Capture(neutral.Entity) is {} member)CampPool[CampSlots*128+memberCount++]=member;
+                if(requested && Capture(neutral.Entity) is {} member)
+                {
+                    if(usedSpawns[matched] || neutral.Entity.TeamNum!=4 || neutral.Entity.SubclassVData?.Name!="neutral_specimen_weak")throw new CommandException("Incomplete/ambiguous native utility member subclass/team/spawn");
+                    usedSpawns[matched]=true;members[memberCount++]=member;
+                }
             }
-            if(memberCount==0)throw new CommandException("Unknown/empty native camp membership");
-            int poolSlot=CampSlots++;CampNames[poolSlot]=camp;
-            // Each pool slot is used once per run and never overwritten while queued.
+            if(memberCount!=3)throw new CommandException("Expected complete3-member live utility roster before encounter");
+            var epoch=CampEpochs.Capture(controllerIdentity,camp,nativeName,targetName,members[..memberCount]);
             var packet=new Combat028Packet(Combat028PacketKind.CampMembership,++CatalogSequence,GlobalVars.TickCount,"unknown",null,null,
-                Source:"native spawn origin to unique native spawn squad;8-unit tolerance",Camp:camp,CampMembers:CampPool.AsMemory(poolSlot*128,memberCount));
+                Source:"native exact controller name + spawn squad/subclass/team + unique live neutral spawn-origin within8; developer epoch",Camp:camp,CampMembers:epoch.Members,
+                CampController:epoch.Controller,CampEpoch:epoch.Number,CampNativeName:epoch.NativeName,CampTargetName:epoch.TargetName,CampResolution:epoch.Resolution);
             EvidenceJournalWorker.Enqueue028(CatalogPath!,in packet);
         }
         finally {Array.Clear(CampSpawns);Array.Clear(CampNeutrals);}
@@ -142,9 +159,11 @@ public sealed class Combat028Producer : N5PluginBase
     public void CampCleared(EntityOutputEvent e)
     {
         using var cost=PluginFrameCosts.Measure(Name,"CampCleared");
-        if(Path==null)return;var actor=Capture(e.Activator);string role=Role(actor);int tick=GlobalVars.TickCount;
-        string? camp=(e.Caller?.Schema as Schema.CInfoTrooperNeutralCamp)?.m_iszCampName;
-        var packet=new Combat028Packet(Combat028PacketKind.CampClear,++Sequence,tick,role,actor,null,Camp:camp);
+        if(Path==null || e.Caller?.Schema is not Schema.CInfoTrooperNeutralCamp)return;var actor=Capture(e.Activator);string role=Role(actor);int tick=GlobalVars.TickCount;
+        var controller=Capture(e.Caller);
+        var epoch=controller is{} known?CampEpochs.Cleared(known):null;
+        string? camp=epoch?.Camp??(e.Caller?.Schema as Schema.CInfoTrooperNeutralCamp)?.m_iszCampName;
+        var packet=new Combat028Packet(Combat028PacketKind.CampClear,++Sequence,tick,role,actor,null,Camp:camp,CampController:controller,CampEpoch:epoch?.Number);
         EvidenceJournalWorker.Enqueue028(Path,in packet);
     }
     [EntityOutputHook("*","OnBreak",HookMode.Post)]
