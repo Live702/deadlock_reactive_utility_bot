@@ -175,6 +175,15 @@ var invalidLane=new[]{new ScoredOption(laneKey,Estimate.Missing(EstimateStatus.U
 Require(selector.Select(invalidLane,new OptionAssessment[2],laneKey).Key==campKey,"fallback also respects an unavailable default lane");
 var getter=new GetterActivity();var getterRunner=new ActivityRunner();getterRunner.Select(getter,laneKey,context,Channel.None);
 Require(getterRunner.FaultCount==1&&!getterRunner.Running&&getter.Exits==1,"throwing capability getter contained inside context preparation");
+var leashLane=new LaneGeometry(4,2,[Vector3.Zero,new Vector3(1000,0,0)],"synthetic leash lane");
+var behindReference=PositionAttractors.BehindFront(leashLane,2,Known(500),Known(100));
+var aheadValue=PositionAttractors.NearWave(new(600,0,0),behindReference,100,1);var behindValue=PositionAttractors.NearWave(new(400,0,0),behindReference,100,1);
+Require(behindReference.Value.X==400&&aheadValue.TryValue(out float aheadAttractor)&&behindValue.TryValue(out float behindAttractor)&&behindAttractor>aheadAttractor,"behind-front reference makes ahead worse than behind without a hard wall");
+var ownSide3=PositionAttractors.BehindFront(leashLane,3,Known(500),Known(100));Require(ownSide3.Value.X==600,"behind-front reverses correctly for team3");
+Require(PositionAttractors.LaneCandidates(leashLane,2,Known(500),new(900,0,0),100,proposals)==8&&proposals[0].X==900&&proposals.Any(p=>p.X<=200),"candidates include current position and lane retreat beyond one ring radius");
+for(int i=0;i<positionCandidates.Length;i++)positionCandidates[i]=positionCandidates[i] with {NativeSnapConfirmed=false};
+var holdChoice=PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport,currentPosition:PositionEstimate.From(new(50,0,0),SourceId.OwnNative));
+Require(holdChoice.HasChoice&&holdChoice.Degraded&&holdChoice.HoldOnly&&!holdChoice.Score.HasValue&&holdChoice.Point.Value.X==50,"all-unscored positions request labelled current hold, never an unsnapped route");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {

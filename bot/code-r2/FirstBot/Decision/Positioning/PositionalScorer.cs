@@ -1,6 +1,7 @@
 using System.Numerics;
 using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Selection;
+using MetaBot.Model;
 namespace MetaBot.Decision.Positioning;
 // Per missing admitted contributor: damage-over-the-field-horizon for threat, support units for safety.
 public readonly record struct UnknownContributionPrior(UncertainPolicy Policy,float Pessimistic,float Neutral,float Optimistic)
@@ -11,7 +12,7 @@ public readonly record struct PositionWeights(float Threat,float Safety,float Tr
 public readonly record struct PositionCandidate(int Id,PositionEstimate Point,bool NativeSnapConfirmed,FieldResult Fields,Estimate Attractor,Estimate Travel);
 public enum PositionReason : byte { Scored, SnapUnready, UnknownField, UnknownAttractorOrTravel, InvalidConfiguration }
 public readonly record struct PositionScore(int Id,Estimate Score,float DamageTerm,float SafetyTerm,float AttractorTerm,float TravelTerm,bool UsedPrior,PositionReason Reason);
-public readonly record struct PositionChoice(bool HasChoice,int Id,PositionEstimate Point,Estimate Score,bool KeptIncumbent,EstimateStatus Status);
+public readonly record struct PositionChoice(bool HasChoice,int Id,PositionEstimate Point,Estimate Score,bool KeptIncumbent,EstimateStatus Status,bool Degraded=false,bool HoldOnly=false);
 public static class PositionAttractors
 {
     // Shared soft attractor; radius is a response-curve scale, never an eligibility wall.
@@ -19,6 +20,24 @@ public static class PositionAttractors
     {
         if(!PositionEstimate.Finite(point)||!wave.HasValue||!float.IsFinite(radius)||radius<=0||!float.IsFinite(weight))return default;
         return Estimate.From(weight*MathF.Exp(-Vector3.Distance(point,wave.Value)/radius),SourceId.Assessment,age:wave.Age,estimated:true);
+    }
+    public static PositionEstimate BehindFront(LaneGeometry lane,int team,Estimate friendlyFrontProgress,Estimate standoff)
+    {
+        if(team is not(2 or 3)||!friendlyFrontProgress.TryValue(out float front)||!standoff.TryValue(out float distance)||distance<0)return default;
+        return PositionEstimate.From(lane.AtProgress(Math.Clamp(front-distance,0,lane.Length),team),SourceId.Assessment,
+            MathF.Max(friendlyFrontProgress.Age,standoff.Age),friendlyFrontProgress.Precision+standoff.Precision+standoff.Spread,estimated:true);
+    }
+    // Proposals use team-oriented lane progress; Z remains unverified until native snap/level checks.
+    public static int LaneCandidates(LaneGeometry lane,int team,Estimate behindProgress,Vector3 current,float step,Span<Vector3> candidates)
+    {
+        if(candidates.Length<8||candidates.Length>16||team is not(2 or 3)||!behindProgress.TryValue(out float progress)||!PositionEstimate.Finite(current)||!float.IsFinite(step)||step<=0)return 0;
+        Vector3 Point(float offset)=>lane.AtProgress(Math.Clamp(progress+offset,0,lane.Length),team);
+        candidates[0]=current;candidates[1]=Point(0);candidates[2]=Point(-3*step);candidates[3]=Point(-step);candidates[4]=Point(step);candidates[5]=Point(3*step);
+        var direction=Point(step)-Point(-step);var flat=new Vector2(direction.X,direction.Y);
+        flat=flat.LengthSquared()>0?Vector2.Normalize(flat):Vector2.UnitX;var side=new Vector3(-flat.Y,flat.X,0)*step;
+        candidates[6]=Point(0)+side;candidates[7]=Point(0)-side;
+        for(int i=8;i<candidates.Length;i++){float angle=(i-8)*MathF.Tau/(candidates.Length-8);candidates[i]=Point(0)+new Vector3(MathF.Cos(angle),MathF.Sin(angle),0)*step;}
+        return candidates.Length;
     }
     public static int Ring(Vector3 center,float radius,Span<Vector3> candidates)
     {
@@ -39,7 +58,7 @@ public static class PositionalScorer
         value+=unknown*contribution;return float.IsFinite(value);
     }
     public static PositionChoice Choose(ReadOnlySpan<PositionCandidate> candidates,Span<PositionScore> trace,PositionWeights weights,
-        UnknownContributionPrior threatPrior,UnknownContributionPrior supportPrior,int? incumbent=null)
+        UnknownContributionPrior threatPrior,UnknownContributionPrior supportPrior,int? incumbent=null,PositionEstimate currentPosition=default)
     {
         if(trace.Length<candidates.Length)throw new ArgumentException("One score slot per position required");
         bool configured=float.IsFinite(weights.Threat)&&weights.Threat>=0&&float.IsFinite(weights.Safety)&&weights.Safety>=0&&float.IsFinite(weights.Travel)&&weights.Travel>=0&&
@@ -61,7 +80,8 @@ public static class PositionalScorer
             if(c.Id==incumbent)previous=i;
             if(value>maximum||value==maximum&&(best<0||c.Id==incumbent||candidates[best].Id!=incumbent&&c.Id<candidates[best].Id)){maximum=value;best=i;}
         }
-        if(best<0)return new(false,0,default,default,false,EstimateStatus.Deferred);
+        if(best<0)return new(true,incumbent??-1,currentPosition,default,false,EstimateStatus.Deferred,Degraded:true,HoldOnly:true);
+        // HoldOnly is an explicit motor request: no fabricated snapped destination and no known score.
         bool kept=false;
         if(previous>=0&&previous!=best&&trace[previous].Score.TryValue(out float old)&&maximum<=old+weights.Hysteresis){best=previous;kept=true;}
         return new(true,candidates[best].Id,candidates[best].Point,trace[best].Score,kept,EstimateStatus.Estimated);
