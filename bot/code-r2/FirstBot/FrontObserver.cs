@@ -40,6 +40,7 @@ internal static class FrontObserver
     private static readonly Dictionary<uint,float> Due=new();
     internal static void AdvancePolicies()
     {
+        if(TwelveFixtureRuntime.Enabled)return; // twelve profile excludes unrelated farm diagnostics, never adds planning capacity.
         if(Server.MapName!="dl_midtown" || LaneGeometryCatalog.Current.Count<3)return;
         foreach(var old in Due.Keys.Where(a=>!BotOwnership.Contains(a)).ToArray())Due.Remove(old);
         float now=GlobalVars.CurTime;

@@ -7,6 +7,7 @@ public sealed partial class FirstBot
 {
     private bool TryAddLeashingFixture()
     {
+        if(TwelveFixtureRuntime.Enabled)return AdvanceTwelveFixture();
         if(!LeashAiGuard.Verify(force:true))return false;
         if(Server.MapName!="dl_midtown")
         {Log("refused",new{reason="leashing fixture requires sourced dl_midtown map"});return false;}
