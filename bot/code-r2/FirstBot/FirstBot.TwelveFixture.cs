@@ -89,7 +89,7 @@ public sealed partial class FirstBot
                 {
                     var seat=missing[0];if(seat.Ordinal==1&&trustedRadius<=0)return false;
                     if(trustedRadius>0)ValidateAllTwelveSnaps();
-                    var point=twelveSnaps[seat];if(trustedRadius>0)ValidateTwelveOccupancy(point,trustedRadius,0);
+                    var point=twelveSnaps[seat];if(trustedRadius>0)ValidateTwelveOccupancy(point,trustedRadius,0,seat.Team);
                     var pawn=Bots.Add(Heroes.Inferno,seat.Team,point,BotDifficulty.Easy,assignLane:false);if(pawn==null){Log("twelve-add-retry",new{seat,reason="native creation refused; only this missing seat retried"});return false;}
                     // Own the pawn immediately, including a malformed return, for ordinary cleanup.
                     _owned[pawn.EntityHandle]=new(){Start=point,Goal=point,Mode=seat.Mode,Seat=seat,IntendedLane=seat.Lane,Ready=false,LastProgress=GlobalVars.CurTime};BotOwnership.Register(pawn.EntityHandle,false,BotDifficulty.Easy);
@@ -103,7 +103,7 @@ public sealed partial class FirstBot
                 if(TwelveFixtureRuntime.Roster.Complete&&TwelveFixtureRuntime.Registered.Count==12)
                 {
                     if(TwelveHeroes().Count(p=>p.IsValid)!=12)throw new InvalidOperationException("initial pawn cardinality is not12");
-                    foreach(var b in TwelveFixtureRuntime.Roster.Bindings)ValidateTwelveOccupancy(CBaseEntity.FromHandle<CCitadelPlayerPawn>(b.Pawn)!.Position,twelveRadii[b.Pawn],b.Pawn);
+                    foreach(var b in TwelveFixtureRuntime.Roster.Bindings)ValidateTwelveOccupancy(CBaseEntity.FromHandle<CCitadelPlayerPawn>(b.Pawn)!.Position,twelveRadii[b.Pawn],b.Pawn,b.Seat.Team);
                     EmitTwelveCommonPose();
                     if(Environment.GetEnvironmentVariable("N5_TWELVE_VALIDATE_ONLY")=="1")
                     {
@@ -129,7 +129,7 @@ public sealed partial class FirstBot
         {
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(binding.Pawn);
             if(pawn is not{IsValid:true,IsAlive:true}||!TwelveBirthGeometry.TryRead(pawn,"hero",out var hull)||!BirthSeparation.TryOrientedRadius(hull.Min,hull.Max,hull.Rotation,out float radius))throw new InvalidOperationException("final common pose/hull unavailable");
-            twelveGeometry.Validate(pawn.Position,radius,hull.Min.Z,hull.Max.Z,pawn.EntityHandle);
+            twelveGeometry.Validate(pawn.Position,radius,hull.Min.Z,hull.Max.Z,pawn.EntityHandle,binding.Seat.Team);
             bodies.Add((binding,pawn.Position,hull,radius));
         }
         float minimum=float.PositiveInfinity;int pairs=0;
@@ -144,10 +144,10 @@ public sealed partial class FirstBot
             bodies=bodies.Select(b=>new{seat=b.Binding.Seat,pawn=b.Binding.Pawn,controller=b.Binding.Controller,slot=b.Binding.Slot,generation=b.Binding.Generation,position=Point(b.Position),mins=Point(b.Hull.Min),maxs=Point(b.Hull.Max),rotation=Point(b.Hull.Rotation),absoluteScale=b.Hull.AbsoluteScale,radius=b.Radius,initialized=twelveInitialized.TryGetValue(b.Binding.Pawn,out var at)?Point(at):null}).ToArray(),
             scope="one game-thread pose set; conservative envelopes; trigger/vent completeness UNKNOWN, not a full volume certificate"});
     }
-    private void ValidateTwelveOccupancy(Vector3 point,float radius,uint except)
+    private void ValidateTwelveOccupancy(Vector3 point,float radius,uint except,int birthTeam)
     {
         // Provisional same-hero envelope before creation; every actual body is checked again.
-        if(except==0)twelveGeometry.Validate(point,radius,trustedMinZ,trustedMaxZ,0);
+        if(except==0)twelveGeometry.Validate(point,radius,trustedMinZ,trustedMaxZ,0,birthTeam);
         foreach(var pawn in TwelveHeroes().Where(p=>p.IsValid&&p.EntityHandle!=except))
         {
             float other=twelveRadii.GetValueOrDefault(pawn.EntityHandle,trustedRadius);if(other<=0||!BirthSeparation.Clear(point,radius,pawn.Position,other))throw new InvalidOperationException("birth/live pawn overlap or missing bounds");
@@ -163,10 +163,10 @@ public sealed partial class FirstBot
             if(!twelveInitialized.TryGetValue(pawn.EntityHandle,out var initializedAt))throw new InvalidOperationException("earliest initialized pose missing");
             TwelveFixtureRuntime.Receipt("INITIALIZED_POSE",b,new{tick=GlobalVars.TickCount,time=GlobalVars.CurTime,supplied=Point(twelveSnaps[b.Seat]),created=twelveCreated.TryGetValue(b.Pawn,out var cp)?Point(cp):null,initialized=Point(initializedAt),actualReadyPose=Point(pawn.Position),controllerLane=(int)controller.AssignedLane,botLane=(int)pawn.BotLane,absoluteScale=hull.AbsoluteScale,hull=Nav.GetHull(pawn),displacementFromSnap=Vector3.Distance(initializedAt,twelveSnaps[b.Seat]),readyDriftFromInitialized=Vector3.Distance(pawn.Position,initializedAt)});
         }
-        if(b.Generation==1)twelveGeometry.Validate(pawn.Position,radius,hull.Min.Z,hull.Max.Z,pawn.EntityHandle);
+        if(b.Generation==1)twelveGeometry.Validate(pawn.Position,radius,hull.Min.Z,hull.Max.Z,pawn.EntityHandle,b.Seat.Team);
         TwelveFixtureRuntime.Receipt("HULL",b,new{mins=Point(collision.Mins),maxs=Point(collision.Maxs),rotation=Point(pawn.Rotation),radius,authority=pawn.Rotation.X==0&&pawn.Rotation.Z==0?"verified upright horizontal enclosing circle":"conservative full3D enclosing radius"});
         twelveRadii[pawn.EntityHandle]=radius;if(trustedRadius<=0){trustedRadius=radius;trustedMinZ=hull.Min.Z;trustedMaxZ=hull.Max.Z;ValidateAllTwelveSnaps();}
-        if(b.Generation==1)ValidateTwelveOccupancy(pawn.Position,radius,pawn.EntityHandle);
+        if(b.Generation==1)ValidateTwelveOccupancy(pawn.Position,radius,pawn.EntityHandle,b.Seat.Team);
         if(!TwelveFixtureRuntime.Roster.Ready(pawn.EntityHandle,pawn.TeamNum,(int)pawn.BotLane))throw new InvalidOperationException("ready binding refused");
         _owned[pawn.EntityHandle].Ready=true;BotOwnership.MarkInitialized(pawn.EntityHandle);LeashingNativeController.Register(pawn,b.Seat.Lane);if(TwelveFixtureRuntime.Failed)throw new InvalidOperationException(TwelveFixtureRuntime.Failure);
     }

@@ -3,6 +3,7 @@ using MetaBot.Decision.Fixtures;
 using MetaBot.Decision.Scheduling;
 using MetaBot.Model;
 if(args is ["--geometry-replay",var input,var output]){RetainedGeometryReplay.Run(input,output);return;}
+if(args is ["--birth-preflight",var captured,var profile,var report]){RetainedGeometryReplay.RunProfile(captured,profile,report);return;}
 int checks=0;void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
 var six=LeashingFixture.Seats.ToArray();var seats=LeashingFixture.TwelveSeats.ToArray();
 Check(six.Length==6&&six.All(s=>s.Ordinal==0)&&six.All(s=>s.Mode==$"leash-{s.Team}-{s.Lane}"),"legacy six labels/cardinality unchanged");
@@ -178,4 +179,19 @@ var huge=district with{Min=new(-1e8f,-1e8f,-1e8f),Max=new(1e8f,1e8f,1e8f)};
 Check(BirthGeometry.TryWorldBox(huge,out var hugeLo,out var hugeHi)&&hugeLo.Z< -1e8f,"unbounded numerical inflation retains3D fallback rather than under-enclosing");
 foreach(var invalid in new[]{district with{Min=new(float.NaN,0,0)},district with{Min=new(3000,0,0)},district with{AbsoluteScale=.8f},district with{TriggerBloat=-1},district with{Rotation=new(float.PositiveInfinity,0,0)}})
  Check(!BirthGeometry.TryWorldBox(invalid,out _,out _),"malformed/unverified bounds remain unavailable");
+Check(BirthGeometry.IsMapDistrict(null,"citadel_trigger_in_map_district")&&BirthGeometry.IsMapDistrict("CCitadelMapDistrictTrigger","citadel_trigger_in_map_district"),"approved exact district label accepts missing server-only or correct native class");
+foreach(var names in new (string? Cpp,string? Name)[]{(null,null),(null,"citadel_trigger_in_map_district "),("CTriggerHurt","citadel_trigger_in_map_district"),(null,"citadel_trigger_teleport"),(null,"ignore_out_of_play_area"),(null,"hotel_exit"),(null,"shop_tunnel"),(null,"tunnel"),(null,"interior"),(null,"citadel_trigger_capture_zipline")})
+    Check(!BirthGeometry.IsMapDistrict(names.Cpp,names.Name),"unapproved gameplay trigger or mismatched district class keeps its veto");
+foreach(int team in new[]{2,3})
+{
+    Check(BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector",team,team)&&BirthGeometry.IsOwnTeamDetector("CTriggerTrooperDetector","trigger_trooper_detector",team,team),"exact own-team radius sensor receives approved per-birth exception");
+    Check(!BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector",team==2?3:2,team),"enemy detector retains veto");
+    Check(!BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector",null,team)&&!BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector",0,team),"unknown detector team retains veto");
+    Check(!BirthGeometry.IsOwnTeamDetector("CTriggerHurt","trigger_trooper_detector",team,team)&&!BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector ",team,team),"misnamed/misclassed detector retains veto");
+}
+Check(!BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector",0,0),"unknown birth team cannot turn unknown detector into own team");
+var detectorFixture=new BirthBounds(999,"trigger",Vector3.Zero,new(-100,-100,-10),new(100,100,100),Vector3.Zero,1);
+Check(BirthGeometry.TryWorldBox(detectorFixture,out var detectorLo,out var detectorHi)&&BirthGeometry.Overlaps(Vector3.Zero,32,0,100,detectorLo,detectorHi),"detector fixture genuinely overlaps before scoped classification");
+bool DetectorVeto(int? detectorTeam,int birthTeam)=>!BirthGeometry.IsOwnTeamDetector(null,"trigger_trooper_detector",detectorTeam,birthTeam)&&BirthGeometry.Overlaps(Vector3.Zero,32,0,100,detectorLo,detectorHi);
+Check(!DetectorVeto(2,2)&&DetectorVeto(3,2)&&DetectorVeto(null,2),"identical detector geometry skips ONLY own team, never enemy or unknown");
 Console.WriteLine($"PASS {checks} twelve fixture/lifecycle/scheduler/fairness/nav/trace/birth checks; native-free");

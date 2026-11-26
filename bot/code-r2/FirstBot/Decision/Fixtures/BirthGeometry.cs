@@ -9,6 +9,10 @@ public static class BirthGeometry
     // Both names must come from this full-handle entity at runtime, not map coordinates.
     public static bool IsRenderingVolume(string? nativeClass,string? designerName)
         =>nativeClass=="CPostProcessingVolume"&&designerName=="post_processing_volume";
+    public static bool IsMapDistrict(string? nativeClass,string? designerName)
+        =>designerName=="citadel_trigger_in_map_district"&&(nativeClass==null||nativeClass=="CCitadelMapDistrictTrigger");
+    public static bool IsOwnTeamDetector(string? nativeClass,string? designerName,int? detectorTeam,int birthTeam)
+        =>birthTeam is 2 or 3&&detectorTeam==birthTeam&&designerName=="trigger_trooper_detector"&&(nativeClass==null||nativeClass=="CTriggerTrooperDetector");
     public static bool SupportedScale(string kind,float scale)=>float.IsFinite(scale)&&scale>0&&(kind=="structure"||scale==1);
     public static bool TryWorldBox(in BirthBounds b,out Vector3 min,out Vector3 max)
     {

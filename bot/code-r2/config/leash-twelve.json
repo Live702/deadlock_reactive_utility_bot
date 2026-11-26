@@ -16,33 +16,33 @@
       "lane": 1,
       "ordinal": 0,
       "xyz": [
-        -8167.92,
-        -2384.31,
-        259.25
+        -9472,
+        -2216,
+        251.03143
       ],
-      "source": "existing approved birth pin"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 2,
       "lane": 1,
       "ordinal": 1,
       "xyz": [
-        -7953.713,
-        -2563.0972,
-        259.24982
+        -9472,
+        -2696,
+        251.03143
       ],
-      "source": "accepted ground anchor snap27; NEW birth approval required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 3,
       "lane": 1,
       "ordinal": 0,
       "xyz": [
-        -7104.8478218594855,
-        2177.219895916987,
-        248.28125
+        -7280,
+        2424,
+        251.28125
       ],
-      "source": "existing GuardianApproach 550u seed formula; runtime snap required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 3,
@@ -60,44 +60,44 @@
       "lane": 4,
       "ordinal": 0,
       "xyz": [
-        71.02,
-        -2337,
-        379.25
+        1880,
+        -2032,
+        379.03125
       ],
-      "source": "existing approved birth pin"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 2,
       "lane": 4,
       "ordinal": 1,
       "xyz": [
-        -6.5897217,
-        -2514.944,
-        379.92267
+        1880,
+        -2512,
+        379.03125
       ],
-      "source": "accepted ground anchor snap54; NEW birth approval required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 3,
       "lane": 4,
       "ordinal": 0,
       "xyz": [
-        -92.29404245130655,
-        2232.760934154079,
-        376.03125
+        -1880,
+        1952,
+        379.03125
       ],
-      "source": "existing GuardianApproach 550u seed formula; runtime snap required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 3,
       "lane": 4,
       "ordinal": 1,
       "xyz": [
-        38.83546702318205,
-        2606.130534593564,
-        376.03125
+        -1880,
+        2432,
+        379.03125
       ],
-      "source": "NEW GuardianApproach 950u seed; birth approval and runtime snap required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 2,
@@ -126,26 +126,27 @@
       "lane": 6,
       "ordinal": 0,
       "xyz": [
-        8197.459374221171,
-        2261.443947807744,
-        248.0314
+        9448,
+        1576,
+        251.0314
       ],
-      "source": "existing GuardianApproach 550u seed formula; runtime snap required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     },
     {
       "team": 3,
       "lane": 6,
       "ordinal": 1,
       "xyz": [
-        7983.728929360042,
-        2552.6921020599107,
-        248.0314
+        9648,
+        2536,
+        251.0314
       ],
-      "source": "NEW GuardianApproach 950u seed; birth approval and runtime snap required"
+      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
     }
   ],
   "workerCapacity": 1024,
   "outcomeJudged": true,
   "normalHealthDamage": true,
-  "triggerVentCoverage": "UNKNOWN even after typed enclosure/touch checks; birth-review learning decision required"
+  "triggerVentCoverage": "UNKNOWN even after typed enclosure/touch checks; birth-review learning decision required",
+  "birthProposalAuthority": "n1 new births GO; n2 13.23.42 district-label rule and13.57.19 own-team detector rule; every other veto retained; validate-only first"
 }

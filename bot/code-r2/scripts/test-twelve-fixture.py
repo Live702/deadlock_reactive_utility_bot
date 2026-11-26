@@ -29,6 +29,14 @@ class Tests(unittest.TestCase):
  def test_context_layout_unchanged(self):
   s=(ROOT/'FirstBot/LeashingNativeController.cs').read_text();context=s.split('private static void EmitContext',1)[1].split('internal static void EndFrame',1)[0]
   self.assertNotIn('TwelveFixtureRuntime.Enabled',context);self.assertIn('values[16]=position.X',context)
+ def test_birth_team_is_explicit_and_unknown_not_exempt(self):
+  fixture=(ROOT/'FirstBot/FirstBot.TwelveFixture.cs').read_text();geometry=(ROOT/'FirstBot/TwelveBirthGeometry.cs').read_text()
+  self.assertIn('uint pawn,int birthTeam)',geometry)
+  self.assertIn('ReadTeam(current),birthTeam',geometry)
+  self.assertIn('team=teams[b.Handle]',geometry)
+  self.assertIn('pawn.EntityHandle,b.Seat.Team)',fixture);self.assertIn('pawn.EntityHandle,binding.Seat.Team)',fixture)
+  self.assertIn('excludedDistricts=',geometry);self.assertIn('IsMapDistrict(identity.NativeClass,identity.DesignerName)',geometry)
+  self.assertIn('touching.RawHandle(i)==pawn',geometry)
  def test_rendering_identity_authority_and_disclosure(self):
   geometry=(ROOT/'FirstBot/TwelveBirthGeometry.cs').read_text()
   resolve=geometry.index('var e=CBaseEntity.FromHandle(handles[copied]);')
