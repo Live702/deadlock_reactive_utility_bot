@@ -84,6 +84,10 @@ Require(incumbentScore.TryValue(out float keep)&&keep==0&&switchingScore.TryValu
 Consideration[] unknownTerm=[new(default,1,.02f,UncertainPolicy.Neutral,.1f,.5f,.9f)];
 Require(UtilityScoring.Score(unknownTerm,[],0,laneKey,null,default).Status==EstimateStatus.Estimated,"uncertain prior resolution explicit in result");
 Require(!selector.Select([new(laneKey,default)]).HasChoice,"missing scores defer selection instead of inventing zero");
+Combatant[] partialActors=[fighters[0],fighters[1] with {Dps=Known(10)},fighters[1] with {Handle=3,Dps=default}];
+var partial=Fields.At(Vector3.Zero,2,partialActors,2,100);
+Require(partial.ExpectedDamage.TryValue(out float knownDamage)&&knownDamage==20&&partial.KnownThreats==1&&partial.UnknownThreats==1,"known damage preserved alongside unknown admitted contributors");
+Require(partial.ExpectedDamage.Status==EstimateStatus.Estimated&&partial.ExpectedDamage.Source==SourceId.Assessment&&partial.NearestUnknownThreatReach.TryValue(out float missingReach)&&missingReach==100,"partial field carries derived provenance and nearest unknown reach");
 Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler/S0 checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {

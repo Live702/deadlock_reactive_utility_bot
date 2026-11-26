@@ -1,7 +1,7 @@
 using System.Numerics;
 namespace MetaBot.Decision;
 public enum EstimateStatus : byte { Unknown, Known, Estimated, Unavailable, Deferred }
-public enum SourceId : ushort { None, Admission, OwnNative, PublicMap, NativeRouteSample, DeveloperPrior, LastSeen, PublicEvent }
+public enum SourceId : ushort { None, Admission, OwnNative, PublicMap, NativeRouteSample, DeveloperPrior, LastSeen, PublicEvent, Assessment, Utility }
 public readonly record struct Estimate
 {
     private readonly float value;

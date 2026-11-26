@@ -34,7 +34,7 @@ public static class UtilityScoring
             if(!switchingCost.TryValue(out float penalty)||penalty<0)return default;
             score-=penalty;estimated|=switchingCost.Status==EstimateStatus.Estimated;age=MathF.Max(age,switchingCost.Age);spread+=switchingCost.Spread;
         }
-        return Estimate.From(score,SourceId.DeveloperPrior,spread,age,estimated:estimated);
+        return Estimate.From(score,SourceId.Utility,spread,age,estimated:estimated);
     }
 }
 // S0: each kind's value is its maximum target score, so equal duplicate targets add no kind bias.
