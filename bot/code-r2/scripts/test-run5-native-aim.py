@@ -1,11 +1,21 @@
 """Source/channel boundary checks only: no engine invocation or native-success claim."""
 from pathlib import Path
+import re
 r=Path(__file__).resolve().parents[1]
 source=(r/'FirstBot/LeashingNativeController.NativeAim.cs').read_text()
 hook=source.split('internal static void ApplyNativeInput(',1)[1].split('private static void ObserveNativeActions(',1)[0]
 for forbidden in ['Viewangles!.X=','Viewangles.X=','brain.ApplyMovement(','.Motor.Apply(','proof.Allows(']:assert forbidden not in hook,forbidden
 assert 'ValveAimResearchAdapter.ComposeNative(command,world)' in hook
-assert 'Viewangles' not in hook
+# Run17 reads copied native angles for its versioned command trace. Reads are
+# allowed; direct writes or writes through the observed view alias are not.
+def writes_view(text):
+    aliases=re.findall(r'\bvar\s+(\w+)\s*=\s*\w+\.Viewangles\s*;',text)
+    roots='Viewangles[!?]?'+''.join('|'+re.escape(a) for a in aliases)
+    return bool(re.search(r'\b(?:'+roots+r')\s*\.\s*[XYZ]\s*(?:=(?!=)|[+*/-]=|\+\+|--)|\.Viewangles\s*=(?!=)',text))
+assert not writes_view(hook),'native view write in command hook'
+assert not writes_view('var view=b.Viewangles; float? yaw=view?.Y;')
+for mutation in ['b.Viewangles.X=1;', 'b.Viewangles!.Y += 1;', 'b.Viewangles = other;', 'var view=b.Viewangles; view.Y=1;']:
+    assert writes_view(mutation),mutation
 target=source.split('private static void SetNativeEnemy(',1)[1].split('private static bool ApplyNativeAim(',1)[0]
 assert 'NativeAdapter.TickTarget(pawn,chosen)' in target
 null_branch=target.split('if(chosen==null)',1)[1].split('var receipt=NativeAdapter.TickTarget',1)[0]
