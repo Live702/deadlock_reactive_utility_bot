@@ -5,7 +5,7 @@ using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Selection;
 namespace MetaBot.Decision.Activities;
 public enum LeashTargetClass : byte { None, Minion, Tower, Hero }
-public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default);
+public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default,Estimate LookThreat=default,bool SeenForLook=false);
 public readonly record struct TargetWeights(float Minion,float Tower,float Hero,float LastHit,float DistancePenalty);
 public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default);
 public readonly record struct LeashCommand(uint Actor,int Tick,ulong Epoch,PositionEstimate Stand,PositionEstimate Face,uint Target,LeashTargetClass TargetClass,bool MoveRequested,bool FireRequested,bool HoldOnly);
@@ -28,6 +28,20 @@ public sealed record TargetUtilityProfile(float Epsilon,float HealthCurveScale,f
 }
 public static class LeashTargetSelection
 {
+    // LOOK ranks admitted threats independently of the fire target; retreat never acquires Fire.
+    public static LeashTargetChoice ThreatToLookAt(LeashScene scene)
+    {
+        LeashTargetChoice best=default;float nearest=float.PositiveInfinity;
+        foreach(ref readonly var target in scene.Targets)
+        {
+            if(!target.Alive||!target.SeenForLook||target.Class==LeashTargetClass.None||target.AdmittedTick!=scene.Tick||!target.Position.HasValue)continue;
+            float threat=target.LookThreat.TryValue(out float value)?MathF.Max(0,value):0;
+            float distance=scene.Self.HasValue?Vector3.DistanceSquared(scene.Self.Value,target.Position.Value):float.PositiveInfinity;
+            if(!best.HasTarget||threat>best.Score||threat==best.Score&&(distance<nearest||distance==nearest&&target.Handle<best.Target.Handle))
+            {best=new(true,target,threat,!target.LookThreat.HasValue);nearest=distance;}
+        }
+        return best;
+    }
     public static LeashTargetChoice Choose(LeashScene scene,ActivityKind activity)
     {
         if(activity==ActivityKind.RetreatHeal||scene.TargetUtility is not{} profile)return default;
@@ -89,11 +103,10 @@ public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParam
         var point=activity switch {ActivityKind.PressureStructure=>Scene.TowerPoint,ActivityKind.RetreatHeal=>Scene.RetreatPoint,_=>Scene.LanePoint};
         TargetChoice=LeashTargetSelection.Choose(Scene,activity);
         var face=TargetChoice.HasTarget?TargetChoice.Target.Position:point.Point;
-        if(activity==ActivityKind.RetreatHeal&&Scene.Self.HasValue)
+        if(activity==ActivityKind.RetreatHeal)
         {
-            float nearest=float.PositiveInfinity;
-            foreach(ref readonly var threat in Scene.Targets)if(threat.AdmittedTick==context.Tick&&threat.Position.HasValue&&threat.Class is LeashTargetClass.Hero or LeashTargetClass.Minion)
-            {float d=Vector3.DistanceSquared(Scene.Self.Value,threat.Position.Value);if(d<nearest){nearest=d;face=threat.Position;}}
+            var threat=LeashTargetSelection.ThreatToLookAt(Scene);
+            if(threat.HasTarget)face=threat.Target.Position;
         }
         bool holding=point.HoldOnly||!point.HasChoice;
         Command=new(context.Actor,context.Tick,context.Epoch,holding?Scene.Self:point.Point,face,TargetChoice.HasTarget?TargetChoice.Target.Handle:0,TargetChoice.Target.Class,

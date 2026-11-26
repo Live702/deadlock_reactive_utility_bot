@@ -6,16 +6,14 @@ public static class Aim
     // Rotate analog input with the view, preserving the requested world movement vector.
     public static AimedInput At(Vector3 eye, Vector3 target, float oldYawDegrees, float forward, float left)
     {
-        var delta = target - eye;
-        if (!float.IsFinite(delta.LengthSquared()) || delta.LengthSquared() < .001f ||
+        if (!AimGeometry.TryAngles(eye,target,out float pitchDegrees,out float yawDegrees) ||
             !float.IsFinite(oldYawDegrees) || !float.IsFinite(forward) || !float.IsFinite(left))
             throw new ArgumentException("Nonfinite or coincident aim input.");
-        float oldYaw = oldYawDegrees * MathF.PI / 180f;
+        float oldYaw = MathF.IEEERemainder(oldYawDegrees,360) * MathF.PI / 180f;
         var world = new Vector2(forward*MathF.Cos(oldYaw)-left*MathF.Sin(oldYaw),
             forward*MathF.Sin(oldYaw)+left*MathF.Cos(oldYaw));
-        float yaw = MathF.Atan2(delta.Y,delta.X);
-        float pitch = -MathF.Atan2(delta.Z,new Vector2(delta.X,delta.Y).Length());
-        return new(pitch*180f/MathF.PI,yaw*180f/MathF.PI,
+        float yaw = yawDegrees*MathF.PI/180;
+        return new(pitchDegrees,yawDegrees,
             Vector2.Dot(world,new(MathF.Cos(yaw),MathF.Sin(yaw))),
             Vector2.Dot(world,new(-MathF.Sin(yaw),MathF.Cos(yaw))));
     }

@@ -210,7 +210,7 @@ var leashScene=new LeashScene(){Actor=1,Tick=1,Alive=true,Self=PositionEstimate.
     LanePoint=new(true,0,PositionEstimate.From(new(300,0,0),SourceId.Assessment),Known(1),false,EstimateStatus.Estimated),
     TowerPoint=new(true,1,PositionEstimate.From(new(400,0,0),SourceId.Assessment),Known(1),false,EstimateStatus.Estimated),
     RetreatPoint=new(true,2,PositionEstimate.From(Vector3.Zero,SourceId.Assessment),Known(1),false,EstimateStatus.Estimated)};
-LeashTarget[] leashTargets=[new(10,LeashTargetClass.Minion,PositionEstimate.From(new(350,0,0),SourceId.Admission),Known(10),1,true,default,Alive:true),new(11,LeashTargetClass.Hero,PositionEstimate.From(new(500,0,0),SourceId.Admission),Known(100),1,true,default,Alive:true),new(12,LeashTargetClass.Tower,PositionEstimate.From(new(600,0,0),SourceId.Admission),Known(1000),1,true,Known(1),Alive:true)];
+LeashTarget[] leashTargets=[new(10,LeashTargetClass.Minion,PositionEstimate.From(new(350,0,0),SourceId.Admission),Known(10),1,true,default,Alive:true,SeenForLook:true),new(11,LeashTargetClass.Hero,PositionEstimate.From(new(500,0,0),SourceId.Admission),Known(100),1,true,default,Alive:true,SeenForLook:true),new(12,LeashTargetClass.Tower,PositionEstimate.From(new(600,0,0),SourceId.Admission),Known(1000),1,true,Known(1),Alive:true,SeenForLook:true)];
 using var targetProfileDoc=System.Text.Json.JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json"));
 leashScene.TargetUtility=TargetUtilityProfile.Read(targetProfileDoc.RootElement.GetProperty("targetUtility"));
 leashScene.SetTargets(leashTargets);

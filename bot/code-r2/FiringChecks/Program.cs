@@ -58,4 +58,5 @@ foreach(string name in new[]{"cautious","aggressive"})
     Require(firstFovDenied&&turned&&fired&&firstFire>profile.ReactionSeconds,"turn from behind into FOV and native alignment after reaction, without .25s look expiry");
     Console.WriteLine($"PASS {name}: outside-FOV look reacquired/aligned at {firstFire:F3}s under synthetic native-aim feedback");
 }
+AimGeometryChecks.Run(Require);
 Console.WriteLine("PASS current-fire denial classification, identity/query freshness, reaction and retained admitted-look acquisition; no native execution.");

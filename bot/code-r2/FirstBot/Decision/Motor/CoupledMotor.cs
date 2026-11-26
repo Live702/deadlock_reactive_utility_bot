@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using MetaBot.Model;
 namespace MetaBot.Decision.Motor;
 public sealed record MotorProfile(string Name,string Authority,float ReactionSeconds,float BallisticSeconds,float OvershootFraction,float SettleSeconds,
     float TrackingLagSeconds,float AimErrorDegrees,float AngularSpeedErrorGain,float TurnRateDegrees,float Easing,float FireAlignmentDegrees)
@@ -27,7 +28,7 @@ public sealed class CoupledMotor(MotorProfile profile,uint seed)
         bool ready=false;string phase="no-focus";
         if(hasFace)
         {
-            var delta=f.Face.Value-f.Eye;float targetYaw=MathF.Atan2(delta.Y,delta.X)*180/MathF.PI,targetPitch=-MathF.Atan2(delta.Z,new Vector2(delta.X,delta.Y).Length())*180/MathF.PI;
+            if(!AimGeometry.TryAngles(f.Eye,f.Face.Value,out float targetPitch,out float targetYaw))return Compose(f,pitch,yaw,false,false,"invalid-face");
             if(!acquired||focus!=f.Focus||f.Now<priorNow)
             {
                 acquired=true;focus=f.Focus;acquiredAt=f.Now;
