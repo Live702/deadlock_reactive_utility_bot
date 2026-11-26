@@ -46,6 +46,7 @@ internal static partial class LeashingNativeController
         bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
         if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
+
         if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
         {
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
@@ -130,11 +131,12 @@ internal static partial class LeashingNativeController
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
+        if(TwelveFixtureRuntime.Enabled)EmitTwelveCommand(a,receipt,b,running);
+        else EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
         a.NativeInputCalls++;a.NativeInputTick=tick;
         float attack=b.ButtonsPb is{} knownButtons?(knownButtons.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:float.NaN;
         Span<float> values=stackalloc float[4]{attack,b.Forwardmove,b.Leftmove,(float)a.Executor};
-        Emit(a,TraceRowType.Parameter,values,123,0x80000000);
+        if(!TwelveFixtureRuntime.Enabled)Emit(a,TraceRowType.Parameter,values,123,0x80000000);
         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
     }
     private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)

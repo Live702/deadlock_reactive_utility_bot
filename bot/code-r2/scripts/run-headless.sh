@@ -21,4 +21,10 @@ fi
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
 [[ "${5:-0}" == 1 ]] && args+=(--delegation-hold-experiment)
 [[ "${3:-0}" == 1 ]] && args+=(--long)
+case "${6:-}" in
+    '') ;;
+    validate) args+=(--twelve-validate-only) ;;
+    approved) args+=(--twelve-births-approved) ;;
+    *) echo 'Sixth argument must be validate or approved for explicit twelve mode.' >&2; exit 2 ;;
+esac
 exec python3 -B "$tool_root/scripts/runtime-run.py" "${args[@]}"

@@ -69,6 +69,12 @@ public sealed class SharedTraceBudget
     }
     public void Store(uint observer,uint target,float now,VisibilityEvidence result)
     {Slice(now);Cache[(observer,target)]=result;}
+    public IReadOnlyList<TraceShareStats> AllStatistics()
+    {
+        TraceShareStats One((uint Actor,string Consumer) key)
+        {var t=Totals.GetValueOrDefault(key);var bucket=(key.Actor,BudgetConsumer(key.Consumer));return new(key.Actor,key.Consumer,Quotas.GetValueOrDefault(bucket),Used.GetValueOrDefault(bucket),t.Traces,t.Hits,t.Caps,bucket.Item2,OwnerConflicts.GetValueOrDefault(key));}
+        return Roster.SelectMany(a=>Consumers.Select(c=>One((a,c)))).Concat(Totals.Keys.Where(k=>!Consumers.Contains(k.Consumer)).Select(One)).ToArray();
+    }
     public IReadOnlyList<TraceShareStats> Statistics()=>Totals.Select(p=>new TraceShareStats(p.Key.Actor,p.Key.Consumer,
         Quotas.GetValueOrDefault((p.Key.Actor,BudgetConsumer(p.Key.Consumer))),Used.GetValueOrDefault((p.Key.Actor,BudgetConsumer(p.Key.Consumer))),p.Value.Traces,p.Value.Hits,p.Value.Caps,BudgetConsumer(p.Key.Consumer),OwnerConflicts.GetValueOrDefault(p.Key))).ToArray();
 }

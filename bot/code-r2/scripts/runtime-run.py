@@ -10,7 +10,8 @@ ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
 SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
-ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT']
+ENV_KEYS=['N5_NATIVE_MOVEMENT_CAPTURE','N5_LEASH_TWELVE','N5_TWELVE_BIRTHS_APPROVED','N5_TWELVE_VALIDATE_ONLY','N5_LEASH_RUN_ID','N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT']
+
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -51,6 +52,15 @@ def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experime
     if delegated and not native_aim:raise RuntimeError('Delegation requires labelled native-aim research')
     if delegation_hold_experiment and not(native_aim and delegated):raise RuntimeError('HOLD experiment requires native-aim delegation')
     env['N5_DELEGATION_HOLD_EXPERIMENT']='1' if delegation_hold_experiment else '0' # never inherit an accidental opt-in
+def configure_twelve(env,enabled,approved=False,validation=False,run_id='',requested=None):
+    requested={} if requested is None else requested
+    if (approved or validation) and not enabled:raise RuntimeError('Twelve birth flags require explicit twelve mode')
+    if enabled:
+        if approved==validation:raise RuntimeError('Choose exactly validation-only or reviewed-birth twelve mode')
+        if env.get('N5_DELEGATION_HOLD_EXPERIMENT')=='1':raise RuntimeError('Twelve mode requires HOLD OFF')
+        if any(k not in requested for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):raise RuntimeError('Twelve mode requires explicit team executor configuration')
+        env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # no full NativeB nested capture in12 profile
+    env.update(N5_LEASH_TWELVE='1' if enabled else '0',N5_TWELVE_BIRTHS_APPROVED='1' if enabled and approved else '0',N5_TWELVE_VALIDATE_ONLY='1' if enabled and validation else '0',N5_LEASH_RUN_ID=run_id)
 def live_hashes():
     result=[]
     for rel in LIVE_FILES:
@@ -146,10 +156,16 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     return errors
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
+    twelve=a.mode=='leash-twelve'
+    if (a.twelve_births_approved or a.twelve_validate_only) and not twelve:raise RuntimeError('Twelve birth flags require explicit twelve mode')
+    if twelve and not (a.twelve_births_approved or a.twelve_validate_only):raise RuntimeError('Birth review approval or validation-only fixture required')
+    research=a.mode in ('native-aim','leash-twelve');leash=a.mode in ('leash','native-aim','leash-twelve');proto=a.mode in ('proto','leash','native-aim','leash-twelve');acceptance_profile='leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     if a.delegation_hold_experiment and not research:raise RuntimeError('HOLD experiment is research-only')
+    if twelve and a.delegation_hold_experiment:raise RuntimeError('Twelve mode requires HOLD OFF')
+    if a.twelve_births_approved and a.twelve_validate_only:raise RuntimeError('Choose birth validation or approved play, not both')
+
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
@@ -168,20 +184,21 @@ def main():
         env['WSLENV']=':'.join(token for token in inherited.get('WSLENV','').split(':') if token and not token.split('/')[0].upper().startswith('N5_'))
         baseline=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())['env']
         env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
-    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash','native-aim') else '0')
+    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash','native-aim','leash-twelve') else '0')
     env.update(N5_PROTO='1' if proto and not leash else '0',N5_028_TROOPER='1' if proto and not leash else '0',N5_LEASHING_SLICE='1' if leash else '0')
     if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ,a.delegation_hold_experiment)
     if proto and not leash:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
+    configure_twelve(env,twelve,a.twelve_births_approved,a.twelve_validate_only,a.label,os.environ)
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
-    acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
+    acceptance_profile='leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
     if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4','004-diagnostic-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
@@ -217,7 +234,7 @@ def main():
         manifest.update(acceptanceProfile=acceptance_profile,prototype=True,
             configSHA256={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()},
             profiles=[dict(path=str(p.relative_to(SOURCE_ROOT)),sha256=digest(p)) for p in sorted((SOURCE_ROOT/'config').rglob('*leash*.json'))] if leash else [dict(path='config/proto-profile-default.json',sha256=digest(SOURCE_ROOT/'config/proto-profile-default.json'))],
-            fixture=dict(actors=6,hero='Infernus',teams=[2,3],lanes=[1,4,6],source='FirstBot/Decision/Fixtures/LeashingFixture.cs',spawn='USER-approved lane placement; base exit deferred',executors={'2':env['N5_LEASH_TEAM2_EXECUTOR'],'3':env['N5_LEASH_TEAM3_EXECUTOR']}) if leash else None,
+            fixture=dict(actors=12 if twelve else 6,hero='Infernus',teams=[2,3],lanes=[1,4,6],source='FirstBot/Decision/Fixtures/LeashingFixture.cs',spawn='USER-approved lane placement; base exit deferred',executors={'2':env['N5_LEASH_TEAM2_EXECUTOR'],'3':env['N5_LEASH_TEAM3_EXECUTOR']}) if leash else None,
             leashTraceJournal=str(prefix)+'-leash-trace.jsonl' if leash else None,
             effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},effectiveWSLENV=env['WSLENV'],
             protoPlanJournal=str(prefix)+'-proto-plans.jsonl',behaviourAcceptance='USER SME review; no counted series or behavioural pass bars',
@@ -226,6 +243,13 @@ def main():
         observation_dir=logs/(a.label+'-sme');observation_dir.mkdir()
         observation_path=observation_dir/'observations.jsonl';observation_path.touch(exist_ok=False)
         manifest['observations']=dict(path=str(observation_path),writer='n3 only; harness initializes empty; bot never writes this sidecar')
+    if twelve:
+        descriptor=json.loads((SOURCE_ROOT/'config/leash-twelve.json').read_text())
+        manifest['fixture'].update(spawn='candidate initial seeds, runtime checks and separate n2 birth review required; no inherent approval',seats=descriptor['seats'],ordinals=[0,1],expectedInitialRegisters=12,schedulerCapacity=12,phaseRule='seat index/64seconds; <=11ticks',birthReviewApproved=a.twelve_births_approved,birthValidationOnly=a.twelve_validate_only,birthProfileSHA256=digest(SOURCE_ROOT/'config/leash-twelve.json'),birthSnapsAndActualHulls='runtime receipts required; manifest seeds are not snap/collision proof')
+        manifest['evidenceProfile']='compact-command256-v1(1440); original5Hz context layout, lifecycle/scheduler/quota/damage/native events/full frame and worker evidence; bounded1024worker inherited16'
+        manifest['traceAllocation']=dict(globalLimit=96,actorLimit=96,expectedSeats=12,basePerActor=8,consumers=10,zeroFreshQuotaConsumersPerActorPerTick=2,allocatorUnchanged=True,cacheHitsNotFreshSpends=True)
+        manifest['smokeRequiredBeforeJudgedRun']=True
+        manifest['twelveGatePriors']=dict(readinessSeconds=15,dirtyFairnessTicks=12,planP95Ms=187.5,planMaxMs=250,workerCapacity=1024,workerDepthP95=128,workerDepthMax=192,drainSeconds=5,scope='uncalibrated review priors; no runtime pass claimed')
     for source in (SOURCE_ROOT/'FirstBot').glob('*.cs'):
         for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)

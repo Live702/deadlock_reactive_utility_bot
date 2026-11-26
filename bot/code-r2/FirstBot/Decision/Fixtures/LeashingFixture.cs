@@ -3,9 +3,9 @@ using MetaBot.Model;
 namespace MetaBot.Decision.Fixtures;
 public enum LeashMovementExecutor : byte { Ours, Valve, Delegation }
 
-public readonly record struct LeashingSeat(int Team,int Lane)
+public readonly record struct LeashingSeat(int Team,int Lane,int Ordinal=0)
 {
-    public string Mode=>$"leash-{Team}-{Lane}";
+    public string Mode=>Ordinal==0?$"leash-{Team}-{Lane}":$"leash-{Team}-{Lane}-seat-{Ordinal}";
     public string Persona=>LeashingFixture.PersonaForTeam(Team);
     public string Faction=>Team==2?"Hidden King / Amber":"Archmother / Sapphire";
     // Build6868 dl_midtown default_ents.vents, authored info_team_spawn origins.
@@ -29,6 +29,8 @@ public static class LeashingFixture
         =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
     public static ReadOnlySpan<LeashingSeat> Seats=>seats;
+    private static readonly LeashingSeat[] twelve=seats.SelectMany(s=>new[]{s,s with{Ordinal=1}}).ToArray();
+    public static ReadOnlySpan<LeashingSeat> TwelveSeats=>twelve;
     public static string PersonaForTeam(int team)=>team switch
     {2=>"leash-aggressive",3=>"leash-aggressive",_=>throw new ArgumentOutOfRangeException(nameof(team))};
 
