@@ -154,4 +154,5 @@ for(int plan=0;plan<8;plan++)
     heroRoster.Capture(10,1,tick,now,campSeen.ToArray(),p);
 }
 Check(!heroRoster.Complete,"hero-first pressure may leave camp incomplete; priority never grants camp authority");
+RefreshFixture.Run(Check,p,definition);
 Console.WriteLine($"PASS {checks} camp model/utility/epoch/cohort/adversarial checks; supplied visibility, no native smoke or calibrated survival guarantee");

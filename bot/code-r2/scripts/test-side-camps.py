@@ -45,4 +45,11 @@ class Checks(unittest.TestCase):
   self.assertIn('rosterObservationWindowSeconds=p.MaxEvidenceAge',s);self.assertIn('sensingScope=',s)
   for name in ['leash-cautious.json','leash-aggressive.json']:
    self.assertEqual(json.loads((ROOT/'config/personas'/name).read_text())['sideCamp']['maxEvidenceAge'],.25)
+ def test_spare_frame_refresh_boundary(self):
+  s=(ROOT/'FirstBot/LeashingNativeController.CampRefresh.cs').read_text()
+  self.assertIn('if(fullPlan)return;',s);self.assertIn('PolicyPerception.TryPlanActor(actor.Handle)',s)
+  self.assertIn('PolicyPerception.Capture(pawn,candidates,"leash-plan")',s);self.assertIn('NativeSideCampObservation.TryRead(',s)
+  for forbidden in ['NativeCandidateInventory.For','GameEntities.','SeenAt=','ApplyMovement(','SetEnemy(','a.Admitted.Clear','Console.WriteLine']:
+   self.assertNotIn(forbidden,s)
+  self.assertIn('CampRefreshBudget.TryStart(tick,now,false)',s);self.assertIn('N5_CAMP_PRODUCER_REFRESH',s)
 if __name__=='__main__':unittest.main()

@@ -50,6 +50,9 @@ internal static partial class LeashingNativeController
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal readonly SideCampProfile? CampProfile;internal readonly CampRoster[] Camps;
         internal readonly CampObservation[] CampObservations=new CampObservation[32];
+        internal CampRefreshOrder CampRefreshOrder=new();internal readonly List<CBaseEntity> CampRefreshCandidatesList=new(2);
+        internal readonly CampObservation[] CampRefreshObservations=new CampObservation[2];internal float CampRefreshAt=float.NegativeInfinity;
+        internal long CampRefreshCaptures,CampRefreshCandidates,CampRefreshRays,CampRefreshAdmitted,CampRefreshComplete;internal double CampRefreshMs,CampRefreshMaxMs;
         internal readonly CampProjection[] CampProjections=new CampProjection[4];internal readonly float[] CampProjectedAt=new float[4];
         internal readonly HashSet<uint> CampUnboundHits=new(64);
         internal CampProjection CampProjection;internal CampOpportunity CampOpportunity;internal int CampId,CampCandidateId,CampCandidateCursor,CampObservedCount;
@@ -98,6 +101,7 @@ internal static partial class LeashingNativeController
     private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
     {
+        if(CampProducerRefreshEnabled&&!SideCampsEnabled)throw new InvalidOperationException("Camp refresh requires explicit side-camps opt-in");
         if(Actors.ContainsKey(pawn.EntityHandle))return;
         string name=LeashingFixture.PersonaForTeam(pawn.TeamNum);
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
@@ -126,7 +130,7 @@ internal static partial class LeashingNativeController
         Controllers.Remove(handle);
     }
     internal static void Reset()
-    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
+    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();CampRefreshBudget=new();NextCampRefreshSummary=0;CampRefreshMeasuredTicks=0;CampRefreshTotalMs=CampRefreshMaxTickMs=0;}
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
@@ -143,11 +147,13 @@ internal static partial class LeashingNativeController
             if(current is{IsValid:true,IsAlive:true}&&!a.WasAlive){a.WasAlive=true;a.Life++;Controllers[a.Controller]=(a.Team,a.Lane,a.Life);}
             if(GlobalVars.CurTime>=a.NextPlan){Scheduler.MarkDirty(a.Handle,DirtyReason.Scheduled,GlobalVars.TickCount);a.NextPlan=GlobalVars.CurTime+.2f;}
         }
-        if(Scheduler.TryRun(GlobalVars.TickCount,true,out var work)&&Actors.TryGetValue(work.Actor,out var actor))
+        bool fullPlan=Scheduler.TryRun(GlobalVars.TickCount,true,out var work);
+        if(fullPlan&&Actors.TryGetValue(work.Actor,out var actor))
         {
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor.Handle);
-            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle))try{long at=Stopwatch.GetTimestamp();Plan(actor,pawn);actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;}catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
+            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle)&&(!CampProducerRefreshEnabled||PolicyPerception.TryPlanActor(actor.Handle)))try{long at=Stopwatch.GetTimestamp();Plan(actor,pawn);actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;}catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
         }
+        RefreshCampProducer(fullPlan);
     }
     private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {

@@ -69,6 +69,7 @@ public sealed class SharedTraceBudget
     }
     public void Store(uint observer,uint target,float now,VisibilityEvidence result)
     {Slice(now);Cache[(observer,target)]=result;}
+    public long NativeTraces(uint actor,string consumer)=>Totals.GetValueOrDefault((actor,consumer)).Traces;
     public IReadOnlyList<TraceShareStats> Statistics()=>Totals.Select(p=>new TraceShareStats(p.Key.Actor,p.Key.Consumer,
         Quotas.GetValueOrDefault((p.Key.Actor,BudgetConsumer(p.Key.Consumer))),Used.GetValueOrDefault((p.Key.Actor,BudgetConsumer(p.Key.Consumer))),p.Value.Traces,p.Value.Hits,p.Value.Caps,BudgetConsumer(p.Key.Consumer),OwnerConflicts.GetValueOrDefault(p.Key))).ToArray();
 }

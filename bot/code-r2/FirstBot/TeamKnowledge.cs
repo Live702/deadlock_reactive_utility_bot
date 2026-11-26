@@ -33,6 +33,7 @@ internal static class TeamKnowledge
     private static SharedTraceBudget Budget=new();
     private enum TargetIssue { TraceBudgetExhausted, ObserverLimit, NoObserver, InvalidObservation, Stale }
     private static readonly long[] TargetIssues=new long[Enum.GetValues<TargetIssue>().Length];
+    internal static long PlanningNativeTraces(uint actor)=>Budget.NativeTraces(actor,"leash-plan");
     private static void RecordTargetIssue(TargetIssue issue)=>TargetIssues[(int)issue]++;
     internal static void RecordObservationFailure()=>RecordTargetIssue(TargetIssue.InvalidObservation);
     internal static SensingStatus Sensing(CCitadelPlayerPawn pawn)

@@ -186,7 +186,8 @@ internal static partial class LeashingNativeController
     }
     private static void ResetCampLife(Actor a)
     {
-        a.CampSensing.Focus(0);a.CampCandidateScratch.Clear();
+        a.CampSensing.Focus(0);a.CampCandidateScratch.Clear();a.CampRefreshOrder=new();a.CampRefreshAt=float.NegativeInfinity;
+        a.CampRefreshCaptures=a.CampRefreshCandidates=a.CampRefreshRays=a.CampRefreshAdmitted=a.CampRefreshComplete=0;a.CampRefreshMs=a.CampRefreshMaxMs=0;
         for(int i=0;i<a.Camps.Length;i++){a.Camps[i]=new(CampDefinitions[i]);a.CampEvidence[i]=new();}
         Array.Clear(a.CampProjections);a.CampMemoryLife=a.Life;a.CampPlanAt=float.NegativeInfinity;
         a.CampUnboundHits.Clear();Array.Clear(a.CampProjectedAt);a.CampId=a.CampCandidateId=0;Array.Clear(a.CampStartedEpochs);
