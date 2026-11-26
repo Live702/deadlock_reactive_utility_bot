@@ -1,13 +1,14 @@
 using System.Numerics;
+using System.Text.Json;
 using MetaBot.Decision.Parameters;
 using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Selection;
 namespace MetaBot.Decision.Activities;
 public enum LeashTargetClass : byte { None, Minion, Tower, Hero }
-public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false);
+public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default);
 public readonly record struct TargetWeights(float Minion,float Tower,float Hero,float LastHit,float DistancePenalty);
-public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior);
-public readonly record struct LeashCommand(ulong Epoch,PositionEstimate Stand,PositionEstimate Face,uint Target,LeashTargetClass TargetClass,bool MoveRequested,bool FireRequested,bool HoldOnly);
+public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default);
+public readonly record struct LeashCommand(uint Actor,int Tick,ulong Epoch,PositionEstimate Stand,PositionEstimate Face,uint Target,LeashTargetClass TargetClass,bool MoveRequested,bool FireRequested,bool HoldOnly);
 public sealed class LeashScene(int targetCapacity=64)
 {
     private readonly LeashTarget[] targets=new LeashTarget[targetCapacity];private int count;
@@ -15,36 +16,48 @@ public sealed class LeashScene(int targetCapacity=64)
     public PositionEstimate Self;public Estimate Health,MaximumHealth,WeaponDamage,Aggression,Threat;
     public PositionChoice LanePoint,TowerPoint,RetreatPoint;
     public TargetWeights TargetWeights;
+    public TargetUtilityProfile? TargetUtility;
     public ReadOnlySpan<LeashTarget> Targets=>targets.AsSpan(0,count);
     public bool SetTargets(ReadOnlySpan<LeashTarget> admitted)
-    {if(admitted.Length>targets.Length)return false;admitted.CopyTo(targets);count=admitted.Length;return true;}
+    {if(admitted.Length>targets.Length){count=0;return false;}admitted.CopyTo(targets);count=admitted.Length;return true;}
+}
+public sealed record TargetUtilityProfile(float Epsilon,float HealthCurveScale,float OtherOutcomeWeight,float AggressionWeight,float DamageWeight,float RelativeTtkWeight,
+    float UnknownOutcome,float UnknownAggression,float UnknownDamage,float UnknownTtk,float TowerExposureWeight,float TowerDps,float EngageHorizon,UncertainPolicy Policy)
+{
+    public static TargetUtilityProfile Read(JsonElement element)=>JsonSerializer.Deserialize<TargetUtilityProfile>(element.GetRawText(),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})??throw new InvalidDataException("Missing target utility profile");
 }
 public static class LeashTargetSelection
 {
     public static LeashTargetChoice Choose(LeashScene scene,ActivityKind activity)
     {
-        if(activity==ActivityKind.RetreatHeal)return default;
+        if(activity==ActivityKind.RetreatHeal||scene.TargetUtility is not{} profile)return default;
+        Span<Consideration> terms=stackalloc Consideration[2];Span<PhysicalCost> costs=stackalloc PhysicalCost[4];Span<UtilityTerm> trace=stackalloc UtilityTerm[7];
         LeashTargetChoice best=default;
         foreach(ref readonly var target in scene.Targets)
         {
             if(!target.Alive||target.Class==LeashTargetClass.None||target.AdmittedTick!=scene.Tick||!target.Position.HasValue)continue;
             if(activity==ActivityKind.PressureStructure&&target.Class!=LeashTargetClass.Tower)continue;
-            float value=target.Class switch {LeashTargetClass.Minion=>scene.TargetWeights.Minion,LeashTargetClass.Tower=>scene.TargetWeights.Tower,_=>scene.TargetWeights.Hero};
-            bool prior=false;
-            if(target.Class==LeashTargetClass.Minion)
-            {
-                if(target.Health.TryValue(out float hp)&&scene.WeaponDamage.TryValue(out float shot)&&shot>0)
-                    value+=scene.TargetWeights.LastHit/(1+MathF.Max(0,hp-shot)/shot);
-                else prior=true; // No fabricated last-hit receipt or HP; missing health is labelled.
-            }
-            if(target.Class==LeashTargetClass.Hero)
-            {if(scene.Aggression.TryValue(out float aggression))value*=aggression;else prior=true;}
+            float bias=target.Class switch {LeashTargetClass.Minion=>scene.TargetWeights.Minion,LeashTargetClass.Tower=>scene.TargetWeights.Tower,_=>scene.TargetWeights.Hero};
+            Estimate outcome=default;
+            if(target.Health.TryValue(out float hp)&&scene.WeaponDamage.TryValue(out float shot)&&shot>0)
+                outcome=Estimate.From(1/(1+MathF.Max(0,hp/shot-1)*profile.HealthCurveScale),SourceId.Assessment,age:MathF.Max(target.Health.Age,scene.WeaponDamage.Age),estimated:true);
+            terms[0]=new(outcome,target.Class==LeashTargetClass.Minion?scene.TargetWeights.LastHit:profile.OtherOutcomeWeight,profile.Epsilon,profile.Policy,profile.UnknownOutcome,profile.UnknownOutcome,profile.UnknownOutcome);
+            terms[1]=new(target.Class==LeashTargetClass.Hero?scene.Aggression:Estimate.From(1,SourceId.Assessment),profile.AggressionWeight,profile.Epsilon,profile.Policy,profile.UnknownAggression,profile.UnknownAggression,profile.UnknownAggression);
+            Estimate damage=target.EngageDamage.HasValue?target.EngageDamage:scene.Threat;
+            Estimate towerExposure=Estimate.From(0,SourceId.Assessment);
             if(target.Class==LeashTargetClass.Tower)
-            {if(target.FriendlyTankProbability.TryValue(out float tank))value*=.25f+.75f*Math.Clamp(tank,0,1);else prior=true;}
-            if(scene.Self.HasValue)value-=Vector3.Distance(scene.Self.Value,target.Position.Value)*scene.TargetWeights.DistancePenalty;
-            if(!float.IsFinite(value))continue;
-            // MAX over targets within each class and then classes is the same argmax; no count bonus.
-            if(!best.HasTarget||value>best.Score||value==best.Score&&target.Handle<best.Target.Handle)best=new(true,target,value,prior);
+                towerExposure=target.FriendlyTankProbability.TryValue(out float tank)?Estimate.From(profile.TowerDps*profile.EngageHorizon*(1-Math.Clamp(tank,0,1)),SourceId.DeveloperPrior,estimated:true):default;
+            costs[0]=new(damage,profile.DamageWeight,profile.Policy,profile.UnknownDamage,profile.UnknownDamage,profile.UnknownDamage);
+            costs[1]=new(towerExposure,profile.TowerExposureWeight,profile.Policy,profile.UnknownDamage,profile.UnknownDamage,profile.UnknownDamage);
+            costs[2]=new(target.Class==LeashTargetClass.Hero?target.RelativeTtk:Estimate.From(0,SourceId.Assessment),profile.RelativeTtkWeight,profile.Policy,profile.UnknownTtk,profile.UnknownTtk,profile.UnknownTtk);
+            var distance=scene.Self.HasValue?Estimate.From(Vector3.Distance(scene.Self.Value,target.Position.Value),SourceId.Assessment,age:MathF.Max(scene.Self.Age,target.Position.Age)):default;
+            costs[3]=new(distance,scene.TargetWeights.DistancePenalty,profile.Policy,0,0,0);
+            var score=UtilityScoring.Score(terms,costs,bias,new(activity,target.Handle,0),null,default,trace:trace);
+            if(!score.TryValue(out float value))continue;
+            UtilityTerm first=default,second=default,third=default;bool usedPrior=false;
+            foreach(ref readonly var t in trace){usedPrior|=t.UsedPrior;if(MathF.Abs(t.Contribution)>=MathF.Abs(first.Contribution)){third=second;second=first;first=t;}else if(MathF.Abs(t.Contribution)>=MathF.Abs(second.Contribution)){third=second;second=t;}else if(MathF.Abs(t.Contribution)>=MathF.Abs(third.Contribution))third=t;}
+            // MAX over targets within each class and then classes is the same S0 argmax; no count bonus.
+            if(!best.HasTarget||value>best.Score||value==best.Score&&target.Handle<best.Target.Handle)best=new(true,target,value,usedPrior,first,second,third);
         }
         return best;
     }
@@ -67,6 +80,7 @@ public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParam
     }
     public ActivityOutcome Tick(ActivityKind activity,in ActivityContext context)
     {
+        Command=default;TargetChoice=default; // Per-frame requests never survive a Deferred return.
         if(Scene.Actor!=context.Actor||!Scene.Alive)return new(OutcomeKind.Invalidated);
         if(Scene.Tick!=context.Tick)return new(OutcomeKind.Deferred);
         var inputs=Inputs();foreach(ref readonly var model in models.AsSpan())if(model.Spec.Timing==ParamTiming.Live)Parameters.UpdateLive(model.Spec.Id,model.Evaluate(in inputs),context.Time);
@@ -82,7 +96,7 @@ public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParam
             {float d=Vector3.DistanceSquared(Scene.Self.Value,threat.Position.Value);if(d<nearest){nearest=d;face=threat.Position;}}
         }
         bool holding=point.HoldOnly||!point.HasChoice;
-        Command=new(context.Epoch,holding?Scene.Self:point.Point,face,TargetChoice.HasTarget?TargetChoice.Target.Handle:0,TargetChoice.Target.Class,
+        Command=new(context.Actor,context.Tick,context.Epoch,holding?Scene.Self:point.Point,face,TargetChoice.HasTarget?TargetChoice.Target.Handle:0,TargetChoice.Target.Class,
             !holding&&point.Point.HasValue&&context.Granted.HasFlag(Channel.Move),TargetChoice.HasTarget&&TargetChoice.Target.InPrimaryRange&&context.Granted.HasFlag(Channel.Fire),holding);
         // FireRequested is intent only. Current-frame admission + native LOS/readiness is enforced by composition.
         return new(OutcomeKind.Running);

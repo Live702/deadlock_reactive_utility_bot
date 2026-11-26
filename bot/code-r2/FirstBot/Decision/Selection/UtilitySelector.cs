@@ -14,8 +14,12 @@ public readonly record struct SwitchingPrior(UncertainPolicy Policy,float Pessim
     public static SwitchingPrior DeveloperDefault=>new(UncertainPolicy.Neutral,1,.5f,0);
 }
 public readonly record struct SwitchingResolution(Estimate Cost,bool UsedPrior,UncertainPolicy Policy);
+public enum UtilityTermKind : byte { Bias, Desirability, Cost, Switching }
+public readonly record struct UtilityTerm(UtilityTermKind Kind,int Slot,float Contribution,bool UsedPrior);
 public static class UtilityScoring
 {
+    private static void WriteTerm(Span<UtilityTerm> trace,ref int at,UtilityTerm term)
+    {if(at<trace.Length)trace[at]=term;at++;}
     private static bool Resolve(Estimate input,UncertainPolicy policy,float pessimistic,float neutral,float optimistic,out float value,out bool prior)
     {
         prior=!input.TryValue(out value);
@@ -28,27 +32,29 @@ public static class UtilityScoring
         float value=prior.Policy switch {UncertainPolicy.Pessimistic=>prior.Pessimistic,UncertainPolicy.Neutral=>prior.Neutral,_=>prior.Optimistic};
         return new(value>=0?Estimate.From(value,SourceId.DeveloperPrior,estimated:true):default,true,prior.Policy);
     }
-    public static Estimate Score(ReadOnlySpan<Consideration> terms,ReadOnlySpan<PhysicalCost> costs,float bias,OptionKey option,OptionKey? incumbent,Estimate switchingCost,SwitchingPrior? switchingPrior=null)
+    public static Estimate Score(ReadOnlySpan<Consideration> terms,ReadOnlySpan<PhysicalCost> costs,float bias,OptionKey option,OptionKey? incumbent,Estimate switchingCost,SwitchingPrior? switchingPrior=null,Span<UtilityTerm> trace=default)
     {
-        if(!float.IsFinite(bias))return default;float score=bias,spread=0,age=0;bool estimated=false;
+        if(!float.IsFinite(bias))return default;float score=bias,spread=0,age=0;bool estimated=false;int written=0,slot=0;
+        WriteTerm(trace,ref written,new(UtilityTermKind.Bias,0,bias,false));
         foreach(ref readonly var term in terms)
         {
             if(!float.IsFinite(term.Weight)||term.Weight<0||!float.IsFinite(term.Epsilon)||term.Epsilon<=0||term.Epsilon>1||
                 !Resolve(term.Value,term.Policy,term.PessimisticPrior,term.NeutralPrior,term.OptimisticPrior,out float value,out bool prior))return default;
-            score+=term.Weight*MathF.Log(Math.Clamp(value,term.Epsilon,1));estimated|=prior||term.Value.Status==EstimateStatus.Estimated;
+            float contribution=term.Weight*MathF.Log(Math.Clamp(value,term.Epsilon,1));score+=contribution;WriteTerm(trace,ref written,new(UtilityTermKind.Desirability,slot++,contribution,prior));estimated|=prior||term.Value.Status==EstimateStatus.Estimated;
             age=MathF.Max(age,term.Value.Age);spread+=term.Value.Spread*term.Weight/term.Epsilon;
         }
+        slot=0;
         foreach(ref readonly var cost in costs)
         {
             if(!float.IsFinite(cost.Weight)||cost.Weight<0||!Resolve(cost.Value,cost.Policy,cost.PessimisticPrior,cost.NeutralPrior,cost.OptimisticPrior,out float value,out bool prior)||value<0)return default;
-            score-=cost.Weight*value;estimated|=prior||cost.Value.Status==EstimateStatus.Estimated;age=MathF.Max(age,cost.Value.Age);spread+=cost.Weight*cost.Value.Spread;
+            score-=cost.Weight*value;WriteTerm(trace,ref written,new(UtilityTermKind.Cost,slot++,-cost.Weight*value,prior));estimated|=prior||cost.Value.Status==EstimateStatus.Estimated;age=MathF.Max(age,cost.Value.Age);spread+=cost.Weight*cost.Value.Spread;
         }
         if(incumbent is{} current&&current!=option)
         {
             var resolution=ResolveSwitchingCost(switchingCost,switchingPrior??SwitchingPrior.DeveloperDefault);
             switchingCost=resolution.Cost;
             if(!switchingCost.TryValue(out float penalty)||penalty<0)return default;
-            score-=penalty;estimated|=switchingCost.Status==EstimateStatus.Estimated;age=MathF.Max(age,switchingCost.Age);spread+=switchingCost.Spread;
+            score-=penalty;WriteTerm(trace,ref written,new(UtilityTermKind.Switching,0,-penalty,resolution.UsedPrior));estimated|=switchingCost.Status==EstimateStatus.Estimated;age=MathF.Max(age,switchingCost.Age);spread+=switchingCost.Spread;
         }
         return Estimate.From(score,SourceId.Utility,spread,age,estimated:estimated);
     }

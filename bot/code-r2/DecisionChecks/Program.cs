@@ -209,6 +209,8 @@ var leashScene=new LeashScene(){Actor=1,Tick=1,Alive=true,Self=PositionEstimate.
     TowerPoint=new(true,1,PositionEstimate.From(new(400,0,0),SourceId.Assessment),Known(1),false,EstimateStatus.Estimated),
     RetreatPoint=new(true,2,PositionEstimate.From(Vector3.Zero,SourceId.Assessment),Known(1),false,EstimateStatus.Estimated)};
 LeashTarget[] leashTargets=[new(10,LeashTargetClass.Minion,PositionEstimate.From(new(350,0,0),SourceId.Admission),Known(10),1,true,default,Alive:true),new(11,LeashTargetClass.Hero,PositionEstimate.From(new(500,0,0),SourceId.Admission),Known(100),1,true,default,Alive:true),new(12,LeashTargetClass.Tower,PositionEstimate.From(new(600,0,0),SourceId.Admission),Known(1000),1,true,Known(1),Alive:true)];
+using var targetProfileDoc=System.Text.Json.JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json"));
+leashScene.TargetUtility=TargetUtilityProfile.Read(targetProfileDoc.RootElement.GetProperty("targetUtility"));
 leashScene.SetTargets(leashTargets);
 LinearParameterModel[] leashModels=[new(LeashParameterSpecs.Standoff,100,0,0,0),new(LeashParameterSpecs.StepForwardDepth,50,0,0,0),new(LeashParameterSpecs.Aggression,1,0,0,0),new(LeashParameterSpecs.DamageBudget(2),10,0,0,0)];
 var leashPort=new LeashExecutionPort(leashScene,leashModels);var leashRunner=new ActivityRunner();var laneActivity=new LanePresence(leashPort);
@@ -237,6 +239,13 @@ Require(Enumerable.Range(1,6).All(a=>fireBudget.Spend((uint)a,"leash-firing",1))
 var unavailableRoute=PositionalScorer.Choose([uncertainPoint with {Travel=Estimate.Missing(EstimateStatus.Unavailable)}],uncertainScores,positionWeights,unknownDamage,unknownSupport);
 Require(unavailableRoute.HoldOnly&&!uncertainScores[0].Score.HasValue&&uncertainScores[0].Reason==PositionReason.MechanicallyUnavailable,"mechanically unavailable route cannot acquire unknown travel prior");
 Require(PositionAttractors.BehindFront(leashLane,2,Estimate.From(500,SourceId.Admission,100),Known(100)).Precision==100,"behind-front reference preserves friendly-front spread");
+leashScene.Tick=1;leashRunner.Select(laneActivity,laneKey,context,Channel.None);leashRunner.Tick(context,Channel.None);
+leashRunner.Tick(context with {Tick=2},Channel.None);Require(!leashPort.Command.FireRequested&&leashPort.Command.Tick==0&&!leashPort.TargetChoice.HasTarget,"deferred stale scene clears target/fire intent");
+leashScene.TargetWeights=new(0,0,5,0,0);leashScene.Aggression=Known(1);leashScene.Threat=Known(0);
+leashScene.SetTargets([leashTargets[1] with {RelativeTtk=Known(100)}]);var badTrade=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
+leashScene.SetTargets([leashTargets[1] with {RelativeTtk=Known(.5f)}]);var goodTrade=LeashTargetSelection.Choose(leashScene,ActivityKind.LanePresence);
+Require(badTrade.HasTarget&&goodTrade.HasTarget&&goodTrade.Score>badTrade.Score,"hero target score includes configured relative-TTK cost");
+Require(goodTrade.Top1.Contribution!=0||goodTrade.Top2.Contribution!=0,"target choice retains top utility terms");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
