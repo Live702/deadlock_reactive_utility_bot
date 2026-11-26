@@ -7,6 +7,7 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Selection;
 using MetaBot.Decision.Activities;
 using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Parameters;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -146,6 +147,22 @@ for(int i=0;i<8;i++)positionCandidates[i]=positionCandidates[i] with {NativeSnap
 Require(PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport,0).KeptIncumbent,"small position improvement absorbed by finite hysteresis");
 positionCandidates[1]=positionCandidates[1] with {Attractor=Known(10)};
 Require(PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport,0).Id==1,"large improvement defeats positional hysteresis");
+var budgetSpec=new ParameterSpec(1,ParamKind.Budget,ParamTiming.FrozenAtEnter,ParamUnit.HealthDamage,2);
+var liveSpec=new ParameterSpec(2,ParamKind.Stateless,ParamTiming.Live,ParamUnit.WorldUnits,0);
+var elapsedSpec=new ParameterSpec(3,ParamKind.Elapsed,ParamTiming.FrozenAtEnter,ParamUnit.Seconds,1);
+var model=new LinearParameterModel(budgetSpec,10,0,0,0);var inputs=new ParameterInputs();var preview=model.Evaluate(in inputs);var parameters=new ParameterState(receiptCapacity:2);
+Require(parameters.Enter(5,100,10,[new(budgetSpec,preview),new(liveSpec,Known(200)),new(elapsedSpec,Known(3))]),"all three parameter kinds enter with declared timing and units");
+Require(parameters.TryRead(1,10,out var reading)&&reading.Value==preview,"L3 preview and committed value use same model");
+Require(!parameters.UpdateLive(1,Known(1000),11)&&parameters.UpdateLive(2,Known(300),11),"frozen-at-enter stable, live parameter refreshed");
+var receipt=new AppliedDamageReceipt(1,5,100,Known(12),DamageAttribution.UniqueCompatible);
+Require(parameters.Consume(receipt)==ReceiptStatus.Accepted&&parameters.Consume(receipt)==ReceiptStatus.Duplicate,"applied damage budget consumed once per compatible event");
+parameters.TryRead(1,11,out reading);Require(reading.Spent.TryValue(out float consumed)&&consumed==12&&reading.OverrunCost.TryValue(out float penalty)&&penalty==4&&reading.SuggestRethink,"damage exhaustion creates growing cost and rethink, never an exit outcome");
+Require(parameters.Consume(receipt with {ReceiptId=2,Attribution=DamageAttribution.Ambiguous})==ReceiptStatus.Ambiguous&&parameters.Consume(receipt with {ReceiptId=2,BudgetEpoch=4})==ReceiptStatus.WrongEpochOrVictim,"ambiguous and wrong-epoch outcomes cannot spend current budget");
+parameters.TryRead(3,15,out reading);Require(reading.OverrunCost.TryValue(out float elapsedCost)&&elapsedCost==2,"elapsed limit also yields a soft overrun cost");
+parameters.Consume(receipt with {ReceiptId=2});Require(parameters.Consume(receipt with {ReceiptId=3})==ReceiptStatus.CapacityExhausted,"bounded receipt store cannot silently forget dedup identities");
+parameters.TryRead(1,16,out reading);Require(!reading.Spent.HasValue&&!reading.OverrunCost.HasValue&&parameters.LostReceipts==1,"receipt capacity loss leaves budget uncertainty explicit");
+Require(parameters.TryRead(2,16,out reading)&&reading.Value.TryValue(out float liveValue)&&liveValue==300,"live standoff independent of budget accumulation");
+Require(LeashParameterSpecs.Standoff.Timing==ParamTiming.Live&&LeashParameterSpecs.StepForwardDepth.Timing==ParamTiming.Live&&LeashParameterSpecs.Aggression.Timing==ParamTiming.Live&&LeashParameterSpecs.DamageBudget(2).Timing==ParamTiming.FrozenAtEnter,"named leash parameters declare live versus committed timing");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
