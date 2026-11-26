@@ -13,7 +13,9 @@ for script in scripts/run-headless.sh scripts/runtime-run.py scripts/assert-runt
 done
 # Preserve the accepted plugin revision metadata across harness-only commits.
 candidate_revision="$(git -C "$bot_root" rev-parse --verify "${N5_CANDIDATE_COMMIT:-HEAD}^{commit}")"
-dotnet build "$bot_root/FirstBot/FirstBot.csproj" -c Release --nologo "-p:SourceRevisionId=$candidate_revision"
+if [[ "${N5_004_PROFILE:-}" != '004-counted-v4' ]]; then
+    dotnet build "$bot_root/FirstBot/FirstBot.csproj" -c Release --nologo "-p:SourceRevisionId=$candidate_revision"
+fi
 args=("${1:-660}" "${2:-$(date +%Y.%m.%d-%H.%M.%S)}" --mode "${4:-movement}")
 [[ "${3:-0}" == 1 ]] && args+=(--long)
 exec python3 "$bot_root/scripts/runtime-run.py" "${args[@]}"

@@ -110,15 +110,23 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
+    acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile=='004-counted-v4'
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
-    if git('status','--porcelain'):raise RuntimeError('Commit all source before a reviewed runtime run.')
+    status=git('status','--porcelain').splitlines();expected_additions=[line for line in status if v4 and line=='?? demos/']
+    if any(line not in expected_additions for line in status):raise RuntimeError('Commit tracked source and resolve unexpected additions before runtime')
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
     if not exe.is_file() or not exe.is_relative_to((ROOT/'server').resolve()):raise RuntimeError('Isolated executable missing or outside isolated tree.')
     logs=ROOT/'logs';logs.mkdir(exist_ok=True);prefix=logs/a.label
     manifest_path=Path(str(prefix)+'-manifest.json')
     if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
-    env=os.environ.copy();env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='lane' else '0')
+    env=os.environ.copy()
+    if v4:
+        inherited=env;env={k:v for k,v in inherited.items() if not k.upper().startswith('N5_')}
+        env['WSLENV']=':'.join(token for token in inherited.get('WSLENV','').split(':') if token and not token.split('/')[0].upper().startswith('N5_'))
+        baseline=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())['env']
+        env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
+    env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode=='lane' else '0')
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
@@ -128,11 +136,11 @@ def main():
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',git('rev-parse','HEAD'))
     acceptance_profile=os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
-    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
+    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
     preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
@@ -141,6 +149,13 @@ def main():
         from frozen_004 import capture
         manifest['frozenClassifierSHA256']=capture()
         manifest['acceptanceProfile']=acceptance_profile
+        if v4:
+            from wave_measure_004 import hashes
+            manifest['measureSHA256']=hashes(ROOT)
+            manifest['measureAuthority']='n2 2026.11.25-16.44.24; prospective waiting-at-guardian no-wave exclusion'
+            manifest['effectiveN5']={k:v for k,v in sorted(env.items()) if k.startswith('N5_')}
+            manifest['effectiveWSLENV']=env['WSLENV']
+            manifest['env']['N5_BOT_PHASE']=None
         manifest['configSHA256']={str(p.relative_to(ROOT)):digest(p) for p in sorted((ROOT/'config').rglob('*')) if p.is_file()}
     for source in (ROOT/'FirstBot').glob('*.cs'):
         for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
@@ -161,7 +176,11 @@ def main():
     before=live_hashes();record(Path(str(prefix)+'-live-before.json'),before)
     (logs/(a.label+'-steam.inf')).write_bytes((ROOT/'server/game/citadel/steam.inf').read_bytes())
     plugin=exe.parent/'managed/plugins/FirstBot.dll';plugin.parent.mkdir(exist_ok=True,parents=True)
-    plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
+    if v4:
+        baseline_manifest=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())
+        if manifest['candidateCommit']!=baseline_manifest['candidateCommit'] or digest(plugin)!=baseline_manifest['pluginSHA256'] or manifest['pluginSHA256']!=baseline_manifest['pluginSHA256']:raise RuntimeError('v4 checker-only series requires unchanged diagnostic43 candidate and installed binary')
+        manifest['pluginSHA256']=digest(plugin)
+    else:plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
     import importlib.util
     resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',ROOT/'scripts/steam-reresolution.py')
@@ -200,7 +219,23 @@ def main():
     manifest['reResolutionRule']=dict(host='api.steampowered.com',port=443,attempts=5,seconds=2,cap=4,resolver='Windows Resolve-DnsName for launch and fresh checks',cache='allowed names only; other names counted, never logged',ttl='Windows TTL where provided; null otherwise')
     process=None;safety_error=None;saw_socket=False;samples=[];unknown_http=set();listener_ports=set();sdr_capture={};reader=None;http_first_seen={}
     try:
-        process=subprocess.Popen([str(exe),*flags],cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
+        native_invocation=[str(exe),*flags]
+        if v4:
+            final_guard_file=Path(str(prefix)+'-guard-immediately-before-launch.json')
+            final_guard=subprocess.run([*invocation[:-1],win(final_guard_file)],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            Path(str(prefix)+'-guard-immediately-before-launch-output.log').write_text(final_guard.stdout)
+            manifest['guardAtLaunch']=json.loads(final_guard_file.read_text(encoding='utf-8-sig')) if final_guard_file.exists() else None
+            if final_guard.returncode or not manifest['guardAtLaunch'] or not manifest['guardAtLaunch']['passed']:raise RuntimeError('Immediate pre-launch Block/process guard refused')
+            if digest(plugin)!=manifest['pluginSHA256']:raise RuntimeError('Installed candidate changed during preflight')
+            live_version=live_versions();isolated_version=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(ROOT/'server/game/citadel/steam.inf').read_text(),re.M))
+            if any(not live_version.get(k) or live_version.get(k)!=isolated_version.get(k) for k in ('ClientVersion','ServerVersion')):raise RuntimeError('Live/isolated build mismatch')
+            manifest['buildParityAtLaunch']=dict(live=live_version,isolated=isolated_version,matching=True)
+            plan=Path(str(prefix)+'-native-plan.json');record(plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV']))
+            shim=ROOT/'scripts/native-env.ps1'
+            def quote(value):return "'"+value.replace("'","''")+"'"
+            native_invocation=['powershell.exe','-NoProfile','-Command','& {'+shim.read_text()+'} -ExpectedExecutable '+quote(win(exe))+' -PlanPath '+quote(win(plan))+' -ProofPath '+quote(win(Path(str(prefix)+'-native-effective-environment.json')))]
+            manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
+        process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
         def capture_output():
             with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):

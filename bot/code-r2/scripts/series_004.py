@@ -12,8 +12,13 @@ def classify(manifest,profile,sockets):
  if profile and profile.get('pass_') is True and manifest.get('outcome')=='exited' and manifest.get('serverExit')==0 and all(profile.get(k)==manifest.get(k) for k in ['candidateCommit','pluginSHA256','configSHA256','acceptanceProfile']):return 'PASS','completed acceptance profile'
  return 'FAIL','acceptance failure, missing profile, incomplete run or non-guard abort'
 
-def seals(logdir,candidate):
- path=Path(logdir)/('004-series-'+candidate+'.jsonl');rows=[];prior=''
+V4='004-counted-v4'
+
+def ledger_path(logdir,candidate,profile=None):
+ return Path(logdir)/('004-series-'+candidate+('-'+profile if profile else '')+'.jsonl')
+
+def seals(logdir,candidate,profile=None):
+ path=ledger_path(logdir,candidate,profile);rows=[];prior=''
  if path.exists():
   for index,line in enumerate(path.read_text().splitlines(),1):
    r=json.loads(line);sha=r.pop('sha256')
@@ -22,22 +27,23 @@ def seals(logdir,candidate):
  if len({r['label'] for r in rows})!=len(rows):raise ValueError('duplicate sealed attempt')
  return rows
 
-def evaluate(attempts):
- count=voids=0;finished=paused=diagnostic=pending=False;identity=None;rows=[]
+def evaluate(attempts,diagnostic_prerequisite=False):
+ count=voids=0;finished=paused=pending=False;diagnostic=diagnostic_prerequisite;identity=None;rows=[]
  for attempt in attempts:
   m=attempt['manifest'];kind=m.get('acceptanceProfile');outcome,reason=classify(m,attempt.get('profile'),attempt.get('sockets',[]))
   if attempt.get('sealed'):
    saved=attempt['sealed'];outcome=saved['outcome'];reason='sealed disposition: '+saved['reason']
   if pending:outcome,reason='FAIL','runtime after an attempt with pending acceptance evidence'
-  current=(m.get('pluginSHA256'),json.dumps(m.get('configSHA256'),sort_keys=True))
+  current=(m.get('pluginSHA256'),json.dumps(m.get('configSHA256'),sort_keys=True),m.get('acceptanceProfile') if kind==V4 else None,json.dumps(m.get('measureSHA256'),sort_keys=True) if kind==V4 else None)
+  if kind==V4 and not m.get('measureSHA256'):outcome,reason='FAIL','v4 measure identity absent'
   if not current[0] or not m.get('configSHA256') or identity is not None and identity!=current:
    if outcome=='VOID':finished=True;count=0;reason+='; series ineligible: binary/config identity absent or changed'
    else:outcome,reason='FAIL','binary/config identity absent or changed'
   identity=identity or current
-  if kind not in ['004-counted','004-diagnostic']:
+  if kind not in ['004-counted','004-diagnostic',V4]:
    if outcome=='VOID':finished=True;count=0;reason+='; legacy profile absent, no series reuse'
    else:outcome,reason='FAIL','attempt has no accepted004profile; not a retroactive behavior adjudication'
-  if kind=='004-counted' and not diagnostic and outcome=='PASS':outcome,reason='FAIL','counted run before passing full diagnostic'
+  if kind in ['004-counted',V4] and not diagnostic and outcome=='PASS':outcome,reason='FAIL','counted run before passing full diagnostic'
   if outcome=='FAIL':finished=True;count=0;voids=0
   elif outcome=='VOID':
    voids+=1
@@ -54,11 +60,13 @@ def evaluate(attempts):
  return dict(state='FINISHED_FAIL' if finished else 'PAUSE_USER' if paused else 'WAIT_EVIDENCE' if pending else 'AWAIT_N2' if count>=3 else 'COUNTING' if count or diagnostic else 'NEEDS_DIAGNOSTIC',
              countedPasses=count,consecutiveVoids=voids,candidateFinished=finished,pauseStarts=paused,pendingEvidence=pending,diagnosticPass=diagnostic,attempts=rows,manualSignoff='n2 required')
 
-def load(logdir,candidate):
- attempts=[];saved={r['label']:r for r in seals(logdir,candidate)}
+def load(logdir,candidate,profile=None):
+ attempts=[];saved={r['label']:r for r in seals(logdir,candidate,profile)}
  for path in sorted(Path(logdir).glob('*-manifest.json'),key=lambda p:json.loads(p.read_text()).get('utc','')):
   m=json.loads(path.read_text())
   if m.get('candidateCommit')!=candidate:continue
+  if profile is not None and m.get('acceptanceProfile')!=profile:continue
+  if profile is None and m.get('acceptanceProfile')==V4:continue
   prefix=str(path).removesuffix('-manifest.json');kind=m.get('acceptanceProfile','');profile_path=Path(prefix+'-'+kind+'.json');sockets=Path(prefix+'-sockets.jsonl')
   label=Path(prefix).name;sealed=saved.get(label)
   if sealed and hashlib.sha256(path.read_bytes()).hexdigest()!=sealed['manifestSHA256']:raise ValueError('sealed runtime manifest changed: '+label)
@@ -68,8 +76,8 @@ def load(logdir,candidate):
  if set(saved)-{a['label'] for a in attempts}:raise ValueError('sealed attempt manifest removed')
  return attempts
 
-def seal(logdir,candidate):
- attempts=load(logdir,candidate);state=evaluate(attempts);saved=seals(logdir,candidate);known={r['label'] for r in saved};prior=saved[-1]['sha256'] if saved else '';sequence=len(saved)
+def seal(logdir,candidate,profile=None):
+ attempts=load(logdir,candidate,profile);prerequisite=read_prerequisite(logdir,candidate,profile) if profile==V4 else False;state=evaluate(attempts,prerequisite);saved=seals(logdir,candidate,profile);known={r['label'] for r in saved};prior=saved[-1]['sha256'] if saved else '';sequence=len(saved)
  for attempt,row in zip(attempts,state['attempts']):
   if row['label'] in known or row['outcome']=='PENDING' or attempt['manifest'].get('outcome') in ['running','not-started']:continue
   sequence+=1;r=dict(sequence=sequence,previous=prior,label=row['label'],candidate=candidate,outcome=row['outcome'],reason=row['reason'],
@@ -77,26 +85,41 @@ def seal(logdir,candidate):
                     socketsSHA256=hashlib.sha256(Path(attempt['socketsPath']).read_bytes()).hexdigest() if Path(attempt['socketsPath']).exists() else None,
                     profileSHA256=hashlib.sha256(Path(attempt['profilePath']).read_bytes()).hexdigest() if Path(attempt['profilePath']).exists() else None,utc=datetime.datetime.now(datetime.timezone.utc).isoformat())
   prior=hashlib.sha256(json.dumps(r,sort_keys=True,separators=(',',':')).encode()).hexdigest();r['sha256']=prior
-  with (Path(logdir)/('004-series-'+candidate+'.jsonl')).open('a') as stream:stream.write(json.dumps(r,sort_keys=True)+'\n');stream.flush();os.fsync(stream.fileno())
- return evaluate(load(logdir,candidate))
+  with ledger_path(logdir,candidate,profile).open('a') as stream:stream.write(json.dumps(r,sort_keys=True)+'\n');stream.flush();os.fsync(stream.fileno())
+ return evaluate(load(logdir,candidate,profile),prerequisite)
+
+def prerequisite_path(logdir,candidate,profile):
+ return Path(logdir)/('004-prerequisite-'+candidate+'-'+profile+'.json')
+
+def read_prerequisite(logdir,candidate,profile):
+ path=prerequisite_path(logdir,candidate,profile)
+ data=json.loads(path.read_text());report_path=Path(data['reportPath']);manifest_path=Path(data['manifestPath'])
+ for source,key in [(report_path,'reportSHA256'),(manifest_path,'manifestSHA256')]:
+  if hashlib.sha256(source.read_bytes()).hexdigest()!=data[key]:raise ValueError('offline diagnostic prerequisite evidence changed')
+ report=json.loads(report_path.read_text());manifest=json.loads(manifest_path.read_text())
+ from wave_measure_004 import hashes
+ if report.get('measureSHA256')!=hashes(Path(__file__).resolve().parents[1]):raise ValueError('measure tooling changed since offline diagnostic')
+ if not (report.get('pass_') is True and report.get('offline') is True and report.get('profile')=='004-diagnostic-v4' and report.get('candidateCommit')==candidate and manifest.get('candidateCommit')==candidate and manifest.get('acceptanceProfile')=='004-diagnostic' and all(report.get(k)==manifest.get(k) for k in ['pluginSHA256','configSHA256','frozenClassifierSHA256'])):raise ValueError('invalid offline v4 diagnostic prerequisite')
+ return True
 
 def preflight(logdir,candidate,profile):
+ series_profile=profile if profile==V4 else None
  for p in Path(logdir).glob('*-manifest.json'):
   m=json.loads(p.read_text())
   if m.get('outcome')=='running':raise ValueError('runtime manifest still running: '+p.name)
   other=m.get('candidateCommit')
-  if other and other!=candidate and m.get('acceptanceProfile')=='004-counted':
-   state=evaluate(load(logdir,other))
+  if other and other!=candidate and m.get('acceptanceProfile')==('004-counted-v4' if series_profile else '004-counted'):
+   state=evaluate(load(logdir,other,series_profile))
    if not state['candidateFinished'] and state['countedPasses']<3:raise ValueError('other004candidate series active/paused; no runtime interleaving')
- state=seal(logdir,candidate)
+ state=seal(logdir,candidate,series_profile)
  if state['candidateFinished'] or state['pauseStarts'] or state['pendingEvidence'] or state['countedPasses']>=3:raise ValueError('004series forbids another start: '+state['state'])
- if profile=='004-counted' and not state['diagnosticPass']:raise ValueError('passing full diagnostic required before counted run')
- if profile!='004-counted' and state['countedPasses']:raise ValueError('no runtime interleaving inside counted series')
+ if profile in ['004-counted',V4] and not state['diagnosticPass']:raise ValueError('passing full diagnostic required before counted run')
+ if profile not in ['004-counted',V4] and state['countedPasses']:raise ValueError('no runtime interleaving inside counted series')
  return state
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('candidate');p.add_argument('--logs',type=Path,default=Path(__file__).resolve().parents[1]/'logs');p.add_argument('--preflight',choices=['004-counted','004-diagnostic']);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('candidate');p.add_argument('--logs',type=Path,default=Path(__file__).resolve().parents[1]/'logs');p.add_argument('--series-profile',choices=[V4]);p.add_argument('--preflight',choices=['004-counted','004-diagnostic',V4]);a=p.parse_args()
  try:
   candidate=subprocess.check_output(['git','-C',str(Path(__file__).resolve().parents[1]),'rev-parse','--verify',a.candidate+'^{commit}'],text=True).strip()
-  r=preflight(a.logs,candidate,a.preflight) if a.preflight else seal(a.logs,candidate)
+  r=preflight(a.logs,candidate,a.preflight) if a.preflight else seal(a.logs,candidate,a.series_profile)
  except Exception as e:print(json.dumps(dict(pass_=False,error=str(e))));raise SystemExit(1)
  print(json.dumps(r,indent=2))

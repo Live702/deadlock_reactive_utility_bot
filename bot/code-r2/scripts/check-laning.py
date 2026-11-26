@@ -3,7 +3,7 @@
 import argparse,collections,json,hashlib,gzip,base64,binascii
 from pathlib import Path
 
-def check(snapshots,raw,minimum_seconds=600):
+def check(snapshots,raw,minimum_seconds=600,eligibility=None):
  failures=[];births={};waves={};wave_duplicates=set()
  if 'N5_CANDIDATE_INVENTORY_INVALID ' in raw:failures.append('candidate structure identity inventory mismatch')
  for line in raw.splitlines():
@@ -30,12 +30,16 @@ def check(snapshots,raw,minimum_seconds=600):
  if len(snapshots)<2 or snapshots[-1]['time']-snapshots[0]['time']<minimum_seconds:failures.append('run has less than600sampledseconds')
  summaries=[]
  for actor,birth in births.items():
-  counts=collections.Counter();reasons=collections.Counter();outside_reasons=collections.Counter();phases=collections.Counter()
+  counts=collections.Counter();reasons=collections.Counter();outside_reasons=collections.Counter();phases=collections.Counter();excluded=[]
   for snapshot in snapshots:
    if snapshot['time']<birth['time']:continue
    hero=next((h for h in snapshot['heroes'] if h['handle']==actor),None)
    phase=hero.get('phase','uninitialized') if hero else 'missing';phases[phase]+=1
    if phase=='roaming':continue
+   if eligibility is not None and phase in ('laning','uninitialized','missing'):
+    omit,evidence=eligibility.decide(snapshot,hero,birth['lane'])
+    if omit:
+     excluded.append(dict(time=snapshot['time'],**evidence));continue
    if phase not in ('laning','uninitialized','missing'):counts['unknown']+=1;reasons['unexpected-phase']+=1;continue
    if hero is None:counts['unknown']+=1;reasons['owned-hero-missing']+=1;continue
    if phase=='uninitialized':counts['unknown']+=1;reasons['phase-uninitialized']+=1;continue
@@ -49,14 +53,15 @@ def check(snapshots,raw,minimum_seconds=600):
    else:counts['ahead']+=1
   total=sum(counts.values());behind=counts['with_or_behind']/total if total else 0;unknown=counts['unknown']/total if total else 1
   if not total or behind<.9 or unknown>.1:failures.append(f'actor{actor}/lane{birth["lane"]}: coverage/fraction bar failed')
-  summaries.append(dict(actor=actor,lane=birth['lane'],total=total,buckets=dict(counts),unknownReasons=dict(reasons),outsideReasons=dict(outside_reasons),phases=dict(phases),withOrBehindFraction=behind,unknownFraction=unknown))
- return dict(structuralPass=not failures,failures=failures,actors=summaries,alonePastEnemyCount=len(alone),alonePastEnemySamples=alone,alonePastEnemyScope='every owned N5_WAVE sample after birth, all phases; WithOrBehind=false AND PastEnemyWave=true; unchanged classifier',denominator='every sampled laning second; uninitialized/missing actors count unknown; explicit roaming is reported separately; no outside/unknown exclusions',scope='position-classifier evidence only; aggregate, native behavior and full startup/network evidence require separate review')
+  summaries.append(dict(actor=actor,lane=birth['lane'],total=total,buckets=dict(counts),unknownReasons=dict(reasons),outsideReasons=dict(outside_reasons),phases=dict(phases),withOrBehindFraction=behind,unknownFraction=unknown,excludedSeconds=len(excluded),excludedSamples=excluded,measure='v4' if eligibility is not None else 'v3'))
+ return dict(structuralPass=not failures,failures=failures,actors=summaries,alonePastEnemyCount=len(alone),alonePastEnemySamples=alone,alonePastEnemyScope='every owned N5_WAVE sample after birth, all phases; WithOrBehind=false AND PastEnemyWave=true; unchanged classifier',denominator='v4: omit only proven no-grounded-friendly-beyond-own-guardian AND actor at/behind guardian; all other sampled non-roaming seconds count' if eligibility is not None else 'every sampled laning second; uninitialized/missing actors count unknown; explicit roaming is reported separately; no outside/unknown exclusions',scope='position-classifier evidence only; aggregate, native behavior and full startup/network evidence require separate review')
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('journal');p.add_argument('log');p.add_argument('--seconds',type=float,default=600);p.add_argument('--measure',choices=['v3','v4'],default='v3');a=p.parse_args()
  rows=[json.loads(json.loads(line)['payload']) for line in Path(a.journal).read_text().splitlines()]
  from worker_evidence import load as load_worker_evidence
  worker_markers,worker=load_worker_evidence(a.journal)
- raw=Path(a.log).read_text()+'\n'+worker_markers;result=check(rows,raw,a.seconds)
+ from wave_measure_004 import Eligibility
+ raw=Path(a.log).read_text()+'\n'+worker_markers;result=check(rows,raw,a.seconds,Eligibility.load(Path(__file__).resolve().parents[1]) if a.measure=='v4' else None)
  result['workerEvidence']=worker;result['failures'].extend(worker['failures'])
  audit_path=Path(a.journal.replace('-snapshots.jsonl','-perception-audit.jsonl'))
  markers=[json.loads(line.split('N5_PERCEPTION_AUDIT_MARKER ',1)[1]) for line in raw.splitlines() if 'N5_PERCEPTION_AUDIT_MARKER ' in line]
