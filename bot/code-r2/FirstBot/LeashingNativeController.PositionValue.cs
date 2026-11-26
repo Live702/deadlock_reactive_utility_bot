@@ -26,7 +26,7 @@ internal static partial class LeashingNativeController
         bool hasFront=a.Front.TryValue(out float front);var lane=LaneGeometryCatalog.Current[a.Lane];
         float? selectedProgress=choice.HasChoice&&choice.Point.HasValue?lane.ProjectXY(choice.Point.Value,a.Team).Progress:null;
         float? ownProgress=a.Scene.Self.HasValue?lane.ProjectXY(a.Scene.Self.Value,a.Team).Progress:null;
-        var personaMetric=new{version=1,persona=a.Profile.RootElement.GetProperty("name").GetString(),standoff=a.Profile.RootElement.GetProperty("standoff").GetSingle(),team=a.Team,lane=a.Lane,
+        var personaMetric=new{version=1,knownFrontStandoff=a.KnownFrontStandoff,persona=a.Profile.RootElement.GetProperty("name").GetString(),standoff=a.Profile.RootElement.GetProperty("standoff").GetSingle(),team=a.Team,lane=a.Lane,
             frontKnown=hasFront,frontProgress=hasFront?(float?)front:null,frontCaptureTick=hasFront?(int?)a.FrontObservedTick:null,frontCaptureTime=hasFront?(float?)a.FrontObservedTime:null,frontAuditId=hasFront?(long?)a.FrontAuditId:null,frontFresh=hasFront&&a.FrontObservedTick==GlobalVars.TickCount,
             chosenStandProgress=selectedProgress,chosenStandLag=hasFront&&selectedProgress.HasValue?front-selectedProgress:(float?)null,ownPoseProgress=ownProgress,ownPoseLag=hasFront&&ownProgress.HasValue?front-ownProgress:(float?)null,
             activityAtEvaluation=a.Activity.ToString(),phase=evaluation=="plan"?"pre-activity-selection":"cached-rescore",scope="join actor/life/decision to selected activity; purpose0 is LanePresence ALTERNATIVE, not proof it won; fresh-front only for primary persona cohort; stance request is not actual movement"};

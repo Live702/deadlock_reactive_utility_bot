@@ -30,6 +30,7 @@
     "distancePenalty": 0.0003
   },
   "standoff": 500,
+  "knownFrontStandoff": 250,
   "stepForwardDepth": 80,
   "aggression": 0.6,
   "damageBudgetFraction": 0.15,

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.Json;
 using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Selection;
 using MetaBot.Model;
@@ -15,6 +16,14 @@ public readonly record struct PositionScore(int Id,Estimate Score,float DamageTe
 public readonly record struct PositionChoice(bool HasChoice,int Id,PositionEstimate Point,Estimate Score,bool KeptIncumbent,EstimateStatus Status,bool Degraded=false,bool HoldOnly=false,PositionReason Cause=PositionReason.Scored);
 public static class PositionAttractors
 {
+    // Optional known-front-only persona prior; fallback landmark clearance stays separate.
+    public static float ReadKnownFrontStandoff(JsonElement persona)
+    {
+        float value=persona.TryGetProperty("knownFrontStandoff",out var configured)?configured.GetSingle():persona.GetProperty("standoff").GetSingle();
+        if(!float.IsFinite(value)||value<0)throw new InvalidDataException("Invalid known-front standoff");
+        return value;
+    }
+
     // Shared soft attractor; radius is a response-curve scale, never an eligibility wall.
     public static Estimate NearWave(Vector3 point,PositionEstimate wave,float radius,float weight)
     {
