@@ -190,7 +190,14 @@ Require(uncertainScores[0].Score.TryValue(out float uncertainValue)&&uncertainVa
 var badWeights=PositionalScorer.Choose([uncertainPoint],uncertainScores,new(float.NaN,0,0,.01f,0),unknownDamage,unknownSupport);
 Require(badWeights.Status==EstimateStatus.Unavailable&&badWeights.Cause==PositionReason.InvalidConfiguration&&badWeights.HoldOnly,"invalid configuration is not misreported as postponed budget work");
 var unknownPosition=PositionalScorer.Choose([uncertainPoint with {Fields=default}],uncertainScores,positionWeights,unknownDamage,unknownSupport);
-Require(unknownPosition.Status==EstimateStatus.Unknown&&unknownPosition.Cause==PositionReason.UnknownField,"missing field knowledge stays distinct from deferred work");
+Require(unknownPosition.HasChoice&&!unknownPosition.HoldOnly&&uncertainScores[0].UsedPrior,"missing aggregate field uses declared prior instead of freezing");
+var noFrontProposals=new Vector3[8];
+Require(PositionAttractors.LaneCandidates(leashLane,2,default,new(500,0,0),100,noFrontProposals)==8,"missing friendly front still generates current/lane retreat/lateral proposals");
+var noFrontCandidates=new PositionCandidate[8];
+Combatant[] earlyEnemy=[new(99,3,PositionEstimate.From(new(600,0,0),SourceId.Admission),Known(100),Known(20),Known(200),Known(1),Known(1))];
+for(int i=0;i<8;i++)noFrontCandidates[i]=new(i,PositionEstimate.From(noFrontProposals[i],SourceId.Admission),true,Fields.At(noFrontProposals[i],2,earlyEnemy,1,100),default,Known(0));
+var earlyChoice=PositionalScorer.Choose(noFrontCandidates,new PositionScore[8],new(1,0,0,.01f,0),unknownDamage,unknownSupport,currentPosition:PositionEstimate.From(new(500,0,0),SourceId.OwnNative));
+Require(earlyChoice.HasChoice&&!earlyChoice.HoldOnly&&earlyChoice.Point.Value.X<500,"unknown friendly front plus admitted enemy chooses own-side retreat, never frozen hold");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {

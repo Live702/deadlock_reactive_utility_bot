@@ -30,7 +30,8 @@ public static class PositionAttractors
     // Proposals use team-oriented lane progress; Z remains unverified until native snap/level checks.
     public static int LaneCandidates(LaneGeometry lane,int team,Estimate behindProgress,Vector3 current,float step,Span<Vector3> candidates)
     {
-        if(candidates.Length<8||candidates.Length>16||team is not(2 or 3)||!behindProgress.TryValue(out float progress)||!PositionEstimate.Finite(current)||!float.IsFinite(step)||step<=0)return 0;
+        if(candidates.Length<8||candidates.Length>16||team is not(2 or 3)||!PositionEstimate.Finite(current)||!float.IsFinite(step)||step<=0)return 0;
+        float progress=behindProgress.TryValue(out float front)?front:lane.ProjectXY(current,team).Progress;
         Vector3 Point(float offset)=>lane.AtProgress(Math.Clamp(progress+offset,0,lane.Length),team);
         candidates[0]=current;candidates[1]=Point(0);candidates[2]=Point(-3*step);candidates[3]=Point(-step);candidates[4]=Point(step);candidates[5]=Point(3*step);
         var direction=Point(step)-Point(-step);var flat=new Vector2(direction.X,direction.Y);
@@ -52,30 +53,39 @@ public static class PositionalScorer
     private static bool Resolve(Estimate partial,int unknown,UnknownContributionPrior prior,out float value,out bool usedPrior,out float spread)
     {
         spread=partial.Spread;usedPrior=unknown>0;if(unknown<0){value=0;return false;}bool known=partial.TryValue(out value);
-        if(unknown==0)return known;
+        if(unknown==0&&known)return true;
+        if(unknown==0)
+        {
+            // Entire field unavailable: a declared aggregate prior, not a fictitious entity count.
+            usedPrior=true;spread=prior.Spread;return prior.TryResolve(out value);
+        }
         if(!prior.TryResolve(out float contribution)){value=0;return false;}
         if(!known)value=0; // All contributors are explicitly unknown, not an invented zero total.
         value+=unknown*contribution;spread+=unknown*prior.Spread;return float.IsFinite(value)&&float.IsFinite(spread);
     }
     public static PositionChoice Choose(ReadOnlySpan<PositionCandidate> candidates,Span<PositionScore> trace,PositionWeights weights,
-        UnknownContributionPrior threatPrior,UnknownContributionPrior supportPrior,int? incumbent=null,PositionEstimate currentPosition=default)
+        UnknownContributionPrior threatPrior,UnknownContributionPrior supportPrior,int? incumbent=null,PositionEstimate currentPosition=default,UnknownContributionPrior? attractorPrior=null,UnknownContributionPrior? travelPrior=null)
     {
         if(trace.Length<candidates.Length)throw new ArgumentException("One score slot per position required");
         bool configured=float.IsFinite(weights.Threat)&&weights.Threat>=0&&float.IsFinite(weights.Safety)&&weights.Safety>=0&&float.IsFinite(weights.Travel)&&weights.Travel>=0&&
             float.IsFinite(weights.SafetyFloor)&&weights.SafetyFloor>0&&float.IsFinite(weights.Hysteresis)&&weights.Hysteresis>=0;
+        // Unknown wave attraction is neutral by default, so danger/support still choose a retreat.
+        var missingAttractor=attractorPrior??new UnknownContributionPrior(UncertainPolicy.Neutral,0,0,0);
+        var missingTravel=travelPrior??new UnknownContributionPrior(UncertainPolicy.Neutral,1000,0,0);
         PositionReason aggregate=PositionReason.SnapUnready;bool deferred=false,knowledgeMissing=false;
         int best=-1,previous=-1;float maximum=float.NegativeInfinity;
         for(int i=0;i<candidates.Length;i++)
         {
             ref readonly var c=ref candidates[i];PositionReason reason=!configured?PositionReason.InvalidConfiguration:!c.NativeSnapConfirmed||!c.Point.HasValue?PositionReason.SnapUnready:PositionReason.Scored;
-            float damage=0,safety=0,attractor=0,travel=0,damageSpread=0,supportSpread=0;bool damagePrior=false,safetyPrior=false;
+            float damage=0,safety=0,attractor=0,travel=0,damageSpread=0,supportSpread=0,attractorSpread=0,travelSpread=0;bool damagePrior=false,safetyPrior=false,usedAttractorPrior=false,usedTravelPrior=false;
             if(reason==PositionReason.Scored&&(!Resolve(c.Fields.ExpectedDamage,c.Fields.UnknownThreats,threatPrior,out damage,out damagePrior,out damageSpread)||
-                !Resolve(c.Fields.Safety,c.Fields.UnknownSupports,supportPrior,out safety,out safetyPrior,out supportSpread)))reason=PositionReason.UnknownField;
-            if(reason==PositionReason.Scored&&(!c.Attractor.TryValue(out attractor)||!c.Travel.TryValue(out travel)||travel<0))reason=PositionReason.UnknownAttractorOrTravel;
+                !Resolve(c.Fields.Safety,c.Fields.UnknownSupports,supportPrior,out safety,out safetyPrior,out supportSpread)))reason=PositionReason.InvalidConfiguration;
+            if(reason==PositionReason.Scored&&(!Resolve(c.Attractor,0,missingAttractor,out attractor,out usedAttractorPrior,out attractorSpread)||
+                !Resolve(c.Travel,0,missingTravel,out travel,out usedTravelPrior,out travelSpread)||travel<0))reason=PositionReason.InvalidConfiguration;
             float d=reason==PositionReason.Scored?-weights.Threat*damage:0,s=reason==PositionReason.Scored?weights.Safety*MathF.Log(MathF.Max(weights.SafetyFloor,safety)):0,t=reason==PositionReason.Scored?-weights.Travel*travel:0;
             float safetyLow=reason==PositionReason.Scored?weights.Safety*MathF.Log(MathF.Max(weights.SafetyFloor,safety-supportSpread)):0;
             float safetyHigh=reason==PositionReason.Scored?weights.Safety*MathF.Log(MathF.Max(weights.SafetyFloor,safety+supportSpread)):0;
-            float spread=weights.Threat*damageSpread+MathF.Max(MathF.Abs(s-safetyLow),MathF.Abs(safetyHigh-s))+c.Attractor.Spread+weights.Travel*c.Travel.Spread;
+            float spread=weights.Threat*damageSpread+MathF.Max(MathF.Abs(s-safetyLow),MathF.Abs(safetyHigh-s))+attractorSpread+weights.Travel*travelSpread;
             var score=reason==PositionReason.Scored?Estimate.From(d+s+attractor+t,SourceId.Utility,spread:spread,
                 age:MathF.Max(c.Point.Age,MathF.Max(c.Fields.ExpectedDamage.Age,MathF.Max(c.Fields.Safety.Age,MathF.Max(c.Attractor.Age,c.Travel.Age)))),estimated:true):default;
             if(reason==PositionReason.Scored&&!score.HasValue){reason=PositionReason.InvalidConfiguration;d=s=attractor=t=0;}
@@ -83,7 +93,7 @@ public static class PositionalScorer
             else if(aggregate!=PositionReason.InvalidConfiguration&&reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel)aggregate=reason;
             deferred|=reason==PositionReason.SnapUnready&&c.Point.Status==EstimateStatus.Deferred;
             knowledgeMissing|=reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel||reason==PositionReason.SnapUnready&&c.Point.Status!=EstimateStatus.Deferred;
-            trace[i]=new(c.Id,score,d,s,attractor,t,damagePrior||safetyPrior,reason);
+            trace[i]=new(c.Id,score,d,s,attractor,t,damagePrior||safetyPrior||usedAttractorPrior||usedTravelPrior,reason);
             if(!score.TryValue(out float value))continue;
             if(c.Id==incumbent)previous=i;
             if(value>maximum||value==maximum&&(best<0||c.Id==incumbent||candidates[best].Id!=incumbent&&c.Id<candidates[best].Id)){maximum=value;best=i;}
