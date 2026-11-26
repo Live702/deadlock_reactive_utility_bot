@@ -184,6 +184,13 @@ Require(PositionAttractors.LaneCandidates(leashLane,2,Known(500),new(900,0,0),10
 for(int i=0;i<positionCandidates.Length;i++)positionCandidates[i]=positionCandidates[i] with {NativeSnapConfirmed=false};
 var holdChoice=PositionalScorer.Choose(positionCandidates,positionTrace,positionWeights,unknownDamage,unknownSupport,currentPosition:PositionEstimate.From(new(50,0,0),SourceId.OwnNative));
 Require(holdChoice.HasChoice&&holdChoice.Degraded&&holdChoice.HoldOnly&&!holdChoice.Score.HasValue&&holdChoice.Point.Value.X==50,"all-unscored positions request labelled current hold, never an unsnapped route");
+var uncertainPoint=new PositionCandidate(1,PositionEstimate.From(Vector3.Zero,SourceId.Admission),true,new(Estimate.From(10,SourceId.Assessment,100),Known(1)),Known(0),Known(0));
+var uncertainScores=new PositionScore[1];PositionalScorer.Choose([uncertainPoint],uncertainScores,new(1,0,0,.01f,0),unknownDamage,unknownSupport);
+Require(uncertainScores[0].Score.TryValue(out float uncertainValue)&&uncertainValue==-10&&uncertainScores[0].Score.Spread==100,"positional score retains field uncertainty instead of precise center only");
+var badWeights=PositionalScorer.Choose([uncertainPoint],uncertainScores,new(float.NaN,0,0,.01f,0),unknownDamage,unknownSupport);
+Require(badWeights.Status==EstimateStatus.Unavailable&&badWeights.Cause==PositionReason.InvalidConfiguration&&badWeights.HoldOnly,"invalid configuration is not misreported as postponed budget work");
+var unknownPosition=PositionalScorer.Choose([uncertainPoint with {Fields=default}],uncertainScores,positionWeights,unknownDamage,unknownSupport);
+Require(unknownPosition.Status==EstimateStatus.Unknown&&unknownPosition.Cause==PositionReason.UnknownField,"missing field knowledge stays distinct from deferred work");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
