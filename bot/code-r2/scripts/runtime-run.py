@@ -155,8 +155,16 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     sample['endpointLabels']=labels
     return errors
 
+def headless_build_parity(live,isolated,headless=False):
+    keys=('ClientVersion','ServerVersion')
+    matching=all(live.get(k) and live.get(k)==isolated.get(k) for k in keys)
+    if headless:
+        if any(isolated.get(k)!='6868' for k in keys):raise RuntimeError('Headless isolated build must remain6868; never resync')
+    elif not matching:raise RuntimeError('Live/isolated build mismatch')
+    return dict(live=live,isolated=isolated,matching=matching,headlessIsolated6868=headless,clientJoinSupported=matching,scope='Explicit headless6868 run may differ from USER live install; no copy/resync/client launch; live before/after hashes remain required')
+
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     twelve=a.mode=='leash-twelve'
     if (a.twelve_births_approved or a.twelve_validate_only) and not twelve:raise RuntimeError('Twelve birth flags require explicit twelve mode')
@@ -323,8 +331,7 @@ def main():
             if final_guard.returncode or not manifest['guardAtLaunch'] or not manifest['guardAtLaunch']['passed']:raise RuntimeError('Immediate pre-launch Block/process guard refused')
             if digest(plugin)!=manifest['pluginSHA256']:raise RuntimeError('Installed candidate changed during preflight')
             live_version=live_versions();isolated_version=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(ROOT/'server/game/citadel/steam.inf').read_text(),re.M))
-            if any(not live_version.get(k) or live_version.get(k)!=isolated_version.get(k) for k in ('ClientVersion','ServerVersion')):raise RuntimeError('Live/isolated build mismatch')
-            manifest['buildParityAtLaunch']=dict(live=live_version,isolated=isolated_version,matching=True)
+            manifest['buildParityAtLaunch']=headless_build_parity(live_version,isolated_version,a.headless_isolated_6868)
             plan=Path(str(prefix)+'-native-plan.json');record(plan,dict(executable=win(exe),arguments=flags,n5=manifest['effectiveN5'],wslenv=env['WSLENV']))
             shim=TOOL_ROOT/'scripts/native-env.ps1'
             def quote(value):return "'"+value.replace("'","''")+"'"
