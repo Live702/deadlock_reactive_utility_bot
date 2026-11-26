@@ -111,7 +111,7 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile=='004-counted-v4'
+    acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
@@ -139,7 +139,7 @@ def main():
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',git('rev-parse','HEAD'))
     acceptance_profile=os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
-    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
+    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4','004-diagnostic-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
     preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
@@ -182,9 +182,11 @@ def main():
     before=live_hashes();record(Path(str(prefix)+'-live-before.json'),before)
     (logs/(a.label+'-steam.inf')).write_bytes((ROOT/'server/game/citadel/steam.inf').read_bytes())
     plugin=exe.parent/'managed/plugins/FirstBot.dll';plugin.parent.mkdir(exist_ok=True,parents=True)
-    if v4:
-        baseline_manifest=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())
-        if manifest['candidateCommit']!=baseline_manifest['candidateCommit'] or digest(plugin)!=baseline_manifest['pluginSHA256'] or manifest['pluginSHA256']!=baseline_manifest['pluginSHA256']:raise RuntimeError('v4 checker-only series requires unchanged diagnostic43 candidate and installed binary')
+    if acceptance_profile=='004-counted-v4':
+        from series_004 import prerequisite_path
+        prerequisite=json.loads(prerequisite_path(logs,manifest['candidateCommit'],acceptance_profile).read_text())
+        accepted=json.loads(Path(prerequisite['reportPath']).read_text())
+        if digest(plugin)!=accepted['pluginSHA256'] or manifest['pluginSHA256']!=accepted['pluginSHA256']:raise RuntimeError('Counted v4 requires exact installed and built passing diagnostic binary')
         manifest['pluginSHA256']=digest(plugin)
     else:plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]

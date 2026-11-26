@@ -109,7 +109,23 @@ class Series(unittest.TestCase):
    other=self.attempt('other1',series.V4);other['manifest']['candidateCommit']='other';other['profile']['candidateCommit']='other';self.write(root,other)
    with patch.object(series,'read_prerequisite',return_value=True) as prereq,self.assertRaisesRegex(ValueError,'other004candidate series active'):
     series.preflight(root,'candidate',series.V4)
-   prereq.assert_called_once_with(root,'other',series.V4)
+   prereq.assert_called_once_with(root,'other',series.V4,{'measure':'sha'})
+ def test_native_diagnostic_admission_needs_no_future_prerequisite(self):
+  with tempfile.TemporaryDirectory() as root:
+   with patch.object(series,'read_prerequisite',side_effect=AssertionError('future prerequisite used')):
+    self.assertEqual(series.preflight(root,'candidate','004-diagnostic-v4')['state'],'NEEDS_DIAGNOSTIC')
+ def test_historical_measure_prerequisite_remains_valid_after_tooling_changes(self):
+  import hashlib
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory);measure={'old':'immutable'}
+   manifest=dict(candidateCommit='other',acceptanceProfile='004-diagnostic-v4',outcome='exited',serverExit=0,pluginSHA256='dll',configSHA256={'a':'b'},frozenClassifierSHA256={'f':'g'})
+   report=dict(manifest,pass_=True,offline=False,profile='004-diagnostic-v4',measureSHA256=measure)
+   m=root/'diagnostic-manifest.json';r=root/'diagnostic-report.json';m.write_text(json.dumps(manifest));r.write_text(json.dumps(report))
+   series.prerequisite_path(root,'other',series.V4,measure).write_text(json.dumps(dict(manifestPath=str(m),reportPath=str(r),manifestSHA256=hashlib.sha256(m.read_bytes()).hexdigest(),reportSHA256=hashlib.sha256(r.read_bytes()).hexdigest())))
+   self.assertTrue(series.read_prerequisite(root,'other',series.V4,measure))
+   with self.assertRaises(FileNotFoundError):series.read_prerequisite(root,'other',series.V4)
+   r.write_text('{}')
+   with self.assertRaisesRegex(ValueError,'evidence changed'):series.read_prerequisite(root,'other',series.V4,measure)
  def test_bad_other_prerequisite_is_error_not_finished(self):
   with tempfile.TemporaryDirectory() as root:
    other=self.attempt('other1',series.V4);other['manifest']['candidateCommit']='other';self.write(root,other)

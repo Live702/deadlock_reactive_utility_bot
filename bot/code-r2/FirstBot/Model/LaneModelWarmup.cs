@@ -79,6 +79,17 @@ public static class LaneModelWarmup
             var transitEnvelope=LanePositioning.Envelope(transitFrame,lane,paths,0,syntheticTransit,1,true,1300);
             _=new LanePositioning().Plan(transitFrame,lane,paths,0,transitEnvelope,syntheticTransit);
             branches.Add("in-transit-front-result");
+            // Exercise the actual ground-reference, populated safety-envelope specialization too.
+            var groundedFrame=frame with {AdmittedEntities=[
+                new(774,team,self.Position,"Trooper",Alive:true,Lane:lane,Dormant:false),
+                new(775,team,paths[lane].AtProgress(paths[lane].Length*.42f,team),"Trooper",Alive:true,Lane:lane,Dormant:false),
+                new(773,team==2?3:2,paths[lane].AtProgress(paths[lane].Length*.6f,team),"Structure",Alive:true,Lane:lane,StructureRange:1300){StructureRole="guardian"}]};
+            var groundedEnvelope=LanePositioning.Envelope(groundedFrame,lane,paths,0,reference,1,true,1300);
+            var groundedPlan=new LanePositioning().Plan(groundedFrame,lane,paths,0,groundedEnvelope,reference);
+            _=groundedEnvelope.Safe(groundedPlan.Destination);_=groundedEnvelope.GroundRetreatStep(self.Position);_=groundedEnvelope.GroundRejoinStep(self.Position);
+            _=EnemyWaveGuard.Retreat(progress,null,progress-10);_=EnemyWaveGuard.RetreatLimit(null,progress);
+            _=SnappedLegPolicy.WithinCap(self.Position,self.Position);_=SnappedLegPolicy.Shorten(self.Position,self.Position+Vector3.UnitX*1013,0);
+
         }
         // All identity sets are local. Exercise the reference-type batching specialization too.
         object[] identities=[new SyntheticIdentity(2,1),new SyntheticIdentity(1,0),new SyntheticIdentity(2,1)];

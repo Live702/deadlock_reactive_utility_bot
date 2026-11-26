@@ -51,9 +51,45 @@ if(args.Length==4 && args[0]=="--recheck-ground")
 {
     GroundClassifierRecheck.Run(args[1],args[2],args[3]);return;
 }
+ApprovedGroundMovement.ValidateHolds();ApprovedGroundMovement.WarmSynthetic();
+foreach(int lane in new[]{1,4,6})
+{
+    var pin=ApprovedGroundMovement.Pinned(lane);
+    var far=pin+new Vector3(0,1500,0);
+    var target=new ApprovedGroundMovement.Target(pin,"allocation check",true);
+    for(int i=0;i<100;i++){_=ApprovedGroundMovement.Resolve(lane,pin);_=ApprovedGroundMovement.ShortLeg(lane,far,target);}
+    long beforeAllocation=GC.GetAllocatedBytesForCurrentThread();
+    for(int i=0;i<100;i++){_=ApprovedGroundMovement.RailDistance(lane,pin);_=ApprovedGroundMovement.Resolve(lane,pin);_=ApprovedGroundMovement.ShortLeg(lane,far,target);}
+    if(GC.GetAllocatedBytesForCurrentThread()!=beforeAllocation)throw new Exception("Ground/chord/short-leg hot paths allocate");
+}
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
+Require(EnemyWaveGuard.Retreat(15901,null,15813),"admitted enemy without friendly front requests retreat");
+Require(!EnemyWaveGuard.Retreat(15901,null,null),"no admitted enemy does not infer enemy front");
+Near(EnemyWaveGuard.RetreatLimit(14064,15813),13864,"retreat goal behind both admitted fronts");
+Near(EnemyWaveGuard.RetreatLimit(null,15813),15613,"no friendly uses admitted enemy bound");
+var snapStart=new Vector3(7332.842f,-680.711f,123.250f);
+var snapGoal=new Vector3(7052.93f,-1644.748f,259.250f);
+Require(!SnappedLegPolicy.WithinCap(snapStart,snapGoal),"run1 snapped geometry rejected without spending native token");
+var shorter=SnappedLegPolicy.Shorten(snapStart,snapGoal,0);
+Require(SnappedLegPolicy.WithinCap(snapStart,shorter),"shortened reproducer fits unchanged1000 cap");
+var snapBudget=new NativePathBudget();
+Require(snapBudget.Admit(1,snapStart,snapGoal,0,false,true)=="leg-over-1000-or-invalid" && snapBudget.Calls==0,"distance rejection spends no native token");
+Require(snapBudget.Admit(1,snapStart,shorter,0,false,true)=="admitted" && snapBudget.Calls==1,"shortened leg admitted same tick");
+Require(snapBudget.Admit(1,snapStart,shorter,0,false,true)=="frame-token-busy","fallback cannot spend second native token");
+Require(SnappedLegPolicy.Status("leg-over-1000-or-invalid")=="rejected-distance" && SnappedLegPolicy.Status("frame-token-busy")=="rejected-token","explicit query statuses");
+Near(SnappedLegPolicy.FallbackProgress(15000,0),14800,"first fallback200back");
+Near(SnappedLegPolicy.FallbackProgress(15000,2),14600,"third fallback400back");
+var fallbackDecision=new RetreatFallbackDecision();fallbackDecision.Begin(15000);
+Require(fallbackDecision.Pending && fallbackDecision.Candidate==0,"failed primary begins bounded fallback");
+fallbackDecision.CompleteAttempt("rejected-token");
+Require(fallbackDecision.Candidate==0,"busy native tick preserves same fallback candidate for next tick");
+fallbackDecision.CompleteAttempt("admitted");
+Require(fallbackDecision.Candidate==1,"failed native query consumes exactly one candidate");
+fallbackDecision.CompleteAttempt("invalid-or-unsafe-snap");fallbackDecision.CompleteAttempt("cached-failure");
+Require(!fallbackDecision.Pending && fallbackDecision.Candidate==3,"three failed candidates hold without unbounded retries");
+fallbackDecision.Reset();Require(fallbackDecision.Candidate==-1,"successful route or changed final goal resets fallback");
 var compositionBudget=new ActorCompositionBudget();compositionBudget.Begin();
 Require(compositionBudget.Admit(1,10),"first actor composes before budget is spent");
 compositionBudget.Complete(3);
@@ -89,7 +125,7 @@ Require(supportPlan.FriendlyFront==1000 && supportPlan.SupportFront==700 && supp
 Require(EnemyWaveGuard.Retreat(700,600,1000) && !EnemyWaveGuard.Retreat(699,600,1000),"enemy-front hard guard includes exactly300 approach margin");
 Require(!EnemyWaveGuard.Retreat(600,600,700) && EnemyWaveGuard.Retreat(601,600,700),"any ahead progress triggers near enemy with no80 tolerance");
 Require(EnemyWaveGuard.Retreat(1200,600,1000),"past enemy mandates retreat");
-Require(!EnemyWaveGuard.Retreat(1200,600,null) && !EnemyWaveGuard.Retreat(1200,null,1000),"unknown front does not invent enemy-guard evidence");
+Require(!EnemyWaveGuard.Retreat(1200,600,null) && EnemyWaveGuard.Retreat(1200,null,1000),"only unknown enemy withholds guard; absent friendly does not hide admitted enemy");
 Require(EnemyWaveGuard.GoalAllowed(1000,600,1000) && !EnemyWaveGuard.GoalAllowed(1001,600,1000),"final movement goal never passes enemy while friendly behind");
 Require(!EnemyWaveGuard.GoalAllowed(1001,1000,1000) && EnemyWaveGuard.GoalAllowed(1100,1001,1000),"friendly front must strictly pass enemy to authorize past-enemy goal");
 Require(EnemyWaveGuard.StepAllowed(1200,1100,600,1000) && !EnemyWaveGuard.StepAllowed(1200,1200,600,1000) && !EnemyWaveGuard.StepAllowed(1200,1300,600,1000),"intermediate past-enemy escape must strictly reduce progress");

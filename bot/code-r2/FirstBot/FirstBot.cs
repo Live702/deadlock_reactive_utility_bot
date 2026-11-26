@@ -157,6 +157,7 @@ public sealed class FirstBot : N5PluginBase
             if(GlobalVars.CurTime>=15)throw new InvalidOperationException("Synthetic warmup refused outside first15seconds");
             long warmStart=Stopwatch.GetTimestamp();
             var warmup=LaneModelWarmup.Run(LaneGeometryCatalog.Current,ApprovedGroundMovement.ClassifierReference);
+            ApprovedGroundMovement.WarmSynthetic();
             var pathBranches=RetreatPathEvaluation.WarmSynthetic(LaneGeometryCatalog.Current,ApprovedGroundMovement.ClassifierReference);
             _laneModelsWarmed=true;
             Log("synthetic-model-warmup",new{elapsedMs=Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds,

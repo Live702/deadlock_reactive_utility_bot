@@ -94,38 +94,40 @@ def seal(logdir,candidate,profile=None):
   with ledger_path(logdir,candidate,profile).open('a') as stream:stream.write(json.dumps(r,sort_keys=True)+'\n');stream.flush();os.fsync(stream.fileno())
  return evaluate(load(logdir,candidate,profile),prerequisite)
 
-def prerequisite_path(logdir,candidate,profile):
+def prerequisite_path(logdir,candidate,profile,measure=None):
  from wave_measure_004 import hashes
- tag=hashlib.sha256(json.dumps(hashes(Path(__file__).resolve().parents[1]),sort_keys=True).encode()).hexdigest()[:16]
+ tag=hashlib.sha256(json.dumps(measure if measure is not None else hashes(Path(__file__).resolve().parents[1]),sort_keys=True).encode()).hexdigest()[:16]
  return Path(logdir)/('004-prerequisite-'+candidate+'-'+profile+'-'+tag+'.json')
 
-def read_prerequisite(logdir,candidate,profile):
- path=prerequisite_path(logdir,candidate,profile)
+def read_prerequisite(logdir,candidate,profile,measure=None):
+ path=prerequisite_path(logdir,candidate,profile,measure)
  data=json.loads(path.read_text());report_path=Path(data['reportPath']);manifest_path=Path(data['manifestPath'])
  for source,key in [(report_path,'reportSHA256'),(manifest_path,'manifestSHA256')]:
   if hashlib.sha256(source.read_bytes()).hexdigest()!=data[key]:raise ValueError('offline diagnostic prerequisite evidence changed')
  report=json.loads(report_path.read_text());manifest=json.loads(manifest_path.read_text())
  from wave_measure_004 import hashes
- if report.get('measureSHA256')!=hashes(Path(__file__).resolve().parents[1]):raise ValueError('measure tooling changed since offline diagnostic')
- if not (report.get('pass_') is True and report.get('offline') is True and report.get('profile')=='004-diagnostic-v4' and report.get('candidateCommit')==candidate and manifest.get('candidateCommit')==candidate and manifest.get('acceptanceProfile')=='004-diagnostic' and all(report.get(k)==manifest.get(k) for k in ['pluginSHA256','configSHA256','frozenClassifierSHA256'])):raise ValueError('invalid offline v4 diagnostic prerequisite')
+ if report.get('measureSHA256')!=(measure if measure is not None else hashes(Path(__file__).resolve().parents[1])):raise ValueError('measure tooling changed since offline diagnostic')
+ if not (report.get('pass_') is True and report.get('profile')=='004-diagnostic-v4' and (report.get('offline') is True and manifest.get('acceptanceProfile')=='004-diagnostic' or report.get('offline') is False and manifest.get('acceptanceProfile')=='004-diagnostic-v4' and manifest.get('outcome')=='exited' and manifest.get('serverExit')==0) and report.get('candidateCommit')==candidate and manifest.get('candidateCommit')==candidate and all(report.get(k)==manifest.get(k) for k in ['pluginSHA256','configSHA256','frozenClassifierSHA256'])):raise ValueError('invalid offline v4 diagnostic prerequisite')
  return True
 
 def preflight(logdir,candidate,profile):
- series_profile=profile if profile==V4 else None
+ series_profile=V4 if profile in [V4,'004-diagnostic-v4'] else None
  for p in Path(logdir).glob('*-manifest.json'):
   m=json.loads(p.read_text())
   if m.get('outcome')=='running':raise ValueError('runtime manifest still running: '+p.name)
   other=m.get('candidateCommit')
   if other and other!=candidate and m.get('acceptanceProfile')==('004-counted-v4' if series_profile else '004-counted'):
-   state=evaluate(load(logdir,other,series_profile),read_prerequisite(logdir,other,series_profile) if series_profile==V4 else False)
+   other_attempts=load(logdir,other,series_profile)
+   other_measure=((other_attempts[0].get('profile') or {}).get('measureSHA256') or other_attempts[0]['manifest'].get('measureSHA256')) if other_attempts else None
+   state=evaluate(other_attempts,read_prerequisite(logdir,other,series_profile,other_measure) if series_profile==V4 else False)
    if not state['candidateFinished'] and state['countedPasses']<3:raise ValueError('other004candidate series active/paused; no runtime interleaving')
- state=seal(logdir,candidate,series_profile)
+ state=evaluate(load(logdir,candidate,V4),False) if profile=='004-diagnostic-v4' else seal(logdir,candidate,series_profile)
  if state['candidateFinished'] or state['pauseStarts'] or state['pendingEvidence'] or state['countedPasses']>=3:raise ValueError('004series forbids another start: '+state['state'])
  if profile in ['004-counted',V4] and not state['diagnosticPass']:raise ValueError('passing full diagnostic required before counted run')
  if profile not in ['004-counted',V4] and state['countedPasses']:raise ValueError('no runtime interleaving inside counted series')
  return state
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('candidate');p.add_argument('--logs',type=Path,default=Path(__file__).resolve().parents[1]/'logs');p.add_argument('--series-profile',choices=[V4]);p.add_argument('--preflight',choices=['004-counted','004-diagnostic',V4]);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('candidate');p.add_argument('--logs',type=Path,default=Path(__file__).resolve().parents[1]/'logs');p.add_argument('--series-profile',choices=[V4]);p.add_argument('--preflight',choices=['004-counted','004-diagnostic','004-diagnostic-v4',V4]);a=p.parse_args()
  try:
   candidate=subprocess.check_output(['git','-C',str(Path(__file__).resolve().parents[1]),'rev-parse','--verify',a.candidate+'^{commit}'],text=True).strip()
   r=preflight(a.logs,candidate,a.preflight) if a.preflight else seal(a.logs,candidate,a.series_profile)

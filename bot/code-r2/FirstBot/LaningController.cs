@@ -14,6 +14,7 @@ public sealed class LaningController : N5PluginBase
     {
         public LanePositioning Position=new();public CombatCommandOwnership Ownership=new();
         public float? PreviousFront,FrontResponseAt;public bool FrontSeen;public bool LastFightDecision,LosingWave,ForcedRetreat,AheadRetreat;public int RetreatCandidate;public float RetreatFront;public int PreviousGroundedCount;public float? GroundedVanishedAt;
+        public RetreatFallbackDecision Fallback=new();
         public float PlanAt,IntentAt;public float? FriendlyFront,EnemyFront,SupportFront;public bool HasIntent,IntentMove,IntentJump,EnemyFrontRetreat;
         public Vector3 IntentPoint,IntentLook,SidePoint;public GroundStuckRecovery Recovery=new();
         public PublicGroundObstacle[] Obstacles=[];public float OwnRadius=24;public string OwnRadiusSource="developer fallback24";
@@ -229,6 +230,12 @@ public sealed class LaningController : N5PluginBase
                     Log("clamped",LaneBranchEvidence.Clamp(pawn.EntityHandle,lane,unclamped,groundDestination.Point));
                 }
             }
+            if(enemyFrontRetreat)
+            {
+                float bound=EnemyWaveGuard.RetreatLimit(plan.FriendlyFront,plan.EnemyFront!.Value);
+                if(ActorProgress(geometry,lane,selfTeam,groundDestination.Point)>bound)
+                    groundDestination=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(bound,selfTeam));
+            }
             destination=groundDestination.Point;
             if(supportFront is{} body && !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront))
             {
@@ -247,9 +254,9 @@ public sealed class LaningController : N5PluginBase
                 destination=groundDestination.Point;state.Route=null;state.RepathAt=0;state.HasGoal=false;
                 Log("enemy-front-goal-clamped",LaneBranchEvidence.EnemyFront(pawn.EntityHandle,lane,actorRuleProgress,plan.FriendlyFront,plan.EnemyFront,"resolved enemy-front-300 goal; fresh ground legality required"));
             }
-            bool enemyGoalLegal=EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) && SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront);
+            bool enemyGoalLegal=EnemyGoalAllowed(destination,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) && SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,destination),supportFront) && (!enemyFrontRetreat || ActorProgress(geometry,lane,selfTeam,destination)<=EnemyWaveGuard.RetreatLimit(plan.FriendlyFront,plan.EnemyFront!.Value));
             if(enemyGoalLegal && (!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50 || !envelope.Safe(state.Goal) && envelope.Safe(destination) || !EnemyGoalAllowed(state.Goal,geometry,lane,selfTeam,plan.FriendlyFront,plan.EnemyFront) || !SupportFrontPolicy.GoalAllowed(ActorProgress(geometry,lane,selfTeam,state.Goal),supportFront)))
-            {state.Goal=destination;state.HasGoal=true;}
+            {if(!state.HasGoal || Vector3.Distance(destination,state.Goal)>=50)state.Fallback.Reset();state.Goal=destination;state.HasGoal=true;}
             else if(enemyGoalLegal)destination=state.Goal; // developer 50-unit deadband; changed exclusions override it
             var actorProjection=geometry.Project(frame.Self.Position,frame.Self.Team);
             var classifierXY=geometry.ProjectXY(frame.Self.Position,frame.Self.Team);
@@ -272,22 +279,66 @@ public sealed class LaningController : N5PluginBase
                 var legPoint=leg?.Point??frame.Self.Position;
                 float legProgress=geometry.Project(legPoint,frame.Self.Team).Progress;
                 long nativeStart=Stopwatch.GetTimestamp();
-                var start=leg==null?null:Nav.GetNearestPoint(frame.Self.Position,maxDistance:500,hull:0);
+                var start=Nav.GetNearestPoint(frame.Self.Position,maxDistance:500,hull:0);
                 double startSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 var nativeSeed=legPoint;
-                var goal=leg==null?null:Nav.GetNearestPoint(nativeSeed,maxDistance:200,hull:0);
-                if(goal!=null && (MathF.Abs(goal.Value.Z-legPoint.Z)>150 || ApprovedGroundMovement.RailDistance(lane,goal.Value)<=100 || outsideOnly && !StructureSafetyRules.MayOccupy(goal.Value,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,true)))goal=null;
-                if(goal!=null && !EnemyWaveGuard.StepAllowed(actorRuleProgress,ActorProgress(geometry,lane,selfTeam,goal.Value),plan.FriendlyFront,plan.EnemyFront))goal=null;
-                if(goal!=null && !SupportFrontPolicy.StepAllowed(actorRuleProgress,ActorProgress(geometry,lane,selfTeam,goal.Value),supportFront))goal=null;
+                bool LegalSnap(Vector3 point,Vector3 seed)=>MathF.Abs(point.Z-seed.Z)<=150 && ApprovedGroundMovement.RailDistance(lane,point)>100 &&
+                    (!outsideOnly || StructureSafetyRules.MayOccupy(point,selfHealth,selfTeam,envelope.GroundedTroops,envelope.Structures,true)) &&
+                    EnemyWaveGuard.StepAllowed(actorRuleProgress,ActorProgress(geometry,lane,selfTeam,point),plan.FriendlyFront,plan.EnemyFront) &&
+                    SupportFrontPolicy.StepAllowed(actorRuleProgress,ActorProgress(geometry,lane,selfTeam,point),supportFront);
+                Vector3? goal=leg==null?null:Nav.GetNearestPoint(nativeSeed,maxDistance:200,hull:0);
+                int shortenAttempts=0;
+                while(start!=null && goal!=null && !SnappedLegPolicy.WithinCap(start.Value,goal.Value) && shortenAttempts<3)
+                {
+                    var previous=goal.Value;nativeSeed=SnappedLegPolicy.Shorten(start.Value,legPoint,shortenAttempts++);
+                    goal=Nav.GetNearestPoint(nativeSeed,maxDistance:200,hull:0);
+                    Log("native-leg-shortened",new{actor=pawn.EntityHandle,shortenAttempts,start,previous,nativeSeed,goal,
+                        budgetStatus="rejected-distance",previousDistance=Vector3.Distance(start.Value,previous),cap=1000});
+                }
+                if(goal!=null && !LegalSnap(goal.Value,nativeSeed))goal=null;
                 double goalSnapMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 bool repeatedFailure=start!=null && goal!=null && state.FailedStart is{} failedStart && state.FailedGoal is{} failedGoal &&
                     QuantizedEndpoint(start.Value)==failedStart && QuantizedEndpoint(goal.Value)==failedGoal;
                 double setupMs=Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                var route=start==null || goal==null || repeatedFailure?null:GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false,retreat:forceRetreat);
+                string budgetStatus=start==null || goal==null?"invalid-snap":repeatedFailure?"cached-failure":"not-requested";
+                if(!forceRetreat)state.Fallback.Reset();
+                NavPath? route=null;
+                if(start!=null && goal!=null && !repeatedFailure && state.Fallback.Candidate<0)
+                {route=GlobalNav.FindPath(start.Value,goal.Value,hull:0,allowPartial:false,retreat:forceRetreat);budgetStatus=SnappedLegPolicy.Status(GlobalNav.LastStatus);}
+                bool primaryNativeCalled=budgetStatus=="admitted";
+                Log("native-primary-query-status",new{actor=pawn.EntityHandle,budgetStatus,nativeCalled=primaryNativeCalled,start,goal,
+                    snappedDistance=start!=null && goal!=null?Vector3.Distance(start.Value,goal.Value):(float?)null});
+                if(route==null && forceRetreat && start!=null)
+                {
+                    state.Fallback.Begin(actorRuleProgress);
+                    if(!primaryNativeCalled && budgetStatus!="rejected-token")
+                    {
+                        while(state.Fallback.Pending)
+                        {
+                            int candidate=state.Fallback.Candidate;
+                            var fallback=ApprovedGroundMovement.Resolve(lane,geometry.AtProgress(SnappedLegPolicy.FallbackProgress(state.Fallback.From,candidate),selfTeam));
+                            var snapped=Nav.GetNearestPoint(fallback.Point,maxDistance:200,hull:0);
+                            bool legal=snapped!=null && !fallback.PinnedRetreat && LegalSnap(snapped.Value,fallback.Point) &&
+                                ActorProgress(geometry,lane,selfTeam,snapped.Value)<actorRuleProgress && SnappedLegPolicy.WithinCap(start.Value,snapped.Value);
+                            NavPath? alternative=null;string status="invalid-or-unsafe-snap";
+                            if(legal){alternative=GlobalNav.FindPath(start.Value,snapped!.Value,hull:0,allowPartial:false,retreat:true);status=SnappedLegPolicy.Status(GlobalNav.LastStatus);}
+                            Log("native-retreat-fallback",new{actor=pawn.EntityHandle,candidate,progress=state.Fallback.From,seed=fallback.Point,snapped,status,complete=alternative!=null,
+                                snappedDistance=snapped!=null?Vector3.Distance(start.Value,snapped.Value):(float?)null});
+                            if(status=="rejected-token")break;
+                            state.Fallback.CompleteAttempt(status);
+                            if(alternative!=null){route=alternative;goal=snapped;budgetStatus=status;break;}
+                            if(status=="admitted")break; // spent the one native token; resume next policy tick
+                        }
+                    }
+                    if(route==null && state.Fallback.Pending)state.RepathAt=GlobalVars.CurTime;
+                    if(route==null && state.Fallback.Candidate>=3)Log("native-retreat-fallback-hold",new{actor=pawn.EntityHandle,attempts=3,reason="all bounded backward candidates failed; hold"});
+                }
+                if(route!=null)state.Fallback.Reset();
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
-                if(GlobalNav.LastStatus is "frame-token-busy" or "retreat-priority-pending")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
-                if(start!=null && goal!=null && route==null && !repeatedFailure && GlobalNav.LastNativeFailed){state.FailedStart=QuantizedEndpoint(start.Value);state.FailedGoal=QuantizedEndpoint(goal.Value);}
-                else if(route!=null){state.FailedStart=null;state.FailedGoal=null;}
+                if(budgetStatus=="rejected-token")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
+                // GlobalNav caches only actual native failures, including fallback endpoints.
+                // Do not copy its last status onto a different primary endpoint pair.
+                state.FailedStart=null;state.FailedGoal=null;
                 bool candidateComplete=route!=null && Vector3.Distance(route.End,goal!.Value)<=40;
                 bool backward=true;
                 if(ahead && !forcePin && GlobalNav.LastStatus!="frame-token-busy")
@@ -302,7 +353,7 @@ public sealed class LaningController : N5PluginBase
                 GlobalNav.SetRetreat(pawn.EntityHandle,forceRetreat && start!=null && goal!=null && !repeatedFailure && GlobalNav.LastStatus=="frame-token-busy");
                 double resultProcessingMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;
                 Log("native-leg-query",new{actor=pawn.EntityHandle,setupMs,startSnapMs,goalSnapMs,findPathMs,resultProcessingMs,
-                    latencyScope="FindPath public SDK wrapper includes native compute, interop and returned NavPath construction; exact engine-only duration unavailable without bridge instrumentation",attempted=start!=null && goal!=null && !repeatedFailure,
+                    latencyScope="FindPath wrapper plus bounded fallback; native calls separately recorded by N5_NATIVE_PATH",budgetStatus,primaryNativeCalled,shortenAttempts,attempted=primaryNativeCalled,
                     start,goal,legPoint,nativeSeed,repeatedFailure,currentProgress,destinationProgress,legProgress,complete=state.Route!=null,
                     snappedDistance=start!=null && goal!=null?Vector3.Distance(start.Value,goal.Value):(float?)null});
             }
