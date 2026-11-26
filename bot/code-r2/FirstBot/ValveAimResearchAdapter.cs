@@ -120,6 +120,21 @@ public sealed class ValveAimResearchAdapter
             buttons?.Buttonstate1,buttons?.Buttonstate2,buttons?.Buttonstate3,false);
     }
 
+    // RUN40 optional movement lease: preserve EVERY non-direction bit and native view.
+    public static CommandReceipt ComposeRetreatMovement(CCitadelUserCmdPB command,Vector2 worldMove)
+    {
+        var before=ObserveCommand(command);var b=command.Base;var buttons=b?.ButtonsPb;var view=b?.Viewangles;
+        if(b==null||buttons==null||view==null||!TryProjectAxes(worldMove,view.Y,out var axes))
+            return before with{Status="UNKNOWN: retreat movement unavailable; native command untouched"};
+        var encoded=MetaBot.Decision.Motor.DirectionalInput.Encode(axes.X,axes.Y);
+        b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
+        ulong mask=MetaBot.Decision.Motor.DirectionalInput.Mask;
+        buttons.Buttonstate1=(buttons.Buttonstate1&~mask)|encoded.Buttons;
+        buttons.Buttonstate2=(buttons.Buttonstate2&~mask)|encoded.Buttons;
+        buttons.Buttonstate3&=~mask;
+        return new("RETREAT_WINDOW: movement only; native view/nonmovement preserved",view.Y,before.ButtonsBefore1,before.ButtonsBefore2,before.ButtonsBefore3,buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,true);
+    }
+
     public static ulong MaskButtons(ulong nativeButtons) =>
         nativeButtons & (ulong)(InputButton.Attack | InputButton.Reload);
 

@@ -35,6 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
+        internal readonly RetreatMovementWindow RetreatWindow=new(RetreatMovementWindowEnabled);
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
@@ -99,7 +100,7 @@ internal static partial class LeashingNativeController
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
         EmitStructureProfile(actor);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_PROFILE",new{actor=actor.Handle,life=actor.Life,executor=actor.Executor.ToString(),appliesTo="delegation only; comparator unchanged",profile=actor.Profile.RootElement.GetProperty("positionNet").Clone()});
-        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
+        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),retreatMovementWindow=RetreatMovementWindowEnabled,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
             movementMechanism=actor.Executor==LeashMovementExecutor.Delegation?"delegation adapter: Valve movement executor driven by our goals":"existing comparator",
             scope=LeashAiGuard.NativeAim?"USER-approved native-perception research/F17 exception; native aim/fire; utility goals; native actions observed":"USER leashing; custom aim/fire"}));
     }
@@ -107,11 +108,11 @@ internal static partial class LeashingNativeController
     {if(Controllers.TryGetValue(controller,out var known)){lane=known.Lane;return true;}lane=0;return false;}
     internal static void Deleted(uint handle)
     {
-        if(Actors.Remove(handle,out var actor)){actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
+        if(Actors.Remove(handle,out var actor)){if(RetreatMovementWindowEnabled)actor.RetreatWindow.Cancel(GlobalVars.CurTime,"actor-removed");actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
         Controllers.Remove(handle);
     }
     internal static void Reset()
-    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
+    {foreach(var actor in Actors.Values){if(RetreatMovementWindowEnabled)actor.RetreatWindow.Cancel(GlobalVars.CurTime,"controller-clear");Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
