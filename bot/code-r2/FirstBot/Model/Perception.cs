@@ -43,6 +43,8 @@ public sealed record ObservedEntity
     public float? VisibleHealthFraction {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleHealthFraction;}init=>_visibleHealthFraction=value;}
     public bool? StructureTargetsSelf {get{ReadSink?.Invoke(PolicyField.VisibleStructureTarget);return _targetsSelf;}init=>_targetsSelf=value;}
     public bool? StructureTankedByFriendly {get{ReadSink?.Invoke(PolicyField.VisibleStructureTarget);return _tankedByFriendly;}init=>_tankedByFriendly=value;}
+    private bool? _structureWindup;
+    public bool? StructureWindup {get{ReadSink?.Invoke(PolicyField.StructureWindup);return _structureWindup;}init=>_structureWindup=value;}
     public IReadOnlyDictionary<PolicyField,string>? FieldSources {get;init;}
     public float? VisionRange {get;init;}
     public float? VisionFov {get;init;}

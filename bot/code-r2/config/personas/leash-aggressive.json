@@ -60,5 +60,27 @@
     "unknownHealthBonus": 0,
     "unknownThreatFraction": 0.25,
     "unknownPolicy": "neutral declared priors; unknown expected damage is not measured zero; incomplete admitted threat sums remain Unknown"
+  },
+  "structureDanger": {
+    "authority": "L5 developer priors, uncalibrated; finite SOFT stand/path/retreat score terms; native-unit margins, not guaranteed immunity",
+    "hullMargin": 32,
+    "positionMargin": 64,
+    "escapeSpeed": 320,
+    "escapeLatency": 0.35,
+    "guardianMargin": 100,
+    "falloff": 80,
+    "guardianWeight": 150,
+    "guardianTankedScale": 0.1,
+    "stompWeight": 10000,
+    "meleeWeight": 1000,
+    "laserWeight": 10,
+    "barrageWeight": 10,
+    "pathWeight": 0.5,
+    "windupMultiplier": 10,
+    "incomingRetreatWeight": 2000,
+    "windupRetreatWeight": 100000,
+    "incomingMemorySeconds": 3,
+    "escapeStep": 1200,
+    "routeMatchDistance": 100
   }
 }

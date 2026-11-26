@@ -83,6 +83,11 @@ public sealed class PolicyPerception : N5PluginBase
                 var observed=SharedWorldFact(entity,pawn.TeamNum);
                 observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer,planningSelf.GetValueOrDefault(entity.EntityHandle));
+                if(consumer=="leash-plan"&&observed.Kind=="Structure"&&entity.TeamNum!=pawn.TeamNum)
+                {
+                    var seenStructure=TeamKnowledge.ObserveAction(pawn,entity,consumer);
+                    if(seenStructure.State==Visibility.Visible)visibility[entity.EntityHandle]=seenStructure with {Fields=seenStructure.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget|PolicyField.StructureWindup};
+                }
                 if(consumer is "leash-plan")observed=NativeLeashObservation.Enrich(pawn,entity,observed,visibility[entity.EntityHandle]);
                 visibilityMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;
                 if(consumer=="engagement-score")
@@ -118,7 +123,7 @@ public sealed class PolicyPerception : N5PluginBase
         var evidence=LeashFiringAuthority.Observe(pawn,target,out proof);
         var self=new ObservedEntity(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive);
         var rawFact=SharedWorldFact(target,pawn.TeamNum);
-        if(evidence.State==Visibility.Visible&&rawFact.Kind=="Structure")evidence=evidence with {Fields=evidence.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget};
+        if(evidence.State==Visibility.Visible&&rawFact.Kind=="Structure")evidence=evidence with {Fields=evidence.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget|PolicyField.StructureWindup};
         var fact=NativeLeashObservation.Enrich(pawn,target,rawFact,evidence);
         var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{self,fact});var visible=new Dictionary<uint,VisibilityEvidence>{{target.EntityHandle,evidence}};
         var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visible,0,observer),"leash-firing",GlobalVars.TickCount,PerceptionBoundary.Diagnose(raw,pawn.EntityHandle,visible,0));
