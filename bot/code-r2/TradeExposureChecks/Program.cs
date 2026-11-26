@@ -16,4 +16,11 @@ Check(on.ShotAvailable==off.ShotAvailable);
 var zero=PositionNetValue.Score(Vector3.Zero,Vector3.Zero,shots,7000,50,Estimate.From(0,SourceId.Assessment),0,profile,incomingCostScale:.5f);
 Check(zero.Incoming==0&&zero.Score==zero.Outgoing*.035f);
 bool rejected=false;try{Score(float.NaN);}catch(ArgumentOutOfRangeException){rejected=true;}Check(rejected);
+// Risk calibration remains monotone: more expected incoming still lowers value.
+var higher=PositionNetValue.Score(Vector3.Zero,Vector3.Zero,shots,7000,50,Estimate.From(40,SourceId.Assessment),0,profile,1000,.5f);
+Check(higher.Score<on.Score);
+var noShots=PositionNetValue.Score(Vector3.Zero,Vector3.Zero,[],7000,50,incoming,0,profile,1000,.5f);
+Check(noShots.Score<0&&!noShots.ShotAvailable);
+var unknown=PositionNetValue.Score(Vector3.Zero,Vector3.Zero,[],7000,50,default,1,profile,1000,.5f);
+Check(unknown.UsedIncomingPrior&&unknown.Incoming==150&&unknown.Score<0);
 Console.WriteLine($"PASS {n} exposure-price checks; raw predictions/recovery preserved; default exact");
