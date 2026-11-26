@@ -100,7 +100,9 @@ internal static class TeamKnowledge
                 result=new(Visibility.Hidden,now,"outside developer FOV");
             else
             {
-                if(!Budget.Spend(actor,consumer,now)){RecordTargetIssue(TargetIssue.TraceBudgetExhausted);return Done(new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted"),"quota");}
+                bool spent=Budget.Spend(actor,consumer,now);
+                if(consumer=="leash-plan")PerceptionProducerDiagnostics.PlanningSlot(actor,spent);
+                if(!spent){RecordTargetIssue(TargetIssue.TraceBudgetExhausted);return Done(new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted"),"quota");}
                 result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint);
             }
             Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
@@ -118,7 +120,7 @@ internal static class TeamKnowledge
     }
     internal static VisibilityEvidence ObserveAction(CCitadelPlayerPawn pawn,CBaseEntity target,string consumer)
         =>Check(pawn.EntityHandle,consumer,pawn,target,"self-LOS");
-    internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts,string consumer)
+    internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity entity,ObservedEntity facts,string consumer,VisibilityEvidence? initialSelf=null)
     {
         float now=GlobalVars.CurTime;
         BeginBudget(now);
@@ -128,7 +130,7 @@ internal static class TeamKnowledge
             return new(Visibility.Visible,now,"team-known: minimap allies, USER-confirmed policy 2026.11.25",PolicyFields.TeamKnown);
         Tracked[entity.EntityHandle]=now;
         bool unknown=false;
-        var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
+        var self=initialSelf??Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
         if(self.State==Visibility.Visible) return self;
         unknown=self.State==Visibility.Unknown;
         if(now<_alliesAt || now-_alliesAt>.2f)

@@ -6,6 +6,9 @@ internal static class PerceptionProducerDiagnostics
 {
     private static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_RUN6_NATIVE_AIM")=="1"||Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1"||Environment.GetEnvironmentVariable("N5_PERCEPTION_PRODUCER_DIAGNOSTICS")=="1";
     private static long SampleErrors;
+    private static readonly Dictionary<uint,(long Used,long Denied)> PlanningSlots=new();
+    internal static void PlanningSlot(uint actor,bool spent)
+    {if(!Enabled)return;var old=PlanningSlots.GetValueOrDefault(actor);PlanningSlots[actor]=(old.Used+(spent?1:0),old.Denied+(spent?0:1));}
     private static readonly Dictionary<(string Consumer,string Observer,string Stage,Visibility State),long> Stages=new();
     private static readonly Dictionary<(string Consumer,string Kind,bool Enemy,Visibility State,string Reason),long> Admissions=new();
     private static readonly Dictionary<(string Result,bool StartSolid,bool TargetHit),long> Traces=new();
@@ -35,10 +38,11 @@ internal static class PerceptionProducerDiagnostics
     internal static object Take()
     {
         var result=new{enabled=Enabled,sampleErrors=SampleErrors,policyInput=false,scope="diagnostic producer stages and final admission results since previous audit flush; never combat absence evidence",
+            planningSlots=PlanningSlots.Select(p=>new{actor=p.Key,used=p.Value.Used,denied=p.Value.Denied}).ToArray(),
             stages=Stages.Select(p=>new{p.Key.Consumer,p.Key.Observer,p.Key.Stage,state=p.Key.State.ToString(),count=p.Value}).ToArray(),
             admissions=Admissions.Select(p=>new{p.Key.Consumer,p.Key.Kind,p.Key.Enemy,state=p.Key.State.ToString(),p.Key.Reason,count=p.Value}).ToArray(),
             traces=Traces.Select(p=>new{p.Key.Result,p.Key.StartSolid,p.Key.TargetHit,count=p.Value}).ToArray(),samples=Samples.ToArray()};
         Clear();return result;
     }
-    internal static void Clear(){Stages.Clear();Admissions.Clear();Traces.Clear();Samples.Clear();SampleErrors=0;}
+    internal static void Clear(){PlanningSlots.Clear();Stages.Clear();Admissions.Clear();Traces.Clear();Samples.Clear();SampleErrors=0;}
 }

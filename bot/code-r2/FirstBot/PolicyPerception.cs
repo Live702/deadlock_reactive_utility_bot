@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using System.Text;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -55,19 +56,33 @@ public sealed class PolicyPerception : N5PluginBase
         var observerSensing=TeamKnowledge.Sensing(pawn); // frozen before any target-dependent work
         double observeMs=0,visibilityMs=0;int candidateCount=0;
         var visibility=new Dictionary<uint,VisibilityEvidence>();
-        foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
+        var candidates=entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle);
+        var planningSelf=new Dictionary<uint,VisibilityEvidence>();
+        if(consumer=="leash-plan"&&!requireSelfShot)
+        {
+            // Producer scheduling only: raw distance never grants policy knowledge.
+            var origin=pawn.Position;
+            candidates=candidates.OrderBy(e=>Vector3.DistanceSquared(origin,e.Position)).ThenBy(e=>e.EntityHandle).ToArray();
+            // Give every enemy candidate its own nearest-first opportunity BEFORE ally fallback.
+            // Public structures and allies already have separate authority and spend no planning LOS slots.
+            foreach(var entity in candidates)
+            {
+                try
+                {
+                    if(entity.TeamNum!=pawn.TeamNum&&NativeAimGeometry.IsStructure(entity)==false)
+                        planningSelf[entity.EntityHandle]=TeamKnowledge.ObserveAction(pawn,entity,consumer);
+                }
+                catch(Exception){planningSelf[entity.EntityHandle]=new(Visibility.Unknown,GlobalVars.CurTime,"planning self observation failed");TeamKnowledge.RecordObservationFailure();}
+            }
+        }
+        foreach(var entity in candidates)
         {
             try
             {
                 candidateCount++;long stage=Stopwatch.GetTimestamp();
                 var observed=SharedWorldFact(entity,pawn.TeamNum);
                 observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
-                visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
-                if(consumer=="leash-plan"&&observed.Kind=="Structure"&&entity.TeamNum!=pawn.TeamNum)
-                {
-                    var seenStructure=TeamKnowledge.ObserveAction(pawn,entity,consumer);
-                    if(seenStructure.State==Visibility.Visible)visibility[entity.EntityHandle]=seenStructure with {Fields=seenStructure.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget};
-                }
+                visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer,planningSelf.GetValueOrDefault(entity.EntityHandle));
                 if(consumer is "leash-plan")observed=NativeLeashObservation.Enrich(pawn,entity,observed,visibility[entity.EntityHandle]);
                 visibilityMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;
                 if(consumer=="engagement-score")
