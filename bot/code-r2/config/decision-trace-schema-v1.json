@@ -186,7 +186,8 @@
     "N5_NATIVE_COMMAND_RECEIPT": "worker log: actor/command/tick, incoming PB triple, full movement-service triple (age UNKNOWN, potentially prior processed input), wroteKeys flag (DirectionKeysWritten), frame type, final axes/triple and final held+changed direction bits; native view preserved; missing PB/raw state stays UNKNOWN; own jumpRequested/jumpReason code, own grounded state and waypoint/traverse; same-waypoint latch prevents repeated own presses; not raw-native Jump observation; PartialTraversalClearWritten, snapshot-held Jump/Mantle mask, TraversalStatus (including native jump/mantle not clearable), jumpForwardRouteIntent. Traversal-clear is distinct from pass-through",
     "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof",
     "N5_DIRECTION_COMMAND": "worker log: AI-off actual applied cached command after freshness/fire filtering; actor/tick/command, final axes, full held/changed/scroll triple and direction-bit masks",
-    "N5_GUN_COMMAND_FRAME": "worker log: GunFired associated only with same-actor/tick preceding command frame kinds: key-write/button-pass-through/traversal-clear/mixed/UNKNOWN. No event command identity; previous tick never substituted; no causal command/fire-survival proof"
+    "N5_GUN_COMMAND_FRAME": "worker log: GunFired associated only with same-actor/tick preceding command frame kinds: key-write/button-pass-through/traversal-clear/mixed/UNKNOWN. No event command identity; previous tick never substituted; no causal command/fire-survival proof",
+    "N5_NATIVE_ABILITY_OBSERVED": "bounded worker log for each delivered owned AbilityCastStarted/AbilityExecuted (plus AbilityPreExecuted): actor full handle, life, tick/time, eventType, explicit native abilityName and abilityHandle, nameStatus and caster source. Missing payload/name emits UNKNOWN when an owned caster is resolvable; zero EventData is never dereferenced. Observe-only; event delivery coverage remains unproven"
   },
   "structureDangerTerms": {
     "rowType": "terms",
@@ -236,5 +237,6 @@
     "2": "not grounded",
     "3": "already pulsed at this route waypoint",
     "4": "grounded route obstacle: one-command pulse"
-  }
+  },
+  "buttonMaskEnforcementLimit": "ABILITIES POSSIBLE: pinned native ProcessUsercmds compares numeric PB triples; an explicitly supplied (0,0,0) still equals an absent original and does not clear raw native input. A framework patch requires USER decision at noon per n1 03.30.13; none applied. Existing key-write/eligible partial-clear frames remain masked, remaining frames can pass native non-gun actions. Ability-name logs disclose delivered native casts"
 }

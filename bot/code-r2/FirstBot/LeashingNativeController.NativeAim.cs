@@ -192,8 +192,32 @@ internal static partial class LeashingNativeController
         if(e.Event==EModifierEvent.DamageTaken&&e.Damage is{} newer&&newer.Victim is{} changed&&NativeLethals.TryGetValue(changed.EntityHandle,out var prior)&&GlobalVars.TickCount>prior.Tick&&newer.HealthBefore>0)NativeLethals.Remove(changed.EntityHandle);
         if(e.Event==EModifierEvent.DamageTaken&&e.Damage is{} d&&d.HealthBefore>0&&d.HealthLost>=d.HealthBefore&&d.Attacker is{} attacker&&Actors.ContainsKey(attacker.EntityHandle)&&d.Victim is CNPC_Trooper victim)
             if(NativeLethals.Count<64)NativeLethals[victim.EntityHandle]=new(attacker.EntityHandle,victim.EntityHandle,GlobalVars.TickCount,GlobalVars.CurTime,d.HealthBefore,d.HealthLost);
-        if(e.Ability is{} ability&&ability.Caster is{} owner&&Actors.TryGetValue(owner.EntityHandle,out var actorData))
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ABILITY_OBSERVED",new{actor=actorData.Handle,time=GlobalVars.CurTime,eventType=e.Event.ToString(),ability=ability.Ability?.AbilityName,policyInput=false,scope="native research action disclosure; no utility ability command"});
+        ObserveNativeAbilityEvent(e);
+    }
+    private static void ObserveNativeAbilityEvent(ModifierEvent e)
+    {
+        if(e.Event is not (EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityPreExecuted or EModifierEvent.AbilityExecuted))return;
+        uint owner=0;uint? abilityHandle=null;string? name=null;
+        string casterSource="event caster fallback",nameStatus="UNKNOWN: native ability payload absent";
+        try
+        {
+            // The typed payload dereferences EventData. Never read it at zero.
+            if(e.EventData!=0&&e.Ability is{} cast)
+            {
+                owner=cast.Caster?.EntityHandle??0;casterSource="native payload caster";
+                if(cast.Ability is{IsValid:true} ability)
+                {abilityHandle=ability.EntityHandle;name=ability.AbilityName;nameStatus=string.IsNullOrWhiteSpace(name)?"UNKNOWN: native ability name empty":"KNOWN: native AbilityName";}
+                else nameStatus="UNKNOWN: native ability handle unresolved";
+            }
+        }
+        catch(Exception error){nameStatus="UNKNOWN: native ability read "+error.GetType().Name;}
+        if(owner==0){owner=e.Caster?.EntityHandle??0;casterSource="event caster fallback";}
+        if(!Actors.TryGetValue(owner,out var actorData))return;
+        string abilityName=string.IsNullOrWhiteSpace(name)?"UNKNOWN":name;
+        string eventType=e.Event==EModifierEvent.AbilityCastStarted?"AbilityCastStarted":e.Event==EModifierEvent.AbilityExecuted?"AbilityExecuted":"AbilityPreExecuted";
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ABILITY_OBSERVED",new{actor=actorData.Handle,life=actorData.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,
+            eventType,ability=abilityName,abilityName,abilityHandle,nameStatus,casterSource,policyInput=false,
+            scope="every delivered owned cast-start/execute event; missing name UNKNOWN; abilities possible while bridge zero-mask gap remains; not a policy input"});
     }
     private static void ConfirmNativeKills()
     {
