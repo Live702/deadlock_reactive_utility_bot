@@ -32,7 +32,8 @@ internal static partial class LeashingNativeController
         var ownedVelocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
         PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
-            ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue);
+            ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
+        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
@@ -84,7 +85,7 @@ internal static partial class LeashingNativeController
                 utilityTarget=intent.Target,utilityFireRequested=intent.FireRequested,admittedChoice=a.NativeChosen,primaryRange=a.Range,gunFiredTotal=a.NativeGunFired,
                 requestedHoldExceedsDefaultLongStuckTime=order.HoldSeconds>=30,
                 longStuckExposure="UNKNOWN: native anchors/timers not captured; teleport call on brain does not prove pawn relocation",
-                request,native,ownershipBefore=ownership,reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
+                request,native,activeRequestBefore,activeRequestAfter=a.Delegation.HasActiveRequest,secondsSinceMoveBefore=float.IsFinite(sinceMoveBefore)?(float?)sinceMoveBefore:null,standReacquireDistance=GoalDelegationProfile.Default.StandReacquireDistance,standReacquisitions=a.Delegation.StandReacquisitions,ownershipBefore=ownership,reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
                 costScope="executorMs covers request/controller only; aggregate frame journal also includes readback/evidence/sensing",
                 scope="requests/readback only; finite IDLE experiment, combat unproven; no persistent hold/adherence/teleport-prevention proof; normal live command untouched"});
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};

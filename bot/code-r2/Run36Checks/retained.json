@@ -1,0 +1,530 @@
+[
+  {
+    "run": "run29-2026.11.26-09.32.10",
+    "actor": 1867123403,
+    "life": 1,
+    "tick": 4645,
+    "time": 72.578125,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": -8227.969,
+      "y": -781.75,
+      "z": 160.5
+    },
+    "utilityStand": {
+      "x": -7581.9375,
+      "y": -549.45306,
+      "z": 131.24992
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 0,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run29-2026.11.26-09.32.10",
+    "actor": 1867123403,
+    "life": 1,
+    "tick": 4677,
+    "time": 73.078125,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": -8286.594,
+      "y": -721.5,
+      "z": 179.75
+    },
+    "utilityStand": {
+      "x": -7581.9375,
+      "y": -549.45306,
+      "z": 131.24992
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 0,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run29-2026.11.26-09.32.10",
+    "actor": 1867123403,
+    "life": 1,
+    "tick": 4709,
+    "time": 73.578125,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": -8285.594,
+      "y": -611.78125,
+      "z": 128.0625
+    },
+    "utilityStand": {
+      "x": -7581.9375,
+      "y": -549.45306,
+      "z": 131.24992
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 0,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run29r-2026.11.26-09.50.33",
+    "actor": 3221293771,
+    "life": 1,
+    "tick": 2100,
+    "time": 32.8125,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": -8130.5,
+      "y": -1996.9688,
+      "z": 248.03125
+    },
+    "utilityStand": {
+      "x": -7584.036,
+      "y": -562.9896,
+      "z": 131.24992
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 0,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run29r-2026.11.26-09.50.33",
+    "actor": 2487159502,
+    "life": 1,
+    "tick": 6556,
+    "time": 102.4375,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": 443.65625,
+      "y": 28.84375,
+      "z": 256.09375
+    },
+    "utilityStand": {
+      "x": -67.51497,
+      "y": -637.3594,
+      "z": 281.11536
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 5,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run29r-2026.11.26-09.50.33",
+    "actor": 2487159502,
+    "life": 1,
+    "tick": 6588,
+    "time": 102.9375,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": 539.9375,
+      "y": 225,
+      "z": 256.03125
+    },
+    "utilityStand": {
+      "x": -67.51497,
+      "y": -637.3594,
+      "z": 281.11536
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 5,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 1589775057,
+    "life": 1,
+    "tick": 2973,
+    "time": 46.453125,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": 7975,
+      "y": -116.0625,
+      "z": 128.0625
+    },
+    "utilityStand": {
+      "x": 7452.416,
+      "y": -540.5099,
+      "z": 124.2923
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 3,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 3009,
+    "time": 47.015625,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": 149.15625,
+      "y": 13.9375,
+      "z": 248.03125
+    },
+    "utilityStand": {
+      "x": -90.0903,
+      "y": -598.2221,
+      "z": 269.477
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 1,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 3041,
+    "time": 47.515625,
+    "Reason": 15,
+    "Mode": 0,
+    "physical": {
+      "x": 146.78125,
+      "y": 146.5625,
+      "z": 248.03125
+    },
+    "utilityStand": {
+      "x": -90.0903,
+      "y": -598.2221,
+      "z": 269.477
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 1,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10391,
+    "time": 162.35938,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": 539.9375,
+      "y": 21.3125,
+      "z": 256.03125
+    },
+    "utilityStand": {
+      "x": -89.56524,
+      "y": -611.716,
+      "z": 273.31958
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 8,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10439,
+    "time": 163.10938,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": 539.9375,
+      "y": 350,
+      "z": 256.03125
+    },
+    "utilityStand": {
+      "x": -89.56524,
+      "y": -611.716,
+      "z": 273.31958
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 9,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10487,
+    "time": 163.85938,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": 469.125,
+      "y": 427.9375,
+      "z": 256.03125
+    },
+    "utilityStand": {
+      "x": -89.56524,
+      "y": -611.716,
+      "z": 273.31958
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 10,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10535,
+    "time": 164.60938,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": 306.0625,
+      "y": 427.9375,
+      "z": 248.0625
+    },
+    "utilityStand": {
+      "x": -89.56524,
+      "y": -611.716,
+      "z": 273.31958
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 11,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10616,
+    "time": 165.875,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": 77.5625,
+      "y": 592.96875,
+      "z": 254.46875
+    },
+    "utilityStand": {
+      "x": 20.275146,
+      "y": -696.0563,
+      "z": 298.10077
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 12,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10664,
+    "time": 166.625,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": -83,
+      "y": 711.75,
+      "z": 288.625
+    },
+    "utilityStand": {
+      "x": 88.96826,
+      "y": -796.36316,
+      "z": 324.77676
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 13,
+    "nativeRefusals": 0
+  },
+  {
+    "run": "run31-2026.11.26-13.17.00",
+    "actor": 196414158,
+    "life": 1,
+    "tick": 10712,
+    "time": 167.375,
+    "Reason": 0,
+    "Mode": 1,
+    "physical": {
+      "x": -268.75,
+      "y": 849.25,
+      "z": 332.65625
+    },
+    "utilityStand": {
+      "x": 21.69207,
+      "y": -700.177,
+      "z": 299.22974
+    },
+    "ownershipBefore": {
+      "Schedule": "SCHED_MOVE_WITHOUT_GOAL",
+      "TaskIndex": 0,
+      "TaskStatus": 1,
+      "MovementTask": null,
+      "MovementTaskStatus": "UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",
+      "GoalType": 0,
+      "GoalX": null,
+      "GoalY": null,
+      "GoalZ": null,
+      "Status": "OBSERVED: own native state; goal coordinates cached/relative-type dependent, not verified fresh WORLD/adherence"
+    },
+    "reassertions": 14,
+    "nativeRefusals": 0
+  }
+]
