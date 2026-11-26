@@ -160,8 +160,11 @@ def read(prefix,until=None):
      if x['position'] is None or z['position'] is None or z['time']-x['time']>.5 or x['life']!=z['life']:known=False;break
      if z['time']>=hit['time'] and dist(z['position'],origin)-dist(x['position'],origin)>1:away=max(hit['time'],z['time']);break
    cutoff=away if away is not None else end
-   reactions.append(dict(firstHit=hit['time'],source=hit['source'],firstDamage=hit['amount'],heavyHitClassification='UNKNOWN: no declared heavy-DPS threshold; all positive structure-hit clusters reported',outwardMotionAt=away,latency=away-hit['time'] if away is not None else None,censored=away is None,observedWithoutOutwardSeconds=max(0,cutoff-hit['time']) if known else None,damageAfterFirstBeforeOutwardOrCensor=sum(e['amount'] for e in events if hit['time']<e['time']<=cutoff),structureDamageAfterFirstInCluster=sum(e['amount'] for e in group[1:]),geometryKnown=known,over1sWithoutOutward=bool(known and cutoff-hit['time']>1),upsideCheck='none found if continuous structure damage without outward response; simultaneous tower attacks/health change retained separately',scope='first outward XY step>1u, continuous hit cluster gap<=1s, censored1s after final cluster hit; sampled motion gives an upper-bound latency, not native reaction time'))
+   reactions.append(dict(firstHit=hit['time'],source=hit['source'],firstDamage=hit['amount'],heavyHitClassification='USER-SME trigger prior exists; shared persona declaration not supplied to this reader; first-hit clusters are NOT policy trigger events',outwardMotionAt=away,latency=away-hit['time'] if away is not None else None,censored=away is None,observedWithoutOutwardSeconds=max(0,cutoff-hit['time']) if known else None,damageAfterFirstBeforeOutwardOrCensor=sum(e['amount'] for e in events if hit['time']<e['time']<=cutoff),structureDamageAfterFirstInCluster=sum(e['amount'] for e in group[1:]),geometryKnown=known,over1sWithoutOutward=bool(known and cutoff-hit['time']>1),upsideCheck='none found if continuous structure damage without outward response; simultaneous tower attacks/health change retained separately',scope='first outward XY step>1u, continuous hit cluster gap<=1s, censored1s after final cluster hit; sampled motion gives an upper-bound latency, not native reaction time'))
   bot['hotStoveReaction']=reactions
+  bot['faceTankingStructureOver1s']=[r for r in reactions if r['over1sWithoutOutward']]
+  bot['neutralKillerDeaths']=None
+  bot['campHealthFeasibility']=None
   bot['guardianBeamVersusMelee']=None;bot['stun']=None;bot['aoeFireZoneDamage']=None
  lockstep=[]
  for a,ss in context.items():
@@ -203,11 +206,32 @@ def read(prefix,until=None):
  item('B5','S1','BLATANT JANK','Jump in place','jumpInPlaceCandidates','known PB edge proxy; native raw input UNKNOWN')
  item('B5M','S1','BLATANT JANK','Mantle in place','mantleInPlaceCandidates','separate Mantle mask; execution UNKNOWN')
  item('B6','S1','BLATANT JANK','Facing away from known engaged enemy >1s','facingAwayOver1Second','candidate; target/retreat/no-other-reason proof missing')
+ item('B7','S1','BLATANT JANK','Structure damage >1s without outward motion','faceTankingStructureOver1s','first-hit cluster observation; actual SME-trigger event separate')
+ item('B8','S1','BLATANT JANK','Death to neutral/jungle/mid boss','neutralKillerDeaths','UNKNOWN: retained death row does not identify the killer')
+ item('B9','S1','BLATANT JANK','Starting/staying in a lethal camp','campHealthFeasibility','UNKNOWN: camp engagement and finish-health estimate unrecorded')
  for id,sev,cls,name,field in [('J1','S1','BLATANT JANK','stationary far-goal','stationaryFarGoal'),('J1Z','S1','BLATANT JANK','zero-input far-goal','zeroInputFarGoal'),('J6','S2','BORDERLINE','holding while damage arrives','stationaryUnderDamage'),('J5','S2','BORDERLINE','re-order churn','reorders'),('J8','S1','BLATANT JANK','low-HP structure danger','lowHpStructureDanger'),('J7','S2','BLATANT JANK','route snap failures','routeSnapFailures'),('YAW','S2','BORDERLINE','yaw spike candidates','yawSpikeCandidates')]:item(id,sev,cls,name,field)
  return dict(jank=dict(items=items,lockstepDirectionSimilarity=lockstep,frameHitches=frame,definitions=DEFINITIONS,notes=['Proxies are not automatically confirmed jank; do not delete borderline behavior without context.','Jump/Mantle masks unknown on pass-through frames; PB edges are not executed takeoffs.','Lockstep direction similarity is measured; exact identical paths and threat reaction remain UNKNOWN.']),fidelity={a:b['fidelity'] for a,b in bots.items()},run=prefix.name,untilGameClock=until,observedGameClock=maxTime,bots=bots,capture=dict(traceCounters=stats,sequenceGaps=gaps,complete=bool(stats and stats.get('final'))),limitations=['No server/control/write operation; existing evidence only.','Classification follows USER examples; severity S1/S2/S3 per n2 ledger.','No fixed jank pass bar or causal fix claim.','Missing evidence and unsupported measurements remain null.','Native private replans and unknown raw inputs are not counted as zero.'])
 
+def compare_fidelity(current,previous):
+ result={}
+ def keys(report):return {(b.get('info',{}).get('Team'),b.get('info',{}).get('Lane')):(a,b) for a,b in report.get('bots',{}).items() if b.get('info')}
+ old=keys(previous)
+ for key,(a,b) in keys(current).items():
+  if key not in old:continue
+  oa,p=old[key];now=b['fidelity'];before=p['fidelity'];flags=[];deltas={}
+  for field in ['meanSpeedXY','distanceXY','damageDealt','reversalsPerMinute']:
+   x,y=now.get(field),before.get(field);deltas[field]=None if x is None or y is None else x-y
+  if deltas['meanSpeedXY'] is not None and deltas['meanSpeedXY']<0:flags.append('OBSERVED SLOWER')
+  if deltas['damageDealt'] is not None and deltas['damageDealt']<0:flags.append('OBSERVED LESS DAMAGE; aggression proxy')
+  result[a]=dict(previousActor=oa,team=key[0],lane=key[1],deltas=deltas,flags=flags,reactivity='UNKNOWN: threat-response event join not recorded',stiffness='UNKNOWN: direction changes alone do not establish stiffness',scope='observational differences, not causal proof; same time window required')
+ return result
+
 def main():
- p=argparse.ArgumentParser();p.add_argument('prefix',type=Path);p.add_argument('--until',type=float);p.add_argument('--output',required=True,type=Path);a=p.parse_args();r=read(a.prefix,a.until)
+ p=argparse.ArgumentParser();p.add_argument('prefix',type=Path);p.add_argument('--until',type=float);p.add_argument('--previous',type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();r=read(a.prefix,a.until)
+ if a.previous:
+  previous=json.loads(a.previous.read_text())
+  if r['untilGameClock']!=previous.get('untilGameClock'):raise ValueError('Fidelity comparison requires identical --until windows')
+  r['fidelityCheckVsPrevious']=compare_fidelity(r,previous)
  with a.output.open('x') as f:json.dump(r,f,indent=2)
  print(json.dumps(dict(run=r['run'],time=r['observedGameClock'],frame=r['jank']['frameHitches'],bots={a:{k:b[k] for k in ['stationarySeconds','stationaryFarGoalSeconds','zeroInputFarGoalSeconds','facingAwayShare','directionFrameCounts','structureDamage','knownMaskCommands','unknownMaskCommands','abilityNames']} for a,b in r['bots'].items()})))
 if __name__=='__main__':main()
