@@ -31,7 +31,7 @@ def fixture():
     rows = []
 
     def add(kind, tick, channel='N5_COMBAT', **fields):
-        row = dict(id=f'e{len(rows)}', kind=kind, tick=tick, channel=channel, **fields)
+        row = dict(id=f'e{len(rows)}', kind=kind, tick=tick, channel=channel,callbackSequence=len(rows)+1, **fields)
         rows.append(row)
         return row['id']
 
@@ -56,7 +56,8 @@ def fixture():
             broken = add('break', base+7, 'native-break', native=True, nativeSource='synthetic OnBreak', execution=execution, heavyOnly=True, **common)
             add('reward', base+8, 'native-reward', native=True, nativeSource='synthetic reward', breakEvent=broken, amount=10, **common)
         else:
-            add('applied-damage', base+7, 'native-damage', native=True, nativeSource='synthetic DamageTaken', healthLost=10, damageSource='bullet', execution=execution, **common)
+            add('applied-damage', base+7, 'native-damage', native=True, nativeSource='synthetic DamageTaken', healthBefore=10,healthLost=10, damageSource='bullet', execution=execution, **common)
+            add('death-witness',base+8,'native-death',native=True,nativeSource='synthetic full Caller pre-output',witness='OnKilled-pre',actor=None,target=ident(target))
             add('kill', base+8, 'native-kill', native=True, nativeSource='synthetic entity_killed', cause='combat', **common)
         if target == 41:
             add('camp-cleared', base+9, 'native-camp', native=True, nativeSource='synthetic OnCampCleared', actor=None,controller=ident(70),campEpoch='developer-epoch-1',developerEpochNumber=1,camp='A')
@@ -114,7 +115,8 @@ class Episodes(unittest.TestCase):
         self.assertTrue(self.result()['pass_'], self.result())
 
     def test_positive_subject_combat_death_recorded_not_run_failure(self):
-        self.rows.append(dict(id='fight-death', tick=200, kind='kill', channel='native-kill', actor=ident(20), target=ident(10), native=True, nativeSource='entity_killed', cause='combat'))
+        self.rows.append(dict(id='fight-damage',tick=200,callbackSequence=1000,kind='applied-damage',channel='native-damage',actor=ident(20),target=ident(10),native=True,nativeSource='DamageTaken',healthBefore=100,healthLost=100,damageSource='bullet'))
+        self.rows.append(dict(id='fight-death',tick=200,callbackSequence=1001,kind='death-witness',channel='native-death',actor=None,target=ident(10),native=True,nativeSource='OnKilled PRE full Caller',witness='OnKilled-pre'))
         result = self.result()
         self.assertTrue(result['pass_'], result)
         self.assertEqual(result['subjectDeaths'][0]['disposition'], 'FAILED_ENCOUNTER')
@@ -135,7 +137,7 @@ class Episodes(unittest.TestCase):
 
     def test_pre_damage_only_fails(self):
         self.event('applied-damage')['kind'] = 'pre-damage'
-        self.reject('pre-damage-only')
+        self.reject('subject-lethal-damage-missing')
 
     def test_wrong_target_fails(self):
         self.event('executed')['target'] = ident(40)
@@ -151,7 +153,7 @@ class Episodes(unittest.TestCase):
         self.reject('deleted-target-actuation')
 
     def test_partial_camp_fails(self):
-        self.rows.remove(self.event('kill', 41))
+        self.rows.remove(self.event('death-witness', 41))
         self.reject('partial-camp')
 
     def test_unknown_reward_attribution_is_report_only(self):
@@ -187,6 +189,32 @@ class Episodes(unittest.TestCase):
     def test_fire_input_requires_native_bullet_damage(self):
         self.event('applied-damage')['damageSource']='unknown';self.reject('damage-execution-source-mismatch')
 
+    def test_index_only_kill_after_reuse_is_not_terminal_proof(self):
+        self.rows.remove(self.event('death-witness',30))
+        self.event('applied-damage',30)['healthBefore']=100
+        self.event('kill',30)['rawKilledIndex']=30
+        self.reject('subject-lethal-damage-missing')
+
+    def test_competing_lethal_actor_is_ambiguous(self):
+        damage=self.event('applied-damage',30)
+        other=dict(damage,id='other-lethal',actor=ident(20))
+        self.rows.insert(self.rows.index(damage)+1,other)
+        self.reject('ambiguous-lethal-records')
+
+    def test_nonlethal_last_hit_does_not_establish_subject_kill(self):
+        self.event('applied-damage',30)['healthBefore']=20
+        self.reject('subject-lethal-damage-missing')
+
+    def test_wrong_generation_death_witness_rejected(self):
+        self.event('death-witness',30)['target']=ident(30,3)
+        self.reject('death-witness-unproved')
+
+    def test_later_serial_checked_liveness_is_labelled_weaker(self):
+        witness=self.event('death-witness',30)
+        witness.update(witness='developer-liveness',serialChecked=True,notAliveOrInvalid=True)
+        self.assertTrue(self.result()['pass_'],self.result())
+        witness['serialChecked']=False;self.reject('death-witness-unproved')
+
     def test_stationary_aim_fails(self):
         for e in self.rows:
             if e['kind'] == 'position':
@@ -204,7 +232,8 @@ class Episodes(unittest.TestCase):
         self.reject('applied-without-execution')
 
     def test_structure_death_fails(self):
-        self.rows.append(dict(id='structure-death', tick=200, kind='kill', channel='native-kill', actor=ident(60), target=ident(10), native=True, nativeSource='entity_killed', cause='structure'))
+        self.rows.append(dict(id='structure-damage',tick=200,callbackSequence=1000,kind='applied-damage',channel='native-damage',actor=ident(60),target=ident(10),native=True,nativeSource='DamageTaken',healthBefore=100,healthLost=100,damageSource='bullet'))
+        self.rows.append(dict(id='structure-death',tick=200,callbackSequence=1001,kind='death-witness',channel='native-death',actor=None,target=ident(10),native=True,nativeSource='OnKilled PRE full Caller',witness='OnKilled-pre'))
         self.reject('structure-death')
 
     def test_scripted_death_fails(self):

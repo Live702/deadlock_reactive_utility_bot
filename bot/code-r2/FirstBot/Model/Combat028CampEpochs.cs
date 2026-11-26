@@ -25,6 +25,7 @@ public sealed class Combat028CampEpochs
         _epochs[slot]=epoch;_active[controller]=slot;foreach(var member in members)_memberEpoch.Add(member,slot);return epoch;
     }
     public Combat028CampEpoch? ForMember(Combat028Identity member)=>_memberEpoch.TryGetValue(member,out int slot)?_epochs[slot]:null;
+    public void WitnessedDead(Combat028Identity member)=>Killed(member); // No killer attribution; offline unique-lethal proof is separate.
     public void Killed(Combat028Identity member)
     {
         if(!_memberEpoch.TryGetValue(member,out int slot))return;

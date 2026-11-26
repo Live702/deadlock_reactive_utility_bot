@@ -39,15 +39,22 @@ public static class Combat028Adapter
             ["episode"]=episode,["native"]=true,["nativeSource"]=source,["attribution"]=actor==null||target==null?"unknown":"explicit-saved-identities"};
     }
     public static JsonObject Damage(string id,int tick,string role,Combat028Identity? actor,Combat028Identity? target,string? episode,
-        int healthLost,string damageSource,string? execution,bool applied=true)
+        int healthLost,string damageSource,string? execution,bool applied=true,int? healthBefore=null)
     {
         var row=Record(id,tick,applied?"applied-damage":"pre-damage","native-damage",role,actor,target,episode,"DamageTaken/CTakeDamageResult.HealthLost");
-        row["healthLost"]=healthLost;row["damageSource"]=damageSource;row["execution"]=execution;
-        if(damageSource is not("bullet" or "ability") || actor==null || target==null) {row["native"]=false;row["attribution"]="unknown";}
+        row["healthLost"]=healthLost;row["healthBefore"]=healthBefore;row["damageSource"]=damageSource;row["execution"]=execution;
+        if(actor==null || target==null) {row["native"]=false;row["attribution"]="unknown";}
         return row;
     }
     public static JsonObject KillRecord(string id,int tick,string role,Combat028Identity? actor,Combat028Identity? target,string? episode,string cause="combat")
-    {var row=Record(id,tick,"kill","native-kill",role,actor,target,episode,"entity_killed; pre-deletion identity archive");row["cause"]=cause;return row;}
+    {var row=Record(id,tick,"index-kill","native-index-corroboration",role,actor,target,episode,"entity_killed index-only corroboration; never terminal proof");row["cause"]=cause;row["native"]=false;row["attribution"]="diagnostic-only; indices lack generation";return row;}
+    public static JsonObject DeathWitness(string id,int tick,Combat028Identity? target,string witness,long callbackSequence,bool serialChecked,bool notAliveOrInvalid,bool diagnosticOnly=false)
+    {
+        var row=Record(id,tick,"death-witness",diagnosticOnly?"N5_028_DIAGNOSTIC":"native-death","unknown",null,target,null,
+            witness=="developer-liveness"?"later callback serial-checked FromHandle; weaker developer liveness witness":"PRE OnKilled/OnDeath actual native Caller; returns Continue");
+        row["witness"]=witness;row["callbackSequence"]=callbackSequence;row["serialChecked"]=serialChecked;row["notAliveOrInvalid"]=notAliveOrInvalid;
+        row["weaker"]=witness=="developer-liveness";row["attribution"]=target==null?"unknown-victim":"full-generation victim witness; killer comes from unique lethal applied damage";return row;
+    }
     public static JsonObject CampClear(string id,int tick,string role,Combat028Identity? actor,string? camp,Combat028Identity? controller=null,int? epoch=null)
     {
         var row=Record(id,tick,"camp-cleared","native-camp",role,actor,null,null,"OnCampCleared; archived native Caller, observed Activator");
@@ -89,14 +96,14 @@ public static class Combat028Adapter
                 credit["currencySource"]!.GetValue<string>(),credit["requested"]!.GetValue<int>(),credit["balanceBefore"]!.GetValue<int>(),credit["balanceAfter"]!.GetValue<int>(),credit["breakEvent"]!.GetValue<string>());
         }
         JsonObject output=Text("kind") switch {
-            "applied-damage" or "pre-damage"=>Damage(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["healthLost"]?.GetValue<int>()??0,Text("damageSource"),raw["execution"]?.GetValue<string>(),Text("kind")=="applied-damage"),
+            "applied-damage" or "pre-damage"=>Damage(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["healthLost"]?.GetValue<int>()??0,Text("damageSource"),raw["execution"]?.GetValue<string>(),Text("kind")=="applied-damage",raw["healthBefore"]?.GetValue<int>()),
             "kill"=>KillRecord(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),Text("cause")),
             "camp-cleared"=>CampClear(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Text("camp"),Id("controller"),raw["developerEpochNumber"]?.GetValue<int>()),
             "break"=>Break(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["heavyOnly"]?.GetValue<bool>()==true,raw["execution"]?.GetValue<string>()),
             "reward"=>Reward(Text("id"),raw["tick"]!.GetValue<int>(),Text("role"),Id("actor"),Id("target"),Text("episode"),raw["breakEvent"]?.GetValue<string>(),raw["amount"]?.GetValue<int>(),raw["nativeSource"]?.GetValue<string>(),proof),
             _=>(JsonObject)raw.DeepClone()};
         // Never erase an explicit negative epoch or damaged native receipt.
-        foreach(var field in new[]{"scripted","native","channel","nativeSource","executed"})
+        foreach(var field in new[]{"scripted","native","channel","nativeSource","executed","callbackSequence","lifeEpoch","actorCategory"})
             if(raw.ContainsKey(field) && (field!="native" || raw[field]?.GetValue<bool>()==false))output[field]=raw[field]?.DeepClone();
         return output;
     }

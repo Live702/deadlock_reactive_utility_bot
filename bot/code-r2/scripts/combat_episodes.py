@@ -47,6 +47,7 @@ class Episode:
     subject: tuple
     target: tuple
     category: str
+    life_epoch: int = 0
     observed: bool = False
     path: bool = False
     reached: bool = False
@@ -68,6 +69,9 @@ def check_episodes(fixture, records):
     positions = []
     clears = []
     rewards = []
+    witnesses = {}
+    lethal_records = {}
+    index_corroboration = []
     deleted = set()
     dead_targets = set()
     writers = {}
@@ -157,6 +161,32 @@ def check_episodes(fixture, records):
                         else:clears.append(event) # activator stays observed/unknown; no substitution
                     except (KeyError,TypeError,ValueError):fail('camp-controller-epoch-mismatch',event)
                 continue
+            if kind=='modifier-diagnostic':continue
+            if kind=='life-boundary':
+                entity=identity(event['actor'])
+                if event.get('native') is not True or not event.get('nativeSource') or type(event.get('lifeEpoch')) is not int or event['lifeEpoch']<0:
+                    fail('unknown-life-boundary',event)
+                elif entity in actors:alive[entity]=True
+                continue
+            if kind == 'death-witness':
+                if channel=='N5_028_DIAGNOSTIC':continue
+                target=identity(event['target'])
+                witness=event.get('witness')
+                if target not in targets and target not in actors or channel!='native-death' or event.get('native') is not True or not event.get('nativeSource') or witness not in ('OnKilled-pre','OnDeath-pre','developer-liveness'):
+                    fail('death-witness-unproved',event)
+                elif witness=='developer-liveness' and (event.get('serialChecked') is not True or event.get('notAliveOrInvalid') is not True):
+                    fail('death-witness-unproved',event)
+                else:
+                    witnesses.setdefault((target,event.get('lifeEpoch',0)),[]).append(event)
+                    if target in subjects:
+                        alive[target]=False
+                        for episode in episodes.values():
+                            if episode.subject==target and episode.kill is None and episode.broken is None:episode.failed_encounter=True
+                continue
+            if kind in ('kill','index-kill'):
+                # Index-only entity_killed is retained as corroboration, never terminal proof.
+                index_corroboration.append(event)
+                continue
             if kind == 'input-owner':
                 actor = identity(event['actor'])
                 if actor not in actors:
@@ -184,27 +214,12 @@ def check_episodes(fixture, records):
 
             actor = identity(event['actor']) if event.get('actor') is not None else None
             target = identity(event['target']) if event.get('target') is not None else None
-            if kind == 'kill' and target in actors:
-                if kind != 'kill':
-                    continue
-                cause = event.get('cause')
-                role = actors[target]['role']
-                disposition = assess_death(role, cause, policy='028')
-                if event.get('native') is not True or actor not in actors and actor not in targets or not event.get('nativeSource'):
-                    fail('unknown-attribution', event, 'death lacks native attributed identity')
-                if cause == 'structure':
-                    fail('structure-death', event)
-                elif disposition == 'FAIL':
-                    fail('unknown-or-scripted-death', event)
-                if role == 'subject':
-                    alive[target] = False
-                    deaths.append(dict(actor=label(target), event=event['id'], disposition=disposition))
-                    for episode in episodes.values():
-                        if episode.subject == target and episode.kill is None and episode.broken is None:
-                            episode.failed_encounter = True
-                    continue
-                # An opponent native kill still has to join the subject's hero episode below.
-
+            if kind=='applied-damage' and channel=='native-damage' and event.get('native') is True and event.get('nativeSource') and target is not None and actor is not None:
+                before=event.get('healthBefore');lost=event.get('healthLost')
+                if positive(before) and positive(lost) and lost>=before:
+                    lethal_records.setdefault((target,event.get('lifeEpoch',0)),[]).append(event)
+                if actor not in subjects:
+                    continue # competing/native incoming damage is retained for unique-lethal attribution
             if actor not in subjects:
                 fail('unknown-attribution', event, 'episode actor is not a manifested subject')
                 continue
@@ -214,8 +229,8 @@ def check_episodes(fixture, records):
             name = event.get('episode')
             if not name:
                 raise ValueError('episode identity required')
-            episode = episodes.setdefault(name, Episode(name, actor, target, targets[target]['category']))
-            if episode.subject != actor or episode.target != target:
+            episode = episodes.setdefault(name, Episode(name, actor, target, targets[target]['category'],life_epoch=event.get('lifeEpoch',0)))
+            if episode.subject != actor or episode.target != target or episode.life_epoch!=event.get('lifeEpoch',0):
                 fail('wrong-stale-target', event, 'episode subject/target generation changed')
                 continue
             if kind in ('observe', 'path', 'reach', 'aim', 'request', 'executed'):
@@ -270,16 +285,6 @@ def check_episodes(fixture, records):
                     if execution['action']=='fire' and event.get('damageSource')!='bullet':fail('damage-execution-source-mismatch',event)
                     elif execution['action']=='cast' and (not execution.get('ability') or event.get('ability')!=execution['ability']):fail('damage-execution-source-mismatch',event)
                     else:episode.applied.append(event)
-            elif kind == 'kill':
-                if target in dead_targets:
-                    fail('duplicate-native-kill', event)
-                elif channel != 'native-kill' or event.get('native') is not True or not event.get('nativeSource'):
-                    fail('kill-not-native', event)
-                elif not episode.applied:
-                    fail('pre-damage-only', event, 'native kill lacks positive applied DamageTaken')
-                else:
-                    episode.kill = event
-                    dead_targets.add(target)
             elif kind == 'break':
                 if episode.category != 'heavy_box' or event.get('heavyOnly') is not True or target in dead_targets or channel != 'native-break' or event.get('native') is not True or not event.get('nativeSource') or event.get('execution') not in episode.executions or episode.executions[event['execution']]['action'] != 'heavy_melee':
                     fail('heavy-break-unproved', event)
@@ -291,6 +296,37 @@ def check_episodes(fixture, records):
         except (ValueError, KeyError, TypeError) as error:
             fail('malformed-event', event if isinstance(event, dict) else None, f'row {ordinal}: {error}')
 
+    # Derive attributed deaths from full-generation native values, never index-only events.
+    def death_proof(target,subject,life_epoch=0):
+        key=(target,life_epoch);lethal=lethal_records.get(key,[]);owners={identity(row['actor']) for row in lethal}
+        if len(owners)>1:return None,'ambiguous-lethal-records'
+        matching=[row for row in lethal if identity(row['actor'])==subject]
+        if not matching:return None,'subject-lethal-damage-missing'
+        if not witnesses.get(key):return None,'generation-death-witness-missing'
+        hit=matching[0]
+        compatible=[row for row in witnesses[key] if row.get('witness')!='developer-liveness' or row.get('callbackSequence',-1)>hit.get('callbackSequence',float('inf'))]
+        if not compatible:return None,'generation-death-witness-missing'
+        proof=dict(hit,kind='attributed-kill',witness=compatible[0]['id'],attribution='unique lethal DamageTaken + full-handle death witness')
+        return proof,None
+    for episode in episodes.values():
+        if episode.category=='heavy_box':continue
+        proof,error=death_proof(episode.target,episode.subject,episode.life_epoch)
+        if proof is not None and any(row['id']==proof['id'] for row in episode.applied):
+            episode.kill=proof;episode.failed_encounter=False;dead_targets.add(episode.target)
+        elif error:fail(error,detail=episode.name)
+    for (target,life_epoch),observed_witnesses in witnesses.items():
+        if target not in subjects:continue
+        owners={identity(row['actor']) for row in lethal_records.get((target,life_epoch),[])}
+        if len(owners)!=1:
+            fail('unknown-or-scripted-death',detail='subject generation death lacks unique lethal actor')
+            continue
+        owner=next(iter(owners));proof,error=death_proof(target,owner,life_epoch)
+        cause='combat' if owner in actors else 'structure' if targets.get(owner,{}).get('category')=='structure' else proof.get('actorCategory','unknown') if proof else 'unknown'
+        disposition=assess_death('subject',cause,policy='028')
+        if proof is None:fail(error or 'unknown-or-scripted-death')
+        elif cause=='structure':fail('structure-death',proof)
+        elif cause!='combat':fail('unknown-or-scripted-death',proof)
+        deaths.append(dict(actor=label(target),event=proof['id'] if proof else None,lifeEpoch=life_epoch,disposition=disposition))
     if not ai_observed:
         fail('ai-epoch-evidence-missing')
     if audit_complete != {'source-audit', 'command-audit'}:

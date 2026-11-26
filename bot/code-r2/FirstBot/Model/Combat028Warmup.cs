@@ -19,6 +19,9 @@ public static class Combat028Warmup
         _=OpponentFixtureModel.Decide(3,false,true,0,Vector3.Zero,new(300,0,0),[new(1,3,Vector3.Zero,true,true)],[],true);
         foreach(string source in new[]{"bullet","ability","unknown"})foreach(bool applied in new[]{true,false})
             _=Combat028Adapter.Damage("warm",0,"subject",actor,target,"warm",10,source,"exec",applied).ToJsonString();
+        _=Combat028Adapter.DeathWitness("warm-death",0,target,"OnKilled-pre",2,false,false).ToJsonString();
+        _=Combat028Adapter.DeathWitness("warm-liveness",0,target,"developer-liveness",3,true,true).ToJsonString();
+        _=Combat028Adapter.Damage("warm-lethal",0,"subject",actor,target,"warm",10,"bullet","warm-execution",healthBefore:10).ToJsonString();
         var archive=new Combat028IdentityArchive();archive.Observe(target);archive.Deleted(target);_=archive.Resolve(30);
         _=Combat028Adapter.KillRecord("warm",0,"subject",actor,archive.Resolve(30),"warm").ToJsonString();
         archive.Observe(new(30,3));_=archive.Resolve(30);_=Combat028Adapter.KillRecord("warm",0,"unknown",null,null,null,"unknown").ToJsonString();

@@ -39,7 +39,7 @@ def adapt(rows,with_proof=True):
 
 class AdapterEpisodes(wp1.Episodes):
     def test_fire_input_requires_native_bullet_damage(self):
-        self.event('applied-damage')['damageSource']='unknown';self.reject('applied-damage-unproved')
+        self.event('applied-damage')['damageSource']='unknown';self.reject('damage-execution-source-mismatch')
 
     def result(self):
         return wp1.check_episodes(self.config,adapt(self.rows))
@@ -78,7 +78,7 @@ class AdapterIntegration(unittest.TestCase):
     def test_unknown_native_damage_source_never_upgraded(self):
         config,rows=wp1.fixture();next(r for r in rows if r['kind']=='applied-damage')['damageSource']='unknown'
         result=wp1.check_episodes(config,adapt(rows))
-        self.assertFalse(result['pass_']);self.assertIn('applied-damage-unproved',[f['code'] for f in result['failures']])
+        self.assertFalse(result['pass_']);self.assertIn('damage-execution-source-mismatch',[f['code'] for f in result['failures']])
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

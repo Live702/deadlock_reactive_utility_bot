@@ -18,6 +18,15 @@ public sealed class Combat028Producer : N5PluginBase
     private static readonly Schema.CInfoTrooperNeutralSpawn?[] CampSpawns=new Schema.CInfoTrooperNeutralSpawn?[128];
     private static readonly Schema.CNPC_TrooperNeutral?[] CampNeutrals=new Schema.CNPC_TrooperNeutral?[128];
     private static Combat028CampEpochs CampEpochs=new();
+    private readonly record struct PendingDeath(Combat028Identity Target,long DamageCallback,string? NativeClass,int LifeEpoch);
+    private static readonly List<PendingDeath> PendingDeaths=new(128);
+    private static readonly HashSet<Combat028Identity> TrackedTargets=new(4096),DeathWitnessed=new(4096);
+    private static readonly string?[] NativeClasses=new string?[16384];
+    private static readonly bool[] TrackedIndices=new bool[16384],ObservedDeadState=new bool[16384];
+    private static readonly int[] LifeEpochs=new int[16384];
+    private static readonly Dictionary<Combat028Identity,int> NativeLives=new(16384);
+    private static int UnattributedGunSamples;
+    private static long NativeCallbackSequence;private static int LivenessCursor;
     private static int Sequence,OpponentSequence,CatalogSequence;
     private static Combat028IdentityArchive Archive=new();
     private static readonly Dictionary<uint,string> Roles=new();
@@ -30,7 +39,7 @@ public sealed class Combat028Producer : N5PluginBase
     {
         var key=(actor,target);
         if(Links.Count>=4096 && !Links.ContainsKey(key))throw new InvalidOperationException("028 episode context capacity exhausted");
-        Links[key]=(episode,nativeExecution);
+        Links[key]=(episode,nativeExecution);TrackedTargets.Add(target);TrackedIndices[target.index]=true;
     } // explicit producer context, never target inference
     private static (string? Episode,string? Execution) Link(Combat028Identity? a,Combat028Identity? b)
         =>a is {} actor && b is {} target && Links.TryGetValue((actor,target),out var found)?found:(null,null);
@@ -38,7 +47,18 @@ public sealed class Combat028Producer : N5PluginBase
     private static Combat028Identity? Capture(CBaseEntity? entity)
     {if(entity is not {IsValid:true})return null;var id=Combat028Identity.FromPacked(entity.EntityHandle);Archive.Observe(id);
         var schema=entity.Schema;
-        ClassGeneration[id.index]=id.generation;
+        if(ClassGeneration[id.index]!=id.generation){ObservedDeadState[id.index]=false;LifeEpochs[id.index]=0;}
+        bool dead=!entity.IsAlive || entity.Health<=0;
+        if(dead)ObservedDeadState[id.index]=true;
+        else if(ObservedDeadState[id.index])
+        {
+            LifeEpochs[id.index]++;ObservedDeadState[id.index]=false;DeathWitnessed.Remove(id);
+            if(Path!=null){var boundary=new Combat028Packet(Combat028PacketKind.LifeBoundary,++Sequence,GlobalVars.TickCount,Role(id),id,null,
+                CallbackSequence:NativeCallbackSequence,LifeEpoch:LifeEpochs[id.index]);EvidenceJournalWorker.Enqueue028(Path,in boundary);}
+        }
+        if(NativeLives.Count>=16384 && !NativeLives.ContainsKey(id))throw new InvalidOperationException("028 native life archive capacity exhausted");
+        NativeLives[id]=LifeEpochs[id.index];
+        ClassGeneration[id.index]=id.generation;NativeClasses[id.index]=entity.Classname;
         ClassKinds[id.index]=schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_BarrackBoss or Schema.CNPC_Boss_Tier3?(byte)2:
             entity is CCitadelPlayerPawn or CNPC_Trooper || schema is Schema.CCitadelPlayerPawn or Schema.CNPC_Trooper or Schema.CNPC_TrooperNeutral?(byte)1:(byte)0;
         return id;}
@@ -53,7 +73,7 @@ public sealed class Combat028Producer : N5PluginBase
         Path=Environment.GetEnvironmentVariable("N5_028_RECORD_FILE");
         if(string.IsNullOrWhiteSpace(Path))Path=null;
         OpponentPath=Path==null?null:Path+"-opponent";CatalogPath=Path==null?null:Path+"-catalog";
-        CampEpochs=new();
+        CampEpochs=new();PendingDeaths.Clear();TrackedTargets.Clear();DeathWitnessed.Clear();Array.Clear(NativeClasses);Array.Clear(TrackedIndices);Array.Clear(ObservedDeadState);Array.Clear(LifeEpochs);NativeLives.Clear();NativeCallbackSequence=0;LivenessCursor=0;UnattributedGunSamples=0;
         Roles.EnsureCapacity(16384);Links.EnsureCapacity(4096);
         Sequence=OpponentSequence=CatalogSequence=0;Archive=new();Roles.Clear();Links.Clear();Array.Clear(ClassKinds);Array.Clear(ClassGeneration);
         if(Path!=null)
@@ -72,19 +92,50 @@ public sealed class Combat028Producer : N5PluginBase
         if(pawn is not {IsValid:true} || pawn.TeamNum!=2 || !BotOwnership.IsInitialized(actor))throw new CommandException("Initialized team2 subject required");
         Capture(pawn);Register(actor,"subject");
     }
-    protected override void OnEntityCreatedCore(EntityCreatedEvent e){if(Path!=null)Capture(e.Entity);}
+    protected override void OnEntityCreatedCore(EntityCreatedEvent e)
+    {
+        if(Path==null)return;NativeCallbackSequence++;
+        var schema=e.Entity.Schema;
+        if(schema is Schema.CCitadelPlayerPawn or Schema.CNPC_Trooper or Schema.CNPC_TrooperNeutral or Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2 or Schema.CNPC_BarrackBoss or Schema.CNPC_Boss_Tier3 or Schema.CCitadel_BreakableProp)Capture(e.Entity);
+    }
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)
-    {if(Path!=null)Archive.Deleted(Combat028Identity.FromPacked(e.Entity.EntityHandle));}
+    {if(Path!=null){NativeCallbackSequence++;Archive.Deleted(Combat028Identity.FromPacked(e.Entity.EntityHandle));}}
     protected override void OnModifierEventCore(ModifierEvent e)
     {
-        if(Path==null || e.EventData==0 || e.Event!=EModifierEvent.DamageTaken || e.Damage is not{} damage)return;
+        if(Path==null)return;
+        long callback=++NativeCallbackSequence;
+        string? gun=e.Event switch {EModifierEvent.GunFired=>"GunFired",EModifierEvent.BulletCreated=>"BulletCreated",EModifierEvent.BulletHit=>"BulletHit",_=>null};
+        if(gun!=null)
+        {
+            Combat028Identity? Id(CBaseEntity? entity)=>entity is{IsValid:true}?Combat028Identity.FromPacked(entity.EntityHandle):null;
+            var caster=Id(e.Caster);var genericTarget=Id(e.Target);var created=Id(e.CastEntity);
+            bool controlled=Role(caster)!="unknown" || Role(genericTarget)!="unknown";
+            if(controlled || UnattributedGunSamples++<16)
+            {
+                var observation=new Combat028Packet(Combat028PacketKind.ModifierDiagnostic,++Sequence,GlobalVars.TickCount,"unknown",caster,genericTarget,
+                    Source:gun,CallbackSequence:callback,GenericCastEntity:created,DiagnosticOnly:true);
+                EvidenceJournalWorker.Enqueue028(Path,in observation);
+            }
+            return; // No EventData layout guessed; generic arguments are not a shot/target join.
+        }
+        if(e.EventData==0 || e.Event!=EModifierEvent.DamageTaken || e.Damage is not{} damage)return;
         var actor=Capture(damage.Attacker);var target=Capture(damage.Victim);
-        if(Role(actor)=="unknown" && Role(target)=="unknown")return;
-        int lost=damage.HealthLost,tick=GlobalVars.TickCount;var link=Link(actor,target);string role=Role(actor);
-        // No ability handle does not establish "bullet"; preserve unknown unless
-        // native CitadelDamageType explicitly identifies the source.
+        // Validated DamageTaken layout carries packed native handles even when a wrapper cannot resolve.
+        uint rawVictim=e.Read<uint>(0),rawAttacker=e.Read<uint>(4);
+        if(rawVictim!=uint.MaxValue)target=Combat028Identity.FromPacked(rawVictim);
+        if(rawAttacker!=uint.MaxValue)actor=Combat028Identity.FromPacked(rawAttacker);
+        bool tracked=target is{} known && (TrackedTargets.Contains(known) || CampEpochs.ForMember(known)!=null);
+        if(Role(actor)=="unknown" && Role(target)=="unknown" && !tracked)return;
+        int lost=damage.HealthLost,before=damage.HealthBefore,tick=GlobalVars.TickCount;var link=Link(actor,target);string role=Role(actor);
         string source=damage.Info?.CitadelDamageType switch {ECitadelDamageType.Bullet=>"bullet",ECitadelDamageType.Ability=>"ability",_=>"unknown"};
-        var packet=new Combat028Packet(Combat028PacketKind.Damage,++Sequence,tick,role,actor,target,link.Episode,link.Execution,lost,source);
+        if(target is{} full && before>0 && lost>=before && !DeathWitnessed.Contains(full))
+        {
+            bool pending=false;foreach(var value in PendingDeaths)if(value.Target==full){pending=true;break;}
+            if(!pending){if(PendingDeaths.Count==128)throw new InvalidOperationException("028 pending liveness capacity exhausted");
+                PendingDeaths.Add(new(full,callback,ClassGeneration[full.index]==full.generation?NativeClasses[full.index]:null,LifeEpochs[full.index]));}
+        }
+        var packet=new Combat028Packet(Combat028PacketKind.Damage,++Sequence,tick,role,actor,target,link.Episode,link.Execution,lost,source,
+            HealthBefore:before,CallbackSequence:callback,NativeClass:target is{} captured && ClassGeneration[captured.index]==captured.generation?NativeClasses[captured.index]:null,LifeEpoch:target is{} scoped?NativeLives.GetValueOrDefault(scoped,-1):-1,ActorCategory:actor is{} sourceActor?Class(sourceActor) switch{2=>"structure",1=>"combat",_=>"unknown"}:"unknown");
         EvidenceJournalWorker.Enqueue028(Path,in packet);
     }
     [GameEventHandler("entity_killed")]
@@ -92,16 +143,54 @@ public sealed class Combat028Producer : N5PluginBase
     {
         using var cost=PluginFrameCosts.Measure(Name,"Killed");
         if(Path==null)return HookResult.Continue;
+        long callback=++NativeCallbackSequence;
         // Intentionally no FromIndex fallback after deletion or reuse.
         var actor=Archive.Resolve(e.GetInt("entindex_attacker",-1));var target=Archive.Resolve(e.GetInt("entindex_killed",-1));
         bool campMember=target is{} killed && CampEpochs.ForMember(killed)!=null;
-        if(target is{} dead)CampEpochs.Killed(dead);
-        if(Role(actor)=="unknown" && Role(target)=="unknown" && !campMember)return HookResult.Continue;
+        if(Role(actor)=="unknown" && Role(target)=="unknown" && !campMember && !TrackedIndices[Math.Clamp(e.GetInt("entindex_killed",-1),0,16383)])return HookResult.Continue;
         int tick=GlobalVars.TickCount;var link=Link(actor,target);string role=Role(actor);
         string cause=actor is {} attacker && Class(attacker)==2?"structure":actor is {} combatant && Class(combatant)==1?"combat":"unknown";
-        var packet=new Combat028Packet(Combat028PacketKind.Kill,++Sequence,tick,role,actor,target,link.Episode,Source:cause);
+        var packet=new Combat028Packet(Combat028PacketKind.Kill,++Sequence,tick,role,actor,target,link.Episode,Source:cause,CallbackSequence:callback,RawAttackerIndex:e.GetInt("entindex_attacker",-1),RawTargetIndex:e.GetInt("entindex_killed",-1));
         EvidenceJournalWorker.Enqueue028(Path,in packet);
         return HookResult.Continue;
+    }
+    [EntityOutputHook("*","OnKilled",HookMode.Pre)]
+    public HookResult KilledWitness(EntityOutputEvent e)=>ObserveDeath(e,"OnKilled-pre");
+    [EntityOutputHook("*","OnDeath",HookMode.Pre)]
+    public HookResult DeathWitness(EntityOutputEvent e)=>ObserveDeath(e,"OnDeath-pre");
+    private static HookResult ObserveDeath(EntityOutputEvent e,string witness)
+    {
+        if(Path==null)return HookResult.Continue;
+        long callback=++NativeCallbackSequence;var caller=e.Caller;
+        if(caller is not{IsValid:true})return HookResult.Continue;
+        var schema=caller.Schema;
+        if(schema is not(Schema.CNPC_Trooper or Schema.CNPC_TrooperNeutral or Schema.CCitadelPlayerPawn))return HookResult.Continue;
+        if(Capture(caller) is not{} target)return HookResult.Continue;
+        RecordDeath(target,witness,callback,false,!caller.IsAlive || caller.Health<=0,caller.Classname,!TrackedTargets.Contains(target) && Role(target)=="unknown" && CampEpochs.ForMember(target)==null);
+        return HookResult.Continue; // Observe only; never block or fire any output/input.
+    }
+    private static void RecordDeath(Combat028Identity target,string witness,long callback,bool serialChecked,bool notAliveOrInvalid,string? nativeClass,bool diagnosticOnly,int? lifeEpoch=null)
+    {
+        if(!diagnosticOnly){DeathWitnessed.Add(target);if(notAliveOrInvalid && serialChecked && ClassGeneration[target.index]==target.generation)ObservedDeadState[target.index]=true;CampEpochs.WitnessedDead(target);}
+        var packet=new Combat028Packet(Combat028PacketKind.DeathWitness,++Sequence,GlobalVars.TickCount,"unknown",null,target,
+            CallbackSequence:callback,Witness:witness,SerialChecked:serialChecked,NotAliveOrInvalid:notAliveOrInvalid,DiagnosticOnly:diagnosticOnly,NativeClass:nativeClass,LifeEpoch:lifeEpoch??NativeLives.GetValueOrDefault(target,-1));
+        EvidenceJournalWorker.Enqueue028(Path!,in packet);
+    }
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
+    {
+        if(Path==null || !simulating || PendingDeaths.Count==0)return;
+        long callback=++NativeCallbackSequence;
+        for(int read=0;read<8 && PendingDeaths.Count>0;read++)
+        {
+            if(LivenessCursor>=PendingDeaths.Count)LivenessCursor=0;
+            var pending=PendingDeaths[LivenessCursor];
+            var entity=DeathWitnessed.Contains(pending.Target)?null:CBaseEntity.FromHandle((uint)(pending.Target.index|(pending.Target.generation<<14)));
+            bool witnessed=DeathWitnessed.Contains(pending.Target) || LifeEpochs[pending.Target.index]!=pending.LifeEpoch;
+            if(!witnessed && callback>pending.DamageCallback && (entity is not{IsValid:true} || !entity.IsAlive || entity.Health<=0))
+            {RecordDeath(pending.Target,"developer-liveness",callback,true,true,pending.NativeClass,false,pending.LifeEpoch);witnessed=true;}
+            if(witnessed){PendingDeaths[LivenessCursor]=PendingDeaths[^1];PendingDeaths.RemoveAt(PendingDeaths.Count-1);}
+            else LivenessCursor++;
+        }
     }
     [Command("meta_028_camp",Description="Capture sourced native camp membership before its encounter")]
     public void Membership(Caller caller,string camp)

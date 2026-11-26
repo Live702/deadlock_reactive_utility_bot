@@ -62,6 +62,16 @@ if(!partialRefused)throw new Exception("Partial live epoch was overwritten");
 campEpochs.Killed(campMembers[2]);var secondCampEpoch=campEpochs.Capture(campController,"[PR#]se_utility_neutrals","","[PR#]se_utility_neutrals",[new(40,3),new(41,3),new(42,3)]);
 if(firstCampEpoch.Number==secondCampEpoch.Number || !firstCampEpoch.Members.Span.SequenceEqual(campMembers))throw new Exception("Respawn mixed/replaced immutable original roster");
 if(campEpochs.Cleared(new(70,3))!=null)throw new Exception("Reused controller generation inherited old epoch");
+var lifecycleWindow=new Combat028LifecycleWindow();var lifeSubject=new Combat028Identity(10,2);var oldVictim=new Combat028Identity(30,2);var reusedVictim=new Combat028Identity(30,3);
+lifecycleWindow.Created(lifeSubject,1);lifecycleWindow.Created(oldVictim,2);lifecycleWindow.Deleted(oldVictim,3);lifecycleWindow.Created(reusedVictim,4);
+lifecycleWindow.AppliedDamage(lifeSubject,reusedVictim,5);var reusedResolution=lifecycleWindow.Killed(10,30,6);
+if(reusedResolution.NativeProof || reusedResolution.Target!=reusedVictim || reusedResolution.Status!="pending-delete-corroboration")throw new Exception("Reuse BEFORE damage incorrectly made permanent unknown");
+var deleteConfirmation=lifecycleWindow.Deleted(reusedVictim,7);
+if(deleteConfirmation?.Confirmed!=true || deleteConfirmation.Value.KillCallback!=6 || deleteConfirmation.Value.DeleteCallback!=7)throw new Exception("Delete-after-kill was not corroborated by callback order");
+var betweenWindow=new Combat028LifecycleWindow();betweenWindow.Created(lifeSubject,1);betweenWindow.Created(oldVictim,2);betweenWindow.AppliedDamage(lifeSubject,oldVictim,3);betweenWindow.Deleted(oldVictim,4);betweenWindow.Created(reusedVictim,5);
+if(betweenWindow.Killed(10,30,6).Target!=null)throw new Exception("Reuse BETWEEN damage and kill was attributed");
+var deletedWindow=new Combat028LifecycleWindow();deletedWindow.Created(lifeSubject,1);deletedWindow.Created(oldVictim,2);deletedWindow.AppliedDamage(lifeSubject,oldVictim,3);deletedWindow.Deleted(oldVictim,4);
+if(deletedWindow.Killed(10,30,5).Target!=null)throw new Exception("Delete BEFORE kill was attributed");
 int count = 0;
 void Require(bool condition, string name) { if (!condition) throw new Exception(name); count++; }
 void Near(float actual, float expected, string name) => Require(MathF.Abs(actual - expected) < .01f, name);
