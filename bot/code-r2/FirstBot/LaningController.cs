@@ -333,7 +333,6 @@ public sealed class LaningController : N5PluginBase
                     if(route==null && state.Fallback.Pending)state.RepathAt=GlobalVars.CurTime;
                     if(route==null && state.Fallback.Candidate>=3)Log("native-retreat-fallback-hold",new{actor=pawn.EntityHandle,attempts=3,reason="all bounded backward candidates failed; hold"});
                 }
-                if(route!=null)state.Fallback.Reset();
                 double findPathMs=Stopwatch.GetElapsedTime(nativeStart).TotalMilliseconds;nativeStart=Stopwatch.GetTimestamp();
                 if(budgetStatus=="rejected-token")state.RepathAt=GlobalVars.CurTime; // retry on next actor policy cycle, never wait the ordinary1s timer
                 // GlobalNav caches only actual native failures, including fallback endpoints.
@@ -380,6 +379,15 @@ public sealed class LaningController : N5PluginBase
             bool structureSegmentSafe=StructureSafetyRules.MayTraverse(frame.Self.Position,next,selfHealth,frame.Self.Team,envelope.GroundedTroops,envelope.Structures,outsideOnly);
             move &= structureSegmentSafe && enemyGoalLegal && state.StructureTraverse(frame.Self.Position,next);
             if(rotateTarget!=null && !forceRetreat && Vector3.Distance(frame.Self.Position,rotateTarget.Position)<=350) move=false;
+            if(move)state.Fallback.Reset();
+            else if(forceRetreat && routeNext!=null && Vector3.Distance(frame.Self.Position,destination)>25)
+            {
+                state.Fallback.Begin(actorRuleProgress);state.Route=null;
+                if(state.Fallback.Pending)state.RepathAt=GlobalVars.CurTime;
+                Log("native-retreat-move-withheld",new{actor=pawn.EntityHandle,candidate=state.Fallback.Candidate,next,
+                    safeStep,retreatStep,groundRetreatStep,groundRejoinStep,structureSegmentSafe,enemyGoalLegal,
+                    reason=state.Fallback.Pending?"safe backward fallback continues next policy tick":"all3 fallback candidates exhausted; hold"});
+            }
             if(move && state.FrontResponseAt is{} observedAt)
             {Log("front-fallback-latency",new{actor=pawn.EntityHandle,observedAt,moveStart=GlobalVars.CurTime,latencySeconds=GlobalVars.CurTime-observedAt,
                 scope="first commanded movement after policy observes vanished/retreating front; not physical displacement or unseen-transition timing"});state.FrontResponseAt=null;}
