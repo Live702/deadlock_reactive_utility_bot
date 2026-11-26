@@ -14,6 +14,7 @@ ENV_KEYS=['N5_NATIVE_MOVEMENT_CAPTURE','N5_LEASH_TWELVE','N5_TWELVE_BIRTHS_APPRO
 
 ENV_KEYS.append('N5_SIDE_CAMPS')
 ENV_KEYS.append('N5_CAMP_PRODUCER_REFRESH')
+ENV_KEYS.append('N5_CAMP_ROSTER_MEMORY')
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
@@ -47,7 +48,7 @@ def native_restore_receipt(value):
         if type(value.get(actual)) is not bool or type(value.get(prior)) is not bool or value[actual]!=value[prior]:raise ValueError('Native research restoration disagrees: '+actual)
     if not isinstance(value.get('PreviousLos'),(int,float)) or value.get('losGrace')!=value['PreviousLos']:raise ValueError('Native research LOS restoration missing or disagrees')
     return value
-def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experiment=False,side_camps=False,camp_roster_refresh=False):
+def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experiment=False,side_camps=False,camp_roster_refresh=False,camp_roster_memory=False):
     env.update(N5_LEASH_TRACE_FILE=trace_file,N5_LEASH_NATIVE_AIM='1' if native_aim else '0',
         N5_LEASH_TEAM2_EXECUTOR=requested.get('N5_LEASH_TEAM2_EXECUTOR','ours'),N5_LEASH_TEAM3_EXECUTOR=requested.get('N5_LEASH_TEAM3_EXECUTOR','valve'))
     if any(env[k] not in ('ours','valve','delegation') for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):raise RuntimeError('Invalid per-team executor')
@@ -60,6 +61,8 @@ def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experime
     env['N5_SIDE_CAMPS']='1' if side_camps else '0'
     if camp_roster_refresh and not(side_camps and native_aim):raise RuntimeError('Camp refresh requires explicit side camps and native aim')
     env['N5_CAMP_PRODUCER_REFRESH']='1' if camp_roster_refresh else '0' # n1-directed; never inherit opt-in
+    if camp_roster_memory and not(side_camps and native_aim):raise RuntimeError('Camp memory requires explicit side camps and native aim')
+    env['N5_CAMP_ROSTER_MEMORY']='1' if camp_roster_memory else '0' # independent n1-directed opt-in
 def configure_twelve(env,enabled,approved=False,validation=False,run_id='',requested=None):
     requested={} if requested is None else requested
     if (approved or validation) and not enabled:raise RuntimeError('Twelve birth flags require explicit twelve mode')
@@ -172,7 +175,7 @@ def headless_build_parity(live,isolated,headless=False):
     return dict(live=live,isolated=isolated,matching=matching,headlessIsolated6868=headless,clientJoinSupported=matching,scope='Explicit headless6868 run may differ from USER live install; no copy/resync/client launch; live before/after hashes remain required')
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--side-camps',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');parser.add_argument('--camp-roster-refresh',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--side-camps',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');parser.add_argument('--camp-roster-refresh',action='store_true');parser.add_argument('--camp-roster-memory',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     twelve=a.mode=='leash-twelve'
     if (a.twelve_births_approved or a.twelve_validate_only) and not twelve:raise RuntimeError('Twelve birth flags require explicit twelve mode')
@@ -202,8 +205,9 @@ def main():
         env.update({k:str(v) for k,v in baseline.items() if k.startswith('N5_') and v is not None and not k.endswith('_FILE')})
     env['N5_LANE_DIAGNOSTIC_FILE']=win(Path(str(prefix)+'-lane-diagnostic.jsonl'));env.update(N5_GUARDIAN_NAV_PROBE_FILE=win(Path(str(prefix)+'-guardian-nav-probe.jsonl')),N5_EVIDENCE_COMPLETIONS_FILE=win(Path(str(prefix)+'-evidence-completions.jsonl')),N5_LANE_EVENT_FILE=win(Path(str(prefix)+'-lane-events.jsonl')),N5_POLICY_AUDIT_FILE=win(Path(str(prefix)+'-perception-audit.jsonl')),N5_FRAME_COST_FILE=win(Path(str(prefix)+'-frame-costs.jsonl')),N5_SNAPSHOT_FILE=win(Path(str(prefix)+'-snapshots.jsonl')),N5_RUN_SECONDS=str(a.seconds),N5_PROBE_AUTOSTART='0' if a.mode=='startup' else '1',N5_PROBE_LONG_ROUTE='1' if a.long else '0',N5_LANE_AUTOSTART='1' if a.mode in ('lane','proto','leash','native-aim','leash-twelve') else '0')
     env.update(N5_PROTO='1' if proto and not leash else '0',N5_028_TROOPER='1' if proto and not leash else '0',N5_LEASHING_SLICE='1' if leash else '0')
+    if a.camp_roster_memory and not(research and a.side_camps):raise RuntimeError('Camp memory requires native aim and explicit side camps')
     if a.camp_roster_refresh and not(research and a.side_camps):raise RuntimeError('Camp refresh requires native aim and explicit side camps')
-    if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ,a.delegation_hold_experiment,a.side_camps,a.camp_roster_refresh)
+    if leash:configure_leash(env,win(Path(str(prefix)+'-leash-trace.jsonl')),research,os.environ,a.delegation_hold_experiment,a.side_camps,a.camp_roster_refresh,a.camp_roster_memory)
     if proto and not leash:env.update(N5_PROTO_LOG_FILE=win(Path(str(prefix)+'-proto-plans.jsonl')),N5_028_RECORD_FILE=win(Path(str(prefix)+'-028-events.jsonl')))
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
