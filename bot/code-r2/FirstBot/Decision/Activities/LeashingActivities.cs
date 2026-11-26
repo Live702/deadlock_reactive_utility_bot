@@ -5,9 +5,9 @@ using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Selection;
 namespace MetaBot.Decision.Activities;
 public enum LeashTargetClass : byte { None, Minion, Tower, Hero }
-public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default);
+public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default,bool OwnSeen=false);
 public readonly record struct TargetWeights(float Minion,float Tower,float Hero,float LastHit,float DistancePenalty);
-public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default,uint RunnerUpTarget=0,float? RunnerUpScore=null,int EligibleTargets=0);
+public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default,uint RunnerUpTarget=0,float? RunnerUpScore=null,int EligibleTargets=0,float HeroPressureBonus=0);
 public readonly record struct LeashCommand(uint Actor,int Tick,ulong Epoch,PositionEstimate Stand,PositionEstimate Face,uint Target,LeashTargetClass TargetClass,bool MoveRequested,bool FireRequested,bool HoldOnly);
 public sealed class LeashScene(int targetCapacity=64)
 {
@@ -22,9 +22,15 @@ public sealed class LeashScene(int targetCapacity=64)
     {if(admitted.Length>targets.Length){count=0;return false;}admitted.CopyTo(targets);count=admitted.Length;return true;}
 }
 public sealed record TargetUtilityProfile(float Epsilon,float HealthCurveScale,float OtherOutcomeWeight,float AggressionWeight,float DamageWeight,float RelativeTtkWeight,
-    float UnknownOutcome,float UnknownAggression,float UnknownDamage,float UnknownTtk,float TowerExposureWeight,float TowerDps,float EngageHorizon,UncertainPolicy Policy)
+    float UnknownOutcome,float UnknownAggression,float UnknownDamage,float UnknownTtk,float TowerExposureWeight,float TowerDps,float EngageHorizon,UncertainPolicy Policy,float HeroPressureBonus=0)
 {
-    public static TargetUtilityProfile Read(JsonElement element)=>JsonSerializer.Deserialize<TargetUtilityProfile>(element.GetRawText(),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})??throw new InvalidDataException("Missing target utility profile");
+    public const float MaximumHeroPressureBonus=4; // Experimental bounded utility prior, not predicted damage.
+    public static TargetUtilityProfile Read(JsonElement element)
+    {
+        var p=JsonSerializer.Deserialize<TargetUtilityProfile>(element.GetRawText(),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})??throw new InvalidDataException("Missing target utility profile");
+        if(!float.IsFinite(p.HeroPressureBonus)||p.HeroPressureBonus<0||p.HeroPressureBonus>MaximumHeroPressureBonus)throw new InvalidDataException("Invalid bounded hero pressure bonus");
+        return p;
+    }
 }
 public static class LeashTargetSelection
 {
@@ -38,6 +44,9 @@ public static class LeashTargetSelection
             if(!target.Alive||target.Class==LeashTargetClass.None||target.AdmittedTick!=scene.Tick||!target.Position.HasValue)continue;
             if(activity==ActivityKind.PressureStructure&&target.Class!=LeashTargetClass.Tower)continue;
             float bias=target.Class switch {LeashTargetClass.Minion=>scene.TargetWeights.Minion,LeashTargetClass.Tower=>scene.TargetWeights.Tower,_=>scene.TargetWeights.Hero};
+            float pressure=target.Class==LeashTargetClass.Hero&&target.OwnSeen&&target.InPrimaryRange&&activity==ActivityKind.LanePresence
+                &&float.IsFinite(profile.HeroPressureBonus)?Math.Clamp(profile.HeroPressureBonus,0,TargetUtilityProfile.MaximumHeroPressureBonus):0;
+            bias+=pressure;
             Estimate outcome=default;
             if(target.Health.TryValue(out float hp)&&scene.WeaponDamage.TryValue(out float shot)&&shot>0)
                 outcome=Estimate.From(1/(1+MathF.Max(0,hp/shot-1)*profile.HealthCurveScale),SourceId.Assessment,age:MathF.Max(target.Health.Age,scene.WeaponDamage.Age),estimated:true);
@@ -60,7 +69,7 @@ public static class LeashTargetSelection
             eligible++;
             // NoOverride has utility0 and wins ties. Null means leave Valve's enemy free.
             if(value>best.Score||best.HasTarget&&value==best.Score&&target.Handle<best.Target.Handle)
-            {runner=best.Score;runnerTarget=best.HasTarget?best.Target.Handle:0;best=new(true,target,value,usedPrior,first,second,third);}
+            {runner=best.Score;runnerTarget=best.HasTarget?best.Target.Handle:0;best=new(true,target,value,usedPrior,first,second,third,HeroPressureBonus:pressure);}
             else if(!runner.HasValue||value>runner||value==runner&&target.Handle<runnerTarget){runner=value;runnerTarget=target.Handle;}
         }
         return best with {RunnerUpTarget=runnerTarget,RunnerUpScore=runner,EligibleTargets=eligible};

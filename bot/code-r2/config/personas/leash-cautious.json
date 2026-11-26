@@ -36,6 +36,7 @@
   "damageOverrunScale": 0.04,
   "targetUtility": {
     "epsilon": 0.02,
+    "heroPressureBonus": 4,
     "healthCurveScale": 1,
     "otherOutcomeWeight": 1,
     "aggressionWeight": 1,
