@@ -105,6 +105,7 @@ def read(prefix):
  for f in frames:
   if f.get('time',0)>=20:totals[f['tick']]+=f['totalMs']
  values=sorted(totals.values());frame=dict(ticks=len(values),p95=values[math.ceil(len(values)*.95)-1] if values else None,max=max(values,default=None),over15_6ms=sum(x>15.6 for x in values))
+ gateSpec=importlib.util.spec_from_file_location('native_frame_gate',Path(__file__).with_name('acceptance_004.py'));gate=importlib.util.module_from_spec(gateSpec);gateSpec.loader.exec_module(gate);frame['acceptanceGate']=gate.frame_checks(frames)
  return dict(jank={a:b['jank'] for a,b in bots.items()},fidelity={a:b['jank']['fidelity'] for a,b in bots.items()},run=prefix.name,timeBasis='CurTime for capture/jank; nativeGameClock retained',capture=dict(rows=rows,start=minTime,end=maxTime,rowsPerSecond=rows/(maxTime-minTime) if minTime is not None and maxTime>minTime else None,missingCaptureSequences=sum(g['count'] for g in gaps),sequenceGaps=gaps,excludedTickIntervals=excluded,worker=worker,incompleteTrailingLine=incompleteLine),bots=bots,frameCost=frame,scope='OMNISCIENT NATIVE RESEARCH ONLY; missing/gap windows excluded from any adapter inference; no control or fitting input grant')
 def main():
  p=argparse.ArgumentParser();p.add_argument('prefix',type=Path);p.add_argument('--output',required=True,type=Path);a=p.parse_args();result=read(a.prefix)
