@@ -12,11 +12,11 @@ public sealed record PositionNetProfile(float HorizonSeconds,float DamageScoreWe
     }
 }
 public readonly record struct PositionShot(uint Handle,Vector3 Position,Estimate Health,bool VisibleCurrent);
-public readonly record struct PositionNetTerms(float Outgoing,float Incoming,float TravelSeconds,float RetreatSeconds,float RecoverySeconds,float RecoveryOpportunity,float NetDamage,float Score,bool ShotAvailable,bool UsedIncomingPrior,int UnknownShotInputs);
+public readonly record struct PositionNetTerms(float Outgoing,float Incoming,float TravelSeconds,float RetreatSeconds,float RecoverySeconds,float RecoveryOpportunity,float NetDamage,float Score,bool ShotAvailable,bool UsedIncomingPrior,int UnknownShotInputs,float IncomingCostScale=1);
 public static class PositionNetValue
 {
     // One gun/one target. Current admission/visibility is not a LOS proof at a future candidate point.
-    public static PositionNetTerms Score(Vector3 self,Vector3 at,ReadOnlySpan<PositionShot> shots,float range,float ownDps,Estimate incomingPerSecond,int unknownThreats,PositionNetProfile p,float? retreatDistance=null)
+    public static PositionNetTerms Score(Vector3 self,Vector3 at,ReadOnlySpan<PositionShot> shots,float range,float ownDps,Estimate incomingPerSecond,int unknownThreats,PositionNetProfile p,float? retreatDistance=null,float incomingCostScale=1)
     {
         float travel=Vector2.Distance(new(self.X,self.Y),new(at.X,at.Y))/p.MoveSpeed;
         float active=MathF.Max(0,p.HorizonSeconds-travel),best=0;bool available=false;int unknown=0;
@@ -34,8 +34,10 @@ public static class PositionNetValue
         float retreat=taken>0?retreatDistance is{} distance?MathF.Max(0,distance)/p.MoveSpeed:p.UnknownRetreatSeconds:0;
         float recovery=taken/p.RecoveryHpPerSecond+retreat;
         float lost=MathF.Max(0,ownDps)*MathF.Min(p.HorizonSeconds,recovery)*p.RecoveryOpportunityFraction;
+        if(!float.IsFinite(incomingCostScale)||incomingCostScale<0||incomingCostScale>1)throw new ArgumentOutOfRangeException(nameof(incomingCostScale));
         float net=best-taken-lost;
-        return new(best,taken,travel,retreat,recovery,lost,net,p.DamageScoreWeight*net,available,prior,unknown);
+        float pricedNet=net+taken*(1-incomingCostScale);
+        return new(best,taken,travel,retreat,recovery,lost,net,p.DamageScoreWeight*pricedNet,available,prior,unknown,incomingCostScale);
     }
 }
 public readonly record struct HoldPositionTerms(float Age,float DurationCost,float RevisitCost,float Total);
