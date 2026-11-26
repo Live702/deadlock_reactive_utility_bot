@@ -126,6 +126,10 @@ internal static class TeamKnowledge
         if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))
             return new(Visibility.Visible,now,"team-known: minimap allies, USER-confirmed policy 2026.11.25",PolicyFields.TeamKnown);
         Tracked[entity.EntityHandle]=now;
+        // Camp evidence accepts only this pawn's admission. Do not consume its
+        // second planning ray on an ally for the same neutral candidate.
+        if(consumer=="leash-plan"&&LeashingNativeController.SideCampsEnabled&&facts.Kind=="NeutralUnit")
+            return Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
         bool unknown=false;
         var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
         if(self.State==Visibility.Visible) return self;

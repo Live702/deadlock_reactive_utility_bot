@@ -53,6 +53,7 @@ internal static partial class LeashingNativeController
         internal readonly CampProjection[] CampProjections=new CampProjection[4];internal readonly float[] CampProjectedAt=new float[4];
         internal readonly HashSet<uint> CampUnboundHits=new(64);
         internal CampProjection CampProjection;internal CampOpportunity CampOpportunity;internal int CampId,CampCandidateId,CampCandidateCursor,CampObservedCount;
+        internal readonly CampSensingCohort CampSensing=new();internal readonly List<CBaseEntity> CampCandidateScratch=new(12);
         internal float CampDeadlineAt=float.NaN;internal PositionEstimate CampReturnPoint;
         internal float CampPlanAt=float.NegativeInfinity,CampLastHp=float.NaN;internal bool CampCoverageExpired,CampDamageDirty,CampExitPending;
         internal uint CampMemoryLife;internal readonly ulong[] CampStartedEpochs=new ulong[4];internal readonly CampEvidenceCadence[] CampEvidence=Enumerable.Range(0,4).Select(_=>new CampEvidenceCadence()).ToArray();
@@ -177,6 +178,7 @@ internal static partial class LeashingNativeController
             int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
             int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
+        if(SideCampsEnabled)PrioritizeCampCandidates(a);
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();

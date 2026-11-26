@@ -33,6 +33,10 @@ public sealed class CampRoster
         foreach(ref readonly var e in seen)if(Current(e,actor,tick,now)&&e.Alive==true&&e.Subclass==definition.Subclass)
             for(int i=0;i<3;i++)if(members[i].Dead&&Vector3.Distance(e.Position,definition.Slots[i])<=p.SlotTolerance)reset=true;
         if(reset){Array.Clear(members);Epoch++;ObservedClear=false;}
+        // Rolling belief must not inherit an old live generation after a conflicting admission.
+        foreach(ref readonly var e in seen)if(Current(e,actor,tick,now)&&e.Alive==true&&e.Subclass==definition.Subclass&&e.GunCompatible&&e.Health.HasValue)
+            for(int i=0;i<members.Length;i++)if(members[i].Handle!=0&&members[i].Handle!=e.Handle&&!members[i].Dead&&Vector3.Distance(e.Position,definition.Slots[i])<=p.SlotTolerance)
+            {Ambiguous=true;Complete=ObservedClear=false;return;}
         Span<CampMember> current=stackalloc CampMember[members.Length];members.CopyTo(current);
         Span<bool> visited=stackalloc bool[members.Length];visited.Clear();
         foreach(ref readonly var e in seen)
@@ -57,7 +61,8 @@ public sealed class CampRoster
         current.CopyTo(members);Complete=true;ObservedClear=true;
         foreach(var m in members)
         {
-            bool fresh=m.Handle!=0&&(m.Dead||m.SeenTick==tick);
+            float age=now-m.SeenAt;
+            bool fresh=m.Handle!=0&&(m.Dead||float.IsFinite(age)&&age>=0&&age<=p.MaxEvidenceAge);
             Complete&=fresh;ObservedClear&=fresh&&m.Dead;
         }
     }

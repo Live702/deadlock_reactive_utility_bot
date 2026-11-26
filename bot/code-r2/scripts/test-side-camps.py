@@ -31,4 +31,17 @@ class Checks(unittest.TestCase):
   self.assertNotIn('Yield(',selection)
   native=(ROOT/'FirstBot/LeashingNativeController.NativeAim.cs').read_text()
   self.assertIn('if(hotCancellation)Emit(',native);self.assertIn('if(a.CampExitPending){Emit(',native)
+ def test_sensing_priority_is_not_policy_evidence(self):
+  s=(ROOT/'FirstBot/LeashingNativeController.SideCamps.cs').read_text();controller=(ROOT/'FirstBot/LeashingNativeController.cs').read_text();team=(ROOT/'FirstBot/TeamKnowledge.cs').read_text()
+  self.assertIn('visited<64',s);self.assertIn('queued>=12',s)
+  self.assertIn('CBaseEntity.FromHandle(handle)',s);self.assertIn('cached.EntityHandle!=handle',s)
+  self.assertIn('if(SideCampsEnabled)PrioritizeCampCandidates(a);',controller)
+  plan=controller.split('private static void Plan(',1)[1]
+  self.assertLess(plan.index('a.Candidates.Sort('),plan.index('PrioritizeCampCandidates(a);'));self.assertLess(plan.index('PrioritizeCampCandidates(a);'),plan.index('PolicyPerception.Capture('))
+  self.assertIn('a.CampSensing.Focus(0)',s)
+  branch=team.split('if(consumer=="leash-plan"&&LeashingNativeController.SideCampsEnabled&&facts.Kind=="NeutralUnit")',1)[1]
+  self.assertTrue(branch.lstrip().startswith('return Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");'))
+  self.assertIn('rosterObservationWindowSeconds=p.MaxEvidenceAge',s);self.assertIn('sensingScope=',s)
+  for name in ['leash-cautious.json','leash-aggressive.json']:
+   self.assertEqual(json.loads((ROOT/'config/personas'/name).read_text())['sideCamp']['maxEvidenceAge'],.25)
 if __name__=='__main__':unittest.main()

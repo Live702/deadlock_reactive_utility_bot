@@ -19,15 +19,52 @@ internal static partial class LeashingNativeController
     private static readonly TravelGraph? CampTravel=SideCampsEnabled?new(CampDefinitions.Select(d=>new TravelNode(d.Id-1,d.Key,"weak-camp",d.Anchor,"build6868 side-camp-public.json authored anchor")).ToArray()):null;
     private static void AddCampCandidates(Actor a,Vector3 self)
     {
+        float range2=TeamKnowledge.ObserverRange*TeamKnowledge.ObserverRange,best=range2;int focus=0;
+        foreach(var camp in a.Camps)
+        {float distance=Vector3.DistanceSquared(self,camp.Definition.Anchor);if(!camp.Ambiguous&&distance<best){best=distance;focus=camp.Definition.Id;}}
+        a.CampSensing.Focus(focus);a.CampCandidateScratch.Clear();
         var identities=NativeCandidateInventory.For(NativeCandidateInventory.Neutral);int visited=0;
-        // Existing identity index only, rotating bounded admission candidates. No HP/roster reads here.
-        int queued=0;
-        while(visited<identities.Count&&visited<64&&queued<12)
+        // Existing <=64 identity-discovery work; only packed IDs persist for one public camp.
+        // Raw positions choose admission work, never policy occupancy or HP.
+        if(focus>0)
+            for(int slot=0;slot<3;slot++)
+            {
+                var member=a.Camps[focus-1].Members[slot];uint handle=a.CampSensing.Handles[slot];
+                if(handle==0&&member.Handle!=0&&!member.Dead){handle=member.Handle;a.CampSensing.Offer(slot,handle);}
+                if(handle==0)continue;
+                var cached=CBaseEntity.FromHandle(handle);
+                if(cached is not{IsValid:true}||cached.EntityHandle!=handle||!(Vector3.DistanceSquared(self,cached.Position)<=range2))a.CampSensing.Forget(slot);
+            }
+        while(visited<identities.Count&&visited<64&&(focus>0||a.CampCandidateScratch.Count<12))
         {
             var entity=identities[(a.CampCandidateCursor+visited)%identities.Count];visited++;
-            if(entity.IsValid&&Vector3.DistanceSquared(self,entity.Position)<=TeamKnowledge.ObserverRange*TeamKnowledge.ObserverRange){a.Candidates.Add(entity);queued++;}
+            if(!entity.IsValid)continue;var position=entity.Position;if(!(Vector3.DistanceSquared(self,position)<=range2))continue;
+            if(a.CampCandidateScratch.Count<12)a.CampCandidateScratch.Add(entity);
+            if(focus<=0)continue;var camp=a.Camps[focus-1];
+            int slot=-1;for(int i=0;i<3;i++)if(camp.Members[i].Handle==entity.EntityHandle){slot=i;break;}
+            if(slot<0)slot=CampSensingCohort.MatchSlot(position,camp.Definition,a.CampProfile!.SlotTolerance);
+            if(slot>=0&&(a.CampSensing.Handles[slot]==0||a.CampSensing.Handles[slot]==camp.Members[slot].Handle))a.CampSensing.Offer(slot,entity.EntityHandle);
         }
         if(identities.Count>0)a.CampCandidateCursor=(a.CampCandidateCursor+visited)%identities.Count;
+        int queued=0;
+        for(int slot=0;slot<3;slot++)
+        {
+            uint handle=a.CampSensing.Handles[slot];if(handle==0)continue;var entity=CBaseEntity.FromHandle(handle);
+            if(entity is{IsValid:true}&&entity.EntityHandle==handle&&Vector3.DistanceSquared(self,entity.Position)<=range2){a.Candidates.Add(entity);queued++;}
+        }
+        foreach(var entity in a.CampCandidateScratch)
+        {if(queued>=12)break;if(a.CampSensing.Handles.Contains(entity.EntityHandle))continue;a.Candidates.Add(entity);queued++;}
+        a.CampCandidateScratch.Clear();
+    }
+    private static void PrioritizeCampCandidates(Actor a)
+    {
+        if(a.CampSensing.CampId<=0)return;
+        // Preserve the legacy ordering of every other target. Only up to3
+        // identity candidates move ahead AFTER the ordinary distance sort.
+        for(int i=a.Candidates.Count-1;i>=0;i--)
+            if(a.CampSensing.Handles.Contains(a.Candidates[i].EntityHandle)){a.CampCandidateScratch.Add(a.Candidates[i]);a.Candidates.RemoveAt(i);}
+        a.CampCandidateScratch.Sort((x,y)=>a.CampSensing.Compare(x.EntityHandle,y.EntityHandle,a.Camps[a.CampSensing.CampId-1].Members));
+        a.Candidates.InsertRange(0,a.CampCandidateScratch);a.CampCandidateScratch.Clear();
     }
     private static void PlanCamps(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame)
     {
@@ -149,6 +186,7 @@ internal static partial class LeashingNativeController
     }
     private static void ResetCampLife(Actor a)
     {
+        a.CampSensing.Focus(0);a.CampCandidateScratch.Clear();
         for(int i=0;i<a.Camps.Length;i++){a.Camps[i]=new(CampDefinitions[i]);a.CampEvidence[i]=new();}
         Array.Clear(a.CampProjections);a.CampMemoryLife=a.Life;a.CampPlanAt=float.NegativeInfinity;
         a.CampUnboundHits.Clear();Array.Clear(a.CampProjectedAt);a.CampId=a.CampCandidateId=0;Array.Clear(a.CampStartedEpochs);
@@ -197,7 +235,8 @@ internal static partial class LeashingNativeController
         var key=new CampEvidenceKey(camp.Epoch,m[0].Handle,m[1].Handle,m[2].Handle,dead,camp.Complete,camp.Ambiguous,projection.Gap,
             projection.Surplus.TryValue(out float surplus)&&surplus<0,a.HotView.Active);
         if(!a.CampEvidence[camp.Definition.Id-1].Emit(key,GlobalVars.CurTime,out long coalescedSnapshots))return;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_SIDE_CAMP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,camp=camp.Definition.Id,epoch=camp.Epoch,phase,coalescedSnapshots,fullSnapshotCadence="1Hz or identity/coverage/model/risk transition; compact score trace every decision",
+        float? oldestLiveMemberAge=null;foreach(var member in camp.Members)if(member.Handle!=0&&!member.Dead){float age=GlobalVars.CurTime-member.SeenAt;if(float.IsFinite(age))oldestLiveMemberAge=MathF.Max(oldestLiveMemberAge??0,age);}
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SIDE_CAMP",new{rosterObservationWindowSeconds=p.MaxEvidenceAge,oldestLiveMemberAge,rosterSource="bounded per-camp observer/life/epoch admitted memory; not3current LOS results",sensingFocusCamp=a.CampSensing.CampId,sensingCandidateHandles=a.CampSensing.Handles.ToArray(),sensingScope="identity-only producer work order; not occupancy, admitted roster, utility choice or attack authority",actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,camp=camp.Definition.Id,epoch=camp.Epoch,phase,coalescedSnapshots,fullSnapshotCadence="1Hz or identity/coverage/model/risk transition; compact score trace every decision",
             complete=camp.Complete,ambiguous=camp.Ambiguous,observedClear=camp.ObservedClear,slotCount=3,eligibleSelfAdmittedCount=a.CampObservedCount,
             observations=a.CampObservations.AsSpan(0,a.CampObservedCount).ToArray().Select(o=>new{handle=o.Handle,subclass=o.Subclass,x=o.Position.X,y=o.Position.Y,z=o.Position.Z,nearestSlotResidual=camp.Definition.Slots.Min(s=>Vector3.Distance(s,o.Position))}).ToArray(),
             admittedMemberCount=camp.Members.ToArray().Count(m=>m.Handle!=0&&m.SeenTick==GlobalVars.TickCount),coveredSlotCount=camp.Members.ToArray().Count(m=>m.Handle!=0),
