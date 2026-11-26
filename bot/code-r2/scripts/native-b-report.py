@@ -81,6 +81,14 @@ def read(prefix):
   result['abilityEventCount']=None;result['abilityNames']=None;result['hotStoveTriggerLatency']=None
   result['excludedGameframeSamples']=excludedSamples
   result['nativeRepathCalls']=None
+  stimes=[x['time'] for x in clean];stationaryTakeoffs=[]
+  for takeoff in takeoffs[a]:
+   i=bisect.bisect_right(stimes,takeoff['time'])-1;n=bisect.bisect_right(stimes,takeoff['time']+.5)-1
+   observed=i>=0 and n>i and clean[i]['position'] is not None and clean[n]['position'] is not None and all(x['position'] is not None for x in clean[i:n+1])
+   vz=(takeoff.get('velocity') or [None,None,None])[2]
+   if observed and vz is not None and vz>0 and jank.dist(clean[i]['position'],clean[n]['position'])<=1:
+    held=takeoff.get('serviceHeld');stationaryTakeoffs.append(dict(takeoff,observedNextHalfSecondXY=jank.dist(clean[i]['position'],clean[n]['position']),serviceJump=None if held is None else bool(held&2),serviceMantle=None if held is None else bool(held&(1<<48)),inputAssociation='UNKNOWN age; do not identify the producer from this mask alone',classification='BLATANT JANK candidate: upward ground-to-air without horizontal progress',upsideCheck='none found in current left-click movement capability; takeoff cause/producer still UNKNOWN'))
+  result['stationaryUpwardTakeoffs']=stationaryTakeoffs
   bots[a]=dict(coverage=c,phaseTickGaps=phaseGaps[a],takeoffs=takeoffs[a],abilityPhaseRisingEdges=dict(abilityEdges[a]),jank=result,limits=['native final goal is not external utility stand; valid world goal requires successful path and rejects FloatMax sentinels','service command age UNKNOWN; usercmd PB absent is UNKNOWN','takeoff/ability edge counts are not unique jump executions','baseline23-feature health/outcome join used; incoming attacker identity was not recorded, so Guardian/stun/zone subtype remains UNKNOWN','all snapshot phases include pregame; jank time basisCurTime, expected waiting can be a legitimate hold'])
  worker=None;wp=Path(str(prefix)+'-evidence-completions.jsonl')
  if wp.exists():
