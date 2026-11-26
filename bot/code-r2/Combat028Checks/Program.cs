@@ -25,7 +25,7 @@ archive.Observe(target);archive.Deleted(target);Check(archive.Resolve(30)==targe
 archive.Observe(new(30,3));Check(archive.Resolve(30)==null,"index reuse is unknown not guessed");
 Check(archive.Resolve(99)==null,"unobserved native index unknown");
 foreach(string source in new[]{"bullet","ability"})Check(Combat028Adapter.Damage("damage",1,"subject",actor,target,"episode",10,source,"exec")["damageSource"]!.GetValue<string>()==source,"damage source "+source+" kept distinct");
-Check(Combat028Adapter.Damage("damage",1,"subject",actor,target,"episode",10,"unknown",null)["native"]!.GetValue<bool>()==false,"unknown damage source not upgraded");
+Check(Combat028Adapter.Damage("damage",1,"subject",actor,target,"episode",10,"unknown",null)["native"]!.GetValue<bool>()==true,"unknown mechanism retains native applied health; weapon eligibility checked separately");
 Check(Combat028Adapter.Reward("reward",1,"subject",actor,null,null,null,null,null)["attribution"]!.GetValue<string>()=="unknown","missing native box reward never inferred");
 Check(Combat028Adapter.Break("break",1,"subject",actor,target,"episode",false,null)["heavyOnly"]!.GetValue<bool>()==false,"light box cannot become heavy-only proof");
 Check(Combat028Adapter.CampMembership("camp",[target],"native source")["members"]![0]!.AsObject().Count==2,"camp members exact index+generation shape");

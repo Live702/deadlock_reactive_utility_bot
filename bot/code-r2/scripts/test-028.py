@@ -22,12 +22,12 @@ def fixture():
     actors = [dict(identity=ident(i), role=role, controller='n5', hero='synthetic', perception='ally-union', spawn=[0, 0, 0], team=team)
               for i, role, team in [(10, 'subject', 2), (20, 'opponent', 3)]]
     targets = [dict(identity=ident(i), category=cat, **({'camp': 'A'} if cat == 'camp_member' else {}))
-               for i, cat in [(30, 'trooper'), (40, 'camp_member'), (41, 'camp_member'), (20, 'hero'), (50, 'heavy_box'), (60, 'structure')]]
+               for i, cat in [(30, 'trooper'), (40, 'camp_member'), (41, 'camp_member'), (42,'camp_member'), (20, 'hero'), (50, 'heavy_box'), (60, 'structure')]]
     structures = [dict(handle=str(team), team=team, role='guardian', alive=True, actualAttackRange=1300,
                        guardianConVar=1300, sourcedRange=1000, rangeSource='synthetic source', policyInput=False,
                        position=dict(x=10000, y=10000, z=0)) for team in [2, 3]]
     config = dict(schema='028-synthetic-v1', synthetic=True, actors=actors, targets=targets,
-                  camps=[dict(id='A',controller=ident(70),campEpoch='developer-epoch-1', membershipSource='synthetic native spawn catalog', members=[ident(40), ident(41)])], structures=structures)
+                  camps=[dict(id='A',controller=ident(70),campEpoch='developer-epoch-1', membershipSource='synthetic native spawn catalog', members=[ident(40), ident(41),ident(42)],memberLives=[dict(identity=ident(i),lifeEpoch=0)for i in (40,41,42)])], structures=structures)
     rows = []
 
     def add(kind, tick, channel='N5_COMBAT', **fields):
@@ -40,7 +40,7 @@ def fixture():
         add(kind, 0, complete=True, operations=[])
     add('input-owner', 1, actor=ident(20), command=1, writer='n5')
     add('position', 2, actor=ident(20), native=True, startTick=1, endTick=2, position=[0, 0, 0], velocity=[0, 0, 0])
-    for ordinal, target in enumerate([30, 40, 41, 20, 50]):
+    for ordinal, target in enumerate([30, 40, 41,42, 20, 50]):
         base = 10+ordinal*20
         common = dict(actor=ident(10), target=ident(target), episode=f'episode-{target}')
         add('observe', base, admitted=True, scope='ally-union', **common)
@@ -59,7 +59,7 @@ def fixture():
             add('applied-damage', base+7, 'native-damage', native=True, nativeSource='synthetic DamageTaken', healthBefore=10,healthLost=10, damageSource='bullet', execution=execution, **common)
             add('death-witness',base+8,'native-death',native=True,nativeSource='synthetic full Caller pre-output',witness='OnKilled-pre',actor=None,target=ident(target))
             add('kill', base+8, 'native-kill', native=True, nativeSource='synthetic entity_killed', cause='combat', **common)
-        if target == 41:
+        if target == 42:
             add('camp-cleared', base+9, 'native-camp', native=True, nativeSource='synthetic OnCampCleared', actor=None,controller=ident(70),campEpoch='developer-epoch-1',developerEpochNumber=1,camp='A')
     return config, rows
 
@@ -182,7 +182,7 @@ class Episodes(unittest.TestCase):
         clear['controller']=ident(70,3);self.reject('camp-controller-epoch-mismatch')
 
     def test_camp_clear_before_final_kill_same_tick_reconciles(self):
-        clear=next(e for e in self.rows if e['kind']=='camp-cleared');last=self.event('kill',41);clear['tick']=last['tick']
+        clear=next(e for e in self.rows if e['kind']=='camp-cleared');last=self.event('kill',42);clear['tick']=last['tick']
         self.rows.remove(clear);self.rows.insert(self.rows.index(last),clear)
         self.assertTrue(check_episodes(self.config,self.rows)['pass_'])
 
@@ -212,6 +212,7 @@ class Episodes(unittest.TestCase):
     def test_later_serial_checked_liveness_is_labelled_weaker(self):
         witness=self.event('death-witness',30)
         witness.update(witness='developer-liveness',serialChecked=True,notAliveOrInvalid=True)
+        self.config['deathOutputDelivery']={'trooper':'not-delivered'}
         self.assertTrue(self.result()['pass_'],self.result())
         witness['serialChecked']=False;self.reject('death-witness-unproved')
 
@@ -239,7 +240,34 @@ class Episodes(unittest.TestCase):
     def test_liveness_must_be_a_later_callback_not_same_receipt(self):
         damage=self.event('applied-damage',30);witness=self.event('death-witness',30)
         witness.update(witness='developer-liveness',serialChecked=True,notAliveOrInvalid=True,callbackSequence=damage['callbackSequence'])
+        self.config['deathOutputDelivery']={'trooper':'not-delivered'}
         self.reject('generation-death-witness-missing')
+
+    def test_n6_stale_witness_after_observed_boundary_rejected(self):
+        witness=self.event('death-witness',30);self.rows.remove(witness);witness.update(tick=8,lifeEpoch=0)
+        boundary=dict(id='new-life',kind='life-boundary',channel='native-life-observation',tick=9,native=True,nativeSource='synthetic observed dead-to-alive',actor=ident(30),lifeEpoch=1)
+        self.rows.extend([witness,boundary]);self.rows.sort(key=lambda row:row['tick'])
+        self.reject('stale-or-unknown-incarnation')
+
+    def test_one_member_roster_is_not_full_camp(self):
+        self.config['camps'][0]['members']=[ident(40)]
+        self.reject('fixture-invalid')
+
+    def test_camp_member_life_binding_required(self):
+        del self.config['camps'][0]['memberLives'];self.reject('fixture-invalid')
+
+    def test_camp_kills_from_another_incarnation_do_not_clear_roster(self):
+        self.config['camps'][0]['memberLives'][0]['lifeEpoch']=1
+        self.reject('partial-camp')
+
+    def test_liveness_ineligible_when_class_pre_outputs_delivered(self):
+        witness=self.event('death-witness',30);witness.update(witness='developer-liveness',serialChecked=True,notAliveOrInvalid=True)
+        self.config['deathOutputDelivery']={'trooper':'delivered'}
+        self.reject('generation-death-witness-missing')
+
+    def test_completed_historical_episode_survives_later_life_boundary(self):
+        self.rows.append(dict(id='later-life',kind='life-boundary',channel='native-life-observation',tick=190,native=True,nativeSource='synthetic full-H dead-to-alive',actor=ident(30),lifeEpoch=1))
+        self.assertTrue(self.result()['pass_'],self.result())
 
     def test_stationary_aim_fails(self):
         for e in self.rows:

@@ -209,6 +209,7 @@ public sealed class Combat028Producer : N5PluginBase
         var controllerIdentity=Capture(controller?.Entity)??throw new CommandException("Resolved native controller required");
         int spawnCount=0,neutralCount=0,memberCount=0,expectedSpawns=0;
         Span<Combat028Identity> members=stackalloc Combat028Identity[128];
+        Span<int> memberLives=stackalloc int[128];
         Span<bool> usedSpawns=stackalloc bool[128];usedSpawns.Clear();
         try
         {
@@ -232,14 +233,14 @@ public sealed class Combat028Producer : N5PluginBase
                 if(requested && Capture(neutral.Entity) is {} member)
                 {
                     if(usedSpawns[matched] || neutral.Entity.TeamNum!=4 || neutral.Entity.SubclassVData?.Name!="neutral_specimen_weak")throw new CommandException("Incomplete/ambiguous native utility member subclass/team/spawn");
-                    usedSpawns[matched]=true;members[memberCount++]=member;
+                    usedSpawns[matched]=true;members[memberCount]=member;memberLives[memberCount++]=NativeLives.GetValueOrDefault(member,-1);
                 }
             }
             if(memberCount!=3)throw new CommandException("Expected complete3-member live utility roster before encounter");
-            var epoch=CampEpochs.Capture(controllerIdentity,camp,nativeName,targetName,members[..memberCount]);
+            var epoch=CampEpochs.Capture(controllerIdentity,camp,nativeName,targetName,members[..memberCount],memberLives[..memberCount]);
             var packet=new Combat028Packet(Combat028PacketKind.CampMembership,++CatalogSequence,GlobalVars.TickCount,"unknown",null,null,
                 Source:"native exact controller name + spawn squad/subclass/team + unique live neutral spawn-origin within8; developer epoch",Camp:camp,CampMembers:epoch.Members,
-                CampController:epoch.Controller,CampEpoch:epoch.Number,CampNativeName:epoch.NativeName,CampTargetName:epoch.TargetName,CampResolution:epoch.Resolution);
+                CampController:epoch.Controller,CampEpoch:epoch.Number,CampNativeName:epoch.NativeName,CampTargetName:epoch.TargetName,CampResolution:epoch.Resolution,CampMemberLives:epoch.MemberLives);
             EvidenceJournalWorker.Enqueue028(CatalogPath!,in packet);
         }
         finally {Array.Clear(CampSpawns);Array.Clear(CampNeutrals);}

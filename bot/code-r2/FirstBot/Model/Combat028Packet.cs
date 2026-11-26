@@ -10,7 +10,7 @@ public readonly record struct Combat028Packet(Combat028PacketKind Kind,int Seque
     Combat028Identity? Actor,Combat028Identity? Target,string? Episode=null,string? Execution=null,
     int Amount=0,string Source="unknown",bool Flag=false,string? Camp=null,OpponentDecision Decision=default,
     int? DiagnosticReward=null,Combat028Identity? DiagnosticOwner=null,Combat028Identity? DiagnosticClaimer=null,
-    Combat028Identity? DiagnosticCollection=null,ReadOnlyMemory<Combat028Identity> CampMembers=default,Combat028RewardProof? CreditProof=null,string? BreakEvent=null,Combat028Identity? CampController=null,int? CampEpoch=null,string? CampNativeName=null,string? CampTargetName=null,string? CampResolution=null,int? HealthBefore=null,long CallbackSequence=0,string? Witness=null,bool SerialChecked=false,bool NotAliveOrInvalid=false,bool DiagnosticOnly=false,string? NativeClass=null,int RawAttackerIndex=-1,int RawTargetIndex=-1,int LifeEpoch=0,string ActorCategory="unknown",Combat028Identity? GenericCastEntity=null)
+    Combat028Identity? DiagnosticCollection=null,ReadOnlyMemory<Combat028Identity> CampMembers=default,Combat028RewardProof? CreditProof=null,string? BreakEvent=null,Combat028Identity? CampController=null,int? CampEpoch=null,string? CampNativeName=null,string? CampTargetName=null,string? CampResolution=null,int? HealthBefore=null,long CallbackSequence=0,string? Witness=null,bool SerialChecked=false,bool NotAliveOrInvalid=false,bool DiagnosticOnly=false,string? NativeClass=null,int RawAttackerIndex=-1,int RawTargetIndex=-1,int LifeEpoch=0,string ActorCategory="unknown",Combat028Identity? GenericCastEntity=null,ReadOnlyMemory<int> CampMemberLives=default)
 {
     public (string Line,string Marker) FormatOnWorker()
     {
@@ -25,7 +25,7 @@ public readonly record struct Combat028Packet(Combat028PacketKind Kind,int Seque
             Combat028PacketKind.Kill=>Combat028Adapter.KillRecord(id,Tick,Role,Actor,Target,Episode,Source),
             Combat028PacketKind.CampClear=>Combat028Adapter.CampClear(id,Tick,Role,Actor,Camp,CampController,CampEpoch),
             Combat028PacketKind.Break=>Combat028Adapter.Break(id,Tick,Role,Actor,Target,Episode,Flag,Execution),
-            Combat028PacketKind.CampMembership=>Combat028Adapter.CampMembership(Camp!,CampMembers.ToArray(),Source,CampController,CampEpoch,CampNativeName,CampTargetName,CampResolution),
+            Combat028PacketKind.CampMembership=>Combat028Adapter.CampMembership(Camp!,CampMembers.ToArray(),Source,CampController,CampEpoch,CampNativeName,CampTargetName,CampResolution,CampMemberLives.IsEmpty?null:CampMemberLives.ToArray()),
             Combat028PacketKind.Reward=>Combat028Adapter.Reward(id,Tick,Role,Actor,Target,Episode,BreakEvent,Amount,Source,CreditProof),
             _=>new(){["id"]=id,["tick"]=Tick,["kind"]="opponent-decision",["channel"]="N5_OPPONENT",["role"]="opponent",
                 ["actor"]=Combat028Adapter.Identity(Actor),["decision"]=JsonSerializer.SerializeToNode(Decision)}};

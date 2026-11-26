@@ -62,13 +62,14 @@ public static class Combat028Adapter
         row["activatorAttribution"]=actor==null?"unknown":"observed-native-activator; not sole-clearer proof";
         row["attribution"]=controller==null || epoch==null?"unknown-controller-epoch":"archived-controller-immutable-developer-epoch";return row;
     }
-    public static JsonObject CampMembership(string camp,IReadOnlyList<Combat028Identity> members,string nativeSource,Combat028Identity? controller=null,int? epoch=null,string? nativeName=null,string? targetName=null,string? resolution=null)
+    public static JsonObject CampMembership(string camp,IReadOnlyList<Combat028Identity> members,string nativeSource,Combat028Identity? controller=null,int? epoch=null,string? nativeName=null,string? targetName=null,string? resolution=null,IReadOnlyList<int>? memberLives=null)
     {
         if(string.IsNullOrWhiteSpace(camp)||string.IsNullOrWhiteSpace(nativeSource)||members.Count==0||members.Any(m=>!m.Valid)||members.Distinct().Count()!=members.Count)
             throw new ArgumentException("sourced nonempty unique camp membership required");
         return new(){["id"]=camp,["members"]=new JsonArray(members.Select(m=>(JsonNode)Identity(m)).ToArray()),["membershipSource"]=nativeSource,
             ["controller"]=controller==null?null:Identity(controller),["campEpoch"]=epoch==null?null:"developer-epoch-"+epoch,["epochSource"]="developer-generated; immutable roster, not native counter",
-            ["rawNativeName"]=nativeName,["rawTargetName"]=targetName,["resolution"]=resolution};
+            ["rawNativeName"]=nativeName,["rawTargetName"]=targetName,["resolution"]=resolution,
+            ["memberLives"]=new JsonArray(members.Select((member,index)=>(JsonNode)new JsonObject{["identity"]=Identity(member),["lifeEpoch"]=memberLives==null?0:memberLives[index]}).ToArray())};
     }
     public static JsonObject Break(string id,int tick,string role,Combat028Identity? actor,Combat028Identity? target,string? episode,bool heavyOnly,string? execution)
     {var row=Record(id,tick,"break","native-break",role,actor,target,episode,"OnBreak; native breaker and heavy-only VData");row["heavyOnly"]=heavyOnly;row["execution"]=execution;return row;}

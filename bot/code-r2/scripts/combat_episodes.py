@@ -69,6 +69,7 @@ def check_episodes(fixture, records):
     positions = []
     clears = []
     rewards = []
+    current_incarnations = {}
     witnesses = {}
     lethal_records = {}
     index_corroboration = []
@@ -99,8 +100,12 @@ def check_episodes(fixture, records):
         camps = {c['id']: c for c in fixture['camps']}
         for camp in camps.values():
             members = [identity(x) for x in camp['members']]
-            if not camp.get('campEpoch') or not identity(camp['controller']) or not camp.get('membershipSource') or not members or len(set(members)) != len(members) or any(m not in targets or targets[m].get('camp') != camp['id'] for m in members):
+            if not camp.get('campEpoch') or not identity(camp['controller']) or not camp.get('membershipSource') or len(members)!=3 or len(set(members)) != len(members) or any(m not in targets or targets[m].get('camp') != camp['id'] for m in members):
                 raise ValueError('camp membership unknown/unsourced/incomplete')
+            bindings=camp.get('memberLives')
+            if not isinstance(bindings,list) or len(bindings)!=3:raise ValueError('camp member-life association missing')
+            lives={identity(row['identity']):row['lifeEpoch'] for row in bindings}
+            if set(lives)!=set(members) or any(type(life) is not int or life<0 for life in lives.values()):raise ValueError('camp member-life association invalid')
     except (ValueError, KeyError, TypeError) as error:
         return dict(pass_=False, failures=[dict(code='fixture-invalid', event=None, detail=str(error))], runtimeProof=False)
 
@@ -163,11 +168,20 @@ def check_episodes(fixture, records):
                     except (KeyError,TypeError,ValueError):fail('camp-controller-epoch-mismatch',event)
                 continue
             if kind=='modifier-diagnostic':continue
+            if kind in ('observe','path','reach','aim','request','executed','applied-damage','death-witness') and event.get('target') is not None:
+                tagged=identity(event['target']);current=current_incarnations.get(tagged)
+                if current is not None and event.get('lifeEpoch')!=current:
+                    fail('stale-or-unknown-incarnation',event,'record does not match latest observed full-handle life boundary')
+                    continue
             if kind=='life-boundary':
                 entity=identity(event['actor'])
                 if event.get('native') is not True or not event.get('nativeSource') or type(event.get('lifeEpoch')) is not int or event['lifeEpoch']<0:
                     fail('unknown-life-boundary',event)
-                elif entity in actors:alive[entity]=True
+                else:
+                    life=event['lifeEpoch']
+                    if entity in current_incarnations and life<=current_incarnations[entity]:fail('stale-life-boundary',event)
+                    else:current_incarnations[entity]=life
+                    if entity in actors:alive[entity]=True
                 continue
             if kind == 'death-witness':
                 if channel=='N5_028_DIAGNOSTIC':continue
@@ -305,7 +319,10 @@ def check_episodes(fixture, records):
         if not matching:return None,'subject-lethal-damage-missing'
         if not witnesses.get(key):return None,'generation-death-witness-missing'
         hit=matching[0]
-        compatible=[row for row in witnesses[key] if row.get('witness')!='developer-liveness' or row.get('callbackSequence',-1)>hit.get('callbackSequence',float('inf'))]
+        category=targets.get(target,{}).get('category','hero' if target in actors else 'unknown')
+        native_class='neutral' if category=='camp_member' else category
+        fallback_eligible=fixture.get('deathOutputDelivery',{}).get(native_class)=='not-delivered'
+        compatible=[row for row in witnesses[key] if row.get('witness')!='developer-liveness' or fallback_eligible and row.get('callbackSequence',-1)>hit.get('callbackSequence',float('inf'))]
         if not compatible:return None,'generation-death-witness-missing'
         proof=dict(hit,kind='attributed-kill',witness=compatible[0]['id'],attribution='unique lethal DamageTaken + full-handle death witness')
         return proof,None
@@ -384,14 +401,15 @@ def check_episodes(fixture, records):
                     else:
                         matrix[episode.subject]['hero'].append(episode.name)
                 elif episode.category == 'camp_member':
-                    member_kills[episode.subject, episode.target] = episode.kill
+                    member_kills[episode.subject, episode.target,episode.life_epoch] = episode.kill
         episode_rows.append(dict(episode=episode.name, subject=label(episode.subject), target=label(episode.target), category=episode.category,
                                  disposition=disposition, aimWhileMoving=aim_moving, appliedDamageRecords=len(episode.applied), deleted=episode.target in deleted))
     for clear in clears:
         try:
             camp = camps[clear['camp']]
             members = [identity(x) for x in camp['members']]
-            eligible=[subject for subject in subjects if all((subject,m) in member_kills and member_kills[subject,m]['tick']<=clear['tick'] for m in members)]
+            member_lives={identity(row['identity']):row['lifeEpoch'] for row in camp['memberLives']}
+            eligible=[subject for subject in subjects if all((subject,m,member_lives[m]) in member_kills and member_kills[subject,m,member_lives[m]]['tick']<=clear['tick'] for m in members)]
             if len(eligible)!=1:
                 fail('partial-camp',clear,'one subject must have all immutable-epoch member kills by clear tick; activator is not attribution')
             else:matrix[eligible[0]]['camp'].append(clear['camp'])
