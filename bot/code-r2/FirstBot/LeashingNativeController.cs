@@ -35,7 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
-        internal readonly FailedRetreatDestination FailedRetreat=new();
+        internal readonly FailedRetreatDestination FailedRetreat=new(new(Weight:0));
         internal readonly float[] FailedRetreatCosts=new float[9];
         internal string LegValidationStatus="not-requested";
         internal readonly Func<Vector3,Vector3,DelegationLegValidation> LegValidator;
