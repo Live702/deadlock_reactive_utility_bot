@@ -2,6 +2,8 @@ using System.Numerics;
 using MetaBot.Model;
 using MetaBot.Decision;
 using MetaBot.Decision.Travel;
+using MetaBot.Decision.Assessments;
+using MetaBot.Decision.Scheduling;
 int checks=0;
 void Require(bool result,string message){checks++;if(!result)throw new Exception(message);}
 Require(!Estimate.From(float.NaN,SourceId.OwnNative).HasValue,"NaN stays unknown");
@@ -42,7 +44,25 @@ Require(sampler.Calls==3&&sampler.Longest<=1000,"multi-leg samples use at most o
 Require(graph.Distance(0,1,5).Source==SourceId.NativeRouteSample,"complete sampled chain used");
 Require(graph.Distance(1,0,5).Source==SourceId.DeveloperPrior,"directed edge never mirrored");
 Require(!graph.ArrivalSeconds(0,1,default,5).HasValue,"unknown speed never zero travel time");
-Console.WriteLine($"PASS {checks} layered L1/travel checks; synthetic only, no native queries.");
+var scheduler=new WorkScheduler(3);
+scheduler.MarkDirty(1,DirtyReason.Scheduled,1);scheduler.MarkDirty(1,DirtyReason.Damage,1);scheduler.MarkDirty(2,DirtyReason.Admission,1);scheduler.MarkDirty(3,DirtyReason.Scheduled,1);
+Require(!scheduler.TryRun(1,false,out _),"budget deferral keeps scheduled work");
+Require(scheduler.TryRun(1,true,out var work)&&work.Actor==1&&work.Reasons.HasFlag(DirtyReason.Damage)&&work.Reasons.HasFlag(DirtyReason.Scheduled),"coalesced dirty reasons retained");
+Require(!scheduler.TryRun(1,true,out _),"at most one actor decision per tick");
+scheduler.MarkDirty(1,DirtyReason.Damage,1);
+Require(scheduler.TryRun(2,true,out work)&&work.Actor==2&&scheduler.TryRun(3,true,out work)&&work.Actor==3,"interrupt storm does not starve other actors");
+Require(!scheduler.MarkDirty(4,DirtyReason.Scheduled,3),"scheduler capacity explicit");scheduler.Remove(2);
+Require(scheduler.MarkDirty(4,DirtyReason.Scheduled,4),"removed actor releases capacity");
+Estimate Known(float x)=>Estimate.From(x,SourceId.Admission);
+Combatant[] fighters=[new(1,2,PositionEstimate.From(Vector3.Zero,SourceId.Admission),Known(100),Known(20),Known(100),Known(1),Known(1)),new(2,3,PositionEstimate.From(Vector3.Zero,SourceId.Admission),Known(100),Known(10),Known(100),Known(1),Known(1))];
+var field=Fields.At(Vector3.Zero,2,fighters,2,100);
+Require(field.ExpectedDamage.TryValue(out var damage)&&damage==20&&field.Safety.TryValue(out var support)&&support==20,"physical horizon damage and allied support computed separately");
+Require(Fields.RelativeTtk(Known(100),Known(20),Known(100),Known(10)).TryValue(out var ttk)&&ttk==.5f,"relative TTK orientation matches architecture");
+fighters[1]=fighters[1] with {Dps=default};Require(!Fields.At(Vector3.Zero,2,fighters,2,100).ExpectedDamage.HasValue,"unknown enemy DPS never zero damage");
+var assessmentCache=new AssessmentCache(2);var key=new AssessmentKey(1,1,10,1,Vector3.Zero);assessmentCache.Store(key,field);
+Require(assessmentCache.TryRead(key,out _)&&!assessmentCache.TryRead(key with {Observer=2},out _),"assessment cache cannot cross observer authority");
+Require(!assessmentCache.TryRead(key with {BeliefRevision=2},out _)&&!assessmentCache.TryRead(key with {Tick=11},out _),"assessment cache expires on belief revision/tick");
+Console.WriteLine($"PASS {checks} layered L1/travel/L2/scheduler checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
  public int Calls;public float Longest;
