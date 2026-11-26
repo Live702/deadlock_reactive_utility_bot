@@ -22,11 +22,12 @@ internal static class LeashAiGuard
                 var los=ConVar.Find("citadel_bot_brain_stop_shooting_los_time")??throw new InvalidOperationException("LOS cvar missing");
                 var movement=ConVar.Find("citadel_bot_brain_disable_movement")??throw new InvalidOperationException("movement cvar missing");
                 if(movement.GetBool())throw new InvalidOperationException("global native movement disabled");
-                PreviousAi=Bots.AiEnabled;if(!PreviousAi)throw new InvalidOperationException("AI byte false or unavailable; no corrective setter permitted");
+                PreviousAi=Bots.AiEnabled;
                 PreviousSolo=solo.GetBool();PreviousLos=los.GetFloat();NativeStarted=true;
                 Console.WriteLine("N5_NATIVE_SETTINGS_READBACK "+JsonSerializer.Serialize(new{phase="before",values=NativeResearchReadback.CaptureConVars()}));
                 Console.WriteLine("N5_LEASH_RESEARCH_INITIAL "+JsonSerializer.Serialize(new{PreviousAi,PreviousSolo,PreviousLos,scope="USER-approved native-perception research; process-local state restored at end"}));
                 solo.SetBool(false);los.SetFloat(0);
+                if(!Bots.SetAiEnabled(true)||!Bots.AiEnabled)throw new InvalidOperationException("Native AI enable refused or readback false");
             }
             aiByte=Bots.AiEnabled;
             if(!NativeAim&&!Checked&&aiByte==false)aiByte=Bots.SetAiEnabled(false)?Bots.AiEnabled:null;

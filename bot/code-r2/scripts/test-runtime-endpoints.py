@@ -74,6 +74,7 @@ print('PASS explicit research-mode environment and executor settings')
 
 restored=dict(restored=True,aiByte=True,PreviousAi=True,soloBotMatch=False,PreviousSolo=False,losGrace=.5,PreviousLos=.5)
 assert runtime.native_restore_receipt(restored)
+assert runtime.native_restore_receipt(dict(restored,aiByte=False,PreviousAi=False))
 for bad in [None,{},dict(restored,aiByte=False),dict(restored,losGrace=0),dict(restored,restored=False)]:
     try:runtime.native_restore_receipt(bad)
     except ValueError:pass
