@@ -74,5 +74,11 @@ class B6(unittest.TestCase):
   obs=[observation(t,yaw=0) for t in range(0,66,13)]
   for o in obs:o['configuredFovSource']='source-default';o['configuredFov']=120
   self.assertEqual(m.analyze(envelopes(obs))['strict']['detectability'],'UNKNOWN')
+ def test_bad_sequence_unknown(self):
+  env=envelopes([observation(0),observation(13)]);env[0]['sequence']='bad';self.assertEqual(m.analyze(env)['counters']['unsupportedSequence'],1)
+ def test_bad_batch_unknown(self):
+  env=envelopes([observation(0)]);env[0]['observations']=4;self.assertEqual(m.analyze(env)['counters']['unsupportedObservationBatch'],1)
+ def test_bad_handle_unknown(self):
+  obs=[observation(0)];obs[0]['enemies'][0]['handle']=[];self.assertEqual(m.analyze(envelopes(obs))['counters']['unknownEntitySet'],1)
  def test_union_not_sum(self):self.assertEqual(m.union_seconds([(0,2),(1,3)]),3)
 if __name__=='__main__':unittest.main()

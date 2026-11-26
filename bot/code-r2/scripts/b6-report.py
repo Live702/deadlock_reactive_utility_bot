@@ -54,12 +54,14 @@ def analyze(envelopes):
   actor=env.get('actor');life=env.get('life');team=env.get('team')
   if env.get('version')!=1 or not isinstance(actor,int) or not isinstance(life,int) or team not in (2,3):counts['unsupportedEnvelope']+=1;continue
   actors[actor]=dict(team=team,lane=env.get('lane'));seq=env.get('sequence');key=(actor,life)
+  if not isinstance(seq,int) or isinstance(seq,bool):counts['unsupportedSequence']+=1;reset(actor);continue
   broken=not isinstance(seq,int) or actor in continuity and continuity[actor]!=life or key in sequences and seq!=sequences[key]+1
   if broken:counts['sequenceOrLifeReset']+=1;reset(actor)
   continuity[actor]=life;sequences[key]=seq
   omitted=any(env.get(k)!=0 for k in ['omittedObservations','omittedEntries']) or env.get('continuityReset') is True
   if omitted:counts['omissionOrUnknownCoverage']+=1;reset(actor);continue
-  if not env.get('observations'):counts['unsampledHeartbeat']+=1;reset(actor);continue
+  if not isinstance(env.get('observations'),list):counts['unsupportedObservationBatch']+=1;reset(actor);continue
+  if not env['observations']:counts['unsampledHeartbeat']+=1;reset(actor);continue
   for o in env['observations']:
    if not isinstance(o,dict):counts['unsupportedObservation']+=1;reset(actor);continue
    o={**{k:env[k] for k in ['configuredFov','configuredFovSource','weaponRange','rangeValid','rangeSource','weaponProfile'] if k in env},**o}
@@ -72,7 +74,7 @@ def analyze(envelopes):
    frame=(o.get('frameTick')==tick and o.get('auditValid') is True and o.get('auditId') is not None and o.get('consumer')=='leash-plan' and o.get('setComplete') is True and o.get('observerAvailable') is True and o.get('sensingStatus') not in (None,'stale','no-observer'))
    if not frame:counts['incompleteOrUnknownFrame']+=1;reset(actor);continue
    entries=o.get('enemies')
-   if not isinstance(entries,list) or any(not isinstance(e,dict) for e in entries):counts['unknownEntitySet']+=1;reset(actor);continue
+   if not isinstance(entries,list) or any(not isinstance(e,dict) or not isinstance(e.get('handle'),int) or isinstance(e.get('handle'),bool) for e in entries):counts['unknownEntitySet']+=1;reset(actor);continue
    listed={e.get('handle') for e in entries};valid={e['handle']:e for e in entries if entity(e,o,actor,team)}
    if len(listed)!=len(entries):counts['duplicateEntity']+=1;reset(actor);continue
    # A complete fresh set can establish loss of OUR admission, never physical death/occlusion.
