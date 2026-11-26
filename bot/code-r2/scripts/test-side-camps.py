@@ -1,0 +1,34 @@
+from pathlib import Path
+import importlib.util,json,unittest
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('camp_report',Path(__file__).with_name('camp-report.py'));reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
+class Checks(unittest.TestCase):
+ def line(self,marker,**fields):return marker+' '+json.dumps(dict(actor=1,life=2,**fields))
+ def test_no_exposure_never_passes(self):
+  r=reader.report([]);self.assertEqual(r['verdict'],'NOT_EVALUATED');self.assertEqual(r['startsObservedLowerBound'],0)
+ def test_selection_is_not_a_start(self):
+  r=reader.report([self.line('N5_SIDE_CAMP',complete=True,surplus=10,activeCamp=False)]);self.assertEqual(r['startsObservedLowerBound'],0)
+ def test_unknown_does_not_count_safe(self):
+  r=reader.report([self.line('N5_CAMP_EVENT',kind='B9-start-applied-damage',estimateSupported=False,safetySnapshotFresh=False),self.line('N5_CAMP_EVENT',kind='B9-start-unknown-roster')]);self.assertEqual(len(r['unsupportedStartCandidates']),2)
+ def test_start_deficit_separate_from_projection(self):
+  r=reader.report([self.line('N5_CAMP_EVENT',kind='B9-start-applied-damage',estimateSupported=True,safetySnapshotFresh=True,finishSurplus=-5),self.line('N5_SIDE_CAMP',complete=True,surplus=-5,activeCamp=True)]);self.assertEqual(len(r['unsafeStartCandidates']),1);self.assertEqual(len(r['activeBreachSnapshots']),1)
+ def test_lethal_event_not_death_proof(self):
+  r=reader.report([self.line('N5_CAMP_EVENT',kind='B8-fatal-damage-candidate',seenNeutral=True),self.line('N5_CAMP_EVENT',kind='B8-fatal-damage-candidate',seenNeutral=False)]);self.assertEqual(len(r['fatalNeutralCandidates']),1);self.assertEqual(len(r['unresolvedFatalCandidates']),1);self.assertEqual(r['verdict'],'NOT_EVALUATED')
+ def test_malformed_is_not_silent(self):self.assertEqual(len(reader.report(['N5_SIDE_CAMP {bad'])['issues']),1)
+ def test_source_boundary(self):
+  source=(ROOT/'FirstBot/LeashingNativeController.SideCamps.cs').read_text();producer=(ROOT/'FirstBot/NativeSideCampObservation.cs').read_text()
+  for forbidden in ['NativeCampFacts','GameEntities.','Entities.By','m_vecSpawnOrigin','SetEnemy(','ApplyMovement(','NativeInterop','SetAiEnabled','Console.WriteLine','JsonSerializer.Serialize','Surplus<0']:
+   self.assertNotIn(forbidden,source+producer)
+  self.assertIn('fact.VisibleHealth is not{} hp',producer);self.assertIn('fact.Observer!=observer',producer);self.assertIn('fact.EvidenceAt!=frame.Time',producer)
+  self.assertIn('SideCampsEnabled?4:3',(ROOT/'FirstBot/LeashingNativeController.cs').read_text())
+  self.assertLess(source.index('Emit(a,TraceRowType.Parameter,values,1500)'),source.index('out long coalescedSnapshots'))
+  self.assertIn('admittedMemberCount=',source);self.assertIn('nearestSlotResidual=',source)
+  self.assertIn('a.CampDeadlineAt-GlobalVars.CurTime',source);self.assertIn('a.CampReturnPoint.Value)<=GoalDelegationProfile.Default.Arrival',source)
+  self.assertIn('UnknownRiskCost',(ROOT/'FirstBot/Decision/Camps/CampModel.cs').read_text())
+ def test_cancel_follows_selection(self):
+  s=(ROOT/'FirstBot/LeashingNativeController.cs').read_text();selection=s.split('private static void SelectLeashOption',1)[1].split('private static void PreparePoints',1)[0]
+  self.assertLess(selection.index('a.Selector.Select('),selection.index('a.CampExitPending=true'))
+  self.assertNotIn('Yield(',selection)
+  native=(ROOT/'FirstBot/LeashingNativeController.NativeAim.cs').read_text()
+  self.assertIn('if(hotCancellation)Emit(',native);self.assertIn('if(a.CampExitPending){Emit(',native)
+if __name__=='__main__':unittest.main()
