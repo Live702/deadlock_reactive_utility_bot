@@ -667,4 +667,11 @@ Require(fewHidden.Issued==saturatedHidden.Issued,"issued sensing status and enti
 Require(!Enum.GetNames<SensingStatus>().Any(x=>x.Contains("Budget")||x.Contains("Limit")),"target-workload states cannot be exported as observer flags");
 Require(ObserverSensing.Evaluate(false,true,true,500,500,0)==SensingStatus.NoObserver && ObserverSensing.Evaluate(true,false,true,500,500,0)==SensingStatus.ProducerUnavailable,"observer-only failures remain expressible");
 Require(ObserverSensing.Evaluate(true,true,false,500,500,0)==SensingStatus.InvalidObservation && ObserverSensing.Evaluate(true,true,true,499,500,0)==SensingStatus.Stale,"observer configuration and own-capture staleness remain expressible");
+int healthReads=0;
+var publicHealth=new ObservedEntity(41,3,Vector3.Zero,"Structure",Fields:PolicyFields.MapPublic)
+    {VisibleHealth=999,ReadSink=field=>{if(field==PolicyField.VisibleResources)healthReads++;}};
+Require(PolicyFields.VisibleHealthIfAdmitted(publicHealth)==null&&healthReads==0,"public-only health stays Unknown without attempting an unadmitted getter");
+var seenHealth=publicHealth with {Fields=PolicyFields.Seen};
+Require(PolicyFields.VisibleHealthIfAdmitted(seenHealth)==999&&healthReads==1,"admitted health getter retains its audit read");
+Require(PolicyFields.VisibleHealthIfAdmitted(seenHealth with {VisibleHealth=null})==null&&healthReads==2,"admitted but unavailable health remains Unknown");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

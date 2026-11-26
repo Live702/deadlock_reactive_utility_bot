@@ -17,7 +17,7 @@ public sealed class SimpleNativeAimResearch:N5PluginBase
     private readonly Dictionary<string,string> restore=new();private NavPathFollower? route;private Vector3 routeGoal;
     private Vector2 worldMove;private ulong commandCount,shots,kills,damageEvents;private readonly ValveAimResearchAdapter aim=new();private string targetStatus="";private long began;
     private DecisionTraceWriter? trace;private uint lastEnemy;private ulong requested,agreement,reselected,selectedTicks,selectedAgreement;private bool alive=true;
-    private void Event(string kind,object data)=>EvidenceJournalWorker.Enqueue(path+".events.jsonl",JsonSerializer.Serialize(new{kind,time=GlobalVars.CurTime,scope="native-perception research run; USER-approved F17 exception; NEVER admission-compatible evidence",data}),"N5_RUN6 "+kind);
+    private void Event(string kind,object data)=>EvidenceJournalWorker.EnqueueJson(path+".events.jsonl",new{kind,time=GlobalVars.CurTime,scope="native-perception research run; USER-approved F17 exception; NEVER admission-compatible evidence",data},"N5_RUN6 "+kind);
     protected override void OnPawnHeroInitializedCore(CCitadelPlayerPawn pawn)
     {if(!Enabled)return;initialized.Add(pawn.EntityHandle);if(pawn.Controller?.EntityHandle==controller&&controller!=0){if(pawnHandle!=pawn.EntityHandle){pawnHandle=pawn.EntityHandle;life++;}BotOwnership.Register(pawnHandle,true);}}
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)

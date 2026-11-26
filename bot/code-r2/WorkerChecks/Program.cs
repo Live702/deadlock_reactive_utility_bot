@@ -6,6 +6,7 @@ using MetaBot.Decision.Trace;
 static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
 static JsonElement Stats()=>JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());
 static long Loss(string reason)=>Stats().GetProperty("losses").GetProperty(reason).GetInt64();
+if(args is ["--diagnostic-replay",var replayInput,var replayOutput]){DiagnosticReplay.Run(replayInput,replayOutput);return;}
 string root=Path.Combine(Path.GetTempPath(),"n5-worker-check-"+Guid.NewGuid());Directory.CreateDirectory(root);
 try
 {
@@ -64,6 +65,25 @@ try
     var traceBuffer=TraceBuffer.TryRent()??throw new Exception("trace pool");traceBuffer.Count=1;var header=new TraceHeader() with {Actor=7,Type=TraceRowType.Context,Valid=1};DecisionRowCodec.Write(traceBuffer.Bytes,in header,1,[42]);var tracePacket=new DecisionTracePacket(traceBuffer);
     Require(EvidenceJournalWorker.EnqueueTrace(Path.Combine(root,"trace.jsonl"),in tracePacket),"typed trace admission");EvidenceJournalWorker.EnqueueTraceSummary(Path.Combine(root,"trace.jsonl"),new(1,1,0,0,0,0),true);EvidenceJournalWorker.Detach();
     var traceLines=File.ReadAllLines(Path.Combine(root,"trace.jsonl"));Require(JsonDocument.Parse(traceLines[0]).RootElement.GetProperty("rows").GetInt32()==1&&JsonDocument.Parse(traceLines[1]).RootElement.GetProperty("final").GetBoolean(),"trace batch and counters durably formatted off producer");
+    Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"diagnostic-completed.jsonl"));EvidenceJournalWorker.Attach();
+    int producer=Environment.CurrentManagedThreadId;
+    Require(EvidenceJournalWorker.EnqueueDiagnostic("N5_CAPTURED",new WorkerOnlyDiagnostic(producer),includeFields:true),"copied diagnostic admitted without serialization on producer");
+    Require(EvidenceJournalWorker.EnqueueJson(Path.Combine(root,"event.jsonl"),new{kind="receipt",actor=7,tick=19},"N5_EVENT receipt"),"deferred event admitted");
+    EvidenceJournalWorker.Detach();Require(!EvidenceJournalWorker.Invalid,"deferred payloads drain without loss");
+    string diagnostic=File.ReadAllText(Path.Combine(root,"diagnostic-completed.jsonl.diagnostics.log")).Trim();
+    Require(diagnostic.StartsWith("N5_CAPTURED "),"diagnostic keeps exact marker prefix");
+    var decoded=JsonDocument.Parse(diagnostic.Split(' ',2)[1]).RootElement;
+    Require(decoded.GetProperty("Value").GetInt32()==42&&decoded.GetProperty("Point").GetProperty("X").GetInt32()==1,"worker-only serializer and IncludeFields retain values");
+    var diagnosticCompletion=File.ReadLines(Path.Combine(root,"diagnostic-completed.jsonl")).Select(line=>JsonDocument.Parse(line).RootElement.Clone()).First(x=>x.GetProperty("kind").GetString()=="record");
+    Require(diagnosticCompletion.GetProperty("marker").GetString()==diagnostic,"durable marker preserves existing reader input");
+    Require(JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"event.jsonl"))).RootElement.GetProperty("actor").GetInt32()==7,"event JSON layout unchanged");
+    Require(!EvidenceJournalWorker.EnqueueDiagnostic("AFTER",new{value=1})&&Loss("Closing")==1,"deferred diagnostic rejects closing session without serialization");
     Console.WriteLine("PASS bounded worker: durable ordered writes, reference lifecycle, queue-full/closing/not-running/I-O/start loss, exact counters, rejected snapshot lease, restart; synthetic files only.");
 }
 finally{Directory.Delete(root,true);}
+
+sealed class WorkerOnlyDiagnostic(int producer)
+{
+    public int Value=>Environment.CurrentManagedThreadId==producer?throw new Exception("serialized on producer"):42;
+    public System.Numerics.Vector3 Point=new(1,2,3);
+}

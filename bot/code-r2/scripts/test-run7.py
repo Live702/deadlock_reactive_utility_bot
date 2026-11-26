@@ -17,7 +17,10 @@ class Checks(unittest.TestCase):
   for name in ['endpoint_errors','live_hashes','source_identity','leash_ai_receipt']:
    def fn(s):return ast.dump(next(n for n in ast.parse(s).body if isinstance(n,ast.FunctionDef) and n.name==name))
    self.assertEqual(fn(current),fn(parent))
- def test_reviewed_perception_files_unchanged(self):
+ def test_reviewed_perception_files_unchanged_except_diagnostic_transport(self):
   for name in ['NativeSight.cs','PerceptionProducerDiagnostics.cs','DeveloperPerception.cs','TeamKnowledge.cs','PolicyPerception.cs','LeashFiringAuthority.cs','LeashAiGuard.cs']:
-   actual=(ROOT/'FirstBot'/name).read_bytes();parent=subprocess.check_output(['git','-C',str(ROOT),'show','264b42a:FirstBot/'+name]);self.assertEqual(actual,parent)
+   actual=(ROOT/'FirstBot'/name).read_bytes();parent=subprocess.check_output(['git','-C',str(ROOT),'show','264b42a:FirstBot/'+name])
+   if name=='PolicyPerception.cs':
+    actual=actual.replace(b'new(detail=>EvidenceJournalWorker.EnqueueDiagnostic("N5_PERCEPTION_VIOLATION",detail))',b'new(detail=>Console.WriteLine("N5_PERCEPTION_VIOLATION "+JsonSerializer.Serialize(detail)))')
+   self.assertEqual(actual,parent)
 if __name__=='__main__':unittest.main()

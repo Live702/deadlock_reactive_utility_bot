@@ -12,7 +12,7 @@ public sealed class PolicyPerception : N5PluginBase
 {
     public override string Name=>"PolicyPerception";
     private static PerceptionAudit Audit=NewAudit();
-    private static PerceptionAudit NewAudit()=>new(detail=>Console.WriteLine("N5_PERCEPTION_VIOLATION "+JsonSerializer.Serialize(detail)));
+    private static PerceptionAudit NewAudit()=>new(detail=>EvidenceJournalWorker.EnqueueDiagnostic("N5_PERCEPTION_VIOLATION",detail));
     private static readonly List<double> Costs=new();
     private static int _auditTick=-1;private static float _nextSummary;
     private static string? AuditJournal;
