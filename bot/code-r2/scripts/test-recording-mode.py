@@ -45,11 +45,19 @@ for port in [27020,27021,27069]:
 for state in [2,5,100]:
     row=dict(StateCode=state,LocalAddress='127.0.0.1',LocalPort=27068,RemoteAddress='127.0.0.1',RemotePort=40000)
     check(bool(runtime.endpoint_errors(dict(owned=[],udp=[],tcp=[row]),set(),record_only=True,expected_executable=exe)))
-baseline='a'*64
-check(r.firewall_check(dict(firewallPolicySHA256=baseline,firewallPromptWindows=[]))==baseline)
-check(rejects(lambda:r.firewall_check(dict(firewallPolicySHA256='b'*64,firewallPromptWindows=[]),baseline)))
-check(rejects(lambda:r.firewall_check(dict(firewallPolicySHA256=baseline,firewallPromptWindows=[{'title':'Firewall'}]),baseline)))
+check('Get-NetFirewall' not in observer)
+def observation():return dict(recordingGuardMode='non-admin-sockets',firewallPromptWindows=[],recordingPortUdp=[],recordingPortTcp=[],owned=[])
+check(r.firewall_check(observation()).startswith('non-admin-sockets'))
 check(rejects(lambda:r.firewall_check({})))
+prompt=observation();prompt['firewallPromptWindows']=[dict(Id=1,ProcessName='FirewallUXBroker')]
+check(rejects(lambda:r.firewall_check(prompt)))
+r.recording_socket_check(observation(),exe);check(True)
+s=observation();s['recordingPortUdp']=[dict(LocalPort=27068,LocalAddress='0.0.0.0',OwningProcess=99)]
+check(rejects(lambda:r.recording_socket_check(s,exe)))
+s['owned']=[dict(ProcessId=99,ExecutablePath=exe)]
+r.recording_socket_check(s,exe);check(s['recordingObservedPortBinds'][0]['addressClass']=='wildcard')
+s=observation();s['recordingPortTcp']=[dict(LocalPort=27068,OwningProcess=99)]
+check(rejects(lambda:r.recording_socket_check(s,exe)))
 with tempfile.TemporaryDirectory(prefix='n8-recording-test-') as tmp:
     root=Path(tmp)
     cfg=root/'server.cfg';cfg.write_text('tv_relayvoice 1\ntv_window_size 40\n')

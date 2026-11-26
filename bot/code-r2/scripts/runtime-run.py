@@ -334,11 +334,12 @@ def main():
             manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
         if a.record_only:
             baseline_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-            if baseline_call.returncode:raise RuntimeError('Recording firewall baseline observation failed: '+baseline_call.stderr[-500:])
+            if baseline_call.returncode:raise RuntimeError('Recording non-admin baseline observation failed: '+baseline_call.stderr[-500:])
             baseline_sample=json.loads(baseline_call.stdout.lstrip('\ufeff'))
-            manifest['recordOnly']['firewallBaseline']=baseline_sample
+            manifest['recordOnly']['nonAdminGuardBaseline']=baseline_sample
             record(manifest_path,manifest)
             firewall_baseline=recording_mode.firewall_check(baseline_sample)
+            recording_mode.recording_socket_check(baseline_sample,recording_expected_executable)
             record(manifest_path,manifest)
         process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
         leash_guard_at=time.monotonic()
@@ -387,7 +388,9 @@ def main():
             if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
             snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
             if a.record_only:
-                try:recording_mode.firewall_check(snapshot,firewall_baseline)
+                try:
+                    recording_mode.firewall_check(snapshot,firewall_baseline)
+                    recording_mode.recording_socket_check(snapshot,recording_expected_executable)
                 except ValueError:
                     manifest['recordOnly']['abortObservation']=snapshot;record(manifest_path,manifest);raise
                 if recording_failures:raise RuntimeError('Recording control aborted: '+str(recording_failures))

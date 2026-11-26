@@ -1,27 +1,18 @@
 param([Parameter(Mandatory=$true)][string]$ExpectedExecutable,[Parameter(Mandatory=$true)][string]$BaseObserver,[switch]$StopOwned)
 $ErrorActionPreference='Stop'
-# Read-only wrapper. It never accepts prompts or creates/enables/removes firewall rules.
+# Non-admin observation only; no firewall policy/filter queries or changes.
 $arguments=@{ExpectedExecutable=$ExpectedExecutable}
 if($StopOwned){$arguments.StopOwned=$true}
 $sample=(& $BaseObserver @arguments) | ConvertFrom-Json
 $watch=[Diagnostics.Stopwatch]::StartNew()
-$rows=[ordered]@{
-    rules=@(Get-NetFirewallRule -PolicyStore ActiveStore | Sort-Object Name | Select-Object Name,DisplayName,Description,Group,Enabled,Direction,Action,Profile,EdgeTraversalPolicy,Owner,PrimaryStatus,PolicyStoreSource,PolicyStoreSourceType)
-    applications=@(Get-NetFirewallApplicationFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,Program,Package)
-    ports=@(Get-NetFirewallPortFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,Protocol,LocalPort,RemotePort,IcmpType,DynamicTarget)
-    addresses=@(Get-NetFirewallAddressFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,LocalAddress,RemoteAddress)
-    services=@(Get-NetFirewallServiceFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,Service)
-    interfaces=@(Get-NetFirewallInterfaceTypeFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,InterfaceType)
-    interfaceAliases=@(Get-NetFirewallInterfaceFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,InterfaceAlias)
-    security=@(Get-NetFirewallSecurityFilter -PolicyStore ActiveStore | Sort-Object InstanceID | Select-Object InstanceID,Authentication,Encryption,OverrideBlockRules,LocalUser,RemoteUser,RemoteMachine)
-    profiles=@(Get-NetFirewallProfile -PolicyStore ActiveStore | Sort-Object Name | Select-Object Name,Enabled,DefaultInboundAction,DefaultOutboundAction,AllowInboundRules,AllowLocalFirewallRules,NotifyOnListen)
-}
-$plain=$rows | ConvertTo-Json -Depth 8 -Compress
-$sha=[Security.Cryptography.SHA256]::Create()
-try{$fingerprint=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($plain)))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+# Global port listing catches a foreign owner at the reserved TV port too.
+$udp=@(Get-NetUDPEndpoint | Where-Object {$_.LocalPort -eq 27068} | Select-Object LocalAddress,LocalPort,OwningProcess)
+$tcp=@(Get-NetTCPConnection | Where-Object {$_.LocalPort -eq 27068} | Select-Object LocalAddress,LocalPort,OwningProcess,State)
 $windows=@(Get-Process | Where-Object {$_.ProcessName -eq 'FirewallUXBroker'} | Select-Object Id,ProcessName)
-$sample | Add-Member -NotePropertyName firewallPolicySHA256 -NotePropertyValue $fingerprint
+$sample | Add-Member -NotePropertyName recordingGuardMode -NotePropertyValue 'non-admin-sockets'
+$sample | Add-Member -NotePropertyName recordingPortUdp -NotePropertyValue $udp
+$sample | Add-Member -NotePropertyName recordingPortTcp -NotePropertyValue $tcp
 $sample | Add-Member -NotePropertyName firewallPromptWindows -NotePropertyValue $windows
 $sample | Add-Member -NotePropertyName firewallObservationMs -NotePropertyValue $watch.Elapsed.TotalMilliseconds
-$sample | Add-Member -NotePropertyName firewallObservationScope -NotePropertyValue 'Read-only ActiveStore policy/filter fingerprint and visible main-window polling. Any observed change/UI aborts; not proof every transient/localized prompt was observable.'
+$sample | Add-Member -NotePropertyName firewallObservationScope -NotePropertyValue 'Non-admin TV port owner/address listing and FirewallUXBroker process-name polling only. No title access, no firewall policy reads or mutations. Policy changes and missed/transient prompts UNKNOWN; zero spectator capacity separately checked from tv_maxclients=0 readback, not a measured connected-client count.'
 $sample | ConvertTo-Json -Depth 12 -Compress

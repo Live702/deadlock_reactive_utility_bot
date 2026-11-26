@@ -54,11 +54,20 @@ def tv_udp(row,sample,expected_executable,enabled):
     sample.setdefault('recordingTVBinds',[]).append(dict(row,addressClass='wildcard' if address in ('0.0.0.0','::') else 'loopback'))
     return True
 def firewall_check(sample,baseline=None):
-    if sample.get('firewallPromptWindows'):raise ValueError('Firewall UI/prompt observed; stop without accepting it')
-    current=sample.get('firewallPolicySHA256')
-    if not isinstance(current,str) or not re.fullmatch('[a-f0-9]{64}',current):raise ValueError('Firewall policy observation missing')
-    if baseline is not None and current!=baseline:raise ValueError('Firewall rule/policy changed; stop, never alter rules')
-    return current
+    # Compatibility name: this is no longer a firewall-policy fingerprint.
+    if sample.get('recordingGuardMode')!='non-admin-sockets':raise ValueError('Non-admin recording observation missing')
+    prompts=sample.get('firewallPromptWindows')
+    if not isinstance(prompts,list):raise ValueError('Firewall broker observation missing')
+    if prompts:raise ValueError('Firewall broker observed; stop without accepting a prompt')
+    return 'non-admin-sockets; firewall rule changes UNKNOWN'
+def recording_socket_check(sample,expected_executable):
+    if not isinstance(sample.get('recordingPortUdp'),list) or not isinstance(sample.get('recordingPortTcp'),list):
+        raise ValueError('TV port socket observation missing')
+    if sample['recordingPortTcp']:raise ValueError('TCP27068 is not allowed for record-only mode')
+    view=dict(sample);view['recordingTVBinds']=[]
+    for row in sample['recordingPortUdp']:
+        if not tv_udp(row,view,expected_executable,True):raise ValueError('Unexpected recording socket observation')
+    sample['recordingObservedPortBinds']=view['recordingTVBinds']
 def file_sample(plan):
     path=plan['demo']
     if not path.exists():return dict(exists=False,bytes=0)
