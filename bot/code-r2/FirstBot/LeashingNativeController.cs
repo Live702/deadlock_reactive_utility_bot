@@ -58,7 +58,7 @@ internal static partial class LeashingNativeController
         internal double LastPlanMs;internal long Snaps;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
-        internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
+        internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;internal bool HomeCandidatesReady;
         internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
         {
@@ -194,10 +194,12 @@ internal static partial class LeashingNativeController
         PositionEstimate reference=behind.HasValue?behind:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self;
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
+        a.HomeCandidatesReady=PositionAttractors.HomeCandidates(self,a.Home,a.HealthProfile.HomeStep,a.HealthProfile.HomeFarStep,a.Proposals);
         AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);
         PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);
-        float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
-        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
+        bool healthKnown=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float hp);
+        float missing=healthKnown?Math.Clamp(1-hp,0,1):0; // explicit neutral Unknown home-pull prior, not assumed depletion
+        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,missing*missing*a.HealthProfile.HomeAttractionWeight,purpose:2);
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -232,7 +234,7 @@ internal static partial class LeashingNativeController
         {
             var proposed=a.Proposals[i];
             // Current point retains its native level; lane proposals use admitted ground-wave/public guardian Z.
-            proposed.Z=i==0?pawn.Position.Z:a.Wave.HasValue?a.Wave.Value.Z:a.OwnGuardian.HasValue?a.OwnGuardian.Value.Z:proposed.Z;a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
+            proposed.Z=i==0||a.HomeCandidatesReady&&(i==2||i==3)?pawn.Position.Z:a.Wave.HasValue?a.Wave.Value.Z:a.OwnGuardian.HasValue?a.OwnGuardian.Value.Z:proposed.Z;a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
             var point=snap is{} native?PositionEstimate.From(native,SourceId.NativeRouteSample,estimated:true):default;Vector3 at=point.HasValue?point.Value:proposed;
             var fields=Fields.At(at,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             a.DangerTerms[i]=ScoreStructurePoint(a,pawn.Position,at);
