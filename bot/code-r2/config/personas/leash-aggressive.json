@@ -82,5 +82,19 @@
     "incomingMemorySeconds": 3,
     "escapeStep": 1200,
     "routeMatchDistance": 100
+  },
+  "hotStove": {
+    "authority": "USER-SME 2026.11.26: trigger0.30 maxHP per second, observed over declared0.40s window (n2); remaining finite response/release priors uncalibrated; admitted safety is inference",
+    "windowSeconds": 0.4,
+    "triggerFraction": 0.3,
+    "releaseFraction": 0.15,
+    "calmSeconds": 2,
+    "minimumHoldSeconds": 2,
+    "radius": 450,
+    "falloff": 150,
+    "escapeStep": 900,
+    "positionWeight": 100000,
+    "retreatWeight": 100000,
+    "safeExposureFraction": 0.1
   }
 }

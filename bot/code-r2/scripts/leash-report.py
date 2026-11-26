@@ -26,7 +26,7 @@ def report(rows):
         if r['sequence']!=(previous or 0)+1:gaps.append([(previous or 0)+1,r['sequence']-1])
         previous=r['sequence'];b=bots[r['actor']];f=r['features'];typ=r['type']
         if typ=='context':
-            b['samples'].append(dict(time=r['time'],hp=f[0],maxHp=f[1],distanceOwnTower=f[2],distanceWave=f[3],distanceEnemy=f[4],facingError=f[6],stand=r['stand'],target=r['target'],targetClass=(r['flags']>>8)&255,activity=r['kind'],nearWaveBand=f[14]))
+            b['samples'].append(dict(time=r['time'],hp=f[0],maxHp=f[1],distanceOwnTower=f[2],distanceWave=f[3],distanceEnemy=f[4],facingError=f[6],stand=r['stand'],target=r['target'],targetClass=(r['flags']>>8)&255,activity=r['kind'],nearWaveBand=f[14],position=f[15:18] if all(x is not None for x in f[15:18]) else None,standDistance=f[18],team=f[19],motorForward=f[20],motorLeft=f[21],moveRequested=f[22],routeWaypoint=f[23:26] if all(x is not None for x in f[23:26]) else None,bootstrapActive=f[26],incomingDamageFractionPerSecond=f[27],hotStoveActive=f[28],hotStoveWindowOverflow=f[29],hotStoveAgeSeconds=f[30],hotStoveResponseTicks=f[31]))
             for key,index in [('lastHits',7),('denies',8)]:
                 if f[index] is not None:
                     baseline=b.setdefault(key+'Baseline',f[index]);b[key]=f[index]-baseline

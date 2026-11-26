@@ -66,7 +66,24 @@
     "activityAge",
     "expectedDamage",
     "producerCostMs",
-    "developerNearWaveBand"
+    "developerNearWaveBand",
+    "ownX",
+    "ownY",
+    "ownZ",
+    "distanceToStand",
+    "ownTeam",
+    "motorForward",
+    "motorLeft",
+    "moveRequested",
+    "routeWaypointX",
+    "routeWaypointY",
+    "routeWaypointZ",
+    "bootstrapActive",
+    "incomingDamageFractionPerSecond",
+    "hotStoveActive",
+    "hotStoveWindowOverflow",
+    "hotStoveAgeSeconds",
+    "hotStoveResponseTicks"
   ],
   "termsFeatures": [
     "contribution0",
@@ -88,7 +105,10 @@
     "damageBudgetCost",
     "switchingCost",
     "retreatHealthBonus",
-    "remainingHpThreatCost"
+    "remainingHpThreatCost",
+    "incomingStructureResponse",
+    "seenWalkerWindupResponse",
+    "hotStoveResponse"
   ],
   "activityTermIds": {
     "1001": "positionUtility",
@@ -97,7 +117,10 @@
     "1004": "damageBudgetCost",
     "1005": "switchingCost",
     "1006": "retreatHealthBonus",
-    "1007": "remainingHpThreatCost"
+    "1007": "remainingHpThreatCost",
+    "1008": "incomingStructureResponse",
+    "1009": "seenWalkerWindupResponse",
+    "1010": "hotStoveResponse"
   },
   "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms",
   "movementParameterReasons": {
@@ -199,5 +222,15 @@
     "1410": "activity id, signed incoming response, signed windup response, own last structure damage time (-1 absent)",
     "1411": "own incoming structure damage timestamp; header target is source full handle",
     "1412": "seen Walker cast-start time, predicted nominal windup end; header target is admitted Walker"
+  },
+  "hotStoveReasons": {
+    "1420": "trigger: applied damage/(maxHP*persona windowSeconds);0.40s observation default, USER trigger fraction, own damage-zone XYZ, trigger tick",
+    "1421": "cached-candidate soft response: elapsed ticks, has native-snapped choice, chosen XYZ, cachedOnly1; not movement achievement",
+    "1422": "zone released: rolling fraction, last applied damage time, admitted low-exposure inference; not omniscient safe proof"
+  },
+  "learningRouteReasons": {
+    "1431": "planning chain: frontAvailable,frontProgress,waveAvailable,waveXYZ,ownGuardianAvailable,ownGuardianXYZ,selectedPointId,selectedPointXYZ,behindAvailable,behindXYZ,hotStoveActive,followerPresent; fields with Available0 are placeholders, not observed positions",
+    "1432": "unexpected native snap displacement>250: candidate,proposedXYZ,snappedXYZ,distance; no native extra query",
+    "1434": "cancel obsolete route: oldGoalXYZ,newGoalXYZ,wasBootstrap,changedActivity,changedGoalOver200; existing attempt cap/nav budget/backoff retained"
   }
 }

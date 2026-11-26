@@ -64,6 +64,17 @@ try
     var traceBuffer=TraceBuffer.TryRent()??throw new Exception("trace pool");traceBuffer.Count=1;var header=new TraceHeader() with {Actor=7,Type=TraceRowType.Context,Valid=1};DecisionRowCodec.Write(traceBuffer.Bytes,in header,1,[42]);var tracePacket=new DecisionTracePacket(traceBuffer);
     Require(EvidenceJournalWorker.EnqueueTrace(Path.Combine(root,"trace.jsonl"),in tracePacket),"typed trace admission");EvidenceJournalWorker.EnqueueTraceSummary(Path.Combine(root,"trace.jsonl"),new(1,1,0,0,0,0),true);EvidenceJournalWorker.Detach();
     var traceLines=File.ReadAllLines(Path.Combine(root,"trace.jsonl"));Require(JsonDocument.Parse(traceLines[0]).RootElement.GetProperty("rows").GetInt32()==1&&JsonDocument.Parse(traceLines[1]).RootElement.GetProperty("final").GetBoolean(),"trace batch and counters durably formatted off producer");
+    Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"copied-completions.jsonl"));EvidenceJournalWorker.Attach();
+    int callbackThread=Environment.CurrentManagedThreadId;
+    Require(EvidenceJournalWorker.EnqueueCopiedJson(Path.Combine(root,"copied.jsonl"),new{kind="synthetic-copied",actor=123u,point=new[]{1f,2f,3f},thread=new ThreadProbe()}),"copied diagnostic accepted");
+    EvidenceJournalWorker.Detach();Require(EvidenceJournalWorker.DrainForQuit(),"copied diagnostic drain complete");
+    using(var copied=JsonDocument.Parse(File.ReadAllText(Path.Combine(root,"copied.jsonl"))))
+    {
+        var d=copied.RootElement;Require(d.GetProperty("actor").GetUInt32()==123&&d.GetProperty("point")[2].GetSingle()==3,"copied diagnostic values preserved");
+        Require(d.GetProperty("thread").GetProperty("SerializedOnThread").GetInt32()!=callbackThread,"JSON serialization moved off callback thread");
+    }
     Console.WriteLine("PASS bounded worker: durable ordered writes, reference lifecycle, queue-full/closing/not-running/I-O/start loss, exact counters, rejected snapshot lease, restart; synthetic files only.");
 }
 finally{Directory.Delete(root,true);}
+
+public sealed class ThreadProbe{public int SerializedOnThread=>Environment.CurrentManagedThreadId;}

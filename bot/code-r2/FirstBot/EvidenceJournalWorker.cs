@@ -10,7 +10,7 @@ using System.Text.Json;
 internal static class EvidenceJournalWorker
 {
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
-    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false);
+    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false,object? CopiedJson=null);
     private const int Capacity=256;
     private sealed class Session
     {
@@ -82,6 +82,8 @@ internal static class EvidenceJournalWorker
     internal static bool EnqueueTrace(string path,in DecisionTracePacket packet)
     {if(TryEnqueue(new(path,"","",Trace:packet)))return true;packet.Buffer.Release();return false;}
     internal static bool EnqueueFault(string path,in ActivityFault fault)=>TryEnqueue(new(path,"","N5_ACTIVITY_FAULT",Fault:fault));
+    // Only immutable copied scalars/strings/arrays; callers must never pass native wrappers, payload pointers or policy capabilities.
+    internal static bool EnqueueCopiedJson(string path,object copied)=>TryEnqueue(new(path,"","",CopiedJson:copied));
     internal static bool Enqueue(string path,string line,string marker)=>TryEnqueue(new(path,line,marker));
     // Always consumes packet ownership: accepted -> worker, rejected -> release here.
     internal static bool EnqueueSnapshot(string path,in WorldSnapshotPacket packet)
@@ -107,6 +109,7 @@ internal static class EvidenceJournalWorker
     }
     private static Record Format(Record record)
     {
+        if(record.CopiedJson is{} copied)return new(record.Path,JsonSerializer.Serialize(copied),record.Marker);
         if(record.TraceSummary is{} counters)return new(record.Path,JsonSerializer.Serialize(new{kind="trace-stats",counters,final=record.TraceFinal}),record.Marker);
         if(record.Trace is{} trace){var traceFormatted=trace.FormatOnWorker();return new(record.Path,traceFormatted.Line,traceFormatted.Marker);}
         if(record.Fault is{} fault)return new(record.Path,JsonSerializer.Serialize(new{kind="activity-fault",fault,scope="runtime failure, not a tactical veto"}),record.Marker);

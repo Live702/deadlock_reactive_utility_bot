@@ -26,7 +26,7 @@ internal static partial class LeashingNativeController
         if(!SimpleNativeAim)throw new InvalidOperationException("Explicit run6 research mode required");
         Register(pawn,4);var a=Actors[pawn.EntityHandle];Plan(a,pawn);a.Runner.Tick(Context(a),Channel.None);return a.Port.Command;
     }
-    private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+2; // Incoming structure damage and seen wind-up responses.
+    private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Structure damage, wind-up and hot-stove responses.
     private sealed class Actor
     {
         internal readonly RouteJumpPulse JumpPulse=new();
@@ -40,6 +40,8 @@ internal static partial class LeashingNativeController
         internal readonly uint[] ActivityApproximate=new uint[3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
+        internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
+        internal bool HotPending;internal uint HotLife=1;internal int HotTriggerTick=-1,HotResponseTick=-1;
         internal readonly List<StructureHazard> StructureHazards=new(32);
         internal readonly Dictionary<uint,float> SeenStompUntil=new(),VisibleWalkerAt=new();
         internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[8];
@@ -60,6 +62,7 @@ internal static partial class LeashingNativeController
             Scene.TargetUtility=TargetUtilityProfile.Read(root.GetProperty("targetUtility"));
             HealthProfile=LeashHealthProfile.Read(root.GetProperty("activityHealth"));
             DangerProfile=StructureDangerProfile.Read(root.GetProperty("structureDanger"));
+            HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile);
             LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
             Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
@@ -114,6 +117,8 @@ internal static partial class LeashingNativeController
     }
     private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {
+        if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=false;a.HotTriggerTick=a.HotResponseTick=-1;}
+        a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
         a.Scene.Tick=GlobalVars.TickCount;a.Scene.Alive=pawn.IsAlive;a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(pawn.Health);a.Scene.MaximumHealth=K(pawn.GetMaxHealth());
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
@@ -159,6 +164,7 @@ internal static partial class LeashingNativeController
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
+        RefreshHotStove(a,pawn);
         var currentField=Fields.At(self,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
         a.Scene.Threat=currentField.UnknownThreats==0?currentField.ExpectedDamage:default; // partial admitted sums are not complete exposure
         var p=a.Profile.RootElement;float standoff=p.GetProperty("standoff").GetSingle();
@@ -167,7 +173,7 @@ internal static partial class LeashingNativeController
         PositionEstimate reference=behind.HasValue?behind:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self;
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
-        AddStructureEscapeProposals(a,self);
+        AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);
         PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference);
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp));
@@ -183,7 +189,7 @@ internal static partial class LeashingNativeController
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
-            score=ScoreStructureResponse(a,i,score);
+            score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
@@ -199,15 +205,21 @@ internal static partial class LeashingNativeController
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
         EmitDecision(a,selected,changed);
+        var selectedPoint=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
+        Span<float> chain=stackalloc float[20]{a.Front.TryValue(out float fp)?1:0,fp,a.Wave.HasValue?1:0,a.Wave.Value.X,a.Wave.Value.Y,a.Wave.Value.Z,a.OwnGuardian.HasValue?1:0,a.OwnGuardian.Value.X,a.OwnGuardian.Value.Y,a.OwnGuardian.Value.Z,selectedPoint.Id,selectedPoint.Point.Value.X,selectedPoint.Point.Value.Y,selectedPoint.Point.Value.Z,behind.HasValue?1:0,behind.Value.X,behind.Value.Y,behind.Value.Z,a.HotView.Active?1:0,a.Follower!=null?1:0};
+        Emit(a,TraceRowType.Parameter,chain,1431);
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {
+        Span<float> snapDiagnostic=stackalloc float[8];
         for(int i=0;i<a.Proposals.Length;i++)
         {
             var proposed=a.Proposals[i];
             // Current point retains its native level; lane proposals use admitted ground-wave/public guardian Z.
             proposed.Z=i==0?pawn.Position.Z:a.Wave.HasValue?a.Wave.Value.Z:a.OwnGuardian.HasValue?a.OwnGuardian.Value.Z:proposed.Z;a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
             var point=snap is{} native?PositionEstimate.From(native,SourceId.NativeRouteSample,estimated:true):default;Vector3 at=point.HasValue?point.Value:proposed;
+            if(snap is{} rawSnap&&Vector3.Distance(rawSnap,proposed)>250)
+            {snapDiagnostic[0]=i;snapDiagnostic[1]=proposed.X;snapDiagnostic[2]=proposed.Y;snapDiagnostic[3]=proposed.Z;snapDiagnostic[4]=rawSnap.X;snapDiagnostic[5]=rawSnap.Y;snapDiagnostic[6]=rawSnap.Z;snapDiagnostic[7]=Vector3.Distance(rawSnap,proposed);Emit(a,TraceRowType.Parameter,snapDiagnostic,1432);}
             var fields=Fields.At(at,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             a.DangerTerms[i]=ScoreStructurePoint(a,pawn.Position,at);
             a.Positions[i]=new(i,point,snap!=null,fields,default,Estimate.From(Vector3.Distance(pawn.Position,at),SourceId.Assessment));
@@ -221,7 +233,7 @@ internal static partial class LeashingNativeController
         {
             var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:a.Proposals[i];
             Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
-            float structureCost=a.DangerTerms[i].Total;
+            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile);
             attractor=attractor.TryValue(out float attraction)?Estimate.From(attraction-structureCost,SourceId.DeveloperPrior,estimated:true):Estimate.From(-structureCost,SourceId.DeveloperPrior,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};
         }
@@ -251,6 +263,7 @@ internal static partial class LeashingNativeController
             else a.Scene.SetTargets([]);
         }
         else a.Scene.SetTargets([]);
+        ReactHotStoveFromCopiedPoints(a,pawn);
         a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
         // Losing self LOS revokes attacks immediately, but must not redirect the
         // motor to the stand point before reaction/turning can acquire the target.
@@ -301,7 +314,12 @@ internal static partial class LeashingNativeController
         Vector3 self=pawn.Position;
         if(a.NavLife!=a.Life){a.NavLife=a.Life;a.BootstrapAttempts=0;a.BootstrapDone=false;a.BootstrapActive=false;a.Follower=null;a.NextPath=0;}
         bool changedActivity=a.RouteActivity!=a.Activity;
-        if(changedActivity||!a.BootstrapActive&&Vector3.Distance(a.PathGoal,destination)>200){a.Follower=null;a.BootstrapActive=false;}
+        bool changedGoal=Vector3.Distance(a.PathGoal,destination)>200;
+        if(changedActivity||changedGoal)
+        {
+            if(a.Follower!=null)Emit(a,TraceRowType.Parameter,stackalloc float[9]{a.PathGoal.X,a.PathGoal.Y,a.PathGoal.Z,destination.X,destination.Y,destination.Z,a.BootstrapActive?1:0,changedActivity?1:0,changedGoal?1:0},1434);
+            a.Follower=null;a.BootstrapActive=false;
+        }
         a.RouteActivity=a.Activity;
         if(a.Follower?.IsFinished==true){a.Follower=null;a.BootstrapActive=false;}
         if(a.Follower==null&&GlobalVars.CurTime>=a.NextPath)
@@ -356,24 +374,32 @@ internal static partial class LeashingNativeController
         var end=Header(a,TraceRowType.End) with {Selected=selected,Total=3,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
         if(changed)
         {
-            var values=a.ActivityTerms.AsSpan(selected*ActivityTraceTermCount,ActivityTraceTermCount);Span<int> order=stackalloc int[9]{0,1,2,3,4,5,6,7,8};
+            var values=a.ActivityTerms.AsSpan(selected*ActivityTraceTermCount,ActivityTraceTermCount);Span<int> order=stackalloc int[10]{0,1,2,3,4,5,6,7,8,9};
             for(int i=0;i<3;i++)for(int j=i+1;j<order.Length;j++)if(MathF.Abs(values[order[j]])>MathF.Abs(values[order[i]]))(order[i],order[j])=(order[j],order[i]);
             Span<float> terms=stackalloc float[6]{values[order[0]],values[order[1]],values[order[2]],1001+order[0],1001+order[1],1001+order[2]};Emit(a,TraceRowType.Terms,terms);
         }
     }
     private static void EmitContext(Actor a,CCitadelPlayerPawn pawn,MotorOutput motor,LeashCommand intent)
     {
-        Span<float> values=stackalloc float[15];uint valid=0;
+        Vector3 position=pawn.Position;
+        Span<float> values=stackalloc float[32];uint valid=0;
         values[0]=pawn.Health;values[1]=pawn.GetMaxHealth();valid|=3;
-        if(a.OwnGuardian.HasValue){values[2]=Vector3.Distance(pawn.Position,a.OwnGuardian.Value);valid|=1u<<2;}if(a.Wave.HasValue){values[3]=Vector3.Distance(pawn.Position,a.Wave.Value);valid|=1u<<3;}
-        float closest=float.PositiveInfinity;foreach(var t in a.Targets)if(t.Class is LeashTargetClass.Hero or LeashTargetClass.Minion)closest=MathF.Min(closest,Vector3.Distance(pawn.Position,t.Position.Value));if(float.IsFinite(closest)){values[4]=closest;valid|=1u<<4;}
+        if(a.OwnGuardian.HasValue){values[2]=Vector3.Distance(position,a.OwnGuardian.Value);valid|=1u<<2;}if(a.Wave.HasValue){values[3]=Vector3.Distance(position,a.Wave.Value);valid|=1u<<3;}
+        float closest=float.PositiveInfinity;foreach(var t in a.Targets)if(t.Class is LeashTargetClass.Hero or LeashTargetClass.Minion)closest=MathF.Min(closest,Vector3.Distance(position,t.Position.Value));if(float.IsFinite(closest)){values[4]=closest;valid|=1u<<4;}
         values[5]=pawn.EyeAngles.Y;valid|=1u<<5;
         if(intent.Face.HasValue){var d=intent.Face.Value-pawn.EyePosition;float yaw=MathF.Atan2(d.Y,d.X)*180/MathF.PI;float angle=(yaw-pawn.EyeAngles.Y+540)%360-180;values[6]=angle;valid|=1u<<6;}
-        if(pawn.PlayerData is{} data){values[7]=data.LastHits;values[8]=data.Denies;valid|=3u<<7;SoulOriginTracker.LogLeashCounters(pawn.EntityHandle,pawn.Position,data.LastHits,data.Denies);}
+        if(pawn.PlayerData is{} data){values[7]=data.LastHits;values[8]=data.Denies;valid|=3u<<7;SoulOriginTracker.LogLeashCounters(pawn.EntityHandle,position,data.LastHits,data.Denies);}
         if(a.Port.Parameters.TryRead((ushort)LeashParameterId.DamageBudget,GlobalVars.CurTime,out var budget))
         {if(budget.ConfirmedSpendLowerBound.TryValue(out float spent)){values[9]=spent;valid|=1u<<9;}if(budget.OverrunCost.TryValue(out float over)){values[10]=over;valid|=1u<<10;}}
         values[11]=GlobalVars.CurTime-a.EnteredAt;values[13]=(float)a.LastPlanMs;values[14]=500;valid|=(1u<<11)|(1u<<13)|(1u<<14);
         if(a.Scene.Threat.TryValue(out float expectedDamage)){values[12]=expectedDamage;valid|=1u<<12;}
+        if(PositionEstimate.Finite(position)){values[15]=position.X;values[16]=position.Y;values[17]=position.Z;valid|=7u<<15;}
+        if(intent.Stand.HasValue){values[18]=Vector3.Distance(position,intent.Stand.Value);valid|=1u<<18;}
+        values[19]=a.Team;values[20]=motor.Forward;values[21]=motor.Left;values[22]=intent.MoveRequested?1:0;valid|=15u<<19;
+        if(a.Follower?.Target is{} waypoint){values[23]=waypoint.Position.X;values[24]=waypoint.Position.Y;values[25]=waypoint.Position.Z;valid|=7u<<23;}
+        values[26]=a.BootstrapActive?1:0;values[27]=a.HotView.DamageFractionPerSecond;values[28]=a.HotView.Active?1:0;values[29]=a.HotView.Overflow?1:0;valid|=15u<<26;
+        if(float.IsFinite(a.HotView.TriggerAt)){values[30]=GlobalVars.CurTime-a.HotView.TriggerAt;valid|=1u<<30;}
+        if(a.HotTriggerTick>=0&&a.HotResponseTick>=a.HotTriggerTick){values[31]=a.HotResponseTick-a.HotTriggerTick;valid|=1u<<31;}
         var h=Header(a,TraceRowType.Context,flags:(uint)intent.TargetClass<<8) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
@@ -388,6 +414,7 @@ internal static partial class LeashingNativeController
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordStructureDamage(own,damage.Attacker);
+            if(damage.Victim is CCitadelPlayerPawn hitPawn)RecordHotStoveDamage(own,hitPawn,damage.HealthLost);
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
             Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};
             var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);

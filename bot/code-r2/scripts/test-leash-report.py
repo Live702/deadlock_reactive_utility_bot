@@ -41,4 +41,12 @@ class ReportChecks(unittest.TestCase):
  def test_fire_denials_are_distinct_from_trace_deferral(self):
   r=module.report(module.decode_rows([self.batch(5,1,reason=2),self.batch(5,2,reason=5),self.batch(5,3,reason=6),self.batch(5,4,reason=1),self.batch(5,5,flags=1)]))
   bot=r['bots'][10];self.assertEqual(bot['deniedFireRequestsByReason'],{'2':1,'5':1,'6':1,'1':1});self.assertEqual(bot['deferredFireRequests'],1);self.assertEqual(bot['allowedFireRequests'],1)
+ def test_7d_copied_position_is_distinct_from_stand(self):
+  fs=[0]*32;fs[15:20]=[1,2,3,900,3];fs[31]=2
+  b=module.report(module.decode_rows([self.batch(features=fs)]))['bots'][10]['samples'][0]
+  self.assertEqual(b['position'],[1,2,3]);self.assertEqual(b['stand'],[0,0,0]);self.assertEqual((b['standDistance'],b['team'],b['hotStoveResponseTicks']),(900,3,2))
+ def test_legacy_context_has_no_invented_pawn_position(self):
+  packet=json.loads(self.batch());raw=bytearray(base64.b64decode(packet['payload']));struct.pack_into('<I',raw,80,(1<<15)-1);packet['payload']=base64.b64encode(raw).decode()
+  b=module.report(module.decode_rows([json.dumps(packet)]))['bots'][10]['samples'][0]
+  self.assertIsNone(b['position']);self.assertIsNone(b['standDistance']);self.assertIsNone(b['team'])
 if __name__=='__main__':unittest.main()

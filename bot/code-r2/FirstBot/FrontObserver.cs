@@ -42,6 +42,7 @@ internal static class FrontObserver
     private static readonly Dictionary<uint,float> Due=new();
     internal static void AdvancePolicies()
     {
+        if(LeashingNativeController.Enabled)return; // Leash owns planning; unrelated diagnostic must not consume its quota or frame budget.
         if(Server.MapName!="dl_midtown" || LaneGeometryCatalog.Current.Count<3)return;
         foreach(var old in Due.Keys.Where(a=>!BotOwnership.Contains(a)).ToArray())Due.Remove(old);
         float now=GlobalVars.CurTime;

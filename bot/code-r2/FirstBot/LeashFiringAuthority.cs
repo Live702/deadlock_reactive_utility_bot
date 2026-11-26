@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Text.Json;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
@@ -65,7 +64,7 @@ internal static class LeashFiringAuthority
         if(DiagnosticPath==null)return;
         // Copied diagnostics only: hit identity/shape details never enter target ranking or perception admission.
         var point=PositionEstimate.Finite(trace.HitPoint)?trace.HitPoint:query.Origin;
-        var line=JsonSerializer.Serialize(new{kind="custom-firing-sight-refused",tick=query.Tick,time=GlobalVars.CurTime,observer=query.Observer,target=query.Target,
+        var copied=new{kind="custom-firing-sight-refused",tick=query.Tick,time=GlobalVars.CurTime,observer=query.Observer,target=query.Target,
             query=viewName(query.ViewRay),start=new[]{query.Origin.X,query.Origin.Y,query.Origin.Z},end=new[]{query.Endpoint.X,query.Endpoint.Y,query.Endpoint.Z},
             hitPoint=new[]{point.X,point.Y,point.Z},queryDistance=Vector3.Distance(query.Origin,query.Endpoint),hitDistance=trace.DidHit&&float.IsFinite(trace.Fraction)&&trace.Fraction>=0&&trace.Fraction<=1?(float?)(trace.Fraction*Vector3.Distance(query.Origin,query.Endpoint)):null,
             fraction=float.IsFinite(trace.Fraction)?(float?)trace.Fraction:null,startSolid=trace.StartInSolid,hit=hit is{IsValid:true}?hit.EntityHandle:0,
@@ -73,8 +72,8 @@ internal static class LeashFiringAuthority
             shapeEntity=trace.ShapeAttributes.EntityId,hitboxBone=trace.HitboxBoneIndex,hasNativeHitbox=trace.HitBox!=0,classification=kind.ToString(),
             interactsWith=(ulong)(InteractionLayer.Solid|InteractionLayer.Hitbox),interactsExclude=(ulong)(query.Exclude|InteractionLayer.Trigger),interactsAs=(ulong)(InteractionLayer.CitadelBullet|query.Exclude),
             entityFilterSupported=NativeSightFilter.Supported,entityFilterEnabled=NativeSightFilter.Enabled,entityFilterUsed=NativeSightFilter.LastUsed,entityFilter="friendly Guardian roots; nav markup on outgoing-view only",
-            scope="raw native query diagnostics, not policy inputs or runtime proof of the run4 hypothesis"});
-        EvidenceJournalWorker.Enqueue(DiagnosticPath,line,"");
+            scope="raw native query diagnostics, not policy inputs or runtime proof of the run4 hypothesis"};
+        EvidenceJournalWorker.EnqueueCopiedJson(DiagnosticPath,copied);
     }
     private static string viewName(bool ray)=>ray?"outgoing-view-hitbox-ray":"eye-to-body-sight";
 }

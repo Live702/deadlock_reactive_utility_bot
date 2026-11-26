@@ -1,0 +1,2665 @@
+{
+  "scope": "READ-ONLY full retained completed7c; earlier03.48aborted attempt excluded; Context time is GameClock, native/server receipts time CurTime (offset not assumed zero)",
+  "label": "run7c-2026.11.26-03.57.56",
+  "actors": {
+    "277318347": {
+      "contexts": 2362,
+      "targetContexts": 0,
+      "enemyKnownContexts": 0,
+      "activities": {
+        "0": 2362
+      },
+      "shots": {},
+      "events": {
+        "150": 1
+      },
+      "incomingByRole": {},
+      "damageBySource": {},
+      "maxHp": 1025.0,
+      "contextsNearBootstrap": [
+        {
+          "time": 14.171875,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.375,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.578125,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.78125,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.984375,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.1875,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.390625,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.59375,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.796875,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.0,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.203125,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.40625,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.609375,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.8125,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.015625,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.21875,
+          "activity": 0,
+          "stand": [
+            -8180.27197265625,
+            -1823.384033203125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.421875,
+          "activity": 0,
+          "stand": [
+            -1477.50146484375,
+            -10294.7509765625,
+            1261.249755859375
+          ],
+          "target": 0,
+          "distanceWave": 11027.55078125,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.625,
+          "activity": 0,
+          "stand": [
+            -8184.1669921875,
+            -1845.433349609375,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.828125,
+          "activity": 0,
+          "stand": [
+            -8192.58203125,
+            -1893.074951171875,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.03125,
+          "activity": 0,
+          "stand": [
+            -8203.5,
+            -1958.7279052734375,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.234375,
+          "activity": 0,
+          "stand": [
+            -8172.65625,
+            -1780.27392578125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.4375,
+          "activity": 0,
+          "stand": [
+            -8178.72607421875,
+            -1814.6295166015625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.640625,
+          "activity": 0,
+          "stand": [
+            -8184.7939453125,
+            -1848.985595703125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.84375,
+          "activity": 0,
+          "stand": [
+            -8190.267578125,
+            -1879.973388671875,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.046875,
+          "activity": 0,
+          "stand": [
+            -8193.017578125,
+            -1895.5386962890625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.25,
+          "activity": 0,
+          "stand": [
+            -8211.0888671875,
+            -1998.2652587890625,
+            253.79833984375
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.453125,
+          "activity": 0,
+          "stand": [
+            -8216.8271484375,
+            -2030.7939453125,
+            254.396240234375
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.65625,
+          "activity": 0,
+          "stand": [
+            -8214.267578125,
+            -2080.15625,
+            255.12754821777344
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.859375,
+          "activity": 0,
+          "stand": [
+            -8203.5,
+            -2142.543212890625,
+            252.6183624267578
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        }
+      ],
+      "seat": {
+        "team": 2,
+        "lane": 1
+      },
+      "probeSampleCount": 480,
+      "firstPosition": {
+        "x": -8167.92,
+        "y": -2384.31,
+        "z": 259.24982
+      },
+      "lastPosition": {
+        "x": -1473.9375,
+        "y": -10249.281,
+        "z": 1217.8125
+      },
+      "sightRefusals": {}
+    },
+    "4232809166": {
+      "contexts": 2362,
+      "targetContexts": 305,
+      "enemyKnownContexts": 1164,
+      "activities": {
+        "0": 1094,
+        "4": 1268
+      },
+      "shots": {
+        "refused-5": 4879,
+        "refused-11": 434,
+        "refused-4": 1233,
+        "allowed": 1217,
+        "refused-3": 688,
+        "refused-6": 36,
+        "refused-2": 45
+      },
+      "events": {
+        "150": 1,
+        "152": 189,
+        "151": 189
+      },
+      "incomingByRole": {
+        "unknown": 2629.0
+      },
+      "damageBySource": {
+        "636357335": 670.0,
+        "1416989578": 334.0,
+        "1354435495": 230.0,
+        "4009265878": 217.0,
+        "547458008": 358.0,
+        "2214726670": 251.0,
+        "2564590509": 124.0,
+        "2532510462": 245.0,
+        "3443526622": 200.0
+      },
+      "maxHp": 1142.0,
+      "contextsNearBootstrap": [
+        {
+          "time": 14.0,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.203125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.40625,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.609375,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.8125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.015625,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.21875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.421875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.625,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.828125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.03125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.234375,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.4375,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.640625,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.84375,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.046875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.265625,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.46875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.671875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.078125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.28125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.484375,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.6875,
+          "activity": 0,
+          "stand": [
+            33.500003814697266,
+            -1858.75,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": 7002.2626953125,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.890625,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.09375,
+          "activity": 0,
+          "stand": [
+            33.500003814697266,
+            -1858.75,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": 7014.46728515625,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.296875,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.5,
+          "activity": 0,
+          "stand": [
+            33.500003814697266,
+            -1858.75,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": 7057.80126953125,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.703125,
+          "activity": 0,
+          "stand": [
+            4.725547790527344,
+            -1767.6204833984375,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.90625,
+          "activity": 0,
+          "stand": [
+            33.500003814697266,
+            -1858.75,
+            379.24969482421875
+          ],
+          "target": 0,
+          "distanceWave": 7077.90087890625,
+          "maxHP": 830.0
+        }
+      ],
+      "seat": {
+        "team": 2,
+        "lane": 4
+      },
+      "probeSampleCount": 480,
+      "firstPosition": {
+        "x": 71.02,
+        "y": -2337,
+        "z": 379.2497
+      },
+      "lastPosition": {
+        "x": -1280.75,
+        "y": -4965.1875,
+        "z": 513.78125
+      },
+      "sightRefusals": {
+        "eye-to-body-sight|worldent|startSolid=False": 4566,
+        "outgoing-view-hitbox-ray|worldent|startSolid=False": 477,
+        "outgoing-view-hitbox-ray|None|startSolid=False": 1233,
+        "outgoing-view-hitbox-ray|player|startSolid=False": 2,
+        "outgoing-view-hitbox-ray|item_xp|startSolid=False": 2,
+        "eye-to-body-sight|npc_trooper|startSolid=False": 8,
+        "outgoing-view-hitbox-ray|npc_trooper|startSolid=False": 1
+      }
+    },
+    "2962033361": {
+      "contexts": 2362,
+      "targetContexts": 338,
+      "enemyKnownContexts": 508,
+      "activities": {
+        "0": 2362
+      },
+      "shots": {
+        "refused-2": 1423,
+        "refused-5": 2673,
+        "refused-4": 38,
+        "allowed": 1697,
+        "refused-6": 95,
+        "refused-11": 401,
+        "refused-3": 1309
+      },
+      "events": {
+        "150": 1,
+        "152": 270,
+        "151": 270
+      },
+      "incomingByRole": {
+        "unknown": 1277.0
+      },
+      "damageBySource": {
+        "1632242572": 176.0,
+        "1298435034": 153.0,
+        "1657015209": 69.0,
+        "3356592898": 133.0,
+        "516721583": 75.0,
+        "1484098528": 95.0,
+        "1550911456": 418.0,
+        "651103247": 118.0,
+        "1770097863": 40.0
+      },
+      "maxHp": 1181.0,
+      "contextsNearBootstrap": [
+        {
+          "time": 14.078125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.28125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.484375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.6875,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.890625,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.09375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.296875,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.5,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.703125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.90625,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.109375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.3125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.515625,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.71875,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.921875,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.328125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.53125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.734375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.9375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.140625,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.34375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.546875,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.75,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.953125,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.15625,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.359375,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.5625,
+          "activity": 0,
+          "stand": [
+            7098.3115234375,
+            -1945.44921875,
+            261.0516052246094
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.765625,
+          "activity": 0,
+          "stand": [
+            7107.03125,
+            -1940.7264404296875,
+            260.96875
+          ],
+          "target": 0,
+          "distanceWave": 9286.0498046875,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.96875,
+          "activity": 0,
+          "stand": [
+            7107.03125,
+            -1940.7264404296875,
+            260.96875
+          ],
+          "target": 0,
+          "distanceWave": 9041.173828125,
+          "maxHP": 830.0
+        }
+      ],
+      "seat": {
+        "team": 2,
+        "lane": 6
+      },
+      "probeSampleCount": 480,
+      "firstPosition": {
+        "x": 7217,
+        "y": -2502.6,
+        "z": 261.11172
+      },
+      "lastPosition": {
+        "x": 6987.8125,
+        "y": -1390.3438,
+        "z": 263.53125
+      },
+      "sightRefusals": {
+        "eye-to-body-sight|worldent|startSolid=False": 98,
+        "outgoing-view-hitbox-ray|worldent|startSolid=False": 952,
+        "outgoing-view-hitbox-ray|npc_trooper|startSolid=False": 4,
+        "outgoing-view-hitbox-ray|None|startSolid=False": 38,
+        "eye-to-body-sight|npc_trooper|startSolid=False": 10,
+        "eye-to-body-sight|func_nav_markup|startSolid=False": 1609
+      }
+    },
+    "3514403540": {
+      "contexts": 2361,
+      "targetContexts": 188,
+      "enemyKnownContexts": 260,
+      "activities": {
+        "0": 2361
+      },
+      "shots": {
+        "refused-5": 1775,
+        "refused-6": 16,
+        "refused-11": 72,
+        "refused-4": 1496,
+        "refused-2": 20
+      },
+      "events": {
+        "150": 1
+      },
+      "incomingByRole": {},
+      "damageBySource": {},
+      "maxHp": 947.0,
+      "contextsNearBootstrap": [
+        {
+          "time": 14.171875,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.375,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.578125,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.78125,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.984375,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.1875,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.390625,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.59375,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.796875,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.0,
+          "activity": 0,
+          "stand": [
+            -6987.21826171875,
+            1941.7344970703125,
+            252.1236572265625
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.203125,
+          "activity": 0,
+          "stand": [
+            1206.6119384765625,
+            10509.2509765625,
+            1405.249755859375
+          ],
+          "target": 0,
+          "distanceWave": 12167.33203125,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.40625,
+          "activity": 0,
+          "stand": [
+            -6993.79443359375,
+            1956.008544921875,
+            252.0687713623047
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.609375,
+          "activity": 0,
+          "stand": [
+            -7008.02587890625,
+            1986.714111328125,
+            252.29647827148438
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.8125,
+          "activity": 0,
+          "stand": [
+            -7024.48291015625,
+            2022.514404296875,
+            252.15072631835938
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.015625,
+          "activity": 0,
+          "stand": [
+            -7039.39013671875,
+            2054.881103515625,
+            251.8399658203125
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.21875,
+          "activity": 0,
+          "stand": [
+            -7005.61328125,
+            1981.48046875,
+            252.2486114501953
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.421875,
+          "activity": 0,
+          "stand": [
+            -7063.02197265625,
+            2099.101318359375,
+            251.51348876953125
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.625,
+          "activity": 0,
+          "stand": [
+            -7072.328125,
+            2116.4833984375,
+            251.4446258544922
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.828125,
+          "activity": 0,
+          "stand": [
+            -7081.63525390625,
+            2133.865234375,
+            251.3757781982422
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.03125,
+          "activity": 0,
+          "stand": [
+            -7090.94140625,
+            2151.246826171875,
+            251.30691528320312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.234375,
+          "activity": 0,
+          "stand": [
+            -7100.255859375,
+            2168.64404296875,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.4375,
+          "activity": 0,
+          "stand": [
+            -7109.818359375,
+            2238.090576171875,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.640625,
+          "activity": 0,
+          "stand": [
+            -7095.61767578125,
+            2298.7255859375,
+            250.9755401611328
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.84375,
+          "activity": 0,
+          "stand": [
+            -7080.07421875,
+            2358.730712890625,
+            249.49771118164062
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.046875,
+          "activity": 0,
+          "stand": [
+            -7049.18701171875,
+            2412.744384765625,
+            248.0907745361328
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.25,
+          "activity": 0,
+          "stand": [
+            -7018.375,
+            2466.64013671875,
+            246.81187438964844
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.453125,
+          "activity": 0,
+          "stand": [
+            -6987.61767578125,
+            2520.089111328125,
+            244.81224060058594
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.65625,
+          "activity": 0,
+          "stand": [
+            -6956.98095703125,
+            2572.63134765625,
+            239.9248809814453
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.859375,
+          "activity": 0,
+          "stand": [
+            -6433.6875,
+            2921.90625,
+            259.24981689453125
+          ],
+          "target": 0,
+          "distanceWave": 8338.759765625,
+          "maxHP": 830.0
+        }
+      ],
+      "seat": {
+        "team": 3,
+        "lane": 1
+      },
+      "probeSampleCount": 480,
+      "firstPosition": {
+        "x": -7104.8477,
+        "y": 2177.2202,
+        "z": 251.24979
+      },
+      "lastPosition": {
+        "x": -6429.2188,
+        "y": 2987.5312,
+        "z": 256.0625
+      },
+      "sightRefusals": {
+        "eye-to-body-sight|worldent|startSolid=False": 887,
+        "outgoing-view-hitbox-ray|worldent|startSolid=False": 888,
+        "outgoing-view-hitbox-ray|None|startSolid=False": 1496
+      }
+    },
+    "636357335": {
+      "contexts": 2209,
+      "targetContexts": 528,
+      "enemyKnownContexts": 1025,
+      "activities": {
+        "0": 1385,
+        "4": 824
+      },
+      "shots": {
+        "refused-5": 4054,
+        "refused-11": 314,
+        "refused-4": 232,
+        "allowed": 3579,
+        "refused-3": 2208,
+        "refused-6": 94,
+        "refused-2": 80
+      },
+      "events": {
+        "150": 1,
+        "152": 564,
+        "151": 564
+      },
+      "incomingByRole": {
+        "unknown": 2293.0,
+        "guardian": 1693.0,
+        "walker": 1168.0
+      },
+      "damageBySource": {
+        "4232809166": 1361.0,
+        "2729708256": 1693.0,
+        "137759443": 146.0,
+        "762514344": 179.0,
+        "1943210748": 52.0,
+        "707136393": 264.0,
+        "2463796251": 93.0,
+        "2431945693": 92.0,
+        "2837613486": 43.0,
+        "756354007": 63.0,
+        "1559660237": 1168.0
+      },
+      "maxHp": 1259.0,
+      "contextsNearBootstrap": [
+        {
+          "time": 14.015625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.21875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.421875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.828125,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.03125,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.234375,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.4375,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.640625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.84375,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.046875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.25,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.453125,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.65625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.859375,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.0625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.265625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.46875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.671875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.078125,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.28125,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.484375,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.6875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.890625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.09375,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.296875,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.5,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.703125,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.90625,
+          "activity": 0,
+          "stand": [
+            -31.353782653808594,
+            1830.7200927734375,
+            381.5399169921875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        }
+      ],
+      "seat": {
+        "team": 3,
+        "lane": 4
+      },
+      "probeSampleCount": 480,
+      "firstPosition": {
+        "x": -92.29411,
+        "y": 2232.8809,
+        "z": 379.88623
+      },
+      "lastPosition": {
+        "x": -441.90625,
+        "y": -2202.7188,
+        "z": 384.0625
+      },
+      "sightRefusals": {
+        "eye-to-body-sight|worldent|startSolid=False": 3227,
+        "outgoing-view-hitbox-ray|worldent|startSolid=False": 531,
+        "outgoing-view-hitbox-ray|None|startSolid=False": 232,
+        "outgoing-view-hitbox-ray|npc_trooper|startSolid=False": 8,
+        "eye-to-body-sight|npc_trooper|startSolid=False": 11,
+        "outgoing-view-hitbox-ray|citadel_shop_prop_dynamic|startSolid=False": 1,
+        "outgoing-view-hitbox-ray|player|startSolid=False": 3,
+        "eye-to-body-sight|player|startSolid=False": 402,
+        "outgoing-view-hitbox-ray|citadel_breakable_prop|startSolid=False": 7,
+        "outgoing-view-hitbox-ray|npc_boss_tier2|startSolid=False": 2
+      }
+    },
+    "4089350874": {
+      "contexts": 2361,
+      "targetContexts": 0,
+      "enemyKnownContexts": 0,
+      "activities": {
+        "0": 2361
+      },
+      "shots": {},
+      "events": {
+        "150": 1
+      },
+      "incomingByRole": {},
+      "damageBySource": {},
+      "maxHp": 908.0,
+      "contextsNearBootstrap": [
+        {
+          "time": 14.03125,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.234375,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.4375,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.640625,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 14.84375,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.046875,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.25,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.453125,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.65625,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 15.859375,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.0625,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.265625,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.46875,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.671875,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 16.875,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.078125,
+          "activity": 0,
+          "stand": [
+            8125.77978515625,
+            1822.5963134765625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.28125,
+          "activity": 0,
+          "stand": [
+            1336.044677734375,
+            10509.2509765625,
+            1405.249755859375
+          ],
+          "target": 0,
+          "distanceWave": 11368.171875,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.484375,
+          "activity": 0,
+          "stand": [
+            8125.97998046875,
+            1833.3460693359375,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.6875,
+          "activity": 0,
+          "stand": [
+            8126.41455078125,
+            1856.6953125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 17.890625,
+          "activity": 0,
+          "stand": [
+            8126.91845703125,
+            1883.762451171875,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.09375,
+          "activity": 0,
+          "stand": [
+            8127.421875,
+            1910.8297119140625,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.296875,
+          "activity": 0,
+          "stand": [
+            8125.42919921875,
+            1803.7396240234375,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.5,
+          "activity": 0,
+          "stand": [
+            8126.08349609375,
+            1838.8955078125,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.703125,
+          "activity": 0,
+          "stand": [
+            8126.7373046875,
+            1874.0501708984375,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 18.90625,
+          "activity": 0,
+          "stand": [
+            8187.15625,
+            2041.0986328125,
+            251.5098419189453
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.109375,
+          "activity": 0,
+          "stand": [
+            8197.24609375,
+            2060.61962890625,
+            251.90396118164062
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.3125,
+          "activity": 0,
+          "stand": [
+            8216.7763671875,
+            2098.405517578125,
+            252.6668701171875
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.515625,
+          "activity": 0,
+          "stand": [
+            8217.779296875,
+            2153.9365234375,
+            252.70602416992188
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.71875,
+          "activity": 0,
+          "stand": [
+            8205.8525390625,
+            2216.57568359375,
+            252.24014282226562
+          ],
+          "target": 0,
+          "distanceWave": null,
+          "maxHP": 830.0
+        },
+        {
+          "time": 19.921875,
+          "activity": 0,
+          "stand": [
+            7734.71875,
+            2551.906005859375,
+            251.24978637695312
+          ],
+          "target": 0,
+          "distanceWave": 7381.10595703125,
+          "maxHP": 830.0
+        }
+      ],
+      "seat": {
+        "team": 3,
+        "lane": 6
+      },
+      "probeSampleCount": 480,
+      "firstPosition": {
+        "x": 8197.296,
+        "y": 2261.288,
+        "z": 252.20555
+      },
+      "lastPosition": {
+        "x": 2733.625,
+        "y": 6837.5938,
+        "z": 640.0625
+      },
+      "sightRefusals": {}
+    }
+  },
+  "bootstrapPaths": [
+    {
+      "tick": 1110,
+      "time": 17.34375,
+      "from": {
+        "x": -6974.9316,
+        "y": 1947.3429,
+        "z": 252.14668
+      },
+      "to": {
+        "x": 1206.6119,
+        "y": 10509.251,
+        "z": 1405.2498
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 13748.538,
+      "elapsedMs": 4.3782,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 1183,
+      "time": 18.484375,
+      "from": {
+        "x": 8142.625,
+        "y": 1929.25,
+        "z": 251.24979
+      },
+      "to": {
+        "x": 1336.0447,
+        "y": 10509.251,
+        "z": 1405.2498
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 12360.732,
+      "elapsedMs": 4.139,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 1184,
+      "time": 18.5,
+      "from": {
+        "x": -8194.156,
+        "y": -1930.6562,
+        "z": 251.24979
+      },
+      "to": {
+        "x": -1477.5015,
+        "y": -10294.751,
+        "z": 1261.2498
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 12269.83,
+      "elapsedMs": 3.2454,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 1873,
+      "time": 29.265625,
+      "from": {
+        "x": 83.5,
+        "y": -1746.5312,
+        "z": 379.2497
+      },
+      "to": {
+        "x": 54.642162,
+        "y": -727.5195,
+        "z": 306.1687
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 1034.2378,
+      "elapsedMs": 0.1412,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 2222,
+      "time": 34.71875,
+      "from": {
+        "x": 7142.1562,
+        "y": -1654.4062,
+        "z": 259.24982
+      },
+      "to": {
+        "x": 7386.1284,
+        "y": -571.6279,
+        "z": 123.24987
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 1171.5743,
+      "elapsedMs": 0.1996,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 3668,
+      "time": 57.3125,
+      "from": {
+        "x": 0.93067074,
+        "y": 217.11801,
+        "z": 251.28537
+      },
+      "to": {
+        "x": -3.175415,
+        "y": -1076.7535,
+        "z": 379.2497
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 1370.4214,
+      "elapsedMs": 0.1294,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 11171,
+      "time": 174.54688,
+      "from": {
+        "x": -11.718742,
+        "y": 67.84375,
+        "z": 251.24979
+      },
+      "to": {
+        "x": -4.3864136,
+        "y": -1065.8881,
+        "z": 379.2497
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 1217.6366,
+      "elapsedMs": 0.119,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 25429,
+      "time": 397.32812,
+      "from": {
+        "x": -25.8125,
+        "y": 404.42462,
+        "z": 257.47403
+      },
+      "to": {
+        "x": 64.49022,
+        "y": -853.0218,
+        "z": 343.24686
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 1272.5432,
+      "elapsedMs": 0.0951,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    },
+    {
+      "tick": 29702,
+      "time": 464.09375,
+      "from": {
+        "x": -92.28124,
+        "y": 2233.0012,
+        "z": 379.88248
+      },
+      "to": {
+        "x": -1152.2684,
+        "y": -3439.4395,
+        "z": 379.2497
+      },
+      "hull": 0,
+      "allowPartial": false,
+      "simplify": true,
+      "retreat": false,
+      "bootstrap": true,
+      "complete": true,
+      "length": 6007.329,
+      "elapsedMs": 0.9635,
+      "scope": "shared global one-FindPath-per-frame token; native wrapper latency, including interop/result construction; <=1000-unit endpoints except n2 23.24.28 bounded per-life bootstrap; failed pairs retained for run"
+    }
+  ],
+  "sourceHashes": {
+    "run7c-2026.11.26-03.57.56-server.log": "e759670786767c7526881a4e3cfc843f9db228fe410c7fa2e0ff6775ccd2a248",
+    "run7c-2026.11.26-03.57.56-leash-trace.jsonl": "e4afe21fe862b9d6b999288674d5165d119a91d74bcf4779ae98399393aa0fed",
+    "run7c-2026.11.26-03.57.56-leash-report.json": "19215d734aa4089b86d226c8e1f5165fa34922ee466a68df2fd7d938bd4930ea",
+    "run7c-2026.11.26-03.57.56-snapshots.jsonl": "5441eb8e1b60e07e5660c3f3dc6545d275aab17804be31113b2402192cfc4092",
+    "run7c-2026.11.26-03.57.56-leash-trace.jsonl.firing-sight.jsonl": "3d34162920751cdda38ef7e83c5b49f494c6707cb5078babd6258bf5567b68eb",
+    "run7c-2026.11.26-03.57.56-frame-costs.jsonl": "c51cef439592e1f8541543aa8dd0aa2bf7c928bfaf6f39ba84f837826cf170ee"
+  }
+}
