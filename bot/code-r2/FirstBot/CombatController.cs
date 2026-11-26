@@ -26,7 +26,7 @@ public sealed class CombatController : N5PluginBase
     private static readonly Dictionary<uint,Intent> Actors=new();
     private static float _next,_nextCost;
     private static readonly List<double> PassCosts=new();
-    internal static void Log(string kind,object value)=>Console.WriteLine("N5_COMBAT "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,kind,positioningPolicy="mechanics probe by default; LaneManaged requests carry N5_LANING front/structure gate for the same actor and command",value}));
+    internal static void Log(string kind,object value)=>EvidenceJournalWorker.EnqueueDiagnostic("N5_COMBAT",new{time=GlobalVars.CurTime,kind,positioningPolicy="mechanics probe by default; LaneManaged requests carry N5_LANING front/structure gate for the same actor and command",value});
     internal static void Remove(uint actor){Actors.Remove(actor);CombatAbilities.Remove(actor);}
     internal static void Clear(){Actors.Clear();CombatAbilities.Clear();}
     [Command("meta_combat",Description="Opt in owned actor to ordinary-input combat: EnemyHero/Trooper/NeutralUnit/Breakable/HeavyBox/RunePickup or off")]

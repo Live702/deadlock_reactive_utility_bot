@@ -56,8 +56,12 @@ public sealed partial class FirstBot : N5PluginBase
     private bool _quitRequested;
 
     private static object Point(Vector3 p) => new { x = p.X, y = p.Y, z = p.Z };
-    private static void Log(string kind, object data) =>
-        Console.WriteLine("N5_PROBE " + JsonSerializer.Serialize(new { kind, time = GlobalVars.CurTime, data }));
+    private static void Log(string kind, object data)
+    {
+        var copied=new { kind, time = GlobalVars.CurTime, data };
+        if(LeashingNativeController.Enabled&&!PluginFrameCosts.WindowEnded)EvidenceJournalWorker.EnqueueDiagnostic("N5_PROBE",copied);
+        else Console.WriteLine("N5_PROBE " + JsonSerializer.Serialize(copied));
+    }
 
     protected override void OnLoadCore(bool isReload) =>
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
