@@ -63,7 +63,7 @@ def report(rows):
         elif typ=='parameter' and r['reason']==125:
             b['delegationOrders'].append(dict(time=r['time'],action=f[0],reason=f[1],mode=f[2],tolerance=f[3],requestedHoldSeconds=f[4],controllerMs=f[5],holdExperiment=f[6]))
         elif typ=='parameter' and r['reason']==120:b['reselectionRows']+=1
-        elif typ=='parameter' and r['reason']==123:b['nativeInputRows']+=1
+        elif typ=='parameter' and r['reason'] in (123,1440):b['nativeInputRows']+=1
         elif typ=='parameter' and r['reason']==121:
             b['nativeRecipientEvents']+=1
             if not r['target']:b['unknownRecipientEvents']+=1
