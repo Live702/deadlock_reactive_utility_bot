@@ -245,6 +245,8 @@ public sealed class FirstBot : N5PluginBase
     private void ComposeForFrame(CCitadelPlayerPawn pawn,Motion state,CCitadelUserCmdPB cmd)
     {
 
+            if(LeashingNativeController.Enabled)
+            {if(state.IntendedLane is{} lane)LeashingNativeController.Register(pawn,lane);LeashingNativeController.Apply(pawn,cmd);return;}
             if(LaningController.Apply(pawn,cmd)) return;
             if(CombatController.Apply(pawn,cmd)) return;
             if (state.Arrived || state.Stalled)
@@ -312,6 +314,7 @@ public sealed class FirstBot : N5PluginBase
     private void PlanCommandIntents()
     {
         int tick=GlobalVars.TickCount;bool controls=!Bots.AiEnabled;
+        if(LeashingNativeController.Enabled)LeashingNativeController.Pump();
         _compositionBudget.Begin();
         foreach(var entry in _owned.OrderByDescending(e=>_compositionBudget.Priority(e.Key,tick)))
         {
@@ -330,10 +333,11 @@ public sealed class FirstBot : N5PluginBase
             if(controls)ComposeForFrame(pawn,state,scratch);
             var angles=cmd.Viewangles!;var buttons=cmd.ButtonsPb!;
             var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
-                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3);
+                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,CurrentFireOnly:LeashingNativeController.Enabled);
             _inputs[controller.Slot]=new(entry.Key,controller.EntityHandle,state,intent);
             _compositionBudget.Complete(Stopwatch.GetElapsedTime(actorStart).TotalMilliseconds);
         }
+        if(LeashingNativeController.Enabled)LeashingNativeController.EndFrame();
     }
 
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
@@ -353,7 +357,8 @@ public sealed class FirstBot : N5PluginBase
             try
             {
                 try{PolicyPerception.Flush(true);}catch(Exception error){EvidenceJournalWorker.Invalidate("final audit flush: "+error.Message);}
-                EvidenceJournalWorker.DrainForQuit();shutdownComplete=true;
+                if(LeashingNativeController.Enabled)LeashingNativeController.Finish();
+                shutdownComplete=EvidenceJournalWorker.DrainForQuit();
             }
             catch(Exception error){Console.WriteLine("N5_EVIDENCE_INVALID shutdown drain: "+error.Message);}
             finally
@@ -419,12 +424,18 @@ public sealed class FirstBot : N5PluginBase
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)
     {
         foreach(int slot in _inputs.Where(p=>p.Value.Actor==e.Entity.EntityHandle || p.Value.Controller==e.Entity.EntityHandle).Select(p=>p.Key).ToArray())_inputs.Remove(slot);
+        if(LeashingNativeController.Enabled)LeashingNativeController.Deleted(e.Entity.EntityHandle);
         _owned.Remove(e.Entity.EntityHandle);
         BotOwnership.Remove(e.Entity.EntityHandle);
         _initialized.Remove(e.Entity.EntityHandle);
     }
     protected override void OnPawnHeroInitializedCore(CCitadelPlayerPawn pawn)
     {
+        if(LeashingNativeController.Enabled&&!_owned.ContainsKey(pawn.EntityHandle)&&pawn.Controller is{} owner&&LeashingNativeController.TryControllerLane(owner.EntityHandle,out int recoveredLane))
+        {
+            _owned[pawn.EntityHandle]=new(){Start=pawn.Position,Goal=pawn.Position,Mode="leash-"+pawn.TeamNum+"-"+recoveredLane,IntendedLane=recoveredLane,Ready=true};
+            BotOwnership.Register(pawn.EntityHandle,true,BotDifficulty.Easy);
+        }
         _initialized.Add(pawn.EntityHandle);
         BotOwnership.MarkInitialized(pawn.EntityHandle);
         if (!_owned.TryGetValue(pawn.EntityHandle, out var state)) return;
@@ -440,10 +451,12 @@ public sealed class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
+        LeashingNativeController.Reset();
         _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
     }
+    protected override void OnModifierEventCore(ModifierEvent e)=>LeashingNativeController.Damage(e);
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
     public void Clear(Caller caller) {
         using var callbackCost=PluginFrameCosts.Measure(Name,"Clear"); Cleanup(); caller.Reply("Probe bots removed."); }

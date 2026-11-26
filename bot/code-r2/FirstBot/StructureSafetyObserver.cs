@@ -53,6 +53,7 @@ public sealed class StructureSafetyObserver:N5PluginBase
     }
     protected override HookResult OnTakeDamageCore(TakeDamageEvent e)
     {
+        if(LeashingNativeController.Enabled)return HookResult.Continue;
         uint victim=e.Entity.EntityHandle;if(!BotOwnership.Contains(victim))return HookResult.Continue;
         var attacker=e.Info.Attacker;bool structure=attacker is{IsValid:true} && attacker.TeamNum!=e.Entity.TeamNum && NativeTargetFacts.Observe(attacker,e.Entity.TeamNum).Kind=="Structure";
         Log("damage-request",new{actor=victim,attacker=attacker?.EntityHandle,structure,damage=e.Info.Damage,healthBefore=e.Entity.Health,source="native pre-damage hook; request not applied-damage proof"});
@@ -61,6 +62,7 @@ public sealed class StructureSafetyObserver:N5PluginBase
     }
     protected override void OnModifierEventCore(ModifierEvent e)
     {
+        if(LeashingNativeController.Enabled)return;
         if(e.EventData==0 || e.Event!=EModifierEvent.DamageTaken || e.Damage is not{} d || d.Victim is not{} victim || !BotOwnership.Contains(victim.EntityHandle))return;
         var attacker=d.Attacker;bool structure=attacker is{IsValid:true} && attacker.TeamNum!=victim.TeamNum && NativeTargetFacts.Observe(attacker,victim.TeamNum).Kind=="Structure";
         Log("damage-applied",new{actor=victim.EntityHandle,attacker=attacker?.EntityHandle,structure,victimPosition=new{x=victim.Position.X,y=victim.Position.Y,z=victim.Position.Z},attackerPosition=attacker is{IsValid:true}?new{x=attacker.Position.X,y=attacker.Position.Y,z=attacker.Position.Z}:null,distance=attacker is{IsValid:true}?System.Numerics.Vector3.Distance(victim.Position,attacker.Position):(float?)null,d.HealthBefore,d.HealthLost,d.DamageDealt,source="native DamageTaken result; delivery independently checked against self health deltas"});
@@ -68,6 +70,7 @@ public sealed class StructureSafetyObserver:N5PluginBase
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
+        if(LeashingNativeController.Enabled)return;
         if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next)return;_next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,.2f,.109375f);
         foreach(uint actor in BotOwnership.Snapshot())
         {

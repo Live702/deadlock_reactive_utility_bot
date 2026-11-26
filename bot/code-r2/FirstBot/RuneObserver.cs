@@ -34,6 +34,7 @@ public sealed class RuneObserver : N5PluginBase
     protected override void OnStartupServerCore(){_next=0;_plans.Clear();_confirmed.Clear();}
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
+        if(LeashingNativeController.Enabled)return;
         if(!simulating || !GameRules.IsValid || !GlobalVars.IsValid || GlobalVars.CurTime<_next) return;
         _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.375f);
         CBaseEntity[] pickups=[];

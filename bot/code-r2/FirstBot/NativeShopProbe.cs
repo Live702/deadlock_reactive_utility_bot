@@ -88,6 +88,7 @@ public sealed class NativeShopProbe : N5PluginBase
     private static int Count(CCitadelPlayerPawn pawn,string item)=>pawn.AbilityComponent?.Abilities.Count(a=>a.IsValid && a.IsItem && a.AbilityName==item)??0;
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
+        if(LeashingNativeController.Enabled)return;
         if(!simulating || !GameRules.IsValid) return;
         foreach(var actor in _pending.Keys.ToArray())
         {

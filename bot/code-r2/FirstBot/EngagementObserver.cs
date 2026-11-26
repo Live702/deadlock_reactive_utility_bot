@@ -26,6 +26,7 @@ public sealed class EngagementObserver : N5PluginBase
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
+        if(LeashingNativeController.Enabled)return;
         if(!simulating || !GlobalVars.IsValid || !GameRules.IsValid) return;
         if(GlobalVars.CurTime>=_next)
         {

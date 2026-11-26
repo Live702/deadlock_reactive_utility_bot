@@ -45,6 +45,7 @@ public sealed class ParameterState(int capacity=16,int receiptCapacity=2048)
     private struct Cell {internal ParameterSpec Spec;internal Estimate Value;internal float ValueAt;}
     private readonly Cell[] cells=new Cell[capacity];private readonly ulong[] receipts=new ulong[receiptCapacity];
     private int count,receiptCount;private ulong epoch;private uint actor;private float enteredAt,spent;private bool spentKnown=true;
+    public ulong Epoch=>epoch;
     public long LostReceipts {get;private set;}
     public long AmbiguousReceiptAttempts {get;private set;}
     private static bool ValidDomain(Estimate value)=>!value.TryValue(out float v)||v>=0;

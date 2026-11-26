@@ -1,0 +1,265 @@
+using System.Diagnostics;
+using ActivityContext=MetaBot.Decision.Activities.ActivityContext;
+using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
+using System.Numerics;
+using System.Reflection;
+using System.Text.Json;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Assessments;
+using MetaBot.Decision.Motor;
+using MetaBot.Decision.Parameters;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Scheduling;
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Trace;
+internal static class LeashingNativeController
+{
+    internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
+    private sealed class Actor
+    {
+        internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
+        internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
+        internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
+        internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
+        internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
+        internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[8];internal readonly PositionScore[] PositionTrace=new PositionScore[8];
+        internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
+        internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
+        internal double LastPlanMs;internal long Snaps;
+        internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
+        internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
+        internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
+        internal Actor(JsonDocument profile,uint handle,string faultPath)
+        {
+            Profile=profile;Handle=handle;Scene.Actor=handle;var root=profile.RootElement;
+            float Read(string key)=>root.GetProperty(key).GetSingle();
+            var tw=root.GetProperty("targets");Scene.TargetWeights=new(tw.GetProperty("minion").GetSingle(),tw.GetProperty("tower").GetSingle(),tw.GetProperty("hero").GetSingle(),tw.GetProperty("lastHit").GetSingle(),tw.GetProperty("distancePenalty").GetSingle());
+            Scene.TargetUtility=TargetUtilityProfile.Read(root.GetProperty("targetUtility"));
+            LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
+            Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
+            using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
+        }
+    }
+    private static readonly Dictionary<uint,Actor> Actors=new();
+    private static readonly Dictionary<uint,(int Team,int Lane,uint Life)> Controllers=new();private static readonly WorkScheduler Scheduler=new(6);
+    private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
+    internal static void Register(CCitadelPlayerPawn pawn,int lane)
+    {
+        if(Actors.ContainsKey(pawn.EntityHandle))return;
+        string name=pawn.TeamNum==2?"leash-cautious":"leash-aggressive";
+        using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
+        TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
+        Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
+        var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,Home=OwnPosition(pawn)};actor.Controller=pawn.Controller?.EntityHandle??0;
+        if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
+        Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
+        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,scope="USER leashing, own policy on both teams; no ability/melee/buy execution"}));
+    }
+    internal static bool TryControllerLane(uint controller,out int lane)
+    {if(Controllers.TryGetValue(controller,out var known)){lane=known.Lane;return true;}lane=0;return false;}
+    internal static void Deleted(uint handle)
+    {
+        if(Actors.Remove(handle,out var actor)){actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
+        Controllers.Remove(handle);
+    }
+    internal static void Reset()
+    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;}
+    private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
+    private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
+    private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
+    private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,0),Channel.None);
+    internal static void Pump()
+    {
+        if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;
+        if(Bots.AiEnabled){foreach(var a in Actors.Values)a.Runner.Yield(Context(a));return;}
+        foreach(var a in Actors.Values)
+        {
+            var current=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);
+            if(current is{IsValid:true}&&!current.IsAlive&&a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;a.Runner.Yield(Context(a));}
+            if(current is{IsValid:true,IsAlive:true}&&!a.WasAlive){a.WasAlive=true;a.Life++;Controllers[a.Controller]=(a.Team,a.Lane,a.Life);}
+            if(GlobalVars.CurTime>=a.NextPlan){Scheduler.MarkDirty(a.Handle,DirtyReason.Scheduled,GlobalVars.TickCount);a.NextPlan=GlobalVars.CurTime+.2f;}
+        }
+        if(Scheduler.TryRun(GlobalVars.TickCount,true,out var work)&&Actors.TryGetValue(work.Actor,out var actor))
+        {
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor.Handle);
+            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle))try{long at=Stopwatch.GetTimestamp();Plan(actor,pawn);actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;}catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
+        }
+    }
+    private static void Own(Actor a,CCitadelPlayerPawn pawn)
+    {
+        a.Scene.Tick=GlobalVars.TickCount;a.Scene.Alive=pawn.IsAlive;a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(pawn.Health);a.Scene.MaximumHealth=K(pawn.GetMaxHealth());
+        var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
+        if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
+            foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
+            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0)a.Range=w.m_flRange;if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
+        a.Scene.WeaponDamage=Prior(a.Bullet);
+    }
+    private static void Plan(Actor a,CCitadelPlayerPawn pawn)
+    {
+        Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
+        foreach(int category in new[]{NativeCandidateInventory.Guardian,NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper})
+            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category==NativeCandidateInventory.Guardian||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
+        var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
+        var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
+        var admittedTroops=LanePositioning.Troops(frame);var grounded=WaveFrontDefinition.Grounded(admittedTroops,ApprovedGroundMovement.ClassifierReference).ToArray();var groundedHandles=grounded.Select(t=>t.Handle).ToHashSet();float front=float.NegativeInfinity;
+        foreach(var t in grounded)if(t.Team==a.Team&&t.Lane==a.Lane)
+        {float progress=lane.ProjectXY(t.Position,a.Team).Progress;if(progress>front){front=progress;a.Wave=PositionEstimate.From(t.Position,SourceId.Admission);}}
+        if(float.IsFinite(front))a.Front=Estimate.From(front,SourceId.Admission);
+        foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
+        {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
+        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
+        foreach(ref readonly var fact in facts)
+        {
+            if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
+            var original=a.Admitted[fact.Handle];
+            bool tower=fact.Kind==EntityKind.Structure,hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
+            float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0)):hero?a.Range:700;
+            Estimate targetProbability=tower?original.StructureTankedByFriendly==true?K(0):original.StructureTargetsSelf==true?K(1):Prior(.5f,.5f):Prior(1,.25f);
+            Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
+            a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
+            if(fact.Team!=a.Team&&a.Targets.Count<64)
+            {
+                var cls=tower?LeashTargetClass.Tower:hero?LeashTargetClass.Hero:LeashTargetClass.Minion;
+                Estimate tank=tower?original.StructureTankedByFriendly==true?K(1):original.StructureTargetsSelf==true?K(0):default:default;
+                var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
+                a.Targets.Add(new(fact.Handle,cls,fact.Position,fact.Health,GlobalVars.TickCount,Vector3.Distance(self,fact.Position.Value)<=a.Range,tank,true,RelativeTtk:ttk));
+            }
+        }
+        a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
+        a.Scene.Threat=Fields.At(self,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500).ExpectedDamage;
+        var p=a.Profile.RootElement;float standoff=p.GetProperty("standoff").GetSingle();
+        var behind=PositionAttractors.BehindFront(lane,a.Team,a.Front,K(standoff));
+        if(behind.HasValue&&a.Wave.HasValue)behind=behind with {Value=new Vector3(behind.Value.X,behind.Value.Y,a.Wave.Value.Z)}; // admitted ground-wave level, not fitted transport height
+        PositionEstimate reference=behind.HasValue?behind:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self;
+        Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
+        PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
+        PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference);
+        a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self);
+        var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
+        float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
+        Span<PhysicalCost> costs=stackalloc PhysicalCost[1];
+        for(int i=0;i<3;i++)
+        {
+            var point=i==0?a.Scene.LanePoint:i==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
+            float value=point.Score.TryValue(out float v)?v:0;
+            float bias=i==0?1:i==1?a.EnemyGuardian.HasValue?0:-10:8*(1-hp)*(1-hp)-.5f;
+            var target=LeashTargetSelection.Choose(a.Scene,choices[i]);if(target.HasTarget)value+=target.Score;
+            costs[0]=new(i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),1,UncertainPolicy.Neutral,0,0,0);
+            var score=UtilityScoring.Score([],costs,value+bias,new(choices[i],target.HasTarget?target.Target.Handle:0,0),a.Runner.Running?new(a.Activity,a.Focus,0):null,default);
+            a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
+        }
+        var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
+        bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
+        int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
+        if(changed)a.EnteredAt=GlobalVars.CurTime;
+        a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
+        EmitDecision(a,selected,changed);
+    }
+    private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
+    {
+        for(int i=0;i<a.Proposals.Length;i++)
+        {
+            var proposed=a.Proposals[i];proposed.Z=pawn.Position.Z;a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
+            var point=snap is{} native?PositionEstimate.From(native,SourceId.NativeRouteSample,estimated:true):default;Vector3 at=point.HasValue?point.Value:proposed;
+            var fields=Fields.At(at,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+            a.Positions[i]=new(i,point,snap!=null,fields,default,Estimate.From(Vector3.Distance(pawn.Position,at),SourceId.Assessment));
+        }
+    }
+    private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference)
+    {
+        var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
+        for(int i=0;i<a.Positions.Length;i++)
+        {
+            var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:a.Proposals[i];
+            Estimate attractor=reference.HasValue?Estimate.From(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f,SourceId.DeveloperPrior,estimated:true):default;
+            a.Positions[i]=candidate with {Attractor=attractor};
+        }
+        return PositionalScorer.Choose(a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),currentPosition:a.Scene.Self);
+    }
+    internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
+    {
+        if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
+        if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
+        FiringLease proof=default;
+        if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true,IsAlive:true} target)
+        {
+            var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus);
+            if(seen!=null)
+            {
+                var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
+                var hp=seen.VisibleHealth is{} raw?Estimate.From(raw,SourceId.Admission):default;
+                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,Vector3.Distance(pawn.Position,seen.Position)<=a.Range,seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default,true);
+                a.Scene.SetTargets(current);a.LastFace=current[0].Position;a.TargetAt=GlobalVars.CurTime;
+            }
+            else if(a.Scene.Tick!=a.Targets.FirstOrDefault().AdmittedTick)a.Scene.SetTargets([]);
+        }
+        a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        if(a.Port.TargetChoice.HasTarget){a.Focus=a.Port.TargetChoice.Target.Handle;a.LastFace=a.Port.TargetChoice.Target.Position;a.TargetAt=GlobalVars.CurTime;}
+        var face=intent.Face;if(!a.Port.TargetChoice.HasTarget&&a.LastFace.HasValue&&GlobalVars.CurTime-a.TargetAt<=.25f)face=a.LastFace;
+        Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
+        if(intent.MoveRequested)
+        {
+            if(a.Follower==null||Vector3.Distance(a.PathGoal,move)>200||a.Follower.IsFinished)
+            {
+                if(a.Follower!=null&&Vector3.Distance(a.PathGoal,move)>200)a.Follower=null;
+                if(GlobalVars.CurTime>=a.NextPath)
+                {
+                    var delta=move-pawn.Position;float length=delta.Length();var end=length>850?pawn.Position+delta/length*850:move;
+                    var snapped=Nav.GetNearestPoint(end,maxDistance:200,hull:0);
+                    if(snapped is{} goal){var path=GlobalNav.FindPath(pawn.Position,goal,hull:0);if(path!=null){a.Follower=new(path,40);a.PathGoal=move;a.NextPath=GlobalVars.CurTime+.5f;}}
+                }
+            }
+            if(a.Follower?.Update(pawn.Position) is{} waypoint)move=waypoint;else move=pawn.Position;
+        }
+        var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
+            PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested,intent.FireRequested));
+        var b=cmd.Base!;b.Forwardmove=motor.Forward;b.Leftmove=motor.Left;b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
+        bool fire=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&intent.FireRequested&&motor.ReactionReady&&motor.AimAligned&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
+        ulong buttons=fire?(ulong)InputButton.Attack:0;if(motor.Forward>.01f)buttons|=(ulong)InputButton.Forward;else if(motor.Forward<-.01f)buttons|=(ulong)InputButton.Back;
+        if(motor.Left>.01f)buttons|=(ulong)InputButton.MoveLeft;else if(motor.Left<-.01f)buttons|=(ulong)InputButton.MoveRight;
+        b.ButtonsPb!.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;
+        if(intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)(fire?0:!proof.Admitted?1:!proof.NativeReady?3:4),flags:fire?1u:0);
+        if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
+        return true;
+    }
+    private static TraceHeader Header(Actor a,TraceRowType type,ushort reason=0,uint flags=0)=>new(type,a.Decision,0,GlobalVars.TickCount,a.Handle,a.Controller,a.Life,(uint)a.Port.Parameters.Epoch,GameRules.GameClock,(uint)Math.Max(0,Stopwatch.GetElapsedTime(Started).TotalMilliseconds),a.Focus,(ushort)a.Activity,0,0,0,0,reason,0,0,0,0,a.Port.Command.Stand.Value,0,0,(uint)a.Team,1,flags);
+    private static void Emit(Actor a,TraceRowType type,ReadOnlySpan<float> values,ushort reason=0,uint flags=0)
+    {var header=Header(a,type,reason,flags) with {Valid=values.Length==32?uint.MaxValue:(1u<<values.Length)-1};Trace?.Append(in header,values);}
+    private static void EmitDecision(Actor a,SelectionResult choice,bool changed)
+    {
+        var begin=Header(a,TraceRowType.Begin) with {Total=3};Trace?.Append(in begin,[]);int recorded=0;
+        for(int i=0;i<3;i++){var option=a.Options[i];var h=Header(a,TraceRowType.Candidate) with {Kind=(ushort)option.Key.Kind,Candidate=(ushort)i,Total=3,Score=option.Score.TryValue(out float value)?value:0,Flags=a.OptionTrace[i].Scored?1u:0,Reason=(ushort)a.OptionTrace[i].Reason};if(Trace?.Append(in h,[])==true)recorded++;}
+        var end=Header(a,TraceRowType.End) with {Total=3,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
+        if(changed){var t=a.Port.TargetChoice;Span<float> terms=stackalloc float[6]{t.Top1.Contribution,t.Top2.Contribution,t.Top3.Contribution,(float)t.Top1.Kind*100+t.Top1.Slot,(float)t.Top2.Kind*100+t.Top2.Slot,(float)t.Top3.Kind*100+t.Top3.Slot};Emit(a,TraceRowType.Terms,terms);}
+    }
+    private static void EmitContext(Actor a,CCitadelPlayerPawn pawn,MotorOutput motor,LeashCommand intent)
+    {
+        Span<float> values=stackalloc float[15];uint valid=0;
+        values[0]=pawn.Health;values[1]=pawn.GetMaxHealth();valid|=3;
+        if(a.OwnGuardian.HasValue){values[2]=Vector3.Distance(pawn.Position,a.OwnGuardian.Value);valid|=1u<<2;}if(a.Wave.HasValue){values[3]=Vector3.Distance(pawn.Position,a.Wave.Value);valid|=1u<<3;}
+        float closest=float.PositiveInfinity;foreach(var t in a.Targets)if(t.Class is LeashTargetClass.Hero or LeashTargetClass.Minion)closest=MathF.Min(closest,Vector3.Distance(pawn.Position,t.Position.Value));if(float.IsFinite(closest)){values[4]=closest;valid|=1u<<4;}
+        values[5]=pawn.EyeAngles.Y;valid|=1u<<5;
+        if(intent.Face.HasValue){var d=intent.Face.Value-pawn.EyePosition;float yaw=MathF.Atan2(d.Y,d.X)*180/MathF.PI;float angle=(yaw-pawn.EyeAngles.Y+540)%360-180;values[6]=angle;valid|=1u<<6;}
+        if(pawn.PlayerData is{} data){values[7]=data.LastHits;values[8]=data.Denies;valid|=3u<<7;}
+        if(a.Port.Parameters.TryRead((ushort)LeashParameterId.DamageBudget,GlobalVars.CurTime,out var budget))
+        {if(budget.ConfirmedSpendLowerBound.TryValue(out float spent)){values[9]=spent;valid|=1u<<9;}if(budget.OverrunCost.TryValue(out float over)){values[10]=over;valid|=1u<<10;}}
+        values[11]=GlobalVars.CurTime-a.EnteredAt;values[13]=(float)a.LastPlanMs;values[14]=500;valid|=(1u<<11)|(1u<<13)|(1u<<14);
+        var h=Header(a,TraceRowType.Context,flags:(uint)intent.TargetClass<<8) with {Valid=valid,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
+    }
+    internal static void EndFrame()=>Trace?.Flush();
+    internal static void Finish(){Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);}
+    internal static void Damage(ModifierEvent e)
+    {
+        if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
+        uint victim=damage.Victim?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
+        if(Actors.TryGetValue(victim,out var own))own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
+        if(Actors.TryGetValue(attacker,out var actor))
+        {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
+    }
+}

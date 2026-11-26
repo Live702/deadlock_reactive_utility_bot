@@ -10,6 +10,7 @@ internal static class FrontObserver
     private static readonly JsonSerializerOptions Json=new(){IncludeFields=true};
     internal static double Record(IReadOnlyList<CNPC_Trooper> nativeTroops)
     {
+        if(LeashingNativeController.Enabled)return 0;
         double perceptionMs=0;
         if(Server.MapName!="dl_midtown")
         {Console.WriteLine("N5_FRONT_UNKNOWN "+JsonSerializer.Serialize(new{reason="river reference not sourced for this map",map=Server.MapName}));return 0;}
