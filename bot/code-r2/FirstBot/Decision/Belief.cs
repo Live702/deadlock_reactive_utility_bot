@@ -36,7 +36,7 @@ public sealed class Belief(int capacity=256)
         // Native adapter supplies only scoped visible resources; player identity is never invented from a raw handle.
         var health=current&&Has(PolicyField.VisibleResources)&&e.VisibleHealth is{} hp?Estimate.From(hp,SourceId.Admission,age:age):default;
         var maximum=current&&Has(PolicyField.VisibleResources)&&e.VisibleMaximumHealth is{} max?Estimate.From(max,SourceId.Admission,age:age):default;
-        var fraction=current&&Has(PolicyField.VisibleResources)&&e.VisibleHealthFraction is{} part?Estimate.From(part,SourceId.Admission,.05f,age,.1f,estimated:true):default;
+        var fraction=current&&Has(PolicyField.VisibleResources)&&e.VisibleHealthFraction is{} part?Estimate.From(part,SourceId.Admission,.050001f,age,.1f,estimated:true):default;
         return new(e.Handle,default,Has(PolicyField.Team)?e.Team:0,kind,position,alive,lane,health,maximum,fraction);
     }
     public readonly struct Lease

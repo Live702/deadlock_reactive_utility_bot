@@ -11,7 +11,8 @@ internal static class NativeLeashObservation
         {
             if(fact.Kind=="EnemyHero")
             {
-                int max=entity.GetMaxHealth();float? fraction=max>0?Math.Clamp(MathF.Ceiling((float)entity.Health/max*10)/10,0,1):null;
+                // n2 22.43.09: self OR team-shared sighting may grant only a 10% bin; developer interpretation of USER vision ruling.
+                int max=entity.GetMaxHealth();float? fraction=max>0?Math.Clamp(MathF.Round((float)entity.Health/max*10,MidpointRounding.AwayFromZero)/10,0,1):null;
                 fact=fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction}; // 10% bins, not exact private max HP
             }
             else if(fact.Kind is "Trooper" or "Structure")fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
