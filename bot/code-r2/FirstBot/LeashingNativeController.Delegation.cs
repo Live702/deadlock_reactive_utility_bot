@@ -34,7 +34,8 @@ internal static partial class LeashingNativeController
         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
         bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
-        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
+        bool retreatLease=UpdateRetreatWindow(a,brain is{IsValid:true}?brain.EntityHandle:0,intent,self,ownedVelocity,valid,ownership);
+        var order=retreatLease?new DelegationOrder(DelegationAction.None,DelegationReason.None,a.Delegation.Mode,default,40,0):a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
@@ -48,6 +49,8 @@ internal static partial class LeashingNativeController
                 if(order.CancelBeforeMove(threatOverride))
                 {if(!hotOrderCancelled)brain.Stop();cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
+                if(RetreatMovementWindowEnabled&&request.StartsWith("REQUESTED",StringComparison.Ordinal)&&self.HasValue)
+                    a.RetreatWindow.Issued(a.Life,brain.EntityHandle,GlobalVars.TickCount,GlobalVars.CurTime,self.Value,order.Goal);
             }
             else if(order.Action==DelegationAction.Stop)
             {a.DelegationStopRequests++;if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
@@ -66,14 +69,14 @@ internal static partial class LeashingNativeController
                 (float)LeashMovementExecutor.Delegation,0,(float)a.ExecutorMs};
             Emit(a,TraceRowType.Parameter,move,order.Reason==DelegationReason.StallRetry?(ushort)115:(ushort)114,0x80000000);
         }
-        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||GlobalVars.CurTime>=a.NextDelegationReadback)
+        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||RetreatMovementWindowEnabled&&a.RetreatWindow.Changed||GlobalVars.CurTime>=a.NextDelegationReadback)
         {
             a.NextDelegationReadback=GlobalVars.CurTime+.5f; // bounded diagnostic cadence, not native re-path cadence
             long readStarted=Stopwatch.GetTimestamp();
             var native=ReadDelegationState(brain);
             var velocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_DELEGATION_RECEIPT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,
-                executor="delegation adapter: Valve movement executor driven by our goals",order.Action,order.Reason,order.Mode,
+                executor="delegation adapter: Valve movement executor driven by our goals",retreatWindow=RetreatMovementWindowEnabled?(object)a.RetreatWindow.Read(GlobalVars.CurTime):null,order.Action,order.Reason,order.Mode,
                 controller=a.Controller,brainHandle=brain is{IsValid:true}?(uint?)brain.EntityHandle:null,epoch=intent.Epoch,urgentRevision=a.DelegationUrgentRevision,
                 physical=self.HasValue?new{x=self.Value.X,y=self.Value.Y,z=self.Value.Z}:null,
                 sceneNodeAvailable=poseKnown,grounded=poseKnown?(bool?)pawn.IsOnGround:null,

@@ -227,7 +227,9 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
-        if(e.Paused || !_inputs.TryGetValue(e.PlayerSlot,out var input))return;
+        if(e.Paused)
+        {if(_inputs.TryGetValue(e.PlayerSlot,out var pausedInput))LeashingNativeController.CancelRetreatWindow(pausedInput.Actor,"paused");return;}
+        if(!_inputs.TryGetValue(e.PlayerSlot,out var input))return;
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
         if(LeashAiGuard.NativeAim)
         {

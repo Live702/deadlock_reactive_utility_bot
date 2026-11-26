@@ -1,0 +1,33 @@
+using System.Numerics;
+using MetaBot.Decision;
+using MetaBot.Decision.Motor;
+int n=0;void Check(bool ok,string why){n++;if(!ok)throw new Exception(why);}
+PositionEstimate P(float x)=>PositionEstimate.From(new(x,0,0),SourceId.OwnNative);
+RetreatWindowFrame F(int tick,float now,float self=800,float velocity=-100,bool retreat=true,bool free=true,bool valid=true,uint life=1,uint brain=2,bool adopted=false)=>new(life,brain,tick,now,valid,retreat,free,adopted,P(self),P(1800),P(0),1300,new(velocity,0,0),true);
+var a=new RetreatMovementWindow();a.Update(F(0,0));a.Issued(1,2,0,0,new(800,0,0),new(1800,0,0));a.Update(F(32,.5f));Check(!a.Active,"default OFF never takes command ownership");
+a=new(true);a.Update(F(0,0));a.Update(F(32,.5f));Check(!a.Active,"no own request no lease");
+a.Issued(1,2,32,.5f,new(800,0,0),new(1800,0,0));a.Update(F(33,.51f));Check(!a.Active,"no immediate postrequest transition guess");
+a.Update(F(64,1,free:false));Check(!a.Active,"current forced/unknown schedule cannot enter");a.Update(F(65,1.015625f,retreat:false));Check(!a.Active,"not selected RetreatHeal cannot enter");a.Update(F(66,1.03125f,velocity:100));Check(!a.Active,"already moving toward retreat no override needed");
+a.Update(F(67,1.046875f));Check(a.Active&&a.Read(1.046875f).Entries==1,"recent outward request then free wrong-way movement enters");
+Check(a.TryMove(1,67,1.046875f,out var move)&&move==Vector2.UnitX,"world outward vector");
+a.Update(F(68,1.0625f,self:820,velocity:100));Check(a.Active&&a.Read(1.0625f).Entries==1,"frames cannot restart entry clock");
+a.Update(F(69,1.078125f,self:910,velocity:150));Check(!a.Active&&a.Read(1.078125f).State=="outward-momentum","physical100u progress plus outward velocity hands back");
+a.Issued(1,2,70,1.1f,new(910,0,0),new(1800,0,0));a.Update(F(110,1.8f,self:910));Check(!a.Active,"cooldown prevents immediate takeover loop");
+void Enter(){a=new(true);a.Update(F(0,0));a.Issued(1,2,0,0,new(800,0,0),new(1800,0,0));a.Update(F(32,.5f));Check(a.Active,"fixture lease entry");}
+Enter();a.Update(F(96,1.5f,self:850,velocity:0));Check(!a.Active&&a.Read(1.5f).State=="timeout","hard1s maximum independent of replan");
+Enter();a.Update(F(64,1f));Check(!a.Active&&a.Read(1).State=="no-progress","stuck rollback0.5s");
+Enter();a.Update(F(33,.515625f,self:1200,velocity:100));Check(!a.Active&&a.Read(.515625f).State=="distance-cap","hard300u displacement");
+Enter();a.Update(F(33,.515625f,retreat:false));Check(!a.Active,"activity exit");
+Enter();a.Update(F(33,.515625f,adopted:true,velocity:100));Check(!a.Active&&a.Read(.515625f).State=="native-adopted-outward","native task advances and outward movement releases");
+Enter();a.Update(F(33,.515625f,valid:false));Check(!a.Active,"invalid/dead/paused guard rolls back");
+Enter();Check(!a.TryMove(2,32,.5f,out _),"life changed at command boundary cannot leak");
+Enter();Check(!a.TryMove(1,35,.546875f,out _),"stale command frame releases");
+Enter();a.Update(F(33,float.NaN));Check(!a.Active,"invalid clock cannot hold lease");
+Enter();a.Update(F(1,.1f));Check(!a.Active,"backward clock resets");
+a=new(true);a.Update(F(0,0));a.Issued(1,2,0,0,new(800,0,0),new(100,0,0));a.Update(F(32,.5f));Check(!a.Active,"inward actual request cannot trigger outward authority lease");
+a=new(true);a.Update(F(0,0));a.Issued(1,2,0,0,new(800,0,0),new(1800,0,0));a.Update(F(256,4));Check(!a.Active,"old request not causality proof");
+a.Update(F(257,4.015625f) with{Stand=P(100)});Check(!a.Active,"current inward stand cannot be driven");
+Check(!RetreatMovementWindow.Outward(Vector3.Zero,new(1,0,0),Vector3.Zero),"undefined radius unavailable");
+a=new(true);a.Update(F(0,0,self:1350));a.Issued(1,2,0,0,new(1350,0,0),new(1800,0,0));a.Update(F(32,.5f,self:1350));Check(a.Active,"near-edge entry");a.Update(F(33,.515625f,self:1420,velocity:100));Check(!a.Active&&a.Read(.515625f).State=="clear-or-arrived","actual range clearance hands back");
+Enter();a.Cancel(.51f,"paused");Check(!a.TryMove(1,33,.515625f,out _),"pause cancellation stops command writes");
+Console.WriteLine($"PASS {n} run40 default-off/entry/exit/lifecycle/cooldown/authority checks; command vectors not physical escape proof");
