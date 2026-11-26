@@ -156,6 +156,8 @@
       "fireFilteredCommands"
     ],
     "fireTiming": "post-frame permission composed at t; Attack copied only to command tick t+1, not t or t+2; movement retains separate two-tick lease",
-    "commandJournal": "${N5_LEASH_TRACE_FILE}.command-fire.jsonl: bounded32 copied receipts per actor, flushed once per frame via existing worker; full integer proposed/final triples, decision/callback/permission ticks, freshness, native readiness sampled at composition (null=unavailable), dropped count"
+    "commandJournal": "${N5_LEASH_TRACE_FILE}.command-fire.jsonl: bounded32 copied receipts per actor, flushed once per frame via existing worker; full integer proposed/final triples, decision/callback/permission ticks, freshness, native readiness sampled at composition (null=unavailable), dropped count; also JumpPermissionTick and final Forward/Left axes",
+    "153": "AI-off route jump: requested, reason enum, grounded at composition, forward route intent, SDK ShouldJump evidence",
+    "filterGate": "N5_LEARNING_SIGHT_FILTER=1 AND N5_LEASHING_SLICE=1 AND N5_PROTO!=1; OFF by default; native vtable filter, unverified ABI; learning isolated server only"
   }
 }

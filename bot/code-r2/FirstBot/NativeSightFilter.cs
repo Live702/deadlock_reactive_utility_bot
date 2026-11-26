@@ -6,6 +6,8 @@ using DeadworksManaged.Api;
 // Query context is scoped to the synchronous trace, and contains only exact current entity pointers.
 internal static unsafe class NativeSightFilter
 {
+    internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEARNING_SIGHT_FILTER")=="1"&&Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1"&&Environment.GetEnvironmentVariable("N5_PROTO")!="1";
+    [ThreadStatic] internal static bool LastUsed;
     private static int Tick=-1;
     private static readonly HashSet<nint> Nav=new(),AmberGuardians=new(),SapphireGuardians=new();
     [ThreadStatic] private static HashSet<nint>? ActiveGuardians;

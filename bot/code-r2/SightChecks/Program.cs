@@ -3,6 +3,22 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using DeadworksManaged.Api;
 using MetaBot.Model;
+if(args.Contains("--demo-off"))
+{
+    Environment.SetEnvironmentVariable("N5_LEARNING_SIGHT_FILTER","1");
+    Environment.SetEnvironmentVariable("N5_LEASHING_SLICE","1");
+    Environment.SetEnvironmentVariable("N5_PROTO","1");
+    if(NativeSightFilter.Enabled)throw new Exception("native filter must stay OFF in demo mode");
+    Console.WriteLine("PASS native vtable filter stays OFF in demo mode even with opt-in");return;
+}
+if(args.Contains("--default-off"))
+{
+    Environment.SetEnvironmentVariable("N5_LEARNING_SIGHT_FILTER",null);
+    if(NativeSightFilter.Enabled)throw new Exception("native filter must default OFF");
+    Console.WriteLine("PASS native vtable filter defaults OFF");return;
+}
+Environment.SetEnvironmentVariable("N5_LEARNING_SIGHT_FILTER","1");
+Environment.SetEnvironmentVariable("N5_LEASHING_SLICE","1");
 // Actual production NativeSight + NativeSightFilter; synthetic native adapter invokes its real unmanaged predicate.
 var observer=new CBaseEntity(1,2);var target=new CBaseEntity(2,3);
 var nav=new CBaseEntity(3,0,"func_nav_markup");var nav2=new CBaseEntity(4,0,"func_nav_markup");
@@ -10,7 +26,8 @@ var friendly=new CBaseEntity(5,2,"npc_trooper_boss");var enemy=new CBaseEntity(6
 var eye=new Vector3(0,0,50);var end=new Vector3(100,0,50);int checks=0;
 void Check(bool value,string message){checks++;if(!value)throw new Exception(message);}
 SightHit Run(bool view,out CGameTrace line)
-{GlobalVars.TickCount++;Trace.Calls=0;var h=NativeSight.TraceLine(observer,target,eye,end,out line,view);Check(Trace.Calls==1,"one native query, no retrace or borrowed budget");return h;}
+{GlobalVars.TickCount++;Trace.Calls=0;var h=NativeSight.TraceLine(observer,target,eye,end,out line,view);Check(Trace.Calls==1,"one native query, no retrace or borrowed budget");Check(NativeSightFilter.LastUsed,"per-query filter use recorded");return h;}
+Check(NativeSightFilter.Enabled,"explicit learning opt-in enables filter");
 Check(NativeSightFilter.Supported,"SDK filter layout contract supported");
 foreach(int team in new[]{2,3})
 {

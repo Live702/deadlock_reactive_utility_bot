@@ -74,5 +74,7 @@ Require(nextFire.Buttons1At(11)==9&&nextFire.Buttons2At(11)==9,"authorized held/
 Require(nextFire.Buttons1At(12)==8&&nextFire.Buttons2At(12)==8,"Attack cannot leak into second-next command");
 Require((nextFire with{Buttons1=8,Buttons2=8}).Buttons1At(11)==8,"next-tick scheduling cannot invent Attack");
 Require((nextFire with{FireCommandTick=null}).Buttons1At(10)==9,"legacy current-tick fire contract retained");
+var jumpNext=nextFire with{Buttons1=11,Buttons2=11,JumpCommandTick=11};
+Require(jumpNext.Buttons1At(11)==11&&jumpNext.Buttons1At(12)==8,"one-tick jump cannot repeat through movement lease");
 AimGeometryChecks.Run(Require);
 Console.WriteLine("PASS current-fire denial classification, identity/query freshness, reaction and retained admitted-look acquisition; no native execution.");

@@ -19,7 +19,7 @@ public sealed partial class FirstBot : N5PluginBase
     private const float ProgressStep3D = 5f;
     private const float ArrivalHoldSeconds = 2f;
     private const float MinimumStartSeparation = 80f;
-    private readonly record struct FireCommandReceipt(int DecisionTick,int CallbackTick,int? PermissionTick,bool Fresh,bool? NativeReadyAtComposition,ulong Proposed1,ulong Proposed2,ulong Proposed3,ulong Final1,ulong Final2,ulong Final3);
+    private readonly record struct FireCommandReceipt(int DecisionTick,int CallbackTick,int? PermissionTick,bool Fresh,bool? NativeReadyAtComposition,int? JumpPermissionTick,float Forward,float Left,ulong Proposed1,ulong Proposed2,ulong Proposed3,ulong Final1,ulong Final2,ulong Final3);
     private static readonly string? FireCommandJournal=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE") is{} tracePath?tracePath+".command-fire.jsonl":null;
     private sealed class Motion
     {
@@ -242,7 +242,7 @@ public sealed partial class FirstBot : N5PluginBase
             {input.Motion.FireProposedCommands++;if(((buttons.Buttonstate1|buttons.Buttonstate2)&1UL)!=0)input.Motion.FireDeliveredCommands++;else input.Motion.FireFilteredCommands++;}
             if(value.CurrentFireOnly)
             {
-                if(input.Motion.FireReceipts.Count<32)input.Motion.FireReceipts.Enqueue(new(value.DecisionTick,tick,value.FireCommandTick,fresh,value.NativeFireReady,value.Buttons1,value.Buttons2,value.Buttons3,buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3));
+                if(input.Motion.FireReceipts.Count<32)input.Motion.FireReceipts.Enqueue(new(value.DecisionTick,tick,value.FireCommandTick,fresh,value.NativeFireReady,value.JumpCommandTick,target.Forwardmove,target.Leftmove,value.Buttons1,value.Buttons2,value.Buttons3,buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3));
                 else input.Motion.FireReceiptDropped++;
             }
             if(fresh)
@@ -344,7 +344,7 @@ public sealed partial class FirstBot : N5PluginBase
             if(controls)ComposeForFrame(pawn,state,scratch);
             var angles=cmd.Viewangles!;var buttons=cmd.ButtonsPb!;
             var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
-                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,CurrentFireOnly:LeashingNativeController.Enabled,FireCommandTick:LeashingNativeController.Enabled?tick+1:null,NativeFireReady:LeashingNativeController.Enabled?LeashingNativeController.FireReadyAtComposition(entry.Key):null);
+                buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,CurrentFireOnly:LeashingNativeController.Enabled,FireCommandTick:LeashingNativeController.Enabled?tick+1:null,NativeFireReady:LeashingNativeController.Enabled?LeashingNativeController.FireReadyAtComposition(entry.Key):null,JumpCommandTick:LeashingNativeController.Enabled?tick+1:null);
             _inputs[controller.Slot]=new(entry.Key,controller.EntityHandle,state,intent);
             _compositionBudget.Complete(Stopwatch.GetElapsedTime(actorStart).TotalMilliseconds);
         }

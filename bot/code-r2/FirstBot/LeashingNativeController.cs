@@ -28,6 +28,7 @@ internal static class LeashingNativeController
     }
     private sealed class Actor
     {
+        internal readonly RouteJumpPulse JumpPulse=new();
         internal bool? LastFireReady;internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
         internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
@@ -249,8 +250,16 @@ internal static class LeashingNativeController
         // Projected axes and view come from the same custom motor output.
         b.Forwardmove=LeashAiGuard.Stopped?0:motor.Forward;b.Leftmove=LeashAiGuard.Stopped?0:motor.Left;
         b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
-        ulong movement=!LeashAiGuard.Stopped&&intent.MoveRequested&&a.NeedsJump?(ulong)InputButton.Jump:0;
+        var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
+        b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
+        float routeYaw=motor.Yaw*MathF.PI/180;
+        var worldMove=new Vector2(encoded.Forward*MathF.Cos(routeYaw)-encoded.Left*MathF.Sin(routeYaw),encoded.Forward*MathF.Sin(routeYaw)+encoded.Left*MathF.Cos(routeYaw));
+        var waypoint=a.Follower?.Target;bool grounded=pawn.IsOnGround;
+        bool toward=currentIntent&&intent.MoveRequested&&waypoint is{} next&&RouteJumpPulse.TowardWaypoint(worldMove,pawn.Position,next.Position);
+        var jump=a.JumpPulse.Decide(a.Life,waypoint?.Position,a.NeedsJump,toward,grounded);
+        ulong movement=encoded.Buttons|(jump.Press?(ulong)InputButton.Jump:0);
+        Emit(a,TraceRowType.Parameter,stackalloc float[5]{jump.Press?1:0,(float)jump.Reason,grounded?1:0,toward?1:0,a.NeedsJump?1:0},153);
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,aligned:true);
         // An angular tolerance does not establish a hit. Trace the exact outgoing view,
