@@ -41,4 +41,7 @@ class Jank(unittest.TestCase):
   a=sample(0);z=sample(.25,(2000,0,0));r=m.analyze([a,z],[],[],[],[],[]);self.assertEqual(len(r['relocationCandidates']),1);self.assertIn('UNKNOWN',r['relocationCandidates'][0]['cause'])
   z['life']=2;self.assertFalse(m.analyze([a,z],[],[],[],[],[])['relocationCandidates'])
   z['life']=1;z['hp']=0;self.assertFalse(m.analyze([a,z],[],[],[],[],[])['relocationCandidates'])
+ def test_command_seconds_do_not_fill_missing_or_mixed_ticks(self):
+  ss=[sample(i/4) for i in range(17)];cs=[dict(tick=0,command=0,axesKnown=True,nonzero=True,held=0,frameType='ours'),dict(tick=1,command=1,axesKnown=True,nonzero=True,held=0,frameType='ours'),dict(tick=1,command=2,axesKnown=True,nonzero=False,held=0,frameType='ours')]
+  r=m.analyze(ss,cs,[],[],[],[]);self.assertEqual(r['issuedNonzeroAxesStationarySeconds'],1/64);self.assertEqual(r['stationaryWindows'][0]['mixedOrUnknownCommandTicks'],1);self.assertEqual(r['stationaryWindows'][0]['unobservedCommandTicks'],254)
 if __name__=='__main__':unittest.main()
