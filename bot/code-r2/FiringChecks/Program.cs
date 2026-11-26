@@ -5,6 +5,11 @@ using MetaBot.Decision.Motor;
 using MetaBot.Model;
 
 void Require(bool result,string message){if(!result)throw new Exception(message);}
+Require(DirectionalInput.Encode(1,0).Buttons==8&&DirectionalInput.Encode(-.5f,.5f).Buttons==528&&DirectionalInput.Encode(0,-1).Buttons==1024,"SDK movement-key golden values8/528/1024");
+Require(DirectionalInput.Encode(.0099f,-.0099f)==new DirectionalMove(0,0,0)&&DirectionalInput.Encode(.01f,-.01f).Buttons==(8UL|1024UL),"SDK strict .01 deadzone and exact-boundary directions");
+Require(DirectionalInput.Encode(float.NaN,float.PositiveInfinity)==new DirectionalMove(0,0,0),"nonfinite axes encode no direction key");
+var cachedMovement=new ScalarCommandIntent(10,12,true,1,0,0,0,0,9,9,0,CurrentFireOnly:true);
+Require(cachedMovement.Buttons1At(11)==8&&cachedMovement.Buttons2At(11)==8&&!cachedMovement.Fresh(13),"direction keys retain movement lease while stale Attack is stripped and expired input stops");
 var valid=new FiringLease(0x1000042,0x2000043,10,Vector3.Zero,Vector3.UnitX,true,true,true);
 FireDenial Check(FiringLease proof,uint observer=0x1000042,uint target=0x2000043,int tick=10,bool current=true,bool range=true,bool reaction=true,bool aligned=true)
     =>proof.Denial(observer,target,tick,Vector3.Zero,Vector3.UnitX,current,range,reaction,aligned);

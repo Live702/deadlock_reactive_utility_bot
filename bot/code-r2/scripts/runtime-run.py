@@ -188,6 +188,7 @@ def main():
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
     if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy only for a non-null current admitted utility target; no-choice -> native free; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
+    if research:manifest['buttonMaskEnforcement']='ABILITIES POSSIBLE: run8 AI-on composition retained; absent PB buttons leave native input untouched and numeric-equal zero PB masks do not force a bridge copy. Ability names are observed; full raw mask requires the deferred USER framework decision.'
     if leash:manifest['leashAiGuard']=dict(expectedAiByte=research,requiredSoloOff=True,initial=None,checks=[],failure=None,intervalSeconds=30,source='actual native reads in owned plugin; stdout receipt, not launch-flag inference')
     if a.mode=='lane':
         from frozen_004 import capture

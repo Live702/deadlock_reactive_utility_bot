@@ -166,7 +166,7 @@
     "4": "owned victim observer self-test; Target is attacker"
   },
   "leashAiGuard": "actual AI byte and citadel_solo_bot_match reads before fixture creation and every30s; missing/on causes quit; launcher records receipts in manifest and uses existing owned STOP on refusal/missing receipts",
-  "nativeAimResearch": "explicit native-aim mode only: USER-approved native-perception research/F17 exception; not admission-compatible behavior evidence; no view write, no custom aim/fire, no Attack veto; actual native command Attack/Reload only; SetEnemy only for a non-null current admitted utility target; no-choice -> native free (no correction); native Enemy is not proof of actual aim recipient",
+  "nativeAimResearch": "explicit native-aim mode only: USER-approved native-perception research/F17 exception; not admission-compatible behavior evidence. Run10 restores run8 AI-on composition: native view preserved, OUR world movement projects into native yaw, Valve axes untouched, existing PB masks Attack|Reload, absent PB untouched. No AI-on key/triple reconstruction, no movement-service fire carry, no partial traversal clear. Native abilities/melee remain possible through the bridge gap. SetEnemy only for a non-null admitted utility target; no-choice -> native free; native Enemy is not private aim recipient proof",
   "researchContextFlag": "0x80000000",
   "nativeResearchParameterReasons": {
     "120": "shared adapter enemy disagreement; Target EnemyBefore; features chosen low16/high16, post-correction disagreement 0/1; full before/after receipt in server log",
@@ -184,7 +184,9 @@
   "researchReceiptLogs": {
     "N5_NATIVE_TARGET_RECEIPT": "shared adapter before/after Enemy, chosen, SetEnemy-on-change, enemy-change time, actor/command/tick/phase; UNKNOWN retained",
     "N5_NATIVE_COMMAND_RECEIPT": "shared adapter before/after native masks and native yaw, final axes, actor/command/tick/phase; native view preserved",
-    "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof"
+    "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof",
+    "N5_NATIVE_ABILITY_OBSERVED": "bounded worker log for each delivered owned AbilityCastStarted/AbilityExecuted (plus AbilityPreExecuted): actor full handle, life, tick/time, eventType, explicit native abilityName and abilityHandle, nameStatus and caster source. Missing payload/name emits UNKNOWN when an owned caster is resolvable; zero EventData is never dereferenced. Observe-only; event delivery coverage remains unproven",
+    "N5_DIRECTION_COMMAND": "worker log: AI-off actual applied cached command after freshness/fire filtering; actor/tick/command, final axes, full held/changed/scroll triple and held+changed direction masks"
   },
   "structureDangerTerms": {
     "rowType": "terms",
@@ -225,5 +227,7 @@
     "1410": "activity id, signed incoming response, signed windup response, own last structure damage time (-1 absent)",
     "1411": "own incoming structure damage timestamp; header target is source full handle",
     "1412": "seen Walker cast-start time, predicted nominal windup end; header target is admitted Walker"
-  }
+  },
+  "buttonMaskEnforcementLimit": "ABILITIES POSSIBLE: restored run8 AI-on composition masks Attack|Reload only when incoming PB buttons exist; absent PB stays absent. Pinned native bridge skips numeric-zero-equal copies, so even explicit zeros cannot enforce a raw zero mask. No framework patch; USER noon decision per n1 03.30.13. Ability-name logs disclose delivered native casts",
+  "run10Composition": "base7968a9f; goal sync retained; AI-off SDK .01 direction keys retained; b22c70b ability-name logging; AI-on composition byte-identical to run8. 02302b5 AI-on replacement and95b95fb snapshot partial clear excluded"
 }

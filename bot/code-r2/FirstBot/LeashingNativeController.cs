@@ -280,7 +280,9 @@ internal static partial class LeashingNativeController
         else a.NativeOrder.Clear();
         // ApplyMovement supplies locomotion/jump only. Preserve our exact custom view and replace all attack channels below.
         b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
-        ulong movement=b.ButtonsPb.Buttonstate1&(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight|InputButton.Jump);
+        var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
+        b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
+        ulong movement=encoded.Buttons|(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump);
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);

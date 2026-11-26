@@ -250,6 +250,11 @@ public sealed partial class FirstBot : N5PluginBase
                 input.Motion.InputsApplied++;input.Motion.MaximumInputLag=Math.Max(input.Motion.MaximumInputLag,tick-value.DecisionTick);
             }
             else input.Motion.InputsExpired++;
+            if(LeashingNativeController.Enabled)EvidenceJournalWorker.EnqueueDiagnostic("N5_DIRECTION_COMMAND",new{
+                actor=input.Actor,tick,command=input.Motion.Commands,mode="AI-off",fresh,
+                forward=target.Forwardmove,left=target.Leftmove,held=buttons.Buttonstate1,changed=buttons.Buttonstate2,scroll=buttons.Buttonstate3,
+                directionsHeld=buttons.Buttonstate1&MetaBot.Decision.Motor.DirectionalInput.Mask,
+                directionsChanged=buttons.Buttonstate2&MetaBot.Decision.Motor.DirectionalInput.Mask});
         }
     }
     private void ComposeForFrame(CCitadelPlayerPawn pawn,Motion state,CCitadelUserCmdPB cmd)
