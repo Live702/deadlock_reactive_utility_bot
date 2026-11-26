@@ -11,7 +11,7 @@ internal static class EvidenceJournalWorker
 {
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
     private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false,object? Payload=null,bool PrefixPayload=false,bool IncludeFields=false);
-    private const int Capacity=256;
+    private const int Capacity=1024;
     private sealed class Session
     {
         internal readonly BlockingCollection<Record> Queue=new(new FixedRecordQueue<Record>(Capacity),Capacity);

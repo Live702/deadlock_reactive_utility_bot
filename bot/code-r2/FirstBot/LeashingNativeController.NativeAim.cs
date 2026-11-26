@@ -29,6 +29,7 @@ internal static partial class LeashingNativeController
         a.Scene.SetTargets(targets);
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
+    private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
         RefreshNativeTarget(a,pawn,tick);
@@ -37,11 +38,14 @@ internal static partial class LeashingNativeController
         {
             a.NativeChosen=0;
             uint? enemy=pawn.BotBrain is{IsValid:true} brain?brain.Enemy?.EntityHandle:null;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,policyInput=false,scope="USER-approved F17 research exception; no SetEnemy correction"});
+            if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,null,enemy,enemy,"no-choice -> native free"),false,out long freeCoalesced))
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,coalesced=freeCoalesced,policyInput=false,scope="USER-approved F17 research exception; unchanged target receipts sampled per64ticks; no SetEnemy correction"});
             return;
         }
         var receipt=NativeAdapter.TickTarget(pawn,chosen);
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase,receipt});
+        bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
+        if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
         if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
         {
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
