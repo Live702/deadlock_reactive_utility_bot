@@ -51,7 +51,7 @@ def configure_leash(env,trace_file,native_aim,requested,delegation_hold_experime
     delegated=any(env[k]=='delegation' for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR'))
     if delegated and not native_aim:raise RuntimeError('Delegation requires labelled native-aim research')
     if delegation_hold_experiment and not(native_aim and delegated):raise RuntimeError('HOLD experiment requires native-aim delegation')
-    env['N5_DELEGATION_HOLD_EXPERIMENT','N5_LEASH_GUARDIAN_ESCAPE_TEST']='1' if delegation_hold_experiment else '0' # never inherit an accidental opt-in
+    env['N5_DELEGATION_HOLD_EXPERIMENT']='1' if delegation_hold_experiment else '0' # never inherit an accidental opt-in
 def configure_twelve(env,enabled,approved=False,validation=False,run_id='',requested=None):
     requested={} if requested is None else requested
     if (approved or validation) and not enabled:raise RuntimeError('Twelve birth flags require explicit twelve mode')
