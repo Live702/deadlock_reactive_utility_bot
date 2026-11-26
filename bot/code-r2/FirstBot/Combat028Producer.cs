@@ -11,7 +11,7 @@ using MetaBot.Model;
 // allocation is a separate unresolved gate, not covered by pure packet tests.
 // Camp catalog is explicit initialization only, <=128x128 spawn joins, no nav.
 // No runtime cost/GC acceptance or increase to the shared 028 frame bar claimed.
-public sealed class Combat028Producer : N5PluginBase
+public sealed partial class Combat028Producer : N5PluginBase
 {
     public override string Name=>"Combat028Producer";
     private static string? Path,OpponentPath,CatalogPath;
@@ -75,6 +75,7 @@ public sealed class Combat028Producer : N5PluginBase
         OpponentPath=Path==null?null:Path+"-opponent";CatalogPath=Path==null?null:Path+"-catalog";
         CampEpochs=new();PendingDeaths.Clear();TrackedTargets.Clear();DeathWitnessed.Clear();Array.Clear(NativeClasses);Array.Clear(TrackedIndices);Array.Clear(ObservedDeadState);Array.Clear(LifeEpochs);NativeLives.Clear();NativeCallbackSequence=0;LivenessCursor=0;UnattributedGunSamples=0;
         Roles.EnsureCapacity(16384);Links.EnsureCapacity(4096);
+        AppliedInputs.Clear();AppliedLinks.Clear();Array.Clear(NextAimSample);
         Sequence=OpponentSequence=CatalogSequence=0;Archive=new();Roles.Clear();Links.Clear();Array.Clear(ClassKinds);Array.Clear(ClassGeneration);
         if(Path!=null)
         {
@@ -127,7 +128,14 @@ public sealed class Combat028Producer : N5PluginBase
         bool tracked=target is{} known && (TrackedTargets.Contains(known) || CampEpochs.ForMember(known)!=null);
         if(Role(actor)=="unknown" && Role(target)=="unknown" && !tracked)return;
         int lost=damage.HealthLost,before=damage.HealthBefore,tick=GlobalVars.TickCount;var link=Link(actor,target);string role=Role(actor);
-        string source=damage.Info?.CitadelDamageType switch {ECitadelDamageType.Bullet=>"bullet",ECitadelDamageType.Ability=>"ability",_=>"unknown"};
+        var info=damage.Info;
+        int rawPayloadDamageType=e.Read<int>(24);
+        int? sourceBits=info?.DamageType,citadelType=info==null?null:(int)info.CitadelDamageType;
+        ulong? nativeDamageFlags=info==null?null:(ulong)info.DamageFlags;
+        var ability=info?.Ability;var inflictor=info?.Inflictor;
+        bool afterburn=(ability?.DesignerName.Contains("afterburn",StringComparison.OrdinalIgnoreCase)==true || inflictor?.DesignerName.Contains("afterburn",StringComparison.OrdinalIgnoreCase)==true);
+        string source=Combat028DamageMechanism.Classify(citadelType,sourceBits,afterburn);
+        var appliedLink=AppliedLink(actor,target);
         if(target is{} full && before>0 && lost>=before && !DeathWitnessed.Contains(full))
         {
             bool pending=false;foreach(var value in PendingDeaths)if(value.Target==full){pending=true;break;}
@@ -135,7 +143,8 @@ public sealed class Combat028Producer : N5PluginBase
                 PendingDeaths.Add(new(full,callback,ClassGeneration[full.index]==full.generation?NativeClasses[full.index]:null,LifeEpochs[full.index]));}
         }
         var packet=new Combat028Packet(Combat028PacketKind.Damage,++Sequence,tick,role,actor,target,link.Episode,link.Execution,lost,source,
-            HealthBefore:before,CallbackSequence:callback,NativeClass:target is{} captured && ClassGeneration[captured.index]==captured.generation?NativeClasses[captured.index]:null,LifeEpoch:target is{} scoped?NativeLives.GetValueOrDefault(scoped,-1):-1,ActorCategory:actor is{} sourceActor?Class(sourceActor) switch{2=>"structure",1=>"combat",_=>"unknown"}:"unknown");
+            HealthBefore:before,CallbackSequence:callback,NativeClass:target is{} captured && ClassGeneration[captured.index]==captured.generation?NativeClasses[captured.index]:null,LifeEpoch:target is{} scoped?NativeLives.GetValueOrDefault(scoped,-1):-1,ActorCategory:actor is{} sourceActor?Class(sourceActor) switch{2=>"structure",1=>"combat",_=>"unknown"}:"unknown",
+            RawPayloadDamageType:rawPayloadDamageType,SourceDamageBits:sourceBits,NativeDamageFlags:nativeDamageFlags,CitadelDamageType:citadelType,DamageAbility:ability is{IsValid:true}?Combat028Identity.FromPacked(ability.EntityHandle):null,DamageInflictor:inflictor is{IsValid:true}?Combat028Identity.FromPacked(inflictor.EntityHandle):null,IdentifiedAfterburn:afterburn,EpisodeNumber:appliedLink.Episode,ExecutionNumber:appliedLink.Execution);
         EvidenceJournalWorker.Enqueue028(Path,in packet);
     }
     [GameEventHandler("entity_killed")]

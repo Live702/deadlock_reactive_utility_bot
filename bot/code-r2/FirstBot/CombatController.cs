@@ -175,6 +175,7 @@ public sealed class CombatController : N5PluginBase
                     else if(!weapon.m_bInReload) desired|=(ulong)InputButton.Reload;
                 }
                 if(permitted && !melee) desired|=CombatAbilities.Input(pawn,admitted,distance);
+                Combat028Producer.PrepareAppliedInput(pawn,target,admitted.Position,PluginFrameCosts.MeasuredTick);
                 reason=preserveMovement?"lane-controller movement preserved while aiming":distance>stop?(state.Route!=null?"path and aim":"route unavailable; stationary out of range"):"stationary fire, developer default";
                 var meleeView=NativeTargetFacts.Melee(pawn)?.Schema as Schema.CCitadel_Ability_HoldMelee;
                 string attackState=$"{handle}:{admitted.Kind}:{attack}:{desired}:{meleeView?.m_eCurrentAttackType}:{meleeView?.m_bAttackStartedWhileSliding}";

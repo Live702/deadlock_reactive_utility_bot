@@ -238,6 +238,7 @@ public sealed partial class FirstBot : N5PluginBase
             {
                 var angles=target.Viewangles??=new CMsgQAngle();angles.X=value.Pitch;angles.Y=value.Yaw;angles.Z=value.Roll;
                 input.Motion.InputsApplied++;input.Motion.MaximumInputLag=Math.Max(input.Motion.MaximumInputLag,tick-value.DecisionTick);
+                Combat028Producer.AppliedInput(input.Actor,in value,tick);
             }
             else input.Motion.InputsExpired++;
         }
