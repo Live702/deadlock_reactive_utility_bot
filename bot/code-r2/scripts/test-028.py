@@ -215,6 +215,32 @@ class Episodes(unittest.TestCase):
         self.assertTrue(self.result()['pass_'],self.result())
         witness['serialChecked']=False;self.reject('death-witness-unproved')
 
+    def test_previous_incarnation_witness_cannot_complete_new_damage(self):
+        for row in self.rows:
+            if row.get('episode')=='episode-30':row['lifeEpoch']=1
+        self.event('death-witness',30)['lifeEpoch']=0
+        self.reject('generation-death-witness-missing')
+
+    def test_unknown_incarnation_is_not_a_proof_scope(self):
+        self.event('applied-damage',30)['lifeEpoch']=-1
+        self.reject('malformed-event')
+
+    def test_competing_unknown_mechanism_lethal_still_makes_tie(self):
+        damage=self.event('applied-damage',30)
+        self.rows.insert(self.rows.index(damage)+1,dict(damage,id='other-mechanism-lethal',actor=ident(20),damageSource='unknown'))
+        self.reject('ambiguous-lethal-records')
+
+    def test_native_pre_output_before_applied_notification_same_tick(self):
+        damage=self.event('applied-damage',30);witness=self.event('death-witness',30)
+        self.rows.remove(witness);witness['tick']=damage['tick'];witness['callbackSequence']=damage['callbackSequence']-1
+        self.rows.insert(self.rows.index(damage),witness)
+        self.assertTrue(self.result()['pass_'],self.result())
+
+    def test_liveness_must_be_a_later_callback_not_same_receipt(self):
+        damage=self.event('applied-damage',30);witness=self.event('death-witness',30)
+        witness.update(witness='developer-liveness',serialChecked=True,notAliveOrInvalid=True,callbackSequence=damage['callbackSequence'])
+        self.reject('generation-death-witness-missing')
+
     def test_stationary_aim_fails(self):
         for e in self.rows:
             if e['kind'] == 'position':

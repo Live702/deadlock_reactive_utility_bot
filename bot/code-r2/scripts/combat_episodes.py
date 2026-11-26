@@ -117,6 +117,7 @@ def check_episodes(fixture, records):
             previous_tick = tick
             kind = event['kind']
             channel = event['channel']
+            if 'lifeEpoch' in event and (type(event['lifeEpoch']) is not int or event['lifeEpoch']<0):raise ValueError('unknown/invalid incarnation metadata')
             if kind == 'ai-state':
                 ai_observed = True
                 if event.get('native') is not True or not event.get('nativeSource'):
