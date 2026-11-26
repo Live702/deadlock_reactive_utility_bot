@@ -33,8 +33,9 @@ internal static partial class LeashingNativeController
         PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue);
+        var effectiveStand=ResolveRouteAlternative(a,intent,self,brain is{IsValid:true}?brain.EntityHandle:0,valid,ownership);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
-            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
+            valid?self:default,effectiveStand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         // Diagnostic copy only, before Stop/MoveTo can replace this state. The
@@ -51,6 +52,7 @@ internal static partial class LeashingNativeController
                 if(order.CancelBeforeMove(threatOverride))
                 {if(!hotOrderCancelled)brain.Stop();cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
+                if(request.StartsWith("REQUESTED",StringComparison.Ordinal))a.RouteRecovery.Issued(GlobalVars.TickCount,GlobalVars.CurTime,order.Goal);
             }
             else if(order.Action==DelegationAction.Stop)
             {a.DelegationStopRequests++;if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
@@ -69,7 +71,7 @@ internal static partial class LeashingNativeController
                 (float)LeashMovementExecutor.Delegation,0,(float)a.ExecutorMs};
             Emit(a,TraceRowType.Parameter,move,order.Reason==DelegationReason.StallRetry?(ushort)115:(ushort)114,0x80000000);
         }
-        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||GlobalVars.CurTime>=a.NextDelegationReadback)
+        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||a.RouteRecoveryChecked||GlobalVars.CurTime>=a.NextDelegationReadback)
         {
             a.NextDelegationReadback=GlobalVars.CurTime+.5f; // bounded diagnostic cadence, not native re-path cadence
             long readStarted=Stopwatch.GetTimestamp();
@@ -82,6 +84,7 @@ internal static partial class LeashingNativeController
                 sceneNodeAvailable=poseKnown,grounded=poseKnown?(bool?)pawn.IsOnGround:null,
                 velocity=velocity is{} v?new{x=float.IsFinite(v.X)?(float?)v.X:null,y=float.IsFinite(v.Y)?(float?)v.Y:null,z=float.IsFinite(v.Z)?(float?)v.Z:null}:null,
                 utilityStand=intent.Stand.HasValue&&PositionEstimate.Finite(intent.Stand.Value)?new{x=intent.Stand.Value.X,y=intent.Stand.Value.Y,z=intent.Stand.Value.Z}:null,
+                routeRecovery=new{checkedThisFrame=a.RouteRecoveryChecked,status=a.RouteRecoveryStatus,queries=a.RouteRecovery.Queries,replacements=a.RouteRecovery.Replacements,selectedStand=effectiveStand.HasValue?new{x=effectiveStand.Value.X,y=effectiveStand.Value.Y,z=effectiveStand.Value.Z}:null,scope="free-movement-after-own-request hypothesis; path validation is a snapshot, not native adoption or FAIL_NO_ROUTE proof"},
                 requestedGoal=order.Action==DelegationAction.MoveTo?new{x=order.Goal.X,y=order.Goal.Y,z=order.Goal.Z}:null,order.Tolerance,requestedHoldSeconds=order.HoldSeconds,
                 holdExperiment=DelegationHoldExperiment,hold_idle_requested=idleAccepted.HasValue,hold_idle_result=idleAccepted,threatOverride,hotOrderCancelled,cancelledBeforeMove,
                 holdReleaseCause=order.Mode!=DelegationMode.Hold?order.Reason.ToString():order.Reason is DelegationReason.HoldExpired or DelegationReason.HoldOverride?order.Reason.ToString():null,

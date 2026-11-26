@@ -35,6 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerProfile DangerProfile;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
+        internal readonly RouteAlternativeRecovery RouteRecovery=new();internal float RecoveryCandidatesAt=float.NegativeInfinity;internal string RouteRecoveryStatus="none";internal bool RouteRecoveryChecked;
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
@@ -256,6 +257,7 @@ internal static partial class LeashingNativeController
         var atOld=retainedPoint.HasValue?retainedPoint.Value:pawn.Position;
         a.DangerTerms[8]=ScoreStructurePoint(a,pawn.Position,atOld);
         a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(pawn.Position,atOld),SourceId.Assessment));
+        a.RecoveryCandidatesAt=GlobalVars.CurTime;
     }
     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
