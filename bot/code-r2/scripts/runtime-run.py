@@ -11,6 +11,8 @@ SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
 ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT']
+import recording_mode
+ENV_KEYS+=recording_mode.ENV_KEYS
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -104,15 +106,21 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
-def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None,allow_local_demo=False):
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None,allow_local_demo=False,record_only=False,expected_executable=None):
     errors=[];labels=[]
     for row in sample['udp']:
+        if row['LocalPort']==27068:
+            try:recording_mode.tv_udp(row,sample,expected_executable,record_only)
+            except ValueError as error:errors.append(dict(reason=str(error),socket=row))
+            continue
         if row['LocalPort']==27067:continue
         if row['LocalAddress'] in ('0.0.0.0','::') and row['LocalPort']>=49152:
             labels.append(dict(label='Steam/SDR client socket (identity unverified); inbound blocked by USER rule',socket=row));continue
         errors.append(dict(reason='unexpected UDP bind; remote peer not observable',socket=row))
     for row in sample['tcp']:
         state=row['StateCode'];local=row['LocalAddress'];port=row['LocalPort'];remote=row['RemoteAddress'];remoteport=row['RemotePort']
+        if record_only and port==27068:
+            errors.append(dict(reason='record-only TV exception is UDP-only; TCP27068 refused',socket=row));continue
         if state==2:
             if local=='127.0.0.1':continue
             if local=='0.0.0.0' and port==29000:continue
@@ -146,10 +154,11 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     return errors
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--record-only',action='store_true',help='reviewed local SourceTV file recording; no spectator/broadcast; default OFF');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
     research=a.mode=='native-aim';leash=a.mode in ('leash','native-aim');proto=a.mode in ('proto','leash','native-aim');acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE');v4=proto or acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     if a.delegation_hold_experiment and not research:raise RuntimeError('HOLD experiment is research-only')
+    if a.record_only and not research:raise RuntimeError('Recording smoke is explicit native-aim mode only')
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
@@ -159,9 +168,13 @@ def main():
     native_source=source_identity(ROOT,SOURCE_ROOT)
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
     if not exe.is_file() or not exe.is_relative_to((ROOT/'server').resolve()):raise RuntimeError('Isolated executable missing or outside isolated tree.')
+    recording_expected_executable=win(exe) if a.record_only else None
     logs=ROOT/'logs';logs.mkdir(exist_ok=True);prefix=logs/a.label
     manifest_path=Path(str(prefix)+'-manifest.json')
     if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
+    inherited_tv=recording_mode.inherited_tv_coverage(ROOT/'server/game/citadel/cfg/citadel_server.cfg') if a.record_only else None
+    recording_plan=recording_mode.output_plan(ROOT,a.label) if a.record_only else None
+    recording_receipts=[];recording_samples=[];recording_failures=[];firewall_baseline=None
     env=os.environ.copy()
     if v4:
         inherited=env;env={k:v for k,v in inherited.items() if not k.upper().startswith('N5_')}
@@ -175,11 +188,16 @@ def main():
     else:
         env.pop('N5_PROTO_LOG_FILE',None);env.pop('N5_028_RECORD_FILE',None)
     if env.get('N5_GUARDIAN_NAV_PROBE')=='1' and (a.mode!='startup' or env.get('N5_LANE_DIAGNOSTIC')=='1'):raise RuntimeError('Guardian probe is no-actor startup only, with no other nav diagnostic.')
+    env['N5_RECORD_ONLY']='1' if a.record_only else '0'
+    env.pop('N5_RECORD_ONLY_PREFIX',None)
+    env.pop('N5_RECORD_ONLY_LABEL',None)
+    if recording_plan:env.update(N5_RECORD_ONLY_PREFIX=win(recording_plan['prefix']),N5_RECORD_ONLY_LABEL=a.label)
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
+    if a.record_only:flags=recording_mode.pin_flags(flags)
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
     acceptance_profile='leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
@@ -192,6 +210,11 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    manifest['recordOnly']=dict(enabled=a.record_only,pins=recording_mode.TV_PINS if a.record_only else {},
+        inheritedTV=inherited_tv,requestedPrefix=env.get('N5_RECORD_ONLY_PREFIX'),expectedFile=str(recording_plan['demo']) if recording_plan else None,
+        startupEnable=0,activePins={**recording_mode.TV_PINS,'tv_enable':1} if a.record_only else {},
+        enableOrder='argv +tv_enable 0 before +map; +tv_enable 1 after +map; second instance tv_enable1 stays0; native readback required',tvPort=27068 if a.record_only else None,playbackProven=False,
+        scope='opt-in recorder-only control hooks over the behaviour parent; separately hashed rebuild; smoke file/bind/cost evidence, never playback proof')
     if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy only for a non-null current admitted utility target; no-choice -> native free; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
     if research:manifest['buttonMaskEnforcement']='ABILITIES POSSIBLE: legacy AI-on uses run8 composition; delegation does not modify incoming PB at all. Absent PB leaves raw input untouched and numeric-equal zero masks do not force a bridge copy. Ability events observed; full raw filtering requires the deferred USER framework decision.'
     if leash and any(env[k]=='delegation' for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):
@@ -233,6 +256,7 @@ def main():
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
     manifest['scripts']={str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,ROOT/'scripts/resolve-allowed-dns.ps1',ROOT/'scripts/steam-reresolution.py']}
     manifest['scripts'].update({str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [TOOL_ROOT/'scripts/series_004.py',TOOL_ROOT/'scripts/check-004.py',TOOL_ROOT/'scripts/acceptance_004.py',TOOL_ROOT/'scripts/frozen_004.py']})
+    manifest['scripts'].update({str(p.resolve()):digest(p) for p in [TOOL_ROOT/'scripts/recording_mode.py',TOOL_ROOT/'scripts/observe-recording.ps1']})
     guard_file=Path(str(prefix)+'-guard.json')
     invocation=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',win(exe),'-OutputFile',win(guard_file)]
     manifest['guardInvocation']=invocation;record(manifest_path,manifest)
@@ -253,6 +277,8 @@ def main():
         manifest['pluginSHA256']=digest(plugin)
     else:plugin.write_bytes((SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
+    if a.record_only:
+        observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(TOOL_ROOT/'scripts/observe-recording.ps1'),'-ExpectedExecutable',win(exe),'-BaseObserver',win(observer)]
     import importlib.util
     resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',ROOT/'scripts/steam-reresolution.py')
     resolver_module=importlib.util.module_from_spec(resolver_spec);resolver_spec.loader.exec_module(resolver_module)
@@ -306,12 +332,27 @@ def main():
             def quote(value):return "'"+value.replace("'","''")+"'"
             native_invocation=['powershell.exe','-NoProfile','-Command','& {'+shim.read_text()+'} -ExpectedExecutable '+quote(win(exe))+' -PlanPath '+quote(win(plan))+' -ProofPath '+quote(win(Path(str(prefix)+'-native-effective-environment.json')))]
             manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
+        if a.record_only:
+            baseline_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+            if baseline_call.returncode:raise RuntimeError('Recording firewall baseline observation failed: '+baseline_call.stderr[-500:])
+            baseline_sample=json.loads(baseline_call.stdout.lstrip('\ufeff'))
+            manifest['recordOnly']['firewallBaseline']=baseline_sample
+            record(manifest_path,manifest)
+            firewall_baseline=recording_mode.firewall_check(baseline_sample)
+            record(manifest_path,manifest)
         process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
         leash_guard_at=time.monotonic()
         def capture_output():
             with Path(str(prefix)+'-server.log').open('w') as out:
                 for lineNumber,line in enumerate(process.stdout,1):
                     received=time.monotonic()
+                    if a.record_only and 'N5_RECORDING_CONTROL ' in line:
+                        try:
+                            receipt=json.loads(line.split('N5_RECORDING_CONTROL ',1)[1])
+                            if not isinstance(receipt,dict) or not recording_mode.same_windows_path(receipt.get('prefix'),env['N5_RECORD_ONLY_PREFIX']) or receipt.get('phase') not in ['active-pins-readback','record-requested','stop-requested','abort']:raise ValueError('Malformed recording-control receipt')
+                            recording_receipts.append(receipt)
+                            if receipt.get('phase')=='abort':recording_failures.append(receipt)
+                        except (ValueError,TypeError) as error:recording_failures.append(dict(error=str(error)))
                     if research and 'N5_LEASH_AI_RESTORE ' in line:
                         try:manifest['nativeAimRestoration']=json.loads(line.split('N5_LEASH_AI_RESTORE ',1)[1])
                         except ValueError:manifest['nativeAimRestoration']={'error':'invalid restore receipt'}
@@ -345,6 +386,14 @@ def main():
             snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
             snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
+            if a.record_only:
+                try:recording_mode.firewall_check(snapshot,firewall_baseline)
+                except ValueError:
+                    manifest['recordOnly']['abortObservation']=snapshot;record(manifest_path,manifest);raise
+                if recording_failures:raise RuntimeError('Recording control aborted: '+str(recording_failures))
+                phases=[r.get('phase') for r in recording_receipts]
+                if 'record-requested' in phases and 'stop-requested' not in phases:
+                    recording_samples.append(dict(recording_mode.file_sample(recording_plan),utc=utc()))
             listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
             if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
             sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
@@ -354,7 +403,7 @@ def main():
             owned_pids={row['ProcessId'] for row in snapshot['owned']}
             def fresh_admission(row):
                 return row.get('OwningProcess') in owned_pids and fresh_dns.admit(row['RemoteAddress'],snapshot['utc'])
-            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission,allow_local_demo=proto)
+            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission,allow_local_demo=proto,record_only=a.record_only,expected_executable=recording_expected_executable)
             snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
@@ -364,6 +413,10 @@ def main():
         reader.join(timeout=5)
         if leash and (manifest['leashAiGuard']['initial'] is None or manifest['leashAiGuard']['failure']):raise RuntimeError('Leash AI-off guard missing or refused; STOP')
         if research:native_restore_receipt(manifest.get('nativeAimRestoration'))
+        if a.record_only:
+            manifest['recordOnly'].update(receipts=recording_receipts,fileSamples=recording_samples,failures=recording_failures,
+                fileResult=recording_mode.finish_file(recording_plan,recording_samples,recording_receipts))
+            if recording_failures or not manifest['recordOnly']['fileResult']['fileWitnessPassed']:raise RuntimeError('Recording file/control witness failed; playback never inferred')
         manifest['serverExit']=process.returncode;manifest['outcome']='exited'
     except BaseException as error:
         safety_error=str(error);manifest['outcome']='stopped-error';manifest['error']=safety_error
@@ -374,6 +427,7 @@ def main():
             except subprocess.TimeoutExpired:process.terminate()
     finally:
         if reader is not None:reader.join(timeout=5)
+        if a.record_only:manifest['recordOnly'].update(receipts=recording_receipts,fileSamples=recording_samples,failures=recording_failures)
         manifest['dnsReResolution']=fresh_dns.events
         if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
         manifest['liveVersionsAfter']=live_versions()
