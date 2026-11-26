@@ -1,0 +1,15 @@
+{
+  "protocol": "n5-decision256-v1",
+  "scope": "OMNISCIENT NATIVE-AI RESEARCH ONLY. Never a policy feature vector or policy fitting input.",
+  "ourPolicyControl": false,
+  "contextFeatures": ["x","y","z","nativePitch","nativeYaw","health","maxHealth","nativeLastHits","nativeDenies","distanceOwnGuardianAnchor","distanceEnemyGuardianAnchor","distanceNearestFriendlyLaneTrooper","nativeTargetX","nativeTargetY","nativeTargetZ","nativeTargetDistance","clip","reloading","observedUsercmdAttack","alive","speed","team","assignedLane"],
+  "targetHeader": "brain.Enemy full entity handle; zero means unavailable/no readable native enemy, not proof of no firing",
+  "shotFeature0": "native EModifierEvent value (GunFired43/BulletCreated44/BulletHit45); rows are distinct event types, not a deduplicated bullet count",
+  "damageFeatures": ["appliedHealthLost","nativeHealthBefore","actorIsAttacker"],
+  "buttons": "READ-ONLY ProcessUsercmds callback; valid only in the same observed simulation tick. Missing callback is Unknown, never no-fire.",
+  "lastHits": "native counter, source of credit unproven; compare native shot/damage events without inferring gun credit",
+  "wave": "nearest raw friendly same-lane trooper; no centroid/front/visibility assertion",
+  "guardians": "distance to sourced static guardian anchor, not proof structure is alive",
+  "loss": "existing trace writer per-tick cap/pool/queue/sink counters in .events.jsonl final row; sequence gaps disclosed",
+  "cost": "NativeBaselineResearch callback measured by existing whole-plugin frame-cost reporter; observer sampling changes runtime load"
+}
