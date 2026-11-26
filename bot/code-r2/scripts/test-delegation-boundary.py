@@ -17,3 +17,15 @@ observe=(r/'FirstBot/ValveAimResearchAdapter.cs').read_text().split('public stat
 for field in ['ButtonsPb=','Buttonstate1=','Buttonstate2=','Buttonstate3=','Viewangles=','Forwardmove=','Leftmove=']:
  assert field not in observe,field
 print('PASS delegation native command/goal ownership boundary; no runtime authority/adherence claim')
+
+# Merge contract: detector edges/releases and life refresh feed the production hook.
+hot=(r/"FirstBot/LeashingNativeController.HotStove.cs").read_text()
+assert hot.count("SetDelegatedThreatOverride(a.Handle,a.HotView.Active);")==2
+assert "SetDelegatedThreatOverride(a.Handle,a.HotView.Active);" in (r/"FirstBot/LeashingNativeController.cs").read_text()
+assert "if(active&&!owned.DelegationThreatOverride)owned.DelegationUrgentRevision++;" in binding
+assert "if(order.CancelBeforeMove(threatOverride))" in binding
+assert binding.index("if(!hotOrderCancelled)brain.Stop();cancelledBeforeMove=true;")<binding.index("RequestValveMove(pawn,order.Goal")
+assert "intent,hotOrderCancelled)" in source and "hotOrderCancelled=true;" in source
+cancel=source.split("private static bool ApplyNativeAim(",1)[1].split("Vector3 destination=",1)[0]
+assert cancel.index("hotBrain.Stop()")<cancel.index("ReactHotStoveFromCopiedPoints")<cancel.index("ApplyDelegatedMovement")
+print("PASS hot-stove entry/release/life and typed cancellation ordering source wiring; no engine timing proof")

@@ -1,6 +1,9 @@
 using System.Numerics;
 using MetaBot.Decision;
 using MetaBot.Decision.Motor;
+using MetaBot.Decision.Positioning;
+using System.Text.Json;
+using System.Reflection;
 int count=0;
 void Check(bool ok,string name){if(!ok)throw new Exception(name);count++;}
 static PositionEstimate P(float x,float y=0,float z=0)=>PositionEstimate.From(new(x,y,z),SourceId.OwnNative);
@@ -72,4 +75,22 @@ a=adapter.Update(1,99,1,4,1.6f,P(0),P(0),false,true,0,true);
 Check(a.Action==DelegationAction.Stop&&a.Reason==DelegationReason.HoldOverride,"active threat override revokes hold instead of requesting IDLE");
 Check(adapter.Update(1,99,1,5,1.7f,P(0),P(0),false,true,0,true).Action==DelegationAction.None,"persistent threat does not repeat stop or IDLE");
 Check(adapter.Update(1,99,1,6,20,P(0),P(0),false,true).Reason==DelegationReason.HoldExpired,"continuous request-series expires at20s, below native30s default");
-Console.WriteLine($"PASS {count} delegation lifecycle/order checks; no native call, no runtime/adherence/combat pass claim");
+using var persona=JsonDocument.Parse(Assembly.GetExecutingAssembly().GetManifestResourceStream("LeashPersona")!);
+var hotProfile=HotStoveProfile.Read(persona.RootElement.GetProperty("hotStove"));
+var hot=new HotStoveState(hotProfile);adapter=new GoalDelegationAdapter();
+_=Step(1,1,P(0),P(250)); // pending delegated order
+Check(hot.Record(1.1f,120,1000,Vector3.Zero),"real authored hot-stove threshold produces episode entry");
+var view=hot.Read(1.1f,1000);ulong revision=1; // production rising-edge hook advances once
+a=adapter.Update(1,99,1,2,1.1f,P(0),P(350),true,false,revision,view.Active);
+Check(a.Action==DelegationAction.MoveTo&&a.Goal.X==350&&a.Reason==DelegationReason.UrgentIntent&&a.CancelBeforeMove(view.Active),"hot-stove trigger cancels pending delegated order before issuing new utility goal despite sub150u change");
+Check(!hot.Record(1.2f,20,1000,Vector3.Zero)&&adapter.Update(1,99,1,3,1.2f,P(0),P(350),true,false,revision,true).Action==DelegationAction.None,"ongoing episode does not re-invalidate or spam native requests");
+Check(!hot.Read(4,1000,true).Active,"admitted-safe calm releases authored hot-stove episode");
+adapter=new GoalDelegationAdapter();hot.Clear();
+Check(Step(1,5,P(0),P(0),false,true).Action==DelegationAction.IdleSchedule,"13b integration begins with pending experimental IDLE");
+Check(hot.Record(5.1f,120,1000,Vector3.Zero),"new hot-stove edge during IDLE");
+a=adapter.Update(1,99,1,2,5.1f,P(0),P(-100),true,true,1,hot.Read(5.1f,1000).Active);
+Check(a.Action==DelegationAction.MoveTo&&a.Goal.X== -100&&a.Reason==DelegationReason.Resume&&a.CancelBeforeMove(true),"hot-stove cancels pending IDLE and requests utility escape immediately, never refreshes hold");
+a=adapter.Update(1,99,1,3,5.2f,P(0),default,false,true,1,true);
+Check(a.Action==DelegationAction.Stop&&a.Reason==DelegationReason.HoldOverride,"active episode suppresses IDLE when utility lacks a move");
+Check(!hot.Read(8,1000,true).Active&&adapter.Update(1,99,1,4,8,P(0),default,false,true,1,false).Action==DelegationAction.IdleSchedule,"episode release permits explicit13b HOLD again");
+Console.WriteLine($"PASS {count} delegation lifecycle/hot-stove request-contract checks; no native call/adherence/latency/combat pass claim");

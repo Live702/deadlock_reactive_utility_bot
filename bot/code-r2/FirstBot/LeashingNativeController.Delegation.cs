@@ -14,7 +14,7 @@ internal static partial class LeashingNativeController
     // long-stuck timer. Only an explicitly labelled research run may opt in.
     private static readonly bool DelegationHoldExperiment=Environment.GetEnvironmentVariable("N5_DELEGATION_HOLD_EXPERIMENT")=="1";
 
-    private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent)
+    private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
     {
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
         bool valid=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&brain is{IsValid:true}
@@ -34,12 +34,12 @@ internal static partial class LeashingNativeController
             {
                 // An urgent replacement must revoke the pending forced goal,
                 // rather than waiting for that goal to finish under damage.
-                if(threatOverride||order.Reason==DelegationReason.UrgentIntent)
-                {brain.Stop();cancelledBeforeMove=true;}
+                if(order.CancelBeforeMove(threatOverride))
+                {if(!hotOrderCancelled)brain.Stop();cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
-            {brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
+            {if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
             else if(order.Action==DelegationAction.IdleSchedule&&DelegationHoldExperiment&&!threatOverride)
             {idleAccepted=brain.SetSchedule("SCHED_BOT_IDLE");request=idleAccepted==true?"hold_idle_requested: native request accepted; combat/continued task state unproven":"hold_idle_requested: native request refused";}
         }
@@ -69,7 +69,7 @@ internal static partial class LeashingNativeController
                 velocity=velocity is{} v?new{x=float.IsFinite(v.X)?(float?)v.X:null,y=float.IsFinite(v.Y)?(float?)v.Y:null,z=float.IsFinite(v.Z)?(float?)v.Z:null}:null,
                 utilityStand=intent.Stand.HasValue&&PositionEstimate.Finite(intent.Stand.Value)?new{x=intent.Stand.Value.X,y=intent.Stand.Value.Y,z=intent.Stand.Value.Z}:null,
                 requestedGoal=order.Action==DelegationAction.MoveTo?new{x=order.Goal.X,y=order.Goal.Y,z=order.Goal.Z}:null,order.Tolerance,requestedHoldSeconds=order.HoldSeconds,
-                holdExperiment=DelegationHoldExperiment,hold_idle_requested=idleAccepted.HasValue,hold_idle_result=idleAccepted,threatOverride,cancelledBeforeMove,
+                holdExperiment=DelegationHoldExperiment,hold_idle_requested=idleAccepted.HasValue,hold_idle_result=idleAccepted,threatOverride,hotOrderCancelled,cancelledBeforeMove,
                 holdReleaseCause=order.Mode!=DelegationMode.Hold?order.Reason.ToString():order.Reason is DelegationReason.HoldExpired or DelegationReason.HoldOverride?order.Reason.ToString():null,
                 utilityTarget=intent.Target,utilityFireRequested=intent.FireRequested,admittedChoice=a.NativeChosen,primaryRange=a.Range,gunFiredTotal=a.NativeGunFired,
                 requestedHoldExceedsDefaultLongStuckTime=order.HoldSeconds>=30,

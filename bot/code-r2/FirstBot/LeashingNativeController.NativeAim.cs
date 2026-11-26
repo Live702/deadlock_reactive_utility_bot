@@ -50,8 +50,16 @@ internal static partial class LeashingNativeController
     }
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
+        bool hotOrderCancelled=false;
+        if(a.HotCancelNative)
+        {
+            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
+            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+        }
+        ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent);
+        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
         if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)

@@ -4,7 +4,11 @@ namespace MetaBot.Decision.Motor;
 public enum DelegationMode : byte { Released, Travel, Hold }
 public enum DelegationAction : byte { None, MoveTo, Stop, IdleSchedule }
 public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride }
-public readonly record struct DelegationOrder(DelegationAction Action,DelegationReason Reason,DelegationMode Mode,Vector3 Goal,float Tolerance,float HoldSeconds);
+public readonly record struct DelegationOrder(DelegationAction Action,DelegationReason Reason,DelegationMode Mode,Vector3 Goal,float Tolerance,float HoldSeconds)
+{
+    // Shared request contract for the native binding and offline integration check.
+    public bool CancelBeforeMove(bool activeThreat)=>Action==DelegationAction.MoveTo&&(activeThreat||Reason==DelegationReason.UrgentIntent);
+}
 
 // Mechanical request priors, NOT recovered native scheduler thresholds:
 // 1000u legs reuse the existing bounded route convention; 150/100/3 reuse
