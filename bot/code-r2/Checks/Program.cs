@@ -409,9 +409,9 @@ var otherLaneGone=laneFrame with {AdmittedEntities=laneUnits.Where(e=>e.Lane!=1)
 Near(new LanePositioning().Plan(otherLaneGone,4,lanePaths).Destination.Y,200,"another lane missing its wave does not send assigned-lane hold home");
 Require(LanePositioning.Envelope(otherLaneGone,4,lanePaths).Opportunity(new(0,300,0)),"lane opportunity uses assigned lane, not global front completeness");
 Require(!LanePositioning.Envelope(otherLaneGone,4,lanePaths).FarmSafe(new(0,200,0)),"farm still requires complete three-lane front");
-var unknownEnemyFrame=laneFrame with {Sensing=SensingStatus.TraceBudgetExhausted,AdmittedEntities=laneUnits.Where(e=>e.Handle!=24).ToArray()};
+var unknownEnemyFrame=laneFrame with {Sensing=SensingStatus.ProducerUnavailable,AdmittedEntities=laneUnits.Where(e=>e.Handle!=24).ToArray()};
 Near(new LanePositioning().Plan(unknownEnemyFrame,4,lanePaths).Destination.Y,200,"enemy visibility unknown does not send holding bot home");
-Require(!LanePositioning.Envelope(unknownEnemyFrame,4,lanePaths).Opportunity(new(0,300,0)),"trace-budget impairment withholds legacy opportunities without a hidden count");
+Require(!LanePositioning.Envelope(unknownEnemyFrame,4,lanePaths).Opportunity(new(0,300,0)),"observer-producer impairment withholds legacy opportunities without a hidden count");
 var coveredRaw=new DiagnosticFrame(200,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(40,3,new(0,10,0),"Trooper",Alive:true,Lane:4)});
 var hiddenWave=PerceptionBoundary.Project(coveredRaw,1,new Dictionary<uint,VisibilityEvidence>{[40]=new(Visibility.Unknown,200,"budget fixture")},0);
 Require(hiddenWave.Sensing==SensingStatus.NotAssessed && hiddenWave.AdmittedEntities.Count==0,"boundary exposes no raw unknown count");
@@ -455,7 +455,7 @@ var halfResources=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resource
 Require(EngagementScore.Evaluate(halfResources,2,scoreProfiles,scoreArrivals,SensingStatus.Ready).Action=="accept","illustrative farm advantage can outweigh half own readiness");
 var aheadFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(13000,unknownEnemyResources)}}};
 Require(EngagementScore.Evaluate(aheadFrame,2,scoreProfiles,scoreArrivals,SensingStatus.Ready).Action=="decline","ahead farm target declined from logged estimate rather than literal30 percent switch");
-Require(EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,SensingStatus.TraceBudgetExhausted).Action=="hold-unknown","trace-budget impairment remains explicit in engagement context");
+Require(EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,SensingStatus.ProducerUnavailable).Action=="hold-unknown","observer-producer impairment remains explicit in engagement context");
 var midpointDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,scoreProfiles,scoreArrivals,SensingStatus.Ready);
 var worstProfiles=new Dictionary<uint,HeroWeights>{[1]=scoreWeights with {DecisionQuantile=0}};
 var worstDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,worstProfiles,scoreArrivals,SensingStatus.Ready);
@@ -628,7 +628,7 @@ var rawOnly=PerceptionBoundary.Diagnose(manyHidden,900,invariantEvidence,0);
 Require(rawOnly.UnknownVisibilityCount==20 && rawOnly.UnknownEnemyHeroCandidates==10 && rawOnly.UnknownEnemyLaneCandidates.Values.Sum()==10 && !rawOnly.PolicyInput,"raw counts survive only as labelled diagnostics");
 var rawAudit=new PerceptionAudit();var rawLease=rawAudit.Issue(invariantB,"raw-audit",diagnostics:rawOnly);
 Require(rawAudit.Drain().Single().RawDiagnostics==rawOnly && !JsonSerializer.Serialize(rawLease).Contains("UnknownEnemy"),"audit diagnostics never ride on the policy lease");
-foreach(var sense in new[]{SensingStatus.TraceBudgetExhausted,SensingStatus.NoObserver,SensingStatus.Stale,SensingStatus.ProducerUnavailable})
+foreach(var sense in new[]{SensingStatus.InvalidObservation,SensingStatus.NoObserver,SensingStatus.Stale,SensingStatus.ProducerUnavailable})
 {
     var sensed=PerceptionBoundary.Project(emptyHidden,900,invariantEvidence,0,sense);
     Require(sensed.Sensing==sense,"explicit sensing impairment preserved independently of hidden candidates");
@@ -637,4 +637,29 @@ foreach(var sense in new[]{SensingStatus.TraceBudgetExhausted,SensingStatus.NoOb
 Require(invariantA.SensingAt(500,0)==SensingStatus.Ready && invariantA.SensingAt(501,0)==SensingStatus.Stale && invariantA.SensingAt(499,1)==SensingStatus.Stale,"stale status derives from sensing clock, never hidden counts");
 var staleAdmission=PerceptionBoundary.Project(emptyHidden,900,new Dictionary<uint,VisibilityEvidence>{[901]=new(Visibility.Visible,499,"stale fixture")},0,SensingStatus.Stale);
 Require(staleAdmission.AdmittedEntities.Count==0 && staleAdmission.Sensing==SensingStatus.Stale,"stale evidence is excluded; status is explicitly supplied by sensing producer");
+// Exercise real fixed quota exhaustion while holding the admitted set and observer conditions fixed.
+(string Issued,int Caps) FixedBudgetProjection(int hiddenCount)
+{
+    var traceBudget=new SharedTraceBudget();traceBudget.BeginTick(500,new uint[]{900});
+    var facts=new List<ObservedEntity>{invariantSelf,invariantVisible};
+    var seen=new Dictionary<uint,VisibilityEvidence>();
+    Require(traceBudget.Spend(900,"lane-command",500),"fixed visible target has trace allocation");
+    seen[901]=new(Visibility.Visible,500,"fixed visible trace");
+    for(int i=0;i<hiddenCount;i++)
+    {
+        uint handle=(uint)(2000+i);facts.Add(new(handle,3,new(100,0,0),"EnemyHero",Alive:true));
+        bool traced=traceBudget.Spend(900,"lane-command",500);
+        seen[handle]=new(traced?Visibility.Hidden:Visibility.Unknown,500,traced?"blocked behind wall":"trace quota exhausted");
+    }
+    var observerStatus=ObserverSensing.Evaluate(true,true,true,500,500,.25f);
+    var projected=PerceptionBoundary.Project(new(500,facts),900,seen,0,observerStatus);
+    var issued=new PerceptionAudit().Issue(projected,"fixed-budget",500);
+    return (JsonSerializer.Serialize(issued),(int)traceBudget.Statistics().Sum(x=>x.Capped));
+}
+var fewHidden=FixedBudgetProjection(0);var saturatedHidden=FixedBudgetProjection(200);
+Require(fewHidden.Caps==0 && saturatedHidden.Caps>0,"fixed quota actually exhausts only in hidden-heavy diagnostic case");
+Require(fewHidden.Issued==saturatedHidden.Issued,"issued sensing status and entire policy projection unchanged by hidden-driven quota exhaustion");
+Require(!Enum.GetNames<SensingStatus>().Any(x=>x.Contains("Budget")||x.Contains("Limit")),"target-workload states cannot be exported as observer flags");
+Require(ObserverSensing.Evaluate(false,true,true,500,500,0)==SensingStatus.NoObserver && ObserverSensing.Evaluate(true,false,true,500,500,0)==SensingStatus.ProducerUnavailable,"observer-only failures remain expressible");
+Require(ObserverSensing.Evaluate(true,true,false,500,500,0)==SensingStatus.InvalidObservation && ObserverSensing.Evaluate(true,true,true,499,500,0)==SensingStatus.Stale,"observer configuration and own-capture staleness remain expressible");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

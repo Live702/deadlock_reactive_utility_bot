@@ -63,9 +63,22 @@ public sealed record ObservedEntity
 public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginLane,string OriginEvidence);
 public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
-// Sensing workload/readiness only: never calculated from unseen entity counts.
+// Observer/configuration readiness only. Target-dependent trace work is diagnostic, never a frame flag.
 [Flags]
-public enum SensingStatus { Ready=0, NotAssessed=1, TraceBudgetExhausted=2, NoObserver=4, Stale=8, ProducerUnavailable=16, InvalidObservation=32, ObserverLimit=64 }
+public enum SensingStatus { Ready=0, NotAssessed=1, NoObserver=4, Stale=8, ProducerUnavailable=16, InvalidObservation=32 }
+public static class ObserverSensing
+{
+    // Inputs come exclusively from the observer/config and its own capture clock, before target enumeration.
+    public static SensingStatus Evaluate(bool observerAvailable,bool producerEnabled,bool observerConfigValid,float capturedAt,float now,float maxAge)
+    {
+        var result=SensingStatus.Ready;
+        if(!observerAvailable)result|=SensingStatus.NoObserver;
+        if(!producerEnabled)result|=SensingStatus.ProducerUnavailable;
+        if(!observerConfigValid)result|=SensingStatus.InvalidObservation;
+        if(!float.IsFinite(capturedAt)||!float.IsFinite(now)||!float.IsFinite(maxAge)||maxAge<0||capturedAt>now||now-capturedAt>maxAge)result|=SensingStatus.Stale;
+        return result;
+    }
+}
 public sealed record PolicyFrame(float Time, ObservedEntity Self, IReadOnlyList<ObservedEntity> AdmittedEntities,
     string Boundary,long AuditId=0,SensingStatus Sensing=SensingStatus.NotAssessed)
 {

@@ -52,6 +52,7 @@ public sealed class PolicyPerception : N5PluginBase
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
             Lane:NativeBotLane.Read(pawn))};
         if(consumer=="engagement-score") facts[0]=NativeHeroKnowledge.EnrichSelf(pawn,facts[0]);
+        var observerSensing=TeamKnowledge.Sensing(pawn); // frozen before any target-dependent work
         double observeMs=0,visibilityMs=0;int candidateCount=0;
         var visibility=new Dictionary<uint,VisibilityEvidence>();
         foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
@@ -75,11 +76,11 @@ public sealed class PolicyPerception : N5PluginBase
                 Console.WriteLine("N5_PERCEPTION_FIELD_UNKNOWN "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,consumer,
                     handle=entity.EntityHandle,reason=ex.GetType().Name,ex.Message,policyInput=false}));
                 visibility[entity.EntityHandle]=new(Visibility.Unknown,GlobalVars.CurTime,"native observation failed");
-                TeamKnowledge.MarkSensing(pawn.EntityHandle,consumer,SensingStatus.InvalidObservation);
+                TeamKnowledge.RecordObservationFailure();
             }
         }
         var raw=new DiagnosticFrame(GlobalVars.CurTime,facts);
-        var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visibility,.25f,TeamKnowledge.Sensing(pawn,consumer)),consumer,GlobalVars.TickCount,
+        var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visibility,.25f,observerSensing),consumer,GlobalVars.TickCount,
             PerceptionBoundary.Diagnose(raw,pawn.EntityHandle,visibility,.25f));
         // Record the complete set a consumer may inspect, even when it ultimately selects no target.
         if(!Audit.Use(frame,consumer,frame.AdmittedEntities.Select(e=>e.Handle).Append(frame.Self.Handle),GlobalVars.CurTime))
