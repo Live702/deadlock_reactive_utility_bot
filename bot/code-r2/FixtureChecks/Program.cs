@@ -16,7 +16,7 @@ foreach(int team in new[]{2,3})
     Require(seats.Where(s=>s.Team==team).Select(s=>s.Lane).Order().SequenceEqual(new[]{1,4,6}),"one bot per selected lane per team");
     string persona=LeashingFixture.PersonaForTeam(team);
     using var profile=JsonDocument.Parse(File.ReadAllText("config/personas/"+persona+".json"));
-    Require(profile.RootElement.GetProperty("name").GetString()=="aggressive","team persona file agrees");
+    Require(profile.RootElement.GetProperty("name").GetString()==(team==2?"cautious":"aggressive"),"team persona file agrees");
 }
 foreach(var seat in seats)Console.WriteLine(JsonSerializer.Serialize(new{seat.Team,seat.Lane,seat.Faction,seat.Persona,
     birth=new{seat.BirthPoint.X,seat.BirthPoint.Y,seat.BirthPoint.Z},mapLine=seat.BirthSourceLine,source="build6868 info_team_spawn; native snap not run"}));
@@ -55,3 +55,17 @@ foreach(var item in selected.RootElement.GetProperty("lanes").EnumerateArray())
     Console.WriteLine(JsonSerializer.Serialize(new{team=3,lane=laneId,walkGoal=new{seed.X,seed.Y,seed.Z},persona=LeashingFixture.PersonaForTeam(3),nativeRoute="not executed; ordinary controller navigation required"}));
 }
 Console.WriteLine("PASS six-seat fixture roster, team/persona mapping, invalid-team rejection, both-team orientation and sourced team3 ground walk goals; no native execution.");
+
+using(var cautious=JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json")))
+using(var aggressive=JsonDocument.Parse(File.ReadAllText("config/personas/leash-aggressive.json")))
+{
+ float c=cautious.RootElement.GetProperty("standoff").GetSingle(),a=aggressive.RootElement.GetProperty("standoff").GetSingle();
+ Require(c==500&&a==100,"run20 cautious500/aggressive100 uncalibrated reference prior");
+ var straight=new LaneGeometry(4,2,new[]{Vector3.Zero,new Vector3(0,6000,0)},"synthetic run20 reference geometry, not native snap/movement proof");
+ var front=MetaBot.Decision.Estimate.From(3000,MetaBot.Decision.SourceId.Admission);
+ var ca=MetaBot.Decision.Positioning.PositionAttractors.BehindFront(straight,2,front,MetaBot.Decision.Estimate.From(c,MetaBot.Decision.SourceId.DeveloperPrior));
+ var ag=MetaBot.Decision.Positioning.PositionAttractors.BehindFront(straight,2,front,MetaBot.Decision.Estimate.From(a,MetaBot.Decision.SourceId.DeveloperPrior));
+ Require(ca.HasValue&&ag.HasValue&&MathF.Abs(straight.ProjectXY(ag.Value,2).Progress-straight.ProjectXY(ca.Value,2).Progress-400)<.001f,"connected production geometry yields400u reference separation in declared straight-lane fixture");
+ Require(!MetaBot.Decision.Positioning.PositionAttractors.BehindFront(straight,2,default,MetaBot.Decision.Estimate.From(c,MetaBot.Decision.SourceId.DeveloperPrior)).HasValue,"unknown admitted front cannot fabricate persona geometry");
+}
+Console.WriteLine("PASS run20 persona assignment and connected soft-reference geometry; runtime stand/motion difference unproved.");
