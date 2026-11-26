@@ -1,5 +1,6 @@
 using System.Numerics;
 using DeadworksManaged.Api;
+using DeadworksManaged.Game;
 using MetaBot.Decision.Fixtures;
 using MetaBot.Model;
 
@@ -17,6 +18,10 @@ public sealed partial class FirstBot
         {Log("refused",new{reason="three selected lane geometries required for both teams"});return false;}
 
         StructureIdentityInventory.Prime();NativeCandidateInventory.Prime();
+        string? escapeFlag=Environment.GetEnvironmentVariable("N5_LEASH_GUARDIAN_ESCAPE_TEST");
+        if(escapeFlag is not(null or "" or "0" or "1")){Log("refused",new{reason="invalid Guardian escape fixture flag"});return false;}
+        bool escapeTest=escapeFlag=="1";
+        if(escapeTest&&(!LeashAiGuard.NativeAim||Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")!="delegation")){Log("refused",new{reason="Guardian escape test requires run29 native aim plus Amber delegation"});return false;}
         var plans=new List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>();
         foreach(var seat in LeashingFixture.Seats)
         {
@@ -26,15 +31,18 @@ public sealed partial class FirstBot
             var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team);
             if(guardian==null){Log("refused",new{seat.Team,seat.Lane,reason="sourced own guardian missing"});return false;}
             var seed=LeashingFixture.LaneSpawn(lane,seat.Team,ApprovedGroundMovement.Pinned(seat.Lane),guardian.Value);
+            bool escapeSeat=escapeTest&&GuardianEscapeFixture.IsSeat(seat);
+            if(escapeSeat)seed=GuardianEscapeFixture.Seed;
             var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
             float? displacement=snap==null?null:Vector3.Distance(seed,snap.Value);
             bool accepted=displacement<=50;
             if(snap is{} point)
             {
-                accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
+                if(escapeSeat)accepted&=ValidateGuardianEscapeBirth(point);
+                else accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
             }
             Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
-                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
+                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,escapeSeat,source=escapeSeat?"USER run35 enemy Guardian exposure birth test":"USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
             if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return false;}
             var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
             plans.Add((seat,snap!.Value,walkGoal));
@@ -80,4 +88,24 @@ public sealed partial class FirstBot
             initialization="each seat uses existing OnPawnHeroInitialized lane reassignment and BotOwnership ready path; ready event is not play/acceptance proof"});
         return complete;
     }
+    private bool ValidateGuardianEscapeBirth(Vector3 point)
+    {
+        var structures=Enumerable.Range(0,4).SelectMany(StructureIdentityInventory.For).ToArray();
+        var guardian=structures.Where(e=>e.IsAlive&&e.TeamNum==3&&e.Schema is Schema.CNPC_TrooperBoss&&Vector3.Distance(e.Position,GuardianEscapeFixture.Guardian)<=128).ToArray();
+        bool accepted=guardian.Length==1&&GuardianEscapeFixture.ValidSnap(point,guardian[0].Position);
+        var bodies=new List<object>();
+        foreach(var entity in structures)
+        {
+            float radius=0;var collision=entity.Collision;var node=entity.BodyComponent?.SceneNode;
+            bool clear=collision is{IsValid:true}&&node!=null&&GuardianEscapeFixture.ClearsBody(point,entity.Position,collision.Mins,collision.Maxs,node.Scale,out radius);
+            accepted&=clear;
+            bodies.Add(new{handle=entity.EntityHandle,team=entity.TeamNum,origin=Point(entity.Position),radius,localMins=collision==null?null:Point(collision.Mins),localMaxs=collision==null?null:Point(collision.Maxs),scale=node==null?(float?)null:node.Scale,margin=GuardianEscapeFixture.BodyMargin,clear});
+        }
+        Log("guardian-escape-fixture",new{accepted,seed=Point(GuardianEscapeFixture.Seed),snapped=Point(point),guardianCount=guardian.Length,
+            guardian=guardian.Length==1?Point(guardian[0].Position):null,distance=guardian.Length==1?(float?)Vector3.Distance(point,guardian[0].Position):null,
+            bodies,scope="one-time public structure collision geometry; conservative scaled OBB sphere plus112u; no collision/LOS proof against map world or other actors",
+            test="run35 Amber lane4 only; ordinary birth API; no runtime policy change; suggested120s; qualifying damage required to test hot stove"});
+        return accepted;
+    }
+
 }
