@@ -16,6 +16,27 @@ class Tests(unittest.TestCase):
  def restored(self):self.assertEqual(m.pins(self.old),self.expected['6868']);self.assertEqual(m.pins(self.new),self.expected['6871']);self.assertFalse(self.park.exists())
  def test_restore_each_rename_boundary(self):
   m.restore(self.r,self.expected);self.restored();self.old.rename(self.park);m.restore(self.r,self.expected);self.restored();self.old.rename(self.park);self.new.rename(self.old);m.restore(self.r,self.expected);self.restored()
+ def test_first_rename_failure_finally_restore(self):
+  real=Path.rename
+  def rename(src,dst):
+   if src==self.old:raise PermissionError('simulated open handle first rename')
+   return real(src,dst)
+  with patch.object(Path,'rename',rename):
+   with self.assertRaises(PermissionError):
+    try:self.old.rename(self.park)
+    finally:m.restore(self.r,self.expected)
+  self.restored()
+ def test_second_rename_failure_finally_restore(self):
+  real=Path.rename
+  def rename(src,dst):
+   if src==self.new and dst==self.old:raise PermissionError('simulated open handle second rename')
+   return real(src,dst)
+  with patch.object(Path,'rename',rename):
+   with self.assertRaises(PermissionError):
+    try:
+     self.old.rename(self.park);self.new.rename(self.old)
+    finally:m.restore(self.r,self.expected)
+  self.restored()
  def test_reverse_interruption(self):
   self.old.rename(self.park);self.new.rename(self.old);self.old.rename(self.new);m.restore(self.r,self.expected);self.restored()
  def test_tamper_preserves_parked_tree(self):
