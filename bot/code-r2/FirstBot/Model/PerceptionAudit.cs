@@ -3,10 +3,10 @@ using System.Text;
 using System.Buffers;
 namespace MetaBot.Model;
 public sealed record PolicyFieldRead(uint Handle,string Field,string? Source,int Count,bool Allowed);
-public sealed record PerceptionAuditRow(long Id,float Time,uint Actor,string Consumer,uint[] Admitted,uint[] Used,uint[] Rejected,IReadOnlyDictionary<uint,string?> Sources,IReadOnlyList<PolicyFieldRead> FieldReads,IReadOnlyList<object> Evidence,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates,int UnknownEnemyHeroCandidates,int Tick=0);
+public sealed record PerceptionAuditRow(long Id,float Time,uint Actor,string Consumer,uint[] Admitted,uint[] Used,uint[] Rejected,IReadOnlyDictionary<uint,string?> Sources,IReadOnlyList<PolicyFieldRead> FieldReads,IReadOnlyList<object> Evidence,PerceptionDiagnostics? RawDiagnostics,int Tick=0);
 public sealed class PerceptionAudit
 {
-    private sealed record Lease(PolicyFrame Frame,string Consumer,HashSet<uint> Used,HashSet<uint> Rejected,Dictionary<(uint Handle,PolicyField Field),int> Reads,int Tick,Dictionary<uint,ObservedEntity> Entities);
+    private sealed record Lease(PolicyFrame Frame,string Consumer,HashSet<uint> Used,HashSet<uint> Rejected,Dictionary<(uint Handle,PolicyField Field),int> Reads,int Tick,Dictionary<uint,ObservedEntity> Entities,PerceptionDiagnostics? Diagnostics);
     private readonly Dictionary<long,Lease> _leases=new();
     private long _next;
     private readonly Action<object>? _violation;
@@ -19,14 +19,14 @@ public sealed class PerceptionAudit
     private void Reject(string reason,object detail)
     {_rejections[reason]=_rejections.GetValueOrDefault(reason)+1;_violation?.Invoke(new{reason,detail});}
 
-    public PolicyFrame Issue(PolicyFrame frame,string consumer,int tick=0)
+    public PolicyFrame Issue(PolicyFrame frame,string consumer,int tick=0,PerceptionDiagnostics? diagnostics=null)
     {
         if(string.IsNullOrWhiteSpace(consumer)) throw new ArgumentException("Consumer required.");
         long id=++_next;
         var issued=frame with {AuditId=id,
             AdmittedEntities=frame.AdmittedEntities.Select(e=>e with {ReadSink=f=>Read(id,e.Handle,f,consumer,frame.Time,tick)}).ToArray(),
             Self=frame.Self with {ReadSink=f=>Read(id,frame.Self.Handle,f,consumer,frame.Time,tick)}};
-        _leases.Add(id,new(issued,consumer,new(),new(),new(),tick,issued.AdmittedEntities.Append(issued.Self).ToDictionary(e=>e.Handle)));return issued;
+        _leases.Add(id,new(issued,consumer,new(),new(),new(),tick,issued.AdmittedEntities.Append(issued.Self).ToDictionary(e=>e.Handle),diagnostics));return issued;
     }
     public bool Use(PolicyFrame frame,string consumer,IEnumerable<uint> handles,float now,float maxAge=0)
     {
@@ -66,7 +66,7 @@ public sealed class PerceptionAudit
                     var entity=entities[r.Key.Handle];
                     return new PolicyFieldRead(r.Key.Handle,r.Key.Field.ToString(),entity.FieldSources?.GetValueOrDefault(r.Key.Field)??entity.KnowledgeSource??"self",r.Value,entity.Fields.HasFlag(r.Key.Field));
                 }).ToArray(),p.Value.Frame.AdmittedEntities.Select(e=>(object)new{handle=e.Handle,e.Observer,e.EvidenceAt,e.VisionRange,e.VisionFov,
-                    fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Frame.UnknownEnemyLaneCandidates,p.Value.Frame.UnknownEnemyHeroCandidates,p.Value.Tick);
+                    fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Diagnostics,p.Value.Tick);
         }).ToArray();
     private static void HashString(IncrementalHash hash,string value)
     {

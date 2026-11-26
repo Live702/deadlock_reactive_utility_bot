@@ -73,7 +73,7 @@ public sealed class CombatController : N5PluginBase
                 if(state.Target!=target?.Handle)
                 {
                     Log("locate",new{actor,previous=state.Target,target=target?.Handle,targetClass=state.Kind,source=policy.Boundary,
-                        unknown=policy.UnknownVisibilityCount,camp=target==null?null:NativeCampFacts.Observe(CBaseEntity.FromHandle(target.Handle)!),aiEnabled=Bots.AiEnabled});
+                        sensingStatus=policy.Sensing.ToString(),camp=target==null?null:NativeCampFacts.Observe(CBaseEntity.FromHandle(target.Handle)!),aiEnabled=Bots.AiEnabled});
                     state.Target=target?.Handle;state.Route=null;state.LastHealth=null;state.Melee.Reset();state.RepathAt=0;
                 }
                 if(target==null) continue;

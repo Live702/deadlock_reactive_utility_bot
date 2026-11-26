@@ -103,7 +103,7 @@ public sealed class FrameCostReporter:N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!simulating || !GlobalVars.IsValid || GlobalVars.CurTime<_next)return;
-        if(EvidenceJournalWorker.Invalid){Console.WriteLine("N5_EVIDENCE_INVALID worker failure or dropped record; run invalid");Server.ExecuteCommand("quit");return;}
+        if(EvidenceJournalWorker.Invalid)Console.WriteLine("N5_EVIDENCE_INVALID "+JsonSerializer.Serialize(new{loss=EvidenceJournalWorker.LossSummary(),policyInput=false,scope="evidence incomplete; controls and server lifetime unchanged"}));
         _next=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,.75f);PluginFrameCosts.Flush();
     }
     protected override void OnUnloadCore(){}

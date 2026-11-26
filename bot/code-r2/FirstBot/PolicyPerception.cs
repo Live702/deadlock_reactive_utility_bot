@@ -75,9 +75,12 @@ public sealed class PolicyPerception : N5PluginBase
                 Console.WriteLine("N5_PERCEPTION_FIELD_UNKNOWN "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,consumer,
                     handle=entity.EntityHandle,reason=ex.GetType().Name,ex.Message,policyInput=false}));
                 visibility[entity.EntityHandle]=new(Visibility.Unknown,GlobalVars.CurTime,"native observation failed");
+                TeamKnowledge.MarkSensing(pawn.EntityHandle,consumer,SensingStatus.InvalidObservation);
             }
         }
-        var frame=Audit.Issue(PerceptionBoundary.Project(new(GlobalVars.CurTime,facts),pawn.EntityHandle,visibility,.25f),consumer,GlobalVars.TickCount);
+        var raw=new DiagnosticFrame(GlobalVars.CurTime,facts);
+        var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visibility,.25f,TeamKnowledge.Sensing(pawn,consumer)),consumer,GlobalVars.TickCount,
+            PerceptionBoundary.Diagnose(raw,pawn.EntityHandle,visibility,.25f));
         // Record the complete set a consumer may inspect, even when it ultimately selects no target.
         if(!Audit.Use(frame,consumer,frame.AdmittedEntities.Select(e=>e.Handle).Append(frame.Self.Handle),GlobalVars.CurTime))
         { _rejectedTotal++;throw new InvalidOperationException("Perception audit refused policy frame."); }

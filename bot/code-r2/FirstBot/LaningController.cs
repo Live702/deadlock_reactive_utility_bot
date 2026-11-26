@@ -424,7 +424,7 @@ public sealed class LaningController : N5PluginBase
                     nativeBrainUsed=false});
                 Log("position",new{actor=pawn.EntityHandle,lane,sourceFrame=frame.AuditId,riverY,phase.Phase,phase.ExitKind,phase.NextAction,phase.Cause,phase.OpportunityTarget,rotateFarm,farmTarget=farm?.Handle,plan.Reason,plan.FriendlyFront,plan.EnemyFront,supportFront,plan.GroundedFriendlyCount,
                     supportFrontSource="n2 10.01.34 developer default: second-furthest grounded friendly, always/all phases; fewer than2 approved pin; diagnostic classifier unchanged",
-                    goalDeadband=50,candidateSetupMs,admissionMs,selfHealth,outsideOnly,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,plan.EnemyCoverageKnown,plan.UnknownEnemyCandidates,
+                    goalDeadband=50,candidateSetupMs,admissionMs,selfHealth,outsideOnly,emergency,currentUnsafe,structureSegmentSafe,selfHealthAuthority="owned self health, explicit n2 structure-safety ruling",state.Position.LastFrontObservedAt,sensingStatus=plan.Sensing.ToString(),
                     enemyCoverageScope="withheld local enemy-lane candidate count; no raw identity/position disclosure or global absence claim",plan.WavePresent,plan.FrontComplete,plan.ThreatCoverageKnown,move,routeComplete=state.Route!=null,
                     laneGoalGeometrySource=geometry.Provenance,
                     movementRouteSource=state.Route==null?"none; complete native route unavailable":"native Nav.FindPath hull0, complete endpoint, NavPathFollower steering",

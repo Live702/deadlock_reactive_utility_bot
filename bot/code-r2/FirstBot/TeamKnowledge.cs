@@ -29,13 +29,26 @@ internal static class TeamKnowledge
     private static Vector3 TargetPoint(CBaseEntity target)
     {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=target.Position;Targets.Store(tick,target.EntityHandle,point);}return point;}
     private static SharedTraceBudget Budget=new();
+    private static int SensingTick=-1;
+    private static readonly Dictionary<(uint Actor,string Consumer),SensingStatus> SensingStates=new();
+    private static void BeginSensing(){if(SensingTick!=GlobalVars.TickCount){SensingStates.Clear();SensingTick=GlobalVars.TickCount;}}
+    internal static void MarkSensing(uint actor,string consumer,SensingStatus status)
+    {BeginSensing();var key=(actor,consumer);SensingStates[key]=SensingStates.GetValueOrDefault(key)|status;}
+    internal static SensingStatus Sensing(CCitadelPlayerPawn pawn,string consumer)
+    {
+        BeginSensing();var result=SensingStates.GetValueOrDefault((pawn.EntityHandle,consumer));
+        if(!DeveloperPerception.Enabled)result|=SensingStatus.ProducerUnavailable;
+        if(!pawn.IsValid || !pawn.IsAlive)result|=SensingStatus.NoObserver;
+        if(DeveloperPerception.FieldOfView==null)result|=SensingStatus.InvalidObservation;
+        return result;
+    }
     internal const float ObserverRange=2500,MaximumNativeAge=.25f;
     internal const int MaximumAlliesPerTarget=16;
     private static float _nextTransmitLog;
     internal static object Counters()=>new{observerViewCache=new{Views.Hits,Views.Misses,scope="exact simulation tick native producer facts; no admission lease reuse"},targetPointCache=new{Targets.Hits,Targets.Misses},globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,sliceTime=float.IsFinite(Budget.SliceTime)?Budget.SliceTime:(float?)null,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
         cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
-    internal static void Clear(){Views.Clear();Targets.Clear();Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new();}
+    internal static void Clear(){SensingStates.Clear();SensingTick=-1;Views.Clear();Targets.Clear();Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new();}
     internal static void Remove(uint h)
     {Views.Remove(h);Targets.Remove(h);_observerTick=-1;Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
     internal static void RecordTransmit(CheckTransmitEvent e)
@@ -67,24 +80,30 @@ internal static class TeamKnowledge
     {
         float now=GlobalVars.CurTime;
         BeginBudget(now);
-        if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
+        if(!DeveloperPerception.Enabled){MarkSensing(actor,consumer,SensingStatus.ProducerUnavailable);return new(Visibility.Unknown,now,"producer OFF; no policy admission");}
         var view=View(observer);var eye=view.Eye;var angles=view.Angles;var targetPoint=TargetPoint(target);
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
             return new(Visibility.Hidden,now,source+"; outside developer observer range");
-        if(!view.Alive) return new(Visibility.Unknown,now,"dead or invalid observer");
+        if(!view.Alive){MarkSensing(actor,consumer,SensingStatus.NoObserver);return new(Visibility.Unknown,now,"dead or invalid observer");}
         VisibilityEvidence result;
         if(!Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result))
         {
-            if(DeveloperPerception.FieldOfView is not {} fov) return new(Visibility.Unknown,now,"invalid developer FOV");
+            if(DeveloperPerception.FieldOfView is not {} fov){MarkSensing(actor,consumer,SensingStatus.InvalidObservation);return new(Visibility.Unknown,now,"invalid developer FOV");}
             if(!VisibilityRules.InFieldOfView(eye,targetPoint,angles,fov))
                 result=new(Visibility.Hidden,now,"outside developer FOV");
             else
             {
-                if(!Budget.Spend(actor,consumer,now)) return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");
+                if(!Budget.Spend(actor,consumer,now)){MarkSensing(actor,consumer,SensingStatus.TraceBudgetExhausted);return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");}
                 result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint);
             }
             Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
         }
+        if(!float.IsFinite(result.ObservedAt) || result.ObservedAt>now || now-result.ObservedAt>MaximumNativeAge)
+        {
+            MarkSensing(actor,consumer,SensingStatus.Stale);
+            result=new(Visibility.Unknown,now,"stale sensing result; no policy admission");
+        }
+        if(result.State==Visibility.Unknown)MarkSensing(actor,consumer,SensingStatus.InvalidObservation);
         bool self=source=="self-LOS";
         return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
             Observer=observer.EntityHandle,SelfLineOfFire=self && result.State==Visibility.Visible,Range=ObserverRange,Fov=DeveloperPerception.FieldOfView};
@@ -95,7 +114,7 @@ internal static class TeamKnowledge
     {
         float now=GlobalVars.CurTime;
         BeginBudget(now);
-        if(!DeveloperPerception.Enabled) return new(Visibility.Unknown,now,"producer OFF; no policy admission");
+        if(!DeveloperPerception.Enabled){MarkSensing(pawn.EntityHandle,consumer,SensingStatus.ProducerUnavailable);return new(Visibility.Unknown,now,"producer OFF; no policy admission");}
         if(facts.Kind=="Structure") return new(Visibility.Visible,now,"map-public: public map/HUD knowledge, developer default; static range from boss VData",PolicyFields.MapPublic);
         if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))
             return new(Visibility.Visible,now,"team-known: minimap allies, USER-confirmed policy 2026.11.25",PolicyFields.TeamKnown);
@@ -128,7 +147,7 @@ internal static class TeamKnowledge
             if(result.State==Visibility.Visible) return result;
             unknown|=result.State==Visibility.Unknown;
         }
-        if(possible.Length>MaximumAlliesPerTarget) unknown=true;
+        if(possible.Length>MaximumAlliesPerTarget){unknown=true;MarkSensing(actor,consumer,SensingStatus.ObserverLimit);}
         return new(unknown?Visibility.Unknown:Visibility.Hidden,now,"team-shared LOS union, developer default; no admitting observer; coverage bounded");
     }
 }

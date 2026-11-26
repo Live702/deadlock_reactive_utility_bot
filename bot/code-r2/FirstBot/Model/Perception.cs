@@ -63,36 +63,46 @@ public sealed record ObservedEntity
 public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginLane,string OriginEvidence);
 public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
+// Sensing workload/readiness only: never calculated from unseen entity counts.
+[Flags]
+public enum SensingStatus { Ready=0, NotAssessed=1, TraceBudgetExhausted=2, NoObserver=4, Stale=8, ProducerUnavailable=16, InvalidObservation=32, ObserverLimit=64 }
 public sealed record PolicyFrame(float Time, ObservedEntity Self, IReadOnlyList<ObservedEntity> AdmittedEntities,
-    int UnknownVisibilityCount, string Boundary,long AuditId=0,IReadOnlyDictionary<int,int>? UnknownEnemyLaneCandidates=null,int UnknownEnemyHeroCandidates=0);
-
-// Raw server diagnostics cannot implicitly become decision inputs. No default LOS or omniscience rule.
+    string Boundary,long AuditId=0,SensingStatus Sensing=SensingStatus.NotAssessed)
+{
+    public SensingStatus SensingAt(float now,float maxAge)=>!float.IsFinite(now)||!float.IsFinite(maxAge)||maxAge<0||now<Time||now-Time>maxAge
+        ?Sensing|SensingStatus.Stale:Sensing;
+}
+// Diagnostic-only raw aggregates. Never attach to a PolicyFrame or a belief.
+public sealed record PerceptionDiagnostics(int UnknownVisibilityCount,IReadOnlyDictionary<int,int> UnknownEnemyLaneCandidates,int UnknownEnemyHeroCandidates,
+    bool PolicyInput=false,string Scope="raw unadmitted candidate counts; diagnostic only, forbidden policy/fit features");
 public static class PerceptionBoundary
 {
-    public static PolicyFrame Project(DiagnosticFrame raw, uint ownedSelf,
-        IReadOnlyDictionary<uint, VisibilityEvidence> evidence, float maxEvidenceAge)
+    public static PolicyFrame Project(DiagnosticFrame raw,uint ownedSelf,
+        IReadOnlyDictionary<uint,VisibilityEvidence> evidence,float maxEvidenceAge,SensingStatus sensing=SensingStatus.NotAssessed)
     {
-        if (!float.IsFinite(raw.Time) || !float.IsFinite(maxEvidenceAge) || maxEvidenceAge < 0)
-            throw new ArgumentException("Invalid perception clock or evidence age.");
-        var self = raw.Entities.SingleOrDefault(e => e.Handle == ownedSelf)
-            ?? throw new ArgumentException("Owned self absent from diagnostic frame.");
-        var visible = new List<ObservedEntity>();
-        int unknown = 0;
-        var unknownEnemyLanes=new Dictionary<int,int>();int unknownEnemyHeroes=0;
-        foreach (var entity in raw.Entities.Where(e => e.Handle != ownedSelf))
-        {
-            bool valid=evidence.TryGetValue(entity.Handle,out var fact) && float.IsFinite(fact.ObservedAt) &&
-                fact.ObservedAt<=raw.Time && raw.Time-fact.ObservedAt<=maxEvidenceAge && !string.IsNullOrWhiteSpace(fact.Source);
-            if(entity.Kind=="EnemyHero" && (!valid || fact!.State!=Visibility.Visible)) unknownEnemyHeroes++;
-            if(entity.Kind=="Trooper" && entity.Team!=self.Team && entity.Lane is {} enemyLane && (!valid || fact!.State!=Visibility.Visible))
-                unknownEnemyLanes[enemyLane]=unknownEnemyLanes.GetValueOrDefault(enemyLane)+1;
-            if (!evidence.TryGetValue(entity.Handle, out fact) || !float.IsFinite(fact.ObservedAt) ||
-                fact.ObservedAt > raw.Time || raw.Time - fact.ObservedAt > maxEvidenceAge ||
-                string.IsNullOrWhiteSpace(fact.Source) || fact.State == Visibility.Unknown)
-            { unknown++; continue; }
-            if (fact.State == Visibility.Visible && fact.Fields.HasFlag(PolicyField.Position)) visible.Add(PolicyFields.Scope(entity,fact));
-        }
-        return new(raw.Time, self, visible.AsReadOnly(), unknown,
-            "explicit current visibility evidence; raw candidate scope is not absence proof; USER perception rule pending",UnknownEnemyLaneCandidates:unknownEnemyLanes,UnknownEnemyHeroCandidates:unknownEnemyHeroes);
+        Validate(raw,maxEvidenceAge);
+        var self=raw.Entities.SingleOrDefault(e=>e.Handle==ownedSelf)??throw new ArgumentException("Owned self absent from diagnostic frame.");
+        var visible=new List<ObservedEntity>();
+        foreach(var entity in raw.Entities)
+            if(entity.Handle!=ownedSelf && evidence.TryGetValue(entity.Handle,out var fact) && Current(raw.Time,fact,maxEvidenceAge) &&
+                fact.State==Visibility.Visible && fact.Fields.HasFlag(PolicyField.Position))visible.Add(PolicyFields.Scope(entity,fact));
+        return new(raw.Time,self,visible.AsReadOnly(),"explicit current admission; sensing readiness is not an enemy-absence proof",Sensing:sensing);
     }
+    public static PerceptionDiagnostics Diagnose(DiagnosticFrame raw,uint ownedSelf,IReadOnlyDictionary<uint,VisibilityEvidence> evidence,float maxEvidenceAge)
+    {
+        Validate(raw,maxEvidenceAge);var self=raw.Entities.Single(e=>e.Handle==ownedSelf);
+        int unknown=0,heroes=0;var lanes=new Dictionary<int,int>();
+        foreach(var entity in raw.Entities.Where(e=>e.Handle!=ownedSelf))
+        {
+            bool valid=evidence.TryGetValue(entity.Handle,out var fact) && Current(raw.Time,fact,maxEvidenceAge);
+            if(!valid || fact!.State==Visibility.Unknown)unknown++;
+            if(valid && fact!.State==Visibility.Visible)continue;
+            if(entity.Kind=="EnemyHero")heroes++;
+            if(entity.Kind=="Trooper" && entity.Team!=self.Team && entity.Lane is{} lane)lanes[lane]=lanes.GetValueOrDefault(lane)+1;
+        }
+        return new(unknown,lanes,heroes);
+    }
+    private static bool Current(float now,VisibilityEvidence fact,float maxAge)=>float.IsFinite(fact.ObservedAt) && fact.ObservedAt<=now && now-fact.ObservedAt<=maxAge && !string.IsNullOrWhiteSpace(fact.Source);
+    private static void Validate(DiagnosticFrame raw,float maxAge)
+    {if(!float.IsFinite(raw.Time)||!float.IsFinite(maxAge)||maxAge<0)throw new ArgumentException("Invalid perception clock or evidence age.");}
 }

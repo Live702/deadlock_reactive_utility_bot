@@ -154,7 +154,7 @@ Require(SupportFrontPolicy.StepAllowed(800,750,700) && !SupportFrontPolicy.StepA
 var collapseSupport=SupportFrontPolicy.Select([14236.262f,13496.308f,13412f,13200f])!.Value;
 Require(SupportFrontPolicy.Goal(collapseSupport,null)<13496.308f && SupportFrontPolicy.Goal(collapseSupport,null)<13959.936f,"42 lone leader death leaves support-based hold behind surviving friendly and enemy fronts");
 var supportFrame=new PolicyFrame(1,new(999,2,warmPaths[1].AtProgress(500,2),"Self",Alive:true,Lane:1),
-    [new(1,2,warmPaths[1].AtProgress(1000,2),"Trooper",Alive:true,Lane:1,Dormant:false),new(2,2,warmPaths[1].AtProgress(700,2),"Trooper",Alive:true,Lane:1,Dormant:false)],0,"synthetic support front");
+    [new(1,2,warmPaths[1].AtProgress(1000,2),"Trooper",Alive:true,Lane:1,Dormant:false),new(2,2,warmPaths[1].AtProgress(700,2),"Trooper",Alive:true,Lane:1,Dormant:false)],"synthetic support front");
 var supportPlan=new LanePositioning().Plan(supportFrame,1,warmPaths,groundReference:warmReference);
 Require(supportPlan.FriendlyFront==1000 && supportPlan.SupportFront==700 && supportPlan.GroundedFriendlyCount==2,"position model reports second support without changing furthest friendly measure");
 Require(EnemyWaveGuard.Retreat(700,600,1000) && !EnemyWaveGuard.Retreat(699,600,1000),"enemy-front hard guard includes exactly300 approach margin");
@@ -239,7 +239,7 @@ var raw = new DiagnosticFrame(10,[new(1,2,default),new(2,3,new(1,2,3)),new(3,2,n
 Require(PerceptionBoundary.Project(raw,1,new Dictionary<uint,VisibilityEvidence>(),1).AdmittedEntities.Count==0,"unknown visibility is excluded");
 var evidence = new Dictionary<uint,VisibilityEvidence> { [2] = new(Visibility.Visible,10,"synthetic-test-sensor"),[3] = new(Visibility.Visible,1,"stale-test-sensor") };
 var policy = PerceptionBoundary.Project(raw,1,evidence,1);
-Require(policy.AdmittedEntities.Count==1 && policy.UnknownVisibilityCount==1,"only current explicit visibility enters policy");
+Require(policy.AdmittedEntities.Count==1,"only current explicit visibility enters policy");
 var aim = Aim.At(Vector3.Zero,new(0,100,0),0,1,0);
 Near(aim.Yaw,90,"aim turns ninety degrees");
 Near(aim.Forward,0,"world movement preserved as side input");
@@ -321,7 +321,7 @@ var zigzag=new LaneGeometry(1,2,new[]{new Vector3(0,-100,0),new Vector3(0,100,0)
 Require(zigzag.UniquePlaneProgress(Vector3.Zero,Vector3.UnitY,2)==null,"multiple river crossings remain unknown");
 Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,100,0),new Vector3(0,100,0),new Vector3(100,0,0)}),"self-crossing envelope cannot certify friendly operating area");
 Require(!ThreeLaneFront.SimpleEnvelope(new[]{new Vector3(0,0,0),new Vector3(100,0,0),new Vector3(200,0,0)}),"zero-area envelope stays unknown");
-var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"NeutralUnit"),new ObservedEntity(21,3,new(0,-60,0),"hero")},0,"synthetic visibility fixture");
+var farmPolicy=new PolicyFrame(1,new(1,2,new(0,-60,0)),new[]{new ObservedEntity(20,4,new(20,-50,0),"NeutralUnit"),new ObservedEntity(21,3,new(0,-60,0),"hero")},"synthetic visibility fixture");
 Require(ThreeLaneFront.ChooseFarm(front,farmPolicy)?.Handle==20,"farm selector excludes heroes even if nearer");
 Require(ThreeLaneFront.ChooseFarm(missingFront,farmPolicy)==null,"missing-wave front never invents a farming permission");
 var abandoned=new RuneRotation(1,new("fixture",new(100,0,0),"synthetic rune fixture"));
@@ -383,7 +383,7 @@ var laneUnits=new[]{new ObservedEntity(11,2,new(-500,400,0),"Trooper",Alive:true
  new ObservedEntity(16,2,new(500,400,0),"Trooper",Alive:true,Lane:6,Dormant:false),
  new ObservedEntity(24,3,new(0,700,0),"Trooper",Alive:true,Lane:4,Dormant:false),
  new ObservedEntity(30,3,new(0,900,0),"Structure",Alive:true,Lane:4,StructureRange:100,StructureType:"fixture guardian")};
-var laneFrame=new PolicyFrame(100,new(1,2,new(0,200,0),"Self",Lane:4),laneUnits,0,"synthetic lane fixture",UnknownEnemyLaneCandidates:new Dictionary<int,int>());
+var laneFrame=new PolicyFrame(100,new(1,2,new(0,200,0),"Self",Lane:4),laneUnits,"synthetic lane fixture",Sensing:SensingStatus.Ready);
 var lanePosition=new LanePositioning();var hold=lanePosition.Plan(laneFrame,4,lanePaths);
 Near(hold.Destination.Y,200,"lane policy holds 200 behind actual friendly progress");
 Require(hold.WavePresent && hold.FrontComplete && hold.ThreatCoverageKnown,"lane hold records evidence coverage");
@@ -409,12 +409,12 @@ var otherLaneGone=laneFrame with {AdmittedEntities=laneUnits.Where(e=>e.Lane!=1)
 Near(new LanePositioning().Plan(otherLaneGone,4,lanePaths).Destination.Y,200,"another lane missing its wave does not send assigned-lane hold home");
 Require(LanePositioning.Envelope(otherLaneGone,4,lanePaths).Opportunity(new(0,300,0)),"lane opportunity uses assigned lane, not global front completeness");
 Require(!LanePositioning.Envelope(otherLaneGone,4,lanePaths).FarmSafe(new(0,200,0)),"farm still requires complete three-lane front");
-var unknownEnemyFrame=laneFrame with {UnknownEnemyLaneCandidates=new Dictionary<int,int>{[4]=2},AdmittedEntities=laneUnits.Where(e=>e.Handle!=24).ToArray()};
+var unknownEnemyFrame=laneFrame with {Sensing=SensingStatus.TraceBudgetExhausted,AdmittedEntities=laneUnits.Where(e=>e.Handle!=24).ToArray()};
 Near(new LanePositioning().Plan(unknownEnemyFrame,4,lanePaths).Destination.Y,200,"enemy visibility unknown does not send holding bot home");
-Require(!LanePositioning.Envelope(unknownEnemyFrame,4,lanePaths).Opportunity(new(0,300,0)),"unadmitted enemy-lane coverage withholds attacks");
+Require(!LanePositioning.Envelope(unknownEnemyFrame,4,lanePaths).Opportunity(new(0,300,0)),"trace-budget impairment withholds legacy opportunities without a hidden count");
 var coveredRaw=new DiagnosticFrame(200,new[]{new ObservedEntity(1,2,Vector3.Zero),new ObservedEntity(40,3,new(0,10,0),"Trooper",Alive:true,Lane:4)});
 var hiddenWave=PerceptionBoundary.Project(coveredRaw,1,new Dictionary<uint,VisibilityEvidence>{[40]=new(Visibility.Unknown,200,"budget fixture")},0);
-Require(hiddenWave.UnknownEnemyLaneCandidates!.GetValueOrDefault(4)==1 && hiddenWave.AdmittedEntities.Count==0,"boundary passes uncertainty count without unseen enemy entity");
+Require(hiddenWave.Sensing==SensingStatus.NotAssessed && hiddenWave.AdmittedEntities.Count==0,"boundary exposes no raw unknown count");
 var boundedFrame=laneFrame with {AdmittedEntities=laneUnits.Select(e=>e.Handle==30?e with {StructureRole="guardian",StructureRange=300}:e)
     .Append(new ObservedEntity(50,3,new(0,9000,0),"Structure",Alive:true,StructureType:"destroyable_building"){StructureRole="shrine"}).ToArray()};
 var boundedEnvelope=LanePositioning.Envelope(boundedFrame,4,lanePaths);
@@ -446,26 +446,26 @@ HeroKnowledge Hero(int worth,ReadinessInputs resources)=>new(1,new(worth,10,null
 var unknownEnemyResources=new ReadinessInputs(Resources(null).Components.Select(c=>c.Name=="health"?c with {Fraction=1}:c).ToArray(),"self-seen health fixture; other resources unknown");
 var scoreSelf=new ObservedEntity(1,2,Vector3.Zero,"Self",Alive:true,Lane:4,Fields:PolicyFields.Seen|PolicyField.HeroResources|PolicyField.ScoreboardFarm){Hero=Hero(10000,Resources(1))};
 var scoreTarget=new ObservedEntity(2,3,new(200,0,0),"EnemyHero",Alive:true,Fields:PolicyFields.Seen|PolicyField.HeroResources|PolicyField.ScoreboardFarm){Hero=Hero(7000,unknownEnemyResources)};
-var scoreFrame=new PolicyFrame(300,scoreSelf,new[]{scoreTarget},0,"synthetic admitted engagement fixture");
+var scoreFrame=new PolicyFrame(300,scoreSelf,new[]{scoreTarget},"synthetic admitted engagement fixture");
 var scoreProfiles=new Dictionary<uint,HeroWeights>{[1]=scoreWeights};
 var scoreArrivals=new Dictionary<uint,ArrivalEstimate>{[1]=new(1,0,Interval.Known(0),"in range fixture"),[2]=new(2,0,Interval.Known(0),"target fixture")};
-var behindDecision=EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,0);
+var behindDecision=EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,SensingStatus.Ready);
 Require(behindDecision.Action=="accept" && behindDecision.Ratio.Width>0,"farm-behind target accepted while unknown readiness interval is preserved");
 var halfResources=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resources(.5f))}};
-Require(EngagementScore.Evaluate(halfResources,2,scoreProfiles,scoreArrivals,0).Action=="accept","illustrative farm advantage can outweigh half own readiness");
+Require(EngagementScore.Evaluate(halfResources,2,scoreProfiles,scoreArrivals,SensingStatus.Ready).Action=="accept","illustrative farm advantage can outweigh half own readiness");
 var aheadFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(13000,unknownEnemyResources)}}};
-Require(EngagementScore.Evaluate(aheadFrame,2,scoreProfiles,scoreArrivals,0).Action=="decline","ahead farm target declined from logged estimate rather than literal30 percent switch");
-Require(EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,1).Action=="hold-unknown","unadmitted nearby hero coverage is a hard engagement refusal");
-var midpointDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,scoreProfiles,scoreArrivals,0);
+Require(EngagementScore.Evaluate(aheadFrame,2,scoreProfiles,scoreArrivals,SensingStatus.Ready).Action=="decline","ahead farm target declined from logged estimate rather than literal30 percent switch");
+Require(EngagementScore.Evaluate(scoreFrame,2,scoreProfiles,scoreArrivals,SensingStatus.TraceBudgetExhausted).Action=="hold-unknown","trace-budget impairment remains explicit in engagement context");
+var midpointDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,scoreProfiles,scoreArrivals,SensingStatus.Ready);
 var worstProfiles=new Dictionary<uint,HeroWeights>{[1]=scoreWeights with {DecisionQuantile=0}};
-var worstDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,worstProfiles,scoreArrivals,0);
+var worstDecision=EngagementScore.Evaluate(scoreFrame with {AdmittedEntities=new[]{scoreTarget with {Hero=Hero(11000,unknownEnemyResources)}}},2,worstProfiles,scoreArrivals,SensingStatus.Ready);
 Require(MathF.Abs(midpointDecision.PostureAdvantage!.Value-worstDecision.PostureAdvantage!.Value)>.01f && midpointDecision.DecisionQuantile==.5f,"posture quantile is explicit and configurable with midpoint default");
 var nearbySupport=scoreTarget with {Handle=3,Hero=Hero(20000,unknownEnemyResources)};
 var supportedFrame=scoreFrame with {AdmittedEntities=new[]{scoreTarget,nearbySupport}};
 var nearArrivals=new Dictionary<uint,ArrivalEstimate>(scoreArrivals){[3]=new(3,0,Interval.Known(0),"near support fixture")};
-Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,nearArrivals,0).Action=="decline","nearby earned enemy support changes engagement decision");
+Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,nearArrivals,SensingStatus.Ready).Action=="decline","nearby earned enemy support changes engagement decision");
 var farArrivals=new Dictionary<uint,ArrivalEstimate>(scoreArrivals){[3]=new(3,9000,Interval.Known(30),"far support fixture")};
-Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,farArrivals,0).Action=="accept","support too late for horizon does not behave like nearby support");
+Require(EngagementScore.Evaluate(supportedFrame,2,scoreProfiles,farArrivals,SensingStatus.Ready).Action=="accept","support too late for horizon does not behave like nearby support");
 Require(EngagementScore.Readiness(Resources(null),scoreWeights)==Interval.Unknown,"unknown resource components remain full intervals rather than zero or one");
 var scopedHero=PerceptionBoundary.Project(new(300,new[]{scoreSelf,scoreTarget}),1,new Dictionary<uint,VisibilityEvidence>{[2]=new(Visibility.Visible,300,"position-only fixture",PolicyFields.Spatial)},0);
 Require(scopedHero.AdmittedEntities[0].Hero==null,"position-only source cannot grant farm or readiness knowledge");
@@ -500,14 +500,14 @@ Require(!proactiveHero.ObserveProactive(proactive) && proactiveHero.OpportunityT
 var balancedEnemy=scoreTarget with {Hero=Hero(10000,Resources(1))};
 var marginalSelf=scoreSelf with {Hero=Hero(10000,Resources(.8f))};
 var marginalFrame=scoreFrame with {Self=marginalSelf,AdmittedEntities=new[]{balancedEnemy}};
-Require(EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,0,ordinarySupport.Bonus).Action=="accept" &&
-    EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,0,unmatchedSupport.Bonus).Action=="decline","ordinary versus unmatched structure term can change a marginal engagement decision");
+Require(EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,SensingStatus.Ready,ordinarySupport.Bonus).Action=="accept" &&
+    EngagementScore.Evaluate(marginalFrame,2,scoreProfiles,scoreArrivals,SensingStatus.Ready,unmatchedSupport.Bonus).Action=="decline","ordinary versus unmatched structure term can change a marginal engagement decision");
 var symmetric=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resources(null))},AdmittedEntities=new[]{scoreTarget with {Hero=Hero(10000,Resources(null))}}};
-var symmetricDecision=EngagementScore.Evaluate(symmetric,2,scoreProfiles,scoreArrivals,0);
+var symmetricDecision=EngagementScore.Evaluate(symmetric,2,scoreProfiles,scoreArrivals,SensingStatus.Ready);
 Near(symmetricDecision.PostureAdvantage!.Value,1,"per-side quantiles keep symmetric unknowns neutral instead of convex ratio bias");
 Require(symmetricDecision.Action=="decline","neutral estimate does not clear engagement margin");
 var halfVsUnknown=scoreFrame with {Self=scoreSelf with {Hero=Hero(10000,Resources(.5f))},AdmittedEntities=new[]{scoreTarget with {Hero=Hero(10000,Resources(null))}}};
-Near(EngagementScore.Evaluate(halfVsUnknown,2,scoreProfiles,scoreArrivals,0).PostureAdvantage!.Value,1,"half known readiness matches midpoint unknown readiness at equal farm");
+Near(EngagementScore.Evaluate(halfVsUnknown,2,scoreProfiles,scoreArrivals,SensingStatus.Ready).PostureAdvantage!.Value,1,"half known readiness matches midpoint unknown readiness at equal farm");
 var routeCache=new RouteEstimateCache();routeCache.Begin(400,new uint[]{1,2});int routeQueries=0;
 float? RouteFixture(Vector3 a,Vector3 b){routeQueries++;return Vector3.Distance(a,b);}
 routeCache.Get(1,2,10,20,Vector3.Zero,new(100,0,0),400,RouteFixture);
@@ -552,7 +552,7 @@ using var unsampledSummary=JsonDocument.Parse(JsonSerializer.Serialize(compactAu
 Require(unsampledSummary.RootElement.GetProperty("records").GetArrayLength()==0 && unsampledSummary.RootElement.GetProperty("chainHash").GetString()!=compactSummary.RootElement.GetProperty("chainHash").GetString(),"unsampled reads advance chain without full rows");
 Require(!compactAudit.Use(unsampledLease,"compact",new[]{unsampledLease.Self.Handle},unsampledLease.Time) && exceptions.Count==1,"rejected drained lease emits immediate full exception");
 var guardianFallbackFrame=new PolicyFrame(0,new ObservedEntity(999,2,new Vector3(4000,0,0),"Self",Lane:1),
-    new[]{new ObservedEntity(998,2,new Vector3(2500,0,0),"Structure",Alive:true,Lane:1,StructureRange:600){StructureRole="guardian"}},0,"synthetic public guardian");
+    new[]{new ObservedEntity(998,2,new Vector3(2500,0,0),"Structure",Alive:true,Lane:1,StructureRange:600){StructureRole="guardian"}},"synthetic public guardian");
 var guardianFallbackPath=new LaneGeometry(1,2,new[]{Vector3.Zero,new Vector3(10000,0,0)},"synthetic fallback geometry");
 var guardianFallbackPlan=new LanePositioning().Plan(guardianFallbackFrame,1,new Dictionary<int,LaneGeometry>{{1,guardianFallbackPath}});
 Near(guardianFallbackPlan.Destination.X,2300,"before first wave policy holds200behind public own guardian");
@@ -601,7 +601,7 @@ var enemyRiding=new TrooperObservation(33,3,1,new(700,0,1000),true,false);
 var enemyTransit=WaveClassifier.Classify(railGeometry,1,2,new(100,0,200),new[]{friendlyGrounded,enemyRiding},new(),transitReference);
 Require(enemyTransit.Status=="known" && enemyTransit.EnemyContext=="enemy-wave-in-transit" && enemyTransit.EnemyFront==null && enemyTransit.PastEnemyWave==null,"enemy riders excluded symmetrically without making friendly classification unknown");
 Require(!WaveFrontDefinition.Grounded(friendlyRiding,transitReference).Any(),"controller and classifier share transit filter");
-var transitPolicy=new PolicyFrame(1,new ObservedEntity(999,2,new(100,0,200),"Self",Lane:1),new[]{new ObservedEntity(31,2,new(300,0,1000),"Trooper",Alive:true,Lane:1,Dormant:false),new ObservedEntity(998,2,new(200,0,200),"Structure",Alive:true,Lane:1,StructureRange:600){StructureRole="guardian"}},0,"synthetic public wave/guardian");
+var transitPolicy=new PolicyFrame(1,new ObservedEntity(999,2,new(100,0,200),"Self",Lane:1),new[]{new ObservedEntity(31,2,new(300,0,1000),"Trooper",Alive:true,Lane:1,Dormant:false),new ObservedEntity(998,2,new(200,0,200),"Structure",Alive:true,Lane:1,StructureRange:600){StructureRole="guardian"}},"synthetic public wave/guardian");
 var transitPlan=new LanePositioning().Plan(transitPolicy,1,new Dictionary<int,LaneGeometry>{{1,railGeometry}},groundReference:transitReference);
 Require(transitPlan.FriendlyFront==null && transitPlan.Reason.Contains("friendly-wave-in-transit"),"lane controller holds guardian rather than chasing riders to base");
 var floorGeometry=new LaneGeometry(1,2,[new(0,0,200),new(2000,0,200)],"synthetic floor");
@@ -614,4 +614,27 @@ var approvedStrip=new ActorGroundReference(250,new Dictionary<int,ActorGroundLan
 Require(approvedStrip.MatchingApprovedLevel(1,2,new(100,0,850)).Level==850,"v3 approved strip may admit its own floor");
 Require(thirdLevel.MatchingApprovedLevel(1,3,new(100,0,376)).Level==null,"v3 enemy guardian cannot authorize own floor");
 Require(thirdLevel.MatchingApprovedLevel(1,2,new(401,0,376)).Level==null,"v3 reference outside300XY does not admit");
+// F17 metamorphic regression: changing only hidden truth cannot change any policy-facing value.
+var invariantSelf=new ObservedEntity(900,2,Vector3.Zero,"Self",Alive:true,Lane:4);
+var invariantVisible=new ObservedEntity(901,3,new(0,100,0),"Trooper",Alive:true,Lane:4,Dormant:false);
+var invariantEvidence=new Dictionary<uint,VisibilityEvidence>{[901]=new(Visibility.Visible,500,"visible fixture")};
+var emptyHidden=new DiagnosticFrame(500,new[]{invariantSelf,invariantVisible});
+var manyHidden=new DiagnosticFrame(500,new[]{invariantSelf,invariantVisible}.Concat(Enumerable.Range(0,20).Select(i=>new ObservedEntity((uint)(1000+i),3,new(10000+i,0,0),i%2==0?"EnemyHero":"Trooper",Alive:true,Lane:i%3==0?1:4))).ToArray());
+var invariantA=PerceptionBoundary.Project(emptyHidden,900,invariantEvidence,0,SensingStatus.Ready);
+var invariantB=PerceptionBoundary.Project(manyHidden,900,invariantEvidence,0,SensingStatus.Ready);
+Require(JsonSerializer.Serialize(invariantA)==JsonSerializer.Serialize(invariantB),"hidden identities/counts/lanes do not change policy projection");
+Require(!typeof(PolicyFrame).GetProperties().Any(p=>p.Name.Contains("Count") || p.PropertyType==typeof(PerceptionDiagnostics)),"policy type exposes no hidden count or diagnostic object");
+var rawOnly=PerceptionBoundary.Diagnose(manyHidden,900,invariantEvidence,0);
+Require(rawOnly.UnknownVisibilityCount==20 && rawOnly.UnknownEnemyHeroCandidates==10 && rawOnly.UnknownEnemyLaneCandidates.Values.Sum()==10 && !rawOnly.PolicyInput,"raw counts survive only as labelled diagnostics");
+var rawAudit=new PerceptionAudit();var rawLease=rawAudit.Issue(invariantB,"raw-audit",diagnostics:rawOnly);
+Require(rawAudit.Drain().Single().RawDiagnostics==rawOnly && !JsonSerializer.Serialize(rawLease).Contains("UnknownEnemy"),"audit diagnostics never ride on the policy lease");
+foreach(var sense in new[]{SensingStatus.TraceBudgetExhausted,SensingStatus.NoObserver,SensingStatus.Stale,SensingStatus.ProducerUnavailable})
+{
+    var sensed=PerceptionBoundary.Project(emptyHidden,900,invariantEvidence,0,sense);
+    Require(sensed.Sensing==sense,"explicit sensing impairment preserved independently of hidden candidates");
+    Require(!LanePositioning.Envelope(laneFrame with {Sensing=sense},4,lanePaths).Opportunity(new(0,300,0)),"legacy consumer gates on sensor readiness, not hidden enemy existence");
+}
+Require(invariantA.SensingAt(500,0)==SensingStatus.Ready && invariantA.SensingAt(501,0)==SensingStatus.Stale && invariantA.SensingAt(499,1)==SensingStatus.Stale,"stale status derives from sensing clock, never hidden counts");
+var staleAdmission=PerceptionBoundary.Project(emptyHidden,900,new Dictionary<uint,VisibilityEvidence>{[901]=new(Visibility.Visible,499,"stale fixture")},0,SensingStatus.Stale);
+Require(staleAdmission.AdmittedEntities.Count==0 && staleAdmission.Sensing==SensingStatus.Stale,"stale evidence is excluded; status is explicitly supplied by sensing producer");
 Console.WriteLine($"PASS {count} pure model checks; synthetic fixtures only, no game execution.");

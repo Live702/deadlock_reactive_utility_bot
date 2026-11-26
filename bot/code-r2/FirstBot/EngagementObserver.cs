@@ -9,7 +9,7 @@ public sealed class EngagementObserver : N5PluginBase
 {
     public override string Name=>"EngagementObserver";
     internal sealed record Snapshot(long Id,float Time,uint Actor,uint Target,EngagementDecision Decision);
-    internal sealed record OwnAssessment(float Time,long Frame,Interval Readiness,int UnknownThreats);
+    internal sealed record OwnAssessment(float Time,long Frame,Interval Readiness,SensingStatus Sensing);
     private static readonly Dictionary<uint,OwnAssessment> Own=new();
     internal static OwnAssessment? Assessment(uint actor)=>Own.TryGetValue(actor,out var a) && GlobalVars.CurTime>=a.Time && GlobalVars.CurTime-a.Time<=1.25f?a:null;
     private static readonly Dictionary<(uint Actor,uint Target),Snapshot> Latest=new();
@@ -48,7 +48,7 @@ public sealed class EngagementObserver : N5PluginBase
                 {
                     var selfFrame=PolicyPerception.Capture(pawn,[],"engagement-score");
                     if(selfFrame.Self.Hero is{} self)
-                        Own[actor]=new(GlobalVars.CurTime,selfFrame.AuditId,EngagementScore.Readiness(self.Resources,HeroWeightProfiles.Get(self.HeroId)),selfFrame.UnknownEnemyHeroCandidates);
+                        Own[actor]=new(GlobalVars.CurTime,selfFrame.AuditId,EngagementScore.Readiness(self.Resources,HeroWeightProfiles.Get(self.HeroId)),selfFrame.Sensing);
                     Console.WriteLine("N5_ENGAGEMENT_SKIPPED "+JsonSerializer.Serialize(new{time=GlobalVars.CurTime,tick=GlobalVars.TickCount,actor,
                         reason="no raw enemy-hero candidate in bounded discovery scope; self-readiness only",scope="not an enemy-absence proof; self admission retained"}));
                     continue;
@@ -57,7 +57,7 @@ public sealed class EngagementObserver : N5PluginBase
                 if(frame.Self.Hero==null) continue;
                 var all=frame.AdmittedEntities.Prepend(frame.Self).Where(e=>(e.Handle==frame.Self.Handle || e.Kind is "EnemyHero" or "AlliedHero") && e.Hero!=null && e.Alive==true).ToArray();
                 var profiles=all.Select(e=>e.Hero!.HeroId).Distinct().ToDictionary(id=>id,HeroWeightProfiles.Get);
-                Own[actor]=new(GlobalVars.CurTime,frame.AuditId,EngagementScore.Readiness(frame.Self.Hero.Resources,profiles[frame.Self.Hero.HeroId]),frame.UnknownEnemyHeroCandidates);
+                Own[actor]=new(GlobalVars.CurTime,frame.AuditId,EngagementScore.Readiness(frame.Self.Hero.Resources,profiles[frame.Self.Hero.HeroId]),frame.Sensing);
                 Console.WriteLine("N5_ENGAGEMENT_CONTEXT "+JsonSerializer.Serialize(new{actor,assessment=Own[actor],self=frame.Self.Hero,
                     ownWeights=profiles[frame.Self.Hero.HeroId],sourceFrame=frame.AuditId,source="self 007 and provisional scoreboard inputs; typed scoped frame"},Json));
                 foreach(var target in all.Where(e=>e.Team!=frame.Self.Team && e.Kind=="EnemyHero"))
@@ -73,7 +73,7 @@ public sealed class EngagementObserver : N5PluginBase
                             new(hero.Handle,length,new(length/(speed*1.25f),length/(speed*.75f)),"shared native route estimate anchored at "+route.RecordedAt+" / per-hero developer speed +/-25%; stale endpoints labelled, no movement-ability prediction");
                     }
                     var structureSupport=StructureSupport.Evaluate(frame,target.Handle,arrivals,profiles[frame.Self.Hero.HeroId].ArrivalHorizon);
-                    var decision=EngagementScore.Evaluate(frame,target.Handle,profiles,arrivals,frame.UnknownEnemyHeroCandidates,structureSupport.Bonus);
+                    var decision=EngagementScore.Evaluate(frame,target.Handle,profiles,arrivals,frame.Sensing,structureSupport.Bonus);
                     var snapshot=new Snapshot(++_sequence,GlobalVars.CurTime,actor,target.Handle,decision);Latest[(actor,target.Handle)]=snapshot;
                     var inputs=all.Select(e=>new{e.Handle,e.Team,e.Position,e.Hero}).ToArray();
                     var canonical=new{inputs,profiles,structureSupport,decision.Action,decision.DecisionQuantile,

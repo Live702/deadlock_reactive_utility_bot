@@ -15,7 +15,7 @@ public sealed record HeroWeights(uint HeroId,string Label,float Health,float Amm
 public sealed record ArrivalEstimate(uint Hero,float? RouteLength,Interval? Seconds,string Source);
 public sealed record HeroStrength(uint Handle,int Team,uint HeroId,Interval Readiness,Interval Farm,Interval Power,ArrivalEstimate Arrival,
     IReadOnlyList<string> Missing,string Source);
-public sealed record EngagementDecision(string Action,string Reason,Interval Ratio,IReadOnlyList<HeroStrength> Heroes,int UnknownThreats,
+public sealed record EngagementDecision(string Action,string Reason,Interval Ratio,IReadOnlyList<HeroStrength> Heroes,SensingStatus Sensing,
     Interval StructureBonus,string Authority="developer interval quantile, not calibrated probability; USER +/-30% illustrates farm importance, not an engine threshold")
 {
     public float? PostureAdvantage {get;init;}
@@ -55,13 +55,13 @@ public static class EngagementScore
         return (total>0 && !unbounded?Interval.Known(MathF.Pow(MathF.Max(0,sum/total),weights.FarmExponent)):new(0,float.MaxValue),missing);
     }
     public static EngagementDecision Evaluate(PolicyFrame frame,uint target,IReadOnlyDictionary<uint,HeroWeights> profiles,
-        IReadOnlyDictionary<uint,ArrivalEstimate> arrivals,int unknownThreats,Interval? structureBonus=null)
+        IReadOnlyDictionary<uint,ArrivalEstimate> arrivals,SensingStatus sensing,Interval? structureBonus=null)
     {
         var bonus=structureBonus??Interval.Known(0);
         var own=frame.Self.Hero;
         var enemy=frame.AdmittedEntities.SingleOrDefault(e=>e.Handle==target && e.Kind=="EnemyHero");
         if(own==null || enemy?.Hero==null || !profiles.TryGetValue(own.HeroId,out var ownWeights))
-            return new("hold-unknown","missing admitted hero/farm/resource profile",new(0,1),[],unknownThreats,bonus);
+            return new("hold-unknown","missing admitted hero/farm/resource profile",new(0,1),[],sensing,bonus);
         var values=new List<HeroStrength>();
         foreach(var e in frame.AdmittedEntities.Prepend(frame.Self).Where(e=>(e.Handle==frame.Self.Handle || e.Kind is "EnemyHero" or "AlliedHero") && e.Hero!=null && e.Alive==true))
         {
@@ -87,9 +87,9 @@ public static class EngagementScore
         float enemyQ=enemyLo+quantile*(enemyHi-enemyLo);
         float estimate=MathF.Min(1e6f,allyQ/MathF.Max(.001f,enemyQ));
         bool unboundedFarm=values.Any(v=>v.Farm.Maximum==float.MaxValue);
-        string action=unknownThreats>0 || unboundedFarm || arrivals.GetValueOrDefault(frame.Self.Handle)?.Seconds==null?"hold-unknown":estimate>=ownWeights.AcceptMargin?"accept":"decline";
-        string reason=unknownThreats>0?"unadmitted local candidates; no claim of isolated fight":action=="accept"?"side-power quantile estimate clears labelled margin":
+        string action=sensing!=SensingStatus.Ready || unboundedFarm || arrivals.GetValueOrDefault(frame.Self.Handle)?.Seconds==null?"hold-unknown":estimate>=ownWeights.AcceptMargin?"accept":"decline";
+        string reason=sensing!=SensingStatus.Ready?"sensing impaired; no claim of isolated fight":action=="accept"?"side-power quantile estimate clears labelled margin":
             action=="decline"?(ratio.Maximum<1?"disadvantage persists even at optimistic readiness":"side-power quantile estimate below labelled margin; unknown readiness retained"):"uncertainty interval crosses decision threshold";
-        return new(action,reason,ratio,values,unknownThreats,bonus){PostureAdvantage=estimate,DecisionQuantile=quantile,DecisionMargin=ownWeights.AcceptMargin-1,AllyQuantilePower=allyQ,EnemyQuantilePower=enemyQ};
+        return new(action,reason,ratio,values,sensing,bonus){PostureAdvantage=estimate,DecisionQuantile=quantile,DecisionMargin=ownWeights.AcceptMargin-1,AllyQuantilePower=allyQ,EnemyQuantilePower=enemyQ};
     }
 }

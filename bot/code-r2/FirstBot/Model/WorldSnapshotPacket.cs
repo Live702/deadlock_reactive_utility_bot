@@ -34,7 +34,7 @@ public readonly record struct WorldSnapshotPacket(float Time,long Sequence,strin
         try
         {
             long started=Stopwatch.GetTimestamp();
-            string payload=JsonSerializer.Serialize(new{time=Time,sequence=Sequence,source="full-server-state",matchState=MatchState,
+            string payload=JsonSerializer.Serialize(new{time=Time,sequence=Sequence,source="full-server-state",policyInput=false,scope="raw diagnostics only; counts forbidden in policy and fit features",matchState=MatchState,
                 heroes=Buffer.Heroes,troopers=Buffer.Counts,trooperEntities=Buffer.Troopers,structures=Buffer.Structures,captureMs=CaptureMs});
             double serializeMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;started=Stopwatch.GetTimestamp();
             string sha256=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload))).ToLowerInvariant();

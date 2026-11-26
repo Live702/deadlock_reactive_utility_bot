@@ -27,7 +27,7 @@ internal static class ProactiveExitObserver
         {Console.WriteLine("N5_PROACTIVE_EXIT_UNKNOWN invalid developer last-standing count; no transition");return;}
         var eligibility=ProactiveExit.Evaluate(frame.Self.Team,lane,map,null,lastStanding);
         bool eligible=eligibility.Reason=="no admitted attractive opportunity elsewhere";
-        if(eligible && assessment!=null && assessment.UnknownThreats==0 && frame.UnknownEnemyHeroCandidates==0 && (frame.UnknownEnemyLaneCandidates?.Values.Sum()??1)==0)
+        if(eligible && assessment!=null && assessment.Sensing==SensingStatus.Ready && frame.Sensing==SensingStatus.Ready)
         foreach(var target in frame.AdmittedEntities.Where(e=>e.Kind is "NeutralUnit" or "EnemyHero" && e.Alive==true &&
             path.Project(e.Position,frame.Self.Team).LateralDistance>500 && envelope.FarmSafe(e.Position)).OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)))
         {

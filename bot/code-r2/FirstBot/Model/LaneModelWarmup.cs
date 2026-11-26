@@ -23,7 +23,7 @@ public static class LaneModelWarmup
         {
             var self=new ObservedEntity(999,team,paths[lane].AtProgress(paths[lane].Length*.4f,team),"Self",Alive:true,Lane:lane);
             var entities=troops.Concat(new[]{new ObservedEntity(888,team==2?3:2,paths[lane].AtProgress(paths[lane].Length*.6f,team),"Structure",Alive:true,Lane:lane,StructureRange:600){StructureRole="guardian"}}).ToArray();
-            var frame=new PolicyFrame(0,self,entities,0,"synthetic initialization only",UnknownEnemyLaneCandidates:new Dictionary<int,int>{{1,0},{4,0},{6,0}});
+            var frame=new PolicyFrame(0,self,entities,"synthetic initialization only",Sensing:SensingStatus.Ready);
             var envelope=LanePositioning.Envelope(frame,lane,paths);
             var plan=new LanePositioning().Plan(frame,lane,paths,0,envelope);
             _=envelope.Safe(plan.Destination);_=envelope.FarmSafe(self.Position);_=envelope.RetreatStep(self.Position);_=envelope.GroundRetreatStep(self.Position);_=envelope.GroundRejoinStep(self.Position);_=envelope.Opportunity(self.Position);
@@ -104,7 +104,7 @@ public static class LaneModelWarmup
     public static string FirstFrameSignature(IReadOnlyDictionary<int,LaneGeometry> paths,ActorGroundReference reference)
     {
         var self=new ObservedEntity(999,2,paths[1].AtProgress(500,2),"Self",Alive:true,Lane:1);
-        var frame=new PolicyFrame(1,self,[],0,"synthetic first-frame equality probe");
+        var frame=new PolicyFrame(1,self,[],"synthetic first-frame equality probe");
         return JsonSerializer.Serialize(new LanePositioning().Plan(frame,1,paths,0,groundReference:reference),new JsonSerializerOptions{IncludeFields=true});
     }
 }
