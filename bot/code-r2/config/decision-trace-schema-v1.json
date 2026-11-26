@@ -105,7 +105,9 @@
     "damageBudgetCost",
     "switchingCost",
     "retreatHealthBonus",
-    "remainingHpThreatCost"
+    "remainingHpThreatCost",
+    "incomingStructureResponse",
+    "seenWalkerWindupResponse"
   ],
   "activityTermIds": {
     "1001": "positionUtility",
@@ -114,7 +116,9 @@
     "1004": "damageBudgetCost",
     "1005": "switchingCost",
     "1006": "retreatHealthBonus",
-    "1007": "remainingHpThreatCost"
+    "1007": "remainingHpThreatCost",
+    "1008": "incomingStructureResponse",
+    "1009": "seenWalkerWindupResponse"
   },
   "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms",
   "movementParameterReasons": {
@@ -181,5 +185,45 @@
     "N5_NATIVE_TARGET_RECEIPT": "shared adapter before/after Enemy, chosen, SetEnemy-on-change, enemy-change time, actor/command/tick/phase; UNKNOWN retained",
     "N5_NATIVE_COMMAND_RECEIPT": "shared adapter before/after native masks and native yaw, final axes, actor/command/tick/phase; native view preserved",
     "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof"
+  },
+  "structureDangerTerms": {
+    "rowType": "terms",
+    "reason": 1400,
+    "features": [
+      "candidate",
+      "guardianStand",
+      "guardianRangeMargin",
+      "stompStand",
+      "stompHullMargin",
+      "stompPositionMargin",
+      "stompEscapeLatency",
+      "stompWindupExtra",
+      "meleeStand",
+      "laserStand",
+      "barrageStand",
+      "guardianPath",
+      "stompPath",
+      "meleePath",
+      "rangedPath",
+      "total",
+      "hullMarginUnits",
+      "positionMarginUnits",
+      "escapeLatencyUnits",
+      "guardianMarginUnits",
+      "candidateX",
+      "candidateY",
+      "candidateZ",
+      "knownNativeRoutePeak",
+      "guardianHullMargin",
+      "guardianPositionMargin",
+      "guardianEscapeLatency"
+    ],
+    "authority": "finite soft L5 cost; conservative horizontal geometry; straight-path proxy plus peak over remaining known native route segments"
+  },
+  "structureDangerReasons": {
+    "1402": "persona/L5 profile: hull,position,speed,latency,guardianMargin,falloff,guardianWeight,tankedScale,stompWeight,meleeWeight,laserWeight,barrageWeight,pathWeight,windupMultiplier,incomingRetreatWeight,windupRetreatWeight,memorySeconds,escapeStep,routeMatchDistance",
+    "1410": "activity id, signed incoming response, signed windup response, own last structure damage time (-1 absent)",
+    "1411": "own incoming structure damage timestamp; header target is source full handle",
+    "1412": "seen Walker cast-start time, predicted nominal windup end; header target is admitted Walker"
   }
 }
