@@ -4,7 +4,7 @@ r=Path(__file__).resolve().parents[1]
 source=(r/'FirstBot/LeashingNativeController.NativeAim.cs').read_text()
 hook=source.split('internal static void ApplyNativeInput(',1)[1].split('private static void ObserveNativeActions(',1)[0]
 for forbidden in ['Viewangles!.X=','Viewangles.X=','brain.ApplyMovement(','.Motor.Apply(','proof.Allows(']:assert forbidden not in hook,forbidden
-assert 'ValveAimResearchAdapter.ComposeNative(command,world)' in hook
+assert 'ValveAimResearchAdapter.ComposeNative(command,world,service,jump)' in hook
 assert 'Viewangles' not in hook
 target=source.split('private static void SetNativeEnemy(',1)[1].split('private static bool ApplyNativeAim(',1)[0]
 assert 'NativeAdapter.TickTarget(pawn,chosen)' in target

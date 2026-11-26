@@ -1,0 +1,62 @@
+using System.Numerics;
+using System.Reflection;
+using DeadworksManaged.Api;
+using MetaBot.Decision.Motor;
+int checks=0;
+void Check(bool ok,string message){if(!ok)throw new Exception(message);checks++;}
+var sdk=typeof(Bots).GetMethod("WriteMove",BindingFlags.NonPublic|BindingFlags.Static)??throw new Exception("SDK writer missing");
+foreach(float f in new[]{-1f,-.5f,-.01f,-.0099f,0f,.0099f,.01f,.5f,1f})
+foreach(float l in new[]{-1f,-.01f,-.0099f,0f,.0099f,.01f,1f})
+{
+    var expected=new CCitadelUserCmdPB();sdk.Invoke(null,new object[]{expected,f,l,13f,90f,0UL});
+    var actual=DirectionalInput.Encode(f,l);
+    Check(actual.Forward==expected.Base.Forwardmove&&actual.Left==expected.Base.Leftmove&&actual.Buttons==expected.Base.ButtonsPb.Buttonstate1&&actual.Buttons==expected.Base.ButtonsPb.Buttonstate2,"SDK golden axes/deadzone/keys mismatch");
+}
+var view=new CMsgQAngle{X=13,Y=90,Z=-2};
+var buttons=new CInButtonStatePB{Buttonstate1=ulong.MaxValue,Buttonstate2=ulong.MaxValue,Buttonstate3=ulong.MaxValue};
+var native=new CBaseUserCmdPB{Viewangles=view,ButtonsPb=buttons,Forwardmove=.2f,Leftmove=-.3f,Upmove=.7f};var command=new CCitadelUserCmdPB{Base=native};
+var service=new ValveAimResearchAdapter.ServiceButtons(ulong.MaxValue,ulong.MaxValue,ulong.MaxValue,"test service snapshot; command age UNKNOWN");
+var receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitX,service,jumpRequested:true);
+Check(ReferenceEquals(native.Viewangles,view)&&view.X==13&&view.Y==90&&view.Z==-2,"native view changed");
+Check(native.Forwardmove==0&&native.Leftmove== -1&&native.Upmove==.7f,"final projected/deadzoned axes incorrect");
+Check((buttons.Buttonstate1&DirectionalInput.Mask)==1024&&(buttons.Buttonstate2&DirectionalInput.Mask)==1024,"held+changed keys not derived from final native-yaw projection");
+Check((buttons.Buttonstate1&~(DirectionalInput.Mask|0x2003UL))==0&&buttons.Buttonstate3==0x2001,"unowned ability/misc bits leaked");
+Check((buttons.Buttonstate1&0x2003UL)==0x2003&&(buttons.Buttonstate2&0x2003UL)==0x2003,"snapshot Attack/Reload or path-requested Jump lost");
+Check(receipt.DirectionKeysWritten&&receipt.RequestedDirectionKeys==1024&&receipt.ButtonsBefore1==ulong.MaxValue,"before/after direction receipts missing");
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitX,service);
+Check((buttons.Buttonstate1&2)==0&&(buttons.Buttonstate2&2)==0&&(buttons.Buttonstate3&2)==0,"snapshot Jump carried without OUR path request");
+native.ButtonsPb=null;view.Y=0;
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitX);
+Check(receipt.ButtonsBefore1 is null&&receipt.Status.StartsWith("UNKNOWN")&&receipt.ServiceSnapshot is null,"absent native/raw button state fabricated as known");
+Check(native.ButtonsPb!.Buttonstate1==8&&native.ButtonsPb.Buttonstate2==8&&native.ButtonsPb.Buttonstate3==0,"missing PB did not receive owned movement keys");
+Check((native.ButtonsPb.Buttonstate1&0x2001UL)==0,"Attack or Reload synthesized from missing native data");
+native.ButtonsPb.Buttonstate1=1;native.ButtonsPb.Buttonstate2=1;
+receipt=ValveAimResearchAdapter.ComposeNative(command,new(.0099f,-.0099f));
+Check(native.Forwardmove==0&&native.Leftmove==0&&native.ButtonsPb.Buttonstate1==1&&native.ButtonsPb.Buttonstate2==1,"zero-axis frame altered incoming PB buttons");
+native.ButtonsPb=null;native.Forwardmove=.12f;native.Leftmove=-.34f;
+receipt=ValveAimResearchAdapter.ComposeNative(command,null);
+Check(!receipt.DirectionKeysWritten&&receipt.RequestedDirectionKeys is null&&native.ButtonsPb is null&&native.Forwardmove==.12f&&native.Leftmove==-.34f,"Valve movement executor control changed");
+native.Viewangles=null;
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitY);
+Check(native.Viewangles is null&&native.Forwardmove==0&&native.Leftmove==0&&receipt.Status.StartsWith("UNKNOWN"),"unknown native yaw got synthetic view or unsafe movement");
+Check(native.ButtonsPb is null&&!receipt.DirectionKeysWritten,"unknown yaw emitted direction keys or created a PB");
+native.Viewangles=view;view.Y=0;
+native.ButtonsPb=new CInButtonStatePB{Buttonstate1=ulong.MaxValue,Buttonstate2=19,Buttonstate3=35};
+var beforeZero=native.ButtonsPb.Clone();
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.Zero,service,jumpRequested:true);
+Check(!receipt.DirectionKeysWritten&&native.ButtonsPb.Equals(beforeZero),"zero-axis passthrough must not mask any incoming PB state");
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitX,new(0,0,0,"known-zero service snapshot"));
+Check(native.ButtonsPb.Buttonstate1==8&&native.ButtonsPb.Buttonstate2==8&&native.ButtonsPb.Buttonstate3==0,"PB Attack/abilities or snapshot movement improperly carried instead of snapshot Attack|Reload only");
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitX,new(1,0,8192,"service snapshot, age UNKNOWN"));
+Check(native.ButtonsPb.Buttonstate1==9&&native.ButtonsPb.Buttonstate2==8&&native.ButtonsPb.Buttonstate3==8192,"service triple per-state Attack/Reload not carried exactly");
+Check(receipt.ServiceSnapshot!.Held==1&&receipt.ServiceSnapshot.Scroll==8192&&receipt.ButtonSource.Contains("age UNKNOWN"),"full service snapshot/provenance not retained in receipt");
+Check(ValveAimResearchAdapter.NeedsDirectionKeys(command,Vector2.UnitX)&&!ValveAimResearchAdapter.NeedsDirectionKeys(command,Vector2.Zero)&&!ValveAimResearchAdapter.NeedsDirectionKeys(command,null),"schema sampling token only for owned nonzero final motion");
+var beforeInvalid=native.ButtonsPb.Clone();
+receipt=ValveAimResearchAdapter.ComposeNative(command,new(float.NaN,1),service);
+Check(native.Forwardmove==0&&native.Leftmove==0&&!receipt.DirectionKeysWritten&&native.ButtonsPb.Equals(beforeInvalid),"invalid world move wrote keys or masked pass-through PB");
+view.Y=float.NaN;
+receipt=ValveAimResearchAdapter.ComposeNative(command,Vector2.UnitX,service);
+Check(float.IsNaN(view.Y)&&!receipt.DirectionKeysWritten&&native.ButtonsPb.Equals(beforeInvalid)&&!ValveAimResearchAdapter.NeedsDirectionKeys(command,Vector2.UnitX),"nonfinite native yaw was changed or used to authorize keys");
+var missing=new CCitadelUserCmdPB();receipt=ValveAimResearchAdapter.ComposeNative(missing,Vector2.UnitX);
+Check(missing.Base is null&&!receipt.DirectionKeysWritten&&receipt.Status.StartsWith("UNKNOWN"),"missing base fabricated as an applied command");
+Console.WriteLine($"PASS {checks} SDK/protobuf direction checks; no native or game function invoked; raw native fire preservation remains unverified");

@@ -44,7 +44,7 @@ internal static partial class LeashingNativeController
         internal LeashMovementExecutor Executor;
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
-        internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
+        internal int NativeInputTick=-1,LastReselectionTick=-1,DirectionFrameTick=-1;internal byte DirectionFrameKinds;internal long NativeInputCalls;
         internal long NativeGunFired,NativeConfirmedTrooperKills;
         internal float NextNativeActions;
         internal readonly Dictionary<uint,(string Name,int Upgrades)> NativeAbilities=new();
@@ -280,7 +280,9 @@ internal static partial class LeashingNativeController
         else a.NativeOrder.Clear();
         // ApplyMovement supplies locomotion/jump only. Preserve our exact custom view and replace all attack channels below.
         b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
-        ulong movement=b.ButtonsPb.Buttonstate1&(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight|InputButton.Jump);
+        var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
+        b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
+        ulong movement=encoded.Buttons|(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump);
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);

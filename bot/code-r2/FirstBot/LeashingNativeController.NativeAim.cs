@@ -2,6 +2,7 @@ using System.Diagnostics;
 using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
 using System.Numerics;
 using DeadworksManaged.Api;
+using DeadworksManaged.Game;
 using MetaBot.Model;
 using MetaBot.Decision;
 using MetaBot.Decision.Activities;
@@ -112,15 +113,33 @@ internal static partial class LeashingNativeController
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
-        var receipt=ValveAimResearchAdapter.ComposeNative(command,world);
+        var service=ValveAimResearchAdapter.NeedsDirectionKeys(command,world)?ReadServiceButtons(pawn):null;
+        bool jump=running&&intent.Fresh(tick)&&a.Executor==LeashMovementExecutor.Ours&&a.NeedsJump;
+        var receipt=ValveAimResearchAdapter.ComposeNative(command,world,service,jump);
+        if(a.DirectionFrameTick!=tick){a.DirectionFrameTick=tick;a.DirectionFrameKinds=0;}
+        a.DirectionFrameKinds|=(byte)(receipt.DirectionKeysWritten?1:2);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove});
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove,
+            finalHeld=b.ButtonsPb?.Buttonstate1,finalChanged=b.ButtonsPb?.Buttonstate2,finalScroll=b.ButtonsPb?.Buttonstate3,
+            finalDirectionHeld=b.ButtonsPb is{} heldBits?(ulong?)(heldBits.Buttonstate1&DirectionalInput.Mask):null,
+            finalDirectionChanged=b.ButtonsPb is{} changedBits?(ulong?)(changedBits.Buttonstate2&DirectionalInput.Mask):null});
         a.NativeInputCalls++;a.NativeInputTick=tick;
         float attack=b.ButtonsPb is{} knownButtons?(knownButtons.Buttonstate1&(ulong)InputButton.Attack)!=0?1:0:float.NaN;
         Span<float> values=stackalloc float[4]{attack,b.Forwardmove,b.Leftmove,(float)a.Executor};
         Emit(a,TraceRowType.Parameter,values,123,0x80000000);
         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
+    }
+    private static ValveAimResearchAdapter.ServiceButtons ReadServiceButtons(CCitadelPlayerPawn? pawn)
+    {
+        try
+        {
+            if(pawn is not{IsValid:true}||pawn.Schema is not Schema.CBasePlayerPawn schema||schema.m_pMovementServices is not{} services)
+                return new(null,null,null,"UNKNOWN: pawn/movement services unavailable");
+            var states=services.m_nButtons.m_pButtonStates;
+            return new(states[0],states[1],states[2],"live movement-service snapshot; age relative to incoming command UNKNOWN, potentially prior processed input");
+        }
+        catch(Exception error){return new(null,null,null,"UNKNOWN: movement-service schema read "+error.GetType().Name);}
     }
     private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)
     {
@@ -149,8 +168,12 @@ internal static partial class LeashingNativeController
             {
                 if(e.Event==EModifierEvent.GunFired)a.NativeGunFired++;
                 uint recipient=e.Target?.EntityHandle??0;
-                Span<float> values=stackalloc float[3]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16};
-                var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=7};Trace?.Append(in h,values);
+                byte frameKind=a.DirectionFrameTick==GlobalVars.TickCount?a.DirectionFrameKinds:(byte)0;
+                Span<float> values=stackalloc float[4]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16,frameKind};
+                var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=15};Trace?.Append(in h,values);
+                if(e.Event==EModifierEvent.GunFired)EvidenceJournalWorker.EnqueueDiagnostic("N5_GUN_COMMAND_FRAME",new{actor=a.Handle,tick=GlobalVars.TickCount,
+                    frameKind,frameType=frameKind==1?"key-write":frameKind==2?"button-pass-through":frameKind==3?"mixed":"UNKNOWN: no same-tick command receipt yet",
+                    scope="same actor/tick association only; event has no command identity; never use previous tick as current"});
             }
         }
         if(e.Event==EModifierEvent.DamageTaken&&e.Damage is{} newer&&newer.Victim is{} changed&&NativeLethals.TryGetValue(changed.EntityHandle,out var prior)&&GlobalVars.TickCount>prior.Tick&&newer.HealthBefore>0)NativeLethals.Remove(changed.EntityHandle);

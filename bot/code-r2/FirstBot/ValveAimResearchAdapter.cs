@@ -1,4 +1,5 @@
 using System.Numerics;
+using MetaBot.Decision.Motor;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 
@@ -10,9 +11,17 @@ public sealed class ValveAimResearchAdapter
         uint? Chosen, uint? EnemyBefore, uint? EnemyAfter, bool? DisagreesBefore,
         bool? DisagreesAfter, bool? EnemyChangedBetweenSamples, bool SetEnemyIssued,
         float? EnemyChangedTime, string EnemyChangedTimeStatus);
+    public sealed record ServiceButtons(ulong? Held,ulong? Changed,ulong? Scroll,string Status);
     public sealed record CommandReceipt(string Status, float? NativeYaw, ulong? ButtonsBefore1,
         ulong? ButtonsBefore2, ulong? ButtonsBefore3, ulong? ButtonsAfter1, ulong? ButtonsAfter2,
-        ulong? ButtonsAfter3, bool MovementAxesWritten);
+        ulong? ButtonsAfter3, bool MovementAxesWritten)
+    {
+        public bool DirectionKeysWritten {get;init;}
+        public ulong? RequestedDirectionKeys {get;init;}
+        public string FrameType {get;init;}="button-pass-through";
+        public ServiceButtons? ServiceSnapshot {get;init;}
+        public string ButtonSource {get;init;}="incoming PB untouched; raw CInButtonState unobserved";
+    }
 
     // Caller supplies its own current admitted choice. Null means explicitly no chosen target.
     // A disagreement is observed before correcting it; it is not proof who changed the enemy.
@@ -77,38 +86,50 @@ public sealed class ValveAimResearchAdapter
     // Null ourWorldMove means Valve executor: preserve native axes. Vector2.Zero means OUR stop.
     // For our executor, magnitude below1 is analog throttle; larger vectors are normalized.
     // Native view is never created or written, and no attack bit is synthesized.
-    public static CommandReceipt ComposeNative(CCitadelUserCmdPB command, Vector2? ourWorldMove)
+    public static CommandReceipt ComposeNative(CCitadelUserCmdPB command,Vector2? ourWorldMove,
+        ServiceButtons? serviceSnapshot=null,bool jumpRequested=false)
     {
-        var native = command.Base;
-        if (native is null)
-            return new("UNKNOWN: native command base absent", null, null, null, null, null, null, null, false);
-        var view = native.Viewangles;
-        float? yaw = view is not null && float.IsFinite(view.Y) ? view.Y : null;
-        var buttons = native.ButtonsPb;
-        ulong? b1 = buttons?.Buttonstate1, b2 = buttons?.Buttonstate2, b3 = buttons?.Buttonstate3;
-        if (buttons is not null)
+        var native=command.Base;
+        if(native is null)return new("UNKNOWN: native command base absent",null,null,null,null,null,null,null,false);
+        var view=native.Viewangles;float? yaw=view is not null&&float.IsFinite(view.Y)?view.Y:null;
+        var before=native.ButtonsPb;ulong? b1=before?.Buttonstate1,b2=before?.Buttonstate2,b3=before?.Buttonstate3;
+        string status=before is null?"UNKNOWN: native PB buttons absent":"KNOWN: incoming PB snapshot";
+        bool written=false;ulong? directions=null;
+        if(ourWorldMove is{} move)
         {
-            buttons.Buttonstate1 = MaskButtons(buttons.Buttonstate1);
-            buttons.Buttonstate2 = MaskButtons(buttons.Buttonstate2);
-            buttons.Buttonstate3 = MaskButtons(buttons.Buttonstate3);
-        }
-        string status = buttons is null ? "UNKNOWN: native buttons absent" : "KNOWN";
-        bool written = false;
-        if (ourWorldMove is { } move)
-        {
-            written = true;
-            if (yaw is { } nativeYaw && TryProjectAxes(move, nativeYaw, out var axes))
-            { native.Forwardmove = axes.X; native.Leftmove = axes.Y; }
-            else
+            written=true;
+            if(yaw is{} nativeYaw&&TryProjectAxes(move,nativeYaw,out var axes))
             {
-                native.Forwardmove = 0; native.Leftmove = 0;
-                status = "UNKNOWN: native yaw or movement invalid; our axes stopped";
+                var encoded=DirectionalInput.Encode(axes.X,axes.Y);
+                native.Forwardmove=encoded.Forward;native.Leftmove=encoded.Left;directions=encoded.Buttons;
             }
+            else
+            {native.Forwardmove=0;native.Leftmove=0;directions=0;status="UNKNOWN: native yaw or movement invalid; our axes stopped";}
         }
-        if (yaw is null && status == "KNOWN") status = "UNKNOWN: native yaw absent/nonfinite";
-        return new(status, yaw, b1, b2, b3, buttons?.Buttonstate1, buttons?.Buttonstate2,
-            buttons?.Buttonstate3, written);
+        bool keyWrite=directions is{} keys&&keys!=0;
+        if(keyWrite)
+        {
+            var buttons=native.ButtonsPb??=new CInButtonStatePB();
+            ulong jump=jumpRequested?(ulong)InputButton.Jump:0;
+            // n2 03.05.02: ONLY observed service Attack/Reload may be carried.
+            // This is NOT the incoming command's raw state; command age UNKNOWN.
+            buttons.Buttonstate1=MaskButtons(serviceSnapshot?.Held??0)|directions!.Value|jump;
+            buttons.Buttonstate2=MaskButtons(serviceSnapshot?.Changed??0)|directions.Value|jump;
+            buttons.Buttonstate3=MaskButtons(serviceSnapshot?.Scroll??0);
+            status=serviceSnapshot is{Held:not null,Changed:not null,Scroll:not null}
+                ?"RESEARCH: native fire carried from movement-service snapshot; age UNKNOWN, potentially prior processed input"
+                :"UNKNOWN: movement-service buttons unavailable; native fire suppressed on key-write frame";
+        }
+        // No PB assignment/mask on zero-axis or Valve-executor frames.
+        var after=native.ButtonsPb;
+        return new(status,yaw,b1,b2,b3,after?.Buttonstate1,after?.Buttonstate2,after?.Buttonstate3,written)
+        {DirectionKeysWritten=keyWrite,RequestedDirectionKeys=directions,FrameType=keyWrite?"key-write":"button-pass-through",
+            ServiceSnapshot=serviceSnapshot,ButtonSource=keyWrite?"movement-service snapshot Attack|Reload + OUR motion; command age UNKNOWN":"incoming PB untouched; raw CInButtonState unobserved"};
     }
+
+    public static bool NeedsDirectionKeys(CCitadelUserCmdPB command,Vector2? ourWorldMove)
+        =>ourWorldMove is{} move&&command.Base?.Viewangles is{} view&&TryProjectAxes(move,view.Y,out var axes)
+            &&DirectionalInput.Encode(axes.X,axes.Y).Buttons!=0;
 
     public static ulong MaskButtons(ulong nativeButtons) =>
         nativeButtons & (ulong)(InputButton.Attack | InputButton.Reload);
