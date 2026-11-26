@@ -31,6 +31,15 @@ var jitterOrders=new NativeMovementOrder();Require(jitterOrders.Update(1,99,Vect
 int jitterReorders=0;for(int t=1;t<=128;t++)if(jitterOrders.Update(1,99,new(t*4,0,0),new(1000+149*MathF.Sin(t*.1f),0,0),t/64f)!=MoveOrderReason.None)jitterReorders++;
 Require(jitterReorders==0,"sub150 waypoint jitter at64Hz does not cause a native re-order storm while progressing");
 orders.Clear();Require(orders.Update(2,100,new(900,0,0),new(1000,0,0),8)==MoveOrderReason.Goal&&orders.Update(2,100,new(900,0,0),new(1000,0,0),12)==MoveOrderReason.None,"near-goal holding does not count as a path stall");
+var nearOrders=new NativeMovementOrder();
+Require(nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),0,25)==MoveOrderReason.Goal,"near-stall fixture initializes");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),2.99f,25)==MoveOrderReason.None,"near-stall waits for existing3s window");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),3,25)==MoveOrderReason.Stall,"run9 108u no-progress case retries outside follower arrival radius");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),3.01f,25)==MoveOrderReason.None&&nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),6,25)==MoveOrderReason.Stall,"near-stall retries keep existing3s backoff");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(25,0,100),9,25)==MoveOrderReason.None,"XY arrival boundary ignores height, as the SDK follower does");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(10,0,0),12,25)==MoveOrderReason.None,"current nearby goal does not retry against old108u order");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(25.01f,0,0),15,25)==MoveOrderReason.Stall,"just outside actual arrival radius remains recoverable");
+Require(nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),18,float.NaN)==MoveOrderReason.None,"invalid arrival radius never causes retry spam");
 var limited=new MotorOutput(0,0,20,30,false,false,"reaction");Vector3 sourceEye=new(10000,-10000,1000),look=LeashExecutionRules.LookPoint(sourceEye,limited),direction=look-sourceEye;
 float reconstructedYaw=MathF.Atan2(direction.Y,direction.X)*180/MathF.PI,reconstructedPitch=-MathF.Atan2(direction.Z,new Vector2(direction.X,direction.Y).Length())*180/MathF.PI;
 Require(MathF.Abs(reconstructedYaw-limited.Yaw)<.001f&&MathF.Abs(reconstructedPitch-limited.Pitch)<.001f,"ApplyMovement lookAt reconstructs our limited angles, not target snap angles");

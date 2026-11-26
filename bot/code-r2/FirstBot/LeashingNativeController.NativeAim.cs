@@ -56,7 +56,8 @@ internal static partial class LeashingNativeController
         if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)
         {
             uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
-            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime);
+            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
+                retryOutsideArrivalRadius:a.Executor==LeashMovementExecutor.Ours?a.Follower?.ArriveRadius??25:null);
             if(a.Executor==LeashMovementExecutor.Ours)
             {
                 if(reason!=MoveOrderReason.None){a.Follower=null;a.BootstrapActive=false;a.NextPath=0;}

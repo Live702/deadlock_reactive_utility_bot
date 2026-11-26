@@ -8,11 +8,21 @@ public struct NativeMovementOrder
     public bool Active {get;private set;}
     private uint life,brain;private Vector3 goal,progress;private float progressAt;
     public void Clear()=>Active=false;
-    public MoveOrderReason Update(uint currentLife,uint currentBrain,Vector3 self,Vector3 destination,float now)
+    public MoveOrderReason Update(uint currentLife,uint currentBrain,Vector3 self,Vector3 destination,float now,float? retryOutsideArrivalRadius=null)
     {
         bool changed=!Active||life!=currentLife||brain!=currentBrain||Vector3.Distance(goal,destination)>=150||now<progressAt;
         if(!changed&&Vector3.Distance(progress,self)>=100){progress=self;progressAt=now;}
-        bool stalled=!changed&&now-progressAt>=3&&Vector3.Distance(self,goal)>300;
+        // OUR follower uses XY arrival at its declared radius. Its CURRENT goal
+        // can move <150u without a new order, so do not test the cached goal.
+        // Omitted radius preserves the existing native-executor/facing contract.
+        bool stalled=false;
+        if(!changed&&now-progressAt>=3)
+        {
+            float radius=retryOutsideArrivalRadius??300;
+            float remaining=retryOutsideArrivalRadius.HasValue
+                ?Vector2.Distance(new(self.X,self.Y),new(destination.X,destination.Y)):Vector3.Distance(self,goal);
+            stalled=float.IsFinite(radius)&&radius>=0&&remaining>radius;
+        }
         if(changed||stalled)
         {Active=true;life=currentLife;brain=currentBrain;goal=destination;progress=self;progressAt=now;return stalled?MoveOrderReason.Stall:MoveOrderReason.Goal;}
         return MoveOrderReason.None;
