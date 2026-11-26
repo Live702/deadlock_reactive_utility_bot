@@ -19,14 +19,24 @@ def frame_checks(frames):
  if not costs:failures.append('no post-warmup cost evidence')
  return dict(failures=sorted(set(failures)),missingTicks=missing,firstExpectedPostWarmupTick=first,lastTick=last,
              p95=costs[math.ceil(.95*len(costs))-1] if costs else None,max=max(costs,default=None),postWarmupCount=len(costs))
-def inventory_checks(raw,start,end):
+def inventory_checks(raw,start,end,require_candidates=False):
  rows=records(raw,'N5_STRUCTURE_INVENTORY ');failures=[]
  if not rows:return dict(failures=['inventory verification missing'],comparisons=0)
  if any(r.get('verified') is not True or not r.get('expected') or r.get('actual')!=r['expected'] for r in rows):failures.append('inventory verification unequal/empty')
  gaps=[b['time']-a['time'] for a,b in zip(rows,rows[1:])]
  if rows[0]['time']>start or end-rows[-1]['time']>10.5 or any(not 0<g<=10.5 for g in gaps):failures.append('inventory verification coverage/cadence gap')
  if 'lane-fixture-created' not in raw or raw.index('N5_STRUCTURE_INVENTORY ')>raw.index('lane-fixture-created'):failures.append('inventory not seeded before actors')
- return dict(failures=failures,comparisons=len(rows),maxGap=max(gaps,default=None),first=rows[0]['time'],last=rows[-1]['time'])
+ candidate_rows=records(raw,'N5_CANDIDATE_INVENTORY ')
+ if require_candidates:
+  seeds=[r for r in candidate_rows if r.get('kind')=='startup-seed']
+  audits=[r for r in candidate_rows if r.get('kind') in ['10-second-full-scan-equivalence','unknown-lifecycle-full-scan']]
+  if len(seeds)!=1 or not audits:failures.append('candidate identity seed/audit absent')
+  if any(r.get('equivalent') is not True or r.get('missing') or r.get('extra') for r in audits):failures.append('candidate identity equivalence mismatch')
+  if seeds and 'lane-fixture-created' in raw and raw.index('N5_CANDIDATE_INVENTORY ')>raw.index('lane-fixture-created'):failures.append('candidate identity seed after actors')
+  times=([seeds[0]['time']] if seeds else [])+[r['time'] for r in audits]
+  if not times or end-times[-1]>10.5 or any(not 0<=b-a<=10.5 for a,b in zip(times,times[1:])):failures.append('candidate identity equivalence coverage gap')
+  if 'N5_CANDIDATE_INVENTORY_INVALID ' in raw:failures.append('candidate inventory invalidated run')
+ return dict(failures=failures,comparisons=len(rows),maxGap=max(gaps,default=None),first=rows[0]['time'],last=rows[-1]['time'],candidateComparisons=len(candidate_rows),candidateAuditRequired=require_candidates)
 def snapshot_checks(snapshots,minimum_span,*,expected_actor_count=3,minimum_alive_seconds=595,safety_phases=('laning',)):
  failures=[];inside=[];buffer=[];alive=collections.defaultdict(list);minimum={};catalog_seen=False
  if not snapshots:return dict(failures=['snapshot journal empty'])

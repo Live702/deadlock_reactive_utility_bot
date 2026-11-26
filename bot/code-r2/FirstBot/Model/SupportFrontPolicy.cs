@@ -5,8 +5,10 @@ public static class SupportFrontPolicy
 {
     public static float? Select(IEnumerable<float> groundedFriendlyProgress)
     {
-        var firstTwo=groundedFriendlyProgress.OrderByDescending(p=>p).Take(2).ToArray();
-        return firstTwo.Length<2?null:firstTwo[1];
+        float first=float.NegativeInfinity,second=float.NegativeInfinity;int count=0;
+        foreach(float progress in groundedFriendlyProgress)
+        {count++;if(progress>=first){second=first;first=progress;}else if(progress>second)second=progress;}
+        return count<2?null:second;
     }
     public static float Goal(float support,float? enemy)=>MathF.Max(0,MathF.Min(support-200,enemy is{} e?e-200:float.PositiveInfinity));
     public static bool GoalAllowed(float goal,float? support)=>support is not{} s || goal<=s;

@@ -7,7 +7,7 @@ using System.Text.Json;
 // Single bounded disk transport. Receives immutable serialized strings; never calls the game API.
 internal static class EvidenceJournalWorker
 {
-    private readonly record struct Record(string Path,string Line,string Marker,Func<(string Line,string Marker)>? Generate=null,Combat028Packet? Packet=null);
+    private readonly record struct Record(string Path,string Line,string Marker,Func<(string Line,string Marker)>? Generate=null,Combat028Packet? Packet=null,WorldSnapshotPacket? Snapshot=null);
     private const int Capacity=256;
     private static BlockingCollection<Record>? Queue;
     private static Thread? Worker;
@@ -43,10 +43,9 @@ internal static class EvidenceJournalWorker
         {Interlocked.Increment(ref Dropped);throw new InvalidOperationException("Evidence worker overflow/failure: run invalid",Failure);}
         int depth=Queue.Count;Interlocked.Increment(ref DepthHistogram[depth]);MaximumDepth=Math.Max(MaximumDepth,depth);
     }
-    // Capture native values before calling this; factory runs only on disk worker.
     internal static void EnqueueDeferred(string path,Func<(string Line,string Marker)> generate)
     {
-        if(Queue==null || Failure!=null || !Queue.TryAdd(new(path,"","",generate)))
+        if(Queue==null || Failure!=null || !Queue.TryAdd(new(path,"","",Generate:generate)))
         {Interlocked.Increment(ref Dropped);throw new InvalidOperationException("Evidence worker overflow/failure: run invalid",Failure);}
         int depth=Queue.Count;Interlocked.Increment(ref DepthHistogram[depth]);MaximumDepth=Math.Max(MaximumDepth,depth);
     }
@@ -54,6 +53,12 @@ internal static class EvidenceJournalWorker
     {
         if(Queue==null || Failure!=null || !Queue.TryAdd(new(path,"","",Packet:packet)))
         {Interlocked.Increment(ref Dropped);throw new InvalidOperationException("Evidence worker overflow/failure: run invalid",Failure);}
+        int depth=Queue.Count;Interlocked.Increment(ref DepthHistogram[depth]);MaximumDepth=Math.Max(MaximumDepth,depth);
+    }
+    internal static void EnqueueSnapshot(string path,in WorldSnapshotPacket packet)
+    {
+        if(Queue==null || Failure!=null || !Queue.TryAdd(new(path,"","",Snapshot:packet)))
+        {Interlocked.Increment(ref Dropped);throw new InvalidOperationException("Evidence snapshot overflow/failure: run invalid",Failure);}
         int depth=Queue.Count;Interlocked.Increment(ref DepthHistogram[depth]);MaximumDepth=Math.Max(MaximumDepth,depth);
     }
     internal static void Detach()
@@ -70,6 +75,11 @@ internal static class EvidenceJournalWorker
         Console.WriteLine("N5_EVIDENCE_DRAIN "+JsonSerializer.Serialize(new{drainMs=Stopwatch.GetElapsedTime(DrainStart).TotalMilliseconds,recordsDrained=Written-WrittenAtDrain,written=Written,dropped=Dropped,complete=true,scope="main-thread post-window join, including final completion-marker durability"}));
         Queue.Dispose();Queue=null;Worker=null;
     }
+    private static Record Format(Record record)
+    {
+        if(record.Snapshot is not{} packet)return record;
+        var formatted=packet.FormatOnWorker();return new(record.Path,formatted.Line,formatted.Marker);
+    }
     private static void Run()
     {
         var streams=new Dictionary<string,StreamWriter>();
@@ -85,12 +95,12 @@ internal static class EvidenceJournalWorker
                     {WriteStats(completion,false,0);completion.Flush();((FileStream)completion.BaseStream).Flush(true);statsAt=Stopwatch.GetTimestamp();}
                     continue;
                 }
-                batch.Add(first);
+                batch.Add(Format(first));
                 long batchStart=Stopwatch.GetTimestamp();
                 while(batch.Count<64 && !Queue.IsCompleted)
                 {
                     int remaining=100-(int)Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds;if(remaining<=0)break;
-                    if(Queue.TryTake(out var more,remaining))batch.Add(more);else break;
+                    if(Queue.TryTake(out var more,remaining))batch.Add(Format(more));else break;
                 }
                 for(int i=0;i<batch.Count;i++)
                 {

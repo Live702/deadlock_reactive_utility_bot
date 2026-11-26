@@ -7,6 +7,7 @@ from urllib.request import urlopen
 from cryptography import x509
 TOOL_ROOT=Path(__file__).resolve().parents[1]
 ROOT=Path(os.environ.get('N5_RUNTIME_ROOT',str(TOOL_ROOT))).resolve()
+SOURCE_ROOT=Path(os.environ.get('N5_SOURCE_ROOT',str(ROOT))).resolve()
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
 ENV_KEYS=['N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3']
@@ -15,6 +16,16 @@ def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def win(p):return subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
 def git(*args):return subprocess.check_output(['git','-C',str(ROOT),*args],text=True).strip()
+def source_git(*args):return subprocess.check_output(['git','-C',str(SOURCE_ROOT),*args],text=True).strip()
+def source_identity(runtime_root,source_root):
+    def query(root,*args):return subprocess.check_output(['git','-C',str(root),*args],text=True).strip()
+    def common(root):return (Path(root)/query(root,'rev-parse','--git-common-dir')).resolve()
+    if common(runtime_root)!=common(source_root):raise RuntimeError('Source root must be a worktree of the runtime repository')
+    status=query(source_root,'status','--porcelain').splitlines()
+    allowed=['?? demos/'] if Path(source_root).resolve()==Path(runtime_root).resolve() else []
+    if any(row not in allowed for row in status):raise RuntimeError('Commit native source before runtime')
+    return dict(root=str(Path(source_root).resolve()),commit=query(source_root,'rev-parse','HEAD'),clean=True,expectedUntracked=[row for row in status if row in allowed])
+
 def record(path,value):path.write_text(json.dumps(value,indent=2)+'\n')
 def live_hashes():
     result=[]
@@ -111,13 +122,14 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane'],default='movement');parser.add_argument('--long',action='store_true');a=parser.parse_args()
     if not (10<=a.seconds<=3600) or not a.label or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-' for c in a.label):raise RuntimeError('Invalid duration or run label.')
-    acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile=='004-counted-v4'
+    acceptance_profile=os.environ.get('N5_004_PROFILE');v4=acceptance_profile in ['004-counted-v4','004-diagnostic-v4']
     policy=json.loads((ROOT/'runtime-hold.json').read_text())
     if policy.get('status')!='lifted':raise RuntimeError('Runtime hold is not lifted; no launch.')
     tooling_status=subprocess.check_output(['git','-C',str(TOOL_ROOT),'status','--porcelain'],text=True).strip()
     if v4 and tooling_status:raise RuntimeError('Commit acceptance tooling before runtime')
     status=git('status','--porcelain').splitlines();expected_additions=[line for line in status if v4 and line=='?? demos/']
     if any(line not in expected_additions for line in status):raise RuntimeError('Commit tracked source and resolve unexpected additions before runtime')
+    native_source=source_identity(ROOT,SOURCE_ROOT)
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
     if not exe.is_file() or not exe.is_relative_to((ROOT/'server').resolve()):raise RuntimeError('Isolated executable missing or outside isolated tree.')
     logs=ROOT/'logs';logs.mkdir(exist_ok=True);prefix=logs/a.label
@@ -136,21 +148,22 @@ def main():
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
-    candidate=os.environ.get('N5_CANDIDATE_COMMIT',git('rev-parse','HEAD'))
+    candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
     acceptance_profile=os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
-    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
+    if a.mode=='lane' and acceptance_profile not in ['004-counted','004-diagnostic','004-counted-v4','004-diagnostic-v4']:raise RuntimeError('Lane run requires explicit N5_004_PROFILE')
     preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
-        if git('rev-parse',candidate+':'+tree)!=git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
-        executable=str(exe),pluginSHA256=digest(ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
+        if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
+    manifest=dict(utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),runtimeRootCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+        executable=str(exe),pluginSHA256=digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
     if a.mode=='lane':
         from frozen_004 import capture
         manifest['frozenClassifierSHA256']=capture()
+        if any(digest(SOURCE_ROOT/name)!=sha for name,sha in manifest['frozenClassifierSHA256'].items()):raise RuntimeError('Native source frozen classifier mismatch')
         manifest['acceptanceProfile']=acceptance_profile
         if v4:
             from wave_measure_004 import hashes
@@ -162,11 +175,11 @@ def main():
             manifest['effectiveN5']={k:v for k,v in sorted(env.items()) if k.startswith('N5_')}
             manifest['effectiveWSLENV']=env['WSLENV']
             manifest['env']['N5_BOT_PHASE']=None
-        manifest['configSHA256']={str(p.relative_to(ROOT)):digest(p) for p in sorted((ROOT/'config').rglob('*')) if p.is_file()}
-    for source in (ROOT/'FirstBot').glob('*.cs'):
+        manifest['configSHA256']={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()}
+    for source in (SOURCE_ROOT/'FirstBot').glob('*.cs'):
         for plugin in re.findall(r'class\s+(\w+)\s*:\s*DeadworksPluginBase',source.read_text()):
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
-    manifest['expectedPlugins']=sorted(set(name for source in (ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
+    manifest['expectedPlugins']=sorted(set(name for source in (SOURCE_ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=ROOT/'scripts/assert-runtime.ps1';observer=ROOT/'scripts/observe-runtime.ps1'
     manifest['scripts']={str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,ROOT/'scripts/resolve-allowed-dns.ps1',ROOT/'scripts/steam-reresolution.py']}
     manifest['scripts'].update({str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [TOOL_ROOT/'scripts/series_004.py',TOOL_ROOT/'scripts/check-004.py',TOOL_ROOT/'scripts/acceptance_004.py',TOOL_ROOT/'scripts/frozen_004.py']})
@@ -182,11 +195,13 @@ def main():
     before=live_hashes();record(Path(str(prefix)+'-live-before.json'),before)
     (logs/(a.label+'-steam.inf')).write_bytes((ROOT/'server/game/citadel/steam.inf').read_bytes())
     plugin=exe.parent/'managed/plugins/FirstBot.dll';plugin.parent.mkdir(exist_ok=True,parents=True)
-    if v4:
-        baseline_manifest=json.loads((ROOT/'logs/s08-004-43-manifest.json').read_text())
-        if manifest['candidateCommit']!=baseline_manifest['candidateCommit'] or digest(plugin)!=baseline_manifest['pluginSHA256'] or manifest['pluginSHA256']!=baseline_manifest['pluginSHA256']:raise RuntimeError('v4 checker-only series requires unchanged diagnostic43 candidate and installed binary')
+    if acceptance_profile=='004-counted-v4':
+        from series_004 import prerequisite_path
+        prerequisite=json.loads(prerequisite_path(logs,manifest['candidateCommit'],acceptance_profile).read_text())
+        accepted=json.loads(Path(prerequisite['reportPath']).read_text())
+        if digest(plugin)!=accepted['pluginSHA256'] or manifest['pluginSHA256']!=accepted['pluginSHA256']:raise RuntimeError('Counted v4 requires exact installed and built passing diagnostic binary')
         manifest['pluginSHA256']=digest(plugin)
-    else:plugin.write_bytes((ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
+    else:plugin.write_bytes((SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll').read_bytes())
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
     import importlib.util
     resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',ROOT/'scripts/steam-reresolution.py')

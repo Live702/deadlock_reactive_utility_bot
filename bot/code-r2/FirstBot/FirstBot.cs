@@ -157,13 +157,14 @@ public sealed partial class FirstBot : N5PluginBase
             if(GlobalVars.CurTime>=15)throw new InvalidOperationException("Synthetic warmup refused outside first15seconds");
             long warmStart=Stopwatch.GetTimestamp();
             var warmup=LaneModelWarmup.Run(LaneGeometryCatalog.Current,ApprovedGroundMovement.ClassifierReference);
+            ApprovedGroundMovement.WarmSynthetic();
             var pathBranches=RetreatPathEvaluation.WarmSynthetic(LaneGeometryCatalog.Current,ApprovedGroundMovement.ClassifierReference);
             _laneModelsWarmed=true;
             Log("synthetic-model-warmup",new{elapsedMs=Stopwatch.GetElapsedTime(warmStart).TotalMilliseconds,
                 branches=warmup.Branches.Concat(pathBranches).ToArray(),warmup.FirstFrameEqual,
                 scope="initialization only; pure synthetic values and SDK managed path processing; local decision state discarded; only static map geometry and CLR code/serializer type metadata warmed; no mutable policy caches, native calls, issued admissions, controllers or commands"});
         }
-        StructureIdentityInventory.Prime(); // read-only identity seed before any actor is added
+        StructureIdentityInventory.Prime();NativeCandidateInventory.Prime(); // read-only identity seeds before any actor is added
         var plans=new List<(int Lane,Vector3 Fixture,Vector3 Spawn,float Behind,string Provenance,int Attempts)>();
         foreach(int lane in new[]{1,4,6})
         {

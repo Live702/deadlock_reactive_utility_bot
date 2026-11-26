@@ -54,6 +54,16 @@ class Gates(unittest.TestCase):
    Path(str(p)+'-evidence-completions.jsonl').write_text(json.dumps(dict(kind='record',marker=marker))+'\n'+json.dumps(stats)+'\n')
    r=subprocess.run([sys.executable,str(Path(__file__).with_name('check-owned-safety.py')),str(p)+'-snapshots.jsonl',str(p)+'-server.log'],capture_output=True,text=True)
    self.assertEqual(r.returncode,0,r.stderr);self.assertTrue(json.loads(r.stdout)['pass_'])
+ def test_candidate_identity_equivalence_required_for_new_candidate(self):
+  old=['N5_STRUCTURE_INVENTORY '+json.dumps(dict(time=t,verified=True,expected=[1],actual=[1])) for t in range(0,601,10)]
+  seed='N5_CANDIDATE_INVENTORY '+json.dumps(dict(time=0,kind='startup-seed',count=3))
+  audits=['N5_CANDIDATE_INVENTORY '+json.dumps(dict(time=t,kind='10-second-full-scan-equivalence',equivalent=True,missing=[],extra=[])) for t in range(10,601,10)]
+  raw='\n'.join([old[0],seed,'lane-fixture-created',*old[1:],*audits])
+  self.assertFalse(inventory_checks(raw,0,600,True)['failures'])
+  self.assertIn('candidate identity seed/audit absent',inventory_checks('\n'.join([old[0],'lane-fixture-created',*old[1:]]),0,600,True)['failures'])
+  self.assertIn('candidate inventory invalidated run',inventory_checks(raw+'\nN5_CANDIDATE_INVENTORY_INVALID mismatch',0,600,True)['failures'])
+  self.assertIn('candidate identity equivalence mismatch',inventory_checks(raw.replace('"equivalent": true','"equivalent": false',1),0,600,True)['failures'])
+  self.assertIn('candidate identity equivalence coverage gap',inventory_checks(raw.replace(audits[-1],''),0,611,True)['failures'])
  def test_continuous_ticks(self):self.assertFalse(frame_checks(frames())['failures'])
  def test_tick_gap(self):
   fs=frames();del fs[1000];self.assertIn('post-warmup native tick coverage gap',frame_checks(fs)['failures'])
