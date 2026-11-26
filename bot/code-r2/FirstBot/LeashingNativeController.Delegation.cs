@@ -38,6 +38,10 @@ internal static partial class LeashingNativeController
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
+        // Diagnostic copy only, before Stop/MoveTo can replace this state. The
+        // original emission predicate and all movement requests remain below.
+        var failureBefore=order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||GlobalVars.CurTime>=a.NextDelegationReadback
+            ?ReadDelegationFailureDiagnostics(brain,"before-native-order"):null;
         if(brain is{IsValid:true})
         {
             if(order.Action==DelegationAction.MoveTo)
@@ -85,8 +89,8 @@ internal static partial class LeashingNativeController
                 utilityTarget=intent.Target,utilityFireRequested=intent.FireRequested,admittedChoice=a.NativeChosen,primaryRange=a.Range,gunFiredTotal=a.NativeGunFired,
                 requestedHoldExceedsDefaultLongStuckTime=order.HoldSeconds>=30,
                 longStuckExposure="UNKNOWN: native anchors/timers not captured; teleport call on brain does not prove pawn relocation",
-                request,native,activeRequestBefore,activeRequestAfter=a.Delegation.HasActiveRequest,secondsSinceMoveBefore=float.IsFinite(sinceMoveBefore)?(float?)sinceMoveBefore:null,standReacquireDistance=GoalDelegationProfile.Default.StandReacquireDistance,standReacquisitions=a.Delegation.StandReacquisitions,ownershipBefore=ownership,reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
-                costScope="executorMs covers request/controller only; aggregate frame journal also includes readback/evidence/sensing",
+                request,native,activeRequestBefore,activeRequestAfter=a.Delegation.HasActiveRequest,secondsSinceMoveBefore=float.IsFinite(sinceMoveBefore)?(float?)sinceMoveBefore:null,standReacquireDistance=GoalDelegationProfile.Default.StandReacquireDistance,standReacquisitions=a.Delegation.StandReacquisitions,ownershipBefore=ownership,failureBefore,failureAfter=ReadDelegationFailureDiagnostics(brain,"after-native-order-or-periodic-read"),reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
+                costScope="executorMs includes pre-order typed diagnostics; readbackMs includes post-order typed diagnostics; aggregate frame also includes evidence/sensing",
                 scope="requests/readback only; finite IDLE experiment, combat unproven; no persistent hold/adherence/teleport-prevention proof; normal live command untouched"});
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
             var header=Header(a,TraceRowType.Parameter,125,0x80000000) with {Goal=order.Goal,Valid=127};Trace?.Append(in header,values);
@@ -101,6 +105,31 @@ internal static partial class LeashingNativeController
 
     private sealed record DelegationNativeState(string? Schedule,int? TaskIndex,int? TaskStatus,bool? MovementTask,string MovementTaskStatus,
         int? GoalType,float? GoalX,float? GoalY,float? GoalZ,string Status);
+    private static object ReadDelegationFailureDiagnostics(CCitadelPlayerBotNPCBrain? brain,string phase)
+    {
+        int? task=null,status=null,failureCode=null;float? taskStartedAt=null;
+        uint? currentPathSerial=null,lastPathSerial=null;bool? forceInterrupt=null,wasInterrupted=null;
+        string? interruptText=null,failSchedule=null;bool textClipped=false;string read="UNKNOWN: brain/schema unavailable";
+        string? Bounded(string? text){if(text==null)return null;if(text.Length<=256)return text;textClipped=true;return text[..256];}
+        try
+        {
+            if(brain is{IsValid:true}&&brain.Schema is Schema.CAI_BaseNPC schema)
+            {
+                var scheduler=schema.m_Scheduler;var state=scheduler.m_ScheduleState;
+                task=state.m_nCurTask;status=(int)state.m_nTaskStatus;failureCode=(int)state.m_taskFailureCode;
+                float started=state.m_flTimeCurTaskStarted.Value;if(float.IsFinite(started))taskStartedAt=started;
+                forceInterrupt=state.m_bForceScheduleInterrupt;wasInterrupted=state.m_bScheduleWasInterrupted;
+                currentPathSerial=schema.m_nCurrentPathSerialNumber;lastPathSerial=schema.m_nLastPathSerialNumber;
+                interruptText=Bounded(scheduler.m_sInterruptText);failSchedule=Bounded(scheduler.m_failSchedule.scheduleID);
+                read="OBSERVED own-native typed fields; copied diagnostic only, never movement authority";
+            }
+        }
+        catch(Exception error){read="PARTIAL/UNKNOWN: typed diagnostic "+error.GetType().Name;}
+        return new{phase,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,taskIndex=task,taskStatus=status,taskStartedAt,
+            taskFailureCode=failureCode,currentPathSerial,lastPathSerial,forceScheduleInterrupt=forceInterrupt,scheduleWasInterrupted=wasInterrupted,
+            interruptText,failSchedule,textClipped,status=read,
+            interpretation="NEW/taskStatus0 may carry residual failure before task start; task start clears failure, so0 later does not exclude an intervening failure; sampled readback cannot reconstruct same-think transitions"};
+    }
     private static DelegationNativeState ReadDelegationState(CCitadelPlayerBotNPCBrain? brain)
     {
         string? schedule=null;int? task=null,status=null,goalType=null;float? x=null,y=null,z=null;string read="UNKNOWN: native brain/schema unavailable";
