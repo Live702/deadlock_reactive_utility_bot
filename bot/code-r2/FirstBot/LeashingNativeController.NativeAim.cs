@@ -50,6 +50,13 @@ internal static partial class LeashingNativeController
     }
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
+        if(a.HotCancelNative)
+        {
+            if(pawn.BotBrain is{IsValid:true} hotBrain)hotBrain.Stop();
+            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
+            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+        }
+        ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;

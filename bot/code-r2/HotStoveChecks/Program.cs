@@ -1,0 +1,22 @@
+using System.Numerics;
+using MetaBot.Decision.Positioning;
+int checks=0;void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
+var p=new HotStoveProfile(.4f,.3f,.15f,2,2,450,150,900,100000,100000,.1f);var s=new HotStoveState(p);
+Check(!s.Record(1,119,1000,Vector3.Zero),"below SME threshold does not flinch");
+Check(s.Record(1,1,1000,Vector3.Zero),"exact30percent applied DPS in0.40s triggers immediately");
+var v=s.Read(1,1000);Check(v.Active&&MathF.Abs(v.DamageFractionPerSecond-.3f)<.0001,"same-tick receipts aggregate");
+Check(!s.Record(1.1f,50,1000,Vector3.One),"ongoing burst does not create a second edge");
+Check(s.Read(2.2f,1000).Active,"rolling-window expiry alone cannot reopen dangerous zone");
+Check(s.Read(3.2f,1000).Active,"calm alone without admitted safety cannot reopen zone");
+Check(!s.Read(3.2f,1000,true).Active,"calm + low observed rate + admitted low exposure can release");
+Check(s.Record(4,120,1000,Vector3.Zero),"later burst can trigger again");
+v=s.Read(4,1000);var escape=HotStoveCost.Escape(Vector3.Zero,v,new(0,-1000,0),900);
+Check(escape.Y<0&&escape.Length()==900,"fallback escape heads home from zone centre");
+Check(HotStoveCost.At(Vector3.Zero,escape,v,p)<HotStoveCost.At(Vector3.Zero,Vector3.Zero,v,p),"finite soft cost prefers escape over staying");
+Check(float.IsFinite(HotStoveCost.At(Vector3.Zero,Vector3.Zero,v,p)),"zone remains finite score, never candidate veto");
+Check(HotStoveCost.At(new(-1000,0,0),new(1000,0,0),v,p)>HotStoveCost.At(new(-1000,1000,0),new(1000,1000,0),v,p),"crossing hot zone penalized vs safe detour");
+s.Clear();Check(!s.Read(5,1000).Active,"new life clears own damage memory");
+Check(!s.Record(5,float.NaN,1000,Vector3.Zero)&&!s.Record(5,300,0,Vector3.Zero),"invalid source data cannot trigger");
+Check(!s.Record(5,100,1000,Vector3.Zero)&&!s.Record(6,100,1000,Vector3.Zero),"expired0.40s window damage expires exactly");
+s.Record(7,120,1000,Vector3.Zero);Check(!s.Read(1,1000).Active,"clock rollback clears prior life clock");
+Console.WriteLine($"PASS {checks} hot-stove state/geometry checks; no game calls");

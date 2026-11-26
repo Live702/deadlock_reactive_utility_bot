@@ -107,7 +107,8 @@
     "retreatHealthBonus",
     "remainingHpThreatCost",
     "incomingStructureResponse",
-    "seenWalkerWindupResponse"
+    "seenWalkerWindupResponse",
+    "hotStoveResponse"
   ],
   "activityTermIds": {
     "1001": "positionUtility",
@@ -118,7 +119,8 @@
     "1006": "retreatHealthBonus",
     "1007": "remainingHpThreatCost",
     "1008": "incomingStructureResponse",
-    "1009": "seenWalkerWindupResponse"
+    "1009": "seenWalkerWindupResponse",
+    "1010": "hotStoveResponse"
   },
   "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms",
   "movementParameterReasons": {
@@ -230,5 +232,11 @@
   },
   "buttonMaskEnforcementLimit": "ABILITIES POSSIBLE: restored run8 AI-on composition masks Attack|Reload only when incoming PB buttons exist; absent PB stays absent. Pinned native bridge skips numeric-zero-equal copies, so even explicit zeros cannot enforce a raw zero mask. No framework patch; USER noon decision per n1 03.30.13. Ability-name logs disclose delivered native casts",
   "run10Composition": "base7968a9f; goal sync retained; AI-off SDK .01 direction keys retained; b22c70b ability-name logging; AI-on composition byte-identical to run8. 02302b5 AI-on replacement and95b95fb snapshot partial clear excluded",
-  "movementRetryScope": "Optional near-stall fix: only AI-on OUR utility-route order supplies the SDK follower ArriveRadius (25u fallback, existing arrival setting). Test current desired stand in XY so reached/new nearby stands are not judged against an old cached goal. Existing100u progress/3s retry backoff retained; native Valve executor, native-facing order and AI-off calls keep their300u default. Reason115 is a route reset/request, not native MoveTo/adherence proof"
+  "movementRetryScope": "Optional near-stall fix: only AI-on OUR utility-route order supplies the SDK follower ArriveRadius (25u fallback, existing arrival setting). Test current desired stand in XY so reached/new nearby stands are not judged against an old cached goal. Existing100u progress/3s retry backoff retained; native Valve executor, native-facing order and AI-off calls keep their300u default. Reason115 is a route reset/request, not native MoveTo/adherence proof",
+  "hotStoveReasons": {
+    "1420": "trigger: applied damage/(maxHP*persona windowSeconds);0.40s observation default, USER trigger fraction, own damage-zone XYZ, trigger tick",
+    "1421": "cached-candidate soft response: elapsed ticks, has native-snapped choice, chosen XYZ, cachedOnly1; not movement achievement",
+    "1422": "zone released: rolling fraction, last applied damage time, admitted low-exposure inference; not omniscient safe proof",
+    "1424": "AI-on cancels previous own native order with typed Stop, clears local order lifecycle, then reissues newly scored goal; elapsed trigger ticks"
+  }
 }
