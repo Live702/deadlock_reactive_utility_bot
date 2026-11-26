@@ -12,6 +12,7 @@ internal static partial class LeashingNativeController
 {
     // Default OFF. This does NOT certify a persistent hold or stop the native
     // long-stuck timer. Only an explicitly labelled research run may opt in.
+    private static readonly bool RetreatLegSnapExperiment=Environment.GetEnvironmentVariable("N5_RETREAT_LEG_SNAP")=="1";
     private static readonly bool DelegationHoldExperiment=Environment.GetEnvironmentVariable("N5_DELEGATION_HOLD_EXPERIMENT")=="1";
 
     private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
@@ -35,7 +36,9 @@ internal static partial class LeashingNativeController
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
         bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
-            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
+            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt,
+            RetreatLegSnapExperiment&&a.Activity==MetaBot.Decision.Selection.ActivityKind.RetreatHeal
+                ?(from,raw)=>SnapRetreatLeg(a,from,raw):null);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         // Diagnostic copy only, before Stop/MoveTo can replace this state. The
@@ -89,7 +92,7 @@ internal static partial class LeashingNativeController
                 utilityTarget=intent.Target,utilityFireRequested=intent.FireRequested,admittedChoice=a.NativeChosen,primaryRange=a.Range,gunFiredTotal=a.NativeGunFired,
                 requestedHoldExceedsDefaultLongStuckTime=order.HoldSeconds>=30,
                 longStuckExposure="UNKNOWN: native anchors/timers not captured; teleport call on brain does not prove pawn relocation",
-                request,native,activeRequestBefore,activeRequestAfter=a.Delegation.HasActiveRequest,secondsSinceMoveBefore=float.IsFinite(sinceMoveBefore)?(float?)sinceMoveBefore:null,standReacquireDistance=GoalDelegationProfile.Default.StandReacquireDistance,standReacquisitions=a.Delegation.StandReacquisitions,ownershipBefore=ownership,failureBefore,failureAfter=ReadDelegationFailureDiagnostics(brain,"after-native-order-or-periodic-read"),reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
+                retreatLegSnapExperiment=RetreatLegSnapExperiment,legId=a.Delegation.LegSerial,lastSnappedRetreatLegId=a.RetreatLegId,retreatLegOutcome= native.Schedule=="SCHED_FORCED_GO"&&native.TaskIndex>0?"routed-task-advanced-not-connectivity-proof":native.Schedule=="SCHED_MOVE_WITHOUT_GOAL"?"free-movement-failure-or-interrupt-unknown":"pending-or-unknown",request,native,activeRequestBefore,activeRequestAfter=a.Delegation.HasActiveRequest,secondsSinceMoveBefore=float.IsFinite(sinceMoveBefore)?(float?)sinceMoveBefore:null,standReacquireDistance=GoalDelegationProfile.Default.StandReacquireDistance,standReacquisitions=a.Delegation.StandReacquisitions,ownershipBefore=ownership,failureBefore,failureAfter=ReadDelegationFailureDiagnostics(brain,"after-native-order-or-periodic-read"),reassertions=a.Delegation.Reassertions,nativeRefusals=a.Delegation.NativeRefusals,refusal=order.Reason==DelegationReason.NativeRefused?"native refused":null,costMs=a.ExecutorMs,readbackMs=Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds,
                 costScope="executorMs includes pre-order typed diagnostics; readbackMs includes post-order typed diagnostics; aggregate frame also includes evidence/sensing",
                 scope="requests/readback only; finite IDLE experiment, combat unproven; no persistent hold/adherence/teleport-prevention proof; normal live command untouched"});
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
