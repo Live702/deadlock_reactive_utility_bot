@@ -7,17 +7,18 @@ def dist(values):
  v=sorted(x for x in values if x is not None and math.isfinite(x));return dict(knownSamples=len(v),minimum=v[0] if v else None,p50=v[(len(v)-1)//2] if v else None,p95=v[math.ceil(.95*len(v))-1] if v else None,maximum=v[-1] if v else None)
 def report(prefix):
  contexts=collections.defaultdict(list);damage=collections.defaultdict(list);starts=collections.defaultdict(list);prior={};stats=None;gaps=[];seq=0
- for r in c.decode_rows(open(str(prefix)+'-leash-trace.jsonl')):
-  if r.get('kind')=='trace-stats':stats=r
-  if 'sequence' not in r:continue
-  if r['sequence']!=seq+1:gaps.append([seq+1,r['sequence']-1])
-  seq=r['sequence'];a=r['actor']
-  if r['type']=='context':contexts[a].append(r)
-  elif r['type']=='damage':damage[a].append(r)
-  elif r['type']=='end':
-   key=(a,r['life']);old=prior.get(key)
-   if old is not None and old!=4 and r['kind']==4:starts[a].append(r)
-   prior[key]=r['kind']
+ with open(str(prefix)+'-leash-trace.jsonl') as trace:
+  for r in c.decode_rows(trace):
+   if r.get('kind')=='trace-stats':stats=r
+   if 'sequence' not in r:continue
+   if r['sequence']!=seq+1:gaps.append([seq+1,r['sequence']-1])
+   seq=r['sequence'];a=r['actor']
+   if r['type']=='context':contexts[a].append(r)
+   elif r['type']=='damage':damage[a].append(r)
+   elif r['type']=='end':
+    key=(a,r['life']);old=prior.get(key)
+    if old is not None and old!=4 and r['kind']==4:starts[a].append(r)
+    prior[key]=r['kind']
  bots={}
  for actor,rs in contexts.items():
   ticks=[r['tick'] for r in rs];f=rs[0]['features'];known={};span=rs[-1]['time']-rs[0]['time']
