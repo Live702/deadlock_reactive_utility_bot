@@ -11,6 +11,7 @@ public sealed class NativeBaselineResearch:N5PluginBase
     private static bool Enabled=>Environment.GetEnvironmentVariable("N5_NATIVE_BASELINE")=="1";
     private sealed class Actor {public uint Pawn,Controller,Life=1;public int Slot=-1,Team,Lane;public bool Alive=true;public int CommandTick=-1;public ulong Buttons;}
     private readonly List<Actor> actors=new(6);
+    private readonly NativeMovementCapture movement=new();
     private readonly Dictionary<(int,int),List<Vector3>> waves=new();
     private DecisionTraceWriter? trace;private string path="";private bool started,ended,previousAi;private bool? previousSolo;private float start;
     private static readonly string[] Queries=["citadel_solo_bot_match","citadel_bot_brain_disable_movement","citadel_bot_brain_disable_attacks","citadel_bot_brain_disable_gun_attacks","citadel_bot_brain_stop_shooting_los_time","citadel_bot_brain_aim_inaccuracy","citadel_bot_brain_enemy_reaction_time","citadel_bot_brain_override_calc_movement_task_target","citadel_bot_brain_force_schedule","citadel_bot_safety_distance_behind_ally_creeps","citadel_bot_safety_distance_behind_enemy_creeps","citadel_default_bot_difficulty","bot_puppet","citadel_bot_attack_enemies"];
@@ -49,16 +50,30 @@ public sealed class NativeBaselineResearch:N5PluginBase
                 if(a.CommandTick==GlobalVars.TickCount){v[18]=(a.Buttons&(ulong)InputButton.Attack)!=0?1:0;valid|=1u<<18;}
                 v[19]=pawn.IsAlive?1:0;v[20]=pawn.AbsVelocity.Length();v[21]=a.Team;v[22]=a.Lane;valid|=15u<<19;
                 Append(a,TraceRowType.Context,v,valid,enemy?.EntityHandle??0);
+                movement.Capture(pawn,a.Controller,a.Slot,a.Life,a.Team,a.Lane,"gameframe",simulating:simulating,firstTick:firstTick,lastTick:lastTick);
             }
             trace?.Flush();
         }
         catch(Exception error){Console.WriteLine("N5_NATIVE_RESEARCH_STOP "+error.GetType().Name+": "+error.Message);Finish();Server.ExecuteCommand("quit");}
     }
-    // No native work or writes in this callback; a missing callback is Unknown, never no-fire.
+    // Read-only snapshots; a missing callback is Unknown, never no-fire.
     protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
-        if(!Enabled||!started)return;var a=actors.Find(a=>a.Slot==e.PlayerSlot);if(a==null)return;
-        foreach(var command in e.Usercmds)if(command.Base?.ButtonsPb is{} buttons){a.CommandTick=PluginFrameCosts.MeasuredTick;a.Buttons=buttons.Buttonstate1;}
+        if(!Enabled||!started||ended)return;var a=actors.Find(a=>a.Slot==e.PlayerSlot);if(a==null)return;
+        for(int i=0;i<e.Usercmds.Count;i++)
+        {
+            var command=e.Usercmds[i];
+            if(command.Base?.ButtonsPb is{} buttons){a.CommandTick=PluginFrameCosts.MeasuredTick;a.Buttons=buttons.Buttonstate1;}
+            if(NativeMovementCapture.Enabled&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Pawn) is{IsValid:true} pawn)
+                movement.Capture(pawn,a.Controller,a.Slot,a.Life,a.Team,a.Lane,"usercmd_pre",NativeMovementCapture.Incoming(command),i,e.Usercmds.Count);
+        }
+    }
+    protected override void OnAbilityAttemptCore(AbilityAttemptEvent e)
+    {
+        if(!Enabled||!started||ended||!NativeMovementCapture.Enabled)return;
+        var a=actors.Find(a=>a.Slot==e.PlayerSlot);if(a==null)return;
+        if(CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Pawn) is{IsValid:true} pawn)
+            movement.Capture(pawn,a.Controller,a.Slot,a.Life,a.Team,a.Lane,"ability_pre",new{held=(ulong)e.HeldButtons,changed=(ulong)e.ChangedButtons,scroll=(ulong)e.ScrollButtons});
     }
     protected override void OnPawnHeroInitializedCore(CCitadelPlayerPawn pawn)
     {
@@ -69,6 +84,7 @@ public sealed class NativeBaselineResearch:N5PluginBase
     private void Start()
     {
         if(Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART")!="0"||Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1")throw new InvalidOperationException("Research env must disable our autostart/controller");
+        if(NativeMovementCapture.Enabled&&string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("N5_NATIVE_MOVEMENT_FILE")))throw new InvalidOperationException("Movement capture output required");
         path=Environment.GetEnvironmentVariable("N5_NATIVE_BASELINE_FILE")??throw new InvalidOperationException("Research output required");trace=new(new NativeDecisionTraceSink(path));
         previousAi=Bots.AiEnabled;previousSolo=ConVar.Find("citadel_solo_bot_match")?.GetBool();
         Record("initial-ai-state",new{previousAi,previousSolo,policyActors=BotOwnership.Snapshot().Length});

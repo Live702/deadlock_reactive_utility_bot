@@ -3,6 +3,12 @@ using DeadworksManaged.Api;
 // All native override entry points are sealed and measured; helpers are charged to their outer callback.
 public abstract class N5PluginBase : DeadworksPluginBase
 {
+    protected virtual void OnAbilityAttemptCore(AbilityAttemptEvent e) {}
+    public sealed override void OnAbilityAttempt(AbilityAttemptEvent e)
+    {
+        using var cost=PluginFrameCosts.Measure(Name,"OnAbilityAttempt");
+        OnAbilityAttemptCore(e);
+    }
     protected virtual void OnCheckTransmitCore(CheckTransmitEvent e) {}
     public sealed override void OnCheckTransmit(CheckTransmitEvent e)
     {
