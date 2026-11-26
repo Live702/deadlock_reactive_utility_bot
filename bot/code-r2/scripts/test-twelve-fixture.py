@@ -21,6 +21,8 @@ class Tests(unittest.TestCase):
   for forbidden in ['SetHealth','SetCurrency','Teleport(','DisableCollision','Entities.ByClass','NativeInterop','Marshal.','unsafe ']:self.assertNotIn(forbidden,fixture+geometry)
   self.assertIn('Array.IndexOf(LeashingFixture.TwelveSeats',controller);self.assertIn('WorkScheduler Scheduler=new(TwelveFixtureRuntime.Expected,trackWallTime:TwelveFixtureRuntime.Enabled)',controller)
   self.assertIn('SuspendTwelvePawn',fixture);self.assertIn('EmitTwelveCommonPose',fixture);self.assertIn('RecordTwelveInitialization',fixture)
+  self.assertNotIn('For(NativeCandidateInventory.Hero).OfType<CCitadelPlayerPawn>()',fixture)
+  self.assertIn('CBaseEntity.FromHandle<CCitadelPlayerPawn>(candidate.EntityHandle)',fixture)
   self.assertIn('ScanPerTick=256',geometry);self.assertIn('m_flAbsScale',geometry);self.assertIn('m_hTouchingEntities',geometry)
   self.assertIn('Controller',fixture);self.assertNotIn('controller.AssignedLane!=',fixture)
   self.assertIn('ready12=false',fixture);self.assertIn('TwelveFixtureRuntime.Ready=true',fixture)

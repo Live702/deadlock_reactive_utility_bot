@@ -10,6 +10,13 @@ public sealed partial class FirstBot
     private JsonDocument? twelveConfig;private readonly Dictionary<LeashingSeat,Vector3> twelveSnaps=new();private readonly Dictionary<uint,float> twelveRadii=new();
     private TwelveBirthGeometry twelveGeometry=new();private readonly Dictionary<uint,Vector3> twelveCreated=new(),twelveInitialized=new();
     private float? twelveStart;private float nextTwelveSummary;private int twelveSnapIndex;private float trustedRadius;private float trustedMinZ,trustedMaxZ;
+    private static IEnumerable<CCitadelPlayerPawn> TwelveHeroes()
+    {
+        // The identity inventory stores plain CBaseEntity wrappers. Resolve the
+        // full packed handle through the typed API; OfType would silently omit all.
+        foreach(var candidate in NativeCandidateInventory.For(NativeCandidateInventory.Hero))
+            if(CBaseEntity.FromHandle<CCitadelPlayerPawn>(candidate.EntityHandle) is{IsValid:true} pawn)yield return pawn;
+    }
     private void StopTwelveIfFailed()
     {
         if(!TwelveFixtureRuntime.Failed||_quitRequested)return;
@@ -32,7 +39,7 @@ public sealed partial class FirstBot
             if(twelveStart==null)
             {
                 if(!LeashingNativeController.Enabled||!LeashAiGuard.NativeAim||Environment.GetEnvironmentVariable("N5_TWELVE_BIRTHS_APPROVED")!="1"&&Environment.GetEnvironmentVariable("N5_TWELVE_VALIDATE_ONLY")!="1")throw new InvalidOperationException("Explicit Valve-aim twelve mode and reviewed birth approval required");
-                if(Server.MapName!="dl_midtown"||_owned.Count!=0||NativeCandidateInventory.For(NativeCandidateInventory.Hero).OfType<CCitadelPlayerPawn>().Any(p=>p.IsValid))throw new InvalidOperationException("Empty sourced map required before twelve setup");
+                if(Server.MapName!="dl_midtown"||_owned.Count!=0||TwelveHeroes().Any(p=>p.IsValid))throw new InvalidOperationException("Empty sourced map required before twelve setup");
                 using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.LeashTwelve")??throw new InvalidOperationException("twelve profile missing");twelveConfig=JsonDocument.Parse(stream);
                 twelveStart=GlobalVars.CurTime;
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_SETUP",new{runId=TwelveFixtureRuntime.RunId,start=twelveStart,expected=12,profile=twelveConfig.RootElement.Clone(),approval="explicit reviewed-birth launch flag, not prior navigation-anchor authority",phaseRule="seat index/64seconds; maximum11ticks; one planning actor per tick",nativeActions="Valve aim and engine abilities possible; no left-click enforcement claim"});
@@ -69,7 +76,7 @@ public sealed partial class FirstBot
                 if(!pawn.IsAlive||!TwelveFixtureRuntime.Roster.TryPawn(b.Pawn,out var current)||current.Ready||!current.Initialized)continue;
                 ReadyTwelvePawn(pawn,current);
             }
-            foreach(var hero in NativeCandidateInventory.For(NativeCandidateInventory.Hero).OfType<CCitadelPlayerPawn>().Where(p=>p.IsValid))
+            foreach(var hero in TwelveHeroes().Where(p=>p.IsValid))
             {
                 if(TwelveFixtureRuntime.Roster.TryPawn(hero.EntityHandle,out _))continue;
                 if(hero.Controller is{} controller&&TwelveFixtureRuntime.Roster.TryController(controller.EntityHandle,out _)){TryTwelveRebind(hero);continue;}
@@ -95,7 +102,7 @@ public sealed partial class FirstBot
                 }
                 if(TwelveFixtureRuntime.Roster.Complete&&TwelveFixtureRuntime.Registered.Count==12)
                 {
-                    if(NativeCandidateInventory.For(NativeCandidateInventory.Hero).OfType<CCitadelPlayerPawn>().Count(p=>p.IsValid)!=12)throw new InvalidOperationException("initial pawn cardinality is not12");
+                    if(TwelveHeroes().Count(p=>p.IsValid)!=12)throw new InvalidOperationException("initial pawn cardinality is not12");
                     foreach(var b in TwelveFixtureRuntime.Roster.Bindings)ValidateTwelveOccupancy(CBaseEntity.FromHandle<CCitadelPlayerPawn>(b.Pawn)!.Position,twelveRadii[b.Pawn],b.Pawn);
                     EmitTwelveCommonPose();
                     if(Environment.GetEnvironmentVariable("N5_TWELVE_VALIDATE_ONLY")=="1")
@@ -141,7 +148,7 @@ public sealed partial class FirstBot
     {
         // Provisional same-hero envelope before creation; every actual body is checked again.
         if(except==0)twelveGeometry.Validate(point,radius,trustedMinZ,trustedMaxZ,0);
-        foreach(var pawn in NativeCandidateInventory.For(NativeCandidateInventory.Hero).OfType<CCitadelPlayerPawn>().Where(p=>p.IsValid&&p.EntityHandle!=except))
+        foreach(var pawn in TwelveHeroes().Where(p=>p.IsValid&&p.EntityHandle!=except))
         {
             float other=twelveRadii.GetValueOrDefault(pawn.EntityHandle,trustedRadius);if(other<=0||!BirthSeparation.Clear(point,radius,pawn.Position,other))throw new InvalidOperationException("birth/live pawn overlap or missing bounds");
         }
