@@ -80,5 +80,20 @@
     "nativeAppliedHealthLost",
     "nativeHealthBefore"
   ],
-  "scope": "admitted policy feature vector only; global diagnostics remain separate; requests not shot receipts; native killer attribution required for tower kills"
+  "scope": "admitted policy feature vector only; global diagnostics remain separate; requests not shot receipts; native killer attribution required for tower kills",
+  "candidateFeatures": [
+    "positionUtility",
+    "activityBaselineIncludingHealth",
+    "nonnegativeTargetOpportunity",
+    "damageBudgetCost",
+    "switchingCost"
+  ],
+  "activityTermIds": {
+    "1001": "positionUtility",
+    "1002": "activityBaselineIncludingHealth",
+    "1003": "nonnegativeTargetOpportunity",
+    "1004": "damageBudgetCost",
+    "1005": "switchingCost"
+  },
+  "termsScope": "top3 absolute additive ACTIVITY contributions for chosen candidate at switch, not target-ranking terms"
 }

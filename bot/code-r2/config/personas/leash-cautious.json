@@ -49,5 +49,13 @@
     "engageHorizon": 1,
     "policy": 1,
     "towerExposureWeight": 0.04
+  },
+  "activity": {
+    "authority": "developer starting hypotheses after native run23.05: comparable activity units; full-health retreat baseline offsets home attraction; target opportunity is nonnegative, target ranking unchanged",
+    "laneBaseline": 1,
+    "pressureBaseline": 0,
+    "retreatBaseline": -4,
+    "missingHealthWeight": 8,
+    "targetOpportunityWeight": 1
   }
 }
