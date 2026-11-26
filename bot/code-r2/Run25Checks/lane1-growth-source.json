@@ -1,0 +1,43 @@
+{
+  "source": "n8 case-verdicts.json run23-2026.11.26-07.32.27/Amber1/cluster4",
+  "growthEvidence": {
+    "first": {
+      "tick": 9435,
+      "gameTime": 146.187495,
+      "mode": 1,
+      "legIssuedTick": 4731,
+      "legGoal": {
+        "x": -7513.9565,
+        "y": -842.7131,
+        "z": 231.97841
+      },
+      "distanceToLeg": 2445.9435324729425,
+      "physical": {
+        "x": -7407.0938,
+        "y": 1600.875,
+        "z": 241.84375
+      },
+      "nativeSchedule": "SCHED_MOVE_WITHOUT_GOAL"
+    },
+    "last": {
+      "tick": 9467,
+      "gameTime": 146.687495,
+      "mode": 1,
+      "legIssuedTick": 4731,
+      "legGoal": {
+        "x": -7513.9565,
+        "y": -842.7131,
+        "z": 231.97841
+      },
+      "distanceToLeg": 2598.1913588335806,
+      "physical": {
+        "x": -7474.375,
+        "y": 1755.125,
+        "z": 248.375
+      },
+      "nativeSchedule": "SCHED_BOT_PUSH_LANE"
+    },
+    "increase": 152.2478263606381
+  },
+  "scope": "retained observed pair; test initial seed is synthetic, not reconstructed original request history"
+}
