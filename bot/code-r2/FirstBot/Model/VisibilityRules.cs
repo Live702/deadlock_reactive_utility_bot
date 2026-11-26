@@ -7,8 +7,9 @@ public static class VisibilityRules
         if(!float.IsFinite(fullDegrees) || fullDegrees<=0 || fullDegrees>360) throw new ArgumentException("Invalid FOV.");
         var delta=target-eye;
         if(!float.IsFinite(delta.LengthSquared()) || delta.LengthSquared()<.001f || !float.IsFinite(angles.X) || !float.IsFinite(angles.Y)) return false;
-        float pitch=angles.X*MathF.PI/180,yaw=angles.Y*MathF.PI/180;
-        var forward=new Vector3(MathF.Cos(pitch)*MathF.Cos(yaw),MathF.Cos(pitch)*MathF.Sin(yaw),-MathF.Sin(pitch));
-        return Vector3.Dot(Vector3.Normalize(delta),forward)>=MathF.Cos(fullDegrees*MathF.PI/360);
+        if(!AimGeometry.Finite(eye)||!AimGeometry.Finite(target)||!AimGeometry.TryForward(angles,out var forward))return false;
+        if(fullDegrees==360)return true;
+        float dot=Math.Clamp(Vector3.Dot(Vector3.Normalize(delta),forward),-1,1);
+        return dot>=MathF.Cos(fullDegrees*MathF.PI/360);
     }
 }

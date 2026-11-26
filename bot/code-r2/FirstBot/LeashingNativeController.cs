@@ -35,7 +35,7 @@ internal static class LeashingNativeController
         internal NativeMovementOrder NativeOrder;
         internal double LastPlanMs;internal long Snaps;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
-        internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
+        internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus,LookFocus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
         internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
@@ -136,7 +136,8 @@ internal static class LeashingNativeController
                 var cls=tower?LeashTargetClass.Tower:hero?LeashTargetClass.Hero:LeashTargetClass.Minion;
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
-                a.Targets.Add(new(fact.Handle,cls,fact.Position,fact.Health,GlobalVars.TickCount,LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,a.Range),tank,true,RelativeTtk:ttk));
+                var individualThreat=Fields.At(self,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants).Slice(a.Combatants.Count-1,1),1,500).ExpectedDamage;
+                a.Targets.Add(new(fact.Handle,cls,fact.Position,fact.Health,GlobalVars.TickCount,LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,a.Range),tank,true,RelativeTtk:ttk,LookThreat:individualThreat,SeenForLook:original.Fields.HasFlag(PolicyField.VisibleResources)));
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
@@ -169,9 +170,11 @@ internal static class LeashingNativeController
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
         // LOOK may follow a planning-admitted/last-seen point before self FOV is
         // acquired. It is never firing authority. Refresh from this actor's frame.
-        if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
-        {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
-        else{a.Focus=0;a.LastFace=default;}
+        a.Focus=selected.Key.Target; // Preserve activity identity/hysteresis; LOOK does not own the firing target.
+        uint lookTarget=a.Activity==ActivityKind.RetreatHeal?LeashTargetSelection.ThreatToLookAt(a.Scene).Target.Handle:a.Focus;
+        if(lookTarget!=0&&a.Admitted.TryGetValue(lookTarget,out var look)&&look.Fields.HasFlag(PolicyField.Position))
+        {a.LookFocus=lookTarget;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
+        else{a.LookFocus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
@@ -205,14 +208,14 @@ internal static class LeashingNativeController
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
-        if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
+        if(a.LookFocus!=0&&CBaseEntity.FromHandle(a.LookFocus) is{IsValid:true} target)
         {
-            var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus);
+            var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.LookFocus);
             if(seen is{Alive:true})
             {
                 var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
                 var hp=seen.VisibleHealth is{} raw?Estimate.From(raw,SourceId.Admission):default;
-                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,LeashExecutionRules.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
+                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.LookFocus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,LeashExecutionRules.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true,SeenForLook:true);
                 a.Scene.SetTargets(current);
                 // The endpoint is native producer geometry, exposed for LOOK only
                 // after its matching target passes this frame's perception boundary.
@@ -224,10 +227,10 @@ internal static class LeashingNativeController
         a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
         // Losing self LOS revokes attacks immediately, but must not redirect the
         // motor to the stand point before reaction/turning can acquire the target.
-        var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
+        var face=a.LookFocus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
-        var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
+        var motor=a.Motor.Apply(new(pawn.EntityHandle,a.LookFocus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested,intent.FireRequested));
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
         var brain=pawn.BotBrain;
@@ -253,7 +256,12 @@ internal static class LeashingNativeController
         ulong movement=b.ButtonsPb.Buttonstate1&(ulong)(InputButton.Forward|InputButton.Back|InputButton.MoveLeft|InputButton.MoveRight|InputButton.Jump);
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
-            intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
+            intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,aligned:true);
+        // An angular tolerance does not establish a hit. Trace the exact outgoing view,
+        // after native movement and our custom motor have finished composing it.
+        if(denial==FireDenial.None)
+            denial=CBaseEntity.FromHandle(a.Focus) is{IsValid:true} rayTarget
+                ?LeashFiringAuthority.ValidateView(pawn,rayTarget,proof,new(b.Viewangles.X,b.Viewangles.Y,0),a.Range):FireDenial.Invalid;
         bool fire=!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
         ulong buttons=movement|(fire?(ulong)InputButton.Attack:0);
         b.ButtonsPb.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;b.ButtonsPb.Buttonstate3=0;
