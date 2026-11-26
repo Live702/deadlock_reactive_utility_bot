@@ -49,5 +49,16 @@
     "engageHorizon": 1,
     "policy": 1,
     "towerExposureWeight": 0.04
+  },
+  "activityHealth": {
+    "authority": "developer starting hypothesis, uncalibrated; soft score terms only, no HP eligibility threshold",
+    "retreatCurve": "retreatWeight * (1 - clamp(ownHealth / ownMaxHealth, 0, 1)) ^ retreatExponent; about 35% HP gives 3.57 cautious / 2.86 aggressive score units; may be outweighed",
+    "retreatWeight": 20,
+    "retreatExponent": 4,
+    "threatCurve": "threatWeight * admittedExpectedDamageOverOneSecond / ownHealth; cost for LanePresence and PressureStructure",
+    "threatWeight": 4,
+    "unknownHealthBonus": 0,
+    "unknownThreatFraction": 0.25,
+    "unknownPolicy": "neutral declared priors; unknown expected damage is not measured zero; incomplete admitted threat sums remain Unknown"
   }
 }
