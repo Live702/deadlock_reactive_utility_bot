@@ -35,7 +35,7 @@ public readonly record struct LinearParameterModel(ParameterSpec Spec,float Bias
     }
 }
 public readonly record struct ParameterSeed(ParameterSpec Spec,Estimate Value);
-public readonly record struct ParameterReading(ParameterSpec Spec,Estimate Value,Estimate Spent,Estimate OverrunCost,float Elapsed,bool Exhausted,bool SuggestRethink);
+public readonly record struct ParameterReading(ParameterSpec Spec,Estimate Value,Estimate Spent,Estimate OverrunCost,float Elapsed,bool Exhausted,bool SuggestRethink,Estimate ConfirmedSpendLowerBound=default,bool SpendComplete=true,long AmbiguousReceiptAttempts=0);
 public enum DamageAttribution : byte { Unattributed, Ambiguous, UniqueCompatible }
 // ReceiptId deduplicates the applied-event stream. Epoch alone is NEVER an attribution witness.
 public readonly record struct AppliedDamageReceipt(ulong ReceiptId,ulong BudgetEpoch,uint Victim,Estimate AppliedDamage,DamageAttribution Attribution);
@@ -46,17 +46,19 @@ public sealed class ParameterState(int capacity=16,int receiptCapacity=2048)
     private readonly Cell[] cells=new Cell[capacity];private readonly ulong[] receipts=new ulong[receiptCapacity];
     private int count,receiptCount;private ulong epoch;private uint actor;private float enteredAt,spent;private bool spentKnown=true;
     public long LostReceipts {get;private set;}
+    public long AmbiguousReceiptAttempts {get;private set;}
+    private static bool ValidDomain(Estimate value)=>!value.TryValue(out float v)||v>=0;
     public bool Enter(ulong budgetEpoch,uint owner,float now,ReadOnlySpan<ParameterSeed> seeds)
     {
         if(budgetEpoch==0||owner==0||!float.IsFinite(now)||seeds.Length>cells.Length)return false;
         for(int i=0;i<seeds.Length;i++)
         {
-            var spec=seeds[i].Spec;if(seeds[i].Value.TryValue(out float initial)&&initial<0)return false;
+            var spec=seeds[i].Spec;if(!ValidDomain(seeds[i].Value))return false;
             if(!float.IsFinite(spec.OverrunCostPerUnit)||spec.OverrunCostPerUnit<0)return false;
             if(spec.Kind==ParamKind.Budget&&spec.Unit!=ParamUnit.HealthDamage||spec.Kind==ParamKind.Elapsed&&spec.Unit!=ParamUnit.Seconds)return false;
             for(int j=0;j<i;j++)if(seeds[j].Spec.Id==spec.Id)return false;
         }
-        epoch=budgetEpoch;actor=owner;enteredAt=now;count=seeds.Length;receiptCount=0;spent=0;spentKnown=true;LostReceipts=0;
+        epoch=budgetEpoch;actor=owner;enteredAt=now;count=seeds.Length;receiptCount=0;spent=0;spentKnown=true;LostReceipts=0;AmbiguousReceiptAttempts=0;
         for(int i=0;i<count;i++)cells[i]=new(){Spec=seeds[i].Spec,Value=seeds[i].Value,ValueAt=now};
         return true;
     }
@@ -65,6 +67,7 @@ public sealed class ParameterState(int capacity=16,int receiptCapacity=2048)
         for(int i=0;i<count;i++)if(cells[i].Spec.Id==id)
         {
             if(cells[i].Spec.Timing!=ParamTiming.Live||!float.IsFinite(now)||now<cells[i].ValueAt)return false;
+            if(!ValidDomain(value)){cells[i].Value=default;cells[i].ValueAt=now;return false;}
             cells[i].Value=value;cells[i].ValueAt=now;return true;
         }
         return false;
@@ -72,7 +75,7 @@ public sealed class ParameterState(int capacity=16,int receiptCapacity=2048)
     public ReceiptStatus Consume(in AppliedDamageReceipt receipt)
     {
         if(epoch==0||receipt.BudgetEpoch!=epoch||receipt.Victim!=actor)return ReceiptStatus.WrongEpochOrVictim;
-        if(receipt.Attribution!=DamageAttribution.UniqueCompatible)return ReceiptStatus.Ambiguous;
+        if(receipt.Attribution!=DamageAttribution.UniqueCompatible){spentKnown=false;AmbiguousReceiptAttempts++;return ReceiptStatus.Ambiguous;}
         if(receipt.ReceiptId==0||receipt.AppliedDamage.Status!=EstimateStatus.Known||!receipt.AppliedDamage.TryValue(out float damage)||damage<0)return ReceiptStatus.InvalidDamage;
         for(int i=0;i<receiptCount;i++)if(receipts[i]==receipt.ReceiptId)return ReceiptStatus.Duplicate;
         // Never evict old receipt IDs and risk double-spending. Capacity loss becomes unknown, not zero spend.
@@ -91,7 +94,7 @@ public sealed class ParameterState(int capacity=16,int receiptCapacity=2048)
             Estimate used=cell.Spec.Kind switch {ParamKind.Budget=>spentKnown?Estimate.From(spent,SourceId.Assessment):default,ParamKind.Elapsed=>Estimate.From(elapsed,SourceId.Assessment),_=>Estimate.From(0,SourceId.Assessment)};
             float consumed=0;bool known=value.TryValue(out float bound)&&used.TryValue(out consumed);float over=known?MathF.Max(0,consumed-bound):0;
             var cost=cell.Spec.Kind==ParamKind.Stateless?Estimate.From(0,SourceId.Assessment):known?Estimate.From(over*cell.Spec.OverrunCostPerUnit,SourceId.Assessment,value.Spread*cell.Spec.OverrunCostPerUnit,value.Age,estimated:value.Status==EstimateStatus.Estimated):default;
-            reading=new(cell.Spec,value,used,cost,elapsed,cell.Spec.Kind!=ParamKind.Stateless&&known&&consumed>=bound,known&&over>0);return true;
+            reading=new(cell.Spec,value,used,cost,elapsed,cell.Spec.Kind!=ParamKind.Stateless&&known&&consumed>=bound,known&&over>0,Estimate.From(spent,SourceId.Assessment),spentKnown,AmbiguousReceiptAttempts);return true;
         }
         return false;
     }

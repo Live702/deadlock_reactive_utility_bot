@@ -198,6 +198,29 @@ Combatant[] earlyEnemy=[new(99,3,PositionEstimate.From(new(600,0,0),SourceId.Adm
 for(int i=0;i<8;i++)noFrontCandidates[i]=new(i,PositionEstimate.From(noFrontProposals[i],SourceId.Admission),true,Fields.At(noFrontProposals[i],2,earlyEnemy,1,100),default,Known(0));
 var earlyChoice=PositionalScorer.Choose(noFrontCandidates,new PositionScore[8],new(1,0,0,.01f,0),unknownDamage,unknownSupport,currentPosition:PositionEstimate.From(new(500,0,0),SourceId.OwnNative));
 Require(earlyChoice.HasChoice&&!earlyChoice.HoldOnly&&earlyChoice.Point.Value.X<500,"unknown friendly front plus admitted enemy chooses own-side retreat, never frozen hold");
+var ambiguousBudget=new ParameterState();ambiguousBudget.Enter(1,10,0,[new(budgetSpec,Known(10))]);
+ambiguousBudget.Consume(new(1,1,10,Known(12),DamageAttribution.Ambiguous));ambiguousBudget.TryRead(1,1,out var ambiguousReading);
+Require(!ambiguousReading.Spent.HasValue&&!ambiguousReading.OverrunCost.HasValue&&!ambiguousReading.SpendComplete&&ambiguousReading.ConfirmedSpendLowerBound.TryValue(out float lower)&&lower==0,"ambiguous applied receipt preserves confirmed lower bound without false completeness");
+Require(!parameters.UpdateLive(2,Known(-50),17)&&parameters.TryRead(2,17,out reading)&&!reading.Value.HasValue,"negative live standoff becomes unknown, not usable geometry");
+parameters.UpdateLive(2,Known(300),18);
+var leashScene=new LeashScene(){Actor=1,Tick=1,Alive=true,Self=PositionEstimate.From(new(200,0,0),SourceId.OwnNative),Health=Known(100),MaximumHealth=Known(100),WeaponDamage=Known(20),Threat=Known(0),TargetWeights=new(1,1,2,10,0),
+    LanePoint=new(true,0,PositionEstimate.From(new(300,0,0),SourceId.Assessment),Known(1),false,EstimateStatus.Estimated),
+    TowerPoint=new(true,1,PositionEstimate.From(new(400,0,0),SourceId.Assessment),Known(1),false,EstimateStatus.Estimated),
+    RetreatPoint=new(true,2,PositionEstimate.From(Vector3.Zero,SourceId.Assessment),Known(1),false,EstimateStatus.Estimated)};
+LeashTarget[] leashTargets=[new(10,LeashTargetClass.Minion,PositionEstimate.From(new(350,0,0),SourceId.Admission),Known(10),1,true,default,Alive:true),new(11,LeashTargetClass.Hero,PositionEstimate.From(new(500,0,0),SourceId.Admission),Known(100),1,true,default,Alive:true),new(12,LeashTargetClass.Tower,PositionEstimate.From(new(600,0,0),SourceId.Admission),Known(1000),1,true,Known(1),Alive:true)];
+leashScene.SetTargets(leashTargets);
+LinearParameterModel[] leashModels=[new(LeashParameterSpecs.Standoff,100,0,0,0),new(LeashParameterSpecs.StepForwardDepth,50,0,0,0),new(LeashParameterSpecs.Aggression,1,0,0,0),new(LeashParameterSpecs.DamageBudget(2),10,0,0,0)];
+var leashPort=new LeashExecutionPort(leashScene,leashModels);var leashRunner=new ActivityRunner();var laneActivity=new LanePresence(leashPort);
+leashRunner.Select(laneActivity,laneKey,context,Channel.None);leashRunner.Tick(context,Channel.None);
+Require(leashPort.Command.Target==10&&leashPort.Command.FireRequested&&leashPort.Command.MoveRequested,"lane activity favors admitted last hit and emits movement/fire intent through granted channels");
+leashScene.TargetWeights=new(1,1,100,10,0);leashRunner.Tick(context,Channel.None);Require(leashPort.Command.Target==11,"lane target choice also supports hero harass");
+leashRunner.Select(new PressureStructure(leashPort),new(ActivityKind.PressureStructure,12,0),context,Channel.None);leashRunner.Tick(context,Channel.None);
+Require(leashPort.Command.Target==12,"pressure activity targets tower through same execution port");
+leashPort.Parameters.Consume(new(1,leashPort.Command.Epoch,1,Known(20),DamageAttribution.UniqueCompatible));leashRunner.Tick(context,Channel.None);
+Require(leashRunner.Running&&leashPort.OverBudgetCost.TryValue(out float leashCost)&&leashCost==20,"structure damage-budget overrun remains continuation cost, not activity exit");
+leashRunner.Select(new RetreatHeal(leashPort),new(ActivityKind.RetreatHeal,0,0),context,Channel.None);leashRunner.Tick(context,Channel.None);
+Require(leashPort.Command.MoveRequested&&!leashPort.Command.FireRequested&&leashPort.Command.Face.Value.X>leashScene.Self.Value.X,"retreat moves toward own safety while facing admitted threat, no attack");
+Require(Enum.GetValues<ActivityKind>().Count(LeashingScope.Generated)==3&&LeashingScope.Exclusion(ActivityKind.MidBoss).Contains("scope"),"only three USER-confirmed activities generated; other kinds explicitly scoped out");
 Console.WriteLine($"PASS {checks} shared decision checks; synthetic only, no native queries.");
 sealed class FakeSampler:ILegSampler
 {
