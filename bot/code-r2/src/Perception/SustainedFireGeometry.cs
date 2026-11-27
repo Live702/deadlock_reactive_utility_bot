@@ -2,6 +2,9 @@ using Bot.Contracts;
 namespace Bot.Perception;
 public static class SustainedFireGeometry
 {
+    public const float TacticalRangePrior=1200;
+    public static float WorkingRange(float verifiedWeaponRange,bool tactical)
+        =>!float.IsFinite(verifiedWeaponRange)||verifiedWeaponRange<=0?float.NaN:tactical?Math.Min(verifiedWeaponRange,TacticalRangePrior):verifiedWeaponRange;
     // Effective range is a declared development fraction of the verified primary range.
     public static WorldPoint? Stand(WorldPoint own,WorldPoint target,float range)
     {

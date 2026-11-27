@@ -14,6 +14,14 @@ public class SustainedPressureTests
  static EntityRef Id(ulong id)=>new(new(id),new(1),new(1));
  static SustainedPressureTarget T(ulong id=1,float distance=100)=>new(Id(id),K(true),K(true),K(new WorldPoint(0,0,0)),K(true),K(new Units(distance)));
  static SustainedPressureObservation O(params SustainedPressureTarget[] ts)=>new(E(),K(false),K(false),default,new(ts));
+ [Fact] public void RealSevenThousandWeaponRangeDoesNotPushTacticalStandOutsideObserverWindow()
+ {
+  float range=SustainedFireGeometry.WorkingRange(7000,true);Assert.Equal(1200,range);
+  var point=SustainedFireGeometry.Stand(new(1800,0,0),new(0,0,0),range)!.Value;Assert.Equal(960,point.X);Assert.True(point.X<2500);
+  Assert.Equal(point,SustainedFireGeometry.Stand(point,new(0,0,0),range)!.Value);
+  Assert.Equal(7000,SustainedFireGeometry.WorkingRange(7000,false));Assert.Equal(900,SustainedFireGeometry.WorkingRange(900,true));
+  Assert.True(float.IsNaN(SustainedFireGeometry.WorkingRange(float.NaN,true)));
+ }
  [Fact] public void OffIsNeutral()=>Assert.False(SustainedPressurePolicy.Choose(false,O(T())).Commit);
  [Fact] public void CurrentTankSustainsEvenWithoutOrdinaryPositiveTrade()=>Assert.True(SustainedPressurePolicy.Choose(true,O(T())).Commit);
  [Theory][InlineData(true,false)][InlineData(false,true)]
