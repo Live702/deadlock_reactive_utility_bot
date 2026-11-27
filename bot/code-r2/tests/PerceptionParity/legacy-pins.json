@@ -1,0 +1,26 @@
+{
+  "revision": "60e202b",
+  "files": {
+    "FirstBot/LeashFiringAuthority.cs": {
+      "file": "LegacyPinned/LeashFiringAuthority.cs.txt",
+      "sha256": "d5dabf3118d2d43592abc8700b46a1b01b5fddc69f79f96358e1075f62b3e9a9"
+    },
+    "FirstBot/Decision/Motor/NativeMovementOrder.cs": {
+      "file": "LegacyPinned/NativeMovementOrder.cs.txt",
+      "sha256": "7c710a79b1f0cbbd669c44db4182856f5f4e227ab815d71121b3ab136246d601"
+    },
+    "FirstBot/Decision/Activities/LeashTargetProducer.cs": {
+      "file": "LegacyPinned/LeashTargetProducer.cs.txt",
+      "sha256": "2c3c102ec4e2f4d689195fc0f5a54a996c4de3cc67fe4a59e14236c791d9ecfe"
+    },
+    "FirstBot/TeamKnowledge.cs": {
+      "file": "LegacyPinned/TeamKnowledge.cs.txt",
+      "sha256": "b25ea72e74ea688d9e2dad16344a652ea8c58719e6eab0c25d6cda1ba71edb17"
+    },
+    "FirstBot/LeashingNativeController.cs": {
+      "file": "LegacyPinned/LeashingNativeController.cs.txt",
+      "sha256": "94b37c90d28719287d6106fbc92448765ac6aeb15f2cd79c8c60bccd0a45d715"
+    }
+  },
+  "verifiedEquivalentPreparationBase": "76b03da; all four archived files byte-identical"
+}
