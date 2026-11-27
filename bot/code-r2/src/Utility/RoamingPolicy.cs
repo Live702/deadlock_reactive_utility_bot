@@ -8,6 +8,7 @@ public static class RoamingPolicy
     public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c)
     {
         RoamingAssessment No(string reason)=>new(c,false,0,reason);
+        if(c.Kind is RoamingOptionKind.SideCamp or RoamingOptionKind.OtherSafeCamp)return CampPolicy.Assess(o,c);
         if(!o.Enabled)return No("Disabled");
         if(!float.IsFinite(o.OwnHealth)||!float.IsFinite(o.MaximumHealth)||o.OwnHealth<=0||o.MaximumHealth<o.OwnHealth)return No("OwnHealthUnknown");
         if(c.Safe!=true||c.Useful!=true)return No("SafetyOrUsefulnessUnknownOrFalse");

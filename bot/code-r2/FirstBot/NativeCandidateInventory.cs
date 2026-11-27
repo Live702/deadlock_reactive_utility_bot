@@ -22,7 +22,7 @@ internal static class NativeCandidateInventory
     {
         // The same ordered native class/designer groups as the legacy scan.
         var schema=entity.Schema;
-        if(LeashingNativeController.RoamingOptionsEnabled&&schema is Schema.CNPC_TrooperNeutral)return Neutral;
+        if((LeashingNativeController.RoamingOptionsEnabled||LeashingNativeController.SideCampsEnabled)&&schema is Schema.CNPC_TrooperNeutral)return Neutral;
         if(NativeEndingObservation.Enabled)
         {
             if(schema is Schema.CNPC_MidBoss)return MidBoss;
@@ -56,7 +56,7 @@ internal static class NativeCandidateInventory
         Add(Entities.ByDesignerName("destroyable_building"),Building);
         Add(StructureIdentityInventory.For(2),Barrack);Add(StructureIdentityInventory.For(1),Walker);Add(StructureIdentityInventory.For(0),Guardian);
         Add(Entities.ByClass<CCitadelPlayerPawn>(),Hero);Add(Entities.ByClass<CNPC_Trooper>(),Trooper);
-        if(LeashingNativeController.RoamingOptionsEnabled)Add(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>(),Neutral);
+        if((LeashingNativeController.RoamingOptionsEnabled||LeashingNativeController.SideCampsEnabled))Add(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>(),Neutral);
         if(NativeEndingObservation.Enabled)
         {
             // Explicit objective identity wins an inherited Trooper match, in

@@ -12,16 +12,16 @@ using MetaBot.Decision.Selection;
 using System.Numerics;
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool SideCampsEnabled=Environment.GetEnvironmentVariable("N5_SIDE_CAMP")=="1";
     internal static readonly bool RoamingOptionsEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ROAMING")=="1";
     private const float RoamingUnitsPerMetre=39.37f; // config/travel-reference-inputs.json sourced conversion.
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PhaseCampProducer.Memory> CampMemories=new();
     private const float RoamingSpeedPrior=280; // Conservative developer travel estimate, not a route guarantee.
     private static void AddRoamingProducerCandidates(Actor a,Vector3 self)
     {
-        if(!PhaseGateEnabled||!RoamingOptionsEnabled)return;
+        if(!PhaseGateEnabled||!(RoamingOptionsEnabled||SideCampsEnabled))return;
         // Identity discovery only, existing shared ray budget unchanged. Enemy heroes
         // outside own range may earn team sight; no raw position is passed to policy.
-        foreach(var e in NativeCandidateInventory.For(NativeCandidateInventory.Hero))
+        foreach(var e in RoamingOptionsEnabled?NativeCandidateInventory.For(NativeCandidateInventory.Hero):[])
             if(e.IsValid&&e.EntityHandle!=a.Handle&&!a.Candidates.Any(x=>x.EntityHandle==e.EntityHandle))a.Candidates.Add(e);
         if(GameRules.GameClock<120)return;
         a.RoamingProducerRanks.Clear();
@@ -73,7 +73,7 @@ internal static partial class LeashingNativeController
     }
     static partial void CollectRoamingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
-        if(!RoamingOptionsEnabled||a.PhaseObservation==null||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max))return;
+        if(!(RoamingOptionsEnabled||SideCampsEnabled)||a.PhaseObservation==null||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max))return;
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true})return;
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
         var paths=LaneGeometryCatalog.Current;
@@ -82,7 +82,7 @@ internal static partial class LeashingNativeController
         var structures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true)
             .Select(e=>new LaneStructure(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole)).ToArray();
         var obs=new RoamingObservation(true,gate.Phase>=GamePhase.ROAMING,GameRules.GameClock,hp,max,[]);
-        int candidate=0;var assessedOptions=new List<(RoamingAssessment Assessment,PhaseOption Option,ActivityKind Activity)>(24);
+        int candidate=0;var assessedOptions=new List<(RoamingAssessment Assessment,PhaseOption Option,ActivityKind Activity,Action? Selected)>(24);
         bool Safe(Vector3 p,int lane)
         {
             float? lag=null;
@@ -97,16 +97,16 @@ internal static partial class LeashingNativeController
             var safety=PhaseSafeArea.Assess(new(lag,nearby,null,strong,null));
             return safety.State==PhaseSafetyState.Safe&&StructureSafetyRules.MayOccupy(p,hp/max,a.Team,troops,structures);
         }
-        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false)
+        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null)
         {
-            if(!gate.CanOffer(option))return;
+            if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave))return;
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete);
             var assessed=RoamingPolicy.Assess(obs,c);
             if(!assessed.Eligible)return;
             float danger=ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
             assessed=assessed with{Score=assessed.Score-danger-healthCost};
-            assessedOptions.Add((assessed,option,activity));
+            assessedOptions.Add((assessed,option,activity,selected));
         }
         foreach(int lane in new[]{1,4,6})
         {
@@ -141,39 +141,17 @@ internal static partial class LeashingNativeController
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800);
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1));
         }
-        var memory=CampMemories.GetValue(a,_=>new());PhaseCampProducer.Observe(memory,a.Life,frame);
-        for(int camp=0;camp<PhaseCampProducer.Camps.Length;camp++)
-        {
-            var definition=PhaseCampProducer.Camps[camp];
-            if(!PhaseCampProducer.TryRoster(memory,camp,frame.Time,out var roster))continue;
-            var live=roster.Where(m=>!m.Dead).ToArray();if(live.Length==0)continue;
-            var first=live.OrderBy(m=>m.Hp).First();
-            int nearestLane=paths.OrderBy(p=>p.Value.ProjectXY(definition.Centre,a.Team).LateralDistance).First().Key;
-            var path=paths[nearestLane];
-            float campProgress=path.ProjectXY(definition.Centre,a.Team).Progress;
-            var friendly=troops.Where(t=>t.Team==a.Team&&t.Lane==nearestLane).Select(t=>path.ProjectXY(t.Position,a.Team).Progress).ToArray();
-            // Do not leave an unpushed wave to farm. Full roster and a safe finish are eligibility.
-            if(friendly.Length==0||friendly.Max()<campProgress+300)continue;
-            float outgoing=MathF.Max(0,a.Dps*.65f-live.Length);if(outgoing<=0)continue;
-            float incoming=live.Length*12+20; // Explicit developer conservative encounter prior plus unseen-threat reserve.
-            float recent=a.HotView.DamageFractionPerSecond*max;
-            incoming=MathF.Max(incoming,recent*1.5f);
-            float encounter=incoming*(live.Sum(m=>m.Hp)/outgoing+3)+max*.3f;
-            Vector3 stand=first.Position;var away=frame.Self.Position-first.Position;
-            if(away.LengthSquared()>.01f)stand+=Vector3.Normalize(away)*MathF.Min(a.Range*.7f,450);
-            bool ownSide=definition.Centre.Y*(a.Team==2?-1:1)>0;
-            var kind=ownSide&&nearestLane==a.Lane?RoamingOptionKind.SideCamp:RoamingOptionKind.OtherSafeCamp;
-            var option=kind==RoamingOptionKind.SideCamp?PhaseOption.SideCamp:PhaseOption.OtherSafeCamp;
-            Offer(kind,option,ActivityKind.FarmCamp,stand,nearestLane,first.Handle,.8f,encounter,true);
-        }
-        int snapAttempts=0,offered=0;
+        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,Offer,Safe);
+        var memory=CampMemories.GetValue(a,_=>new());
+        int snapAttempts=directSnaps,offered=0;
         foreach(var option in assessedOptions.OrderByDescending(x=>x.Assessment.Score).ThenBy(x=>x.Assessment.Candidate.Id))
         {
             if(snapAttempts++>=3)break;
+            a.Snaps++;
             var assessed=option.Assessment;var c=assessed.Candidate;
             if(Nav.GetNearestPoint(Vector(c.Destination),maxDistance:250,hull:0) is not{} point)continue;
             var choice=new PositionChoice(true,(int)c.Id,PositionEstimate.From(point,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
-            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id)))offered++;
+            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id),option.Selected))offered++;
         }
         if(frame.Time>=memory.NextReceipt)
         {
