@@ -349,7 +349,7 @@ internal static partial class LeashingNativeController
                     Emit(a,TraceRowType.Parameter,values,(ushort)reason);
                 }
             }
-            else if(a.NativeOrder.Active){brain.Stop();a.NativeOrder.Clear();}
+            else if(a.NativeOrder.Active){StopNative(pawn);a.NativeOrder.Clear();}
             brain.ApplyMovement(cmd,lookAt:LeashExecutionRules.LookPoint(pawn.EyePosition,motor));
             if(!intent.MoveRequested){b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;}
         }

@@ -57,7 +57,7 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(OwnArrivalInhibitEnabled)
+        if(StopSeamEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
             a.OwnArrivalIntentLife=a.Life;

@@ -141,7 +141,7 @@ if(arrival)
  Check(outer.WalkCalls==1&&outerPawn.BotBrain!.Moves==1,"outside25 still travels");
  var vertical=new Actor{RouteUnavailable=true};var verticalPawn=new CCitadelPlayerPawn();Frame(vertical,verticalPawn,62,false,new(0,0,54));
  Check(vertical.WalkCalls==1&&verticalPawn.BotBrain!.Moves==0,"vertical-only goal cannot create fallback native navigation with zero route XY");
- Check(OwnArrivalInhibit.ObservedRecoveryBits(2,1UL<<44,1UL<<48)==OwnArrivalInhibit.RecoveryMask,"Jump Mantle Innate1 remain observed, never vetoed");
+ Check(OwnArrivalInhibit.ObservedRecoveryBits(2,1UL<<44,1UL<<48)==(2UL|(1UL<<44)|(1UL<<48)),"Jump Mantle Innate1 remain observed, never vetoed");
 }
 Console.WriteLine(JsonSerializer.Serialize(new{verdict="PASS",checks,hold,arrival,scope="exact combined production actuator extraction; native calls inert; physical adherence not proven"}));
 return 0;

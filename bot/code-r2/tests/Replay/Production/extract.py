@@ -49,7 +49,7 @@ for sig in ['private static void RefreshNativeTarget(','private static void SetN
 body=block(main,'internal static bool Apply(');prefix=body[:body.index('        FiringLease proof=')]
 parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')
 manifest.append({'path':main,'signature':'Apply prefix through native-aim dispatch','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
-body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(OwnArrivalInhibitEnabled)')]
+body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(StopSeamEnabled)')]
 parts.append(prefix+'        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);\n        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
 parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.StopSeam.cs').read_text().splitlines() if 'private static void StopNative(' in l))
 parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.HoldDelivery.cs').read_text().splitlines() if 'private static readonly bool HoldDeliveryEnabled=' in l))

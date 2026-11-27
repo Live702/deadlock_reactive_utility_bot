@@ -15,7 +15,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(OwnArrivalInhibitEnabled)
+        if(StopSeamEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
             a.OwnArrivalIntentLife=a.Life;
@@ -156,11 +156,11 @@ private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCita
                 // An urgent replacement must revoke the pending forced goal,
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
-                {if(!hotOrderCancelled)brain.Stop();cancelledBeforeMove=true;}
+                {if(!hotOrderCancelled)StopNative(pawn);cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
-            {a.DelegationStopRequests++;if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
+            {a.DelegationStopRequests++;if(!hotOrderCancelled)StopNative(pawn);request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
             else if(order.Action==DelegationAction.IdleSchedule&&DelegationHoldExperiment&&!threatOverride)
             {idleAccepted=brain.SetSchedule("SCHED_BOT_IDLE");request=idleAccepted==true?"hold_idle_requested: native request accepted; combat/continued task state unproven":"hold_idle_requested: native request refused";}
         }

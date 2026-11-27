@@ -95,7 +95,7 @@
       {
         "path": "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs",
         "anchor": "if(claimed){SuppressedClaims++;return false;}",
-        "replace": "if(claimed){claimed=false;completed=false;}"
+        "replace": "if(claimed){SuppressedClaims++;claimed=false;completed=false;}"
       }
     ]
   },

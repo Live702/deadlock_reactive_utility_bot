@@ -28,10 +28,10 @@
     "FirstBot/Decision/Trace/DecisionTrace.cs": "e43a31dcd1ff62d5214bdf206d42f0f0254f1f826be9c2f4b63cb7ae29f2dcc9",
     "FirstBot/Decision/Travel/TravelCatalogue.cs": "50e26817820c8b070ea77fca76eb5374046f2df764e7b8cdd88da7ac9c2c7ee4",
     "FirstBot/Decision/Travel/TravelGraph.cs": "11b53e1828c39a7ca6ea8a8eff871cf9f9f3681d21cd9fe85f68e502655723bd",
-    "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
+    "FirstBot/LeashingNativeController.Delegation.cs": "05442b047bb454b497350d03ee9e6b06217bfcccd575297fc12cefb3b1fcbc03",
     "FirstBot/LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173",
     "FirstBot/LeashingNativeController.Structures.cs": "437981456415ab493249142ed2b32d8838ab0b9117cb6fbf3b267f3cf4fe0985",
-    "FirstBot/LeashingNativeController.cs": "86206a1b5ada0e7dbe4c131f5418d2d6c53ab6be7412d9140fb08c924f0814c1",
+    "FirstBot/LeashingNativeController.cs": "4b703e122a64525fd7fb8d8e923c50c8b614f7eda124378e4c72fba7747afb7d",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
@@ -90,7 +90,8 @@
     "src/Contracts/PerceptionQueries.cs": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e",
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
-    "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355"
+    "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
+    "FirstBot/LeashingNativeController.StopSeam.cs": "5d365937718d1ea7367dbd5bb228de1324deede87df748424d5d62304c1e53df"
   },
   "reviewReason": "n2 actual0677dfa reselect"
 }

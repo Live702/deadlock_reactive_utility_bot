@@ -5,6 +5,7 @@ from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('--scratch-root',required=True)
 p.add_argument('--dotnet',default='/home/{username}/.local/bin/dotnet')
+p.add_argument('--ids',default='')
 a=p.parse_args()
 root=Path(__file__).resolve().parents[2]
 scratch=Path(a.scratch_root).resolve()
@@ -19,6 +20,10 @@ archive_hash=hashlib.sha256(archive).hexdigest()
 scratch.mkdir(parents=True)
 (scratch/'source.tar').write_bytes(archive)
 rows=json.loads((root/'tests/CombinedHoldArrival/mutations.json').read_text())
+if a.ids:
+    selected=set(a.ids.split(','))
+    if not selected <= {row['id'] for row in rows}:raise SystemExit('unknown mutation ID')
+    rows=[row for row in rows if row['id'] in selected]
 results=[]
 def execute(identity,edits):
     tree=scratch/identity;tree.mkdir()
