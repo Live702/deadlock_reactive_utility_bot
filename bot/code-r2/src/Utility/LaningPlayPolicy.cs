@@ -13,7 +13,7 @@ public readonly record struct LaningThreatPicture(float OwnHealthFraction,int En
 // (null = unknown; the host's existing hero/trooper health priors apply).
 public readonly record struct StructureAttacker(uint Handle,bool Hero,float DpsOnStructure,float? Health);
 public readonly record struct DefendStructureInput(float OwnHealthFraction,LaningThreatPicture Heroes,float? StructureHealthFraction,
-    IReadOnlyList<StructureAttacker> Attackers,float OwnDps);
+    IReadOnlyList<StructureAttacker> Attackers,float OwnDps,SafePositionKind Kind=SafePositionKind.Guardian,bool Shrine=false);
 public readonly record struct DefendAssessment(bool Eligible,float Score,uint Focus,float IncomingDps,string Reason);
 public readonly record struct LaningFightInput(float OwnHealthFraction,float? EnemyHealthFraction,bool EnemyInsideOwnStructureRange,
     bool DestinationInsideEnemyStructureRange,LaningThreatPicture Heroes,float TravelSeconds);
@@ -66,6 +66,15 @@ public static class LaningPlayPolicy
     // ---- Structure defence objective (F) ----
     public const float StructureExtremelyLowFraction=.1f,DiveDeathHealthFraction=.25f;
     public const float DefendBasis=12f,DefendDpsWeight=.02f,DefendMargin=1f;
+    // USER (behaviour 7): base defence is ALWAYS the highest objective and everyone stops to defend base;
+    // the shrine has ABSOLUTE preference. FAB: defending a threatened Walker is top priority in ROAMING.
+    public const float ShrineDefendBasis=40f,BaseDefendBasis=32f,WalkerDefendBasis=20f;
+    public static float DefendBasisFor(SafePositionKind kind,bool shrine)=>kind switch
+        {SafePositionKind.BaseStructure=>shrine?ShrineDefendBasis:BaseDefendBasis,SafePositionKind.Walker=>WalkerDefendBasis,_=>DefendBasis};
+    // How far away a bot still answers: base defence calls everyone; a Walker calls nearby lanes.
+    public const float WalkerCallRadius=4000f;
+    public static bool Answers(SafePositionKind kind,float distance,float range)
+        =>float.IsFinite(distance)&&distance>=0&&kind switch{SafePositionKind.BaseStructure=>true,SafePositionKind.Walker=>distance<=WalkerCallRadius,_=>distance<=range+2*JustBehindRadius};
     public static bool VeryDiveable(LaningThreatPicture h)
         =>h.EnemyHeroesNear>=h.AlliedHeroesNear+2||h.EnemyHeroesNear>h.AlliedHeroesNear&&h.EnemyHeroStronger;
     public static bool ImmediateDeathThreat(float hp,LaningThreatPicture h)
@@ -100,8 +109,8 @@ public static class LaningPlayPolicy
         if(focus==0)return new(false,0,0,0,"NothingHittingStructure");
         bool low=x.StructureHealthFraction is{} s&&float.IsFinite(s)&&s<=StructureExtremelyLowFraction;
         if(ImmediateDeathThreat(x.OwnHealthFraction,x.Heroes)&&low)return new(false,0,0,incoming,"ExitImmediateDeathAndStructureExtremelyLow");
-        float score=DefendBasis+incoming*DefendDpsWeight-(1-Math.Clamp(x.OwnHealthFraction,0,1))*3;
-        return new(true,score,focus,incoming,"FocusHighestStructureDpsPerTimeToKill");
+        float score=DefendBasisFor(x.Kind,x.Shrine)+incoming*DefendDpsWeight-(1-Math.Clamp(x.OwnHealthFraction,0,1))*3;
+        return new(true,score,focus,incoming,x.Kind==SafePositionKind.BaseStructure?x.Shrine?"DefendShrineAbsolute":"DefendBase":"FocusHighestStructureDpsPerTimeToKill");
     }
     // While defence is eligible it outranks every walk-away option (USER: never walk away).
     public static float DefendFloor(float score,float bestWalkAway)

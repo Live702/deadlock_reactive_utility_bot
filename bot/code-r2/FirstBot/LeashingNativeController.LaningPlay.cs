@@ -89,24 +89,35 @@ internal static partial class LeashingNativeController
         var state=LaningStates.GetValue(a,_=>new());var self=frame.Self.Position;state.Frame=frame;state.Contested=false;
         if(!PhaseGateEnabled||a.PhaseDecision is null||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max)||max<=0)return;
         float fraction=hp/max;int id=900;
-        // Structure defence is an objective like any other: reduce the DPS our structure takes.
-        foreach(var s in OwnStructures(a,frame).Where(s=>Near(a,self,s)).OrderBy(s=>Vector3.DistanceSquared(s.Position,self)))
+        // Structure defence is an objective like any other: reduce the DPS our structure takes. Base defence
+        // (shrine first) calls every bot; a Walker calls nearby lanes; a Guardian calls its laners.
+        DefendAssessment best=default;ObservedEntity? bestStructure=null;bool baseKind=false;
+        foreach(var s in OwnStructures(a,frame))
         {
-            var attackers=Attackers(a,frame,s);if(attackers.Count==0)continue;state.Contested=true;
-            var assessed=LaningPlayPolicy.DefendStructure(new(fraction,HeroPicture(a,frame,s.Position,fraction),s.VisibleHealthFraction,attackers,a.Dps));
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_LANING_DEFEND",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,structure=s.Handle,role=s.StructureRole,structureHealth=s.VisibleHealthFraction,
+            var kind=OwnKind(s.StructureRole)!.Value;float distance=Vector3.Distance(self,s.Position);
+            if(!LaningPlayPolicy.Answers(kind,distance,RangeOf(s)))continue;
+            var attackers=Attackers(a,frame,s);if(attackers.Count==0)continue;
+            if(distance<=RangeOf(s)+LaningPlayPolicy.JustBehindRadius*2)state.Contested=true;
+            bool shrine=s.StructureRole=="shrine";
+            var assessed=LaningPlayPolicy.DefendStructure(new(fraction,HeroPicture(a,frame,s.Position,fraction),s.VisibleHealthFraction,attackers,a.Dps,kind,shrine));
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_LANING_DEFEND",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,structure=s.Handle,role=s.StructureRole,distance,structureHealth=s.VisibleHealthFraction,
                 attackers=attackers.Select(t=>new{t.Handle,t.Hero,t.DpsOnStructure,t.Health,priority=LaningPlayPolicy.Priority(t,a.Dps)}),assessed.Eligible,assessed.Score,assessed.Focus,assessed.IncomingDps,assessed.Reason,
                 scope="attackers ESTIMATED by reach and declared DPS priors; native attack target not admitted"});
-            if(!assessed.Eligible)break;
-            var anchor=frame.AdmittedEntities.FirstOrDefault(x=>x.Handle==assessed.Focus)?.Position??s.Position;
-            Vector3 stand=s.Position;
-            if(s.Lane is{} lane&&LaneGeometryCatalog.Current.TryGetValue(lane,out var path))
-            {stand=path.AtProgress(MathF.Max(0,path.ProjectXY(s.Position,a.Team).Progress-300),a.Team);stand.Z=s.Position.Z;}
+            if(assessed.Eligible&&assessed.Score>best.Score){best=assessed;bestStructure=s;baseKind=kind==SafePositionKind.BaseStructure;}
+        }
+        if(bestStructure is{} target)
+        {
+            var anchor=frame.AdmittedEntities.FirstOrDefault(x=>x.Handle==best.Focus)?.Position??target.Position;
+            Vector3 stand=target.Position;
+            if(target.Lane is{} lane&&LaneGeometryCatalog.Current.TryGetValue(lane,out var path))
+            {stand=path.AtProgress(MathF.Max(0,path.ProjectXY(target.Position,a.Team).Progress-300),a.Team);stand.Z=target.Position.Z;}
             if(Vector3.Distance(stand,anchor)>a.Range*.9f)stand=anchor+Vector3.Normalize(stand-anchor)*a.Range*.9f;
-            a.Snaps++;if(Nav.GetNearestPoint(stand,maxDistance:250,hull:0) is not{} snapped)break;
-            var choice=new PositionChoice(true,++id,PositionEstimate.From(snapped,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
-            OfferPhasePlan(a,new(PhaseOption.DefendOwnStructure,ActivityKind.DefendStructure,choice,assessed.Focus,true,assessed.Score,assessed.Reason,id),null,UtilityWinnerLabel.Phase(PhaseOption.DefendOwnStructure));
-            break;
+            a.Snaps++;
+            if(Nav.GetNearestPoint(stand,maxDistance:250,hull:0) is{} snapped)
+            {
+                var choice=new PositionChoice(true,++id,PositionEstimate.From(snapped,SourceId.NativeRouteSample,estimated:true),Estimate.From(best.Score,SourceId.Utility),false,EstimateStatus.Estimated);
+                OfferPhasePlan(a,new(PhaseOption.DefendOwnStructure,baseKind?ActivityKind.BaseDefense:ActivityKind.DefendStructure,choice,best.Focus,true,best.Score,best.Reason,id),null,UtilityWinnerLabel.Phase(PhaseOption.DefendOwnStructure));
+            }
         }
         // FAB ALWAYS: fight an enemy I can beat, including a diver inside our structure range.
         foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true).OrderBy(x=>Vector3.DistanceSquared(x.Position,self)).Take(3))
@@ -133,8 +144,8 @@ internal static partial class LeashingNativeController
         for(int i=0;i<a.PhaseOptionCount;i++)
         {
             var o=a.Options[i];if(!o.Score.TryValue(out float s))continue;
-            if(o.Key.Kind==ActivityKind.DefendStructure&&o.Key.Goal/1000==(int)PhaseOption.DefendOwnStructure)defend=i;
-            else if(o.Key.Kind is not(ActivityKind.DefendStructure or ActivityKind.FightHero))walkAway=MathF.Max(walkAway,s);
+            if(o.Key.Kind is ActivityKind.DefendStructure or ActivityKind.BaseDefense&&o.Key.Goal/1000==(int)PhaseOption.DefendOwnStructure)defend=i;
+            else if(o.Key.Kind is not(ActivityKind.DefendStructure or ActivityKind.BaseDefense or ActivityKind.FightHero))walkAway=MathF.Max(walkAway,s);
         }
         if(defend<0||!a.Options[defend].Score.TryValue(out float d))return;
         float floor=LaningPlayPolicy.DefendFloor(d,walkAway);
