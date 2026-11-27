@@ -14,7 +14,7 @@ using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
 int checks=0;
 void Check(bool ok,string message){checks++;if(!ok)throw new InvalidOperationException(message);}
 string Json(object value)=>value is UtilityBoundaryCapture.Packet p?p.FormatOnWorker():JsonSerializer.Serialize(value);
-var first=new UtilityBoundaryCapture.Session();
+var first=new UtilityBoundaryCapture.WorkerSession();
 first.Add("values",new{known=Estimate.From(0,SourceId.Admission),unknown=default(Estimate),unavailable=Estimate.Missing(EstimateStatus.Unavailable),negativeZero=-0f,timer=float.NegativeInfinity});
 string serial=Json(first.Finish(1,1,1,64,1));
 using(var doc=JsonDocument.Parse(serial))
@@ -28,13 +28,13 @@ using(var doc=JsonDocument.Parse(serial))
 }
 var hp=new HotStoveProfile(.4f,.3f,.15f,2,2,450,150,900,100000,100000,.1f);
 var hot=new HotStoveState(hp);hot.Record(1,130,1000,Vector3.One);
-var data=new List<int>{1,2,3};var detached=new UtilityBoundaryCapture.Session();detached.Add("state",new{hot,data});
+var data=new List<int>{1,2,3};var detached=new UtilityBoundaryCapture.WorkerSession();detached.Add("state",new{hot,data});
 string before=Json(detached.Finish(1,1,1,64,1));hot.Clear();data[0]=999;
 Check(before==Json(detached.Finish(1,1,1,64,1)),"worker snapshot changed after original mutation");
-var bad=new UtilityBoundaryCapture.Session();bad.Add("foreign",new Forbidden());Check(!bad.Complete&&Forbidden.GetterCalls==0,"foreign object/getter admitted");
-var callback=new UtilityBoundaryCapture.Session();callback.Add("delegate",new{action=(Action)(()=>throw new Exception())});Check(!callback.Complete,"delegate admitted");
-var bound=new UtilityBoundaryCapture.Session();bound.Add("tooLarge",new int[UtilityBoundaryCapture.Session.ElementLimit+1]);Check(!bound.Complete,"collection limit silently passed");
-var missing=new UtilityBoundaryCapture.Session();missing.Require("profile");Check(!missing.Complete,"missing roots passed");
+var bad=new UtilityBoundaryCapture.WorkerSession();bad.Add("foreign",new Forbidden());Check(!bad.Complete&&Forbidden.GetterCalls==0,"foreign object/getter admitted");
+var callback=new UtilityBoundaryCapture.WorkerSession();callback.Add("delegate",new{action=(Action)(()=>throw new Exception())});Check(!callback.Complete,"delegate admitted");
+var bound=new UtilityBoundaryCapture.WorkerSession();bound.Add("tooLarge",new int[UtilityBoundaryCapture.WorkerSession.ElementLimit+1]);Check(!bound.Complete,"collection limit silently passed");
+var missing=new UtilityBoundaryCapture.WorkerSession();missing.Require("profile");Check(!missing.Complete,"missing roots passed");
 foreach(var sample in new[]{
     (Expected:"AbilityComponentUnavailable",Steps:new[]{("AbilityComponent",false)}),
     (Expected:"PrimaryUnavailable",Steps:new[]{("AbilityComponent",true),("Primary",false)}),
@@ -43,25 +43,25 @@ foreach(var sample in new[]{
     (Expected:"VDataUnavailable",Steps:new[]{("AbilityComponent",true),("Primary",true),("PrimaryValid",true),("PrimarySchema",true),("VData",false)}),
     (Expected:"MapEntryMissing",Steps:new[]{("AbilityComponent",true),("Primary",true),("PrimaryValid",true),("PrimarySchema",true),("VData",true),("MapScanEntered",true),("MapScanCompleted",true)})})
 {
-    var binding=new UtilityBoundaryCapture.Session();binding.BeginWeaponBinding(false);
+    var binding=new UtilityBoundaryCapture.WorkerSession();binding.BeginWeaponBinding(false);
     foreach(var(step,answer)in sample.Steps)binding.WeaponStep(step,answer);binding.EndWeaponBinding(false);
     using var result=JsonDocument.Parse(Json(binding.Finish(1,1,1,64,1)));
     Check(result.RootElement.GetProperty("inputs").GetProperty("ownWeaponBind").GetProperty("fields").GetProperty("status").GetString()==sample.Expected,"weapon availability status mismatch");
 }
 var nativeOrder=new MetaBot.Decision.Motor.NativeMovementOrder();nativeOrder.Update(8,9,Vector3.One,new(30,40,50),6);
-var privateState=new UtilityBoundaryCapture.Session();privateState.Add("order",nativeOrder);
+var privateState=new UtilityBoundaryCapture.WorkerSession();privateState.Add("order",nativeOrder);
 using(var state=JsonDocument.Parse(Json(privateState.Finish(1,1,1,64,1))))
 {
     var fields=state.RootElement.GetProperty("inputs").GetProperty("order").GetProperty("fields");
     Check(fields.GetProperty("life").GetUInt32()==8&&fields.GetProperty("brain").GetUInt32()==9,"private struct ownership omitted");
     Check(fields.GetProperty("progressAt").GetSingle()==6,"private struct clock omitted");
 }
-var references=new UtilityBoundaryCapture.Session();UtilityBoundaryCapture.Current=references;
+var references=new CaptureTapFixture();UtilityBoundaryCapture.Current=references;
 var foreign=new Forbidden();var inventory=new[]{foreign};
 Check(ReferenceEquals(UtilityBoundaryCapture.TapInventory(1,inventory),inventory),"inventory tap changed reference");
 Check(UtilityBoundaryCapture.TapEntity("known scalar",foreign,7)==7&&Forbidden.GetterCalls==0,"entity value tap called a foreign getter");
 Check(ReferenceEquals(UtilityBoundaryCapture.TapReference("object",foreign),foreign),"reference tap changed identity");UtilityBoundaryCapture.Current=null;
-var nav=new UtilityBoundaryCapture.Session();UtilityBoundaryCapture.Current=nav;
+var nav=new CaptureTapFixture();UtilityBoundaryCapture.Current=nav;
 Check(UtilityBoundaryCapture.TapNavQuery(250,0,new(1,2,3))==new Vector3(1,2,3),"nav query identity changed");
 Vector3? noSnap=null;Check(UtilityBoundaryCapture.Tap("nav-snap",noSnap)==null,"null nav answer changed");UtilityBoundaryCapture.Current=null;
 using(var navJson=JsonDocument.Parse(Json(nav.Finish(1,1,1,64,1))))
@@ -69,18 +69,18 @@ using(var navJson=JsonDocument.Parse(Json(nav.Finish(1,1,1,64,1))))
     var answer=navJson.RootElement.GetProperty("inputs").GetProperty("navSnaps")[0];
     Check(answer.GetProperty("maxDistance").GetSingle()==250&&answer.GetProperty("result").ValueKind==JsonValueKind.Null,"nav pair metadata/null answer lost");
 }
-var missingNav=new UtilityBoundaryCapture.Session();missingNav.StartNavQuery(40,0,Vector3.One);
+var missingNav=new UtilityBoundaryCapture.WorkerSession();missingNav.StartNavQuery(40,0,Vector3.One);
 using(var missingJson=JsonDocument.Parse(Json(missingNav.Finish(1,1,1,64,1))))Check(!missingJson.RootElement.GetProperty("complete").GetBoolean(),"missing nav answer certified");
-var freezeSource=new[]{1,2,3};var freezing=new UtilityBoundaryCapture.Session();
+var freezeSource=new[]{1,2,3};var freezing=new UtilityBoundaryCapture.WorkerSession();
 var frozen=freezing.FreezeDetached(new{values=freezeSource,number=Estimate.From(0,SourceId.Admission)})!;
 freezing.AddFrozen("checkpoint",frozen,alreadyCounted:true);string frozenFirst=Json(freezing.Finish(1,1,1,64,1));
-freezeSource[0]=999;var reusing=new UtilityBoundaryCapture.Session();reusing.AddFrozen("checkpoint",frozen);
+freezeSource[0]=999;var reusing=new UtilityBoundaryCapture.WorkerSession();reusing.AddFrozen("checkpoint",frozen);
 using(var beforeFrozen=JsonDocument.Parse(frozenFirst))using(var afterFrozen=JsonDocument.Parse(Json(reusing.Finish(1,1,1,64,1))))
     Check(JsonElement.DeepEquals(beforeFrozen.RootElement.GetProperty("inputs"),afterFrozen.RootElement.GetProperty("inputs")),"reused frozen checkpoint changed after source mutation");
-var recopy=new UtilityBoundaryCapture.Session();var replacement=recopy.FreezeDetached(new{values=freezeSource,number=Estimate.From(0,SourceId.Admission)})!;recopy.AddFrozen("checkpoint",replacement,true);
+var recopy=new UtilityBoundaryCapture.WorkerSession();var replacement=recopy.FreezeDetached(new{values=freezeSource,number=Estimate.From(0,SourceId.Admission)})!;recopy.AddFrozen("checkpoint",replacement,true);
 using(var copiedAgain=JsonDocument.Parse(Json(recopy.Finish(1,1,1,64,1))))
     Check(copiedAgain.RootElement.GetProperty("inputs").GetProperty("checkpoint").GetProperty("fields").GetProperty("values")[0].GetInt32()==999,"invalidated checkpoint failed to recopy changed state");
-var numeric=new UtilityBoundaryCapture.Session();numeric.Add("vector",new Vector3(float.NaN,float.PositiveInfinity,-0f));
+var numeric=new UtilityBoundaryCapture.WorkerSession();numeric.Add("vector",new Vector3(float.NaN,float.PositiveInfinity,-0f));
 numeric.Add("position",PositionEstimate.From(Vector3.One,SourceId.Admission));
 numeric.Add("estimates",new[]{Estimate.From(0,SourceId.Admission),default});
 using(var numbers=JsonDocument.Parse(Json(numeric.Finish(1,1,1,64,1))))
@@ -92,11 +92,11 @@ using(var numbers=JsonDocument.Parse(Json(numeric.Finish(1,1,1,64,1))))
 }
 int auditReads=0;
 var observed=new ObservedEntity(7,3,Vector3.One,"Trooper"){ReadSink=_=>auditReads++};
-var auditCopy=new UtilityBoundaryCapture.Session();auditCopy.Add("observation",observed);Json(auditCopy.Finish(1,1,1,64,1));
+var auditCopy=new UtilityBoundaryCapture.WorkerSession();auditCopy.Add("observation",observed);Json(auditCopy.Finish(1,1,1,64,1));
 Check(auditReads==0,"capture invoked policy audit getters");
 var hugePacket=new UtilityBoundaryCapture.Packet(new{padding=new string('x',UtilityBoundaryCapture.MaximumPayloadBytes+1)},1,1,1,64,1);
 using(var cap=JsonDocument.Parse(hugePacket.FormatOnWorker()))Check(!cap.RootElement.GetProperty("complete").GetBoolean(),"byte cap passed a complete frame");
-var tapped=new UtilityBoundaryCapture.Session();UtilityBoundaryCapture.Current=tapped;
+var tapped=new CaptureTapFixture();UtilityBoundaryCapture.Current=tapped;
 foreach(uint bits in new uint[]{0,0x80000000,0x3f800000,0x7fc00001,0xff800000})
 {float v=BitConverter.UInt32BitsToSingle(bits);Check(BitConverter.SingleToUInt32Bits(UtilityBoundaryCapture.Tap("identity",v))==bits,"tap changed float bits");}
 int? absent=null;Check(UtilityBoundaryCapture.Tap("nullable",absent)==null,"tap changed null");UtilityBoundaryCapture.Current=null;
@@ -108,7 +108,7 @@ var nets=PositionNetProfile.Read(profile.RootElement.GetProperty("positionNet"))
 UtilityBoundaryCapture.FrozenValue? lastFixturePlanned=null;
 object Make(int count,string phase="Plan.End",long captureSequence=1,UtilityBoundaryCapture.FrozenValue? plannedCache=null,uint actor=1,int team=2,int lane=1,string executor="Valve")
 {
-    var session=new UtilityBoundaryCapture.Session(phase,captureSequence);var scene=new LeashScene();scene.Actor=actor;scene.Tick=64;scene.Alive=true;scene.Self=PositionEstimate.From(Vector3.One,SourceId.OwnNative);scene.Health=Estimate.From(1000,SourceId.OwnNative);scene.MaximumHealth=scene.Health;
+    var session=new UtilityBoundaryCapture.WorkerSession(phase,captureSequence);var scene=new LeashScene();scene.Actor=actor;scene.Tick=64;scene.Alive=true;scene.Self=PositionEstimate.From(Vector3.One,SourceId.OwnNative);scene.Health=Estimate.From(1000,SourceId.OwnNative);scene.MaximumHealth=scene.Health;
     scene.TargetUtility=TargetUtilityProfile.Read(profile.RootElement.GetProperty("targetUtility"));
     var facts=Enumerable.Range(2,count).Select(i=>new ObservedEntity((uint)i,i%2+2,new(i,2,3),"Trooper",Alive:true,Lane:1,Fields:PolicyFields.Seen,EvidenceAt:1){VisibleHealth=200,VisibleMaximumHealth=200}).ToArray();
     var frame=new PolicyFrame(1,new(actor,team,Vector3.One,"Self",Alive:true,Lane:lane),facts,"synthetic declared test input, not a historical frame");

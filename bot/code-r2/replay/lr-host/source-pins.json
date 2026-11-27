@@ -1,0 +1,39 @@
+{
+  "contractRelease": "f75179fe",
+  "envelopeRevision": "04207d87014ab664014a42d32e15ef02c1b942af",
+  "importerRevision": "38dda41b78862b0056edf1cbc953fd2386611666",
+  "files": [
+    {
+      "path": "schemas/lr-v1-codec-v1.contract.json",
+      "sha256": "f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890"
+    },
+    {
+      "path": "schemas/utility-boundary-lr-v1.json",
+      "sha256": "fed3145d37bbc92fccdc73ffbc03509443b4f0d4e38f679dd68755883035fcb0"
+    },
+    {
+      "path": "schemas/utility-boundary-lr-manifest-v1.json",
+      "sha256": "9a8876eefe8225013666dc3e49ce5b2f401affdb358c54dd609deef3b6418d1a"
+    },
+    {
+      "path": "schemas/utility-boundary-controller-v1.json",
+      "sha256": "5d07f934cc6ed5a441a6a0a7a6b9ebe3ce4b70dff5b79fd8dcaa175fb27ca6dd"
+    },
+    {
+      "path": "FirstBot/Model/BoundaryRaw/LrCanonical.Vendored.cs",
+      "sha256": "0118eef5fff47ecfce7c1474b870025b8f6350cfa1513256a8a7b16ebb28ffbf"
+    },
+    {
+      "path": "tests/LightRecorderHost/LrImporter.Pinned.cs",
+      "sha256": "d422f3dd5a67f564c082cf4b1de76f5859ca9c3709b821b4c167d76db1f517a9"
+    },
+    {
+      "path": "FirstBot/Model/BoundaryRaw/RawPlanSelector.cs",
+      "sha256": "18f7b9c7abf2d7ca8f3311cf4761d40d4a9a8257afd971ba069db13d6e6ba56b"
+    },
+    {
+      "path": "FirstBot/Model/BoundaryShapes.Generated.cs",
+      "sha256": "8ba7f1854426394671a4df49eadfcab585b9b9453e88b8aa88676fd5957d2829"
+    }
+  ]
+}

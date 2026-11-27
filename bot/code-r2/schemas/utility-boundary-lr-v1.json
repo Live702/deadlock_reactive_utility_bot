@@ -1,0 +1,571 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-contractSHA256": "f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890",
+  "$comment": "STRUCTURE ONLY. Canonical bytes, duplicate decoded names, Unicode, byte/depth bounds, same-tick identity and hash joins, selector/terminal ledger coverage, chain ordering, decoded patch overlap/order and atomic array parent checks are owned by the pinned lr-v1 importer. A schema pass is never reconstruction or replay coverage.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "utility-boundary-lr-v1"
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "const": "plan"
+        },
+        "actor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "life": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "planOrdinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "captureSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "profileId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "baseIdentity": {
+          "type": "object",
+          "properties": {
+            "actor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "life": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "checkpointTick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "planOrdinal": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            },
+            "checkpointCaptureSequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "checkpointId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*/[1-9][0-9]*/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+            },
+            "profileId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "actor",
+            "life",
+            "checkpointTick",
+            "planOrdinal",
+            "checkpointCaptureSequence",
+            "checkpointId",
+            "profileId"
+          ],
+          "additionalProperties": false
+        },
+        "phase": {
+          "const": "Plan.End"
+        },
+        "phaseOrdinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "phaseSequence": {
+          "const": 0
+        },
+        "previousPhaseSequence": {
+          "const": -1
+        },
+        "baseHash": {
+          "type": "null"
+        },
+        "logicalHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "logical": {
+          "allOf": [
+            {
+              "$ref": "utility-boundary-controller-v1.json"
+            },
+            {
+              "properties": {
+                "complete": {
+                  "const": true
+                },
+                "missingInputs": {
+                  "const": []
+                },
+                "phase": {
+                  "const": "Plan.End"
+                }
+              }
+            }
+          ]
+        },
+        "baseCheckpointHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "preStateHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "previousCaptureSequence": {
+          "const": -1
+        }
+      },
+      "required": [
+        "schema",
+        "run",
+        "kind",
+        "actor",
+        "life",
+        "tick",
+        "planOrdinal",
+        "captureSequence",
+        "profileId",
+        "baseIdentity",
+        "phase",
+        "phaseOrdinal",
+        "phaseSequence",
+        "previousPhaseSequence",
+        "baseHash",
+        "logicalHash",
+        "logical",
+        "baseCheckpointHash",
+        "preStateHash",
+        "previousCaptureSequence"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "utility-boundary-lr-v1"
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "const": "summary"
+        },
+        "actor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "life": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "planOrdinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "captureSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "profileId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "chosenActivity": {
+          "type": "string"
+        },
+        "intentHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "schema",
+        "run",
+        "kind",
+        "actor",
+        "life",
+        "tick",
+        "planOrdinal",
+        "captureSequence",
+        "profileId",
+        "chosenActivity",
+        "intentHash"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "utility-boundary-lr-v1"
+        },
+        "run": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "const": "delta"
+        },
+        "actor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "life": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "tick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "planOrdinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
+        },
+        "captureSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "profileId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "baseIdentity": {
+          "type": "object",
+          "properties": {
+            "actor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "life": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "checkpointTick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "planOrdinal": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 18446744073709551615
+            },
+            "checkpointCaptureSequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            },
+            "checkpointId": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*/[1-9][0-9]*/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+            },
+            "profileId": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "actor",
+            "life",
+            "checkpointTick",
+            "planOrdinal",
+            "checkpointCaptureSequence",
+            "checkpointId",
+            "profileId"
+          ],
+          "additionalProperties": false
+        },
+        "phase": {
+          "enum": [
+            "Apply.End",
+            "ApplyNativeInput.End"
+          ]
+        },
+        "phaseOrdinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "phaseSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "previousPhaseSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "baseHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "logicalHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "operations": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "remove"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "set"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  },
+                  "valueType": {
+                    "const": "null"
+                  },
+                  "value": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path",
+                  "valueType",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "set"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  },
+                  "valueType": {
+                    "const": "boolean"
+                  },
+                  "value": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path",
+                  "valueType",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "set"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  },
+                  "valueType": {
+                    "const": "number"
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path",
+                  "valueType",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "set"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  },
+                  "valueType": {
+                    "const": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path",
+                  "valueType",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "set"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  },
+                  "valueType": {
+                    "const": "array"
+                  },
+                  "value": {
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path",
+                  "valueType",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "const": "set"
+                  },
+                  "path": {
+                    "type": "string",
+                    "pattern": "^/(?:[^~]|~[01])*$"
+                  },
+                  "valueType": {
+                    "const": "object"
+                  },
+                  "value": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "op",
+                  "path",
+                  "valueType",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "baseCheckpointHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "preStateHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "previousCaptureSequence": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        }
+      },
+      "required": [
+        "schema",
+        "run",
+        "kind",
+        "actor",
+        "life",
+        "tick",
+        "planOrdinal",
+        "captureSequence",
+        "profileId",
+        "baseIdentity",
+        "phase",
+        "phaseOrdinal",
+        "phaseSequence",
+        "previousPhaseSequence",
+        "baseHash",
+        "logicalHash",
+        "operations",
+        "baseCheckpointHash",
+        "preStateHash",
+        "previousCaptureSequence"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

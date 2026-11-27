@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><DeadworksManagedDir Condition="'$(DeadworksManagedDir)'==''">../../bot-6871/server/game/bin/win64/managed</DeadworksManagedDir></PropertyGroup>
+<ItemGroup>
+<None Include="../../schemas/lr-v1-codec-v1.contract.json" Link="lr-v1-codec-v1.contract.json" CopyToOutputDirectory="PreserveNewest"/>
+<Compile Include="../../FirstBot/**/*.cs" Exclude="../../FirstBot/obj/**;../../FirstBot/bin/**" Link="Host/%(RecursiveDir)%(Filename)%(Extension)"/>
+<EmbeddedResource Include="../../config/personas/leash-*.json" LogicalName="MetaBot.Persona.%(Filename)" />
+<EmbeddedResource Include="../../config/lane-selected.json" LogicalName="MetaBot.SelectedLaneGeometry" />
+<Reference Include="DeadworksManaged.Game"><HintPath>$(DeadworksManagedDir)/DeadworksManaged.Game.dll</HintPath></Reference>
+<Reference Include="DeadworksManaged.Api"><HintPath>$(DeadworksManagedDir)/DeadworksManaged.Api.dll</HintPath></Reference>
+<Reference Include="Google.Protobuf"><HintPath>$(DeadworksManagedDir)/Google.Protobuf.dll</HintPath></Reference>
+</ItemGroup></Project>

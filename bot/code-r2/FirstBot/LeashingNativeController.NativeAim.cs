@@ -14,7 +14,7 @@ internal static partial class LeashingNativeController
 {
     private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
     {
-        UtilityBoundaryCapture.Current?.Add("refreshNativeTarget",new{requestedTick=tick,a.NativeAdmissionTick,a.Focus,a.Activity,cached=a.NativeAdmissionTick==tick}); // CAPTURE_ONLY
+        CaptureRefreshTargetBoundary(a,tick); // CAPTURE_ONLY
         if(a.NativeAdmissionTick==tick)/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped","SameTick");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */a.NativeAdmissionTick=tick;a.NativeChosen=0;
         a.Scene.Tick=tick;a.Scene.SetTargets([]);
         if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CaptureInvalidTarget("focus-resolve",a.Focus,CBaseEntity.FromHandle(a.Focus),out var target))/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped",a.Activity==ActivityKind.RetreatHeal?"RetreatHeal":a.Focus==0?"NoFocus":"InvalidTarget");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */

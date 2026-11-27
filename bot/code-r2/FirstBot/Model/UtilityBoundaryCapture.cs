@@ -10,14 +10,14 @@ using MetaBot.Decision;
 
 namespace MetaBot.Model;
 
-// Capture-only value detachment. Never executes a game method, native getter,
-// iterator supplied by a game wrapper, or a delegate. Workers receive copied data.
-internal static class UtilityBoundaryCapture
+// Capture-only value detachment. Producers execute cold-compiled typed field
+// copiers, never foreign getters, iterators or delegates. Workers own the copies.
+internal static partial class UtilityBoundaryCapture
 {
     internal const string Schema="utility-boundary-v1";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_BOUNDARY_CAPTURE")=="1";
     [ThreadStatic] internal static Session? Current=null;
-    internal const int MaximumPayloadBytes=1_048_576;
+    internal const int MaximumPayloadBytes=16_777_216;
     internal sealed record Packet(object Payload,uint Actor,uint Life,ulong Decision,int Tick,float Time,string Phase="Plan.End",long CaptureSequence=0,int Ordinal=0)
     {
         internal string FormatOnWorker()
@@ -31,7 +31,8 @@ internal static class UtilityBoundaryCapture
                 measuredPayloadBytes=bytes,MaximumPayloadBytes},JsonOptions);
         }
     }
-    private static readonly JsonSerializerOptions JsonOptions=CreateJsonOptions();
+    internal static JsonSerializerOptions JsonOptions=>WorkerJson.Options;
+    private static class WorkerJson { internal static readonly JsonSerializerOptions Options=CreateJsonOptions(); }
     internal sealed class FrozenValue(object snapshot,int nodes,int elements)
     {
         internal readonly int Nodes=nodes,Elements=elements;
@@ -43,8 +44,10 @@ internal static class UtilityBoundaryCapture
         public override FrozenValue Read(ref Utf8JsonReader reader,Type type,JsonSerializerOptions options)=>throw new NotSupportedException();
         public override void Write(Utf8JsonWriter writer,FrozenValue value,JsonSerializerOptions options)=>writer.WriteRawValue(value.Json(),skipInputValidation:true);
     }
+    internal static int WorkerJsonInitializations;
     private static JsonSerializerOptions CreateJsonOptions()
     {
+        Interlocked.Increment(ref WorkerJsonInitializations);
         var options=new JsonSerializerOptions{IncludeFields=true};
         options.Converters.Add(new JsonStringEnumConverter());options.Converters.Add(new EstimateJson());
         options.Converters.Add(new FloatJson());options.Converters.Add(new DoubleJson());options.Converters.Add(new FrozenJson());return options;
@@ -77,14 +80,16 @@ internal static class UtilityBoundaryCapture
             writer.WriteNumber("spread",value.Spread);writer.WriteNumber("age",value.Age);writer.WriteNumber("precision",value.Precision);writer.WriteEndObject();
         }
     }
+    [ThreadStatic] internal static uint ApplyHandle;
+    internal static uint TapApplyHandle(uint value){if(Enabled)ApplyHandle=value;return value;}
     internal static T Tap<T>(string name,T value)
     {
         if(Current is{TapsActive:true} session)
         {
             session.AddTap(name,value);
-            if(name=="own-primary-valid"&&value is bool valid)session.WeaponStep("PrimaryValid",valid);
-            if(name=="own-map-entry"&&value is bool entry&&entry)session.WeaponStep("MapEntryFound",true);
-            if(name=="nav-snap")session.EndNavQuery(value is System.Numerics.Vector3 position?position:null);
+            if(name=="own-primary-valid"&&typeof(T)==typeof(bool))session.WeaponStep("PrimaryValid",Unsafe.As<T,bool>(ref value));
+            if(name=="own-map-entry"&&typeof(T)==typeof(bool)&&Unsafe.As<T,bool>(ref value))session.WeaponStep("MapEntryFound",true);
+            if(name=="nav-snap"&&typeof(T)==typeof(System.Numerics.Vector3?))session.EndNavQuery(Unsafe.As<T,System.Numerics.Vector3?>(ref value));
         }
         return value; // Exact original value, including nullable/status/float bits.
     }
@@ -97,7 +102,7 @@ internal static class UtilityBoundaryCapture
     {
         if(Current is{TapsActive:true} session)
         {
-            session.AddTap(name,new{resolved=value!=null,type=typeof(T).FullName,runtimeType=value?.GetType().FullName,reference=value==null?(int?)null:session.ReferenceId(value)});
+            session.AddTap(name,global::MetaBot.Model.BoundaryShapes.Make1cab319228e6(value!=null,BoundaryRaw.ColdMetadata.TypeName(typeof(T)),(value==null?null:BoundaryRaw.ColdMetadata.TypeName(value.GetType())),value==null?(int?)null:session.ReferenceId(value)));
             if(name=="own-ability-component")session.WeaponStep("AbilityComponent",value!=null);
             if(name=="own-primary")session.WeaponStep("Primary",value!=null);
             if(name=="own-vdata")session.WeaponStep("VData",value!=null);
@@ -113,19 +118,16 @@ internal static class UtilityBoundaryCapture
     {
         if(Current is{TapsActive:true} session)
         {
-            if(values.Count>Session.ElementLimit)session.Missing("native inventory identity bound");
-            else session.AddTap("native-inventory",new{category,references=values.Select(session.ReferenceId).ToArray(),producerOnly=true,policyInput=false});
+            session.Inventory(category,values);
         }
         return values;
     }
     internal static T? TapResolved<T>(string name,uint requestedHandle,T? value) where T:class
     {
-        if(Current is{TapsActive:true} session)session.AddTap(name,new{requestedHandle,resolverInvoked=true,resolved=value!=null,
-            status=value==null?"Null":"Resolved",reference=value==null?(int?)null:session.ReferenceId(value),runtimeType=value?.GetType().FullName});
+        if(Current is{TapsActive:true} session)session.AddTap(name,global::MetaBot.Model.BoundaryShapes.Make83f31c500f1e(requestedHandle,true,value!=null,value==null?"Null":"Resolved",value==null?(int?)null:session.ReferenceId(value),value==null?null:BoundaryRaw.ColdMetadata.TypeName(value.GetType())));
         return value;
     }
-
-    internal sealed class Session
+    internal sealed class WorkerSession
     {
         internal const int NodeLimit=100_000,ElementLimit=32_768,DepthLimit=24,TapLimit=16_384;
         private static readonly ConcurrentDictionary<Type,FieldInfo[]> Fields=new();
@@ -146,7 +148,7 @@ internal static class UtilityBoundaryCapture
         internal readonly string Phase;
         internal readonly long CaptureSequence;
         internal readonly int Ordinal;
-        internal Session? Parent=null;
+        internal WorkerSession? Parent=null;
         internal bool Emitted=false;
         internal bool IsRecording=true;
         internal bool TapsClosed=false;
@@ -180,7 +182,7 @@ internal static class UtilityBoundaryCapture
             if(nativeReferences.Count>=ElementLimit){Missing("native reference bound");return -1;}
             id=nativeReferences.Count+1;nativeReferences.Add(value,id);return id;
         }
-        internal Session(string phase="Plan.End",long captureSequence=0,int ordinal=0){Phase=phase;CaptureSequence=captureSequence;Ordinal=ordinal;}
+        internal WorkerSession(string phase="Plan.End",long captureSequence=0,int ordinal=0){Phase=phase;CaptureSequence=captureSequence;Ordinal=ordinal;}
         internal void Add(string name,object? value)
         {
             long started=Stopwatch.GetTimestamp();
@@ -233,7 +235,7 @@ internal static class UtilityBoundaryCapture
         internal void Missing(string reason){if(missing.Count<32)missing.Add(reason);}
         internal void Require(params string[] names)
         {foreach(string name in names)if(!inputs.ContainsKey(name))Missing("missing required input "+name);}
-        internal Packet Finish(uint actor,uint life,ulong decision,int tick,float time)
+        internal Packet Finish(uint actor,uint life,ulong decision,int tick,float time,bool workerSnapshot=false)
         {
             if(pendingNav!=null)Missing("native nav query had no answer");
             inputs.TryAdd("navSnaps",navSnaps.ToArray());
@@ -241,7 +243,9 @@ internal static class UtilityBoundaryCapture
                 complete=Complete,missingInputs=missing.ToArray(),inputs,taps=taps.ToArray(),
                 inputCapture=CaptureStatuses(),tapCapture=new{status="Captured",count=taps.Count},
                 bounds=new{nodes,elements,NodeLimit,ElementLimit,DepthLimit,TapLimit},
-                producerCopyMs=copyTicks*1000d/Stopwatch.Frequency,
+                producerCopyMs=workerSnapshot?(double?)null:copyTicks*1000d/Stopwatch.Frequency,
+                workerCopyMs=workerSnapshot?(double?)(copyTicks*1000d/Stopwatch.Frequency):null,
+                copyMeasurementScope=workerSnapshot?"worker reconstruction/copy; producer timing not measured":"legacy reflective-copy fixture",
                 scope="detached exact managed inputs/checkpoints and existing native-getter answers; no imputation; legacy backend-dependent policy retained"},actor,life,decision,tick,time,Phase,CaptureSequence,Ordinal);
         }
         private Dictionary<string,object> CaptureStatuses()
@@ -270,6 +274,8 @@ internal static class UtilityBoundaryCapture
             if(value is bool or byte or sbyte or short or ushort or int or uint or long or ulong or decimal)return value;
             if(type.IsEnum)return value.ToString();
             if(value is JsonElement json)return json.Clone();
+            if(value is BoundaryRaw.RestoredCaptureFields restored)
+                return new{type="capture.fields.v1",fields=restored.Fields.ToDictionary(p=>p.Key,p=>Copy(p.Value,depth+1),StringComparer.Ordinal)};
             if(value is ObservedEntity observation)
             {
                 // Record cloning copies fields directly. Clear the audit callback before

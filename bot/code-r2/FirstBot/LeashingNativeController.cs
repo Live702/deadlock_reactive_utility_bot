@@ -99,6 +99,7 @@ internal static partial class LeashingNativeController
         if(name!="leash-"+loadedPersona)throw new InvalidOperationException("Loaded persona does not match selected resource");
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
+        BindBoundaryProfile(actor,name); // CAPTURE_ONLY
         EvidenceJournalWorker.EnqueueDiagnostic("N5_PERSONA_LOADED",new{actor=actor.Handle,life=actor.Life,team=actor.Team,lane,resource=name,loadedPersona,executor=actor.Executor.ToString(),source="actual parsed embedded profile; Register uses fixture resolver"});
         FixtureBotDisplayNames.Apply(pawn,new(actor.Team,lane),actor.Executor,loadedPersona);
         EmitStructureProfile(actor);
@@ -264,8 +265,8 @@ internal static partial class LeashingNativeController
         }
         // Extra candidate preserves all8 proposals including safety/escape points.
         var previous=a.Executor==LeashMovementExecutor.Delegation&&a.Delegation.MayRetainIncumbent(a.CommittedGoal)?a.CommittedGoal:default;
-        UtilityBoundaryCapture.Current?.Add("retainedSnap",new{requested=previous.HasValue,previous,a.CommittedGoal}); // CAPTURE_ONLY
-        UtilityBoundaryCapture.Current?.Add("navSnapPlan",new{proposalCount=a.Proposals.Length,retainedBranch=previous.HasValue,committedGoal=a.CommittedGoal}); // CAPTURE_ONLY
+        CaptureRetainedBoundary(previous.HasValue,previous,a.CommittedGoal); // CAPTURE_ONLY
+        CaptureNavSnapPlanBoundary(a.Proposals.Length,previous.HasValue,a.CommittedGoal); // CAPTURE_ONLY
         Vector3? retained=previous.HasValue?UtilityBoundaryCapture.Tap("nav-snap",Nav.GetNearestPoint(UtilityBoundaryCapture.TapNavQuery(40,0,previous.Value),maxDistance:40,hull:0)):null;
         var retainedPoint=retained is{} rp?PositionEstimate.From(rp,SourceId.NativeRouteSample,estimated:true):default;
         var atOld=retainedPoint.HasValue?retainedPoint.Value:UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
@@ -303,8 +304,8 @@ internal static partial class LeashingNativeController
     }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
     {
-        if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;/* CAPTURE_ONLY_BEGIN */var applyBoundary=LeashAiGuard.NativeAim?BeginBoundaryCapture(a,phase:"Apply.End"):null;try { /* CAPTURE_ONLY_END */Own(a,pawn);
-        if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
+        if(!Enabled)return false;if(!Actors.TryGetValue(UtilityBoundaryCapture.TapApplyHandle(pawn.EntityHandle),out var a))return true;/* CAPTURE_ONLY_BEGIN */var applyBoundary=LeashAiGuard.NativeAim?BeginBoundaryCapture(a,phase:"Apply.End"):null;CaptureApplyHandle(applyBoundary);try { /* CAPTURE_ONLY_END */Own(a,pawn);
+        if(!UtilityBoundaryCapture.Tap("pawn.IsAlive",pawn.IsAlive)){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
         if(LeashAiGuard.NativeAim)return ApplyNativeAim(a,pawn,cmd);
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)

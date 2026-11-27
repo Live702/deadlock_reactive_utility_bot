@@ -5,7 +5,7 @@ int checks=0;void Check(bool value,string reason){checks++;if(!value)throw new E
 foreach(CBaseEntity? entity in new CBaseEntity?[]{null,new(false),new(true)})
 {
     bool expected=entity is not{IsValid:true};string[] original=Reads.Take();
-    var session=new UtilityBoundaryCapture.Session();UtilityBoundaryCapture.Current=session;
+    var session=new CaptureTapFixture();UtilityBoundaryCapture.Current=session;
     bool actual=ReadSubject.Invalid("focus-resolve",42,entity,out var target);UtilityBoundaryCapture.Current=null;
     Check(expected==actual&&original.SequenceEqual(Reads.Take()),"target validity changed read count/order/result");
     if(!actual)Check(ReferenceEquals(entity,target),"valid target reference changed");
@@ -18,7 +18,7 @@ foreach(bool resolved in new[]{false,true})foreach(bool valid in new[]{false,tru
 {
     CCitadelPlayerPawn? pawn=resolved?new(valid,alive):null;
     bool expected=!stopped&&!ended&&pawn is{IsValid:true,IsAlive:true};string[] original=Reads.Take();
-    var session=new UtilityBoundaryCapture.Session();UtilityBoundaryCapture.Current=session;
+    var session=new CaptureTapFixture();UtilityBoundaryCapture.Current=session;
     bool actual=!stopped&&!ended&&ReadSubject.Running(pawn);UtilityBoundaryCapture.Current=null;
     Check(expected==actual&&original.SequenceEqual(Reads.Take()),"command null/guard/valid/alive short-circuit changed");
 }
@@ -27,7 +27,7 @@ try{_ = throws is{IsValid:true};throw new Exception("original did not throw");}c
 var before=Reads.Take();
 try{ReadSubject.Invalid("focus-resolve",42,throws,out _);throw new Exception("wrapper did not throw");}catch(InvalidOperationException){}
 Check(before.SequenceEqual(Reads.Take()),"exception path changed getter calls");
-var suffix=new UtilityBoundaryCapture.Session();UtilityBoundaryCapture.Current=suffix;
+var suffix=new CaptureTapFixture();UtilityBoundaryCapture.Current=suffix;
 UtilityBoundaryCapture.Tap("prefix",1);suffix.TapsClosed=true;UtilityBoundaryCapture.Tap("EXCLUDED",2);UtilityBoundaryCapture.Current=null;
 Check(suffix.TapCount==1,"excluded suffix tap recorded");
 Console.WriteLine(JsonSerializer.Serialize(new{verdict="PASS",checks,gameLoaded=false,

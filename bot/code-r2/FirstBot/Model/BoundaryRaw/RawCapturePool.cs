@@ -3,9 +3,9 @@ using System.Numerics;
 
 namespace MetaBot.Model.BoundaryRaw;
 
-// Representation kernel. Host capture is deliberately not connected until the
-// generated writer inventory and consumer codec pass their independent gates.
-internal enum RawKind:byte { Null,Boolean,UInt32,UInt64,Float32,Float64,Vector3,Text,Bytes,ObjectStart,ObjectEnd,ArrayStart,ArrayEnd }
+// Preallocated producer/worker handoff. A slot remains leased until its typed
+// snapshot has been reconstructed and serialized by the consumer.
+internal enum RawKind:byte { Null,Boolean,UInt32,UInt64,Float32,Float64,Vector3,Text,Bytes,ObjectStart,ObjectEnd,ArrayStart,ArrayEnd,TypedValue,TypedTap }
 internal readonly record struct RawTap(int Sequence,ushort Name,int Reference,RawKind Kind,ulong X,ulong Y,ulong Z);
 internal readonly record struct RawLease(RawCapturePool Pool,int Index,long Generation);
 
@@ -19,7 +19,7 @@ internal sealed class RawCapturePool
         internal int State,Length,TapCount;
         internal bool Incomplete;
     }
-    private readonly System.Threading.Lock gate=new();
+    private SpinLock gate=new(false);
     private readonly Frame[] frames;
     private readonly int[] free;
     private readonly RawLease[] queue;
@@ -35,8 +35,10 @@ internal sealed class RawCapturePool
     }
     internal bool TryRent(out RawLease lease)
     {
-        lock(gate)
+        bool taken=false;
+        try
         {
+            gate.Enter(ref taken);
             Rents++;
             if(freeCount==0){PoolEmpty++;lease=default;return false;}
             int index=free[--freeCount];var frame=frames[index];
@@ -44,47 +46,60 @@ internal sealed class RawCapturePool
             frame.Generation++;frame.State=1;frame.Length=frame.TapCount=0;frame.Incomplete=false;
             lease=new(this,index,frame.Generation);return true;
         }
+        finally{if(taken)gate.Exit();}
     }
     private bool Matches(in RawLease lease,int state)
         =>ReferenceEquals(lease.Pool,this)&&(uint)lease.Index<(uint)frames.Length
             &&frames[lease.Index].Generation==lease.Generation&&frames[lease.Index].State==state;
     internal bool ReturnProducer(in RawLease lease)
     {
-        lock(gate)
+        bool taken=false;
+        try
         {
+            gate.Enter(ref taken);
             if(!Matches(in lease,1)){LeaseViolations++;return false;}
             frames[lease.Index].State=0;free[freeCount++]=lease.Index;return true;
         }
+        finally{if(taken)gate.Exit();}
     }
     internal bool Submit(in RawLease lease)
     {
-        lock(gate)
+        bool taken=false;
+        try
         {
+            gate.Enter(ref taken);
             if(!Matches(in lease,1)){LeaseViolations++;return false;}
             frames[lease.Index].State=2;queue[tail]=lease;tail=(tail+1)%queue.Length;
             queued++;Accepted++;QueueMaximum=Math.Max(QueueMaximum,queued);return true;
         }
+        finally{if(taken)gate.Exit();}
     }
     internal bool TryBeginSerialization(out RawLease lease)
     {
-        lock(gate)
+        bool taken=false;
+        try
         {
+            gate.Enter(ref taken);
             if(queued==0){lease=default;return false;}
             lease=queue[head];queue[head]=default;head=(head+1)%queue.Length;queued--;
             if(!Matches(in lease,2)){LeaseViolations++;lease=default;return false;}
             frames[lease.Index].State=3;return true;
         }
+        finally{if(taken)gate.Exit();}
     }
     internal bool CompleteSerialization(in RawLease lease,bool serialized)
     {
-        lock(gate)
+        bool taken=false;
+        try
         {
+            gate.Enter(ref taken);
             if(!Matches(in lease,3)){LeaseViolations++;return false;}
             var frame=frames[lease.Index];
             if(serialized)Written++;else LostAccepted++;
             if(frame.Incomplete)IncompleteRecords++;
             frame.State=0;free[freeCount++]=lease.Index;return true;
         }
+        finally{if(taken)gate.Exit();}
     }
     internal bool Complete=>Accepted==Written&&LostAccepted==0&&PoolEmpty==0&&LeaseViolations==0&&IncompleteRecords==0&&freeCount==frames.Length;
     // Generated producers write one complete typed value at a time. This span
@@ -127,6 +142,10 @@ internal sealed class RawCapturePool
     }
     internal bool BeginObject(in RawLease lease,ushort field,uint typeId)
     {var span=Append(in lease,field,RawKind.ObjectStart,4);if(span.IsEmpty)return false;BinaryPrimitives.WriteUInt32LittleEndian(span,typeId);return true;}
+    internal bool BeginTyped(in RawLease lease,ushort field,uint typeId,bool tap=false)
+    {var span=Append(in lease,field,tap?RawKind.TypedTap:RawKind.TypedValue,4);if(span.IsEmpty)return false;BinaryPrimitives.WriteUInt32LittleEndian(span,typeId);return true;}
+    internal int ProducerLength(in RawLease lease)=>Matches(in lease,1)?frames[lease.Index].Length:-1;
+    internal bool IsIncomplete(in RawLease lease)=>!Matches(in lease,3)||frames[lease.Index].Incomplete;
     internal bool BeginArray(in RawLease lease,ushort field,int count)
     {
         if(count<0)return MarkIncomplete(in lease);

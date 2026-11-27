@@ -27,7 +27,7 @@ Check(m.GetProperty("dropped").GetInt64()==0&&m.GetProperty("accepted").GetInt64
 Check(trace.Counters.Attempted==1&&trace.Counters.Queued==1&&trace.Counters.PoolEmpty==0&&trace.Counters.QueueRejected==0,"trace pool/queue priority lost");
 Check(File.ReadLines(Path.Combine(root,"trace.jsonl")).Count()==2,"main trace packet/summary missing");
 var successful=new UtilityBoundaryJournal(Path.Combine(root,"clean-boundary-completion.jsonl"));successful.Start();
-var session=new UtilityBoundaryCapture.Session("Apply.End",1);session.Add("known",new{health=0,alive=true});
+var session=new UtilityBoundaryCapture.WorkerSession("Apply.End",1);session.Add("known",new{health=0,alive=true});
 Check(successful.TryEnqueue(Path.Combine(root,"clean-boundary.jsonl"),session.Finish(1,1,1,64,1),"N5_UTILITY_BOUNDARY"),"boundary packet enqueue");
 Check(successful.Drain()&&successful.Drain(),"clean/idempotent boundary drain");
 using(var packet=JsonDocument.Parse(File.ReadLines(Path.Combine(root,"clean-boundary.jsonl")).Single()))Check(packet.RootElement.GetProperty("complete").GetBoolean(),"packet formatter not used");
@@ -47,7 +47,7 @@ var auxiliary=new{schema="synthetic-oversized-auxiliary",padding=new string('x',
 int originalBytes=System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(auxiliary));
 Check(oversized.TryEnqueue(continuedPath,new{schema="before-oversize"},"before"),"before oversize enqueue");
 Check(oversized.TryEnqueue(oversizedPath,auxiliary,"oversized-profile"),"oversized auxiliary enqueue");
-var afterOversize=new UtilityBoundaryCapture.Session("Apply.End",2);afterOversize.Add("known",new{health=1});
+var afterOversize=new UtilityBoundaryCapture.WorkerSession("Apply.End",2);afterOversize.Add("known",new{health=1});
 Check(oversized.TryEnqueue(continuedPath,afterOversize.Finish(1,1,2,65,2),"N5_UTILITY_BOUNDARY"),"after oversize enqueue");
 oversized.Start();Check(!oversized.Drain(),"auxiliary skip falsely complete");
 var oversizeStats=Stats(oversized.Summary());
