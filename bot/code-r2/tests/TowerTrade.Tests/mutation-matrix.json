@@ -163,6 +163,12 @@
       "file": "src/Perception/StaticTowerKillPerception.cs",
       "anchor": "DefenderDps=defenders,",
       "replace": "DefenderDps=Estimate(new HpPerSecond(50)),"
+    },
+    {
+      "id": "R_X4b-single-pose-revives-old-speed",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt>.5)speeds.Clear();",
+      "replace": "if(dt>500)speeds.Clear();"
     }
   ]
 }

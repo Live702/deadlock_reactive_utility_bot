@@ -30,6 +30,8 @@ public sealed class StaticTowerKillPerception
         if(!double.IsFinite(at)||!Finite(position))
         {speeds.Clear();windows.Clear();lastPoseAt=double.NegativeInfinity;return;}
         double dt=at-lastPoseAt;
+        // A new pose after an observation gap cannot resurrect pre-gap speed.
+        if(dt>.5)speeds.Clear();
         if(dt>0&&dt<=.5&&float.IsFinite(position.X)&&float.IsFinite(position.Y)&&float.IsFinite(position.Z))
         {
             float v=Vector2.Distance(new(lastPose.X,lastPose.Y),new(position.X,position.Y))/(float)dt;

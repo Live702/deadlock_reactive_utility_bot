@@ -87,6 +87,8 @@ public sealed partial class TradeTests
         }
         var result=ReviewForecast(stale with{At=stale.At+6});
         Assert.False(result.Complete);Assert.Equal("OwnSpeedUnavailable",result.Reason);
+        stale.Sensor.Pose(Actor(),stale.At+6,new(150,0,0));
+        Assert.False(ReviewForecast(stale with{At=stale.At+6}).Complete); // one fresh pose cannot revive pre-gap speed
         Assert.False(stale.Sensor.Forecast(Actor(2),Target().Entity,stale.At+6,new(150,0,0),Vector3.Zero,200,
             [new(Vector3.Zero,200,232)],(a,b)=>new([a,b],Vector3.Distance(a,b),true)).Complete);
     }
