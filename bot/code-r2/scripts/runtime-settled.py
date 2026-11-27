@@ -21,7 +21,7 @@ ENV_KEYS=['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE','
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
-    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55,56,57,58,59,60,61,62,63,64):
+    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55,56,57,58,59,60,61,62,63,64,65,66):
         p=Path(p).resolve()
         if p.name=='FirstBot.dll':return PROFILE['source']['pluginSHA256']
         if p==ROOT/'server/game/bin/win64/deadworks.exe':return PROFILE['stagedHostSHA256']
@@ -282,15 +282,17 @@ def main():
     configure_bakeoff_flags(env,a.retreat_leg_snap,a.trade_exposure_discount,research,leash)
     configure_twelve(env,twelve,a.twelve_births_approved,a.twelve_validate_only,a.label,os.environ)
     configure_boundary_capture(env,a.capture_utility_boundary,a.mode,win(Path(str(prefix)+'-utility-boundary.jsonl')) if a.capture_utility_boundary else None,a.boundary_seats)
-    if PROFILE.get('runNumber') in (56,57,58,59,60,61,62,63,64):env.update(N5_HOLD_DELIVERY='1',N5_OWN_ARRIVAL_INHIBIT='1',N5_HOLD_RETASK_W1='1')
-    if PROFILE.get('runNumber') in (57,58,59,60,61,62,63,64):env.update(N5_TOWER_TRADE_FIX='1',N5_TOWER_TRADE_GAME_BUILD='6875',N5_PROJECTED_TOWER_KILL='1')
-    if PROFILE.get('runNumber') in (58,59,60,61,62,63,64):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
-    if PROFILE.get('runNumber') in (59,60,61,62,63,64):env['N5_M1_SIX_V_SIX']='1'
-    if PROFILE.get('runNumber') in (60,61,62,63,64):env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
-    if PROFILE.get('runNumber') in (61,62,63,64):env.update(N5_ENDING_CONTENT=PROFILE.get('nativeFlags',{}).get('N5_ENDING_CONTENT','1'),N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
-    if PROFILE.get('runNumber') in (62,63,64):env.update(N5_EVIDENCE_PRIORITY='1',N5_OUTCOME_DEMO='1',N5_OUTCOME_DEMO_LABEL=a.label,N5_SUSTAINED_STRUCTURE_FIRE='1',N5_UTILITY_ABILITY_INTENT=PROFILE.get('nativeFlags',{}).get('N5_UTILITY_ABILITY_INTENT','0'))
+    if PROFILE.get('runNumber') in (56,57,58,59,60,61,62,63,64,65,66):env.update(N5_HOLD_DELIVERY='1',N5_OWN_ARRIVAL_INHIBIT='1',N5_HOLD_RETASK_W1='1')
+    if PROFILE.get('runNumber') in (57,58,59,60,61,62,63,64,65,66):env.update(N5_TOWER_TRADE_FIX='1',N5_TOWER_TRADE_GAME_BUILD='6875',N5_PROJECTED_TOWER_KILL='1')
+    if PROFILE.get('runNumber') in (58,59,60,61,62,63,64,65,66):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
+    if PROFILE.get('runNumber') in (59,60,61,62,63,64,65,66):env['N5_M1_SIX_V_SIX']='1'
+    if PROFILE.get('runNumber') in (60,61,62,63,64,65,66):env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
+    if PROFILE.get('runNumber') in (61,62,63,64,65,66):env.update(N5_ENDING_CONTENT=PROFILE.get('nativeFlags',{}).get('N5_ENDING_CONTENT','1'),N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
+    if PROFILE.get('runNumber') in (62,63,64,65,66):env.update(N5_EVIDENCE_PRIORITY='1',N5_OUTCOME_DEMO='1',N5_OUTCOME_DEMO_LABEL=a.label,N5_SUSTAINED_STRUCTURE_FIRE='1',N5_UTILITY_ABILITY_INTENT=PROFILE.get('nativeFlags',{}).get('N5_UTILITY_ABILITY_INTENT','0'))
     if PROFILE.get('runNumber') in (63,64):env.update(N5_PHASE_ROAMING='1',N5_SIDE_CAMP='1',N5_HOT_STOVE_DPS_RELEASE='1',N5_ABILITY_LEVELUP='1',N5_WAVE_REACTIVE=PROFILE.get('nativeFlags',{}).get('N5_WAVE_REACTIVE','0'),N5_BUY='0',N5_BUY_INTERCEPT='0',N5_NATIVE_PURCHASE_HOOK='0')
     if PROFILE.get('runNumber')==64:env.update(N5_PHASE_TRANSITION_FIX='1',N5_SUSTAINED_WORKING_RANGE='1',N5_SIDE_CAMP_WAVE_EXCEPTION='1',N5_PHASE_RUNE='1')
+    if PROFILE.get('experiment')=='j13-jank':
+        env.update({k:str(v) for k,v in PROFILE['nativeFlags'].items()})
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
