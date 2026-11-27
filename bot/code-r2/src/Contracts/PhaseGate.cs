@@ -11,6 +11,8 @@ public sealed record PhaseGateObservation(MessageEnvelope Envelope,Fact<int> Fal
     Fact<Seconds> MatchElapsed,PhaseSafetyAssessment Safety,Fact<int> UnspentSouls,Fact<int> NextItemCost,Fact<Hp> OwnHealth,Fact<Hp> SinnerDamage)
 {
     public bool SinnersConfirmed {get;init;}
+    // USER 14.42: any T3 (base guardian, npc_barrack_boss, either team) fallen opens ENDING. Null = not observed.
+    public Fact<int>? FallenBaseGuardians {get;init;}
 }
 public sealed record PhaseGateDecision(bool Enabled,GamePhase Phase,ulong UnlockedMask,ulong EligibleMask,string Reason,bool Changed)
 {

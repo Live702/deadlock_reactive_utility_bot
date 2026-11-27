@@ -36,8 +36,10 @@ public sealed class PhaseGatePolicy
         last=now;bool changed=false;string reason="KeepPhase";GamePhase? desired=null;
         var roam=Roaming(o.RoamingRules);
         int fallen=0;bool walkers=o.FallenWalkers.State==KnowledgeState.Known&&Read(o.FallenWalkers,o,out fallen)&&fallen>=0;
+        int fallenT3=0;bool t3=o.FallenBaseGuardians is{State:KnowledgeState.Known} baseGuardians&&Read(baseGuardians,o,out fallenT3)&&fallenT3>0;
         if(current==GamePhase.ENDING)reason="EndingSticky";
         else if(walkers&&fallen>=p.EndingWalkerCount){desired=GamePhase.ENDING;reason="TwoWalkersTotal_DefaultBothTeams";}
+        else if(t3){desired=GamePhase.ENDING;reason="AnyT3BaseGuardianFallen";}
         else if(current==GamePhase.ROAMING&&p.RetainQualifiedRoaming)reason="QualifiedRoamingSticky;ReturnWaveIsActivity";
         else if(roam.Open==true){desired=GamePhase.ROAMING;reason=roam.Rule;}
         else if(walkers&&roam.Open==false){desired=GamePhase.LANING;reason="NoRoamingCondition";}
