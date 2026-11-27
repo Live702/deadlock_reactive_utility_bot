@@ -287,7 +287,7 @@ def main():
     if PROFILE.get('runNumber') in (58,59,60,61,62):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
     if PROFILE.get('runNumber') in (59,60,61,62):env['N5_M1_SIX_V_SIX']='1'
     if PROFILE.get('runNumber') in (60,61,62):env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
-    if PROFILE.get('runNumber') in (61,62):env.update(N5_ENDING_CONTENT='1',N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
+    if PROFILE.get('runNumber') in (61,62):env.update(N5_ENDING_CONTENT=PROFILE.get('nativeFlags',{}).get('N5_ENDING_CONTENT','1'),N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
     if PROFILE.get('runNumber')==62:env.update(N5_EVIDENCE_PRIORITY='1',N5_OUTCOME_DEMO='1',N5_OUTCOME_DEMO_LABEL=a.label,N5_SUSTAINED_STRUCTURE_FIRE='1',N5_UTILITY_ABILITY_INTENT='0')
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
