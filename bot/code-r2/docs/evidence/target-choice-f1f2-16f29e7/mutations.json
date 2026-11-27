@@ -1,0 +1,149 @@
+{
+  "schema": "mm-v1",
+  "sourceRevision": "16f29e7e75c153620e662ae6e8037ef032b5ac7f",
+  "sourceArchiveSHA256": "fcf0327100b3b3241c2f4835a58c755e670c4cc200bfc62e4ac06ea57622d03a",
+  "baseline": "PASS",
+  "baselineTests": 26,
+  "sourceStayedClean": true,
+  "sourceRevisionUnchanged": true,
+  "scope": "Pure Utility/Contracts/test project closure extracted from pinned full git archive; no SDK or host mutation; disposable compiled copies only",
+  "mutations": [
+    {
+      "id": "M01-zero-score-veto",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M01-zero-score-veto/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     8, Passed:    18, Skipped:     0, Total:    26, Duration: 152 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.34]     PolicyTests.StableTieUsesIdentityNotArrayOrder [FAIL]\n[xUnit.net 00:00:00.36]     PolicyTests.MinimumDwellDoesNotRenewAtEveryPlan [FAIL]\n[xUnit.net 00:00:00.38]     PolicyTests.NegativeOrdinaryStillNamesBest [FAIL]\n[xUnit.net 00:00:00.38]     PolicyTests.DemotionHoldIsPerLifeAndDoesNotLatchFinisherEvidence [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.LifeChangeResetsHysteresis [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.NoFinisherPreservesOrdinaryHero [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.HysteresisRetainsNearTieButLetsLargeGainWin [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.PriorityPromotionAndLostAdmissionBypassDwell [FAIL]\n"
+    },
+    {
+      "id": "M02-no-finisher",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M02-no-finisher/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     3, Passed:    23, Skipped:     0, Total:    26, Duration: 153 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.35]     PolicyTests.FinisherThenThreatThenWaveThenOrdinary [FAIL]\n[xUnit.net 00:00:00.42]     PolicyTests.PriorityPromotionAndLostAdmissionBypassDwell [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.DemotionHoldReleasesOnLostEligibilityAndFreshFinisher [FAIL]\n"
+    },
+    {
+      "id": "M03-no-threat",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M03-no-threat/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     3, Passed:    23, Skipped:     0, Total:    26, Duration: 152 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.36]     PolicyTests.FinisherThenThreatThenWaveThenOrdinary [FAIL]\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: True) [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.BoundedLowerThreatAndWaveCanPromote [FAIL]\n"
+    },
+    {
+      "id": "M04-no-wave",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M04-no-wave/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     3, Passed:    23, Skipped:     0, Total:    26, Duration: 153 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.35]     PolicyTests.FinisherThenThreatThenWaveThenOrdinary [FAIL]\n[xUnit.net 00:00:00.36]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: False) [FAIL]\n[xUnit.net 00:00:00.42]     PolicyTests.BoundedLowerThreatAndWaveCanPromote [FAIL]\n"
+    },
+    {
+      "id": "M05-stale-facts",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M05-stale-facts/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 139 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.44]     PolicyTests.FreshnessRevisionAndAdmissionRequired [FAIL]\n[xUnit.net 00:00:00.44]     PolicyTests.DemotionHoldReleasesOnLostEligibilityAndFreshFinisher [FAIL]\n"
+    },
+    {
+      "id": "M06-no-admission",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M06-no-admission/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 154 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.43]     PolicyTests.FreshnessRevisionAndAdmissionRequired [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.DemotionHoldReleasesOnLostEligibilityAndFreshFinisher [FAIL]\n"
+    },
+    {
+      "id": "M07-no-range",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M07-no-range/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 154 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.42]     PolicyTests.FreshnessRevisionAndAdmissionRequired [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.DemotionHoldReleasesOnLostEligibilityAndFreshFinisher [FAIL]\n"
+    },
+    {
+      "id": "M08-no-hp-error",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M08-no-hp-error/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 156 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.39]     PolicyTests.UnknownAndUncertainHpCannotCertifyFinisher [FAIL]\n"
+    },
+    {
+      "id": "M09-no-latency",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M09-no-latency/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 150 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.43]     PolicyTests.ReadinessAndLatencyCannotBeInvented [FAIL]\n"
+    },
+    {
+      "id": "M10-long-contact",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M10-long-contact/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 173 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.44]     PolicyTests.RejectUnsupportedLongWindow [FAIL]\n"
+    },
+    {
+      "id": "M11-unbounded-estimate",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M11-unbounded-estimate/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 143 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.42]     PolicyTests.MissingEstimatedBoundCannotCertifyFinisher [FAIL]\n[xUnit.net 00:00:00.42]     PolicyTests.UnboundedEstimatedThreatAndWaveCannotPromote [FAIL]\n"
+    },
+    {
+      "id": "M12-renew-dwell",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M12-renew-dwell/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     4, Passed:    22, Skipped:     0, Total:    26, Duration: 151 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.36]     PolicyTests.MinimumDwellDoesNotRenewAtEveryPlan [FAIL]\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: False) [FAIL]\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: True) [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.HysteresisRetainsNearTieButLetsLargeGainWin [FAIL]\n"
+    },
+    {
+      "id": "M13-no-margin",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M13-no-margin/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 138 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.41]     PolicyTests.HysteresisRetainsNearTieButLetsLargeGainWin [FAIL]\n"
+    },
+    {
+      "id": "M14-no-dwell",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M14-no-dwell/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 145 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.36]     PolicyTests.MinimumDwellDoesNotRenewAtEveryPlan [FAIL]\n"
+    },
+    {
+      "id": "M15-retain-lower-tier",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M15-retain-lower-tier/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     4, Passed:    22, Skipped:     0, Total:    26, Duration: 153 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: False) [FAIL]\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: True) [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.PriorityPromotionAndLostAdmissionBypassDwell [FAIL]\n[xUnit.net 00:00:00.43]     PolicyTests.DemotionHoldReleasesOnLostEligibilityAndFreshFinisher [FAIL]\n"
+    },
+    {
+      "id": "M16-no-life-reset",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M16-no-life-reset/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 154 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.40]     PolicyTests.DemotionHoldIsPerLifeAndDoesNotLatchFinisherEvidence [FAIL]\n[xUnit.net 00:00:00.45]     PolicyTests.LifeChangeResetsHysteresis [FAIL]\n"
+    },
+    {
+      "id": "M17-reverse-tie",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M17-reverse-tie/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 153 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.35]     PolicyTests.StableTieUsesIdentityNotArrayOrder [FAIL]\n"
+    },
+    {
+      "id": "M18-fire-without-readiness",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M18-fire-without-readiness/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 148 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.43]     PolicyTests.ReadinessAndLatencyCannotBeInvented [FAIL]\n"
+    },
+    {
+      "id": "M19-ignore-combat",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M19-ignore-combat/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 148 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.44]     PolicyTests.CombatProhibitionReleasesFocus [FAIL]\n"
+    },
+    {
+      "id": "M20-estimated-admission",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M20-estimated-admission/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 136 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.42]     PolicyTests.EstimatedOrUnknownAdmissionNeverGrantsFocus [FAIL]\n"
+    },
+    {
+      "id": "M21-foreign-match",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M21-foreign-match/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 151 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.43]     PolicyTests.UnsupportedKindsNonfiniteValuesAndForeignMatchRefuse [FAIL]\n"
+    },
+    {
+      "id": "M22-duplicate-identity",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M22-duplicate-identity/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 146 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.41]     PolicyTests.AmbiguousDuplicateIdentityRefuses [FAIL]\n"
+    },
+    {
+      "id": "M23-unbounded-threat",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M23-unbounded-threat/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 144 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.44]     PolicyTests.UnboundedEstimatedThreatAndWaveCannotPromote [FAIL]\n"
+    },
+    {
+      "id": "M24-unbounded-wave",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M24-unbounded-wave/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    25, Skipped:     0, Total:    26, Duration: 158 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.44]     PolicyTests.UnboundedEstimatedThreatAndWaveCannotPromote [FAIL]\n"
+    },
+    {
+      "id": "M25-no-demotion-hold",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M25-no-demotion-hold/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 151 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: False) [FAIL]\n[xUnit.net 00:00:00.38]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: True) [FAIL]\n"
+    },
+    {
+      "id": "M26-absence-renews-promotion",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M26-absence-renews-promotion/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    24, Skipped:     0, Total:    26, Duration: 143 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.36]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: False) [FAIL]\n[xUnit.net 00:00:00.36]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: True) [FAIL]\n"
+    },
+    {
+      "id": "M27-stale-tier-report",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k/M27-stale-tier-report/tests/TargetChoice.Tests/bin/Debug/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     3, Passed:    23, Skipped:     0, Total:    26, Duration: 138 ms - TargetChoice.Tests.dll (net10.0)\n[xUnit.net 00:00:00.37]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: False) [FAIL]\n[xUnit.net 00:00:00.38]     PolicyTests.IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(threat: True) [FAIL]\n[xUnit.net 00:00:00.38]     PolicyTests.DemotionHoldIsPerLifeAndDoesNotLatchFinisherEvidence [FAIL]\n"
+    }
+  ],
+  "scratch": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-f1f2-proof/mutants-9ebnht4k",
+  "verdict": "PASS"
+}
