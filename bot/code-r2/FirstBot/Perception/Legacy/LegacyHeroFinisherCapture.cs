@@ -60,8 +60,9 @@ internal static partial class LeashingNativeController
             if(forecast.Complete)t=HeroFinisherPerception.Apply(t,forecast,stamp,Estimate(new Seconds(contact.Seconds)));
             targets.Add(t);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_HERO_FINISHER_FORECAST",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,target=e.Handle,hp=resources?(int?)hp:null,max=resources?(int?)max:null,
+                healthSample=e.HeroHealthSample,
                 contact,forecast,nominalDps=a.Dps,appliedLowerFraction=a.Dps>0?forecast.EffectiveDpsLower/a.Dps:0,
-                scope="conditional motion prediction; abilities/dashes/escapes Unsupported; native HP/max supported HUD-untested; not shot/kill/physical-exit proof"});
+                scope="conditional motion prediction; abilities/dashes/escapes Unsupported; max is native snapshot with producer age Unknown, not instantaneous HUD value; not shot/kill/physical-exit proof"});
         }
     }
 }

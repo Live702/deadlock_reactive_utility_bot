@@ -22,6 +22,7 @@ public static class PolicyFields
             SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,
             VisibleHealth=f.HasFlag(PolicyField.VisibleResources)&&(e.Kind!="EnemyHero"||f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire)?e.VisibleHealth:null,VisibleMaximumHealth=f.HasFlag(PolicyField.VisibleResources)&&(e.Kind!="EnemyHero"||f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire)?e.VisibleMaximumHealth:null,
             VisibleHealthFraction=f.HasFlag(PolicyField.VisibleResources)?e.VisibleHealthFraction:null,
+            HeroHealthSample=f.HasFlag(PolicyField.VisibleResources)&&f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.HeroHealthSample:null,
             StructureTargetsSelf=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTargetsSelf:null,StructureTankedByFriendly=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTankedByFriendly:null,
             StructureWindup=f.HasFlag(PolicyField.StructureWindup)?e.StructureWindup:null,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,

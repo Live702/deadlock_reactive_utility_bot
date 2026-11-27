@@ -3,6 +3,13 @@ using System.Numerics;
 namespace MetaBot.Model;
 
 public enum Visibility { Unknown, Visible, Hidden }
+// Read-time identity is established; the native producer exposes no sample-age
+// or sample-life marker. Its intended 0.1s refresh is not an age guarantee.
+public sealed record HeroHealthSample(int Hp,int Max,float ReadAt,int ReadTick,uint Pawn,uint Controller,float LastSpawnTime)
+{
+    public float? ProducerAgeSeconds=>null;
+    public string Source=>"native snapshot: controller.PlayerDataGlobal.HealthMax; current pawn HP; producer age Unknown";
+}
 public sealed record ObservedEntity
 {
     internal Action<PolicyField>? ReadSink {get;init;}
@@ -40,6 +47,8 @@ public sealed record ObservedEntity
     private int? _visibleHealth,_visibleMaximumHealth;private float? _visibleHealthFraction;private bool? _targetsSelf,_tankedByFriendly;
     public int? VisibleHealth {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleHealth;}init=>_visibleHealth=value;}
     public int? VisibleMaximumHealth {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleMaximumHealth;}init=>_visibleMaximumHealth=value;}
+    private HeroHealthSample? _heroHealthSample;
+    public HeroHealthSample? HeroHealthSample {get{ReadSink?.Invoke(PolicyField.ExactHeroResources);return _heroHealthSample;}init=>_heroHealthSample=value;}
     public float? VisibleHealthFraction {get{ReadSink?.Invoke(PolicyField.VisibleResources);return _visibleHealthFraction;}init=>_visibleHealthFraction=value;}
     public bool? StructureTargetsSelf {get{ReadSink?.Invoke(PolicyField.VisibleStructureTarget);return _targetsSelf;}init=>_targetsSelf=value;}
     public bool? StructureTankedByFriendly {get{ReadSink?.Invoke(PolicyField.VisibleStructureTarget);return _tankedByFriendly;}init=>_tankedByFriendly=value;}
