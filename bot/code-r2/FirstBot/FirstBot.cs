@@ -66,6 +66,7 @@ public sealed partial class FirstBot : N5PluginBase
     protected override void OnLoadCore(bool isReload)
     {
         Console.WriteLine("N5_RUN58_FLAGS "+JsonSerializer.Serialize(new{targetChoice=LeashingNativeController.TargetChoiceActive,holdDelivery=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY"),arrivalInhibit=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT"),w1=Environment.GetEnvironmentVariable("N5_HOLD_RETASK_W1")}));
+        Console.WriteLine("N5_SEAM_CONFIG "+JsonSerializer.Serialize(LeashingNativeController.SeamConfiguration));
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
             autostart = Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1",
             thresholds = new { WaypointRadius, ArrivalRadius3D, MinimumTravel3D, BrakeDistance3D,

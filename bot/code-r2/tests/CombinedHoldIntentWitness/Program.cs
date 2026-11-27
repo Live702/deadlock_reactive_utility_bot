@@ -90,6 +90,49 @@ foreach(var axes in new[]{new Vector2(1,0),new Vector2(0,1)})
  var denied=new NoTranslationStopOwner();
  Check(denied.DeliverGrantedRetask(true,()=>calls++) is null&&calls==0,"shared port refuses missing current entry acknowledgement");
 }
+// Live run56 ordering: command T consumes frame T-1, then frame T runs.
+// Execute the actual dispatcher and command binding, not a fabricated joined flag.
+{
+ var a=new Subject.Actor{Handle=1497270987,Executor=LeashMovementExecutor.Ours};var pawn=new CCitadelPlayerPawn();
+ GlobalVars.TickCount=263;GlobalVars.CurTime=263/64f;
+ Subject.Run(a,pawn,new(),new(a.Handle,263,1,true,false));
+ for(int tick=264;tick<=287;tick++)
+ {
+  GlobalVars.TickCount=tick;GlobalVars.CurTime=tick/64f;
+  var command=new CCitadelUserCmdPB();command.Base!.Forwardmove=1;
+  command.Base.ButtonsPb!.Buttonstate1=(ulong)(InputButton.Attack|InputButton.Reload);
+  Subject.ExecuteCommandNative(a,pawn,new ScalarCommandIntent(tick-1,tick+1,true,0,0,0,0,0,0,0,0),tick,true,command);
+  Check(a.HoldDelivery.JoinedCommands==tick-263,"live T-1/T command joins the delivered Hold lease");
+  Check(a.HoldDelivery.NativeIntentSamples==(enabled?tick-263:0),"live T-1/T sample is accepted rather than OwnerGap");
+  Check(pawn.BotBrain!.Stops==(enabled&&tick>=271?2:1),"live order invokes one shared-port re-Stop exactly at eighth post-entry command");
+  Check(command.Base.Forwardmove==0&&command.Base.Leftmove==0&&pawn.BotBrain.Moves==0,"live Hold re-Stop adds no MoveTo or translation");
+  Subject.Run(a,pawn,new(),new(a.Handle,tick,1,true,false));
+ }
+ Check(a.HoldDelivery.RetaskStopAttempts==(enabled?1:0)&&a.HoldDelivery.StopOwner.RetaskPortCalls==(enabled?1:0),"live pattern uses one quota and the common Stop owner");
+ var old=new CCitadelUserCmdPB();old.Base!.Forwardmove=1;
+ GlobalVars.TickCount=288;GlobalVars.CurTime=288/64f;
+ Subject.ExecuteCommandNative(a,pawn,new ScalarCommandIntent(286,289,true,0,0,0,0,0,0,0,0),288,true,old);
+ Check(!a.HoldDelivery.Fresh&&!a.HoldDelivery.StopOwner.Active,"mismatched old scalar still RELEASES instead of actuating");
+}
+// A scalar can still fit the existing two-tick lease while its W1 frame is too old.
+{
+ var a=new Subject.Actor{Handle=1497270987,Executor=LeashMovementExecutor.Ours};var pawn=new CCitadelPlayerPawn();
+ GlobalVars.TickCount=263;GlobalVars.CurTime=263/64f;Subject.Run(a,pawn,new(),new(a.Handle,263,1,true,false));
+ GlobalVars.TickCount=265;GlobalVars.CurTime=265/64f;var command=new CCitadelUserCmdPB();command.Base!.Forwardmove=1;
+ Subject.ExecuteCommandNative(a,pawn,new ScalarCommandIntent(263,266,true,0,0,0,0,0,0,0,0),265,true,command);
+ Check(a.HoldDelivery.JoinedCommands==1,"T-2 fixture exercises existing scalar lease, not a fabricated joined flag");
+ Check(a.HoldDelivery.NativeIntentSamples==0&&a.HoldDelivery.RetaskStopAttempts==0&&pawn.BotBrain!.Stops==1,"T-2 scalar lease is never a fresh W1 witness or re-Stop");
+}
+// The one-tick allowance is not an unbounded age/owner waiver.
+{
+ var old=Core();
+ Check(!old.ObserveNativeIntent(1,1,10,2,true,1,0,0,0,2/64f)&&old.NativeIntentSamples==0,"two-tick-old frame remains a gap");
+ var future=Core();future.Begin(1,1,1,3,1,3,1,true,true);future.StopOwner.ObserveNoTranslation(1,1,10,3,true,NoTranslationReason.Hold);
+ Check(!future.ObserveNativeIntent(1,1,10,2,true,1,0,0,0,2/64f)&&future.NativeIntentSamples==0,"future frame/owner remains a gap");
+ var prior=Core();prior.Begin(1,1,1,1,1,1,1,true,true);
+ Check(!prior.ObserveNativeIntent(1,1,10,2,true,1,0,0,0,2/64f)&&prior.NativeIntentSamples==0,"owner older than joined frame remains a gap");
+}
+
 // Actual production NativeAim dispatcher + before/after command callback, native-free.
 foreach(var executor in Enum.GetValues<LeashMovementExecutor>())
 {
