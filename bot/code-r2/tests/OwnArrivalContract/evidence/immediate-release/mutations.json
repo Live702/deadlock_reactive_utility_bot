@@ -1,0 +1,219 @@
+{
+  "schema": "n6-own-arrival-mutations-v1",
+  "sourceCommit": "89a6ae07f7dc342117611c8a23fde2901fbe76e4",
+  "sourceArchiveSHA256": "133b5ff10dfeb9ba0c005a83fea86f8d53e1ab25b6ab5fc9d111370dc44a10f2",
+  "sourceUnchanged": true,
+  "controls": [
+    {
+      "flag": false,
+      "checks": 4878,
+      "verdict": "PASS"
+    },
+    {
+      "flag": true,
+      "checks": 5506,
+      "verdict": "PASS"
+    }
+  ],
+  "results": [
+    {
+      "id": "H1-no-arrival-guard",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "arrival guard must precede route work, including exact25u"
+      }
+    },
+    {
+      "id": "H2-strict-25-boundary",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "arrival guard must precede route work, including exact25u"
+      }
+    },
+    {
+      "id": "H3-XY-only-vertical",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "arrival guard must precede route work, including exact25u"
+      }
+    },
+    {
+      "id": "H4-facing-fallback-MoveTo",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "production flag changes only native movement request"
+      }
+    },
+    {
+      "id": "H5-stale-accepted-as-fresh",
+      "scope": "actual executor freshness",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "production H5 stale releases immediately, without Stop or traversal"
+      }
+    },
+    {
+      "id": "H6-Hold-not-inhibiting",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "entering explicit Hold after unavailable route sends exactly one Stop"
+      }
+    },
+    {
+      "id": "H7-stale-release-delayed",
+      "scope": "actual immediate ownership release",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "production H5 stale releases immediately, without Stop or traversal"
+      }
+    },
+    {
+      "id": "H14-stale-Stop-issued",
+      "scope": "actual stale Stop release",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "stale release issues no Stop even with tracked native goal"
+      }
+    },
+    {
+      "id": "H15-stale-command-zeroed",
+      "scope": "actual command release",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "stale command immediately releases even before freshness observer runs"
+      }
+    },
+    {
+      "id": "H9-owned-axes-not-zeroed",
+      "scope": "actual compositor input",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "threat/escape Move releases Hold and permits outside traversal next tick"
+      }
+    },
+    {
+      "id": "H10-Stop-spam",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "repeated Hold does not spam Stop"
+      }
+    },
+    {
+      "id": "H11-old-life-accepted",
+      "scope": "actual executor",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "old-life cached command cannot resume route"
+      }
+    },
+    {
+      "id": "H12-scalar-life-accepted",
+      "scope": "actual command freshness",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "scalar life mismatch rejected even if timestamp valid"
+      }
+    },
+    {
+      "id": "H13-pre-life-scalar-accepted",
+      "scope": "actual command freshness",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "old-life cached scalar timestamp cannot pass new life stamp"
+      }
+    },
+    {
+      "id": "H8-Innate1-not-verified",
+      "scope": "actual native-mask verification",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "Innate1 changed-bit verification is mandatory"
+      }
+    },
+    {
+      "id": "D5-proposed-stale-survivor",
+      "scope": "proposed contract only",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "H5 stale evidence alone inhibits before bounded release"
+      }
+    },
+    {
+      "id": "D6-proposed-Hold-survivor",
+      "scope": "proposed contract only",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "H6 explicit Hold60u must inhibit even with MoveRequested true"
+      }
+    },
+    {
+      "id": "D4-proposed-Mantle-unmasked",
+      "scope": "PARKED proposed consumer only",
+      "verdict": "KILLED",
+      "exit": 1,
+      "report": {
+        "verdict": "DIVERGED",
+        "error": "ContractDifference",
+        "firstDifference": "ZERO jump/mantle masks inside arrival radius over600ticks"
+      }
+    }
+  ],
+  "scope": "actual executor rows and explicitly labelled parked design rows; errors/crashes never kills"
+}

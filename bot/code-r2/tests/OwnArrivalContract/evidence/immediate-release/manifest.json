@@ -1,0 +1,67 @@
+{
+  "schema": "n6-immediate-release-evidence-v1",
+  "productionCommit": "c679665a1cf7e92b7add9d9b552c72409ff45c59",
+  "mutationCommit": "89a6ae07f7dc342117611c8a23fde2901fbe76e4",
+  "mutants": {
+    "total": 18,
+    "killed": 18,
+    "actual": 15,
+    "parkedDesign": 3
+  },
+  "verdict": "PASS_OFFLINE_ONLY",
+  "artifacts": {
+    "contract-build.log": {
+      "bytes": 485,
+      "sha256": "232fe1ec2bc946e33bccfde0973ee6c1410b4592cd844aaa050847872a427d97"
+    },
+    "ei-build.log": {
+      "bytes": 920,
+      "sha256": "06ddf7bd99724a9c392f67a3ad13e1c2500a7f28e18f78f66bcec053e5f234c0"
+    },
+    "executor-off.json": {
+      "bytes": 4884,
+      "sha256": "79a2f794202ca24ea72fe029a40c7b974ddf6844f777b8e640b392bdb3726b5b"
+    },
+    "executor-on.json": {
+      "bytes": 4859,
+      "sha256": "5edb17af969bfc43f2c963f2c7b9af0c4cf0303016deef1f4996ad2025ba3415"
+    },
+    "first-attempt-not-pass.json": {
+      "bytes": 6168,
+      "sha256": "4618750dedfd251ed5e688bd86322aa970ea750b8c16b91bfa1ce156feefe7eb"
+    },
+    "implementation-off.json": {
+      "bytes": 1751,
+      "sha256": "ca2230d00bde5f3b507a3f3c2b7edb19d766bcff74d91be6c5cecbefb74cb679"
+    },
+    "implementation-on.json": {
+      "bytes": 1750,
+      "sha256": "1e5eaadeb89ab41ad086e31e75dcb5764225b467f765a769987c6ddadcc0aec0"
+    },
+    "mutations.json": {
+      "bytes": 6285,
+      "sha256": "a331950ec2b8e2fb06ac568a8e03dc02dbd45c043f08f3d6d3b78296fc8f6c1f"
+    },
+    "native-build.log": {
+      "bytes": 617,
+      "sha256": "ebc3ad4f9525cd713129f2ed209b20d47fcb70070c8c4506aff0f77955fd9053"
+    },
+    "replay-build.log": {
+      "bytes": 749,
+      "sha256": "d24fc23e53307bed0a8dd7a45a7563d30f27403f58dd1e4bb13ba9f1b039b65e"
+    },
+    "strict-ei-off.json.gz": {
+      "bytes": 69250,
+      "sha256": "4110f805b89853710606d0bc90a205f19bb86476617db1453630098471c929ca"
+    },
+    "strict-ei-on.json.gz": {
+      "bytes": 69250,
+      "sha256": "4110f805b89853710606d0bc90a205f19bb86476617db1453630098471c929ca"
+    },
+    "utility-neutrality.json": {
+      "bytes": 4661,
+      "sha256": "8ea7603fc1d3154965ffa8829d2f4f954baaa296da18dccb1babedad91c1ce1b"
+    }
+  },
+  "physicalHold": "UNSUPPORTED; no native launch or consumer veto; common Hold combined integration remains n7-owned"
+}

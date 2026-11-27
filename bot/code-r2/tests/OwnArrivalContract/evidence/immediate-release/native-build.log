@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /tmp/n6-own-arrival-hop-design/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Host -> /tmp/n6-own-arrival-hop-design/src/Host/bin/Release/net10.0/Bot.Host.dll
+  Perception -> /tmp/n6-own-arrival-hop-design/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Utility -> /tmp/n6-own-arrival-hop-design/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  FirstBot -> /tmp/n6-own-arrival-hop-design/FirstBot/bin/Release/net10.0/FirstBot.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:10.13

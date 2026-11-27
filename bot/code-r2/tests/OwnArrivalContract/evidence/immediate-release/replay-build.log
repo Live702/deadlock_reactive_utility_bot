@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /tmp/n6-own-arrival-hop-design/src/Utility/Utility.csproj (in 254 ms).
+  Restored /tmp/n6-own-arrival-hop-design/tests/Replay/Replay.csproj (in 254 ms).
+  2 of 4 projects are up-to-date for restore.
+  Contracts -> /tmp/n6-own-arrival-hop-design/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Perception -> /tmp/n6-own-arrival-hop-design/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Utility -> /tmp/n6-own-arrival-hop-design/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  Real controller extraction: 23 methods/blocks
+  Replay -> /tmp/n6-own-arrival-hop-design/tests/Replay/bin/Release/net10.0/Replay.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.30
