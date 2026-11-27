@@ -1,0 +1,93 @@
+{
+  "scope": "kernel mutation controls only; host S3/S9/S11/S12 and native/consumer gates remain unproven",
+  "baseline": {
+    "rc": 0,
+    "result": "{\"allocationProbe\":true,\"cycles\":true,\"allocated\":0}\n{\"verdict\":\"PASS\",\"checks\":10843,\"frames\":640,\"sampledPlans\":162,\"deltas\":324,\"measuredProducerCycles\":10000,\"steadyStateAllocatedBytes\":0,\"domain\":{\"frames\":640,\"roots\":3,\"fields\":53,\"steadyStateAllocatedBytes\":0,\"scope\":\"actual HotStoveState/HoldPositionHistory/NativeMovementOrder private fields; NOT full host Actor inventory\"},\"gameLoaded\":false,\"scope\":\"representation kernel only: no generated host field inventory, source-native tap parity, envelope conformance or runtime frame proof\"}\n",
+    "output": "/tmp/n8-raw-mutations-qyvdspm4/baseline/result.txt"
+  },
+  "sourceSHA256": {
+    "FirstBot/Model/BoundaryRaw/RawSamplingCursor.cs": "212f40fa9d565bd58bf16cdeee255f68524dfb9c2cc2ea0a7135481f364b7538",
+    "FirstBot/Model/BoundaryRaw/RawDomainWriters.Generated.cs": "804fc417790dbcf9cf6d5add4c1fb6f8a9685e66e29c9a1f00f75a07cf3f6db3",
+    "FirstBot/Model/BoundaryRaw/RawTapGate.cs": "b55fba52c3af7238c08193ddde78c4f09f8dce44e0796b9ab1e1970089d5eb06",
+    "FirstBot/Model/BoundaryRaw/RawStateDelta.cs": "165c2b9920615968aad3dfee9dfd5f645562f577b661ec38b95f74d4a6878ab6",
+    "FirstBot/Model/BoundaryRaw/RawPlanSelector.cs": "18f7b9c7abf2d7ca8f3311cf4761d40d4a9a8257afd971ba069db13d6e6ba56b",
+    "FirstBot/Model/BoundaryRaw/RawCapturePool.cs": "2e9c51e73a74fb3fbb62cf0ef36b9aae932ea6853269a7429d87213e1ab3d856",
+    "tests/RawBoundaryKernel/GeneratedDomainChecks.cs": "6f5e2db78a68cfb3bd0d84d38e37137490ab5d9ba8aab10781c6a7fb3982f8e1",
+    "tests/RawBoundaryKernel/Program.cs": "7a3f63de618ffc4bef641830829ab4a43170e999390d51cc932b9a81b9d7606e"
+  },
+  "results": [
+    {
+      "id": "S1",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "selector has mutable outcome/global state",
+      "source": "FirstBot/Model/BoundaryRaw/RawPlanSelector.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S1/result.txt",
+      "tail": "/tmp/n8-raw-mutations-qyvdspm4/S1/FirstBot/Model/BoundaryRaw/RawPlanSelector.cs(6,25): warning CS0649: Field 'RawPlanSelector.Outcome' is never assigned to, and will always have its default value 0 [/tmp/n8-raw-mutations-qyvdspm4/S1/tests/RawBoundaryKernel/RawBoundaryKernel.csproj]\nUnhandled exception. System.Exception: selector has mutable outcome/global state\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S1/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S1/tests/RawBoundaryKernel/Program.cs:line 24\n"
+    },
+    {
+      "id": "S2",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "manifest schedule mismatch",
+      "source": "FirstBot/Model/BoundaryRaw/RawPlanSelector.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S2/result.txt",
+      "tail": "Unhandled exception. System.Exception: manifest schedule mismatch\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S2/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S2/tests/RawBoundaryKernel/Program.cs:line 20\n"
+    },
+    {
+      "id": "S4",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "reconstructed state hash mismatch",
+      "source": "FirstBot/Model/BoundaryRaw/RawStateDelta.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S4/result.txt",
+      "tail": "Unhandled exception. System.IO.InvalidDataException: reconstructed state hash mismatch\n   at MetaBot.Model.BoundaryRaw.RawStateDelta.Apply(RawCheckpoint& expectedCheckpoint, Int64 expectedPreviousSequence, ReadOnlySpan`1 before, Delta delta) in /tmp/n8-raw-mutations-qyvdspm4/S4/FirstBot/Model/BoundaryRaw/RawStateDelta.cs:line 39\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S4/tests/RawBoundaryKernel/Program.cs:line 94\n"
+    },
+    {
+      "id": "S5",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "wrong checkpoint identity accepted",
+      "source": "FirstBot/Model/BoundaryRaw/RawStateDelta.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S5/result.txt",
+      "tail": "Unhandled exception. System.Exception: wrong checkpoint identity accepted\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S5/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Reject|1(Action action, String message) in /tmp/n8-raw-mutations-qyvdspm4/S5/tests/RawBoundaryKernel/Program.cs:line 8\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S5/tests/RawBoundaryKernel/Program.cs:line 99\n"
+    },
+    {
+      "id": "S6",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "queued buffer recycled before serialization",
+      "source": "FirstBot/Model/BoundaryRaw/RawCapturePool.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S6/result.txt",
+      "tail": "Unhandled exception. System.Exception: queued buffer recycled before serialization\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S6/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S6/tests/RawBoundaryKernel/Program.cs:line 45\n"
+    },
+    {
+      "id": "S7",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "negative zero lost",
+      "source": "FirstBot/Model/BoundaryRaw/RawCapturePool.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S7/result.txt",
+      "tail": "Unhandled exception. System.Exception: negative zero lost\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S7/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S7/tests/RawBoundaryKernel/Program.cs:line 49\n"
+    },
+    {
+      "id": "S8",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "global tap index missing",
+      "source": "FirstBot/Model/BoundaryRaw/RawCapturePool.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S8/result.txt",
+      "tail": "Unhandled exception. System.Exception: global tap index missing\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S8/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S8/tests/RawBoundaryKernel/Program.cs:line 65\n"
+    },
+    {
+      "id": "S10",
+      "verdict": "KILLED",
+      "rc": 134,
+      "reason": "unsampled Plan borrowed earlier same-tick base",
+      "source": "FirstBot/Model/BoundaryRaw/RawSamplingCursor.cs",
+      "output": "/tmp/n8-raw-mutations-qyvdspm4/S10/result.txt",
+      "tail": "Unhandled exception. System.Exception: unsampled Plan borrowed earlier same-tick base\n   at Program.<>c__DisplayClass0_0.<<Main>$>g__Check|0(Boolean ok, String message) in /tmp/n8-raw-mutations-qyvdspm4/S10/tests/RawBoundaryKernel/Program.cs:line 7\n   at Program.<Main>$(String[] args) in /tmp/n8-raw-mutations-qyvdspm4/S10/tests/RawBoundaryKernel/Program.cs:line 35\n"
+    }
+  ],
+  "scratch": "/tmp/n8-raw-mutations-qyvdspm4"
+}

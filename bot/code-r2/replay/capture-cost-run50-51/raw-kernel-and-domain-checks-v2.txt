@@ -1,0 +1,2 @@
+{"allocationProbe":true,"cycles":true,"allocated":0}
+{"verdict":"PASS","checks":10833,"frames":640,"sampledPlans":162,"deltas":324,"measuredProducerCycles":10000,"steadyStateAllocatedBytes":0,"domain":{"frames":640,"roots":3,"fields":53,"steadyStateAllocatedBytes":0,"scope":"actual HotStoveState/HoldPositionHistory/NativeMovementOrder private fields; NOT full host Actor inventory"},"gameLoaded":false,"scope":"representation kernel only: no generated host field inventory, source-native tap parity, envelope conformance or runtime frame proof"}

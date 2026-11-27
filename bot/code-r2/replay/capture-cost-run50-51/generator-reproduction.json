@@ -1,0 +1,6 @@
+{
+  "verdict": "PASS",
+  "actualGeneratorOutput": "{\"generated\":true,\"types\":11,\"fields\":53,\"roots\":3,\"bytes\":16572,\"generatedSHA256\":\"804fc417790dbcf9cf6d5add4c1fb6f8a9685e66e29c9a1f00f75a07cf3f6db3\"}",
+  "byteExactRegeneration": true,
+  "scratch": "/tmp/n8-generator-check-dv5oeh84"
+}

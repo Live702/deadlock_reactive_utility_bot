@@ -1,0 +1,17 @@
+{
+  "scope": "cumulative maxima including startup; these are NOT observed-window deltas",
+  "runs": {
+    "50": {
+      "gen0": 204,
+      "gen1": 156,
+      "gen2": 10,
+      "totalPauseMs": 209.013
+    },
+    "51": {
+      "gen0": 985,
+      "gen1": 711,
+      "gen2": 316,
+      "totalPauseMs": 1622.928
+    }
+  }
+}
