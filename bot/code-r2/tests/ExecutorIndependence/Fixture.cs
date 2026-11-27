@@ -38,6 +38,7 @@ internal static partial class Subject
         internal HotStoveView HotView=default; internal HoldPositionHistory HoldHistory;
         internal readonly GoalDelegationAdapter Delegation=new();
         internal PositionEstimate CommittedGoal=default,Wave=default,OwnGuardian=default;internal Vector3 PathGoal;
+        internal readonly MetaBot.Perception.Legacy.LegacyPerceptionFacade Perception=new();
         internal FixtureFollower? Follower;internal float StructureRouteCost,Range=100,Dps;
         internal long DelegationMoveRequests,DelegationStopRequests;
         internal float DelegationMeasuredAt=-1,LastStructureDamage=float.NegativeInfinity;

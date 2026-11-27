@@ -13,14 +13,14 @@ def clean_source():
 source_mode=clean_source()
 def source_hash():
  h=hashlib.sha256()
- for part in ('FirstBot','config','tests/Replay','tests/ExecutorIndependence'):
+ for part in ('FirstBot','config','src','tests/Replay','tests/ExecutorIndependence'):
   for file in sorted((root/part).rglob('*')):
    if file.is_file() and not any(x in ('bin','obj','__pycache__','.git') for x in file.relative_to(root).parts):
     h.update(str(file.relative_to(root)).encode());h.update(file.read_bytes())
  return h.hexdigest()
 source_before=source_hash()
 out=Path(tempfile.mkdtemp(prefix='n5-standing-matrix-'));tree=out/'subject'
-for part in ('FirstBot','config','tests/Replay','tests/ExecutorIndependence'):
+for part in ('FirstBot','config','src','tests/Replay','tests/ExecutorIndependence'):
  shutil.copytree(root/part,tree/part,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
 def assert_disposable():
  if not tree.resolve().is_relative_to(out.resolve()) or tree.resolve()==root.resolve():raise RuntimeError('REFUSED: mutation outside disposable copy')
@@ -30,6 +30,7 @@ rows=json.loads((tree/'tests/Replay/mutation-matrix.json').read_text())
 if a.ids:
  selected=set(a.ids.split(','));assert selected <= {r['id'] for r in rows};rows=[r for r in rows if r['id'] in selected]
 pins=tree/'tests/Replay/Production/source-pins.json';originalpins=pins.read_text()
+helper=tree/'tests/Replay/Production/LegacyHelpers.Generated.cs';originalhelper=helper.read_text()
 exe=[a.dotnet,str(tree/'tests/Replay/bin/Release/net10.0/Replay.dll')]
 def build():
  r=subprocess.run([a.dotnet,'build',str(tree/'tests/Replay/Replay.csproj'),'-c','Release','--nologo'],capture_output=True,text=True)
@@ -64,6 +65,8 @@ for row in rows:
   for name in pinvalues['files']:pinvalues['files'][name]=hashlib.sha256((tree/name).read_bytes()).hexdigest()
   pins.write_text(json.dumps(pinvalues,indent=2))
   (tree/'tests/Replay/Production/Subject.Generated.cs').unlink(missing_ok=True)
+  regeneration=subprocess.run(['python3',str(tree/'tests/Replay/Production/extract.py'),'--review-repin','--reason','isolated mutation '+row['id']],capture_output=True,text=True)
+  if regeneration.returncode:raise RuntimeError(regeneration.stdout+regeneration.stderr)
   if row['gate']=='EI-boundary':
    ei=tree/'tests/ExecutorIndependence';eipins=ei/'source-pins.json'
    values=json.loads(eipins.read_text())
@@ -94,7 +97,7 @@ for row in rows:
     if r.returncode!=1 or recorded.get('verdict')!='DIVERGED':result['verdict']='ERROR';result['error']='Recorded mutation did not DIVERGE: '+r.stdout+r.stderr
  except Exception as error:result['error']=str(error)
  finally:
-  target.write_text(original);pins.write_text(originalpins)
+  target.write_text(original);pins.write_text(originalpins);helper.write_text(originalhelper)
   (tree/'tests/Replay/Production/Subject.Generated.cs').unlink(missing_ok=True)
  results.append(result);print(row['id'],result['verdict'],flush=True)
 clean_source()
