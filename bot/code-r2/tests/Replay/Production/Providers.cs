@@ -34,13 +34,14 @@ internal static class Input
 {
     internal static ControllerFrame Current=null!;
     internal static int SnapIndex;
-    internal static T Answer<T>(string name,T value)=>UtilityBoundaryCapture.Tap(name,value);
-    internal static T EntityAnswer<T>(CBaseEntity entity,string name,T value)=>entity is CCitadelPlayerPawn?Answer("pawn."+name,value):UtilityBoundaryCapture.TapEntity("candidate."+name,entity,value);
+    internal static bool UtilityReads=true;
+    internal static T Answer<T>(string name,T value)=>UtilityReads?UtilityBoundaryCapture.Tap(name,value):value;
+    internal static T EntityAnswer<T>(CBaseEntity entity,string name,T value)=>!UtilityReads?value:entity is CCitadelPlayerPawn?Answer("pawn."+name,value):UtilityBoundaryCapture.TapEntity("candidate."+name,entity,value);
     internal static int SnapCalls,PlanCaptures,AimCaptures;
     internal static readonly List<(int Category,CBaseEntity Entity)> Candidates=[];
     internal static void Set(ControllerFrame frame)
     {
-        Current=frame;SnapIndex=SnapCalls=PlanCaptures=AimCaptures=0;
+        UtilityReads=true;Current=frame;SnapIndex=SnapCalls=PlanCaptures=AimCaptures=0;
         CBaseEntity.Entities.Clear();Candidates.Clear();
         foreach(var e in frame.Inventory)
         {
@@ -83,14 +84,18 @@ internal sealed class CCitadelPlayerPawn:CBaseEntity
     internal Vector3 AbsVelocity=>Input.Current.Velocity??throw new MissingAnswer("own native velocity");
     private Body? body;
     internal Body? BodyComponent{get{Input.Answer("own-scene-node",body?.SceneNode!=null);return body;}set=>body=value;}
-    internal AbilityComponent? AbilityComponent;internal Brain? BotBrain;
+    private AbilityComponent? ability;
+    internal AbilityComponent? AbilityComponent{get=>UtilityReadsReference("own-ability-component",ability);set=>ability=value;}
+    private static T? UtilityReadsReference<T>(string name,T? value) where T:class=>Input.UtilityReads?UtilityBoundaryCapture.TapReference(name,value):value;
+    internal Brain? BotBrain;
 }
 internal sealed class Body {internal object? SceneNode=new();}
 internal sealed class Brain {internal bool IsValid;internal uint EntityHandle;internal CBaseEntity? Enemy;internal void Stop(){} }
 internal enum EAbilitySlot { WeaponPrimary }
 internal sealed class AbilityComponent(WeaponInfo info,string status)
 {
-    internal CBaseEntity? GetAbilityBySlot(EAbilitySlot slot)=>status switch
+    internal CBaseEntity? GetAbilityBySlot(EAbilitySlot slot)=>UtilityBoundaryCapture.TapReference("own-primary",Create());
+    private CBaseEntity? Create()=>status switch
     {
         "PrimaryUnavailable"=>null,
         "PrimaryInvalid"=>new(){IsValid=false},
@@ -110,7 +115,13 @@ internal static class Schema
     internal sealed class CCitadel_Ability_PrimaryWeapon {internal WeaponData? VData;}
     internal static object For(string kind)=>kind switch {"guardian"=>new CNPC_TrooperBoss(),"walker"=>new CNPC_Boss_Tier2(),_=>new object()};
 }
-internal static class GlobalVars {internal static int TickCount;internal static float CurTime,FrameTime;}
+internal static class GlobalVars
+{
+    private static int tick;private static float time;
+    internal static int TickCount{get=>Input.Answer("GlobalVars.TickCount",tick);set=>tick=value;}
+    internal static float CurTime{get=>Input.Answer("GlobalVars.CurTime",time);set=>time=value;}
+    internal static float FrameTime;
+}
 internal static class PolicyPerception
 {
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> candidates,string consumer,bool requireSelfShot=false)
@@ -177,7 +188,7 @@ internal static partial class ProductionSubject
     private static DecisionTraceWriter? Trace=null;
     private static void EmitStructurePoint(Actor a,int candidate,Vector3 point){}
     private static void EmitPositionChoice(Actor a,int purpose,string evaluation,in PositionChoice choice,ReadOnlySpan<PositionNetTerms> net,ReadOnlySpan<HoldPositionTerms> hold)=>PositionEvaluations.Add(new{purpose,evaluation,choice});
-    private static void EmitDecision(Actor a,SelectionResult selected,bool changed){LastSelection=selected;UtilityBoundaryCapture.Current?.Add("utilityTapCount",UtilityBoundaryCapture.Current.TapCount);}
+    private static void EmitDecision(Actor a,SelectionResult selected,bool changed){LastSelection=selected;UtilityBoundaryCapture.Current?.Add("utilityTapCount",UtilityBoundaryCapture.Current.TapCount);Input.UtilityReads=false;}
     private static void CaptureBearing(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame){}
     internal static void ResetPass(){foreach(var a in Actors.Values)a.Profile.Dispose();Actors.Clear();LastSelection=null;}
     internal static ReplayRow Execute(ControllerFrame f,JsonElement profile,Action? beforeSnapshot=null)
