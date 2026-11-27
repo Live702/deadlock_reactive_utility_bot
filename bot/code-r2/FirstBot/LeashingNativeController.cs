@@ -1,3 +1,5 @@
+using MetaBot.Perception.Legacy;
+using MetaBot.Movement.Legacy;
 using System.Diagnostics;
 using ActivityContext=MetaBot.Decision.Activities.ActivityContext;
 using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
@@ -52,6 +54,7 @@ internal static partial class LeashingNativeController
         internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
         internal bool DelegationThreatOverride;
         internal LeashMovementExecutor Executor;
+        internal readonly LegacyPerceptionFacade Perception=new();internal readonly LegacyMovementRouteReporter RouteReports=new();
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
         internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
@@ -176,7 +179,7 @@ internal static partial class LeashingNativeController
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
-        RefreshStructureHazards(a,frame,pawn);
+        PublishMovementRoute(a);RefreshStructureHazards(a,frame,pawn);
         foreach(ref readonly var fact in facts)
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
