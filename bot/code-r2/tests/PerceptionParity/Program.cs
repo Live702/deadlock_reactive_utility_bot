@@ -108,6 +108,25 @@ internal static class Program
             }
             bool equal=Canonical(actual)==Canonical(expected);cases++;if(!equal)failures++;details.Add(new{scenario=scenario.Name,verdict=equal?"PASS":"DIVERGED",legacy=expected,current=actual});
         }
+        // Core callers may retain an opaque subject identity across ticks. The host's
+        // tick-scoped identity allocation must not hide a broken core cache lifetime.
+        var rewindScenario=new Scenario("core-stable-identity-clock-rewind",
+            [new(9_000_000,0,Fraction:.5f),new(9_000_001,.1f),new(9_000_000,.2f)],[1]);
+        var legacyRewind=Run(rewindScenario,true);
+        var rewindIo=new PortIo();var rewindService=new SynchronousFireRay(rewindIo,rewindIo);
+        var rewindRows=new List<object>();bool rewindPass=true;
+        foreach(var row in legacyRewind)
+        {
+            var f=row.Input;rewindIo.Fraction=f.Fraction;
+            var query=new FireRayQuery(new(1),new(2),new(f.Tick),new(0,0,0),new(100,0,0));
+            var actual=rewindService.Check(query,new(f.Tick),f.Time,f.Fov!.Value);
+            var evidence=row.Evidence!;
+            var expected=new FireRayResult(evidence.State==Visibility.Unknown?KnowledgeState.Unknown:KnowledgeState.Known,
+                evidence.SelfLineOfFire,row.Lease.AdmissionDenial==FireDenial.Deferred,new(f.Tick),evidence.ObservedAt,evidence.Fov!.Value);
+            bool equal=actual==expected&&rewindIo.Spends==row.RayCount&&rewindIo.Traces==row.RayCount;
+            rewindPass&=equal;rewindRows.Add(new{tick=f.Tick,expected,actual,legacyRays=row.RayCount,rewindIo.Spends,rewindIo.Traces,equal});
+        }
+        if(!rewindPass)failures++;
         // New defensive-port behavior has no stale-query entry in legacy Observe,
         // which captures its current tick itself. Assert the declared port contract separately.
         var io=new PortIo();var service=new SynchronousFireRay(io,io);var stale=new FireRayQuery(new(1),new(2),new(10),new(0,0,0),new(100,0,0));
@@ -118,13 +137,13 @@ internal static class Program
         var key=(RaySubjectKey)identify.Invoke(binding,[1u])!;
         bool spent=((ISynchronousFireRayBudget)binding).TrySpend(key,new(GlobalVars.TickCount-1));
         bool bindingPass=!spent&&TeamKnowledge.Charged==0;if(!bindingPass)failures++;
-        return new{cases,failures,stalePort=new{verdict=stalePass?"PASS":"DIVERGED",unknown,io.Spends,io.Traces},staleBinding=new{verdict=bindingPass?"PASS":"DIVERGED",spent,charged=TeamKnowledge.Charged},details};
+        return new{cases,failures,clockRewindPort=new{verdict=rewindPass?"PASS":"DIVERGED",scope="stable opaque identities at the public core port, reference from actual legacy authority",rows=rewindRows},stalePort=new{verdict=stalePass?"PASS":"DIVERGED",unknown,io.Spends,io.Traces},staleBinding=new{verdict=bindingPass?"PASS":"DIVERGED",spent,charged=TeamKnowledge.Charged},details};
     }
     private sealed class PortIo:ISynchronousFireRayBudget,IFireRayBinding
     {
-        internal int Spends,Traces;
+        internal int Spends,Traces;internal float Fraction=1;
         public bool TrySpend(RaySubjectKey actor,EngineTick tick){Spends++;return true;}
-        public FireRaySample Trace(in FireRayQuery query){Traces++;return new(1,false,false);}
+        public FireRaySample Trace(in FireRayQuery query){Traces++;return new(Fraction,false,false);}
     }
     private static object DiagnosticCases()
     {
