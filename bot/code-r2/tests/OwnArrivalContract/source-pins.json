@@ -2,10 +2,10 @@
   "sourceCommit": "6f68af5cf9eca022a490f26b22c3b05211052242",
   "sdkCommit": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
   "sources": {
-    "FirstBot/LeashingNativeController.NativeAim.cs": "04628f3872df2be51c2841c34279f5af7de73a478f304dbe15f31b0abcf63152",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "d8e3d8bade44b2ac16d108ac9caebcb3c7863fa6b0a63b52cadd8ea17b269e35",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "48f51db69ec4d0118db43cf3d9389c5ea8cf50a20b99a87bcc7893e0517b8cb6",
     "tests/OwnArrivalContract/PinnedNavFollower.cs": "c6434c168afced21054a21c30ac778774594ae86c93c2e7ce2da5a5dbfd4fc16",
-    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "f550a85364fb082811d8b37b326ac88fa9277bf6791c9fb2cdd33acce0b5a6cf"
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e"
   },
-  "implementationReason": "n1 USER build on5c9e5fe; n2 20.54.12 arrival-only, veto parked"
+  "implementationReason": "n2 21.43 immediate counted stale RELEASE; zero lease extension; no traversal veto"
 }

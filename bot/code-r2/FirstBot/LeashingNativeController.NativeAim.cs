@@ -126,7 +126,7 @@ internal static partial class LeashingNativeController
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
             bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalStopRequested
                 ||a.OwnArrivalLeaseLife!=a.Life||a.OwnArrivalLeaseEpoch!=intent.Epoch);
-            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})
+            if(!releaseOwnArrival&&(nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})
             {
                 if(!hotOrderCancelled)brain.Stop();
                 if(ownLeaseEntry)a.OwnArrivalStopRequested=true;

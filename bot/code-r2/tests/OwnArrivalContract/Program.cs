@@ -73,18 +73,24 @@ if(enabled)
  var farHold=new Actor{RouteAnswer=[new(Vector3.Zero),new(new(60,0,80),NavTraverse.Jump)]};var farHoldPawn=new Pawn();GlobalVars.CurTime=0;
  LegacySubject.Execute(farHold,farHoldPawn,new(true,new(true,new(60,0,0)),true));
  Check(farHold.WalkCalls==0&&farHoldPawn.BotBrain.Moves==0&&farHoldPawn.BotBrain.Stops==1&&!farHold.NeedsJump,"production H6 Hold60 independently inhibits");
- // H5: stale request must not reach the route/fallback, but a broken feed cannot hold forever.
+ // H5: stale input must RELEASE immediately, not be accepted as a fresh Move or Hold.
  var staleActor=new Actor{RouteAnswer=[new(Vector3.Zero),new(new(1000,0,0))]};var staleOwner=new Pawn();GlobalVars.TickCount=0;GlobalVars.CurTime=0;
  LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0)),Tick:99));
- Check(staleActor.WalkCalls==0&&!staleActor.OwnArrivalFreshness.Released,"production H5 stale independently inhibits initially");
+ Check(staleActor.WalkCalls==0&&staleActor.OwnArrivalFreshness.Released&&staleOwner.BotBrain.Stops==0,"production H5 stale releases immediately, without Stop or traversal");
  GlobalVars.CurTime=.99f;LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0)),Tick:99));
- Check(!staleActor.OwnArrivalFreshness.Released,"stale inhibition is bounded, before deadline");
+ Check(staleActor.OwnArrivalFreshness.Released&&staleOwner.BotBrain.Stops==0,"stale release has zero lease extension");
  GlobalVars.CurTime=1;LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0)),Tick:99));
- Check(staleActor.OwnArrivalFreshness.Released&&staleActor.OwnArrivalFreshness.StaleCalls==3&&staleActor.OwnArrivalFreshness.ReleaseTransitions==1,"stale1s releases OWN ownership, counts explicitly");
+ Check(staleActor.OwnArrivalFreshness.Released&&staleActor.OwnArrivalFreshness.StaleCalls==3&&staleActor.OwnArrivalFreshness.ReleaseTransitions==1,"immediate release counts stale frames without repeated release transitions");
  GlobalVars.CurTime=2;LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0)),Tick:99));
  Check(staleActor.OwnArrivalFreshness.Released&&staleActor.OwnArrivalFreshness.ReleaseTransitions==1,"stale release cannot relatch or repeat");
  GlobalVars.CurTime=3;LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0))));
  Check(!staleActor.OwnArrivalFreshness.Released&&staleActor.WalkCalls==1,"fresh evidence resumes OWN route next callback");
+ // Stale release must not cancel a previously active native order or claim an arrival Stop.
+ var staleActive=new Actor{RouteAnswer=[new(Vector3.Zero),new(new(1000,0,0))]};var staleActivePawn=new Pawn();GlobalVars.TickCount=0;GlobalVars.CurTime=0;
+ LegacySubject.Execute(staleActive,staleActivePawn,new(true,new(true,new(1000,0,0))));
+ Check(staleActivePawn.BotBrain.Moves==1,"fresh setup creates owned native facing order");
+ LegacySubject.Execute(staleActive,staleActivePawn,new(true,new(true,new(1000,0,0)),Tick:99));
+ Check(staleActive.OwnArrivalFreshness.Released&&staleActivePawn.BotBrain.Stops==0&&!staleActive.OwnArrivalStopRequested,"stale release issues no Stop even with tracked native goal");
  // Threat replaces Hold with a new escape waypoint on the next tick; traversal remains available.
  farHold.RouteAnswer=[new(Vector3.Zero),new(new(100,0,80),NavTraverse.Jump)];GlobalVars.TickCount=1;GlobalVars.CurTime=1;
  LegacySubject.Execute(farHold,farHoldPawn,new(true,new(true,new(100,0,80)),false,Tick:1));
@@ -147,10 +153,11 @@ var independentFrameFreshness=new MetaBot.Movement.Legacy.OwnArrivalFreshness();
 var independentCommandFreshness=new MetaBot.Movement.Legacy.OwnArrivalFreshness();
 for(int i=0;i<11;i++){independentFrameFreshness.Observe(1,i*.1f,true);independentCommandFreshness.Observe(1,i*.1f,false);}
 Check(!independentFrameFreshness.Released&&independentCommandFreshness.Released,"fresh frame cannot hide stale command feed; command channel independently releases");
-independentCommandFreshness.Observe(2,2,false);Check(!independentCommandFreshness.Released&&independentCommandFreshness.CurrentLife==2,"release state cannot leak across life");
+independentCommandFreshness.Observe(2,2,true);Check(!independentCommandFreshness.Released&&independentCommandFreshness.CurrentLife==2,"fresh new life resets stale state");
+independentCommandFreshness.Observe(2,2,false);Check(independentCommandFreshness.Released&&independentCommandFreshness.StaleCalls==1&&independentCommandFreshness.ReleaseTransitions==1,"first stale command in new life releases immediately, with new-life counts");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(true,true,false,new(1,1)) is null,"released stale feed relinquishes OWN axes instead of zeroing forever");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(false,true,false,new(1,1))==Vector2.Zero,"STOP/death/window guard wins over release");
-Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(true,false,false,new(1,1))==Vector2.Zero,"pre-deadline stale own command inhibits");
+Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(true,false,false,new(1,1)) is null,"stale command immediately releases even before freshness observer runs");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(true,false,true,new(1,0))==new Vector2(1,0),"fresh travel command preserved");
 Check(ArrivalDesign.Decide(true,true,true,Vector3.Zero,new(0,0,50),true,50,true,false,true).InhibitTraversal,"common50XYZ accepts a50u ledge as arrived; disclosed limitation");
 var proposed=new List<object>();

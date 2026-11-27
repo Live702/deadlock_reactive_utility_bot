@@ -11,7 +11,7 @@ internal static class OwnArrivalInhibit
     internal static bool CommandIsFresh(bool fresh,int decisionTick,int lifeStartedTick,uint intentLife,uint life)
         =>fresh&&decisionTick>=lifeStartedTick&&intentLife==life;
     internal static Vector2? CommandOverride(bool running,bool released,bool fresh,Vector2 world)
-        =>!running?Vector2.Zero:released?null:fresh?world:Vector2.Zero;
+        =>!running?Vector2.Zero:released||!fresh?null:world;
     internal static bool MustStop(bool current,bool selfKnown,bool standKnown,bool moveRequested,bool holdOnly,
         Vector3 self,Vector3 stand,float radius,DistanceMetric metric)
         =>!current||!selfKnown||holdOnly||!moveRequested||!standKnown||!Finite(self)||!Finite(stand)
@@ -33,7 +33,7 @@ internal static class OwnArrivalInhibit
 // Per-actor executor ownership only. A stale feed cannot create a permanent Hold.
 internal sealed class OwnArrivalFreshness
 {
-    internal const float StaleLimitSeconds=1; // Declared developer fail-safe, not a native timer.
+    internal const float StaleLimitSeconds=0; // n2 21.43: immediate RELEASE, zero stale lease extension.
     private uint life;
     private float staleAt=float.NaN,lastTime=float.NaN;
     internal uint CurrentLife=>life;
@@ -51,7 +51,7 @@ internal sealed class OwnArrivalFreshness
         if(!float.IsFinite(now)){if(!Released)ReleaseTransitions++;Released=true;return true;}
         if(!float.IsFinite(staleAt))staleAt=now;
         StaleSeconds=MathF.Max(0,now-staleAt);
-        if(StaleSeconds>=StaleLimitSeconds&&!Released){Released=true;ReleaseTransitions++;}
+        if(!Released){Released=true;ReleaseTransitions++;}
         return Released;
     }
 }

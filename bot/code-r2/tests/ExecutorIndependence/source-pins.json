@@ -1,6 +1,6 @@
 {
   "schema": "executor-source-pins-v2",
-  "reviewReason": "executor-only arrival fix; strict common utility EI unchanged",
+  "reviewReason": "n2 21.43 immediate counted stale RELEASE; utility methods unchanged",
   "files": {
     "FirstBot/ApprovedGroundMovement.cs": "9eb3336f4ef84ec29f22533b85f8e81a112280b3ff8ffb89e84f4a1833c760cc",
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",

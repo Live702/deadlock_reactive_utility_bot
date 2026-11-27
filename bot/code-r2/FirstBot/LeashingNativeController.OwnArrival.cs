@@ -32,7 +32,7 @@ internal static partial class LeashingNativeController
             jumpObservations=a.OwnArrivalJumpAttempts,mantleObservations=a.OwnArrivalMantleAttempts,innate1Observations=a.OwnArrivalInnate1Attempts,
             verticalOffset,verticalOffsetOver25=verticalOffset.HasValue?(bool?)(MathF.Abs(verticalOffset.Value)>25):null,
             arrivalScope="mechanical25XYZ or explicit common Hold; common goal50XYZ remains utility-owned",
-            scope="executor state only; stale1s releases OUR axes until fresh; no utility completion or native traversal veto"});
+            scope="executor state only; stale input immediately releases OUR axes until fresh; no utility completion or native traversal veto"});
     }
 
     // Read-only verification of native Jump, Mantle AND Innate1, independent of PB presence.
