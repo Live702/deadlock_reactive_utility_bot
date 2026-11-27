@@ -35,7 +35,7 @@ def source_guard(plan):
   if plan['bundle']['files']['FirstBot.dll']['sha256']!=plan['source']['pluginSHA256']:raise ValueError('Selected product/source DLL mismatch')
 
 def stage_guard(plan,installed=False,prospective=False):
- if plan.get('skipStagingWalk') and plan.get('runNumber') in (52,53,54,55,56,57,58,59,60):return dict(status='USER_ORDER_STAGING_WALK_SKIPPED',authority='USER 01:5x no unneeded checks',serverWrites=False)
+ if plan.get('skipStagingWalk') and plan.get('runNumber') in (52,53,54,55,56,57,58,59,60,61):return dict(status='USER_ORDER_STAGING_WALK_SKIPPED',authority='USER 01:5x no unneeded checks',serverWrites=False)
  root=root_guard(plan);source_guard(plan);stage=plan['staging']
  if sha(stage['receipt'])!=stage['receiptSHA256']:raise ValueError('Staging receipt drift')
  if sha(stage['filePreflight'])!=stage['filePreflightSHA256']:raise ValueError('Staging verifier drift')
@@ -76,7 +76,7 @@ def install_bundle(plan,backup):
  if not plan.get('bundle'):return
  if plan.get('skipLaunchRehash') and plan.get('runNumber')==53:return # signed e613ce1 bundle already staged; USER says no re-hash/re-install
  backup=Path(backup);root=root_guard(plan)
- if plan.get('skipLaunchRehash') and plan.get('runNumber') in (54,55,56,57,58,59,60):
+ if plan.get('skipLaunchRehash') and plan.get('runNumber') in (54,55,56,57,58,59,60,61):
   backup.mkdir(exist_ok=False)
   (backup/'added-files.json').write_text(__import__('json').dumps([name for name in plan['bundle']['files'] if not(root/'server'/PLUGIN/name).exists()]))
   for name in plan['bundle']['files']:
