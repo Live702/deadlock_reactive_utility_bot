@@ -1,0 +1,5 @@
+/home/{username}/.dotnet/sdk/10.0.401/Microsoft.Common.CurrentVersion.targets(4919,5): warning MSB3026: Could not copy "obj/Release/net10.0/Bot.Contracts.dll" to "bin/Release/net10.0/Bot.Contracts.dll". Beginning retry 1 in 1000ms. The process cannot access the file '/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/src/Contracts/obj/Release/net10.0/Bot.Contracts.dll' because it is being used by another process.  [/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/src/Contracts/Contracts.csproj]
+PASS 129 shared decision checks; synthetic only, no native queries.
+PASS run16 neutral targeting, fresh own shot admission, bounded native target share and body/trace geometry.
+PASS run16 scoped hero/trooper producer and positive outgoing opportunity; hidden/unknown rejection preserved.
+PASS 152 total decision checks including run16.

@@ -1,0 +1,88 @@
+{
+  "schema": "mm-v1",
+  "sourceRevision": "e510828c498668ddbc095a6e9bd43860988ea629",
+  "baseline": "PASS",
+  "sourceStayedClean": true,
+  "sourceArchiveSHA256": "c79dba73ba1bb6b950d8ba4c679e440ad8f3ae8d6036dadabc5f889c1b22456e",
+  "sourceRevisionUnchanged": true,
+  "scope": "33 inherited tower controls +27 hero scope/ordering/expiry/latency controls; compiled disposable copies; defaultOFF HELD; independent partition 3/4",
+  "mutations": [
+    {
+      "id": "T03-free-unknown-tanking",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/T03-free-unknown-tanking/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 357 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.63]     TradeTests.UnknownPriorsStayConservativeAndNeverBecomeLowHpOrFreeTanking [FAIL]\n"
+    },
+    {
+      "id": "T07-drop-safe-exit",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/T07-drop-safe-exit/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    59, Skipped:     0, Total:    61, Duration: 306 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.36]     TradeTests.DiveNeedsProjectedKillAndConfirmedSafeExitModel [FAIL]\n[xUnit.net 00:00:00.38]     TradeTests.HeroUnknownsAndChaseRefuseRatherThanUsePriors [FAIL]\n"
+    },
+    {
+      "id": "T11-ignore-entry-time-M3",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/T11-ignore-entry-time-M3/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 306 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.48]     TradeTests.KillProjectionIncludesEntryTimeBeforeTargetEscapes [FAIL]\n"
+    },
+    {
+      "id": "T15-zero-rejection-opportunity-C2",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/T15-zero-rejection-opportunity-C2/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 301 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.48]     TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [FAIL]\n"
+    },
+    {
+      "id": "T19-overstate-measured-speed",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/T19-overstate-measured-speed/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     4, Passed:    57, Skipped:     0, Total:    61, Duration: 310 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.53]     TradeTests.LongerThanTenSecondCompleteExitIsRefusedBeforeUtility [FAIL]\n[xUnit.net 00:00:00.53]     TradeTests.SlowestMeasuredSpeedFailsExitWhereFastSpeedWouldPass [FAIL]\n[xUnit.net 00:00:00.55]     TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [FAIL]\n[xUnit.net 00:00:00.56]     TradeTests.ReportForecastEligibilityAndProjectedKillRateDuringStationaryFire [FAIL]\n"
+    },
+    {
+      "id": "R_E3-drop-ten-second-exit-cap",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/R_E3-drop-ten-second-exit-cap/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 336 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.56]     TradeTests.LongerThanTenSecondCompleteExitIsRefusedBeforeUtility [FAIL]\n"
+    },
+    {
+      "id": "R_DD-overwrite-computed-defenders",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/R_DD-overwrite-computed-defenders/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 345 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.57]     TradeTests.ComputedDefenderDpsAndUncertaintySurviveApplyAndCanRefuseTheKill [FAIL]\n"
+    },
+    {
+      "id": "N6_S2b-rewind-retains-damage-history",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/N6_S2b-rewind-retains-damage-history/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 322 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.52]     TradeTests.RewindDropsDamageWindowsEvenAfterThreeFreshSpeedSamples [FAIL]\n"
+    },
+    {
+      "id": "H02-one-motion-sample",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H02-one-motion-sample/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 319 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.42]     TradeTests.HeroContactRequiresThreeFreshMotionSamplesMarginAndNoDash [FAIL]\n"
+    },
+    {
+      "id": "H06-accept-binned-health",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H06-accept-binned-health/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 306 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.53]     TradeTests.MissingBinnedAndStaleHeroResourcesRefuse [FAIL]\n"
+    },
+    {
+      "id": "H10-noncurrent-pawn-credit",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H10-noncurrent-pawn-credit/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 346 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.63]     TradeTests.HeroWrongIdentityLifeAttackerOrCurrentPawnNeverCredits [FAIL]\n"
+    },
+    {
+      "id": "H14-no-enemy-respawn-reset",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H14-no-enemy-respawn-reset/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 383 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.67]     TradeTests.HeroRespawnRequiresFreshAliveThenAnotherOwnLethal [FAIL]\n"
+    },
+    {
+      "id": "H18-stale-finisher-target",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H18-stale-finisher-target/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 343 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.67]     TradeTests.HeroFinisherBridgeUsesCurrentPoseAndPreservesAtomicTargetFireAdmission [FAIL]\n"
+    },
+    {
+      "id": "H22-no-covered-exit-evidence",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H22-no-covered-exit-evidence/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 322 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.64]     TradeTests.HeroCoverageContactAndCompletePathCannotBeInvented [FAIL]\n"
+    },
+    {
+      "id": "H26-no-dive-proof-for-focus",
+      "verdict": "KILLED",
+      "output": "Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb/H26-no-dive-proof-for-focus/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    60, Skipped:     0, Total:    61, Duration: 402 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.80]     TradeTests.HeroFinisherBridgeUsesCurrentPoseAndPreservesAtomicTargetFireAdmission [FAIL]\n"
+    }
+  ],
+  "verdict": "PASS",
+  "scratch": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-mutants/n6-tower-mm-5iyw4drb"
+}

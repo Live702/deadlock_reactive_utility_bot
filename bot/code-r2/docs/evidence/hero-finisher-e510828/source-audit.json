@@ -1,0 +1,13 @@
+{
+  "revision": "e510828c498668ddbc095a6e9bd43860988ea629",
+  "base": "f98a5d9",
+  "checks": {
+    "src/Utility/Utility.csproj": true,
+    "src/Host": true,
+    "FirstBot/LeashFiringAuthority.cs": true,
+    "HeroUtilityContractsOnly": true,
+    "ConcreteBindingDisabled": true,
+    "CleanCodeCheckpoint": true
+  },
+  "verdict": "PASS"
+}

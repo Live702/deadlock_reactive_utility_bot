@@ -1,0 +1,96 @@
+{
+  "schema": "mm-v1",
+  "scope": "33 inherited tower controls +27 hero scope/ordering/expiry/latency controls; compiled disposable copies; defaultOFF HELD; independent partition 2/4",
+  "mutations": [
+    {
+      "id": "T02-unknown-hp-optimism",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float outcome=p.UnknownHpOutcome;",
+      "replace": "float outcome=1;"
+    },
+    {
+      "id": "T06-drop-exit-hp-floor",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "exitHp>=maxHp*p.MinimumExitFraction",
+      "replace": "exitHp>=0"
+    },
+    {
+      "id": "T10-negative-rank-in-bridge",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "baseline+opportunity",
+      "replace": "baseline+opportunity+decision.Rank"
+    },
+    {
+      "id": "T14-ignore-incomplete-feed-history",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){reliable=false;faultAt=now;}",
+      "replace": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){}"
+    },
+    {
+      "id": "T18-ignore-covered-exit",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "<=c.Range+64))return No(\"ExitStillCovered\"",
+      "replace": "<=0))return No(\"ExitStillCovered\""
+    },
+    {
+      "id": "R_E2-max-speed-without-discount",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Max()"
+    },
+    {
+      "id": "R_X6-one-damage-window",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "w.Samples.Count<8",
+      "replace": "w.Samples.Count<1"
+    },
+    {
+      "id": "N6_S2a-rewind-retains-speed-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){windows.Clear();}"
+    },
+    {
+      "id": "H01-static-horizon-for-hero",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "contact.Value>p.MaximumContactSeconds",
+      "replace": "contact.Value>5"
+    },
+    {
+      "id": "H05-allow-chase",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "approach.Value!=0",
+      "replace": "false"
+    },
+    {
+      "id": "H09-public-death-invented",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "!verifiedPublicEvent||",
+      "replace": ""
+    },
+    {
+      "id": "H13-lethal-hit-not-required",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "life.DeathAt=at.Simulation.Value;return joined;",
+      "replace": "life.DeathAt=at.Simulation.Value;return true;"
+    },
+    {
+      "id": "H17-exact-health-without-grant",
+      "file": "FirstBot/Model/PolicyFields.cs",
+      "anchor": "VisibleHealth=f.HasFlag(PolicyField.VisibleResources)&&(e.Kind!=\"EnemyHero\"||f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire)",
+      "replace": "VisibleHealth=f.HasFlag(PolicyField.VisibleResources)"
+    },
+    {
+      "id": "H21-stale-target-admission",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "anchor": "t.Class==LeashTargetClass.Hero&&t.Alive&&t.AdmittedTick==scene.Tick",
+      "replace": "t.Class==LeashTargetClass.Hero&&t.Alive"
+    },
+    {
+      "id": "H25-hero-model-horizon-uncapped",
+      "file": "src/Perception/HeroFinisherPerception.cs",
+      "anchor": "contact>.25",
+      "replace": "contact>5"
+    }
+  ]
+}

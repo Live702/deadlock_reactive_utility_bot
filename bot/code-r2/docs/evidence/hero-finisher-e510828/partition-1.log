@@ -1,0 +1,15 @@
+T01-negative-rank-as-value KILLED
+T05-ignore-current-dps KILLED
+T09-broaden-lane-focus KILLED
+T13-drop-common-activity-terms KILLED
+T17-accept-partial-escape KILLED
+T21-ignore-effective-dps-lower KILLED
+R_X5-drop-Hoeffding-lower-bound KILLED
+N9_S2-rewind-clears-neither-history KILLED
+N6_S3b-two-speed-samples KILLED
+H04-ignore-weapon-range KILLED
+H08-ignore-next-shot-latency KILLED
+H12-death-before-hit-reusable KILLED
+H16-no-self-line-for-exact-HP KILLED
+H20-finisher-chases-old-goal KILLED
+H24-inflate-hero-damage-forecast KILLED

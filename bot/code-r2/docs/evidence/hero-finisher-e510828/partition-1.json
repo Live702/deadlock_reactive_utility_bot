@@ -1,0 +1,96 @@
+{
+  "schema": "mm-v1",
+  "scope": "33 inherited tower controls +27 hero scope/ordering/expiry/latency controls; compiled disposable copies; defaultOFF HELD; independent partition 1/4",
+  "mutations": [
+    {
+      "id": "T01-negative-rank-as-value",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float score=value*p.ScorePerHp;",
+      "replace": "float score=rank*p.ScorePerHp;"
+    },
+    {
+      "id": "T05-ignore-current-dps",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(exposure+defenders,CurrentDps())",
+      "replace": "exposure+defenders"
+    },
+    {
+      "id": "T09-broaden-lane-focus",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "anchor": "if(activity==ActivityKind.PressureStructure&&scene.PressureOverrideEnabled)",
+      "replace": "if(scene.PressureOverrideEnabled)"
+    },
+    {
+      "id": "T13-drop-common-activity-terms",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "baseline+opportunity",
+      "replace": "opportunity"
+    },
+    {
+      "id": "T17-accept-partial-escape",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!route.Complete",
+      "replace": "false"
+    },
+    {
+      "id": "T21-ignore-effective-dps-lower",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(0,t.EffectiveDpsLower!.Value.Value.Value-Error(t.EffectiveDpsLower))",
+      "replace": "dps.Value"
+    },
+    {
+      "id": "R_X5-drop-Hoeffding-lower-bound",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "(float)Math.Max(0,mean-Math.Sqrt(Math.Log(20)/(2*w.Samples.Count)))",
+      "replace": "(float)mean"
+    },
+    {
+      "id": "N9_S2-rewind-clears-neither-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){}"
+    },
+    {
+      "id": "N6_S3b-two-speed-samples",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Count<3",
+      "replace": "speeds.Count<2"
+    },
+    {
+      "id": "H04-ignore-weapon-range",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "||!inside||",
+      "replace": "||false||"
+    },
+    {
+      "id": "H08-ignore-next-shot-latency",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float ttk=latency+",
+      "replace": "float ttk="
+    },
+    {
+      "id": "H12-death-before-hit-reusable",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "life.DeathAt=at.Simulation.Value;return joined;",
+      "replace": "return joined;"
+    },
+    {
+      "id": "H16-no-self-line-for-exact-HP",
+      "file": "FirstBot/Model/PolicyFields.cs",
+      "anchor": "&&v.SelfLineOfFire)?e.VisibleHealth",
+      "replace": ")?e.VisibleHealth"
+    },
+    {
+      "id": "H20-finisher-chases-old-goal",
+      "file": "FirstBot/HeroFinisherCompatibility.cs",
+      "anchor": "Point=scene.Self",
+      "replace": "Point=scene.LanePoint.Point"
+    },
+    {
+      "id": "H24-inflate-hero-damage-forecast",
+      "file": "src/Perception/HeroFinisherPerception.cs",
+      "anchor": "self,enemy,nominalDps,covers",
+      "replace": "self,enemy,nominalDps*10,covers"
+    }
+  ]
+}

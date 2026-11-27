@@ -1,0 +1,15 @@
+T02-unknown-hp-optimism KILLED
+T06-drop-exit-hp-floor KILLED
+T10-negative-rank-in-bridge KILLED
+T14-ignore-incomplete-feed-history KILLED
+T18-ignore-covered-exit KILLED
+R_E2-max-speed-without-discount KILLED
+R_X6-one-damage-window KILLED
+N6_S2a-rewind-retains-speed-history KILLED
+H01-static-horizon-for-hero KILLED
+H05-allow-chase KILLED
+H09-public-death-invented KILLED
+H13-lethal-hit-not-required KILLED
+H17-exact-health-without-grant KILLED
+H21-stale-target-admission KILLED
+H25-hero-model-horizon-uncapped KILLED

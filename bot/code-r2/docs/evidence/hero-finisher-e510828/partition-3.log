@@ -1,0 +1,15 @@
+T03-free-unknown-tanking KILLED
+T07-drop-safe-exit KILLED
+T11-ignore-entry-time-M3 KILLED
+T15-zero-rejection-opportunity-C2 KILLED
+T19-overstate-measured-speed KILLED
+R_E3-drop-ten-second-exit-cap KILLED
+R_DD-overwrite-computed-defenders KILLED
+N6_S2b-rewind-retains-damage-history KILLED
+H02-one-motion-sample KILLED
+H06-accept-binned-health KILLED
+H10-noncurrent-pawn-credit KILLED
+H14-no-enemy-respawn-reset KILLED
+H18-stale-finisher-target KILLED
+H22-no-covered-exit-evidence KILLED
+H26-no-dive-proof-for-focus KILLED

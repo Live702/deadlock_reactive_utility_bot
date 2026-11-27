@@ -1,0 +1,15 @@
+T04-ignore-aggregate-loss KILLED
+T08-remove-kill-preference KILLED
+T12-no-wave-not-dive-M7 KILLED
+T16-death-before-hit-K3 KILLED
+T20-credit-unattributed-loss KILLED
+R_X4-accept-stale-own-pose KILLED
+R_X4b-single-pose-revives-old-speed KILLED
+N9_S3-single-speed-sample KILLED
+H03-no-range-margin KILLED
+H07-no-low-hp-bound KILLED
+H11-other-attacker-credit KILLED
+H15-stale-motion-reused KILLED
+H19-expiry-never-releases KILLED
+H23-borrow-static-availability KILLED
+H27-borrow-different-position-score KILLED

@@ -1,0 +1,97 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Perception -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Utility -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  DecisionChecks -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/DecisionChecks/bin/Release/net10.0/DecisionChecks.dll
+  TowerTrade.Tests -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll
+Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-hero-finisher-slice2/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.14]   Discovering: TowerTrade.Tests
+[xUnit.net 00:00:00.21]   Discovered:  TowerTrade.Tests
+[xUnit.net 00:00:00.24]   Starting:    TowerTrade.Tests
+  Passed TradeTests.KillJoinRejectsStaleFutureAndWrongGenerationNotices [29 ms]
+  Passed TradeTests.IncompleteFeedSuppressesUntilQuietRecoveryAndDiscardsOldCredits [24 ms]
+  Passed TradeTests.DiveNeedsProjectedKillAndConfirmedSafeExitModel [3 ms]
+  Passed TradeTests.RewindInvalidatesSpeedUntilThreeNewMovingSamplesEvenWithFreshDamage [13 ms]
+  Passed TradeTests.HeroUnknownsAndChaseRefuseRatherThanUsePriors [2 ms]
+  Passed TradeTests.InvalidHeroMaxHpRefuses(max: -1) [< 1 ms]
+  Passed TradeTests.InvalidHeroMaxHpRefuses(max: NaN) [< 1 ms]
+  Passed TradeTests.InvalidHeroMaxHpRefuses(max: 0) [< 1 ms]
+  Passed TradeTests.InvalidHeroMaxHpRefuses(max: Infinity) [< 1 ms]
+  Passed TradeTests.HeroContactRequiresThreeFreshMotionSamplesMarginAndNoDash [13 ms]
+  Passed TradeTests.RewindDropsDamageWindowsEvenAfterThreeFreshSpeedSamples [1 ms]
+  Passed TradeTests.UnknownFeedStaleOrFriendlyTargetsCannotAuthorizePressure [< 1 ms]
+  Passed TradeTests.HeroTenPercentExitFloorNeverSacrificesTheActor [< 1 ms]
+  Passed TradeTests.ModuleHasNoGameFrameworkOrPerceptionImplementationReference [2 ms]
+  Passed TradeTests.HeroCannotBorrowStaticFiveSecondAvailability(seconds: 5) [< 1 ms]
+  Passed TradeTests.HeroCannotBorrowStaticFiveSecondAvailability(seconds: NaN) [< 1 ms]
+  Passed TradeTests.HeroCannotBorrowStaticFiveSecondAvailability(seconds: 0.251) [< 1 ms]
+  Passed TradeTests.SupportedWaveSelectsPressureAtActivityLevelWithoutNegativeRankTax [11 ms]
+  Passed TradeTests.HeroDeathBeforeLethalIncludingSameTickDuplicateNeverCredits [1 ms]
+  Passed TradeTests.ReportConditionalHeroOpportunityAcrossAllThirteenPlanPhases [41 ms]
+  Standard Output Messages:
+ HERO_FINISHER_PHASE_RATE {"maxTargetHp":1000,"nominalDps":200,"declaredShotEventsHz":8,"appliedFraction":0.9,"ownHp":2000,"coverDps":232,"defenderDps":50,"planTicks":13,"queryMinSeconds":0.5,"motion":"stationary target; unmodelled abilities Unsupported","rows":[{"phase":0,"attempts":28,"complete":0,"proposals":0,"firstProposalSeconds":null},{"phase":1,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.5},{"phase":2,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.515625},{"phase":3,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.53125},{"phase":4,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.546875},{"phase":5,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.5625},{"phase":6,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.578125},{"phase":7,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.59375},{"phase":8,"attempts":28,"complete":1,"proposals":1,"firstProposalSeconds":5.609375},{"phase":9,"attempts":27,"complete":0,"proposals":0,"firstProposalSeconds":null},{"phase":10,"attempts":27,"complete":0,"proposals":0,"firstProposalSeconds":null},{"phase":11,"attempts":27,"complete":0,"proposals":0,"firstProposalSeconds":null},{"phase":12,"attempts":27,"complete":0,"proposals":0,"firstProposalSeconds":null}],"scope":"synthetic phase coverage, not a probability/native fire/success rate; binding Unknown currently yields zero live eligibility"}
+
+
+  Passed TradeTests.DamageBoundDoesNotBecomeAccuracyOrCreditUnattributedTargetLoss [1 ms]
+  Passed TradeTests.OffAndNonPressurePathsMatchPinnedLegacySideBySide(persona: "cautious") [47 ms]
+  Passed TradeTests.OffAndNonPressurePathsMatchPinnedLegacySideBySide(persona: "aggressive") [7 ms]
+  Passed TradeTests.AggregateDeficitCannotBeLaunderedByProjectedTowerProgress [< 1 ms]
+  Passed TradeTests.KillProjectionIncludesEntryTimeBeforeTargetEscapes [< 1 ms]
+  Passed TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [< 1 ms]
+  Passed TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: "cautious") [7 ms]
+  Passed TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: "aggressive") [4 ms]
+  Passed TradeTests.TakingTowerDamageCanBeWorthwhileButLosingPokesAreRefused [< 1 ms]
+  Passed TradeTests.CurrentDpsMattersBeyondTheSameAggregateLoss [< 1 ms]
+  Passed TradeTests.HeroProjectionPaysForNextShotLatencyNotJustContinuousDps [< 1 ms]
+  Passed TradeTests.HoeffdingLowerBoundRefusesKillThatTheMeanWouldAuthorize [1 ms]
+  Passed TradeTests.OneOrTwoDashLikeSpeedSamplesCannotAuthorizeAnEscape(count: 1) [< 1 ms]
+  Passed TradeTests.OneOrTwoDashLikeSpeedSamplesCannotAuthorizeAnEscape(count: 2) [< 1 ms]
+  Passed TradeTests.HeroUsesActualSharedHoeffdingAndEscapeFactsNotAnOptimisticMean [1 ms]
+  Passed TradeTests.ReportNecessaryFinisherHpCeilingsFromTheProductionLowerBound [4 ms]
+  Standard Output Messages:
+ TOWER_FINISHER_CEILINGS {"nominalDps":200,"targetAvailableSeconds":5,"rows":[{"appliedFraction":0.9,"samples":8,"effectiveDpsLower":93.459076,"necessaryHpCeilingStrictlyBelow":467.2953796386719,"reportedApproximateHp":467},{"appliedFraction":0.9,"samples":16,"effectiveDpsLower":118.80633,"necessaryHpCeilingStrictlyBelow":594.0316162109375,"reportedApproximateHp":594},{"appliedFraction":0.7,"samples":8,"effectiveDpsLower":53.45908,"necessaryHpCeilingStrictlyBelow":267.29541015625,"reportedApproximateHp":267},{"appliedFraction":0.7,"samples":16,"effectiveDpsLower":78.80633,"necessaryHpCeilingStrictlyBelow":394.0316467285156,"reportedApproximateHp":394},{"appliedFraction":0.5,"samples":8,"effectiveDpsLower":13.459081,"necessaryHpCeilingStrictlyBelow":67.29540252685547,"reportedApproximateHp":67},{"appliedFraction":0.5,"samples":16,"effectiveDpsLower":38.806328,"necessaryHpCeilingStrictlyBelow":194.03164672851562,"reportedApproximateHp":194}],"scope":"necessary TTK ceilings only; exitHP, threat, net trade and activity selection may refuse below them; not measured hit fractions/native firing"}
+
+
+  Passed TradeTests.DeathBeforeOurLethalHitCannotConfirm [< 1 ms]
+  Passed TradeTests.HeroExactHpGrantNeverRelaxesTheDefaultBinnedPolicy [6 ms]
+  Passed TradeTests.LongerThanTenSecondCompleteExitIsRefusedBeforeUtility [< 1 ms]
+  Passed TradeTests.InvalidAndRewoundPoseCannotRecycleAnOlderSpeedModel [< 1 ms]
+  Passed TradeTests.ComputedDefenderDpsAndUncertaintySurviveApplyAndCanRefuseTheKill [11 ms]
+  Passed TradeTests.SevenDamageWindowsCannotStartAnExitQueryOrKillProjection [< 1 ms]
+  Passed TradeTests.DuplicateOutcomeCannotBankGainAndLifeResetDropsOldExchange [< 1 ms]
+  Passed TradeTests.MissingBinnedAndStaleHeroResourcesRefuse [< 1 ms]
+  Passed TradeTests.SlowestMeasuredSpeedFailsExitWhereFastSpeedWouldPass [< 1 ms]
+  Passed TradeTests.SafeKillConfirmationIsPreferredButPressureNeverChoosesHeroFocus [3 ms]
+  Passed TradeTests.ForecastRequiresCompletePublicRouteAndOutsideExit [1 ms]
+  Passed TradeTests.TenPercentExitBoundaryAndUncertaintyNeverSacrificeLife [< 1 ms]
+  Passed TradeTests.HeroOwnLethalNeedsActualPublicDeathAndDeduplicates [< 1 ms]
+  Passed TradeTests.StationaryCurrentPoseKeepsPerLifeSpeedButSixSecondPoseGapDoesNot [7 ms]
+  Passed TradeTests.HeroRespawnRequiresFreshAliveThenAnotherOwnLethal [< 1 ms]
+  Passed TradeTests.HeroCoverageContactAndCompletePathCannotBeInvented [1 ms]
+  Passed TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [3 ms]
+  Passed TradeTests.PublicDeathPlusAppliedOwnedLethalConfirmsExactlyOncePerLife [< 1 ms]
+[xUnit.net 00:00:00.59]   Finished:    TowerTrade.Tests
+  Passed TradeTests.HeroWrongIdentityLifeAttackerOrCurrentPawnNeverCredits [< 1 ms]
+  Passed TradeTests.TowerWithoutWaveRequiresKillAndSafeExitEvenWhenRawTradeIsPositive [< 1 ms]
+  Passed TradeTests.ReportForecastEligibilityAndProjectedKillRateDuringStationaryFire [12 ms]
+  Standard Output Messages:
+ TOWER_FORECAST_RATE {"scope":"constructed stationary fixture; eligibility is NOT native fire or measured live success","seconds":13.5,"attempts":109,"minimumDamageWindows":8,"minimumWindowSeconds":0.5,"nominalShotDamage":25,"nominalDps":200,"declaredShotEventsPerSecond":8,"firstCompleteAfterSeconds":4,"complete":77,"completeFraction":0.7064220183486238,"postWarmupCompleteFraction":1,"oldMovementExpiryEligible":8,"oldEligibilityWindowSeconds":0.875,"projectedKillDecisions":5,"firstProjectedKillAfterSeconds":13,"oldProjectedKillDecisions":0,"firstTwelveSeconds":{"attempts":97,"complete":65,"projectedKills":0},"nativeForecastQueryCeilingPerActorHz":2,"nativeActualFireRate":null,"nativeGap":"no runtime; existing N5_PROJECTED_TOWER_FORECAST and trade decisions must supply the live fractions","reasons":{"DamageSamplesInsufficient":32,"BoundedStaticTowerForecast":77}}
+
+
+  Passed TradeTests.UnknownPriorsStayConservativeAndNeverBecomeLowHpOrFreeTanking [< 1 ms]
+  Passed TradeTests.HeroFinisherBridgeUsesCurrentPoseAndPreservesAtomicTargetFireAdmission [12 ms]
+  Passed TradeTests.HeroNecessaryHpThresholdTableIsNotTheTowerFiveSecondTable [8 ms]
+  Standard Output Messages:
+ HERO_FINISHER_HP_CEILINGS {"nominalDps":200,"contactSeconds":0.25,"attackLatency":0.1,"rows":[{"appliedFraction":0.9,"samples":8,"lower":0.46729538,"necessaryHeroHpStrictlyBelow":14.018861389160156},{"appliedFraction":0.9,"samples":16,"lower":0.59403163,"necessaryHeroHpStrictlyBelow":17.82094917297363},{"appliedFraction":0.9,"samples":64,"lower":0.7470158,"necessaryHeroHpStrictlyBelow":22.410472869873047},{"appliedFraction":0.7,"samples":8,"lower":0.2672954,"necessaryHeroHpStrictlyBelow":8.018861961364745},{"appliedFraction":0.7,"samples":16,"lower":0.39403164,"necessaryHeroHpStrictlyBelow":11.820949172973632},{"appliedFraction":0.7,"samples":64,"lower":0.5470158,"necessaryHeroHpStrictlyBelow":16.410474014282226},{"appliedFraction":0.5,"samples":8,"lower":0.0672954,"necessaryHeroHpStrictlyBelow":2.0188621044158936},{"appliedFraction":0.5,"samples":16,"lower":0.19403164,"necessaryHeroHpStrictlyBelow":5.8209491729736325},{"appliedFraction":0.5,"samples":64,"lower":0.34701583,"necessaryHeroHpStrictlyBelow":10.410475158691407}],"scope":"necessary conditional thresholds only; exitHP/currentDPS/net value/selector can still refuse; no native rate"}
+
+
+  Passed TradeTests.HeroDefaultOffAndPositiveProjectedFinisher [< 1 ms]
+
+Test Run Successful.
+Total tests: 61
+     Passed: 61
+ Total time: 1.2451 Seconds
