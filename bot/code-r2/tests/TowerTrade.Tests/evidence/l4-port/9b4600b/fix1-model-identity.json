@@ -1,0 +1,57 @@
+{
+  "source": "9b4600b",
+  "reviewedN6": "3306f4d",
+  "files": [
+    {
+      "path": "src/Contracts/TowerTradeObservation.cs",
+      "sha256": "17eb17ac87153276ff98d7712f03e07e81ac19ef5589cb57322624339bbdd41a",
+      "exactN6": true
+    },
+    {
+      "path": "src/Perception/StaticTowerKillPerception.cs",
+      "sha256": "afc5b8767222dc8840d174631b64defeef07e90180af97564a086332c91b698d",
+      "exactN6": true
+    },
+    {
+      "path": "src/Perception/TowerKillConfirmation.cs",
+      "sha256": "84aa99b9d6420f325f5c8b8683b6c2b08dacf6edc614d78caf9abd3e47330a53",
+      "exactN6": true
+    },
+    {
+      "path": "src/Utility/TowerTradePolicy.cs",
+      "sha256": "533b3a4604daab8926f93ded2eafdeabdff8da199eb0b54f617d475172d1d3bf",
+      "exactN6": true
+    },
+    {
+      "path": "FirstBot/TowerTradeCompatibility.cs",
+      "sha256": "b3bb1cec87de15e8e99c5c1ee89e4bc25747a3cfc112b63c559d0264be29e874",
+      "exactN6": true
+    },
+    {
+      "path": "tests/TowerTrade.Tests/TradeTests.cs",
+      "sha256": "9f924ea52704fdea59ea5b73d06d648c30019a6925b41b21671b6dd049b11df4",
+      "exactN6": true
+    },
+    {
+      "path": "tests/TowerTrade.Tests/ForecastReviewTests.cs",
+      "sha256": "3dc3ad23f0ae75ed7c31da43ce61cb281cec3dea3c0ad1f5bac2f243a0a52127",
+      "exactN6": true
+    },
+    {
+      "path": "tests/TowerTrade.Tests/RewindAndSpeedReviewTests.cs",
+      "sha256": "6898cfcb671cd16ea8c4528d33aa62ce7e4150b2a08045525e61725daf577074",
+      "exactN6": true
+    },
+    {
+      "path": "tests/TowerTrade.Tests/mutation-check.py",
+      "sha256": "29a9265eacc9504fd8537ca63fc5b374c5392feef5cd9cbe0f22003467ca50f5",
+      "exactN6": true
+    },
+    {
+      "path": "tests/TowerTrade.Tests/mutation-matrix.json",
+      "sha256": "350fa8084435d0cd5030bd0c6938d71ae59b58351fab884bd01945be2a4169f2",
+      "exactN6": true
+    }
+  ],
+  "scope": "identical pure feature models and mutation/unit tests; host-only port adaptations are separate"
+}

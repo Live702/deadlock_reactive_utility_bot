@@ -1,0 +1,17 @@
+{
+  "testedSource": "9b4600b6bdd95b62c6a5111de7563989032a8ab4",
+  "status": "FEATURE_TESTS_PASS_NEUTRALITY_PENDING",
+  "focusedTests": 38,
+  "compiledMutantsKilled": 33,
+  "G2toG5": "pending n5 owner tooling",
+  "flags": "OFF/HELD",
+  "hashes": {
+    "build.log": "0a4398216ecbc97a17b89c7b8ca27c918256eaa8263dd5e78416f05df5e5427b",
+    "scoring-checks.log": "dd8f5fa72f115e1f4bd4675db0c31fb35df3df317f11cca19af47c29745ac26b",
+    "decision-checks.log": "58aa5e88dda3716ec93fc5bdc4ecbe2facc8347f31fcf4add1d0807af94a0039",
+    "fix1-model-identity.json": "f2e5f5ea82777ae7c07dcbdf5640e6ae93486bf29817c4e409149a35ab6692b3",
+    "fix1-l4-38-tests.log": "5205e6e14424232e7033bb49059dc44efcc8610e0c0afa72af32cf24f857fa4b",
+    "fix1-l4-33-mutants.log": "c689b494da28452755792d31df399775dc42b7fc586176eca1b8e797a2eaf9c5",
+    "fix1-l4-33-mutants.json": "f7d5a183ccd68d5e8c52790c13a72c20fb9601001993d8cf6120169cc569b5ce"
+  }
+}

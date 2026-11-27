@@ -1,0 +1,66 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /tmp/n4-fix1-on-l4/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Perception -> /tmp/n4-fix1-on-l4/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Utility -> /tmp/n4-fix1-on-l4/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  DecisionChecks -> /tmp/n4-fix1-on-l4/DecisionChecks/bin/Release/net10.0/DecisionChecks.dll
+  TowerTrade.Tests -> /tmp/n4-fix1-on-l4/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll
+Test run for /tmp/n4-fix1-on-l4/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+/tmp/n4-fix1-on-l4/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.11]   Discovering: TowerTrade.Tests
+[xUnit.net 00:00:00.20]   Discovered:  TowerTrade.Tests
+[xUnit.net 00:00:00.24]   Starting:    TowerTrade.Tests
+  Passed TradeTests.KillJoinRejectsStaleFutureAndWrongGenerationNotices [14 ms]
+  Passed TradeTests.IncompleteFeedSuppressesUntilQuietRecoveryAndDiscardsOldCredits [24 ms]
+  Passed TradeTests.DiveNeedsProjectedKillAndConfirmedSafeExitModel [2 ms]
+  Passed TradeTests.RewindInvalidatesSpeedUntilThreeNewMovingSamplesEvenWithFreshDamage [16 ms]
+  Passed TradeTests.RewindDropsDamageWindowsEvenAfterThreeFreshSpeedSamples [1 ms]
+  Passed TradeTests.UnknownFeedStaleOrFriendlyTargetsCannotAuthorizePressure [< 1 ms]
+  Passed TradeTests.ModuleHasNoGameFrameworkOrPerceptionImplementationReference [3 ms]
+  Passed TradeTests.SupportedWaveSelectsPressureAtActivityLevelWithoutNegativeRankTax [9 ms]
+  Passed TradeTests.DamageBoundDoesNotBecomeAccuracyOrCreditUnattributedTargetLoss [2 ms]
+  Passed TradeTests.OffAndNonPressurePathsMatchPinnedLegacySideBySide(persona: "cautious") [113 ms]
+  Passed TradeTests.OffAndNonPressurePathsMatchPinnedLegacySideBySide(persona: "aggressive") [3 ms]
+  Passed TradeTests.AggregateDeficitCannotBeLaunderedByProjectedTowerProgress [< 1 ms]
+  Passed TradeTests.KillProjectionIncludesEntryTimeBeforeTargetEscapes [< 1 ms]
+  Passed TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [< 1 ms]
+  Passed TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: "cautious") [1 ms]
+  Passed TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: "aggressive") [< 1 ms]
+  Passed TradeTests.TakingTowerDamageCanBeWorthwhileButLosingPokesAreRefused [< 1 ms]
+  Passed TradeTests.CurrentDpsMattersBeyondTheSameAggregateLoss [< 1 ms]
+  Passed TradeTests.HoeffdingLowerBoundRefusesKillThatTheMeanWouldAuthorize [2 ms]
+  Passed TradeTests.OneOrTwoDashLikeSpeedSamplesCannotAuthorizeAnEscape(count: 1) [1 ms]
+  Passed TradeTests.OneOrTwoDashLikeSpeedSamplesCannotAuthorizeAnEscape(count: 2) [< 1 ms]
+  Passed TradeTests.ReportNecessaryFinisherHpCeilingsFromTheProductionLowerBound [14 ms]
+  Standard Output Messages:
+ TOWER_FINISHER_CEILINGS {"nominalDps":200,"targetAvailableSeconds":5,"rows":[{"appliedFraction":0.9,"samples":8,"effectiveDpsLower":93.459076,"necessaryHpCeilingStrictlyBelow":467.2953796386719,"reportedApproximateHp":467},{"appliedFraction":0.9,"samples":16,"effectiveDpsLower":118.80633,"necessaryHpCeilingStrictlyBelow":594.0316162109375,"reportedApproximateHp":594},{"appliedFraction":0.7,"samples":8,"effectiveDpsLower":53.45908,"necessaryHpCeilingStrictlyBelow":267.29541015625,"reportedApproximateHp":267},{"appliedFraction":0.7,"samples":16,"effectiveDpsLower":78.80633,"necessaryHpCeilingStrictlyBelow":394.0316467285156,"reportedApproximateHp":394},{"appliedFraction":0.5,"samples":8,"effectiveDpsLower":13.459081,"necessaryHpCeilingStrictlyBelow":67.29540252685547,"reportedApproximateHp":67},{"appliedFraction":0.5,"samples":16,"effectiveDpsLower":38.806328,"necessaryHpCeilingStrictlyBelow":194.03164672851562,"reportedApproximateHp":194}],"scope":"necessary TTK ceilings only; exitHP, threat, net trade and activity selection may refuse below them; not measured hit fractions/native firing"}
+
+
+  Passed TradeTests.DeathBeforeOurLethalHitCannotConfirm [< 1 ms]
+  Passed TradeTests.LongerThanTenSecondCompleteExitIsRefusedBeforeUtility [< 1 ms]
+  Passed TradeTests.InvalidAndRewoundPoseCannotRecycleAnOlderSpeedModel [< 1 ms]
+  Passed TradeTests.ComputedDefenderDpsAndUncertaintySurviveApplyAndCanRefuseTheKill [12 ms]
+  Passed TradeTests.SevenDamageWindowsCannotStartAnExitQueryOrKillProjection [< 1 ms]
+  Passed TradeTests.DuplicateOutcomeCannotBankGainAndLifeResetDropsOldExchange [< 1 ms]
+  Passed TradeTests.SlowestMeasuredSpeedFailsExitWhereFastSpeedWouldPass [< 1 ms]
+  Passed TradeTests.SafeKillConfirmationIsPreferredButPressureNeverChoosesHeroFocus [3 ms]
+  Passed TradeTests.ForecastRequiresCompletePublicRouteAndOutsideExit [1 ms]
+  Passed TradeTests.TenPercentExitBoundaryAndUncertaintyNeverSacrificeLife [< 1 ms]
+  Passed TradeTests.StationaryCurrentPoseKeepsPerLifeSpeedButSixSecondPoseGapDoesNot [1 ms]
+  Passed TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [1 ms]
+  Passed TradeTests.PublicDeathPlusAppliedOwnedLethalConfirmsExactlyOncePerLife [1 ms]
+  Passed TradeTests.TowerWithoutWaveRequiresKillAndSafeExitEvenWhenRawTradeIsPositive [< 1 ms]
+[xUnit.net 00:00:00.54]   Finished:    TowerTrade.Tests
+  Passed TradeTests.ReportForecastEligibilityAndProjectedKillRateDuringStationaryFire [14 ms]
+  Standard Output Messages:
+ TOWER_FORECAST_RATE {"scope":"constructed stationary fixture; eligibility is NOT native fire or measured live success","seconds":13.5,"attempts":109,"minimumDamageWindows":8,"minimumWindowSeconds":0.5,"nominalShotDamage":25,"nominalDps":200,"declaredShotEventsPerSecond":8,"firstCompleteAfterSeconds":4,"complete":77,"completeFraction":0.7064220183486238,"postWarmupCompleteFraction":1,"oldMovementExpiryEligible":8,"oldEligibilityWindowSeconds":0.875,"projectedKillDecisions":5,"firstProjectedKillAfterSeconds":13,"oldProjectedKillDecisions":0,"firstTwelveSeconds":{"attempts":97,"complete":65,"projectedKills":0},"nativeForecastQueryCeilingPerActorHz":2,"nativeActualFireRate":null,"nativeGap":"no runtime; existing N5_PROJECTED_TOWER_FORECAST and trade decisions must supply the live fractions","reasons":{"DamageSamplesInsufficient":32,"BoundedStaticTowerForecast":77}}
+
+
+  Passed TradeTests.UnknownPriorsStayConservativeAndNeverBecomeLowHpOrFreeTanking [< 1 ms]
+
+Test Run Successful.
+Total tests: 38
+     Passed: 38
+ Total time: 1.2199 Seconds

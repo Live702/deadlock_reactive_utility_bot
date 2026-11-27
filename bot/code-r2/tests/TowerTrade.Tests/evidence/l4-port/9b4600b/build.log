@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  Restored /tmp/n4-fix1-on-l4/src/Utility/Utility.csproj (in 162 ms).
+  4 of 5 projects are up-to-date for restore.
+  Contracts -> /tmp/n4-fix1-on-l4/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Host -> /tmp/n4-fix1-on-l4/src/Host/bin/Release/net10.0/Bot.Host.dll
+  Perception -> /tmp/n4-fix1-on-l4/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Utility -> /tmp/n4-fix1-on-l4/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  FirstBot -> /tmp/n4-fix1-on-l4/FirstBot/bin/Release/net10.0/FirstBot.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.40
