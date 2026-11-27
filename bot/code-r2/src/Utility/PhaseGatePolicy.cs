@@ -25,6 +25,13 @@ public sealed class PhaseGatePolicy
         string why=r3==true?"R3_BothGuardians":r1==true?"R1_EnemyGuardian":r2==true?"R2_OwnGuardian":r.BothOtherLanesRoaming==true?"R4_OtherLanes":r5==true?"R5_WalkerDefense":"RoamingUnproved";
         return (Or(r3,r1,r2,r.BothOtherLanesRoaming,r5),why);
     }
+    public const float EndingBaseGuardianHealthFraction=.5f;
+    // USER 14.45: a T3 base guardian at half health or lower. Unknown health is not half health.
+    public static bool BaseGuardianAtOrBelowHalf(float? fraction,int? health,int? maximum)
+    {
+        float f=fraction is{} x&&float.IsFinite(x)?x:health is{} h&&maximum is>0?(float)h/maximum.Value:float.NaN;
+        return float.IsFinite(f)&&f<=EndingBaseGuardianHealthFraction;
+    }
     private static ulong Bits(params PhaseOption[] options){ulong mask=0;foreach(var x in options)mask|=1UL<<(int)x;return mask;}
     public PhaseGateDecision Choose(PhaseGateObservation o)
     {
@@ -36,10 +43,10 @@ public sealed class PhaseGatePolicy
         last=now;bool changed=false;string reason="KeepPhase";GamePhase? desired=null;
         var roam=Roaming(o.RoamingRules);
         int fallen=0;bool walkers=o.FallenWalkers.State==KnowledgeState.Known&&Read(o.FallenWalkers,o,out fallen)&&fallen>=0;
-        int fallenT3=0;bool t3=o.FallenBaseGuardians is{State:KnowledgeState.Known} baseGuardians&&Read(baseGuardians,o,out fallenT3)&&fallenT3>0;
+        int halfT3=0;bool t3=o.BaseGuardiansAtOrBelowHalf is{State:KnowledgeState.Known} baseGuardians&&Read(baseGuardians,o,out halfT3)&&halfT3>0;
         if(current==GamePhase.ENDING)reason="EndingSticky";
         else if(walkers&&fallen>=p.EndingWalkerCount){desired=GamePhase.ENDING;reason="TwoWalkersTotal_DefaultBothTeams";}
-        else if(t3){desired=GamePhase.ENDING;reason="AnyT3BaseGuardianFallen";}
+        else if(t3){desired=GamePhase.ENDING;reason="AnyT3AtOrBelowHalfHealth";}
         else if(current==GamePhase.ROAMING&&p.RetainQualifiedRoaming)reason="QualifiedRoamingSticky;ReturnWaveIsActivity";
         else if(roam.Open==true){desired=GamePhase.ROAMING;reason=roam.Rule;}
         else if(walkers&&roam.Open==false){desired=GamePhase.LANING;reason="NoRoamingCondition";}
