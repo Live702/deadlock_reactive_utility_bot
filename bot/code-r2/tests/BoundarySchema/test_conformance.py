@@ -52,6 +52,76 @@ class ContractTests(unittest.TestCase):
         self.assertEqual("FULL_PHASE_SHAPES_ONLY",structural_level({"Plan.End","Apply.End","ApplyNativeInput.End"},True))
     def test_command_argument_required(self):
         del self.command["inputs"]["scalarCommandIntent"];self.assertTrue(errors(self.command))
+    def test_every_plan_root_rejects_hollowing(self):
+        for key,value in self.plan["inputs"].items():
+            with self.subTest(key=key):
+                p=copy.deepcopy(self.plan);p["inputs"][key]=[] if isinstance(value,list) else {}
+                self.assertTrue(errors(p),key)
+    def test_all_position_record_items_reject_hollowing(self):
+        for name in ("positions","shots","DangerTerms","net","hold"):
+            with self.subTest(name=name):
+                p=copy.deepcopy(self.plan);p["inputs"]["position:0:plan"][name][0]={}
+                self.assertTrue(errors(p),name)
+    def test_empty_taps_rejected_even_with_matching_zero_status(self):
+        self.plan["taps"]=[];self.plan["tapCapture"]["count"]=0
+        self.assertTrue(errors(self.plan))
+    def test_missing_explicit_capture_status_rejected(self):
+        for key in self.plan["inputCapture"]:
+            p=copy.deepcopy(self.plan);del p["inputCapture"][key]
+            self.assertTrue(errors(p),key)
+    def test_status_count_disagreement_rejected(self):
+        self.plan["inputCapture"]["navSnaps"]["count"]+=1
+        self.assertTrue(errors(self.plan))
+    def test_observed_empty_targets_are_distinct_from_missing_capture(self):
+        self.plan["inputs"]["targets"]=[];self.plan["inputCapture"]["targets"]["count"]=0
+        self.assertEqual([],errors(self.plan))
+        del self.plan["inputCapture"]["targets"]
+        self.assertTrue(errors(self.plan))
+    def test_nav_queries_not_just_post_snap_points(self):
+        for key in ("ordinal","query","maxDistance","hull","result"):
+            p=copy.deepcopy(self.plan);del p["inputs"]["navSnaps"][0][key]
+            self.assertTrue(errors(p),key)
+    def test_missing_structure_timers_and_home_rejected(self):
+        for key in ("LastStructureDamage","SeenStompUntil","Home"):
+            p=copy.deepcopy(self.plan);del p["inputs"]["preState"][key]
+            self.assertTrue(errors(p),key)
+    def test_hollow_admission_entity_rejected(self):
+        frame=self.plan["inputs"]["policyFrame"]
+        frame["AdmittedEntities"]=[{}]
+        self.assertTrue(errors(self.plan))
+    def test_first_bind_availability_is_not_inferred(self):
+        del self.plan["inputs"]["ownWeaponBind"]
+        self.assertTrue(errors(self.plan))
+    def test_weapon_bind_stage_must_match_before_after(self):
+        self.plan["inputs"]["ownWeaponBind"]={"weaponBoundBefore":False,"weaponBoundAfter":True,"status":"AlreadyBound","executedSteps":[{"key":"Primary","value":True}]}
+        self.assertTrue(errors(self.plan))
+    def test_seven_snap_answers_fail_even_if_count_is_changed_to_seven(self):
+        self.plan["inputs"]["navSnaps"].pop();self.plan["inputCapture"]["navSnaps"]["count"]=7
+        self.assertTrue(errors(self.plan))
+    def test_retained_snap_fixture_is_tied_to_committed_goal(self):
+        p=json.loads((HERE/"fixtures/constructed-plan-retained.json").read_text())
+        self.assertEqual([],errors(p))
+        p["inputs"]["navSnaps"][8]["query"]["X"]+=1
+        self.assertTrue(errors(p))
+    def test_missing_ninth_snap_fails_even_if_count_matches_eight(self):
+        p=json.loads((HERE/"fixtures/constructed-plan-retained.json").read_text())
+        p["inputs"]["navSnaps"].pop();p["inputCapture"]["navSnaps"]["count"]=8
+        self.assertTrue(errors(p))
+    def test_phantom_ninth_snap_without_retained_branch_fails(self):
+        p=self.plan;p["inputs"]["navSnaps"].append(copy.deepcopy(p["inputs"]["navSnaps"][-1]));p["inputs"]["navSnaps"][-1]["ordinal"]=8;p["inputCapture"]["navSnaps"]["count"]=9
+        self.assertTrue(errors(p))
+    def test_retained_snap_requires_max_distance40(self):
+        p=json.loads((HERE/"fixtures/constructed-plan-retained.json").read_text());p["inputs"]["navSnaps"][-1]["maxDistance"]=250
+        self.assertTrue(errors(p))
+    def test_admitted_list_cannot_be_dropped_with_old_capture_count(self):
+        self.plan["inputs"]["policyFrame"]["AdmittedEntities"]=[]
+        self.assertTrue(errors(self.plan))
+    def test_belief_list_cannot_be_dropped_even_with_internal_counts_changed(self):
+        b=self.plan["inputs"]["belief"];b["entities"]["activePrefix"]=[];b["entities"]["activeCount"]=b["count"]=0
+        self.assertTrue(errors(self.plan))
+    def test_target_handle_must_be_admitted(self):
+        self.plan["inputs"]["targets"][0]["Handle"]=999
+        self.assertTrue(errors(self.plan))
     def test_tick_not_faked_as_plan(self):
         self.tick["phase"]="Plan.End";self.assertTrue(errors(self.tick))
 if __name__=="__main__":unittest.main()
