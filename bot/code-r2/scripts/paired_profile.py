@@ -78,6 +78,7 @@ def install_bundle(plan,backup):
  backup=Path(backup);root=root_guard(plan)
  if plan.get('skipLaunchRehash') and plan.get('runNumber') in (54,55,56):
   backup.mkdir(exist_ok=False)
+  (backup/'added-files.json').write_text(__import__('json').dumps([name for name in plan['bundle']['files'] if not(root/'server'/PLUGIN/name).exists()]))
   for name in plan['bundle']['files']:
    target=root/'server'/PLUGIN/name
    if target.exists():shutil.copy2(target,backup/name)
