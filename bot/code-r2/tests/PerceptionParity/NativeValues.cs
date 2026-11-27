@@ -75,3 +75,10 @@ namespace DeadworksManaged.Game
     internal static class Schema
     {internal sealed class CCitadel_Ability_PrimaryWeapon {internal int m_iClip=2;internal bool m_bInReload;}}
 }
+
+internal sealed class DiagnosticActor
+{
+    internal MetaBot.Decision.Selection.ActivityKind Activity=MetaBot.Decision.Selection.ActivityKind.PressureStructure;
+    internal uint Focus=2;internal float Range=1000;
+    internal readonly List<MetaBot.Decision.Activities.LeashTarget> Targets=[];
+}

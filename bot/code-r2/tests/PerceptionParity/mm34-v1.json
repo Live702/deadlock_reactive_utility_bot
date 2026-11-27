@@ -528,8 +528,9 @@
         "measure": "proposed focus",
         "verdict": "KILL"
       },
-      "gate": "controller",
-      "expected": "KILL"
+      "gate": "diagnostic",
+      "expected": "KILL",
+      "scopeRuling": "n2 2026.11.26-20.46.05: diagnostic proposal only; never credited as decision/fire/focus kill"
     },
     {
       "id": "G05",

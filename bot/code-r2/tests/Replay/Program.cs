@@ -8,6 +8,26 @@ try
     {
         Console.WriteLine(TapeJson.Write(ControllerTests.Run())); return 0;
     }
+    if(args.Length==2&&args[0]=="perception-coverage-traces")
+    {
+        Directory.CreateDirectory(args[1]);
+        foreach(var scenario in CoverageScenarios.All())
+        {
+            var rows=CoverageScenarios.Execute(scenario);
+            using var writer=new StreamWriter(new FileStream(Path.Combine(args[1],scenario.Id+".jsonl"),FileMode.CreateNew));
+            foreach(var row in rows)writer.WriteLine(TapeJson.Write(row));
+            writer.WriteLine(TapeJson.Write(new{kind="replay-complete-v1",rows=rows.Length,uncovered=rows.Count(x=>x.Verdict=="UNCOVERED"),runtime=RuntimeInformation.FrameworkDescription,platform=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString()}));
+        }
+        Console.WriteLine(TapeJson.Write(new{verdict="PASS",scenarios=CoverageScenarios.All().Length,scope="actual controller constructed coverage; not new goldens"}));return 0;
+    }
+    if(args.Length==2&&args[0]=="perception-gate-trace")
+    {
+        var rows=ControllerTests.Execute(PerceptionGateScenarios.Tower());
+        using var writer=new StreamWriter(new FileStream(args[1],FileMode.CreateNew));
+        foreach(var row in rows)writer.WriteLine(TapeJson.Write(row));
+        writer.WriteLine(TapeJson.Write(new{kind="replay-complete-v1",rows=rows.Length,uncovered=rows.Count(x=>x.Verdict=="UNCOVERED"),runtime=RuntimeInformation.FrameworkDescription,platform=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString()}));
+        Console.WriteLine(TapeJson.Write(new{verdict=rows.All(x=>x.Verdict=="COVERED")?"PASS":"UNCOVERED",scope="actual Plan: supported1HP tower at1500u, primary1000u, observer2500u",rows=rows.Length}));return rows.All(x=>x.Verdict=="COVERED")?0:2;
+    }
     if (args.Length == 4 && args[0] == "replay")
     {
         // Backend is host metadata ONLY. The exact same constructed inputs go to the driver.

@@ -97,11 +97,14 @@ internal static class Program
                 if(f.PreConsumer is{} consumer)TeamKnowledge.PreSpend(f.Actor,consumer,f.Time);
                 var origin=row.Lease.Origin;var endpoint=row.Lease.Endpoint;
                 var query=new FireRayQuery((RaySubjectKey)identify.Invoke(binding,[f.Actor])!, (RaySubjectKey)identify.Invoke(binding,[f.Target])!,new(f.Tick),new(origin.X,origin.Y,origin.Z),new(endpoint.X,endpoint.Y,endpoint.Z));
-                var result=(FireRayResult)check.Invoke(null,[pawn,query,new EngineTick(f.Tick),f.Time,f.Fov!.Value])!;
+                float fov=f.Fov??throw new InvalidDataException("Ray parity requires the legacy-certified FOV");
+                FireRayResult? result=null;string? error=null;
+                try{result=(FireRayResult)check.Invoke(null,[pawn,query,new EngineTick(f.Tick),f.Time,fov])!;}
+                catch(Exception exception){var cause=exception.InnerException??exception;error=cause.GetType().Name+": "+cause.Message;}
                 var evidence=row.Evidence!;
-                var reference=new FireRayResult(evidence.State==Visibility.Unknown?KnowledgeState.Unknown:KnowledgeState.Known,evidence.SelfLineOfFire,row.Lease.AdmissionDenial==FireDenial.Deferred,new(f.Tick),evidence.ObservedAt,evidence.Fov??f.Fov.Value);
-                actual.Add(new{result,rays=NativeValues.Calls.Count,creates=NativeValues.Creates,lookups=NativeValues.Resolves,quota=TeamKnowledge.Snapshot(),queries=NativeValues.Calls.ToArray()});
-                expected.Add(new{result=reference,rays=row.RayCount,creates=row.RayCreates,lookups=row.HandleLookups,quota=row.Quota,queries=row.Queries});
+                var reference=new FireRayResult(evidence.State==Visibility.Unknown?KnowledgeState.Unknown:KnowledgeState.Known,evidence.SelfLineOfFire,row.Lease.AdmissionDenial==FireDenial.Deferred,new(f.Tick),evidence.ObservedAt,evidence.Fov??fov);
+                actual.Add(new{result,error,rays=NativeValues.Calls.Count,creates=NativeValues.Creates,lookups=NativeValues.Resolves,quota=TeamKnowledge.Snapshot(),queries=NativeValues.Calls.ToArray()});
+                expected.Add(new{result=reference,error=(string?)null,rays=row.RayCount,creates=row.RayCreates,lookups=row.HandleLookups,quota=row.Quota,queries=row.Queries});
             }
             bool equal=Canonical(actual)==Canonical(expected);cases++;if(!equal)failures++;details.Add(new{scenario=scenario.Name,verdict=equal?"PASS":"DIVERGED",legacy=expected,current=actual});
         }
@@ -123,6 +126,25 @@ internal static class Program
         public bool TrySpend(RaySubjectKey actor,EngineTick tick){Spends++;return true;}
         public FireRaySample Trace(in FireRayQuery query){Traces++;return new(1,false,false);}
     }
+    private static object DiagnosticCases()
+    {
+        int failures=0;var rows=new List<object>();
+        foreach(float eyeX in new[]{0f,-300f,-1700f})foreach(bool retreat in new[]{false,true})foreach(bool outside in new[]{false,true})
+        {
+            var actor=new DiagnosticActor();if(retreat)actor.Activity=MetaBot.Decision.Selection.ActivityKind.RetreatHeal;
+            var target=new Vector3(900,0,0);var previousEye=Vector3.Zero;
+            bool cached=LegacyStep4.LeashExecutionRules.InRange(previousEye,target,actor.Range);
+            actor.Targets.Add(new(2,LeashTargetClass.Tower,PositionEstimate.From(target,SourceId.Admission),Estimate.From(1,SourceId.Admission),100,cached,default,true));
+            var pawn=new CCitadelPlayerPawn{EntityHandle=1,EyePosition=new(eyeX,0,0)};
+            var proof=new FiringLease(1,2,101,pawn.EyePosition,target,true,true,true,outside?FireDenial.OutsideObserverRange:FireDenial.None);
+            bool old=LegacyDiagnostic.Subject.Proposal(actor,pawn,proof),current=CurrentDiagnostic.Subject.Proposal(actor,pawn,proof);
+            if(old!=current)failures++;
+            bool freshRange=LegacyStep4.LeashExecutionRules.InRange(pawn.EyePosition,target,actor.Range);
+            var fireDenial=proof.Denial(1,2,101,pawn.EyePosition,target,true,freshRange,true,true);
+            rows.Add(new{eyeX,retreat,outside,previousTick=100,currentTick=101,cached,freshRange,legacyProposal=old,currentProposal=current,fireDenial,focusUnchanged=actor.Focus==2});
+        }
+        return new{failures,scope="G04 DIAGNOSTIC ONLY: cached planning proposal for Shot trace; no decision/fire/focus kill credited",rows};
+    }
     private static object IdentityGrowth()
     {
         var binding=typeof(CurrentStep3.LeashFiringAuthority).GetField("Binding",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
@@ -143,6 +165,13 @@ internal static class Program
             var origin=new Vector3(eye,0,0);var end=new Vector3(point,0,0);bool old=LegacyStep4.LeashExecutionRules.InRange(origin,end,range);
             var actual=service.Assess(new(eye,0,0),new(point,0,0),new(range));checks++;
             if(old!=LeashExecutionRules.InRange(actual))differences.Add(new{kind="range",eye,point,range,old,actual});
+        }
+        foreach(var eye in new[]{Vector3.Zero,new Vector3(0,float.NaN,0),new Vector3(0,0,float.PositiveInfinity)})
+        foreach(var point in new[]{new Vector3(3,4,0),new Vector3(3,4,.01f),new Vector3(0,0,5),new Vector3(0,0,5.01f),new Vector3(1,float.NaN,0),new Vector3(0,0,float.NegativeInfinity)})
+        foreach(float range in new[]{0f,5f,-5f,float.MaxValue,float.PositiveInfinity})
+        {
+            bool old=LegacyStep4.LeashExecutionRules.InRange(eye,point,range);var actual=service.Assess(new(eye.X,eye.Y,eye.Z),new(point.X,point.Y,point.Z),new(range));checks++;
+            if(old!=LeashExecutionRules.InRange(actual))differences.Add(new{kind="range-three-dimensional",eye,point,range,old,actual});
         }
         foreach(var kind in Enum.GetValues<Kind>())foreach(bool hasPosition in new[]{false,true})foreach(float alive in new[]{0f,1f,float.NaN})foreach(int team in new[]{2,3})foreach(float x in new[]{0f,1000f,1000.01f,2500f,2500.01f})
         {
@@ -167,8 +196,9 @@ internal static class Program
         var range=RangeCases();using var check=JsonDocument.Parse(Canonical(range));int rangeFailures=check.RootElement.GetProperty("differences").GetArrayLength();failures+=rangeFailures;
         bool layer=typeof(LeashTargetProducer).GetMethods().SelectMany(m=>m.GetParameters()).Any(p=>p.ParameterType==typeof(TargetRangeObservation).MakeByRefType());
         if(allowed==0||hits==0||!layer)failures++;
+        var diagnostic=DiagnosticCases();using var diagnosticCheck=JsonDocument.Parse(Canonical(diagnostic));failures+=diagnosticCheck.RootElement.GetProperty("failures").GetInt32();
         var growth=IdentityGrowth();
-        var result=new{schema="perception-side-by-side-v1",verdict=failures==0?"PASS":"DIVERGED",failures,scenarios=rows.Count,observations,allowed,cacheReuses=hits,port,range,identityGrowth=growth,layeringContractObservation=layer,
+        var result=new{schema="perception-side-by-side-v1",verdict=failures==0?"PASS":"DIVERGED",failures,scenarios=rows.Count,observations,allowed,cacheReuses=hits,port,range,diagnostic,identityGrowth=growth,layeringContractObservation=layer,
             scope="exact legacy/current authority and legacy range/producer; real SharedTraceBudget and permit composition; native values doubled, no game execution",results=rows};
         int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],Canonical(result)+"\n");
         Console.WriteLine($"{result.verdict}: {rows.Count} scenarios / {observations} authority observations, permitted={allowed}, cache reuses={hits}, differences={failures}, range differences={rangeFailures}");

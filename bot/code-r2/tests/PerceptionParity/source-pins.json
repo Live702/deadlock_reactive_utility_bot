@@ -1,5 +1,5 @@
 {
-  "reason": "step3/4 checkpoint exact body parity, strong Contracts parameter check, explicit test wrappers",
+  "reason": "3D and invalid Y/Z exact range parity, G04 cached diagnostic; exception-safe mutant receipts",
   "files": {
     "FirstBot/ApprovedGroundMovement.cs": "9eb3336f4ef84ec29f22533b85f8e81a112280b3ff8ffb89e84f4a1833c760cc",
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
@@ -28,6 +28,7 @@
     "FirstBot/Decision/Travel/TravelCatalogue.cs": "50e26817820c8b070ea77fca76eb5374046f2df764e7b8cdd88da7ac9c2c7ee4",
     "FirstBot/Decision/Travel/TravelGraph.cs": "11b53e1828c39a7ca6ea8a8eff871cf9f9f3681d21cd9fe85f68e502655723bd",
     "FirstBot/LeashFiringAuthority.cs": "9835e31fb54765b59f3cd45ba04a0c04f85be7ce7aa1c1708041426f5e74798a",
+    "FirstBot/LeashingNativeController.cs": "2f06cca84b02b48205ce0556d20bf2f34a2b5069c545bb3189b8f8e182b4d643",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
@@ -86,7 +87,7 @@
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
     "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
-    "tests/PerceptionParity/NativeValues.cs": "0985004d6e1b3f15471db858f31754a7f94ea05e1217d05adbba138e5637f117",
-    "tests/PerceptionParity/Program.cs": "daa7db32c112149abe3e58ec7d5ec0d0d387f430c02bcf65da7330f30c674cd8"
+    "tests/PerceptionParity/NativeValues.cs": "0cfb2ce2f310689c104cb913cabc7f868c481828758e9916057e238b659189e5",
+    "tests/PerceptionParity/Program.cs": "690a0aa4d65b14787fa39df79c2537e093d05a33aa0b18dbca74d6b6a099d11e"
   }
 }
