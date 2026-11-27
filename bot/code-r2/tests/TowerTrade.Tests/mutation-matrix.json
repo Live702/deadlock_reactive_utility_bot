@@ -107,8 +107,8 @@
     {
       "id": "T18-ignore-covered-exit",
       "file": "src/Perception/StaticTowerKillPerception.cs",
-      "anchor": "<=c.Range+64",
-      "replace": "<=0"
+      "anchor": "<=c.Range+64))return No(\"ExitStillCovered\"",
+      "replace": "<=0))return No(\"ExitStillCovered\""
     },
     {
       "id": "T19-overstate-measured-speed",

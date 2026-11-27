@@ -8,6 +8,8 @@ def main():
     def status():return subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True)
     if status():raise SystemExit('REFUSE dirty review tree: commit checkpoint first')
     matrix=json.loads((root/'tests/TowerTrade.Tests/mutation-matrix.json').read_text());revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+    for row in matrix['mutations']:
+        if (root/row['file']).read_text().count(row['anchor'])!=1:raise RuntimeError('Nonunique mutation anchor: '+row['id'])
     work=pathlib.Path(tempfile.mkdtemp(prefix='n4-tower-mm-'));archive=work/'source.tar';base=work/'baseline';base.mkdir()
     subprocess.run(['git','archive','--format=tar','-o',str(archive),revision],cwd=root,check=True)
     with tarfile.open(archive) as tar:tar.extractall(base,filter='data')
