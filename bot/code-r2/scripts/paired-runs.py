@@ -148,6 +148,10 @@ def launch(path,firewall,release,announcement,signature):
   command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
   if plan.get('recorder')=='ON':command+=['--capture-utility-boundary','--boundary-seats','2:6,3:6']
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
+  if plan.get('outcomeDemo'):
+   import outcome_recording
+   saved=outcome_recording.preserve_outcome(plan['runtime']['root'],plan['label'],prefix)
+   subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 outcome demo artifact'],input=json.dumps(saved),text=True,check=True)
  if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
  if plan.get('experiment') in ('lr-ab','m1-6v6'):
   import types

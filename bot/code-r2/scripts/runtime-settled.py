@@ -21,7 +21,7 @@ ENV_KEYS=['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE','
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
-    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55,56,57,58,59,60,61):
+    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55,56,57,58,59,60,61,62):
         p=Path(p).resolve()
         if p.name=='FirstBot.dll':return PROFILE['source']['pluginSHA256']
         if p==ROOT/'server/game/bin/win64/deadworks.exe':return PROFILE['stagedHostSHA256']
@@ -128,10 +128,15 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
-def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None,allow_local_demo=False):
+def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None,allow_local_demo=False,allow_outcome_recording=False):
     errors=[];labels=[]
     for row in sample['udp']:
         if row['LocalPort']==27067:continue
+        if allow_outcome_recording and row['LocalPort']==27068:
+            import outcome_recording as tv
+            try:
+                if tv.tv_udp(row,sample,win(ROOT/'server/game/bin/win64/deadworks.exe'),True):continue
+            except ValueError as error:errors.append(dict(reason=str(error),socket=row));continue
         if row['LocalAddress'] in ('0.0.0.0','::') and row['LocalPort']>=49152:
             labels.append(dict(label='Steam/SDR client socket (identity unverified); inbound blocked by USER rule',socket=row));continue
         errors.append(dict(reason='unexpected UDP bind; remote peer not observable',socket=row))
@@ -277,12 +282,13 @@ def main():
     configure_bakeoff_flags(env,a.retreat_leg_snap,a.trade_exposure_discount,research,leash)
     configure_twelve(env,twelve,a.twelve_births_approved,a.twelve_validate_only,a.label,os.environ)
     configure_boundary_capture(env,a.capture_utility_boundary,a.mode,win(Path(str(prefix)+'-utility-boundary.jsonl')) if a.capture_utility_boundary else None,a.boundary_seats)
-    if PROFILE.get('runNumber') in (56,57,58,59,60,61):env.update(N5_HOLD_DELIVERY='1',N5_OWN_ARRIVAL_INHIBIT='1',N5_HOLD_RETASK_W1='1')
-    if PROFILE.get('runNumber') in (57,58,59,60,61):env.update(N5_TOWER_TRADE_FIX='1',N5_TOWER_TRADE_GAME_BUILD='6875',N5_PROJECTED_TOWER_KILL='1')
-    if PROFILE.get('runNumber') in (58,59,60,61):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
-    if PROFILE.get('runNumber') in (59,60,61):env['N5_M1_SIX_V_SIX']='1'
-    if PROFILE.get('runNumber') in (60,61):env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
-    if PROFILE.get('runNumber')==61:env.update(N5_ENDING_CONTENT='1',N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
+    if PROFILE.get('runNumber') in (56,57,58,59,60,61,62):env.update(N5_HOLD_DELIVERY='1',N5_OWN_ARRIVAL_INHIBIT='1',N5_HOLD_RETASK_W1='1')
+    if PROFILE.get('runNumber') in (57,58,59,60,61,62):env.update(N5_TOWER_TRADE_FIX='1',N5_TOWER_TRADE_GAME_BUILD='6875',N5_PROJECTED_TOWER_KILL='1')
+    if PROFILE.get('runNumber') in (58,59,60,61,62):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
+    if PROFILE.get('runNumber') in (59,60,61,62):env['N5_M1_SIX_V_SIX']='1'
+    if PROFILE.get('runNumber') in (60,61,62):env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
+    if PROFILE.get('runNumber') in (61,62):env.update(N5_ENDING_CONTENT='1',N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
+    if PROFILE.get('runNumber')==62:env.update(N5_EVIDENCE_PRIORITY='1',N5_OUTCOME_DEMO='1',N5_OUTCOME_DEMO_LABEL=a.label,N5_SUSTAINED_STRUCTURE_FIRE='1',N5_UTILITY_ABILITY_INTENT='0')
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
@@ -293,6 +299,10 @@ def main():
     # USER03:37: unattended2x then4x; watched runs always1x. Process-only cvar.
     timescale=1 if PROFILE.get('watched',True) else PROFILE.get('hostTimescale',1)
     flags[-2:-2]=['+host_timescale',str(timescale)]
+    if PROFILE.get('outcomeDemo'):
+        import outcome_recording as tv
+        flags=tv.pin_flags(flags)
+        tv.output_plan(ROOT,a.label) # unique new relative game/citadel/demos target
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
     acceptance_profile='leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
@@ -300,7 +310,7 @@ def main():
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(hostTimescaleRequested=timescale,hostTimescaleScope='requested native cvar; achieved speed requires game-time/wall-time observation',boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    manifest=dict(outcomeDemo=bool(PROFILE.get('outcomeDemo')),hostTimescaleRequested=timescale,hostTimescaleScope='requested native cvar; achieved speed requires game-time/wall-time observation',boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
@@ -375,6 +385,7 @@ def main():
     else:
         if digest(plugin)!=manifest['pluginSHA256']:raise RuntimeError('Staged settled-version plugin differs from reviewed source; verify-only, no installation')
     observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(observer),'-ExpectedExecutable',win(exe)]
+    if PROFILE.get('outcomeDemo'):observe=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(TOOL_ROOT/'scripts/observe-recording.ps1'),'-ExpectedExecutable',win(exe),'-BaseObserver',win(observer)]
     import importlib.util
     resolver_spec=importlib.util.spec_from_file_location('steam_reresolution',GUARD_ROOT/'steam-reresolution.py')
     resolver_module=importlib.util.module_from_spec(resolver_spec);resolver_spec.loader.exec_module(resolver_module)
@@ -470,6 +481,9 @@ def main():
             snapshot_call=subprocess.run(observe,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
             if snapshot_call.returncode:raise RuntimeError('Runtime observation refused: '+snapshot_call.stderr[-1000:])
             snapshot=json.loads(snapshot_call.stdout.lstrip('\ufeff'))
+            if PROFILE.get('outcomeDemo'):
+                import outcome_recording as tv
+                tv.firewall_check(snapshot);tv.recording_socket_check(snapshot,win(exe))
             listener_ports.update(row['LocalPort'] for row in snapshot['tcp'] if row['StateCode']==2)
             if sdr_capture:manifest['sdrFetchCapture']=dict(sdr_capture)
             sdr_window=bool(sdr_capture) and abs((datetime.datetime.fromisoformat(snapshot['utc'].replace('Z','+00:00'))-datetime.datetime.fromisoformat(sdr_capture['utc'])).total_seconds())<=10
@@ -479,7 +493,7 @@ def main():
             owned_pids={row['ProcessId'] for row in snapshot['owned']}
             def fresh_admission(row):
                 return row.get('OwningProcess') in owned_pids and fresh_dns.admit(row['RemoteAddress'],snapshot['utc'])
-            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission,allow_local_demo=proto)
+            snapshot['unexpected']=endpoint_errors(snapshot,allowed,forbidden,certificate_addresses,unknown_http,sdr_window,listener_ports,http_first_seen,time.monotonic(),valve_networks,re_resolution=fresh_admission,allow_local_demo=proto,allow_outcome_recording=bool(PROFILE.get('outcomeDemo')))
             snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
