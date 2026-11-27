@@ -21,6 +21,13 @@ ENV_KEYS=['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE','
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
+    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber')==53:
+        p=Path(p).resolve()
+        if p.name=='FirstBot.dll':return PROFILE['source']['pluginSHA256']
+        if p==ROOT/'server/game/bin/win64/deadworks.exe':return PROFILE['stagedHostSHA256']
+        if p.is_relative_to(SOURCE_ROOT):return PROFILE['source']['configSHA256'].get(str(p.relative_to(SOURCE_ROOT)))
+        if p.parent==GUARD_ROOT:return read(GUARD_ROOT/'pins.json').get(p.name)
+        return None # provenance unavailable, never presented as a fresh hash
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def win(p):return subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
 def git(*args):return subprocess.check_output(['git','-C',str(SOURCE_ROOT),*args],text=True).strip()
@@ -73,7 +80,7 @@ def live_hashes():
     for rel in LIVE_FILES:
         p=LIVE/rel
         if not p.is_file():raise RuntimeError('Live baseline path missing: '+str(p))
-        s=p.stat();result.append(dict(path=str(p),relative=rel,sha256=digest(p),size=s.st_size,mtime_ns=s.st_mtime_ns))
+        s=p.stat();result.append(dict(path=str(p),relative=rel,sha256=None if PROFILE.get('skipLaunchRehash') else digest(p),size=s.st_size,mtime_ns=s.st_mtime_ns,verification='metadata-only' if PROFILE.get('skipLaunchRehash') else 'SHA256-and-metadata'))
     return result
 
 def live_versions():
@@ -289,6 +296,7 @@ def main():
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
         actualIsolation='wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags',guard=None,outcome='not-started')
+    if PROFILE.get('skipLaunchRehash'):manifest['hashProvenance']='USER order: staging pins reused, no launch-time content re-hash; liveUnchanged means metadata unchanged'
     if research:manifest['researchScope']='native-perception research run (F17 exception, USER-approved quick experiment); SetEnemy only for a non-null current admitted utility target; no-choice -> native free; native reselection/through-wall senses disclosed, no Attack veto; results never admission-compatible behavior evidence'
     if research:manifest['buttonMaskEnforcement']='ABILITIES POSSIBLE: legacy AI-on uses run8 composition; delegation does not modify incoming PB at all. Absent PB leaves raw input untouched and numeric-equal zero masks do not force a bridge copy. Ability events observed; full raw filtering requires the deferred USER framework decision.'
     if leash and any(env[k]=='delegation' for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):

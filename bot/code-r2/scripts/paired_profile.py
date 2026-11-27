@@ -35,7 +35,7 @@ def source_guard(plan):
   if plan['bundle']['files']['FirstBot.dll']['sha256']!=plan['source']['pluginSHA256']:raise ValueError('Selected product/source DLL mismatch')
 
 def stage_guard(plan,installed=False,prospective=False):
- if plan.get('skipStagingWalk') and plan.get('runNumber')==52:return dict(status='USER_ORDER_STAGING_WALK_SKIPPED',authority='USER 01:5x no unneeded checks',serverWrites=False)
+ if plan.get('skipStagingWalk') and plan.get('runNumber') in (52,53):return dict(status='USER_ORDER_STAGING_WALK_SKIPPED',authority='USER 01:5x no unneeded checks',serverWrites=False)
  root=root_guard(plan);source_guard(plan);stage=plan['staging']
  if sha(stage['receipt'])!=stage['receiptSHA256']:raise ValueError('Staging receipt drift')
  if sha(stage['filePreflight'])!=stage['filePreflightSHA256']:raise ValueError('Staging verifier drift')
@@ -74,6 +74,7 @@ def stage_guard(plan,installed=False,prospective=False):
 def install_bundle(plan,backup):
  """Called ONLY inside the lease after the fresh exact firewall/slot guard."""
  if not plan.get('bundle'):return
+ if plan.get('skipLaunchRehash') and plan.get('runNumber')==53:return # signed e613ce1 bundle already staged; USER says no re-hash/re-install
  stage_guard(plan,installed=False);backup=Path(backup);root=root_guard(plan)
  if all((root/'server'/PLUGIN/name).is_file() and sha(root/'server'/PLUGIN/name)==fact['sha256'] for name,fact in plan['bundle']['files'].items()):
   stage_guard(plan,installed=True);return
