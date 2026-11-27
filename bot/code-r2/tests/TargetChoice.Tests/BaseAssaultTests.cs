@@ -43,3 +43,15 @@ public class BaseAssaultTests
  [Theory][InlineData(0,false,0,true)][InlineData(0,false,1,true)][InlineData(0,false,2,false)][InlineData(1,false,0,true)][InlineData(1,false,1,false)][InlineData(2,true,-1,true)][InlineData(3,true,-1,false)][InlineData(2,false,0,false)]
  public void TwoBotsHoldOurPit(int inPit,bool selfIn,int rank,bool expected)=>Assert.Equal(expected,BaseAssaultPolicy.ShouldDefendPit(inPit,selfIn,rank));
 }
+public class OwnBaseThreatTests
+{
+ [Fact] public void EndingAloneIsNotAThreat()=>Assert.False(new OwnBaseThreat().Threatened(100,0));
+ [Fact] public void IntruderIsAThreat()=>Assert.True(new OwnBaseThreat().Threatened(100,1));
+ [Fact] public void OwnStructureHealthLossThreatensForTenSeconds()
+ {
+  var t=new OwnBaseThreat();t.Observe(5,8000,100);Assert.False(t.Damaged(100));
+  t.Observe(5,7900,101);Assert.True(t.Threatened(105,0));Assert.False(t.Threatened(111.1,0));
+ }
+ [Fact] public void StableOrHealedHealthIsNotDamage(){var t=new OwnBaseThreat();t.Observe(5,8000,1);t.Observe(5,8000,2);t.Observe(5,8100,3);Assert.False(t.Damaged(3));}
+ [Fact] public void FirstSightingIsNotDamage(){var t=new OwnBaseThreat();t.Observe(5,100,1);Assert.False(t.Damaged(1));}
+}
