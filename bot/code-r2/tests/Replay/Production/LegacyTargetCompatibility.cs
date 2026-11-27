@@ -15,5 +15,6 @@ internal static class LeashTargetProducer
 // Frozen hook and L2 host binding still use the pre-extraction argument form.
 internal static class LeashExecutionRules
 {
+ internal static bool InRange(in Bot.Contracts.PointRangeAssessment observed)=>MetaBot.Decision.Motor.LeashExecutionRules.InRange(observed);
  internal static bool InRange(Vector3 eye,Vector3 point,float range)=>PerceptionRange.InRange(eye,point,range);
 }
