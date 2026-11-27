@@ -1,5 +1,5 @@
 {
-  "reason": "Bound new RayBinding identity maps to legacy current-tick ray-cache lifetime; long-life churn and rewind gate",
+  "reason": "Core stable-identity rewind parity remains independent of tick-scoped host IDs",
   "files": {
     "FirstBot/ApprovedGroundMovement.cs": "9eb3336f4ef84ec29f22533b85f8e81a112280b3ff8ffb89e84f4a1833c760cc",
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
@@ -88,6 +88,6 @@
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
     "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
     "tests/PerceptionParity/NativeValues.cs": "0cfb2ce2f310689c104cb913cabc7f868c481828758e9916057e238b659189e5",
-    "tests/PerceptionParity/Program.cs": "0b3ccc0ade65e2978514d6d54e8503e93d99b0dff953076805482c5167c589f1"
+    "tests/PerceptionParity/Program.cs": "e1336cd52c12a78fdf8b34e28c22646bff89a976f4584a0d70ce276a5c13aa7d"
   }
 }
