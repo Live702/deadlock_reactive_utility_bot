@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Production/Subject.Generated.cs" />
+    <Compile Remove="LandingProfiles/**/*.cs" />
     <Compile Include="Production/Subject.Generated.cs" />
     <Compile Include="../../FirstBot/Decision/**/*.cs" Link="Baseline/Decision/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../FirstBot/Model/*.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
@@ -32,4 +33,7 @@
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />
   </Target>
-</Project>
+<ItemGroup><Compile Condition="Exists('../../FirstBot/PerceptionRange.cs')" Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Condition="Exists('../../src/Perception/Perception.csproj')" Include="../../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup>
+<Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="HostBinding/LegacyPerceptionFacade.cs" />
+<ProjectReference Include="../../src/Contracts/Contracts.csproj" />
+</ItemGroup><ItemGroup Condition="!Exists('../../FirstBot/PerceptionRange.cs')"><Compile Remove="Production/LegacyTargetCompatibility.cs" /></ItemGroup></Project>

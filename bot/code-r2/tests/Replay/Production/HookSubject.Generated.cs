@@ -1,7 +1,11 @@
 // GENERATED exact production methods/blocks. Provider stubs are separate.
 #nullable enable
-#pragma warning disable CS0649, CS0169, CS0414
+#pragma warning disable CS0649, CS0169, CS0414, CS0618
 using System.Numerics;
+using MetaBot.Perception.Legacy;
+using Bot.Contracts;
+using EntityKind=MetaBot.Decision.EntityKind;
+using NavPath=Bot.Replay.Production.Route;
 using System.Diagnostics;
 using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
 using ActivityContext=MetaBot.Decision.Activities.ActivityContext;

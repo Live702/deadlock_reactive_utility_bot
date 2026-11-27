@@ -138,8 +138,8 @@
     "origin": "n2 17.22 leak 5 / 17.30 B-walker",
     "file": "FirstBot/LeashingNativeController.Structures.cs",
     "line": 34,
-    "anchor": "return terms with {NativeRoute=a.Follower is{IsFinished:false}",
-    "replace": "return terms with {NativeRoute=a.Life==0&&a.Follower is{IsFinished:false}",
+    "anchor": "a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost)",
+    "replace": "(a.Life==0?a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost):0)",
     "scenario": "S-STRUCT-ROUTE",
     "gate": "replay",
     "verdict": "KILL"
@@ -170,10 +170,10 @@
   {
     "id": "L8",
     "origin": "n2 17.30 A focus re-admission",
-    "file": "FirstBot/LeashingNativeController.NativeAim.cs",
+    "file": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
     "line": 29,
-    "anchor": "a.Scene.SetTargets(targets);",
-    "replace": "a.Scene.SetTargets([]);",
+    "anchor": "scene.SetTargets(targets);",
+    "replace": "scene.SetTargets([]);",
     "scenario": "S-FOCUS-REFRESH",
     "gate": "replay(Apply.End)",
     "verdict": "KILL"
@@ -183,8 +183,8 @@
     "origin": "n2 17.30 B walker route",
     "file": "FirstBot/LeashingNativeController.Structures.cs",
     "line": 28,
-    "anchor": "a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);",
-    "replace": "a.StructureRouteCost=0*ScoreStructureRoute(a,pawn.Position);",
+    "anchor": "a.StructureRouteCost=a.Perception.AssessRoute(",
+    "replace": "a.StructureRouteCost=0*a.Perception.AssessRoute(",
     "scenario": "S-STRUCT-ROUTE",
     "gate": "replay",
     "verdict": "KILL"
