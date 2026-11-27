@@ -9,4 +9,18 @@
     <Compile Include="../../FirstBot/Model/*.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
     <Compile Include="../../FirstBot/ApprovedGroundMovement.cs" Link="Baseline/ApprovedGroundMovement.cs" />
   </ItemGroup>
-<ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup></Project>
+<ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../config/personas/leash-*.json" LogicalName="MetaBot.Persona.%(Filename)" />
+    <EmbeddedResource Include="../../config/classifier-ground-reference-v3.json" LogicalName="MetaBot.ClassifierGroundReference" />
+    <EmbeddedResource Include="../../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture" />
+    <EmbeddedResource Include="../../config/lane-movement-proposal.json" LogicalName="MetaBot.MovementProposal" />
+    <EmbeddedResource Include="../../config/lane-selected.json" LogicalName="MetaBot.SelectedLaneGeometry" />
+  </ItemGroup>
+  <ItemGroup><None Update="Production/real-plan-golden.jsonl" CopyToOutputDirectory="PreserveNewest" TargetPath="real-plan-golden.jsonl" /></ItemGroup>
+  <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
+  </Target>
+</Project>
+

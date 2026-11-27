@@ -7,22 +7,6 @@ using MetaBot.Decision.Positioning;
 
 namespace Bot.Replay;
 
-// This seam is a constructed decision slice, not a reconstructed native-controller frame.
-// No backend name, native entity, wall clock, or framework type crosses this boundary.
-public sealed record ReplayProfile(TargetWeights TargetWeights, TargetUtilityProfile TargetUtility,
-    LeashHealthProfile ActivityHealth, PositionWeights PositionWeights,
-    UnknownContributionPrior ThreatPrior, UnknownContributionPrior SupportPrior,
-    LinearParameterModel[] Parameters);
-public sealed record ReplayFrame(string Schema, string Run, uint Actor, uint Life, int Tick,
-    int Phase, int Ordinal, bool Reset, bool Complete, string[] MissingInputs, bool Plan,
-    bool Alive, PositionEstimate Self, Estimate Health, Estimate MaximumHealth,
-    Estimate WeaponDamage, Estimate Threat, LeashTarget[] Targets,
-    PositionCandidate[] Lane, PositionCandidate[] Tower, PositionCandidate[] Retreat,
-    Channel NativeBusy, AppliedDamageReceipt[] Damage, ReplayProfile Profile)
-{
-    public const string Version = "constructed-leash-slice-v1";
-    public float Time => Tick / 64f;
-}
 public static class TapeJson
 {
     public static readonly JsonSerializerOptions Options = Create();
@@ -31,15 +15,11 @@ public static class TapeJson
         var options = new JsonSerializerOptions { IncludeFields = true, RespectRequiredConstructorParameters = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
         options.Converters.Add(new JsonStringEnumConverter());
         options.Converters.Add(new EstimateConverter());
+        options.Converters.Add(new FloatBitsConverter());
         return options;
     }
     public static string Write<T>(T value) => JsonSerializer.Serialize(value, Options);
     public static T Read<T>(string value) => JsonSerializer.Deserialize<T>(value, Options) ?? throw new InvalidDataException("Null record");
-    public static IEnumerable<ReplayFrame> Frames(string path)
-    {
-        foreach (string line in File.ReadLines(path))
-            if (!string.IsNullOrWhiteSpace(line)) yield return Read<ReplayFrame>(line);
-    }
 }
 internal sealed class EstimateConverter : JsonConverter<Estimate>
 {
@@ -72,5 +52,21 @@ internal sealed class EstimateConverter : JsonConverter<Estimate>
         if (value.TryValue(out float number)) writer.WriteNumber("value", number); else writer.WriteNull("value");
         writer.WriteNumber("spread", value.Spread); writer.WriteNumber("age", value.Age); writer.WriteNumber("precision", value.Precision);
         writer.WriteEndObject();
+    }
+}
+
+internal sealed class FloatBitsConverter : JsonConverter<float>
+{
+    public override float Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number) return reader.GetSingle();
+        var text = reader.GetString();
+        if (text is null || text.Length != 12 || !text.StartsWith("f32:")) throw new JsonException("Invalid float bit sentinel");
+        return BitConverter.Int32BitsToSingle(unchecked((int)Convert.ToUInt32(text[4..],16)));
+    }
+    public override void Write(Utf8JsonWriter writer,float value,JsonSerializerOptions options)
+    {
+        if(float.IsFinite(value))writer.WriteNumberValue(value);
+        else writer.WriteStringValue("f32:"+BitConverter.SingleToInt32Bits(value).ToString("x8"));
     }
 }
