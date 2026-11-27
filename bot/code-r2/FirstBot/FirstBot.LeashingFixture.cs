@@ -5,6 +5,8 @@ using MetaBot.Model;
 
 public sealed partial class FirstBot
 {
+    private static Vector3 planar(LaneGeometry lane,int team,Vector3 seed)
+    {var next=lane.AtProgress(lane.ProjectXY(seed,team).Progress+100,team);var delta=next-seed;delta.Z=0;return delta.LengthSquared()>1?Vector3.Normalize(new Vector3(-delta.Y,delta.X,0)):Vector3.UnitX;}
     private bool TryAddLeashingFixture()
     {
         if(!LeashAiGuard.Verify(force:true))return false;
@@ -26,6 +28,7 @@ public sealed partial class FirstBot
             var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team);
             if(guardian==null){Log("refused",new{seat.Team,seat.Lane,reason="sourced own guardian missing"});return false;}
             var seed=LeashingFixture.LaneSpawn(lane,seat.Team,ApprovedGroundMovement.Pinned(seat.Lane),guardian.Value);
+            if(LeashingFixture.M1){var direction=planar(lane,seat.Team,seed);seed+=direction*(seat.Ordinal==0?-80:80);}
             var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
             float? displacement=snap==null?null:Vector3.Distance(seed,snap.Value);
             bool accepted=displacement<=50;
@@ -60,7 +63,7 @@ public sealed partial class FirstBot
                 BestDistance=Vector3.Distance(plan.Spawn,plan.WalkGoal),LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
             BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
             bool assigned=pawn.SetBotLane((LaneColor)seat.Lane);
-            Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Faction,
+            Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Ordinal,seat.Faction,
                 persona=seat.Persona,personaResource="MetaBot.Persona."+seat.Persona,hero="Infernus",assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
                 ready=_initialized.Contains(pawn.EntityHandle),referenceBaseBirthPoint=Point(seat.BirthPoint),spawn=Point(plan.Spawn),walkGoal=Point(plan.WalkGoal),mapSourceLine=seat.BirthSourceLine,

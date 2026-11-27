@@ -363,13 +363,14 @@ public sealed partial class FirstBot : N5PluginBase
     {
         if (!simulating) return;
         _runStarted ??= GlobalVars.CurTime;
+        bool m1GameEnded=MetaBot.Decision.Fixtures.LeashingFixture.M1&&GameRules.IsValid&&GameRules.GameState.ToString() is "PostGame" or "PostGamePlayOfTheGame";
         if (!_quitRequested && float.TryParse(Environment.GetEnvironmentVariable("N5_RUN_SECONDS"),
             System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
             out var duration) && float.IsFinite(duration) && duration >= 10f &&
-            GlobalVars.CurTime - _runStarted >= duration)
+            (GlobalVars.CurTime - _runStarted >= duration || m1GameEnded))
         {
             _quitRequested = true;
-            Log("run-ended", new { duration, reason = "operator-requested-bounded-probe" });
+            Log("run-ended", new { duration, reason = m1GameEnded?"native-game-end":"operator-requested-bounded-probe",gameState=GameRules.IsValid?GameRules.GameState.ToString():null,gameTime=GlobalVars.CurTime });
             PluginFrameCosts.EndWindow();
             long shutdownStart=Stopwatch.GetTimestamp();
             bool shutdownComplete=false;

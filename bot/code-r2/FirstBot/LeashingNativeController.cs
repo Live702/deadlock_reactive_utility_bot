@@ -101,7 +101,7 @@ internal static partial class LeashingNativeController
         }
     }
     private static readonly Dictionary<uint,Actor> Actors=new();
-    private static readonly Dictionary<uint,(int Team,int Lane,uint Life)> Controllers=new();private static readonly WorkScheduler Scheduler=new(6);
+    private static readonly Dictionary<uint,(int Team,int Lane,uint Life)> Controllers=new();private static readonly WorkScheduler Scheduler=new(LeashingFixture.M1?12:6);
     private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
     {

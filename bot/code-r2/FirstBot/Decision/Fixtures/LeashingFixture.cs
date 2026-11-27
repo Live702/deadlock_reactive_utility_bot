@@ -3,9 +3,9 @@ using MetaBot.Model;
 namespace MetaBot.Decision.Fixtures;
 public enum LeashMovementExecutor : byte { Ours, Valve, Delegation }
 
-public readonly record struct LeashingSeat(int Team,int Lane)
+public readonly record struct LeashingSeat(int Team,int Lane,int Ordinal=0)
 {
-    public string Mode=>$"leash-{Team}-{Lane}";
+    public string Mode=>LeashingFixture.M1?$"leash-{Team}-{Lane}-{Ordinal}":$"leash-{Team}-{Lane}";
     public string Persona=>LeashingFixture.PersonaForTeam(Team);
     public string Faction=>Team==2?"Hidden King / Amber":"Archmother / Sapphire";
     // Build6868 dl_midtown default_ents.vents, authored info_team_spawn origins.
@@ -28,7 +28,9 @@ public static class LeashingFixture
     public static Vector3 LaneSpawn(LaneGeometry lane,int team,Vector3 amberPin,Vector3 ownGuardian)
         =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
-    public static ReadOnlySpan<LeashingSeat> Seats=>seats;
+    private static readonly LeashingSeat[] m1Seats=[new(2,1,0),new(2,1,1),new(2,4,0),new(2,4,1),new(2,6,0),new(2,6,1),new(3,1,0),new(3,1,1),new(3,4,0),new(3,4,1),new(3,6,0),new(3,6,1)];
+    public static bool M1=>Environment.GetEnvironmentVariable("N5_M1_SIX_V_SIX")=="1";
+    public static ReadOnlySpan<LeashingSeat> Seats=>M1?m1Seats:seats;
     public static string PersonaForTeam(int team)=>ResolvePersona(team,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_PERSONA"),Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_PERSONA"));
     public static string ResolvePersona(int team,string? team2,string? team3)
     {
