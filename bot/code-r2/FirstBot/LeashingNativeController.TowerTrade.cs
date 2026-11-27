@@ -24,6 +24,13 @@ internal static partial class LeashingNativeController
     private sealed class TradeState
     {
         internal readonly MatchId Match=new(tradeMatchGeneration);internal readonly BotId Identity=new(++nextTradeIdentity);internal ulong Observation;
+        internal readonly Bot.Perception.HeroKillConfirmation HeroKills=new();
+        internal readonly Bot.Perception.HeroFinisherPerception HeroForecast=new();
+        internal readonly Bot.Perception.HeroMotionPerception HeroMotion=new();
+        internal readonly List<Bot.Perception.TowerCover> HeroCovers=[];
+        internal readonly HeroFinisherPolicy HeroPolicy;
+        internal TowerTradeDecision? HeroDecision;internal bool HeroOwnsQuerySlot;
+        internal long HeroConfirmedKills,HeroPrimaryAccepted,HeroPrimaryRejected;
         internal readonly TowerTradePolicy Policy;
         internal readonly Dictionary<uint,EntityRef> Ids=[];
         internal readonly List<TradeDamageObservation> Events=[];
@@ -38,6 +45,7 @@ internal static partial class LeashingNativeController
         internal TradeState(Actor actor)
         {
             var p=actor.Scene.TargetUtility!;
+            HeroPolicy=new(new(Enabled:HeroFinisherAdmission.Enabled));
             Policy=new(new(Enabled:true,UnknownHpOutcome:p.UnknownOutcome,UnknownTankDps:p.UnknownDamage,
                 HealthCurveScale:p.HealthCurveScale,TowerBias:actor.Scene.TargetWeights.Tower,
                 DistancePenalty:actor.Scene.TargetWeights.DistancePenalty,TowerExposureWeight:p.TowerExposureWeight));
@@ -92,6 +100,7 @@ internal static partial class LeashingNativeController
         if(TradeGameBuild==0)return new(true,default,-5,0,0,0,0,0,0,0,null,false,false,"PinnedGameBuildRequired");
         var observation=CaptureTowerTrade(a,frame,eye,grounded);var state=a.Trade!;var now=TradeNow();
         var decision=state.Policy.ChoosePressure(observation);
+        if(HeroFinisherAdmission.Enabled)ApplyHeroDecision(a,state.HeroPolicy.Choose(observation),observation);
         bool incomplete=decision.Reason=="IncompleteDamageEvidence";
         if(incomplete)state.IncompleteDecisions++;else if(state.WasIncomplete)state.Recoveries++;
         state.WasIncomplete=incomplete;state.Events.Clear();state.Complete=true;

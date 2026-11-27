@@ -473,6 +473,8 @@ public sealed partial class FirstBot : N5PluginBase
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
     }
+    [GameEventHandler("entity_killed")]
+    public HookResult HeroFinisherKilled(GameEvent e)=>LeashingNativeController.HeroPublicDeath(e);
     protected override void OnModifierEventCore(ModifierEvent e)=>LeashingNativeController.Damage(e);
     [Command("probe_clear", Description = "Remove owned probe bots and restore AI")]
     public void Clear(Caller caller) {

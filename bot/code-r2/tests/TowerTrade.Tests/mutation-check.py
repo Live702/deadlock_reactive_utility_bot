@@ -4,11 +4,13 @@ import argparse,hashlib,json,pathlib,re,shutil,subprocess,tarfile,tempfile
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--dotnet',required=True);ap.add_argument('--output',type=pathlib.Path,required=True)
+    ap.add_argument('--matrix',default='tests/TowerTrade.Tests/mutation-matrix.json')
+    ap.add_argument('--minimum-tests',type=int,default=38)
     ap.add_argument('--scratch-root',type=pathlib.Path,help='existing writable directory for disposable archives')
     a=ap.parse_args();root=pathlib.Path(__file__).resolve().parents[2]
     def status():return subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True)
     if status():raise SystemExit('REFUSE dirty review tree: commit checkpoint first')
-    matrix=json.loads((root/'tests/TowerTrade.Tests/mutation-matrix.json').read_text());revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+    matrix=json.loads((root/a.matrix).read_text());revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
     for row in matrix['mutations']:
         if (root/row['file']).read_text().count(row['anchor'])!=1:raise RuntimeError('Nonunique mutation anchor: '+row['id'])
     work=pathlib.Path(tempfile.mkdtemp(prefix='n6-tower-mm-',dir=a.scratch_root));archive=work/'source.tar';base=work/'baseline';base.mkdir()
@@ -25,7 +27,7 @@ def main():
         tests=subprocess.run([a.dotnet,'test',project,'--no-build','--nologo','-v:q'],cwd=tree,text=True,capture_output=True)
         out=tests.stdout+tests.stderr
         summary=re.search(r'Total:\s*(\d+)',out)
-        if not summary or int(summary.group(1))<38:return 'INVALID_EXECUTION',out
+        if not summary or int(summary.group(1))<a.minimum_tests:return 'INVALID_EXECUTION',out
         if tests.returncode==0:return 'PASS',out
         return ('KILLED' if 'Failed:' in out and 'Passed:' in out else 'INVALID_EXECUTION'),out
     rows=[]

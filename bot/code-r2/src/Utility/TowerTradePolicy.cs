@@ -117,7 +117,9 @@ public sealed class TowerTradePolicy
         float exit=exitTimeKnown?(float)escape.Value+Error(t.EscapeTime):p.UnknownEscapeSeconds;
         float hpUncertainty=t.Health.AbsoluteError.HasValue?(float)t.Health.AbsoluteError.Value:0;
         float targetHp=healthKnown?health.Value+Math.Max(0,hpUncertainty):float.PositiveInfinity;
-        float ttk=effectiveDps>0?targetHp/effectiveDps:float.PositiveInfinity;
+        float latency=t.AttackLatency is{} delay
+            ?Fresh(delay,f,out var wait)&&wait.Value>=0?(float)wait.Value+Error(delay):float.PositiveInfinity:0;
+        float ttk=latency+(effectiveDps>0?targetHp/effectiveDps:float.PositiveInfinity);
         bool safeExit=Fresh(t.SafeExit,f,out bool safe)&&safe&&t.SafeExit.State==KnowledgeState.Known;
         bool confidence=forecastProvided
             ?empirical&&t.DamageModelConfidence is{} modelConfidence&&Fresh(modelConfidence,f,out var modelLevel)&&modelLevel.Value-Error(modelConfidence)>=p.MinimumKillConfidence

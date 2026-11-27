@@ -20,6 +20,13 @@ internal static partial class LeashingNativeController
         Fact<T> Unknown<T>()=>new(KnowledgeState.Unknown,default,default,stamp);
         float Read(Estimate value)=>value.TryValue(out var v)?v:0;
         var targets=state.Targets;targets.Clear();
+        float ownHp=Read(a.Scene.Health);
+        if(state.HealthLife!=a.Life){state.HealthLife=a.Life;state.PreviousHealth=null;}
+        float capturedLoss=0;foreach(var receipt in state.Events)if(receipt.Actor==TradeActor(a))capturedLoss+=receipt.Incoming.Value;
+        if(state.PreviousHealth is{} before&&before-ownHp>capturedLoss+.01f)state.Complete=false;
+        state.PreviousHealth=ownHp;
+        state.HeroOwnsQuerySlot=false;
+        if(HeroFinisherAdmission.Enabled)CaptureHeroFinishers(a,frame,eye,stamp,targets);
         foreach(var e in frame.AdmittedEntities)
         {
             if(e.Kind!="Structure"||e.StructureRole!="guardian"||e.Team==a.Team)continue;
@@ -51,17 +58,11 @@ internal static partial class LeashingNativeController
             targets.Add(projected);
             // Only the separate default-off projected-tower slice may fill these facts; heroes remain unchanged.
         }
-        float ownHp=Read(a.Scene.Health);
-        if(state.HealthLife!=a.Life){state.HealthLife=a.Life;state.PreviousHealth=null;}
-        float capturedLoss=0;foreach(var receipt in state.Events)if(receipt.Actor==TradeActor(a))capturedLoss+=receipt.Incoming.Value;
-        if(state.PreviousHealth is{} before&&before-ownHp>capturedLoss+.01f)state.Complete=false;
-        state.PreviousHealth=ownHp;
         var observation=new TowerTradeObservation(new(TradeActor(a),now,now.Tick,new(a.Trade!.Observation),new(1),new(TradeGameBuild)),
             Known(new Hp(Read(a.Scene.Health))),Known(new Hp(Read(a.Scene.MaximumHealth))),
             a.TradeDpsVerified&&a.TradeBulletVerified&&float.IsFinite(a.Dps)?Estimated(new HpPerSecond(a.Dps)):Unknown<HpPerSecond>(),
             a.TradeBulletVerified?Estimated(new Hp(a.Bullet)):Unknown<Hp>(),Known(state.Complete),
             new(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(targets)),new(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.Events)));
-        if(!state.Complete)state.IncompleteInputs++;
         if(!state.Complete)state.IncompleteInputs++;
         return observation;
     }

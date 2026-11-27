@@ -5,7 +5,8 @@ namespace Bot.Perception;
 public sealed record TowerCover(Vector3 Position,float Range,float Dps);
 public sealed record EscapeRoute(Vector3[] Points,float Length,bool Complete);
 public sealed record TowerKillForecast(bool Complete,float EscapeSeconds,float EffectiveDpsLower,
-    float NominalConfidence,float CoverDps,float SpeedLower,int Samples,string Reason,Vector3 Exit);
+    float NominalConfidence,float CoverDps,float SpeedLower,int Samples,string Reason,Vector3 Exit)
+{public float? AppliedMean {get;init;} public float? EfficiencyLower {get;init;}}
 
 // Perception-owned history and forecast. It never reads a backend's private route.
 public sealed class StaticTowerKillPerception
@@ -68,10 +69,11 @@ public sealed class StaticTowerKillPerception
         w.At=at;w.Hp=hp;w.Shots=nominalShots;w.Damage=0;
     }
     public TowerKillForecast Forecast(BotSession actor,EntityRef target,double at,Vector3 self,Vector3 tower,
-        float nominalDps,IReadOnlyList<TowerCover> covers,Func<Vector3,Vector3,EscapeRoute?> query)
+        float nominalDps,IReadOnlyList<TowerCover> covers,Func<Vector3,Vector3,EscapeRoute?> query,bool knownEmptyCover=false,float? necessaryEffectiveDps=null)
     {
         Begin(actor);
-        TowerKillForecast No(string why,float speed=0,int samples=0)=>new(false,0,0,0,0,speed,samples,why,default);
+        float? learnedMean=null,learnedLower=null;
+        TowerKillForecast No(string why,float speed=0,int samples=0)=>new(false,0,0,0,0,speed,samples,why,default){AppliedMean=learnedMean,EfficiencyLower=learnedLower};
         if(!windows.TryGetValue(target,out var w)||at-w.LastSeen>.25||w.Samples.Count<8)return No("DamageSamplesInsufficient");
         // Per-life locomotion estimate survives stationary shooting. Current pose
         // evidence must still be fresh; missing/stale input cannot renew the model.
@@ -82,8 +84,10 @@ public sealed class StaticTowerKillPerception
         // Bounded-fraction Hoeffding lower estimate. Nominal95% under the declared
         // independent/stationary-window assumption; calibration/runtime gates remain.
         float lower=(float)Math.Max(0,mean-Math.Sqrt(Math.Log(20)/(2*w.Samples.Count)));
+        learnedMean=(float)mean;learnedLower=lower;
         if(!float.IsFinite(nominalDps)||nominalDps<=0||lower<=0)return No("DamageLowerBoundZero",speed,w.Samples.Count);
-        if(covers.Count==0||covers.Any(c=>!Finite(c.Position)||!float.IsFinite(c.Range)||c.Range<=0||!float.IsFinite(c.Dps)||c.Dps<=0))return No("CoverIncomplete",speed,w.Samples.Count);
+        if(necessaryEffectiveDps is{} necessary&&(!float.IsFinite(necessary)||necessary<0||nominalDps*lower<=necessary))return No("HeroDamageRateBelowContactNeed",speed,w.Samples.Count);
+        if((covers.Count==0&&!knownEmptyCover)||covers.Any(c=>!Finite(c.Position)||!float.IsFinite(c.Range)||c.Range<=0||!float.IsFinite(c.Dps)||c.Dps<=0))return No("CoverIncomplete",speed,w.Samples.Count);
         Vector2 away=new(self.X-tower.X,self.Y-tower.Y);if(away.Length()<1)return No("AwayDirectionUnknown",speed,w.Samples.Count);
         away=Vector2.Normalize(away);Vector3 exit=self;bool outside=false;
         for(int step=0;step<=20;step++)
@@ -112,7 +116,7 @@ public sealed class StaticTowerKillPerception
         float chord=0;for(int i=1;i<route.Points.Length;i++)chord+=Vector3.Distance(route.Points[i-1],route.Points[i]);
         float seconds=(Math.Max(chord,route.Length)+25)/speed*1.5f+.35f;
         if(!float.IsFinite(seconds)||seconds>10)return No("ExitForecastTooLong",speed,w.Samples.Count);
-        return new(true,seconds,nominalDps*lower,.95f,coverDps,speed,w.Samples.Count,"BoundedStaticTowerForecast",exit);
+        return new(true,seconds,nominalDps*lower,.95f,coverDps,speed,w.Samples.Count,"BoundedStaticTowerForecast",exit){AppliedMean=(float)mean,EfficiencyLower=lower};
     }
     public static TradeTargetObservation Apply(TradeTargetObservation target,TowerKillForecast forecast,EvidenceStamp stamp)
     {

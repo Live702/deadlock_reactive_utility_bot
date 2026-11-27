@@ -1,0 +1,366 @@
+{
+  "schema": "mm-v1",
+  "scope": "33 inherited tower controls +27 hero scope/ordering/expiry/latency controls; compiled disposable copies; defaultOFF HELD",
+  "mutations": [
+    {
+      "id": "T01-negative-rank-as-value",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float score=value*p.ScorePerHp;",
+      "replace": "float score=rank*p.ScorePerHp;"
+    },
+    {
+      "id": "T02-unknown-hp-optimism",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float outcome=p.UnknownHpOutcome;",
+      "replace": "float outcome=1;"
+    },
+    {
+      "id": "T03-free-unknown-tanking",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": ":p.UnknownTankDps;",
+      "replace": ":0;"
+    },
+    {
+      "id": "T04-ignore-aggregate-loss",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float rawNet=outgoing+projectedOut-incoming-projectedIncoming;",
+      "replace": "float rawNet=outgoing+projectedOut-projectedIncoming;"
+    },
+    {
+      "id": "T05-ignore-current-dps",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(exposure+defenders,CurrentDps())",
+      "replace": "exposure+defenders"
+    },
+    {
+      "id": "T06-drop-exit-hp-floor",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "exitHp>=maxHp*p.MinimumExitFraction",
+      "replace": "exitHp>=0"
+    },
+    {
+      "id": "T07-drop-safe-exit",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "projectedKill&&exitTimeKnown&&safeExit&&exitMargin",
+      "replace": "projectedKill&&exitTimeKnown&&exitMargin"
+    },
+    {
+      "id": "T08-remove-kill-preference",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "(kills+(killSafe?1:0))*p.KillBonus",
+      "replace": "0"
+    },
+    {
+      "id": "T09-broaden-lane-focus",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "anchor": "if(activity==ActivityKind.PressureStructure&&scene.PressureOverrideEnabled)",
+      "replace": "if(scene.PressureOverrideEnabled)"
+    },
+    {
+      "id": "T10-negative-rank-in-bridge",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "baseline+opportunity",
+      "replace": "baseline+opportunity+decision.Rank"
+    },
+    {
+      "id": "T11-ignore-entry-time-M3",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "entry+ttk<available.Value",
+      "replace": "ttk<available.Value"
+    },
+    {
+      "id": "T12-no-wave-not-dive-M7",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "bool dive=!tower||!wave;",
+      "replace": "bool dive=!tower;"
+    },
+    {
+      "id": "T13-drop-common-activity-terms",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "baseline+opportunity",
+      "replace": "opportunity"
+    },
+    {
+      "id": "T14-ignore-incomplete-feed-history",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){reliable=false;faultAt=now;}",
+      "replace": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){}"
+    },
+    {
+      "id": "T15-zero-rejection-opportunity-C2",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "MathF.Abs(decision.Score)):-5",
+      "replace": "MathF.Abs(decision.Score)):0"
+    },
+    {
+      "id": "T16-death-before-hit-K3",
+      "file": "src/Perception/TowerKillConfirmation.cs",
+      "anchor": "||elapsed<0||",
+      "replace": "||"
+    },
+    {
+      "id": "T17-accept-partial-escape",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!route.Complete",
+      "replace": "false"
+    },
+    {
+      "id": "T18-ignore-covered-exit",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "<=c.Range+64))return No(\"ExitStillCovered\"",
+      "replace": "<=0))return No(\"ExitStillCovered\""
+    },
+    {
+      "id": "T19-overstate-measured-speed",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Min()*10"
+    },
+    {
+      "id": "T20-credit-unattributed-loss",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "Math.Min(w.Damage,Math.Max(0,w.Hp-hp))",
+      "replace": "Math.Max(0,w.Hp-hp)"
+    },
+    {
+      "id": "T21-ignore-effective-dps-lower",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(0,t.EffectiveDpsLower!.Value.Value.Value-Error(t.EffectiveDpsLower))",
+      "replace": "dps.Value"
+    },
+    {
+      "id": "R_E2-max-speed-without-discount",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Max()"
+    },
+    {
+      "id": "R_E3-drop-ten-second-exit-cap",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!float.IsFinite(seconds)||seconds>10",
+      "replace": "!float.IsFinite(seconds)"
+    },
+    {
+      "id": "R_X4-accept-stale-own-pose",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "at-lastPoseAt>.25",
+      "replace": "at-lastPoseAt>500"
+    },
+    {
+      "id": "R_X5-drop-Hoeffding-lower-bound",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "(float)Math.Max(0,mean-Math.Sqrt(Math.Log(20)/(2*w.Samples.Count)))",
+      "replace": "(float)mean"
+    },
+    {
+      "id": "R_X6-one-damage-window",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "w.Samples.Count<8",
+      "replace": "w.Samples.Count<1"
+    },
+    {
+      "id": "R_DD-overwrite-computed-defenders",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "DefenderDps=defenders,",
+      "replace": "DefenderDps=Estimate(new HpPerSecond(50)),"
+    },
+    {
+      "id": "R_X4b-single-pose-revives-old-speed",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt>.5)speeds.Clear();",
+      "replace": "if(dt>500)speeds.Clear();"
+    },
+    {
+      "id": "N9_S2-rewind-clears-neither-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){}"
+    },
+    {
+      "id": "N6_S2a-rewind-retains-speed-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){windows.Clear();}"
+    },
+    {
+      "id": "N6_S2b-rewind-retains-damage-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){speeds.Clear();}"
+    },
+    {
+      "id": "N9_S3-single-speed-sample",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Count<3",
+      "replace": "speeds.Count<1"
+    },
+    {
+      "id": "N6_S3b-two-speed-samples",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Count<3",
+      "replace": "speeds.Count<2"
+    },
+    {
+      "id": "H01-static-horizon-for-hero",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "contact.Value>p.MaximumContactSeconds",
+      "replace": "contact.Value>5"
+    },
+    {
+      "id": "H02-one-motion-sample",
+      "file": "src/Perception/HeroMotionPerception.cs",
+      "anchor": "q.Count<3",
+      "replace": "q.Count<1"
+    },
+    {
+      "id": "H03-no-range-margin",
+      "file": "src/Perception/HeroMotionPerception.cs",
+      "anchor": "distance>weaponRange||margin<=0",
+      "replace": "false"
+    },
+    {
+      "id": "H04-ignore-weapon-range",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "||!inside||",
+      "replace": "||false||"
+    },
+    {
+      "id": "H05-allow-chase",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "approach.Value!=0",
+      "replace": "false"
+    },
+    {
+      "id": "H06-accept-binned-health",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "exact&&fact.State!=KnowledgeState.Known",
+      "replace": "false"
+    },
+    {
+      "id": "H07-no-low-hp-bound",
+      "file": "src/Utility/HeroFinisherPolicy.cs",
+      "anchor": "hp.Value/max.Value>p.MaximumHealthFraction",
+      "replace": "false"
+    },
+    {
+      "id": "H08-ignore-next-shot-latency",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float ttk=latency+",
+      "replace": "float ttk="
+    },
+    {
+      "id": "H09-public-death-invented",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "!verifiedPublicEvent||",
+      "replace": ""
+    },
+    {
+      "id": "H10-noncurrent-pawn-credit",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "!uniqueCurrentPawn||",
+      "replace": ""
+    },
+    {
+      "id": "H11-other-attacker-credit",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "!ownedAttackerMatch||",
+      "replace": ""
+    },
+    {
+      "id": "H12-death-before-hit-reusable",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "life.DeathAt=at.Simulation.Value;return joined;",
+      "replace": "return joined;"
+    },
+    {
+      "id": "H13-lethal-hit-not-required",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "life.DeathAt=at.Simulation.Value;return joined;",
+      "replace": "life.DeathAt=at.Simulation.Value;return true;"
+    },
+    {
+      "id": "H14-no-enemy-respawn-reset",
+      "file": "src/Perception/HeroKillConfirmation.cs",
+      "anchor": "life.Join=new();life.DeathAt=double.NegativeInfinity;",
+      "replace": "life.DeathAt=double.NegativeInfinity;"
+    },
+    {
+      "id": "H15-stale-motion-reused",
+      "file": "src/Perception/HeroMotionPerception.cs",
+      "anchor": "at-q.Last().At>.25",
+      "replace": "at-q.Last().At>500"
+    },
+    {
+      "id": "H16-no-self-line-for-exact-HP",
+      "file": "FirstBot/Model/PolicyFields.cs",
+      "anchor": "&&v.SelfLineOfFire)?e.VisibleHealth",
+      "replace": ")?e.VisibleHealth"
+    },
+    {
+      "id": "H17-exact-health-without-grant",
+      "file": "FirstBot/Model/PolicyFields.cs",
+      "anchor": "VisibleHealth=f.HasFlag(PolicyField.VisibleResources)&&(e.Kind!=\"EnemyHero\"||f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire)",
+      "replace": "VisibleHealth=f.HasFlag(PolicyField.VisibleResources)"
+    },
+    {
+      "id": "H18-stale-finisher-target",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "anchor": "scene.Time>scene.HeroFinisherExpiresAt",
+      "replace": "false"
+    },
+    {
+      "id": "H19-expiry-never-releases",
+      "file": "FirstBot/HeroFinisherCompatibility.cs",
+      "anchor": "now<=scene.HeroFinisherExpiresAt",
+      "replace": "true"
+    },
+    {
+      "id": "H20-finisher-chases-old-goal",
+      "file": "FirstBot/HeroFinisherCompatibility.cs",
+      "anchor": "Point=scene.Self",
+      "replace": "Point=scene.LanePoint.Point"
+    },
+    {
+      "id": "H21-stale-target-admission",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "anchor": "t.Class==LeashTargetClass.Hero&&t.Alive&&t.AdmittedTick==scene.Tick",
+      "replace": "t.Class==LeashTargetClass.Hero&&t.Alive"
+    },
+    {
+      "id": "H22-no-covered-exit-evidence",
+      "file": "src/Perception/HeroFinisherPerception.cs",
+      "anchor": "!publicCoverageComplete||",
+      "replace": ""
+    },
+    {
+      "id": "H23-borrow-static-availability",
+      "file": "src/Perception/HeroFinisherPerception.cs",
+      "anchor": "TargetAvailableFor=contact",
+      "replace": "TargetAvailableFor=Known(new Seconds(5))"
+    },
+    {
+      "id": "H24-inflate-hero-damage-forecast",
+      "file": "src/Perception/HeroFinisherPerception.cs",
+      "anchor": "self,enemy,nominalDps,covers",
+      "replace": "self,enemy,nominalDps*10,covers"
+    },
+    {
+      "id": "H25-hero-model-horizon-uncapped",
+      "file": "src/Perception/HeroFinisherPerception.cs",
+      "anchor": "contact>.25",
+      "replace": "contact>5"
+    },
+    {
+      "id": "H26-no-dive-proof-for-focus",
+      "file": "FirstBot/HeroFinisherCompatibility.cs",
+      "anchor": "&&decision.DiveAuthorized",
+      "replace": ""
+    },
+    {
+      "id": "H27-borrow-different-position-score",
+      "file": "FirstBot/HeroFinisherCompatibility.cs",
+      "anchor": "Score=currentPoseScore",
+      "replace": "Score=scene.LanePoint.Score"
+    }
+  ]
+}
