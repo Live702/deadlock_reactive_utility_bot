@@ -1,0 +1,56 @@
+{
+  "schema": "executor-fixture-proof-v1",
+  "sourceHead": "60e202b4b50530f11f8c5b5b2752ce10ac657417",
+  "strictExit": 1,
+  "knownLegacyExit": 0,
+  "repeatByteIdentical": true,
+  "productionFirstBotConfigDiff": false,
+  "intentDivergences": 5,
+  "boundaryDivergences": 7,
+  "independenceVerdict": "DIVERGED",
+  "buildWarnings": 0,
+  "buildErrors": 0,
+  "sourceFiles": {
+    "ExecutorIndependence.csproj": "3e6ffbc3ab09f960d36dc7f49897615cc2d29723824b4ae20a09f87bb2186908",
+    "extract.py": "703637b59f7c3ba87296c5d7a496ad733bcba56c09ec10e8ed68382cfc168881",
+    "Fixture.cs": "acd919bbaebd32bcff912abb60bb0d49a16415863a47c77937895edc8528569a",
+    "Program.cs": "91414608b43f19f7c1a95fc7b4da525beb6a15c73024f8fb1af81554d739047f",
+    "Subject.Generated.cs": "982d5d60d48fd456a289cf8158c76624212fc8d4c7c09d094116e5c9aa45b444",
+    "source-manifest.json": "af0ea8f4ce92456f154da53ee722f3fac50b05b4128bc7eacb7b115a976b7e94",
+    "legacy-results.json": "951dfb082b87f46f89672ec5c6fb426de01ba4c6f7968bbe008ee2794dda824b",
+    "2026.11.26-18.45_reference_executor-independence-scenarios.md": "b7e2b4d06ec6f463aee108b44a8d79e67e99d2ddebe58b8b3c1ec9a862926be6",
+    "mode-checks.json": "348064c845852c1e7c5adedac8beb088d5f1c3ad2cf581bfc775cbb322eef9dd"
+  },
+  "dllSha256": "0154d4e3ae226fd992f376c3e6d2ad65e60c7b0ad9972988e607ebf8238d0571",
+  "coverage": "constructed exact-source method/block witnesses; NOT full-controller/native/historical replay",
+  "modeChecks": [
+    {
+      "case": "strict",
+      "exit": 1
+    },
+    {
+      "case": "legacy-step0",
+      "exit": 0
+    },
+    {
+      "case": "legacy-step4",
+      "exit": 0
+    },
+    {
+      "case": "legacy-step5-forbidden",
+      "exit": 2
+    },
+    {
+      "case": "same-count-wrong-golden",
+      "exit": 2
+    }
+  ],
+  "legacyExpectationAllowedSteps": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "goldenComparison": "exact scenarios and frozen stream; counts alone cannot pass"
+}
