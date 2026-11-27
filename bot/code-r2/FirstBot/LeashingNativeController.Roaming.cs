@@ -12,6 +12,7 @@ using MetaBot.Decision.Selection;
 using System.Numerics;
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool WaveReactiveEnabled=Environment.GetEnvironmentVariable("N5_WAVE_REACTIVE")=="1";
     internal static readonly bool SideCampsEnabled=Environment.GetEnvironmentVariable("N5_SIDE_CAMP")=="1";
     internal static readonly bool RoamingOptionsEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ROAMING")=="1";
     private const float RoamingUnitsPerMetre=39.37f; // config/travel-reference-inputs.json sourced conversion.
@@ -97,10 +98,10 @@ internal static partial class LeashingNativeController
             var safety=PhaseSafeArea.Assess(new(lag,nearby,null,strong,null));
             return safety.State==PhaseSafetyState.Safe&&StructureSafetyRules.MayOccupy(p,hp/max,a.Team,troops,structures);
         }
-        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null)
+        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false)
         {
             if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave))return;
-            var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete);
+            var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete){CatchableWave=catchable};
             var assessed=RoamingPolicy.Assess(obs,c);
             if(!assessed.Eligible)return;
             float danger=ScoreStructurePoint(a,frame.Self.Position,destination).Total;
@@ -117,7 +118,7 @@ internal static partial class LeashingNativeController
             var point=path.AtProgress(MathF.Max(0,progress-300),a.Team);point.Z=wave.Position.Z;
             bool useful=troops.Any(t=>t.Team!=a.Team&&t.Lane==lane&&Vector3.Distance(t.Position,wave.Position)<=1800);
             int supported=allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=1200);
-            Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOtherWave,ActivityKind.CatchWave,point,lane,opportunity:(useful?1:.8f)/(1+supported));
+            Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOtherWave,ActivityKind.CatchWave,point,lane,opportunity:(useful?1:.8f)/(1+supported),catchable:WaveReactivity.EstimatedCatchable(useful,Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior));
             var tower=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true)
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,wave.Position)).FirstOrDefault();
             if(!useful&&tower!=null)Offer(RoamingOptionKind.SplitPush,PhaseOption.SplitPush,ActivityKind.PressureStructure,point,lane,tower.Handle,opportunity:1);
@@ -141,8 +142,11 @@ internal static partial class LeashingNativeController
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800);
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1));
         }
-        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,Offer,Safe);
+        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected),Safe);
         var memory=CampMemories.GetValue(a,_=>new());
+        var beforeWaveAdjustment=assessedOptions.Select(x=>x.Assessment).ToArray();
+        for(int i=0;i<assessedOptions.Count;i++)
+        {var item=assessedOptions[i];assessedOptions[i]=(WaveReactivity.Adjust(WaveReactiveEnabled,item.Assessment,beforeWaveAdjustment),item.Option,item.Activity,item.Selected);}
         int snapAttempts=directSnaps,offered=0;
         foreach(var option in assessedOptions.OrderByDescending(x=>x.Assessment.Score).ThenBy(x=>x.Assessment.Candidate.Id))
         {
@@ -157,7 +161,7 @@ internal static partial class LeashingNativeController
         {
             memory.NextReceipt=frame.Time+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ROAMING_OPTIONS",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,phase=gate.Phase.ToString(),clock=GameRules.GameClock,
-                scored=assessedOptions.Select(x=>new{kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,snapBudget=3,
+                waveReactive=WaveReactiveEnabled,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{catchable=x.Assessment.Candidate.CatchableWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,snapBudget=3,
                 campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune="Unavailable: punch consumer not yet validated",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
         }
     }

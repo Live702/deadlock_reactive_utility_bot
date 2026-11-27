@@ -63,7 +63,7 @@ internal static partial class LeashingNativeController
             a.Snaps++;directSnaps++;var returned=Nav.GetNearestPoint(returnWave.Value,maxDistance:250,hull:0);
             if(returned is{} point)
             {
-                float returnScore=12-ScoreStructurePoint(a,frame.Self.Position,point).Total;
+                float returnScore=CampTripState.ReturnWaveScore-ScoreStructurePoint(a,frame.Self.Position,point).Total;
                 var choice=new PositionChoice(true,900,PositionEstimate.From(point,SourceId.NativeRouteSample),K(returnScore),false,EstimateStatus.Estimated);
                 OfferPhasePlan(a,new(PhaseOption.CatchOwnWave,ActivityKind.CatchWave,choice,focus,focus!=0,returnScore,state.Reason,900));
             }
@@ -77,7 +77,7 @@ internal static partial class LeashingNativeController
         }
         for(int camp=0;camp<PhaseCampProducer.Camps.Length;camp++)
         {
-            if(state.Phase==CampTripPhase.Returning||urgent||a.HotView.Active||a.StructureWindupBonus>0)continue;
+            if(!CampTripState.CampOffersAllowed(state)||urgent||a.HotView.Active||a.StructureWindupBonus>0)continue;
             if(state.Phase==CampTripPhase.Farming&&state.Camp!=camp)continue;
             if(state.Phase==CampTripPhase.Idle&&!trip.CanStart(campActor,campNow))continue;
             var definition=PhaseCampProducer.Camps[camp];
