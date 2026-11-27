@@ -7,13 +7,13 @@ namespace MetaBot.Model;
 
 // Independent from EvidenceJournalWorker: no shared queue, failure flag, buffer,
 // completion file, or loss counter. CPU, heap and disk remain shared resources.
-internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=32,long maximumBytes=4L*1024*1024*1024)
+internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=128,long maximumBytes=4L*1024*1024*1024)
 {
     private sealed record Record(string Path,object Payload,string Marker);
     private readonly BlockingCollection<Record> queue=new(new ConcurrentQueue<Record>(),capacity);
     private Thread? worker;
     private Exception? failure;
-    private long attempted,accepted,written,queueFull,closing,failed,bytes;
+    private long attempted,accepted,written,auxiliarySkipped,queueFull,closing,failed,bytes;
     private long maximumDepth;
     private int closed,started,drained;
     private double formatMs,flushMs;
@@ -46,7 +46,7 @@ internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=
     }
     internal object Summary()=>new{
         schema="utility-boundary-worker-v1",attempted=Interlocked.Read(ref attempted),accepted=Interlocked.Read(ref accepted),written=Interlocked.Read(ref written),
-        rejected=Interlocked.Read(ref queueFull)+Interlocked.Read(ref closing)+Interlocked.Read(ref failed),
+        rejected=Interlocked.Read(ref queueFull)+Interlocked.Read(ref closing)+Interlocked.Read(ref failed),auxiliarySkipped=Interlocked.Read(ref auxiliarySkipped),
         queueFull=Interlocked.Read(ref queueFull),closing=Interlocked.Read(ref closing),workerFailed=Interlocked.Read(ref failed),
         lostAccepted=Volatile.Read(ref drained)!=0?Math.Max(0,Interlocked.Read(ref accepted)-Interlocked.Read(ref written)):(long?)null,
         queueDepth=queue.Count,queueMaximum=Interlocked.Read(ref maximumDepth),capacity,bytesWritten=Interlocked.Read(ref bytes),
@@ -68,7 +68,7 @@ internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=
         try
         {
             using var completion=new StreamWriter(new FileStream(completionPath,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false));
-            var batch=new List<(Record Record,string Json,int Bytes)>(8);long statsAt=Stopwatch.GetTimestamp();
+            var batch=new List<(Record Record,string Json,int Bytes,int? SkippedOriginalBytes)>(8);long statsAt=Stopwatch.GetTimestamp();
             while(!queue.IsCompleted)
             {
                 if(!queue.TryTake(out var first,100))
@@ -81,9 +81,20 @@ internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=
                     long at=Stopwatch.GetTimestamp();
                     string json=record.Payload is UtilityBoundaryCapture.Packet packet?packet.FormatOnWorker():JsonSerializer.Serialize(record.Payload);
                     if(record.Payload is UtilityBoundaryCapture.Packet observed)firstPacketTime??=observed.Time;
-                    int count=Encoding.UTF8.GetByteCount(json);
-                    if(count>UtilityBoundaryCapture.MaximumPayloadBytes)throw new InvalidDataException("boundary auxiliary record exceeds1MiB");
-                    formatMs+=Stopwatch.GetElapsedTime(at).TotalMilliseconds;batch.Add((record,json,count+1));
+                    int count=Encoding.UTF8.GetByteCount(json);int? skippedOriginalBytes=null;
+                    if(count>UtilityBoundaryCapture.MaximumPayloadBytes)
+                    {
+                        if(record.Payload is UtilityBoundaryCapture.Packet)throw new InvalidDataException("boundary packet exceeds1MiB after fallback");
+                        skippedOriginalBytes=count;
+                        // Preserve the transport and subsequent records, but do not count a
+                        // placeholder as a successfully written input. LostAccepted and
+                        // Drain's accepted==written gate keep this capture incomplete.
+                        json=JsonSerializer.Serialize(new{schema="utility-boundary-auxiliary-skip-v1",kind="skip",reason="AuxiliaryPayloadTooLarge",
+                            journal=BoundedLabel(Path.GetFileName(record.Path)),marker=BoundedLabel(record.Marker),originalUtf8Bytes=count,
+                            maximumPayloadBytes=UtilityBoundaryCapture.MaximumPayloadBytes});
+                        count=Encoding.UTF8.GetByteCount(json);
+                    }
+                    formatMs+=Stopwatch.GetElapsedTime(at).TotalMilliseconds;batch.Add((record,json,count+1,skippedOriginalBytes));
                 }
                 Format(first);
                 while(batch.Count<8&&queue.TryTake(out var more))Format(more);
@@ -96,19 +107,25 @@ internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=
                     Volatile.Write(ref drained,1);WriteStats(completion,true);break;
                 }
                 var touched=new HashSet<StreamWriter>();long flushAt=Stopwatch.GetTimestamp();
-                foreach(var(record,json,_)in batch)
+                foreach(var(record,json,_,_)in batch)
                 {
                     if(!streams.TryGetValue(record.Path,out var stream))streams[record.Path]=stream=new StreamWriter(new FileStream(record.Path,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false));
                     stream.WriteLine(json);touched.Add(stream);
                 }
                 foreach(var stream in touched){stream.Flush();((FileStream)stream.BaseStream).Flush(true);}
-                foreach(var(record,_,count)in batch)
+                foreach(var(record,_,count,skippedOriginalBytes)in batch)
                 {
-                    completion.WriteLine(JsonSerializer.Serialize(new{schema="utility-boundary-completion-v1",kind="record",journal=Path.GetFileName(record.Path),marker=record.Marker,
-                        captureSequence=record.Payload is UtilityBoundaryCapture.Packet packet?(long?)packet.CaptureSequence:null,bytes=count}));
+                    if(skippedOriginalBytes.HasValue)
+                        completion.WriteLine(JsonSerializer.Serialize(new{schema="utility-boundary-completion-v1",kind="skip",journal=BoundedLabel(Path.GetFileName(record.Path)),marker=BoundedLabel(record.Marker),
+                            captureSequence=(long?)null,bytes=count,originalUtf8Bytes=skippedOriginalBytes.Value,reason="AuxiliaryPayloadTooLarge"}));
+                    else
+                        completion.WriteLine(JsonSerializer.Serialize(new{schema="utility-boundary-completion-v1",kind="record",journal=Path.GetFileName(record.Path),marker=record.Marker,
+                            captureSequence=record.Payload is UtilityBoundaryCapture.Packet packet?(long?)packet.CaptureSequence:null,bytes=count}));
                 }
                 completion.Flush();((FileStream)completion.BaseStream).Flush(true);flushMs+=Stopwatch.GetElapsedTime(flushAt).TotalMilliseconds;
-                Interlocked.Add(ref written,batch.Count);Interlocked.Add(ref bytes,batch.Sum(x=>(long)x.Bytes));batch.Clear();
+                int skipped=batch.Count(x=>x.SkippedOriginalBytes.HasValue);
+                Interlocked.Add(ref written,batch.Count-skipped);Interlocked.Add(ref auxiliarySkipped,skipped);
+                Interlocked.Add(ref bytes,batch.Sum(x=>(long)x.Bytes));batch.Clear();
                 if(Stopwatch.GetElapsedTime(statsAt).TotalSeconds>=1){WriteStats(completion,false);statsAt=Stopwatch.GetTimestamp();}
             }
             Volatile.Write(ref drained,1);WriteStats(completion,true);
@@ -120,6 +137,7 @@ internal sealed class UtilityBoundaryJournal(string completionPath,int capacity=
             if(failure!=null){Interlocked.Exchange(ref closed,1);queue.CompleteAdding();while(queue.TryTake(out _)){};}
         }
     }
+    private static string BoundedLabel(string value)=>value.Length<=256?value:value[..256];
     private void WriteStats(StreamWriter completion,bool final)
     {
         completion.WriteLine(JsonSerializer.Serialize(new{schema="utility-boundary-worker-stats-v1",kind=final?"shutdown":"worker-stats",final,summary=Summary()}));

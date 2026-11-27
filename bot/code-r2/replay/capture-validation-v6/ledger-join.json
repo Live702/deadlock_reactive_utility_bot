@@ -1,0 +1,127 @@
+{
+  "verdict": "PASS",
+  "coverage": "COMPLETE_FOR_DECLARED_CALLBACK_ENTRIES",
+  "claim": "selected actor/life callback-entry structural completeness only",
+  "replay": "UNPROVEN: requires original Plan/Tick execution and exact query consumption",
+  "scheduling": "EXCLUDED: Plan timing, WorkScheduler and event re-dirtying",
+  "excludedActors": "SUMMARY_ONLY",
+  "schemaPin": {
+    "commit": "f36958518e66a2a1d796481f2591e8e2ae50e8b6",
+    "sha256": {
+      "vendor/conformance.py": "ef36d5a5399934fb9f875680115a31636d819e4d1f99d1ce36b23f6317182e90",
+      "schemas/utility-boundary-controller-v1.json": "fa3f8a353ec5982e0738aea1170c49c392371c1ffdb288366f61410e4df96ec8",
+      "schemas/utility-boundary-profile-v1.json": "080d4257a3a307cfa468ddad17bfb410d524dc8fe2ac5d6c7a59f1c082a6c12e"
+    }
+  },
+  "worker": {
+    "schema": "utility-boundary-worker-v1",
+    "attempted": 11,
+    "accepted": 11,
+    "written": 11,
+    "rejected": 0,
+    "auxiliarySkipped": 0,
+    "queueFull": 0,
+    "closing": 0,
+    "workerFailed": 0,
+    "lostAccepted": 0,
+    "queueDepth": 0,
+    "queueMaximum": 10,
+    "capacity": 128,
+    "bytesWritten": 1077513,
+    "formatWallMs": 23.948,
+    "flushWallMs": 6.1395,
+    "error": null,
+    "drainComplete": true,
+    "maximumDataBytes": 4294967296,
+    "diskCapHit": false,
+    "capPacketTime": null,
+    "firstPacketTime": 1,
+    "capWallSecondsSinceWorkerStart": null,
+    "capSecondsSinceFirstPacket": null,
+    "scope": "boundary-only queue/worker; no trace/evidence queue mutation; CPU,GC,disk isolation is NOT claimed"
+  },
+  "declaredScope": "2:6,3:6",
+  "fixture": true,
+  "packets": 6,
+  "independentEntries": 6,
+  "coveredEntries": 6,
+  "uncoveredEntries": 0,
+  "phases": {
+    "Plan.End": 2,
+    "Apply.End": 2,
+    "ApplyNativeInput.End": 2
+  },
+  "scopeActorSummaries": [
+    {
+      "actor": 1001,
+      "life": 1,
+      "team": 2,
+      "lane": 6,
+      "executor": "Ours",
+      "selected": true,
+      "phases": {
+        "Plan.End": 1,
+        "Apply.End": 1,
+        "ApplyNativeInput.End": 1
+      }
+    },
+    {
+      "actor": 2001,
+      "life": 1,
+      "team": 3,
+      "lane": 6,
+      "executor": "Valve",
+      "selected": true,
+      "phases": {
+        "Plan.End": 1,
+        "Apply.End": 1,
+        "ApplyNativeInput.End": 1
+      }
+    }
+  ],
+  "nativeTimeBounds": {
+    "first": 1,
+    "last": 1,
+    "intervalClaim": "observed callback bounds; no tick-rate inference or whole-run coverage claim"
+  },
+  "errors": [],
+  "errorCount": 0,
+  "sources": {
+    "/tmp/n8-scoped-reviewed-v6.jsonl.scope.jsonl": {
+      "records": 1,
+      "bytes": 240,
+      "sha256": "d5bc222f4f7abe2bef00834329f0198e66c9d16f4a4bde2544723843ed461b81",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "/tmp/n8-scoped-reviewed-v6.jsonl.summary.jsonl": {
+      "records": 1,
+      "bytes": 695,
+      "sha256": "8ebc1ef15fcffa0124dd6c28130421b041cb3f464b9406554b02f2485d84f67f",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "/tmp/n8-scoped-reviewed-v6.jsonl.profiles.jsonl": {
+      "records": 2,
+      "bytes": 17108,
+      "sha256": "7f3a135cbb47723f7c08dafd21e7f692059f330e0b51b4e9372330c6e8f01a83",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "/tmp/n8-scoped-reviewed-v6.jsonl.ledger.jsonl": {
+      "records": 1,
+      "bytes": 981,
+      "sha256": "67933a0afb22b80cdb3c97b1f0b3acb9f52a5f691fecc00065d0b32055e2025f",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "/tmp/n8-scoped-reviewed-v6.jsonl": {
+      "records": 6,
+      "bytes": 1058489,
+      "sha256": "911e51ae63fe730342df7771a7b3714632cb98c93767e19532a1c578a1cd0d81",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "/tmp/n8-scoped-reviewed-v6.jsonl.worker.jsonl": {
+      "records": 12,
+      "bytes": 2612,
+      "sha256": "4f31209f0a9528abde9a716f636e53c04104dcc05a9c98cbe58ee874924064c2",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    }
+  }
+}

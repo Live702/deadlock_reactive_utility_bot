@@ -39,6 +39,42 @@ var capped=new UtilityBoundaryJournal(Path.Combine(root,"capped-completion.jsonl
 Check(capped.TryEnqueue(Path.Combine(root,"capped-data.jsonl"),new{padding="exceeds declared data cap"},"cap"),"cap test enqueue");capped.Start();
 Check(!capped.Drain()&&Stats(capped.Summary()).GetProperty("diskCapHit").GetBoolean(),"data cap falsely complete");
 Check(Stats(EvidenceJournalWorker.LossSummary()).GetProperty("dropped").GetInt64()==0,"boundary cap contaminated main state");
+// An auxiliary oversize must neither terminate the worker nor masquerade as
+// captured input. Queue before Start so the following packet is in the same batch.
+var oversized=new UtilityBoundaryJournal(Path.Combine(root,"oversized-completion.jsonl"),maximumBytes:8192);
+string oversizedPath=Path.Combine(root,"oversized-auxiliary.jsonl"),continuedPath=Path.Combine(root,"continued-boundary.jsonl");
+var auxiliary=new{schema="synthetic-oversized-auxiliary",padding=new string('x',UtilityBoundaryCapture.MaximumPayloadBytes+1)};
+int originalBytes=System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(auxiliary));
+Check(oversized.TryEnqueue(continuedPath,new{schema="before-oversize"},"before"),"before oversize enqueue");
+Check(oversized.TryEnqueue(oversizedPath,auxiliary,"oversized-profile"),"oversized auxiliary enqueue");
+var afterOversize=new UtilityBoundaryCapture.Session("Apply.End",2);afterOversize.Add("known",new{health=1});
+Check(oversized.TryEnqueue(continuedPath,afterOversize.Finish(1,1,2,65,2),"N5_UTILITY_BOUNDARY"),"after oversize enqueue");
+oversized.Start();Check(!oversized.Drain(),"auxiliary skip falsely complete");
+var oversizeStats=Stats(oversized.Summary());
+Check(oversizeStats.GetProperty("attempted").GetInt64()==3&&oversizeStats.GetProperty("accepted").GetInt64()==3,"oversize transfer accounting");
+Check(oversizeStats.GetProperty("written").GetInt64()==2&&oversizeStats.GetProperty("auxiliarySkipped").GetInt64()==1&&oversizeStats.GetProperty("lostAccepted").GetInt64()==1,"skipped input counted as written");
+Check(oversizeStats.GetProperty("workerFailed").GetInt64()==0&&oversizeStats.GetProperty("error").ValueKind==JsonValueKind.Null,"auxiliary oversize terminated worker");
+Check(oversizeStats.GetProperty("queueDepth").GetInt64()==0&&!oversizeStats.GetProperty("diskCapHit").GetBoolean(),"original oversized bytes charged against data cap");
+using(var skipped=JsonDocument.Parse(File.ReadLines(oversizedPath).Single()))
+{
+    Check(skipped.RootElement.GetProperty("kind").GetString()=="skip"&&skipped.RootElement.GetProperty("reason").GetString()=="AuxiliaryPayloadTooLarge","explicit skip missing");
+    Check(skipped.RootElement.GetProperty("originalUtf8Bytes").GetInt32()==originalBytes&&skipped.RootElement.GetProperty("marker").GetString()=="oversized-profile","skip identity/measurement missing");
+}
+Check(new FileInfo(oversizedPath).Length<1024,"oversize placeholder not small");
+var continuedLines=File.ReadLines(continuedPath).ToArray();Check(continuedLines.Length==2,"oversize lost adjoining records");
+using(var continued=JsonDocument.Parse(continuedLines[1]))Check(continued.RootElement.GetProperty("captureSequence").GetInt64()==2&&continued.RootElement.GetProperty("complete").GetBoolean(),"later packet not formatted");
+var completionRows=File.ReadLines(Path.Combine(root,"oversized-completion.jsonl")).Select(x=>JsonSerializer.Deserialize<JsonElement>(x)).ToArray();
+Check(completionRows.Count(x=>x.GetProperty("kind").GetString()=="record")==2&&completionRows.Count(x=>x.GetProperty("kind").GetString()=="skip")==1,"skip completion accounting");
+Check(completionRows.Last().GetProperty("kind").GetString()=="shutdown"&&!completionRows.Last().GetProperty("summary").GetProperty("drainComplete").GetBoolean(),"skip final receipt falsely complete");
+Check(Stats(EvidenceJournalWorker.LossSummary()).GetProperty("dropped").GetInt64()==0,"auxiliary skip contaminated main stream");
+var burst=new UtilityBoundaryJournal(Path.Combine(root,"burst-completion.jsonl"));
+bool allAdmitted=true;for(int i=0;i<128;i++)allAdmitted&=burst.TryEnqueue(Path.Combine(root,"burst-data.jsonl"),new{index=i},"burst");
+Check(allAdmitted,"approved default capacity did not absorb128-record burst");
+Check(!burst.TryEnqueue(Path.Combine(root,"burst-data.jsonl"),new{index=128},"overflow"),"default capacity exceeded128");
+burst.Start();Check(!burst.Drain(),"burst overflow falsely complete");
+var burstStats=Stats(burst.Summary());
+Check(burstStats.GetProperty("capacity").GetInt32()==128&&burstStats.GetProperty("queueMaximum").GetInt64()==128,"declared default capacity/depth differs");
+Check(burstStats.GetProperty("written").GetInt64()==128&&burstStats.GetProperty("queueFull").GetInt64()==1,"burst loss/written accounting");
 Console.WriteLine(JsonSerializer.Serialize(new{verdict="PASS",checks,root,main=m,boundary=b,gameLoaded=false,
     scope="actual independent queue/drain/loss tests; does not establish shared CPU,GC,disk or native frame bars"}));
 

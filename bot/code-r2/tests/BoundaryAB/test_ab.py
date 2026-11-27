@@ -57,6 +57,20 @@ class ABTests(unittest.TestCase):
             self.assertEqual(ab.compare(off, on, 1)["performanceVerdict"], "FAIL")
             on[stream]["complete"] = True
 
+    def test_auxiliary_skip_cannot_pass_boundary_completeness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "boundary-worker.jsonl"
+            summary = dict(drainComplete=True, rejected=0, lostAccepted=0, attempted=3, accepted=3,
+                           written=3, error=None, auxiliarySkipped=1)
+            path.write_text(json.dumps(dict(kind="shutdown", summary=summary)) + "\n")
+            self.assertFalse(ab.worker_metrics(path, boundary=True)["complete"])
+            summary.update(drainComplete=False, written=2, lostAccepted=1)
+            path.write_text(json.dumps(dict(kind="shutdown", summary=summary)) + "\n")
+            self.assertFalse(ab.worker_metrics(path, boundary=True)["complete"])
+            summary.update(drainComplete=True, written=3, lostAccepted=0, auxiliarySkipped=0)
+            path.write_text(json.dumps(dict(kind="shutdown", summary=summary)) + "\n")
+            self.assertTrue(ab.worker_metrics(path, boundary=True)["complete"])
+
 
 if __name__ == "__main__":
     unittest.main()

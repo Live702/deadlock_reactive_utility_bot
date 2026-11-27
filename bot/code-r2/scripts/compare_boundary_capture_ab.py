@@ -108,7 +108,7 @@ def worker_metrics(path, boundary=False):
         raise ValueError("durable worker shutdown receipt absent")
     if boundary:
         summary = final["summary"]
-        complete = summary["drainComplete"] and summary["rejected"] == 0 and summary["lostAccepted"] == 0 and summary["attempted"] == summary["accepted"] == summary["written"] and summary["error"] is None
+        complete = summary["drainComplete"] and summary["rejected"] == 0 and summary["lostAccepted"] == 0 and summary.get("auxiliarySkipped", 0) == 0 and summary["attempted"] == summary["accepted"] == summary["written"] and summary["error"] is None
     else:
         summary = final["loss"]
         complete = final["drainComplete"] and summary["dropped"] == 0 and summary["lostAccepted"] == 0 and summary["attempted"] == summary["accepted"] == summary["written"] and summary["error"] is None
@@ -134,6 +134,7 @@ def compare(off, on, allowed_p99_increase_ms):
     span = on["frames"].get("observedNativeClockSpanSeconds")
     return dict(performanceVerdict="FAIL" if problems else "PASS", problems=problems,
                 p99IncreaseMs=increase, allowedP99IncreaseMs=allowed_p99_increase_ms, off=off, on=on,
+                boundaryQueuePeakRecords=cap.get("queueMaximum"), boundaryQueueCapacity=cap.get("capacity"),
                 boundaryDataBytesPerObservedSecond=cap.get("bytesWritten", 0)/span if span and span>0 else None,
                 rateScope="all boundary data bytes including auxiliary records divided by observed native frame-clock span; no tick-rate assumption",
                 scope="performance/transport gate only; n6 scoped coverage and n5 actual replay are separate gates")
