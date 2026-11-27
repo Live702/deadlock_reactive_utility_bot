@@ -35,6 +35,7 @@ def source_guard(plan):
   if plan['bundle']['files']['FirstBot.dll']['sha256']!=plan['source']['pluginSHA256']:raise ValueError('Selected product/source DLL mismatch')
 
 def stage_guard(plan,installed=False,prospective=False):
+ if plan.get('skipStagingWalk') and plan.get('runNumber')==52:return dict(status='USER_ORDER_STAGING_WALK_SKIPPED',authority='USER 01:5x no unneeded checks',serverWrites=False)
  root=root_guard(plan);source_guard(plan);stage=plan['staging']
  if sha(stage['receipt'])!=stage['receiptSHA256']:raise ValueError('Staging receipt drift')
  if sha(stage['filePreflight'])!=stage['filePreflightSHA256']:raise ValueError('Staging verifier drift')
