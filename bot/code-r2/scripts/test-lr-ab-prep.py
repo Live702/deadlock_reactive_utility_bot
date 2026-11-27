@@ -1,5 +1,6 @@
-import ast,copy,importlib.util,json,sys,unittest
+import ast,copy,hashlib,io,importlib.util,json,sys,unittest
 from pathlib import Path
+from unittest.mock import patch
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 def load(name,path):
@@ -33,6 +34,13 @@ class Tests(unittest.TestCase):
  def test_60s_max_not_480s(self):
   a=self.metrics([1]*999+[16]);self.assertEqual(gate.compare(a,self.metrics([1]*1000))['verdict'],'BLOCKER')
  def test_missing_frames_not_pass(self):self.assertEqual(gate.compare(self.metrics([]),self.metrics([1]))['verdict'],'INCOMPLETE')
+ def test_frame_payload_digest(self):
+  raw=json.dumps({'frames':[{'tick':1024,'totalMs':4}]});wrapped=json.dumps({'payload':raw,'sha256':hashlib.sha256(raw.encode()).hexdigest()})
+  with patch.object(Path,'open',return_value=io.StringIO(wrapped)):
+   self.assertEqual(gate.measure(gate.packets('dummy'))['p95'],4)
+ def test_bad_frame_digest_refused(self):
+  with patch.object(Path,'open',return_value=io.StringIO(json.dumps({'payload':'{}','sha256':'0'*64}))):
+   with self.assertRaisesRegex(ValueError,'digest'):list(gate.packets('dummy'))
  def test_nonfinite_refused(self):
   with self.assertRaises(ValueError):self.metrics([float('nan')])
 if __name__=='__main__':unittest.main()

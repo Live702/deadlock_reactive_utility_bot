@@ -39,7 +39,7 @@ def bind(prep,runtime):
     bundle=recipe[role].get('bundle'),priorBundle=recipe[role].get('priorBundle'),sourceSignature=recipe['post-landing']['sourceSignature'],smokeCriteria=recipe['smokeCriteria'],frameEnvelope=SMOKE_FRAME if role=='smoke' else FRAME,durationSeconds=seconds,mode='native-aim',recorder='OFF',joinable=True,connect='connect 127.0.0.1:27067',
     personas={'2':'leash-aggressive','3':'leash-cautious'},executors={'2':'ours','3':'valve'},toolingCommit=subprocess.check_output(['git','-C',str(TOOL),'rev-parse','HEAD'],text=True).strip(),
     announcement='JOINABLE: RUN 52: 6875 smoke, original run48 product60e202b,60s,recorderOFF; at READY connect127.0.0.1:27067' if role=='smoke' else 'RUN '+str(number)+': modular refactor steps 0-4, should play exactly like run 48',
-    gate=dict(script=str(TOOL/'scripts/compare-postlanding-run.py'),sha256=sha(TOOL/'scripts/compare-postlanding-run.py'),source='9433d44',baseline=str(BASELINE),seconds=seconds,mode='post-landing',reportOnly=role=='smoke'),
+    gate=dict(script=str(TOOL/'scripts/compare-postlanding-run.py'),sha256=sha(TOOL/'scripts/compare-postlanding-run.py'),source='9433d44',smokeFrameScript=str(TOOL/'scripts/lr-ab-frame-gate.py'),smokeFrameSHA256=sha(TOOL/'scripts/lr-ab-frame-gate.py'),baseline=str(BASELINE),seconds=seconds,mode='post-landing',reportOnly=role=='smoke'),
     releaseRequirements=['n1 current-version exact-path firewall PASS','n1 pre-launch announcement and explicit release','n2 final L4 signature' if role=='post-landing' else 'n2 smoke specification22.28.54'])
   plan['smokeCriteria']=json.loads(json.dumps(plan['smokeCriteria']))
   if role=='smoke':
@@ -136,8 +136,12 @@ def launch(path,firewall,release,announcement,signature):
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
   if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
   compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds',str(plan['durationSeconds']),'--gate','post-landing','--output',str(prefix)+'-comparison.json'])
-  write_new(Path(str(prefix)+'-comparison-exit.json'),dict(runtimeExit=result.returncode,gateExit=compared.returncode,reportOnly=gate['reportOnly'],rawDifferencesRetained=True))
-  return result.returncode or (0 if gate['reportOnly'] else compared.returncode)
+  frame_code=0
+  if plan['role']=='smoke':
+   if sha(gate['smokeFrameScript'])!=gate['smokeFrameSHA256']:raise ValueError('60s frame reader drift')
+   frame_code=subprocess.run([sys.executable,gate['smokeFrameScript'],'--on',str(prefix)+'-frame-costs.jsonl','--output',str(prefix)+'-60s-frame-subgate.json']).returncode
+  write_new(Path(str(prefix)+'-comparison-exit.json'),dict(runtimeExit=result.returncode,gateExit=compared.returncode,smokeFrameExit=frame_code,reportOnly=gate['reportOnly'],rawDifferencesRetained=True))
+  return result.returncode or frame_code or (0 if gate['reportOnly'] else compared.returncode)
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--prep',type=Path);p.add_argument('--bind-runtime',type=Path);p.add_argument('--watch',action='store_true');p.add_argument('--launch-plan',type=Path);p.add_argument('--firewall-evidence');p.add_argument('--n1-release');p.add_argument('--announcement');p.add_argument('--l4-signature');a=p.parse_args()
