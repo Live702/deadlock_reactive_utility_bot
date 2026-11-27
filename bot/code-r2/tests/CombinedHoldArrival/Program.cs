@@ -7,6 +7,8 @@ using MetaBot.Model;
 using MetaBot.Movement.Legacy;
 using Actor=LeashingNativeController.Actor;
 
+if(args is ["--null-leg"]){NullLegChecks.Run();return 0;}
+
 try
 {
 int checks=0;

@@ -173,10 +173,11 @@ internal static partial class LeashingNativeController
         float? pickupDistance=null,yawDifference=null,pitchDifference=null;
         if(selected&&CBaseEntity.FromHandle((uint)s.Pickup.Id.Value) is{IsValid:true} pickup)
         {
-            var frame=PolicyPerception.Capture(pawn,[pickup],"rune-observation");
+            var consumer=RuneSightConsumer.For(RuneCollectionFixEnabled);
+            var frame=PolicyPerception.Capture(pawn,[pickup],consumer);
             var seen=frame.AdmittedEntities.FirstOrDefault(x=>x.Handle==pickup.EntityHandle&&x.Fields.HasFlag(PolicyField.RuneAvailability)
                 &&x.Fields.HasFlag(PolicyField.SelfLineOfFire)&&x.SelfLineOfFire&&x.Observer==a.Handle);
-            if(seen!=null&&PolicyPerception.Use(frame,"rune-observation",seen.Handle))
+            if(seen!=null&&PolicyPerception.Use(frame,consumer,seen.Handle))
             {
                 own=true;active=seen.Rune?.Active;interactive=seen.Rune?.Interactive;
                 pickupDistance=Vector3.Distance(pawn.Position,seen.Position);radius=pickupDistance<=85;

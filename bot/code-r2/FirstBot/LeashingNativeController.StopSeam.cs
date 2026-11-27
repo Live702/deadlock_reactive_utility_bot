@@ -7,7 +7,7 @@ using MetaBot.Movement.Legacy;
 internal static partial class LeashingNativeController
 {
     internal static object SeamConfiguration=>new{holdDelivery=HoldDeliveryEnabled,ownArrival=OwnArrivalInhibitEnabled,
-        w1=HoldRetaskW1Enabled,binding="w1-command-before-frame-lag1",maximumFrameLagTicks=1};
+        w1=HoldRetaskW1Enabled,nullShortLegDelegation=OwnNullLegDelegationEnabled,binding="w1-command-before-frame-lag1",maximumFrameLagTicks=1};
     private static bool StopSeamEnabled=>HoldDeliveryEnabled||OwnArrivalInhibitEnabled;
 
     // The only native Stop port used by the combined binding. Entry permission
@@ -69,7 +69,7 @@ internal static partial class LeashingNativeController
         owner.Release(owner.Actor,owner.Life,GlobalVars.TickCount,reason);
     }
 
-    private static bool ReleaseStopForReplacement(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent,System.Numerics.Vector3? routeOutcome=null)
+    private static bool ReleaseStopForReplacement(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent,System.Numerics.Vector3? routeOutcome=null,bool nativeHandoff=false)
     {
         if(!StopSeamEnabled)return false;
         if(!a.HoldDelivery.StopOwner.Active||!intent.MoveRequested||intent.HoldOnly
@@ -77,7 +77,7 @@ internal static partial class LeashingNativeController
             ||!a.SelfPoseKnown||!intent.Stand.HasValue
             ||!MetaBot.Decision.PositionEstimate.Finite(pawn.Position)||!MetaBot.Decision.PositionEstimate.Finite(intent.Stand.Value)
             ||OwnArrivalInhibit.WithinArrival(pawn.Position,intent.Stand.Value,OwnArrivalInhibit.MechanicalRadius,Bot.Contracts.DistanceMetric.SpatialXYZ))return false;
-        if(a.Executor==LeashMovementExecutor.Ours&&(!routeOutcome.HasValue
+        if(a.Executor==LeashMovementExecutor.Ours&&!nativeHandoff&&(!routeOutcome.HasValue
             ||!OwnArrivalInhibit.HasHorizontalMove(pawn.Position,routeOutcome.Value)))return false;
         var owner=a.HoldDelivery.StopOwner;
         if(owner.Life!=a.Life||pawn.BotBrain is not{IsValid:true} brain||owner.Brain!=brain.EntityHandle)
@@ -85,7 +85,7 @@ internal static partial class LeashingNativeController
         // Call sites are either a nonzero OWN route outcome, or an outside-arrival
         // native handoff. A merely arrived Move never ends the shared interval.
         a.HoldDelivery.ReleaseForMovement(a.Handle,a.Life,GlobalVars.TickCount,
-            a.Executor==LeashMovementExecutor.Ours?StopIntervalRelease.Translation:StopIntervalRelease.OutsideArrivalHandoff);
+            a.Executor==LeashMovementExecutor.Ours&&!nativeHandoff?StopIntervalRelease.Translation:StopIntervalRelease.OutsideArrivalHandoff);
         if(!a.PendingIntervalCancellation)return false;
         bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;
         a.PendingIntervalCancellation=false;

@@ -66,6 +66,7 @@ internal static partial class LeashingNativeController
         internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new(),OwnArrivalCommandFreshness=new();
         internal int OwnArrivalLifeStartedTick;
         internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;
+        internal bool OwnRouteNullShortLeg,OwnNullLegDelegated;internal uint OwnNullLegLife;internal ulong OwnNullLegEpoch;internal int OwnNullLegFrame=-1;
         internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
         internal float OwnArrivalVerticalOffset;internal float NextOwnArrivalDiagnostic,NextOwnArrivalAttemptDiagnostic;
         internal bool OwnArrivalLastInhibited,OwnArrivalLastReleased;
@@ -137,7 +138,7 @@ internal static partial class LeashingNativeController
     {if(Controllers.TryGetValue(controller,out var known)){lane=known.Lane;return true;}lane=0;return false;}
     internal static void Deleted(uint handle)
     {
-        if(Actors.Remove(handle,out var actor)){CloseWalkerDamageEvidence(actor,"removed");actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
+        if(Actors.Remove(handle,out var actor)){CloseWalkerDamageEvidence(actor,"removed");EndNullLegDelegation(actor,"Deleted");actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
         Controllers.Remove(handle);
     }
     internal static void Reset()
@@ -154,7 +155,7 @@ internal static partial class LeashingNativeController
         {
             FlushBearing(a);
             var current=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);
-            if(current is{IsValid:true}&&!current.IsAlive&&a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;a.Runner.Yield(Context(a));}
+            if(current is{IsValid:true}&&!current.IsAlive&&a.WasAlive){EndNullLegDelegation(a,"Death");Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;a.Runner.Yield(Context(a));}
             if(current is{IsValid:true,IsAlive:true}&&!a.WasAlive){a.WasAlive=true;a.Life++;Controllers[a.Controller]=(a.Team,a.Lane,a.Life);}
             if(GlobalVars.CurTime>=a.NextPlan){Scheduler.MarkDirty(a.Handle,DirtyReason.Scheduled,GlobalVars.TickCount);a.NextPlan=GlobalVars.CurTime+.2f;}
         }
@@ -441,7 +442,7 @@ internal static partial class LeashingNativeController
     private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination)
     {
         Vector3 self=pawn.Position;
-        if(a.NavLife!=a.Life){a.NavLife=a.Life;a.BootstrapAttempts=0;a.BootstrapDone=false;a.BootstrapActive=false;a.Follower=null;a.NextPath=0;}
+        if(a.NavLife!=a.Life){a.NavLife=a.Life;a.OwnRouteNullShortLeg=false;a.BootstrapAttempts=0;a.BootstrapDone=false;a.BootstrapActive=false;a.Follower=null;a.NextPath=0;}
         bool changedActivity=a.RouteActivity!=a.Activity;
         if(changedActivity||!a.BootstrapActive&&Vector3.Distance(a.PathGoal,destination)>200){a.Follower=null;a.BootstrapActive=false;}
         a.RouteActivity=a.Activity;
@@ -453,6 +454,7 @@ internal static partial class LeashingNativeController
             // Do not replace a team3 or home goal with the team2-only fallback pin.
             if(resolved.PinnedRetreat)resolved=new(destination,"policy-selected snapped goal; no team2 pin substitution",false);
             var leg=bootstrap?new ApprovedGroundMovement.Target(destination,"n2 23.24.28 per-life native bootstrap",false):ApprovedGroundMovement.ShortLeg(a.Lane,self,resolved);
+            a.OwnRouteNullShortLeg=leg==null;
             Vector3? from=Nav.GetNearestPoint(self,maxDistance:500,hull:0);
             Vector3? goal=leg is{} selected?Nav.GetNearestPoint(selected.Point,maxDistance:200,hull:0):null;
             int shortened=0;
@@ -525,7 +527,7 @@ internal static partial class LeashingNativeController
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){FinishWalkerDamageEvidence();FlushNativeAbilityCounts(true);FinishTowerTrade();if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our MoveTo calls and delegated cancellation intents; common owner may coalesce Stops; not private Valve replans or physical adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){FinishWalkerDamageEvidence();FlushNativeAbilityCounts(true);FinishTowerTrade();foreach(var a in Actors.Values)EndNullLegDelegation(a,"RunEnd");if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our MoveTo calls and delegated cancellation intents; common owner may coalesce Stops; not private Valve replans or physical adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
         ObserveWalkerStompCastEvidence(e);

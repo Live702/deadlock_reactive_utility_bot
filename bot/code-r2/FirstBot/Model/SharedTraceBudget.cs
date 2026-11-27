@@ -5,6 +5,11 @@ public sealed class SharedTraceBudget
     public const int ActorLimit=96,GlobalLimit=96; // developer ceiling, tune only with allowed runtime cost evidence
     private static readonly string[] Consumers=["leash-firing","leash-plan","lane-command","soul-select","combat-select","front-farm-choice","rune-plan","combat-command","soul-command","engagement-score"];
     public static ReadOnlySpan<string> RegisteredConsumers=>Consumers;
+    // Explicit self-only producer. Registration does not give it a ray quota.
+    public static bool IsNoRayConsumer(string consumer)=>consumer=="phase-state";
+    public static bool IsRegisteredConsumer(string consumer)=>Consumers.Contains(BudgetConsumer(consumer))||IsNoRayConsumer(consumer);
+    public static void RequireRegisteredConsumer(string consumer)
+    {if(!IsRegisteredConsumer(consumer))throw new InvalidOperationException("Unregistered PolicyPerception consumer: "+consumer);}
     private float _slice=float.NaN;private int _serial;
     private uint[] Roster=[];
     private readonly Dictionary<uint,int> Allocation=new();

@@ -70,11 +70,14 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(StopSeamEnabled)
+        if(StopSeamEnabled||OwnNullLegDelegationEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
             a.OwnArrivalIntentLife=a.Life;
         }
+        if(OwnNullLegDelegationEnabled&&(intent.HoldOnly||!intent.MoveRequested||intent.Actor!=a.Handle||intent.Tick!=GlobalVars.TickCount
+            ||intent.Epoch!=a.Port.Parameters.Epoch||LeashAiGuard.Stopped||PluginFrameCosts.WindowEnded))
+            EndNullLegDelegation(a,"HoldArrivalOrStale");
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {
             if(a.HoldDelivery.StopOwner.EntryReturned)
@@ -109,6 +112,7 @@ internal static partial class LeashingNativeController
         intent=routedIntent;
         if(a.Executor==LeashMovementExecutor.Delegation)
         {
+            EndNullLegDelegation(a,"ExecutorChanged");
             return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         }
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
@@ -134,9 +138,11 @@ internal static partial class LeashingNativeController
                 // Hint Valve's OWN navigation/facing with our route point. Our final
                 // usercmd axes stay authoritative; this never writes native view.
                 Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
+                bool nullLegDelegated=DelegateNullLeg(a,pawn,intent,ownExecutionFresh,ref hotOrderCancelled);
                 bool noOwnPropulsion=OwnArrivalInhibitEnabled
                     &&!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move);
-                if(noOwnPropulsion)
+                if(nullLegDelegated) { /* Valve owns locomotion for this fresh missing-leg request. */ }
+                else if(noOwnPropulsion)
                 {
                     // A finished/unavailable route is not a request for Valve to navigate
                     // to the stand as a facing fallback. Preserve path retry/backoff state.
@@ -167,6 +173,7 @@ internal static partial class LeashingNativeController
         }
         else
         {
+            EndNullLegDelegation(a,"HoldArrivalOrStale");
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
             if(!releaseOwnArrival&&(nativeGoalActive||ownArrivalEnabled&&inhibitOwnArrival)&&brain is{IsValid:true})
             {
@@ -177,7 +184,7 @@ internal static partial class LeashingNativeController
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
         if(ownArrivalEnabled&&releaseOwnArrival)ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Stale);
-        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
+        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&!a.OwnNullLegDelegated&&(inhibitOwnArrival
             ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
         a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;
         a.OwnArrivalObservedTick=GlobalVars.TickCount;
@@ -217,6 +224,8 @@ internal static partial class LeashingNativeController
             ?ownCommandGuard?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,frameReleased||commandReleased,
                 ownCommandFresh,new Vector2(intent.Forward,intent.Left))
                 :running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        bool nullLegDelegated=NullLegCommandCurrent(a,intent,tick,running);
+        if(nullLegDelegated)world=null; // Same native-axis ownership as the Valve executor.
         if(holdObserved&&a.Executor==LeashMovementExecutor.Ours)world=holdJoined?Vector2.Zero:null;
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
@@ -227,7 +236,7 @@ internal static partial class LeashingNativeController
         if(holdObserved)RecordHoldDelivery(a,pawn,"command",!holdJoined,b.Forwardmove,b.Leftmove,command);
         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,
-                ownArrivalGuard=ownCommandGuard,ownAxesReleased=running&&(frameReleased||commandReleased),
+                nullLegDelegated,ownArrivalGuard=ownCommandGuard,ownAxesReleased=running&&(frameReleased||commandReleased),
                 ownCommandFresh,commandStaleCalls=a.OwnArrivalCommandFreshness.StaleCalls,
                 commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
                 finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
