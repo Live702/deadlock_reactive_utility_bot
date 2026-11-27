@@ -59,6 +59,7 @@ internal static partial class LeashingNativeController
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
+        internal readonly MetaBot.Movement.Legacy.OwnShortHoldContinuation ShortHold=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
         internal bool PendingIntervalCancellation;internal uint PendingCancellationLife,PendingCancellationBrain;
         internal long CommonCancellationDeferred,CommonCancellationDrained,CommonCancellationDropped;

@@ -7,6 +7,8 @@ using MetaBot.Model;
 using MetaBot.Movement.Legacy;
 using Actor=LeashingNativeController.Actor;
 
+if(args is ["--short-hold"]){ShortHoldChecks.Run();return 0;}
+
 if(args is ["--null-leg"]){NullLegChecks.Run();return 0;}
 
 try

@@ -34,6 +34,8 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         if(OwnNullLegDelegationEnabled&&(intent.HoldOnly||!intent.MoveRequested||intent.Actor!=a.Handle||intent.Tick!=GlobalVars.TickCount
             ||intent.Epoch!=a.Port.Parameters.Epoch||LeashAiGuard.Stopped||PluginFrameCosts.WindowEnded))
             EndNullLegDelegation(a,"HoldArrivalOrStale");
+        if(TryOwnShortHold(a,pawn,scratch,intent))
+        {ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {
             if(a.HoldDelivery.StopOwner.EntryReturned)
@@ -140,6 +142,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         a.OwnArrivalVerticalOffset=intent.Stand.HasValue?destination.Z-executionSelf.Z:0;
         var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
         a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
+        RememberOwnShortHoldLeg(a,pawn,intent,move,ownExecutionFresh);
         a.ExecutorMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;a.ExecutorCalls++;a.ExecutorTotalMs+=a.ExecutorMs;a.ExecutorMaxMs=Math.Max(a.ExecutorMaxMs,a.ExecutorMs);
         RecordOwnArrivalFrame(a);
         // Cached movement only. In research the actual native command retains view/Attack/Reload.
@@ -250,6 +253,9 @@ internal static void ExecuteCommandNative(Actor a,CCitadelPlayerPawn pawn,MetaBo
             ?ownCommandGuard?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,frameReleased||commandReleased,
                 ownCommandFresh,new Vector2(intent.Forward,intent.Left))
                 :running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        if(OwnShortHoldContinuationEnabled&&a.Executor==LeashMovementExecutor.Ours&&a.ShortHold.FrameWasContinuation)
+            world=a.ShortHold.CommandAxes(a.Handle,a.Life,pawn?.BotBrain?.EntityHandle??0,a.Port.Parameters.Epoch,intent.DecisionTick,tick,
+                GlobalVars.CurTime,running&&ownCommandFresh&&!frameReleased&&!commandReleased,ShortHoldSafety(a));
         bool nullLegDelegated=NullLegCommandCurrent(a,intent,tick,running);
         if(nullLegDelegated)world=null; // Same native-axis ownership as the Valve executor.
         if(holdObserved&&a.Executor==LeashMovementExecutor.Ours)world=holdJoined?Vector2.Zero:null;

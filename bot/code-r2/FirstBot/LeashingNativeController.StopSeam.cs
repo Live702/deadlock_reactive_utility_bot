@@ -7,7 +7,7 @@ using MetaBot.Movement.Legacy;
 internal static partial class LeashingNativeController
 {
     internal static object SeamConfiguration=>new{holdDelivery=HoldDeliveryEnabled,ownArrival=OwnArrivalInhibitEnabled,
-        w1=HoldRetaskW1Enabled,nullShortLegDelegation=OwnNullLegDelegationEnabled,binding="w1-command-before-frame-lag1",maximumFrameLagTicks=1};
+        w1=HoldRetaskW1Enabled,nullShortLegDelegation=OwnNullLegDelegationEnabled,shortHoldContinuation=OwnShortHoldContinuationEnabled,shortHoldMaximumSeconds=MetaBot.Movement.Legacy.OwnShortHoldContinuation.MaximumSeconds,binding="w1-command-before-frame-lag1",maximumFrameLagTicks=1};
     private static bool StopSeamEnabled=>HoldDeliveryEnabled||OwnArrivalInhibitEnabled;
 
     // The only native Stop port used by the combined binding. Entry permission

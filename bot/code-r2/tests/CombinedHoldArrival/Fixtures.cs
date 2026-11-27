@@ -50,6 +50,7 @@ internal static partial class LeashingNativeController
  {
   internal uint Handle=1,Life=1;internal int Team=2,Lane=1;internal LeashMovementExecutor Executor=LeashMovementExecutor.Ours;
   internal readonly HoldDeliveryState HoldDelivery=new();
+  internal readonly OwnShortHoldContinuation ShortHold=new();
   internal bool PendingIntervalCancellation;internal uint PendingCancellationLife,PendingCancellationBrain;
         internal long CommonCancellationDeferred,CommonCancellationDrained,CommonCancellationDropped;
         internal int CommonStopReturnedTick=-1;internal ulong CommonStopReturnedInterval;
