@@ -68,6 +68,7 @@ internal class CBaseEntity
     internal int MaximumHealth=100;
     internal int GetMaxHealth()=>MaximumHealth;
     internal static CBaseEntity? FromHandle(uint h)=>Entities.GetValueOrDefault(h);
+    internal static T? FromHandle<T>(uint h) where T:CBaseEntity=>FromHandle(h) as T;
 }
 internal sealed class CCitadelPlayerPawn:CBaseEntity
 {
@@ -132,7 +133,7 @@ internal static class Nav
 internal static class LaneGeometryCatalog {internal static IReadOnlyDictionary<int,LaneGeometry> Current=new Dictionary<int,LaneGeometry>();}
 internal static class TeamKnowledge {internal const float ObserverRange=2500;}
 internal static class StructureSafetyObserver {internal static float? RuntimeGuardianRange()=>Input.Current.GuardianRange;}
-internal sealed class CCitadelUserCmdPB;
+internal sealed class CCitadelUserCmdPB {internal object? Base=new();}
 internal sealed class NavPathFollower
 {
     internal bool IsFinished;internal int Index;internal float ArriveRadius=25;internal Route Path=new();
@@ -172,7 +173,7 @@ internal static partial class ProductionSubject
     private static void EmitDecision(Actor a,SelectionResult selected,bool changed)=>LastSelection=selected;
     private static void CaptureBearing(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame){}
     internal static void ResetPass(){foreach(var a in Actors.Values)a.Profile.Dispose();Actors.Clear();LastSelection=null;}
-    internal static ReplayRow Execute(ControllerFrame f,JsonElement profile)
+    internal static ReplayRow Execute(ControllerFrame f,JsonElement profile,Action? beforeSnapshot=null)
     {
         Input.Set(f);PositionEvaluations.Clear();LastDelegationBoundary=null;
         if(f.Reset)
@@ -196,6 +197,7 @@ internal static partial class ProductionSubject
         }
         if(f.Plan){LastSelection=null;Plan(a,pawn);}
         if(f.Apply)Apply(pawn,new());
+        beforeSnapshot?.Invoke();
         if(a.Runner.FaultCount!=0)throw new InvalidDataException("Production activity fault");
         var state=JsonSerializer.SerializeToElement(new {curTime=f.CurTime,frameTime=f.FrameTime,context=Context(a),a.Focus,a.Activity,a.LastFace,a.TargetAt,a.EnteredAt,a.CommittedGoal,a.Front,a.Wave,a.OwnGuardian,a.EnemyGuardian,
             delegationBoundary=LastDelegationBoundary,a.DelegationUrgentRevision,a.DelegationThreatOverride,lane=a.Scene.LanePoint,tower=a.Scene.TowerPoint,retreat=a.Scene.RetreatPoint,threat=a.Scene.Threat,commitmentCosts=a.CommitmentCosts,netEnabled=PositionValueEnabled(a),holdAtSelf=a.HoldHistory.Cost(f.Pawn.Position,f.CurTime,false),positionEvaluations=PositionEvaluations.ToArray(),targets=a.Scene.Targets.ToArray(),positions=a.Positions,scores=a.PositionTrace,terms=a.ActivityTerms,a.HotView,a.StructureRetreatBonus,

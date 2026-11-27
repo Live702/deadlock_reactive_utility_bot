@@ -461,6 +461,16 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         _ = hotOrderCancelled; LastIntent=intent; return true;
     }
 
+internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
+    {
+        if(!Actors.TryGetValue(actor,out var a))return;
+        tick=GlobalVars.TickCount; // research callback: actual engine tick, not an inferred command timestamp
+        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+        var b=command.Base;if(b==null)return;
+        bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
+        if(running)SetNativeEnemy(a,pawn!,tick,"command");
+    }
+
 private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
     {
         if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;

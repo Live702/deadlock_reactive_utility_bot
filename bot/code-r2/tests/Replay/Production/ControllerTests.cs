@@ -7,7 +7,7 @@ using MetaBot.Decision.Fixtures;
 namespace Bot.Replay.Production;
 public static class ControllerTests
 {
-    private static JsonElement Profile()
+    internal static JsonElement Profile()
     {
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona.leash-aggressive")!;
         using var doc=JsonDocument.Parse(input);return doc.RootElement.Clone();

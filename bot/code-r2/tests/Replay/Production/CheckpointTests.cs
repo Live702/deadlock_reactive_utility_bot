@@ -22,6 +22,14 @@ internal static class CheckpointTests
         var vector=Checkpoint.Read<Vector3>(Json("""{"X":{"nonFiniteFloat32Bits":"ff800000"},"Y":-0,"Z":1}"""));
         Check(float.IsNegativeInfinity(vector.X));Check(BitConverter.SingleToInt32Bits(vector.Y)==int.MinValue);
         Check(Checkpoint.Read<Dictionary<uint,float>>(Json("""[{"key":5,"value":{"nonFiniteFloat32Bits":"7fc00001"}}]"""))[5] is var f && BitConverter.SingleToUInt32Bits(f)==0x7fc00001);
+        var active=ProductionSubject.ProbeCommandPrefix(true,false,false,true,true,true);
+        Check(active.Chosen!=0&&active.AdmissionTick==64&&active.Captures==1);
+        foreach(var condition in new[]{(false,false,false,true,true,true),(true,true,false,true,true,true),(true,false,true,true,true,true),
+            (true,false,false,false,false,false),(true,false,false,true,false,true),(true,false,false,true,true,false)})
+        {
+            var skipped=ProductionSubject.ProbeCommandPrefix(condition.Item1,condition.Item2,condition.Item3,condition.Item4,condition.Item5,condition.Item6);
+            Check(skipped.AdmissionTick==-1&&skipped.Captures==0);
+        }
         return new{verdict="PASS",checks,scope="strict managed checkpoint decoding; not native execution or full capture replay"};
     }
 }

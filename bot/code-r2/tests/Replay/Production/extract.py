@@ -38,6 +38,10 @@ manifest.append({'path':main,'signature':'Apply prefix through native-aim dispat
 body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(a.Executor==LeashMovementExecutor.Delegation)')]
 parts.append(prefix+'        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);\n        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
 manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
+body=block(native,'internal static void ApplyNativeInput(')
+prefix=body[:body.index('        Vector2? world=')]
+parts.append(prefix+'    }')
+manifest.append({'path':native,'signature':'ApplyNativeInput exact utility prefix through real SetNativeEnemy; composition/actuation suffix excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 delegation='FirstBot/LeashingNativeController.Delegation.cs'
 body=block(delegation,'private static bool ApplyDelegatedMovement(')
 prefix=body[:body.index('        string request="NONE";')]

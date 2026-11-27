@@ -66,4 +66,47 @@ internal static partial class ProductionSubject
         // Execute must retain the explicitly restored state, not reinitialise it from scenario defaults.
         return Execute(f with{Reset=false},profile);
     }
+    internal static ReplayRow ExecuteRecordedCommand(ControllerFrame f,JsonElement profile,JsonElement state,JsonElement planned,JsonElement route,
+        bool basePresent,bool guardStopped,bool windowEnded,bool pawnResolved,bool pawnValid,bool pawnAlive)
+    {
+        ResetPass();Input.Set(f);
+        var actor=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io");Actors[f.Actor]=actor;
+        RestoreRecorded(actor,state,planned,route);
+        bool previousStopped=LeashAiGuard.Stopped,previousWindow=PluginFrameCosts.WindowEnded;
+        try
+        {
+            var row=Execute(f with{Reset=false,Plan=false,Apply=false},profile,()=>
+            {
+                LeashAiGuard.Stopped=guardStopped;PluginFrameCosts.WindowEnded=windowEnded;
+                if(!pawnResolved)CBaseEntity.Entities.Remove(f.Actor);
+                else
+                {
+                    var pawn=(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor];pawn.IsValid=pawnValid;pawn.IsAlive=pawnAlive;
+                }
+                ApplyNativeInput(f.Actor,default,new(){Base=basePresent?new object():null},f.Tick);
+            });
+            var node=System.Text.Json.Nodes.JsonNode.Parse(row.Controller!.Value.GetRawText())!.AsObject();
+            node["NativeChosen"]=actor.NativeChosen;node["NativeAdmissionTick"]=actor.NativeAdmissionTick;
+            return row with{Controller=JsonSerializer.SerializeToElement(node,TapeJson.Options)};
+        }
+        finally{LeashAiGuard.Stopped=previousStopped;PluginFrameCosts.WindowEnded=previousWindow;}
+    }
+
+    internal static (uint Chosen,int AdmissionTick,int Captures) ProbeCommandPrefix(bool basePresent,bool stopped,bool ended,bool resolved,bool valid,bool alive)
+    {
+        var frame=ControllerTests.Frame(64,123.25f,true) with{Apply=false};var profile=ControllerTests.Profile();
+        ResetPass();Execute(frame,profile);
+        var actor=Actors[frame.Actor];
+        bool oldStopped=LeashAiGuard.Stopped,oldEnded=PluginFrameCosts.WindowEnded;
+        try
+        {
+            LeashAiGuard.Stopped=stopped;PluginFrameCosts.WindowEnded=ended;
+            if(!resolved)CBaseEntity.Entities.Remove(frame.Actor);
+            else{var pawn=(CCitadelPlayerPawn)CBaseEntity.Entities[frame.Actor];pawn.IsValid=valid;pawn.IsAlive=alive;}
+            ApplyNativeInput(frame.Actor,default,new(){Base=basePresent?new object():null},frame.Tick);
+            return(actor.NativeChosen,actor.NativeAdmissionTick,Input.AimCaptures);
+        }
+        finally{LeashAiGuard.Stopped=oldStopped;PluginFrameCosts.WindowEnded=oldEnded;}
+    }
+
 }

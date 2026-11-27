@@ -117,6 +117,11 @@
       "sha256": "ec30cae58613c4238d193150ad43dec5dffb4ef708c8dcea9ae1d13e1497a49c"
     },
     {
+      "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+      "signature": "ApplyNativeInput exact utility prefix through real SetNativeEnemy; composition/actuation suffix excluded",
+      "sha256": "6b0a26345cc48fb3a76eeb12268e24e78d207cbd1e09802a50806c755d4d9f29"
+    },
+    {
       "path": "FirstBot/LeashingNativeController.Delegation.cs",
       "signature": "ApplyDelegatedMovement managed goal-state prefix; native actuator tail excluded",
       "sha256": "6bb45531f516d3e711454adf815a643cfd540652a1dab8d4fc03c4e540e99c62"
