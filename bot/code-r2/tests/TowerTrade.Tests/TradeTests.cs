@@ -7,7 +7,7 @@ using MetaBot.Decision.Activities;
 using MetaBot.Decision.Selection;
 using Xunit;
 using K=Bot.Contracts.EntityKind;
-public sealed class TradeTests
+public sealed partial class TradeTests
 {
     private static BotSession Actor(uint life=1)=>new(new(1),new(1),new(1),new(life));
     private static Fact<T> Known<T>(T value,double time=10,double error=0)

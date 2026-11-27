@@ -1,6 +1,6 @@
 {
   "schema": "mm-v1",
-  "scope": "Tower-trade module and actual compatibility seam; all mutants must compile and fail tests",
+  "scope": "Tower-trade module and actual compatibility seam; all mutants must compile and fail tests; n9 five optimistic survivors plus defender-overwrite regression; X4 now tests fresh own-pose evidence, not expiry merely from standing still",
   "mutations": [
     {
       "id": "T01-negative-rank-as-value",
@@ -127,6 +127,42 @@
       "file": "src/Utility/TowerTradePolicy.cs",
       "anchor": "Math.Max(0,t.EffectiveDpsLower!.Value.Value.Value-Error(t.EffectiveDpsLower))",
       "replace": "dps.Value"
+    },
+    {
+      "id": "R_E2-max-speed-without-discount",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Max()"
+    },
+    {
+      "id": "R_E3-drop-ten-second-exit-cap",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!float.IsFinite(seconds)||seconds>10",
+      "replace": "!float.IsFinite(seconds)"
+    },
+    {
+      "id": "R_X4-accept-stale-own-pose",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "at-lastPoseAt>.25",
+      "replace": "at-lastPoseAt>500"
+    },
+    {
+      "id": "R_X5-drop-Hoeffding-lower-bound",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "(float)Math.Max(0,mean-Math.Sqrt(Math.Log(20)/(2*w.Samples.Count)))",
+      "replace": "(float)mean"
+    },
+    {
+      "id": "R_X6-one-damage-window",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "w.Samples.Count<8",
+      "replace": "w.Samples.Count<1"
+    },
+    {
+      "id": "R_DD-overwrite-computed-defenders",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "DefenderDps=defenders,",
+      "replace": "DefenderDps=Estimate(new HpPerSecond(50)),"
     }
   ]
 }

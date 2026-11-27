@@ -10,7 +10,7 @@ public sealed record TowerKillForecast(bool Complete,float EscapeSeconds,float E
 // Perception-owned history and forecast. It never reads a backend's private route.
 public sealed class StaticTowerKillPerception
 {
-    private BotSession owner;private bool begun;private double lastPoseAt=double.NegativeInfinity,lastMovingAt=double.NegativeInfinity;
+    private BotSession owner;private bool begun;private double lastPoseAt=double.NegativeInfinity;
     private Vector3 lastPose;private readonly Queue<float> speeds=[];
     private double nominalShots;private readonly Dictionary<EntityRef,Window> windows=[];
     private sealed class Window
@@ -22,17 +22,20 @@ public sealed class StaticTowerKillPerception
     {
         if(begun&&owner==session)return;
         owner=session;begun=true;speeds.Clear();windows.Clear();nominalShots=0;
-        lastPoseAt=lastMovingAt=double.NegativeInfinity;
+        lastPoseAt=double.NegativeInfinity;
     }
     public void Pose(BotSession actor,double at,Vector3 position)
     {
-        Begin(actor);double dt=at-lastPoseAt;
+        Begin(actor);
+        if(!double.IsFinite(at)||!Finite(position))
+        {speeds.Clear();windows.Clear();lastPoseAt=double.NegativeInfinity;return;}
+        double dt=at-lastPoseAt;
         if(dt>0&&dt<=.5&&float.IsFinite(position.X)&&float.IsFinite(position.Y)&&float.IsFinite(position.Z))
         {
             float v=Vector2.Distance(new(lastPose.X,lastPose.Y),new(position.X,position.Y))/(float)dt;
-            if(v>=32&&v<=1000){speeds.Enqueue(v);if(speeds.Count>16)speeds.Dequeue();lastMovingAt=at;}
+            if(v>=32&&v<=1000){speeds.Enqueue(v);if(speeds.Count>16)speeds.Dequeue();}
         }
-        if(dt<0){speeds.Clear();windows.Clear();lastMovingAt=double.NegativeInfinity;}
+        if(dt<0){speeds.Clear();windows.Clear();}
         lastPoseAt=at;lastPose=position;
     }
     public void Shot(BotSession actor,float nominalDamage)
@@ -68,7 +71,10 @@ public sealed class StaticTowerKillPerception
         Begin(actor);
         TowerKillForecast No(string why,float speed=0,int samples=0)=>new(false,0,0,0,0,speed,samples,why,default);
         if(!windows.TryGetValue(target,out var w)||at-w.LastSeen>.25||w.Samples.Count<8)return No("DamageSamplesInsufficient");
-        if(speeds.Count<3||at-lastMovingAt>5)return No("OwnSpeedUnavailable",samples:w.Samples.Count);
+        // Per-life locomotion estimate survives stationary shooting. Current pose
+        // evidence must still be fresh; missing/stale input cannot renew the model.
+        if(speeds.Count<3||!double.IsFinite(at)||at<lastPoseAt||at-lastPoseAt>.25||!Finite(self))
+            return No("OwnSpeedUnavailable",samples:w.Samples.Count);
         float speed=speeds.Min()*.65f; // explicit travel-forecast discount, not a native speed cap
         double mean=w.Samples.Average();
         // Bounded-fraction Hoeffding lower estimate. Nominal95% under the declared
@@ -111,6 +117,13 @@ public sealed class StaticTowerKillPerception
         if(!forecast.Complete)return target;
         Fact<T> Known<T>(T value)=>new(KnowledgeState.Known,new(true,value),default,stamp);
         Fact<T> Estimate<T>(T value)=>new(KnowledgeState.Estimated,new(true,value),new(true,0),stamp);
+        // Keep the computed defender fact, its uncertainty and original stamp.
+        // The50DPS conservative floor is a modelled prior, never a new observation.
+        var defenders=target.DefenderDps;
+        if(defenders.State is KnowledgeState.Known or KnowledgeState.Estimated
+            &&defenders.Value.HasValue&&float.IsFinite(defenders.Value.Value.Value)
+            &&defenders.Value.Value.Value>=0&&defenders.Value.Value.Value<50)
+            defenders=defenders with{State=KnowledgeState.Estimated,Value=new(true,new HpPerSecond(50))};
         return target with
         {
             EscapeTime=Estimate(new Seconds(forecast.EscapeSeconds)),SafeExit=Known(true),
@@ -118,7 +131,7 @@ public sealed class StaticTowerKillPerception
             EffectiveDpsLower=Estimate(new HpPerSecond(forecast.EffectiveDpsLower)),
             DamageModelConfidence=Estimate(new Fraction(forecast.NominalConfidence)),
             StructureDps=Estimate(new HpPerSecond(forecast.CoverDps)),FriendlyTankProbability=Known(new Fraction(0)),
-            DefenderDps=Estimate(new HpPerSecond(50)),ApproachTime=Known(new Seconds(0))
+            DefenderDps=defenders,ApproachTime=Known(new Seconds(0))
         };
     }
     private static bool Finite(Vector3 v)=>float.IsFinite(v.X)&&float.IsFinite(v.Y)&&float.IsFinite(v.Z);
