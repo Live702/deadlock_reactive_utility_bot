@@ -137,8 +137,9 @@ internal static partial class LeashingNativeController
         if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped&&!inhibitOwnArrival&&!releaseOwnArrival)
         {
             uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
-            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
-                retryOutsideArrivalRadius:a.Executor==LeashMovementExecutor.Ours?a.Follower?.ArriveRadius??25:null);
+            destination=RouteValveGoal(a,pawn,destination);
+            var reason=StableValveHandover(a,a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
+                retryOutsideArrivalRadius:a.Executor==LeashMovementExecutor.Ours?a.Follower?.ArriveRadius??25:null));
             if(a.Executor==LeashMovementExecutor.Ours)
             {
                 if(reason!=MoveOrderReason.None){a.Follower=null;a.BootstrapActive=false;a.NextPath=0;}
@@ -179,8 +180,10 @@ internal static partial class LeashingNativeController
             if(reason!=MoveOrderReason.None)
             {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
         }
+        else if(DebounceValveRelease(a,intent.Actor,intent.Tick)) { /* keep the active Valve order through a transient non-move tick */ }
         else
         {
+            ValveOrderReleased(a);
             EndNullLegDelegation(a,"HoldArrivalOrStale");
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
             if(!releaseOwnArrival&&(nativeGoalActive||ownArrivalEnabled&&inhibitOwnArrival)&&brain is{IsValid:true})
