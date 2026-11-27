@@ -4,7 +4,7 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private sealed class Actor",
-      "sha256": "0dc291e05cc9e4615505b662d9c25e6c916e67c44d3d5bcf46fab56fef7c63ad"
+      "sha256": "294adaa6f3a71c96c74fb85a8764901cbab0ba2aba66753b8f212b87cac3acd6"
     },
     {
       "path": "FirstBot/LeashingNativeController.MovementReports.cs",
@@ -114,7 +114,7 @@
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
       "signature": "ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded",
-      "sha256": "ec30cae58613c4238d193150ad43dec5dffb4ef708c8dcea9ae1d13e1497a49c"
+      "sha256": "048090de20368e673ead11b65f4f39a6a50289dfdf689d961e867e4b823487b3"
     },
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",

@@ -173,4 +173,6 @@ public sealed class GoalDelegationAdapter
         =>new(action,reason,Mode,leg,profile.Tolerance,Mode==DelegationMode.Hold?MathF.Max(0,now-holdAt):0);
     private static bool Usable(Vector3 point)=>PositionEstimate.Finite(point)
         &&MathF.Abs(point.X)!=float.MaxValue&&MathF.Abs(point.Y)!=float.MaxValue&&MathF.Abs(point.Z)!=float.MaxValue;
+    public void CancelMovementRequest()
+    {initialized=false;requestedMove=false;Mode=DelegationMode.Released;}
 }

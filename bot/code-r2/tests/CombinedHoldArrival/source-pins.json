@@ -1,0 +1,16 @@
+{
+  "reason": "n6 combined L4 seam checkpoint before cleared W1 binding",
+  "sources": {
+    "FirstBot/LeashingNativeController.NativeAim.cs": "a5154e62ebf80c77cf42919d8ca28440a9eccde2843253b9b632f10bb8a03fe3",
+    "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "c63b9adaf9b15750012a58617ad0aba0af1628382038d726241071369ed6c004",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4f91fa296d09d789b52a069d705234677e33115fe8229c76e9a0645a1275297a",
+    "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
+    "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "5f10aaaaec2a61ec13755ea9ea942017c4523945994bff5d94540bf33906718a",
+    "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
+    "FirstBot/LeashingNativeController.cs": "86206a1b5ada0e7dbe4c131f5418d2d6c53ab6be7412d9140fb08c924f0814c1",
+    "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
+    "FirstBot/LeashingNativeController.StopSeam.cs": "5d365937718d1ea7367dbd5bb228de1324deede87df748424d5d62304c1e53df",
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e"
+  }
+}

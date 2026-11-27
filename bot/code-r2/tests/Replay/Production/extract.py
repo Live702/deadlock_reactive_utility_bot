@@ -49,11 +49,13 @@ for sig in ['private static void RefreshNativeTarget(','private static void SetN
 body=block(main,'internal static bool Apply(');prefix=body[:body.index('        FiringLease proof=')]
 parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')
 manifest.append({'path':main,'signature':'Apply prefix through native-aim dispatch','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
-body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(a.Executor==LeashMovementExecutor.Delegation)')]
+body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(OwnArrivalInhibitEnabled)')]
 parts.append(prefix+'        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);\n        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
+parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.StopSeam.cs').read_text().splitlines() if 'private static void StopNative(' in l))
+parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.HoldDelivery.cs').read_text().splitlines() if 'private static readonly bool HoldDeliveryEnabled=' in l))
 manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 body=block(native,'internal static void ApplyNativeInput(')
-prefix=body[:body.index('        Vector2? world=')]
+prefix=body[:body.index('        bool ownCommandGuard=')]
 parts.append(prefix+'    }')
 manifest.append({'path':native,'signature':'ApplyNativeInput exact utility prefix through real SetNativeEnemy; composition/actuation suffix excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 delegation='FirstBot/LeashingNativeController.Delegation.cs'

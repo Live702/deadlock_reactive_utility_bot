@@ -51,6 +51,18 @@ private sealed class Actor
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
+        internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
+        internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
+        internal int CommonStopReturnedTick=-1;internal ulong CommonStopReturnedInterval;
+        internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new(),OwnArrivalCommandFreshness=new();
+        internal int OwnArrivalLifeStartedTick;
+        internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;
+        internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
+        internal float OwnArrivalVerticalOffset;internal float NextOwnArrivalDiagnostic,NextOwnArrivalAttemptDiagnostic;
+        internal bool OwnArrivalLastInhibited,OwnArrivalLastReleased;
+        internal long OwnArrivalAttemptUnknown;
+        internal long OwnArrivalAttemptObservations,OwnArrivalJumpAttempts,OwnArrivalMantleAttempts,OwnArrivalInnate1Attempts;
+        internal ulong OwnArrivalLastAttemptBits;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;
         internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
         internal bool DelegationThreatOverride;
@@ -437,9 +449,9 @@ internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
 private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled)
         {
-            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }
@@ -448,6 +460,10 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         _ = hotOrderCancelled; LastIntent=intent; return true;
     }
+
+private static void StopNative(CCitadelPlayerPawn pawn)=>pawn.BotBrain!.Stop();
+
+private static readonly bool HoldDeliveryEnabled=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY")=="1";
 
 internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
     {

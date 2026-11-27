@@ -1,0 +1,202 @@
+[
+  {
+    "id": "H1-no-arrival-guard",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "anchor": "bool inhibitOwnArrival=ownArrivalEnabled",
+        "replace": "bool inhibitOwnArrival=false&&ownArrivalEnabled"
+      }
+    ]
+  },
+  {
+    "id": "H2-strict25",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "dz*dz<=(double)radius*radius",
+        "replace": "dz*dz<(double)radius*radius"
+      }
+    ]
+  },
+  {
+    "id": "H3-XY-only",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "double dz=metric==DistanceMetric.SpatialXYZ?",
+        "replace": "double dz=false&&metric==DistanceMetric.SpatialXYZ?"
+      }
+    ]
+  },
+  {
+    "id": "H4-facing-fallback",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "anchor": "bool noOwnPropulsion=OwnArrivalInhibitEnabled",
+        "replace": "bool noOwnPropulsion=false&&OwnArrivalInhibitEnabled"
+      }
+    ]
+  },
+  {
+    "id": "H5-unknown-self-accepted",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "anchor": "&&a.OwnArrivalIntentLife==a.Life&&a.SelfPoseKnown",
+        "replace": "&&a.OwnArrivalIntentLife==a.Life"
+      }
+    ]
+  },
+  {
+    "id": "H6-Hold60-ignored",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "||holdOnly||!moveRequested",
+        "replace": "||!moveRequested"
+      }
+    ]
+  },
+  {
+    "id": "H7-delayed-stale-release",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "if(!Released){Released=true;ReleaseTransitions++;}",
+        "replace": "if(StaleSeconds>=1&&!Released){Released=true;ReleaseTransitions++;}"
+      }
+    ]
+  },
+  {
+    "id": "H8-Innate1-unobserved",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "|(1UL<<44); // Jump",
+        "replace": "; // Jump"
+      }
+    ]
+  },
+  {
+    "id": "H9-old-axes-retained",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "anchor": "a.NativeWorldMove=intent.MoveRequested&&length>1?",
+        "replace": "if(length>1)a.NativeWorldMove=intent.MoveRequested&&length>1?"
+      }
+    ]
+  },
+  {
+    "id": "H10-entry-Stop-spam",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs",
+        "anchor": "if(claimed){SuppressedClaims++;return false;}",
+        "replace": "if(claimed){claimed=false;completed=false;}"
+      }
+    ]
+  },
+  {
+    "id": "H11-old-life-scalar",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "&&intentLife==life",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "id": "H12-pre-life-scalar",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "decisionTick>=lifeStartedTick&&",
+        "replace": ""
+      }
+    ]
+  },
+  {
+    "id": "H13-stale-scalar-zeroed",
+    "edits": [
+      {
+        "path": "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs",
+        "anchor": "released||!fresh?null:world",
+        "replace": "released?null:fresh?world:Vector2.Zero"
+      }
+    ]
+  },
+  {
+    "id": "H14-stale-Hold-Stop",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+        "anchor": "{ReleaseCommonStop(a,StopIntervalRelease.Stale);return false;}",
+        "replace": "{StopNative(pawn);ReleaseCommonStop(a,StopIntervalRelease.Stale);return false;}"
+      }
+    ]
+  },
+  {
+    "id": "C1-arrived-Move-releases",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+        "anchor": "        if(!requested)\n        {",
+        "replace": "        if(!requested)\n        {\n            ReleaseCommonStop(a,StopIntervalRelease.Translation);"
+      }
+    ]
+  },
+  {
+    "id": "C2-no-route-releases",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "anchor": "                    // A finished/unavailable route",
+        "replace": "                    ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Translation);\n                    // A finished/unavailable route"
+      }
+    ]
+  },
+  {
+    "id": "C3-translation-keeps-owner",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "        a.HoldDelivery.ReleaseForMovement(a.Handle,a.Life,GlobalVars.TickCount,",
+        "replace": "        if(a.Handle==0)a.HoldDelivery.ReleaseForMovement(a.Handle,a.Life,GlobalVars.TickCount,"
+      }
+    ]
+  },
+  {
+    "id": "C4-failed-Stop-ACK",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "owner.CompleteEntry(returned,alreadyStopped);",
+        "replace": "owner.CompleteEntry(true,alreadyStopped);"
+      }
+    ]
+  },
+  {
+    "id": "C5-Hold-skip-arrival-stamp",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "        a.OwnArrivalInhibited=a.HoldDelivery.Fresh;",
+        "replace": "        a.OwnArrivalInhibited=false;"
+      }
+    ]
+  },
+  {
+    "id": "C6-command-gap-keeps-owner",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "anchor": "if(holdObserved&&!holdJoined)ReleaseCommonStop",
+        "replace": "if(false&&holdObserved&&!holdJoined)ReleaseCommonStop"
+      }
+    ]
+  }
+]

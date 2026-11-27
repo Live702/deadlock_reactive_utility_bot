@@ -44,21 +44,56 @@ internal static partial class LeashingNativeController
             var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
         }
     }
+    // Default OFF pending native arrival/jump and fidelity confirmation (n2 20.54.12).
+    private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled)
         {
-            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
+        if(OwnArrivalInhibitEnabled)
+        {
+            if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
+            a.OwnArrivalIntentLife=a.Life;
+        }
+        if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
+        {a.HotCancelNative=false;StampHoldArrivalObservation(a);ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}
+        if(HoldDeliveryEnabled&&a.HotCancelNative)
+        {
+            if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
+            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
+            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+        }
+        if(StopSeamEnabled&&(intent.Actor!=a.Handle||intent.Tick!=GlobalVars.TickCount
+            ||intent.Epoch!=a.Port.Parameters.Epoch||LeashAiGuard.Stopped||PluginFrameCosts.WindowEnded))
+        {
+            ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Stale);
+            a.OwnArrivalFreshness.Observe(a.Life,GlobalVars.CurTime,false);
+            ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+        }
+        if(a.Executor==LeashMovementExecutor.Delegation)
+        {
+            ReleaseStopForReplacement(a,pawn,intent);
+            return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
+        }
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
-        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)
+        Vector3 executionSelf=move;
+        bool ownArrivalEnabled=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
+        bool ownExecutionFresh=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn.IsValid&&pawn.IsAlive&&intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&a.OwnArrivalIntentLife==a.Life&&a.SelfPoseKnown
+            &&PositionEstimate.Finite(executionSelf)&&(!intent.Stand.HasValue||PositionEstimate.Finite(destination));
+        bool releaseOwnArrival=ownArrivalEnabled&&a.OwnArrivalFreshness.Observe(a.Life,GlobalVars.CurTime,ownExecutionFresh);
+        bool inhibitOwnArrival=ownArrivalEnabled
+            &&MetaBot.Movement.Legacy.OwnArrivalInhibit.MustStop(intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&a.OwnArrivalIntentLife==a.Life,
+                a.SelfPoseKnown,intent.Stand.HasValue,intent.MoveRequested,intent.HoldOnly,executionSelf,destination,
+                MetaBot.Movement.Legacy.OwnArrivalInhibit.MechanicalRadius,Bot.Contracts.DistanceMetric.SpatialXYZ);
+        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped&&!inhibitOwnArrival&&!releaseOwnArrival)
         {
             uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
             var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
@@ -70,8 +105,19 @@ internal static partial class LeashingNativeController
                 // Hint Valve's OWN navigation/facing with our route point. Our final
                 // usercmd axes stay authoritative; this never writes native view.
                 Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
-                if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
+                bool noOwnPropulsion=OwnArrivalInhibitEnabled
+                    &&!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move);
+                if(noOwnPropulsion)
                 {
+                    // A finished/unavailable route is not a request for Valve to navigate
+                    // to the stand as a facing fallback. Preserve path retry/backoff state.
+                    if(a.NativeFacingOrder.Active&&brain is{IsValid:true})
+                        RequestNoTranslationStop(a,pawn,MetaBot.Movement.Legacy.NoTranslationReason.NoPropulsion,ownExecutionFresh,hotOrderCancelled);
+                    a.NativeFacingOrder.Clear();a.NeedsJump=false;
+                }
+                else if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
+                {
+                    ReleaseStopForReplacement(a,pawn,intent);
                     var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
                     if(facingReason!=MoveOrderReason.None)
                     {
@@ -85,7 +131,7 @@ internal static partial class LeashingNativeController
                 else a.NativeFacingOrder.Clear();
             }
             else if(reason!=MoveOrderReason.None)
-            {var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
+            {ReleaseStopForReplacement(a,pawn,intent);var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
             if(reason!=MoveOrderReason.None)
             {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
@@ -93,12 +139,24 @@ internal static partial class LeashingNativeController
         else
         {
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
-            if(nativeGoalActive&&brain is{IsValid:true})brain.Stop();
+            if(!releaseOwnArrival&&(nativeGoalActive||ownArrivalEnabled&&inhibitOwnArrival)&&brain is{IsValid:true})
+            {
+                if(StopSeamEnabled)
+                    RequestNoTranslationStop(a,pawn,MetaBot.Movement.Legacy.NoTranslationReason.Arrival,ownExecutionFresh,hotOrderCancelled);
+                else if(!hotOrderCancelled)StopNative(pawn);
+            }
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
+        if(ownArrivalEnabled&&releaseOwnArrival)ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Stale);
+        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
+            ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
+        a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;
+        a.OwnArrivalObservedTick=GlobalVars.TickCount;
+        a.OwnArrivalVerticalOffset=intent.Stand.HasValue?destination.Z-executionSelf.Z:0;
         var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
         a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
         a.ExecutorMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;a.ExecutorCalls++;a.ExecutorTotalMs+=a.ExecutorMs;a.ExecutorMaxMs=Math.Max(a.ExecutorMaxMs,a.ExecutorMs);
+        RecordOwnArrivalFrame(a);
         // Cached movement only. In research the actual native command retains view/Attack/Reload.
         scratch.Base!.Forwardmove=a.NativeWorldMove.X;scratch.Base.Leftmove=a.NativeWorldMove.Y;
         if(GlobalVars.CurTime>=a.NextContext)
@@ -116,14 +174,34 @@ internal static partial class LeashingNativeController
         var b=command.Base;if(b==null)return;
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
+        bool ownCommandGuard=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
+        bool ownCommandFresh=MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(intent.Fresh(tick),intent.DecisionTick,
+            a.OwnArrivalLifeStartedTick,a.OwnArrivalIntentLife,a.Life);
+        bool commandReleased=ownCommandGuard&&running&&a.OwnArrivalCommandFreshness.Observe(a.Life,GlobalVars.CurTime,ownCommandFresh);
+        bool frameReleased=ownCommandGuard&&a.OwnArrivalFreshness.CurrentLife==a.Life&&a.OwnArrivalFreshness.Released;
+        bool holdObserved=HoldDeliveryEnabled&&a.HoldDelivery.Requested;
+        bool holdJoined=holdObserved&&HoldCommandJoined(a,intent,tick,running);
+        float nativeHoldForward=b.Forwardmove,nativeHoldLeft=b.Leftmove;
+        if(holdObserved&&!holdJoined)ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Stale);
+        if(ownCommandGuard&&(frameReleased||commandReleased))ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Stale);
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
-            ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+            ?ownCommandGuard?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,frameReleased||commandReleased,
+                ownCommandFresh,new Vector2(intent.Forward,intent.Left))
+                :running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        if(holdObserved&&a.Executor==LeashMovementExecutor.Ours)world=holdJoined?Vector2.Zero:null;
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
+        if(holdJoined&&a.Executor==LeashMovementExecutor.Ours)ZeroHoldTranslation(command);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
+        if(holdObserved)ObserveHoldNativeIntent(a,pawn,tick,holdJoined,nativeHoldForward,nativeHoldLeft,b.Forwardmove,b.Leftmove);
+        if(holdObserved)RecordHoldDelivery(a,pawn,"command",!holdJoined,b.Forwardmove,b.Leftmove,command);
         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,
+                ownArrivalGuard=ownCommandGuard,ownAxesReleased=running&&(frameReleased||commandReleased),
+                ownCommandFresh,commandStaleCalls=a.OwnArrivalCommandFreshness.StaleCalls,
+                commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
+                finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
         ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim
         a.NativeInputCalls++;a.NativeInputTick=tick;
         var finalButtons=b.ButtonsPb;var finalView=b.Viewangles;

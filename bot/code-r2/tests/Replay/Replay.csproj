@@ -3,7 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors><NoWarn>$(NoWarn);CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Production/Subject.Generated.cs" />
@@ -36,4 +36,4 @@
 <ItemGroup><Compile Condition="Exists('../../FirstBot/PerceptionRange.cs')" Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Condition="Exists('../../src/Perception/Perception.csproj')" Include="../../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup>
 <Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="HostBinding/LegacyPerceptionFacade.cs" />
 <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
-</ItemGroup><ItemGroup Condition="!Exists('../../FirstBot/PerceptionRange.cs')"><Compile Remove="Production/LegacyTargetCompatibility.cs" /></ItemGroup></Project>
+</ItemGroup><ItemGroup Condition="!Exists('../../FirstBot/PerceptionRange.cs')"><Compile Remove="Production/LegacyTargetCompatibility.cs" /></ItemGroup><ItemGroup><Compile Include="../../FirstBot/Movement/Legacy/OwnArrivalInhibit.cs" Link="Movement/OwnArrivalInhibit.cs"/><Compile Include="../../FirstBot/Movement/Legacy/HoldDeliveryState.cs" Link="Movement/HoldDeliveryState.cs"/><Compile Include="../../FirstBot/Movement/Legacy/NoTranslationStopOwner.cs" Link="Movement/NoTranslationStopOwner.cs"/></ItemGroup></Project>
