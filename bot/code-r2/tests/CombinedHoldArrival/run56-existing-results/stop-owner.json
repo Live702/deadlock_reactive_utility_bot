@@ -1,0 +1,7 @@
+{
+  "schema": "shared-stop-owner-tests-v1",
+  "verdict": "PASS",
+  "checks": 94,
+  "failures": [],
+  "scope": "production shared interval component only; L4 actuator wiring and both-flags proof still required"
+}

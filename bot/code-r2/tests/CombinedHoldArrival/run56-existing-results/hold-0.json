@@ -1,0 +1,8 @@
+{
+  "schema": "hold-delivery-tests-v1",
+  "verdict": "PASS",
+  "enabled": false,
+  "checks": 12246,
+  "failures": [],
+  "scope": "actual production Hold frame/Stop and command-filter methods plus lifecycle; actual native frame dispatch, delegated request prefix and final command composition executed"
+}

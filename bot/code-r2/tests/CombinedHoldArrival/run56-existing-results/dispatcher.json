@@ -1,0 +1,34 @@
+[
+  {
+    "verdict": "PASS",
+    "checks": 2,
+    "hold": false,
+    "arrival": false,
+    "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven",
+    "exit": 0
+  },
+  {
+    "verdict": "PASS",
+    "checks": 4,
+    "hold": true,
+    "arrival": false,
+    "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven",
+    "exit": 0
+  },
+  {
+    "verdict": "PASS",
+    "checks": 17,
+    "hold": false,
+    "arrival": true,
+    "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven",
+    "exit": 0
+  },
+  {
+    "verdict": "PASS",
+    "checks": 91,
+    "hold": true,
+    "arrival": true,
+    "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven",
+    "exit": 0
+  }
+]
