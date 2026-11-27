@@ -21,7 +21,7 @@ ENV_KEYS=['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE','
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
-    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55,56,57,58,59,60,61,62,63,64,65,66,67):
+    if PROFILE.get('skipLaunchRehash'):
         p=Path(p).resolve()
         if p.name=='FirstBot.dll':return PROFILE['source']['pluginSHA256']
         if p==ROOT/'server/game/bin/win64/deadworks.exe':return PROFILE['stagedHostSHA256']
