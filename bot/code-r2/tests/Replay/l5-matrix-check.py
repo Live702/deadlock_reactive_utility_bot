@@ -191,7 +191,9 @@ def main():
         if code or receipt.get("verdict") != "PASS" or receipt.get("scenarioFailures") != 0 or receipt.get("boundaryFailures") != 0 or receipt.get("intentFailures") != 0 or receipt.get("deterministic") is not True or receipt.get("controlsPassed") is not True or len(receipt.get("scenarios", [])) != 18:
             raise ValueError("strict18 EI control did not pass")
         for row in catalogue:
-            target = root / row["file"]
+            target = (root / row["file"]).resolve()
+            if not target.is_relative_to(root.resolve()):
+                raise ValueError("mutation target outside disposable source")
             original = target.read_bytes()
             result = {"id": row["id"], "gate": row["gate"], "verdict": "ERROR"}
             try:
@@ -246,6 +248,7 @@ def main():
     report = {"schema": "l5-current-control-standing-matrix-v1", "gateStatus":
               "PASS" if full and passed else "PARTIAL" if passed else "FAIL",
               "fullStandingMatrix": full, "sourcePin": provenance["revision"],
+              "catalogueSHA256": hashlib.sha256((root / "tests/Replay/mutation-matrix.json").read_bytes()).hexdigest(),
               "baselineError": baseline_error, "results": results, "evidence": str(out),
               "frozenGoldensUnchanged": True, "frozenGoldenHashes": frozen,
               "diagnosticProjection": list(DIAGNOSTICS),
