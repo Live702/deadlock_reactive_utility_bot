@@ -1,0 +1,12 @@
+{
+  "sourceRevision": "b888efc6ad24b4c67a0e54d2c2d30bc141139622",
+  "files": {
+    "contract-build.log": "14f835489bf614c20f453b77911b3610a1e823a7d34d13bd9cb2a9fc45620fd4",
+    "contract-on.json": "05be0b9aae7db06dc712bf28c318fabe41ba7f84ca2f9a068d87e435d461b4b8",
+    "ready.json": "acdb2fa28c6b51b2fb9734a146fe58c707b182dcac917c2c4f301515bd1bc40b",
+    "two-mutants.json": "089c7b21c2fe49d3f17b3b5d336ed65c6781d0bf0be9c1446a86dfa78cc31d81",
+    "w1-build.log": "dc1b07f07b4c43cec780940e4471f657b299f713b1cb62950cf4bbbaed7b719b",
+    "w1-off.json": "2f3bc4ed3932f3f60b10e32a27af4434753325270eac38567a1b4b06bb5b454e",
+    "w1-on.json": "7bb9be3ce72f16b17660933ead5ac346ab39c2d595c5ba650167a89cd8465048"
+  }
+}

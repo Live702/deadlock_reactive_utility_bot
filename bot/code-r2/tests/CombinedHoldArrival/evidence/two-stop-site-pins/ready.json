@@ -1,0 +1,15 @@
+{
+  "status": "READY_FOR_REVIEW_HELD_DEFAULT_OFF",
+  "testedSource": "b888efc6ad24b4c67a0e54d2c2d30bc141139622",
+  "confirmedProduction": "cb3a15c771c192b98f109bd7c47d070a2256ff96",
+  "productionDiffEmpty": true,
+  "newMutantsKilled": 2,
+  "invalidBuilds": 0,
+  "invalidExecutions": 0,
+  "expandedBaseline": 91,
+  "w1On": 834,
+  "w1Off": 770,
+  "scope": "exact call-site pin tests plus stale-authority defence; native effects unmeasured",
+  "priorEvidence": "evidence/073ba78",
+  "priorMatrixStatus": "unchanged confirmed production; full29+21 matrices not rerun for this tests-only change"
+}

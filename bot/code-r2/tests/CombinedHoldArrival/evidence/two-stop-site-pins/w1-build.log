@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n6-hold-arrival-l4/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Verified production Hold/native-frame/delegated-actuation/command sources
+  CombinedHoldIntentWitness -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n6-hold-arrival-l4/tests/CombinedHoldIntentWitness/bin/Release/net10.0/CombinedHoldIntentWitness.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.55

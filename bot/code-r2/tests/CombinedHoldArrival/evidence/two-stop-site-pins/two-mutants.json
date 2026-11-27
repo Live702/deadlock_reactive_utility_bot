@@ -1,0 +1,176 @@
+{
+  "suite": "seam",
+  "sourceRevision": "b888efc6ad24b4c67a0e54d2c2d30bc141139622",
+  "archiveSHA256": "a4e404110b7b7a8941f3ae44622a4274fd6418e45bb8f62efcd3cf62065975cb",
+  "sourceStayedClean": true,
+  "sourceRevisionUnchanged": true,
+  "archiveUnchanged": true,
+  "baseline": [
+    {
+      "hold": false,
+      "arrival": false,
+      "w1": false,
+      "exit": 0,
+      "report": {
+        "verdict": "PASS",
+        "checks": 2,
+        "hold": false,
+        "arrival": false,
+        "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+      }
+    },
+    {
+      "hold": true,
+      "arrival": false,
+      "w1": false,
+      "exit": 0,
+      "report": {
+        "verdict": "PASS",
+        "checks": 4,
+        "hold": true,
+        "arrival": false,
+        "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+      }
+    },
+    {
+      "hold": false,
+      "arrival": true,
+      "w1": false,
+      "exit": 0,
+      "report": {
+        "verdict": "PASS",
+        "checks": 17,
+        "hold": false,
+        "arrival": true,
+        "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+      }
+    },
+    {
+      "hold": true,
+      "arrival": true,
+      "w1": false,
+      "exit": 0,
+      "report": {
+        "verdict": "PASS",
+        "checks": 91,
+        "hold": true,
+        "arrival": true,
+        "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+      }
+    }
+  ],
+  "results": [
+    {
+      "id": "P1-delegate-before-move-raw-Stop",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": false,
+          "arrival": false,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "checks": 2,
+            "hold": false,
+            "arrival": false,
+            "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+          }
+        },
+        {
+          "hold": true,
+          "arrival": false,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "checks": 4,
+            "hold": true,
+            "arrival": false,
+            "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+          }
+        },
+        {
+          "hold": false,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "checks": 17,
+            "hold": false,
+            "arrival": true,
+            "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "KILLED",
+            "reason": "Delegation cancel-before-move sends no Stop for stale epoch authority"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2-legacy-Apply-raw-Stop",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": false,
+          "arrival": false,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "checks": 2,
+            "hold": false,
+            "arrival": false,
+            "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+          }
+        },
+        {
+          "hold": true,
+          "arrival": false,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "checks": 4,
+            "hold": true,
+            "arrival": false,
+            "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+          }
+        },
+        {
+          "hold": false,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "checks": 17,
+            "hold": false,
+            "arrival": true,
+            "scope": "exact combined production actuator extraction; native calls inert; physical adherence not proven"
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "KILLED",
+            "reason": "legacy Apply stale tick gives no Stop at actual cancellation site"
+          }
+        }
+      ]
+    }
+  ],
+  "verdict": "PASS",
+  "scope": "isolated production actuator extraction; no native or physical movement proof"
+}
