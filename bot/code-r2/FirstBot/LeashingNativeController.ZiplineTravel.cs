@@ -96,6 +96,7 @@ internal static partial class LeashingNativeController
                         s.Route=offer;s.Board=b;s.Exit=e;s.BoardRequested=false;s.Owner=a.UtilityGoals.Actor;
                         s.Trip.Begin(s.Owner,offer,World(original.Stand.Value),World(b),World(e),now,
                             ZiplineCatalogue.Progress(s.Path!,offer.EntryRope),ZiplineCatalogue.Progress(s.Path!,offer.ExitRope));
+                        BeginZiplineMetrics(a,s,World(pawn.Position),World(original.Stand.Value),now);
                     }
                     else s.Reason="NoQualifiedGroundBoardAndExit;WalkFallback";
                 }
@@ -116,6 +117,7 @@ internal static partial class LeashingNativeController
             string schedule=ZiplineTravelPolicy.BoardingSchedule(s.Path!,a.Team,s.Route.Direction);
             bool accepted=pawn.BotBrain is{IsValid:true} brain&&brain.SetSchedule(schedule);
             s.BoardRequested=accepted;s.Boards++;a.NativeOrder.Clear();
+            RecordZiplineMetricRequest(a,true,accepted);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ZIPLINE_BOARD_REQUEST",new{actor=a.Handle,life=a.Life,tick,schedule,accepted,
                 path=s.Route.Path,s.Route.Entry,s.Route.Exit,s.Route.Direction,
                 scope="one native named schedule request; native task owns Zipline input/readiness/facing; return is not attachment"});
@@ -145,6 +147,8 @@ internal static partial class LeashingNativeController
         if(!ZiplineTravelPolicy.DismountAllowed(s.Owner,a.UtilityGoals.Actor,s.Frame,tick,s.Trip.Active,
             s.Command.RequestDismount,s.Command.Pulse,s.ConsumedPulse,pawn.ModifierProp?.HasModifierState(EModifierState.UsingZipline)))return;
         s.ConsumedPulse=s.Command.Pulse;s.Dismounts++;e.Force(InputButton.Mantle);
+        RecordZiplineMetricRequest(a,false);
+        ObserveZiplineTripMetrics(e,true);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_ZIPLINE_DISMOUNT_REQUEST",new{actor=a.Handle,life=a.Life,tick,frame=s.Frame,s.ConsumedPulse,s.Dismounts,
             scope="single fresh Mantle bit48 in actual pre-AbilityThink while CURRENT own UsingZipline; native detach lock can refuse; no success from mount release"});
     }
