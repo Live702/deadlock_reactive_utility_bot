@@ -53,6 +53,7 @@ body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index
 parts.append(prefix+'        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);\n        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
 parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.StopSeam.cs').read_text().splitlines() if 'private static void StopNative(' in l))
 parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.HoldDelivery.cs').read_text().splitlines() if 'private static readonly bool HoldDeliveryEnabled=' in l))
+parts.append(next(l.strip() for l in (ROOT/'FirstBot/LeashingNativeController.NativeAim.cs').read_text().splitlines() if 'private static readonly bool OwnArrivalInhibitEnabled=' in l))
 manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 body=block(native,'internal static void ApplyNativeInput(')
 prefix=body[:body.index('        bool ownCommandGuard=')]

@@ -49,7 +49,7 @@ internal static partial class LeashingNativeController
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative&&!HoldDeliveryEnabled)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled&&!OwnArrivalInhibitEnabled)
         {
             if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
@@ -64,9 +64,9 @@ internal static partial class LeashingNativeController
         }
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {a.HotCancelNative=false;StampHoldArrivalObservation(a);ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}
-        if(HoldDeliveryEnabled&&a.HotCancelNative)
+        if(StopSeamEnabled&&a.HotCancelNative)
         {
-            if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
+            if(pawn.BotBrain is{IsValid:true})hotOrderCancelled=CancelNativeOrder(a,pawn);
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }
@@ -79,7 +79,6 @@ internal static partial class LeashingNativeController
         }
         if(a.Executor==LeashMovementExecutor.Delegation)
         {
-            ReleaseStopForReplacement(a,pawn,intent);
             return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         }
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
@@ -117,7 +116,7 @@ internal static partial class LeashingNativeController
                 }
                 else if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
                 {
-                    ReleaseStopForReplacement(a,pawn,intent);
+                    hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent,move);
                     var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
                     if(facingReason!=MoveOrderReason.None)
                     {
@@ -131,7 +130,7 @@ internal static partial class LeashingNativeController
                 else a.NativeFacingOrder.Clear();
             }
             else if(reason!=MoveOrderReason.None)
-            {ReleaseStopForReplacement(a,pawn,intent);var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
+            {hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent);var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
             if(reason!=MoveOrderReason.None)
             {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}

@@ -198,5 +198,75 @@
         "replace": "if(false&&holdObserved&&!holdJoined)ReleaseCommonStop"
       }
     ]
+  },
+  {
+    "id": "C8-legacy-cancel-bypasses-owner",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "if(!owner.Active){a.PendingIntervalCancellation=false;StopNative(pawn);return true;}",
+        "replace": "if(owner.Active||!owner.Active){a.PendingIntervalCancellation=false;StopNative(pawn);return true;}"
+      }
+    ]
+  },
+  {
+    "id": "C9-deferred-cancel-never-delivered",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "a.CommonCancellationDrained++;StopNative(pawn);return true;",
+        "replace": "a.CommonCancellationDrained++;return true;"
+      }
+    ]
+  },
+  {
+    "id": "C10-zero-route-releases",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "if(a.Executor==LeashMovementExecutor.Ours&&(!routeOutcome.HasValue",
+        "replace": "if(a.Handle==0&&a.Executor==LeashMovementExecutor.Ours&&(!routeOutcome.HasValue"
+      }
+    ]
+  },
+  {
+    "id": "C11-delegate-releases-before-order",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.Delegation.cs",
+        "anchor": "        var order=a.Delegation.Update(",
+        "replace": "        hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent);\n        var order=a.Delegation.Update("
+      }
+    ]
+  },
+  {
+    "id": "C12-deferred-cancel-replayed",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;\n        a.PendingIntervalCancellation=false;",
+        "replace": "bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;"
+      }
+    ]
+  },
+  {
+    "id": "C13-stale-retains-deferred-cancel",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "        a.PendingIntervalCancellation=false;\n        // Releasing an old mechanical owner",
+        "replace": "        // Releasing an old mechanical owner"
+      }
+    ]
+  },
+  {
+    "id": "C14-old-life-cancellation-drains",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;",
+        "replace": "bool sameOwner=true;"
+      }
+    ]
   }
 ]

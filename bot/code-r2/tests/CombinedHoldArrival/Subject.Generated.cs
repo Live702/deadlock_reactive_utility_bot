@@ -7,7 +7,7 @@ internal static partial class LeashingNativeController {
 private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative&&!HoldDeliveryEnabled)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled&&!OwnArrivalInhibitEnabled)
         {
             if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
@@ -22,9 +22,9 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {a.HotCancelNative=false;StampHoldArrivalObservation(a);ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}
-        if(HoldDeliveryEnabled&&a.HotCancelNative)
+        if(StopSeamEnabled&&a.HotCancelNative)
         {
-            if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
+            if(pawn.BotBrain is{IsValid:true})hotOrderCancelled=CancelNativeOrder(a,pawn);
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }
@@ -37,7 +37,6 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         if(a.Executor==LeashMovementExecutor.Delegation)
         {
-            ReleaseStopForReplacement(a,pawn,intent);
             return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         }
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
@@ -75,7 +74,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
                 }
                 else if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
                 {
-                    ReleaseStopForReplacement(a,pawn,intent);
+                    hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent,move);
                     var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
                     if(facingReason!=MoveOrderReason.None)
                     {
@@ -89,7 +88,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
                 else a.NativeFacingOrder.Clear();
             }
             else if(reason!=MoveOrderReason.None)
-            {ReleaseStopForReplacement(a,pawn,intent);var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
+            {hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent);var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
             if(reason!=MoveOrderReason.None)
             {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
@@ -154,15 +153,17 @@ private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCita
         {
             if(order.Action==DelegationAction.MoveTo)
             {
+                hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent);
                 a.DelegationMoveRequests++;
                 // An urgent replacement must revoke the pending forced goal,
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
-                {if(!hotOrderCancelled)StopNative(pawn);cancelledBeforeMove=true;}
+                {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
-            {a.DelegationStopRequests++;if(!hotOrderCancelled)StopNative(pawn);request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
+            {a.DelegationStopRequests++;bool cancelled=hotOrderCancelled||CancelNativeOrder(a,pawn);
+                request=cancelled?"REQUESTED: cancel our move order; native AI may select another; not persistent hold":"COALESCED: active no-translation owner; cancellation deferred until genuine travel";}
             else if(order.Action==DelegationAction.IdleSchedule&&DelegationHoldExperiment&&!threatOverride)
             {idleAccepted=brain.SetSchedule("SCHED_BOT_IDLE");request=idleAccepted==true?"hold_idle_requested: native request accepted; combat/continued task state unproven":"hold_idle_requested: native request refused";}
         }

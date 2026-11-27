@@ -39,24 +39,56 @@ internal static partial class LeashingNativeController
         a.HoldDelivery.ObserveSharedEntry(owner.EntryReturned,false);
     }
 
+    // Legacy cancellation is an actuator request too. It may not bypass an
+    // active no-translation permit. Coalesce there, then drain at REAL travel.
+    private static bool CancelNativeOrder(Actor a,CCitadelPlayerPawn pawn)
+    {
+        if(!StopSeamEnabled){StopNative(pawn);return true;}
+        var intent=a.Port.Command;
+        bool fresh=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&intent.Epoch==a.Port.Parameters.Epoch
+            &&!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn.IsValid&&pawn.IsAlive;
+        if(!fresh||pawn.BotBrain is not {IsValid:true} brain)
+        {ReleaseCommonStop(a,StopIntervalRelease.Stale);return false;}
+        var owner=a.HoldDelivery.StopOwner;
+        if(!owner.Active){a.PendingIntervalCancellation=false;StopNative(pawn);return true;}
+        long returned=owner.Returned;
+        RequestNoTranslationStop(a,pawn,owner.LastReason,true);
+        if(owner.Returned>returned){a.PendingIntervalCancellation=false;return true;}
+        a.PendingIntervalCancellation=true;a.PendingCancellationLife=a.Life;a.PendingCancellationBrain=brain.EntityHandle;
+        a.CommonCancellationDeferred++;return false;
+    }
+
     private static void ReleaseCommonStop(Actor a,StopIntervalRelease reason)
     {
         var owner=a.HoldDelivery.StopOwner;
+        if(a.PendingIntervalCancellation)a.CommonCancellationDropped++;
+        a.PendingIntervalCancellation=false;
         // Releasing an old mechanical owner never issues a native request.
         owner.Release(owner.Actor,owner.Life,GlobalVars.TickCount,reason);
     }
 
-    private static void ReleaseStopForReplacement(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent)
+    private static bool ReleaseStopForReplacement(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent,System.Numerics.Vector3? routeOutcome=null)
     {
-        if(!StopSeamEnabled||!a.HoldDelivery.StopOwner.Active||!intent.MoveRequested||intent.HoldOnly
+        if(!StopSeamEnabled)return false;
+        if(!a.HoldDelivery.StopOwner.Active||!intent.MoveRequested||intent.HoldOnly
             ||intent.Actor!=a.Handle||intent.Tick!=GlobalVars.TickCount||intent.Epoch!=a.Port.Parameters.Epoch
             ||!a.SelfPoseKnown||!intent.Stand.HasValue
             ||!MetaBot.Decision.PositionEstimate.Finite(pawn.Position)||!MetaBot.Decision.PositionEstimate.Finite(intent.Stand.Value)
-            ||OwnArrivalInhibit.WithinArrival(pawn.Position,intent.Stand.Value,OwnArrivalInhibit.MechanicalRadius,Bot.Contracts.DistanceMetric.SpatialXYZ))return;
+            ||OwnArrivalInhibit.WithinArrival(pawn.Position,intent.Stand.Value,OwnArrivalInhibit.MechanicalRadius,Bot.Contracts.DistanceMetric.SpatialXYZ))return false;
+        if(a.Executor==LeashMovementExecutor.Ours&&(!routeOutcome.HasValue
+            ||!OwnArrivalInhibit.HasHorizontalMove(pawn.Position,routeOutcome.Value)))return false;
+        var owner=a.HoldDelivery.StopOwner;
+        if(owner.Life!=a.Life||pawn.BotBrain is not{IsValid:true} brain||owner.Brain!=brain.EntityHandle)
+        {ReleaseCommonStop(a,StopIntervalRelease.OwnershipLost);return false;}
         // Call sites are either a nonzero OWN route outcome, or an outside-arrival
         // native handoff. A merely arrived Move never ends the shared interval.
         a.HoldDelivery.ReleaseForMovement(a.Handle,a.Life,GlobalVars.TickCount,
             a.Executor==LeashMovementExecutor.Ours?StopIntervalRelease.Translation:StopIntervalRelease.OutsideArrivalHandoff);
+        if(!a.PendingIntervalCancellation)return false;
+        bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;
+        a.PendingIntervalCancellation=false;
+        if(!sameOwner){a.CommonCancellationDropped++;return false;}
+        a.CommonCancellationDrained++;StopNative(pawn);return true;
     }
 
     private static void StampHoldArrivalObservation(Actor a)

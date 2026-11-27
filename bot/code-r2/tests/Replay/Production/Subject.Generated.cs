@@ -53,6 +53,8 @@ private sealed class Actor
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
+        internal bool PendingIntervalCancellation;internal uint PendingCancellationLife,PendingCancellationBrain;
+        internal long CommonCancellationDeferred,CommonCancellationDrained,CommonCancellationDropped;
         internal int CommonStopReturnedTick=-1;internal ulong CommonStopReturnedInterval;
         internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new(),OwnArrivalCommandFreshness=new();
         internal int OwnArrivalLifeStartedTick;
@@ -449,7 +451,7 @@ internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
 private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative&&!HoldDeliveryEnabled)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled&&!OwnArrivalInhibitEnabled)
         {
             if(pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
@@ -464,6 +466,8 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
 private static void StopNative(CCitadelPlayerPawn pawn)=>pawn.BotBrain!.Stop();
 
 private static readonly bool HoldDeliveryEnabled=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY")=="1";
+
+private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
 
 internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
     {

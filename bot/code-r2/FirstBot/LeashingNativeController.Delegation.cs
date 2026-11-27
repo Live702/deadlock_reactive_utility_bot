@@ -42,15 +42,17 @@ internal static partial class LeashingNativeController
         {
             if(order.Action==DelegationAction.MoveTo)
             {
+                hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent);
                 a.DelegationMoveRequests++;
                 // An urgent replacement must revoke the pending forced goal,
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
-                {if(!hotOrderCancelled)StopNative(pawn);cancelledBeforeMove=true;}
+                {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
-            {a.DelegationStopRequests++;if(!hotOrderCancelled)StopNative(pawn);request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
+            {a.DelegationStopRequests++;bool cancelled=hotOrderCancelled||CancelNativeOrder(a,pawn);
+                request=cancelled?"REQUESTED: cancel our move order; native AI may select another; not persistent hold":"COALESCED: active no-translation owner; cancellation deferred until genuine travel";}
             else if(order.Action==DelegationAction.IdleSchedule&&DelegationHoldExperiment&&!threatOverride)
             {idleAccepted=brain.SetSchedule("SCHED_BOT_IDLE");request=idleAccepted==true?"hold_idle_requested: native request accepted; combat/continued task state unproven":"hold_idle_requested: native request refused";}
         }

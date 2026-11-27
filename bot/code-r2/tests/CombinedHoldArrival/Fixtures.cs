@@ -47,7 +47,9 @@ internal static partial class LeashingNativeController
  {
   internal uint Handle=1,Life=1;internal int Team=2,Lane=1;internal LeashMovementExecutor Executor=LeashMovementExecutor.Ours;
   internal readonly HoldDeliveryState HoldDelivery=new();
-  internal int CommonStopReturnedTick=-1;internal ulong CommonStopReturnedInterval;
+  internal bool PendingIntervalCancellation;internal uint PendingCancellationLife,PendingCancellationBrain;
+        internal long CommonCancellationDeferred,CommonCancellationDrained,CommonCancellationDropped;
+        internal int CommonStopReturnedTick=-1;internal ulong CommonStopReturnedInterval;
   internal readonly OwnArrivalFreshness OwnArrivalFreshness=new(),OwnArrivalCommandFreshness=new();
   internal int OwnArrivalLifeStartedTick;internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
   internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;internal float OwnArrivalVerticalOffset;internal bool SelfPoseKnown=true;internal readonly SceneState Scene=new();internal readonly PortState Port=new();
@@ -84,6 +86,7 @@ internal static partial class LeashingNativeController
  internal static bool Run(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,LeashCommand intent)
  {a.Port.Command=intent;return ApplyNativeAim(a,pawn,cmd);}
 
+ internal static bool CancelForTest(Actor a,CCitadelPlayerPawn pawn)=>CancelNativeOrder(a,pawn);
  internal static readonly Dictionary<uint,Actor> Actors=new();
  internal static void CloseForTest(Actor a){Actors.Clear();Actors[a.Handle]=a;FinishBoundary();}
  internal static bool Frame(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent,bool alreadyStopped=false)

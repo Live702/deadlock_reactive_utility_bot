@@ -28,6 +28,7 @@ internal static partial class LeashingNativeController
             commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
             staleLimitSeconds=MetaBot.Movement.Legacy.OwnArrivalFreshness.StaleLimitSeconds,
             releaseTransitions=a.OwnArrivalFreshness.ReleaseTransitions,
+            a.PendingIntervalCancellation,a.CommonCancellationDeferred,a.CommonCancellationDrained,a.CommonCancellationDropped,
             attemptObservations=a.OwnArrivalAttemptObservations,unknownAttemptPhase=a.OwnArrivalAttemptUnknown,
             jumpObservations=a.OwnArrivalJumpAttempts,mantleObservations=a.OwnArrivalMantleAttempts,innate1Observations=a.OwnArrivalInnate1Attempts,
             verticalOffset,verticalOffsetOver25=verticalOffset.HasValue?(bool?)(MathF.Abs(verticalOffset.Value)>25):null,

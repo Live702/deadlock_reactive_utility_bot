@@ -129,6 +129,7 @@ internal static partial class LeashingNativeController
             state.RequestedFrames,state.ExpectedCommandFrames,state.JoinedCommandFrames,state.JoinedCommands,
             state.GapCommands,state.MissingCommandFrames,state.UnknownFrameTicks,state.InvalidFrames,state.PendingCommandFrame,
             state.StopAttempts,state.StopReturned,state.StopFailures,state.CoalescedStops,
+            a.PendingIntervalCancellation,a.CommonCancellationDeferred,a.CommonCancellationDrained,a.CommonCancellationDropped,
             state.MotionSamples,state.MotionGaps,state.VerticalTakeoffs,state.VerticalLandings,
             position=a.SelfPoseKnown?new{x=a.Scene.Self.Value.X,y=a.Scene.Self.Value.Y,z=a.Scene.Self.Value.Z}:null,
             finalButtons1=command?.Base?.ButtonsPb?.Buttonstate1,finalButtons2=command?.Base?.ButtonsPb?.Buttonstate2,

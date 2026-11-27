@@ -65,6 +65,39 @@ if(hold&&arrival)
  var hot=new Actor{HotCancelNative=true};var hotPawn=new CCitadelPlayerPawn();
  Frame(hot,hotPawn,73,true,Vector3.Zero);
  Check(hotPawn.BotBrain!.Stops==1,"hot-stove Hold cancellation coalesces with shared entry");
+ // N9: hot cancellation must not bypass an ACTIVE arrival Stop interval.
+ var cancel=new Actor();var cancelPawn=new CCitadelPlayerPawn();
+ Frame(cancel,cancelPawn,80,false,Vector3.Zero);var cancelInterval=cancel.HoldDelivery.StopOwner.Interval;
+ for(int tick=81;tick<=82;tick++)
+ {
+  cancel.HotCancelNative=true;Frame(cancel,cancelPawn,tick,false,Vector3.Zero);
+  Check(cancelPawn.BotBrain!.Stops==1&&cancel.HoldDelivery.StopOwner.Interval==cancelInterval,"hot-stove cancellation during arrival cannot issue an uncounted Stop");
+ }
+ Check(cancel.PendingIntervalCancellation&&cancel.CommonCancellationDeferred==2,"coalesced cancellation is counted and retained once");
+ cancel.RouteUnavailable=true;Frame(cancel,cancelPawn,83,false,new(1000,0,0));
+ Check(cancelPawn.BotBrain!.Stops==1&&cancel.PendingIntervalCancellation&&cancel.HoldDelivery.StopOwner.Active,"failed route cannot drain cancellation or release an arrival interval");
+ cancel.RouteUnavailable=false;Frame(cancel,cancelPawn,84,false,new(1000,0,0));
+ Check(cancelPawn.BotBrain!.Stops==2&&cancelPawn.BotBrain.Moves==1&&!cancel.HoldDelivery.StopOwner.Active&&!cancel.PendingIntervalCancellation&&cancel.CommonCancellationDrained==1,"one deferred cancellation drains after release and before real travel");
+ Frame(cancel,cancelPawn,85,false,new(1000,0,0));
+ Check(cancelPawn.BotBrain.Stops==2&&cancel.CommonCancellationDrained==1,"travel cannot drain the same cancellation twice");
+ // Every remaining legacy caller uses this same real production cancellation port.
+ var legacyCancel=new Actor();var legacyPawn=new CCitadelPlayerPawn();Frame(legacyCancel,legacyPawn,86,false,Vector3.Zero);
+ for(int i=0;i<3;i++)Check(!LeashingNativeController.CancelForTest(legacyCancel,legacyPawn),"legacy caller coalesces through active owner");
+ Check(legacyPawn.BotBrain!.Stops==1&&legacyCancel.CommonCancellationDeferred==3,"all legacy cancellation paths preserve one Stop per active interval");
+ Frame(legacyCancel,legacyPawn,87,true,Vector3.Zero,intentTick:86);
+ Check(!legacyCancel.PendingIntervalCancellation&&legacyCancel.CommonCancellationDropped==1,"stale input drops deferred actuation without a Stop");
+ // Delegation must wait for the ACTUAL MoveTo branch, rather than treating any outside25 stand as travel.
+ var delegateArrived=new Actor();var delegatePawn=new CCitadelPlayerPawn();Frame(delegateArrived,delegatePawn,90,false,Vector3.Zero);
+ delegateArrived.Executor=LeashMovementExecutor.Delegation;
+ delegateArrived.Delegation.Update(1,10,1,90,90/64f,new(true,Vector3.Zero),new(true,new(1000,0,0)),true,false);
+ Frame(delegateArrived,delegatePawn,91,false,new(40,0,0));
+ Check(delegatePawn.BotBrain!.Stops==1&&delegatePawn.BotBrain.Moves==0&&delegateArrived.HoldDelivery.StopOwner.Active,"delegate arrived40 order cannot fabricate a handoff or bypass owner");
+ // Deferred requests are bound to the requesting life and brain, never a respawn.
+ var oldCancel=new Actor();var oldCancelPawn=new CCitadelPlayerPawn();Frame(oldCancel,oldCancelPawn,92,false,Vector3.Zero);
+ oldCancel.HotCancelNative=true;Frame(oldCancel,oldCancelPawn,93,false,Vector3.Zero);
+ oldCancel.Life=2;oldCancelPawn.BotBrain!.EntityHandle=20;Frame(oldCancel,oldCancelPawn,94,true,Vector3.Zero);
+ Frame(oldCancel,oldCancelPawn,95,false,new(1000,0,0));
+ Check(oldCancelPawn.BotBrain.Stops==2&&!oldCancel.PendingIntervalCancellation&&oldCancel.CommonCancellationDropped==1,"old-life deferred cancellation cannot drain onto a respawned brain");
  // Zero-propulsion after Hold is not a real movement release.
  var noRoute=new Actor{RouteUnavailable=true};var noRoutePawn=new CCitadelPlayerPawn();
  Frame(noRoute,noRoutePawn,0,true,Vector3.Zero);
@@ -111,6 +144,14 @@ if(hold&&arrival)
   Check(!a.HoldDelivery.StopOwner.Active,"outside native handoff releases common interval");
   Frame(a,p,42,true,Vector3.Zero);Check(p.BotBrain!.Stops==2,"each adapter shares the same two entry Stops around real travel");
  }
+}
+if(hold&&!arrival)
+{
+ var a=new Actor{RouteUnavailable=true};var p=new CCitadelPlayerPawn();
+ Frame(a,p,97,true,Vector3.Zero);Frame(a,p,98,false,new(1000,0,0));
+ Check(a.HoldDelivery.StopOwner.Active,"Hold-only mode cannot treat zero OWN route outcome as a mechanical release");
+ Frame(a,p,99,true,Vector3.Zero);
+ Check(p.BotBrain!.Stops==1,"Hold-only failed route retains one entry permit");
 }
 if(arrival)
 {

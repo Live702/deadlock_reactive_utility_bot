@@ -1,16 +1,16 @@
 {
-  "reason": "compile actual Finish prefix, kill missing capture-end binding",
+  "reason": "n9 cancellation repair with explicit deferred/drained/dropped receipts",
   "sources": {
-    "FirstBot/LeashingNativeController.NativeAim.cs": "bc73a41a87836d8dc9f84a9e0f6a725796d6d8960590e165c854315c6c8f32b6",
-    "FirstBot/LeashingNativeController.Delegation.cs": "05442b047bb454b497350d03ee9e6b06217bfcccd575297fc12cefb3b1fcbc03",
-    "FirstBot/LeashingNativeController.HoldDelivery.cs": "969573f81a771e6a522d48a659849c96a3448ec27bfc8b9f0f156dc45ee5fdf5",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "7096e4af9d19fa9196f0cc2d22370e89435f3d4aa8f9acfc9a57b1b51dbc034b",
+    "FirstBot/LeashingNativeController.Delegation.cs": "c937144f9693b20e424bae97e41c9b9d58d12b5d3048927283a12c21af2ccf77",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "e1c041da60e3c8b8a30e3bfc0184470471f17319f802f35bf055bbd966a38c7c",
     "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4b998f6267aec4fb3cea448b1d4558e8fdcb6ffc1cfce863e1442af2ee97fe72",
     "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
     "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "5f10aaaaec2a61ec13755ea9ea942017c4523945994bff5d94540bf33906718a",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
-    "FirstBot/LeashingNativeController.cs": "88f43873a26be5b991b78d70d10aa454b5eb60678d9e65a006566470327fa39a",
+    "FirstBot/LeashingNativeController.cs": "b3dc28ed3f384c3c4710a3eaf49a4f5d930987d8ba8529a9d62d2d2920086b56",
     "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
-    "FirstBot/LeashingNativeController.StopSeam.cs": "5d365937718d1ea7367dbd5bb228de1324deede87df748424d5d62304c1e53df",
+    "FirstBot/LeashingNativeController.StopSeam.cs": "e7c60de2614242e5cdba14026dd8ab1cb40ec9da0e84a534cd171db8f6421efc",
     "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e"
   }
 }

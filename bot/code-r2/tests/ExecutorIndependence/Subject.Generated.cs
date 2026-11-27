@@ -114,15 +114,17 @@ internal static DelegatedBoundary ApplyDelegatedBoundary(Actor a,CCitadelPlayerP
         {
             if(order.Action==DelegationAction.MoveTo)
             {
+                hotOrderCancelled|=ReleaseStopForReplacement(a,pawn,intent);
                 a.DelegationMoveRequests++;
                 // An urgent replacement must revoke the pending forced goal,
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
-                {if(!hotOrderCancelled)StopNative(pawn);cancelledBeforeMove=true;}
+                {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
-            {a.DelegationStopRequests++;if(!hotOrderCancelled)StopNative(pawn);request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}
+            {a.DelegationStopRequests++;bool cancelled=hotOrderCancelled||CancelNativeOrder(a,pawn);
+                request=cancelled?"REQUESTED: cancel our move order; native AI may select another; not persistent hold":"COALESCED: active no-translation owner; cancellation deferred until genuine travel";}
             else if(order.Action==DelegationAction.IdleSchedule&&DelegationHoldExperiment&&!threatOverride)
             {idleAccepted=brain.SetSchedule("SCHED_BOT_IDLE");request=idleAccepted==true?"hold_idle_requested: native request accepted; combat/continued task state unproven":"hold_idle_requested: native request refused";}
         }
@@ -132,4 +134,18 @@ return new(order,recentStructureDamage,threatOverride,cancelledBeforeMove,pawn.B
 }
 
 private static void StopNative(CCitadelPlayerPawn pawn)=>pawn.BotBrain!.Stop();
+
+private static bool StopSeamEnabled=>false;
+
+private static bool CancelNativeOrder(Actor a,CCitadelPlayerPawn pawn)
+    {
+        if(!StopSeamEnabled){StopNative(pawn);return true;}
+throw new InvalidOperationException("Enabled actuator outside flags-OFF EI scope");
+}
+
+private static bool ReleaseStopForReplacement(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent,System.Numerics.Vector3? routeOutcome=null)
+    {
+        if(!StopSeamEnabled)return false;
+throw new InvalidOperationException("Enabled actuator outside flags-OFF EI scope");
+}
 }
