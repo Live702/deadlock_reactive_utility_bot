@@ -44,6 +44,7 @@ def stage_guard(plan,installed=False,prospective=False):
  observed=m.collect(root,adjusted if installed else pins)
  # Native-generated stores are presence-only: never open, copy or hash them.
  observed['inventoryErrors']=[e for e in observed['inventoryErrors'] if not(e.startswith('extra:') and e[6:] in GENERATED)]
+ if plan['role']=='smoke' and sha(root/'server'/PLUGIN/'FirstBot.dll')!=plan['source']['pluginSHA256']:raise ValueError('Smoke product is not installed')
  if prospective:
   m.validate(observed,pins) # Cannot hide any unrelated drift in the future-state projection.
 
@@ -62,6 +63,8 @@ def install_bundle(plan,backup):
  """Called ONLY inside the lease after the fresh exact firewall/slot guard."""
  if plan['role']!='post-landing':return
  stage_guard(plan,installed=False);backup=Path(backup);root=root_guard(plan)
+ if all((root/'server'/PLUGIN/name).is_file() and sha(root/'server'/PLUGIN/name)==fact['sha256'] for name,fact in plan['bundle']['files'].items()):
+  stage_guard(plan,installed=True);return
  if not backup.resolve().is_relative_to((root/'prep').resolve()):raise ValueError('Backup outside isolated prep')
  backup.mkdir(exist_ok=False);installed=[]
  try:
