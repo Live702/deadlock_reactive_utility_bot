@@ -6,6 +6,7 @@ using MetaBot.Decision.Fixtures;
 using MetaBot.Decision.Positioning;
 internal static partial class LeashingNativeController
 {
+    private static readonly bool TradeExposureDiscount=Environment.GetEnvironmentVariable("N5_TRADE_EXPOSURE_DISCOUNT")=="1";
     private static readonly PositionReceiptSampler PositionReceiptSampler=new();
     private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown; // matched policy comparator unchanged
     private static PositionShot[] CurrentPositionShots(Actor a)

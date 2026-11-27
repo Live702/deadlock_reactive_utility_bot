@@ -40,6 +40,9 @@ public sealed class GoalDelegationAdapter
     private Vector3 requestedUtilityGoal,leg,completedGoal,refusedGoal;private bool completed,refused;
     private float bestLegDistance,progressDistance,lastMoveAt,reassertWindowAt;
     private int failedReasserts;
+    public long LegSerial {get;private set;}
+    public long RetreatLegSnapFallbacks {get;private set;}
+    public bool LastLegSnapFallback {get;private set;}
     public long Reassertions {get;private set;}
     public long NativeRefusals {get;private set;}
     public bool HasActiveRequest=>requestedMove;
@@ -54,7 +57,7 @@ public sealed class GoalDelegationAdapter
     {this.profile=profile??GoalDelegationProfile.Default;if(!this.profile.Valid)throw new ArgumentOutOfRangeException(nameof(profile));}
 
     public DelegationOrder Update(uint currentLife,uint currentBrain,ulong currentEpoch,int tick,float now,
-        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default)
+        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default,Func<Vector3,Vector3,Vector3?>? snapIntermediate=null)
     {
         bool valid=currentLife!=0&&currentBrain!=0&&tick>=0&&float.IsFinite(now)&&now>=0
             &&self.HasValue&&self.Source==SourceId.OwnNative&&self.Age==0&&Usable(self.Value)
@@ -162,7 +165,19 @@ public sealed class GoalDelegationAdapter
             var delta=destination.Value-self.Value;float length=delta.Length();
             if(!float.IsFinite(length))
             {initialized=false;bool stop=requestedMove;requestedMove=false;Mode=DelegationMode.Released;return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,now);}
+            LegSerial++;LastLegSnapFallback=false;
             leg=length>profile.LegLength?self.Value+delta/length*profile.LegLength:destination.Value;
+            if(length>profile.LegLength&&snapIntermediate!=null)
+            {
+                var snapped=snapIntermediate(self.Value,leg);
+                if(snapped is not{} endpoint||!Usable(endpoint))
+                {
+                    // Keep the original bounded run36 leg. Snap failure must not
+                    // release an outward retreat to autonomous free movement.
+                    LastLegSnapFallback=true;RetreatLegSnapFallbacks++;
+                }
+                else leg=endpoint;
+            }
         }
         if(retry||reacquire){failedReasserts++;Reassertions++;}
         if(reacquire)StandReacquisitions++;

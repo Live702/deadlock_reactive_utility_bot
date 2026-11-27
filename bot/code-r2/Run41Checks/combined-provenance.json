@@ -1,0 +1,42 @@
+{
+  "base": "615372d",
+  "snapSource": "ec55d3c",
+  "priceSource": "59cb26c",
+  "productionUnionExact": true,
+  "configUnchanged": true,
+  "files": {
+    "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": {
+      "sha256": "c790d14f2802be4b6989de6ea6dbc0e9f283439f6307bb884d9b1b605409555c",
+      "origin": "41"
+    },
+    "FirstBot/Decision/Motor/RetreatLegSnap.cs": {
+      "sha256": "f001fa735dfb0e845416eebe4f8c8b9588f711393f6d1352f6ec89137100a58e",
+      "origin": "41"
+    },
+    "FirstBot/Decision/Positioning/PositionNetValue.cs": {
+      "sha256": "13e030d3a19ed720ec68ad4dd792b2a272fbc37f96825d838442d4141de24a7b",
+      "origin": "42"
+    },
+    "FirstBot/LeashingNativeController.Delegation.cs": {
+      "sha256": "e4847710b26b69ffc12385440d546a8555aeac4c8a740f63b26143b39e47f8bf",
+      "origin": "41"
+    },
+    "FirstBot/LeashingNativeController.PositionValue.cs": {
+      "sha256": "ec0ecfb08bbedab3f75acecf53cf0b8cdb648edb9c9fb0e01e20bfa85d610d55",
+      "origin": "42"
+    },
+    "FirstBot/LeashingNativeController.RetreatLegSnap.cs": {
+      "sha256": "150ea08b22a3ff788fc0988d974624f91c8e9317c5f3a0ee5f47b1d9bdcbadae",
+      "origin": "41"
+    },
+    "FirstBot/LeashingNativeController.cs": {
+      "sha256": "61c387371775b73edf103a2e771c29380a8aea0764754103554dcd60c899957c",
+      "origin": "41+independent42 price argument"
+    }
+  },
+  "flags": {
+    "N5_RETREAT_LEG_SNAP": "only newly computed intermediate RetreatHeal legs; defaultOFF",
+    "N5_TRADE_EXPOSURE_DISCOUNT": "only Amber delegated positional net price; defaultOFF"
+  },
+  "testOnlyPort": "TradeExposureChecks/Program.cs from891a430 (production unchanged from59cb26c)"
+}
