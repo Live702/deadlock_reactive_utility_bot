@@ -14,6 +14,7 @@ internal static partial class LeashingNativeController
     internal static bool PhaseGateEnabled=>Environment.GetEnvironmentVariable("N5_PHASE_GATE")=="1";
     private sealed record PhaseOffer(PhaseActivityPlan Plan,Action? OnSelected,UtilityWinnerLabel WinnerLabel);
     private static readonly HashSet<uint> PhaseFallenWalkers=[];
+    private static readonly HashSet<uint> PhaseFallenBaseGuardians=[]; // USER 14.42: any T3 (barrack boss) fallen opens ENDING
     private static readonly HashSet<(int Team,int Lane)> PhaseFallenGuardians=[];
     private static float PhaseLastClock=float.NegativeInfinity;
     static partial void PopulateRoamingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation);
@@ -30,10 +31,10 @@ internal static partial class LeashingNativeController
         a.PhaseOffers.Clear();a.Scene.PhasePlan=null;a.PhaseOptionCount=3;
         if(!PhaseGateEnabled)return;
         float clock=GameRules.GameClock;
-        if(clock<PhaseLastClock){PhaseFallenWalkers.Clear();PhaseFallenGuardians.Clear();}PhaseLastClock=clock;
+        if(clock<PhaseLastClock){PhaseFallenWalkers.Clear();PhaseFallenGuardians.Clear();PhaseFallenBaseGuardians.Clear();}PhaseLastClock=clock;
         foreach(var e in frame.AdmittedEntities)
             if(e.Kind=="Structure"&&e.Alive==false)
-            {if(e.StructureRole=="walker")PhaseFallenWalkers.Add(e.Handle);else if(e.StructureRole=="guardian"&&e.Lane is{} lane)PhaseFallenGuardians.Add((e.Team,lane));}
+            {if(e.StructureRole=="walker")PhaseFallenWalkers.Add(e.Handle);else if(e.StructureRole=="barrack")PhaseFallenBaseGuardians.Add(e.Handle);else if(e.StructureRole=="guardian"&&e.Lane is{} lane)PhaseFallenGuardians.Add((e.Team,lane));}
         var laneGeometry=LaneGeometryCatalog.Current[a.Lane];
         float? lag=a.Front.TryValue(out float f)?f-laneGeometry.ProjectXY(pawn.Position,a.Team).Progress:null;
         var allies=frame.AdmittedEntities.Where(e=>e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
@@ -59,7 +60,7 @@ internal static partial class LeashingNativeController
         var rules=new PhaseRoamingFacts(EnemyGuardianDefeated:PhaseFallenGuardians.Contains((a.Team==2?3:2,a.Lane))?true:null,
             OwnGuardianDefeated:PhaseFallenGuardians.Contains((a.Team,a.Lane))?true:null);
         var o=new PhaseGateObservation(envelope,K(PhaseFallenWalkers.Count),rules,K(new Seconds(clock)),safety,K(pawn.GetCurrency(ECurrencyType.EGold)),U<int>(),
-            a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>());
+            a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>()){FallenBaseGuardians=K(PhaseFallenBaseGuardians.Count)};
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
         a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
         CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);
@@ -67,7 +68,7 @@ internal static partial class LeashingNativeController
         {
             a.NextPhaseReceipt=clock+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GATE",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=now.Tick.Value,clock,
-                phase=a.PhaseDecision.Phase.ToString(),phaseTransitionFix=PhaseTransitionFixEnabled,roamingFacts=o.RoamingRules,a.PhaseDecision.Reason,a.PhaseDecision.Changed,walkers=PhaseFallenWalkers.Count,
+                phase=a.PhaseDecision.Phase.ToString(),phaseTransitionFix=PhaseTransitionFixEnabled,roamingFacts=o.RoamingRules,a.PhaseDecision.Reason,a.PhaseDecision.Changed,walkers=PhaseFallenWalkers.Count,baseGuardiansT3=PhaseFallenBaseGuardians.Count,
                 walkerDefault="two total across both teams",safety,unlocked=Enum.GetValues<PhaseOption>().Where(a.PhaseDecision.IsUnlocked).Select(x=>x.ToString()).ToArray(),
                 eligible=Enum.GetValues<PhaseOption>().Where(a.PhaseDecision.CanOffer).Select(x=>x.ToString()).ToArray(),registered=a.PhaseOffers.Count,
                 defaultOption=a.PhaseDecision.DefaultOption.ToString(),scope="option unlock is not implemented content or physical success; unknown build disables Buy"});
@@ -119,6 +120,7 @@ internal static partial class LeashingNativeController
         int index=e.GetInt("entindex_killed",-1);if(index<0)return HookResult.Continue;
         var victim=CBaseEntity.FromIndex(index);
         if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_Boss_Tier2)PhaseFallenWalkers.Add(victim.EntityHandle);
+        else if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_BarrackBoss)PhaseFallenBaseGuardians.Add(victim.EntityHandle);
         return HookResult.Continue;
     }
 }
