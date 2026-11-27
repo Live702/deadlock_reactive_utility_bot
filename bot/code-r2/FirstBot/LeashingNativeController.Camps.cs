@@ -93,7 +93,7 @@ internal static partial class LeashingNativeController
         }
         return HookResult.Continue;
     }
-    private delegate void CampOffer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus,float opportunity,float? damage,bool complete,Action? selected,bool approach=false,bool visibleMember=false);
+    private delegate void CampOffer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus,float opportunity,float? damage,bool complete,Action? selected,bool approach=false,bool visibleMember=false,int camp=-1);
     // ONE camp module: ALWAYS and ROAMING both feed this collector and the same CampPolicy.
     private static int CollectPhaseCamps(Actor a,PolicyFrame frame,PhaseGateDecision gate,bool allowOtherCamps,CampOffer offer,Func<Vector3,int,bool> safe,Action<int,string> refuse)
     {
@@ -170,7 +170,7 @@ internal static partial class LeashingNativeController
                     if(starting||tripMemory.Camp!=approachCamp){tripMemory.Camp=approachCamp;tripMemory.ApproachPoint=point;tripMemory.Inner=false;}
                     else tripMemory.ApproachPoint=point;
                     if(a.Scene.PhasePlan is{} plan)a.Scene.PhasePlan=plan with{FacingPoint=PositionEstimate.From(centre,SourceId.PublicMap)};
-                },true);
+                },true,camp:approachCamp);
                 continue;
             }
             var live=visibleAttack?visible:roster.Where(m=>!m.Dead).ToArray();if(live.Length==0){refuse(camp,"NoCurrentVisibleLiveMember");continue;}
@@ -204,7 +204,7 @@ internal static partial class LeashingNativeController
                     tripMemory.AttackMember=first.Handle;
                 }
                 CampTargetDelivery.Apply(true,a.Scene,winningMembers);
-            },visibleMember:visibleAttack);
+            },visibleMember:visibleAttack,camp:selectedCamp);
         }
         if(frame.Time>=memory.NextReceipt)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,visibleAttackEnabled=CampVisibleAttackEnabled,sensingTarget=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingTarget:0,sensingReason=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingReason:"NoNeutralQueryThisPlan",backoffUntil=tripMemory.Backoff.Until(activeCamp),knownMembers=memory.Members.Where(p=>p.Key.Camp==activeCamp).Select(p=>new{slot=p.Key.Slot,p.Value.Handle,age=frame.Time-p.Value.At,p.Value.Dead}).ToArray(),visibleMembers=activeCamp>=0?PhaseCampProducer.CurrentVisibleMembers(memory,activeCamp,frame).Select(m=>new{m.Handle,age=frame.Time-m.At,m.Hp}).ToArray():[],nativeClearAt=double.IsFinite(tripMemory.NativeClearAt)?(double?)tripMemory.NativeClearAt:null,approachEnabled=CampApproachEnabled,inspectionPoint=tripMemory.ApproachPoint,scope=CampVisibleAttackEnabled?"public approach; any current own-sight live member at camp may be attacked; unseen DPS reserve20; native clear joined to trip; 45s trip/8s inspection":"public approach before own-sight roster; full roster attack; empty unknown; witnessed deaths clear"});

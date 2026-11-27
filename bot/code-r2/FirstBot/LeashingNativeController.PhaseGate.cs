@@ -94,6 +94,7 @@ internal static partial class LeashingNativeController
             int i=a.PhaseOptionCount++;var p=offer.Plan;
             a.Options[i]=new(new(p.Kind,p.Focus,(int)p.Option*1000+p.CandidateId),Estimate.From(p.Score,SourceId.Utility));
             a.WinnerLabels[i]=new(offer.WinnerLabel,p.Option,p.Point.HoldOnly,p.Fire);
+            RecordChoiceIdentity(a,i,new((int)p.Kind,(int)p.Option,p.StableSubject));
             a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
             a.ActivityApproximate[i]=0;
         }

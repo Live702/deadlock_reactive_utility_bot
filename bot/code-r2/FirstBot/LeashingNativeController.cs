@@ -290,10 +290,13 @@ internal static partial class LeashingNativeController
             }
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
             a.WinnerLabels[i]=new(UtilityWinnerLabel.Legacy(choices[i]),HoldOnly:point.HasChoice?point.HoldOnly:null);
+            RecordChoiceIdentity(a,i,new((int)choices[i],-1,0));
         }
         AppendPhaseOptions(a);
+        ApplyAntiOscillation(a);
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         EmitUtilityWinner(a,selected);
+        ObserveAntiOscillation(a,selected);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
         if(SelectedPhaseOffer(a,selected.Key) is{} phaseOffer)
         {

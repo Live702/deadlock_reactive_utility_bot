@@ -1,0 +1,74 @@
+using Bot.Contracts;
+using Bot.Utility;
+using DeadworksManaged.Api;
+using MetaBot.Decision;
+using MetaBot.Decision.Selection;
+// Fix A (USER behaviour 1, run 88): shared-selector anti-oscillation. Additive score terms only;
+// the reactive utility still decides. Default OFF; N5_ANTI_OSCILLATION=1 enables it.
+internal static partial class LeashingNativeController
+{
+    internal static readonly bool AntiOscillationEnabled=Environment.GetEnvironmentVariable("N5_ANTI_OSCILLATION")=="1";
+    private sealed class OscillationState
+    {
+        internal readonly OscillationGuard Guard=new();
+        internal readonly ChoiceIdentity[] Ids=new ChoiceIdentity[32];
+        internal readonly ChoiceIdentity[] Scored=new ChoiceIdentity[32];
+        internal readonly OscillationAdjustment[] Adjustments=new OscillationAdjustment[32];
+        internal long Flips;
+    }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OscillationState> OscillationStates=new();
+    private static void RecordChoiceIdentity(Actor a,int index,ChoiceIdentity id)
+    {if(AntiOscillationEnabled&&(uint)index<32)OscillationStates.GetValue(a,_=>new()).Ids[index]=id;}
+    private static string ChoiceLabel(ChoiceIdentity id)=>((ActivityKind)id.Kind)+(id.Option<0?"":"/"+(PhaseOption)id.Option)+(id.Subject==0?"":"#"+id.Subject);
+    private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>a.HotView.Active||a.StructureWindupBonus>0||id.Kind==(int)ActivityKind.RetreatHeal;
+    // Before Select: commitment bonus for the held choice during its dwell, the switching cost
+    // for phase options (legacy options already pay it), and the return penalty.
+    private static void ApplyAntiOscillation(Actor a)
+    {
+        if(!AntiOscillationEnabled)return;
+        var s=OscillationStates.GetValue(a,_=>new());double now=GlobalVars.CurTime;
+        for(int i=0;i<a.PhaseOptionCount&&i<32;i++)
+        {
+            s.Adjustments[i]=default;
+            var score=a.Options[i].Score;if(!score.TryValue(out float value))continue;
+            var id=s.Ids[i];
+            var adjustment=s.Guard.Adjust(a.Life,now,id,legacySwitchPaid:i<3,exempt:OscillationExempt(a,id));
+            s.Adjustments[i]=adjustment;
+            if(adjustment.Delta!=0)a.Options[i]=a.Options[i] with{Score=Estimate.From(value+adjustment.Delta,SourceId.Utility,score.Spread,score.Age,estimated:true)};
+        }
+        ApplyKillPreference(a,s.Ids);
+    }
+    static partial void ApplyKillPreference(Actor a,ChoiceIdentity[] ids);
+    // After Select: record the actual winner, feed it back to an active camp trip, and emit
+    // one diagnostic per change of mind (the flip USER counts).
+    private static void ObserveAntiOscillation(Actor a,SelectionResult selected)
+    {
+        if(!AntiOscillationEnabled)return;
+        var s=OscillationStates.GetValue(a,_=>new());double now=GlobalVars.CurTime;
+        int n=0,won=-1;
+        for(int i=0;i<a.PhaseOptionCount&&i<32;i++)
+        {
+            if(a.Options[i].Score.TryValue(out _))s.Scored[n++]=s.Ids[i];
+            if(won<0&&a.Options[i].Key==selected.Key)won=i;
+        }
+        var winner=won>=0?s.Ids[won]:new((int)selected.Key.Kind,-1,0);
+        var flip=s.Guard.Observe(a.Life,now,winner,s.Scored.AsSpan(0,n));
+        ObserveCampSelection(a,winner);
+        if(flip is not{} f)return;
+        s.Flips++;
+        var winnerAdjustment=won>=0?s.Adjustments[won]:default;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_DECISION_FLIP",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,decision=a.Decision+1,
+            from=ChoiceLabel(f.From),to=ChoiceLabel(f.To),heldSeconds=f.HeldSeconds,fromAbandonments=f.FromAbandonments,toAbandonmentsBefore=f.ToAbandonments,
+            winnerScore=selected.Score,winnerDelta=winnerAdjustment.Delta,winnerReturnPenalty=winnerAdjustment.ReturnPenalty,winnerLifted=winnerAdjustment.Lifted,
+            emergency=a.HotView.Active||a.StructureWindupBonus>0,flips=s.Flips,profile=s.Guard.Profile,
+            scope="change of selected stable identity (kind/option/subject) after anti-oscillation terms; selection intent, not movement or execution proof"});
+    }
+    private static void ObserveCampSelection(Actor a,ChoiceIdentity winner)
+    {
+        if(!CampTrips.TryGetValue(a,out var memory)||memory.Life!=a.Life)return;
+        var trip=memory.State;
+        if(trip.Phase is not(CampTripPhase.Approaching or CampTripPhase.Farming))return;
+        if(winner.Kind==(int)ActivityKind.FarmCamp&&winner.Subject==trip.ActiveCamp+1)return; // OnSelected refreshes the trip
+        trip.NotSelected(a.UtilityGoals.Actor,GlobalVars.CurTime);
+    }
+}
