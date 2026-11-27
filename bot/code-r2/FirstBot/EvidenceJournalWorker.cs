@@ -10,11 +10,16 @@ using System.Text.Json;
 internal static class EvidenceJournalWorker
 {
     internal enum LossReason { NotRunning, QueueFull, Closing, WorkerFailed, Invalidated, StartFailed, DrainTimeout }
-    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false,object? Payload=null,bool PrefixPayload=false,bool IncludeFields=false);
-    private const int Capacity=1024;
+    private readonly record struct Record(string Path,string Line,string Marker,WorldSnapshotPacket? Snapshot=null,ActivityFault? Fault=null,DecisionTracePacket? Trace=null,TraceCounters? TraceSummary=null,bool TraceFinal=false,object? Payload=null,bool PrefixPayload=false,bool IncludeFields=false,EvidenceClass Class=EvidenceClass.Diagnostic);
+    private const int Capacity=1024,PriorityCapacity=8192;
+    internal enum EvidenceClass { Critical, Diagnostic, Trace }
+    private static readonly bool PriorityEnabled=Environment.GetEnvironmentVariable("N5_EVIDENCE_PRIORITY")=="1";
     private sealed class Session
     {
         internal readonly BlockingCollection<Record> Queue=new(new FixedRecordQueue<Record>(Capacity),Capacity);
+        internal readonly BlockingCollection<Record> Priority=new(new FixedRecordQueue<Record>(PriorityCapacity),PriorityCapacity);
+        internal readonly long[] ClassAttempts=new long[3],ClassDrops=new long[3],ClassAccepted=new long[3],ClassWritten=new long[3];
+        internal long TraceSeen,TraceSampled,CriticalFallback,CriticalFallbackFailed;
         internal readonly long[] Losses=new long[Enum.GetValues<LossReason>().Length],Depths=new long[Capacity+1];
         internal Thread? Worker;
         internal string CompletionPath="",DiagnosticPath="";
@@ -32,6 +37,7 @@ internal static class EvidenceJournalWorker
     private static object Summary(Session s)=>new{attempted=Interlocked.Read(ref s.Attempted),accepted=Interlocked.Read(ref s.Accepted),written=Interlocked.Read(ref s.Written),
         lostAccepted=Interlocked.Read(ref s.LostAccepted),dropped=Dropped(s),losses=Enum.GetValues<LossReason>().ToDictionary(x=>x.ToString(),x=>Interlocked.Read(ref s.Losses[(int)x])),
         drainJoined=Volatile.Read(ref s.Drained)!=0,error=s.Failure?.GetType().Name,
+        priorityEnabled=PriorityEnabled,priorityDepth=s.Priority.Count,priorityCapacity=PriorityCapacity,classes=Enum.GetValues<EvidenceClass>().ToDictionary(x=>x.ToString(),x=>new{attempted=Interlocked.Read(ref s.ClassAttempts[(int)x]),dropped=Interlocked.Read(ref s.ClassDrops[(int)x]),accepted=Interlocked.Read(ref s.ClassAccepted[(int)x]),written=Interlocked.Read(ref s.ClassWritten[(int)x]),lostAccepted=s.Failure==null?0:Math.Max(0,Interlocked.Read(ref s.ClassAccepted[(int)x])-Interlocked.Read(ref s.ClassWritten[(int)x]))}),traceSeen=Interlocked.Read(ref s.TraceSeen),traceSampled=Interlocked.Read(ref s.TraceSampled),criticalFallback=Interlocked.Read(ref s.CriticalFallback),criticalFallbackFailed=Interlocked.Read(ref s.CriticalFallbackFailed),
         lossScope="rejected enqueue attempts by reason; Invalidated/StartFailed/DrainTimeout are incidents; lostAccepted counts accepted records lacking durable completion after worker failure"};
     private static void Disclose(string marker,object detail)
     {try{Console.WriteLine(marker+" "+JsonSerializer.Serialize(detail));}catch{ /* logging cannot fail a native callback */ }}
@@ -58,17 +64,25 @@ internal static class EvidenceJournalWorker
         }
         catch(Exception error){s.Failure=error;Lose(s,LossReason.StartFailed);Disclose("N5_EVIDENCE_INVALID",Summary(s));}
     }
-    private static bool TryEnqueue(in Record record)
+    internal static EvidenceClass Classify(string marker,bool snapshot=false)
+        =>snapshot||marker.Contains("STRUCTURE",StringComparison.Ordinal)||marker.Contains("DEATH",StringComparison.Ordinal)||marker.Contains("KILL",StringComparison.Ordinal)||marker.Contains("CLOCK",StringComparison.Ordinal)||marker.Contains("GUARD",StringComparison.Ordinal)||marker.Contains("PHASE",StringComparison.Ordinal)||marker.Contains("GAME",StringComparison.Ordinal)||marker is "N5_NATIVE_ABILITY_COUNTS" or "N5_NATIVE_ACTION_OBSERVED" or "N5_ACTIVITY_FAULT"?EvidenceClass.Critical:EvidenceClass.Diagnostic;
+    private static bool CriticalFallback(Session s,in Record record)
     {
-        var s=State;Interlocked.Increment(ref s.Attempted);
+        try{var formatted=Format(record);Console.WriteLine("N5_PRIORITY_FALLBACK "+JsonSerializer.Serialize(new{journal=record.Path,marker=record.Marker,line=formatted.Line,reason="reserved-capacity-or-worker-unavailable",scope="recoverable exact record in harness stdout; not normal journal completion"}));Interlocked.Increment(ref s.CriticalFallback);return true;}
+        catch{Interlocked.Increment(ref s.CriticalFallbackFailed);return false;}
+    }
+    private static bool TryEnqueue(in Record incoming)
+    {
+        var s=State;var record=incoming with {Class=PriorityEnabled?(incoming.Trace!=null?EvidenceClass.Trace:Classify(incoming.Marker,incoming.Snapshot!=null)):EvidenceClass.Diagnostic};Interlocked.Increment(ref s.Attempted);Interlocked.Increment(ref s.ClassAttempts[(int)record.Class]);
         LossReason? loss=s.Failure!=null?LossReason.WorkerFailed:Volatile.Read(ref s.Closing)!=0?LossReason.Closing:s.Worker==null?LossReason.NotRunning:null;
         if(loss==null)
         {
             try
             {
-                if(s.Queue.TryAdd(record))
+                var queue=PriorityEnabled&&record.Class==EvidenceClass.Critical?s.Priority:s.Queue;
+                if(queue.TryAdd(record))
                 {
-                    Interlocked.Increment(ref s.Accepted);int depth=s.Queue.Count;
+                    Interlocked.Increment(ref s.Accepted);Interlocked.Increment(ref s.ClassAccepted[(int)record.Class]);int depth=Math.Min(Capacity,s.Queue.Count);
                     Interlocked.Increment(ref s.Depths[depth]);
                     long previous;do{previous=Interlocked.Read(ref s.MaximumDepth);if(previous>=depth)break;}while(Interlocked.CompareExchange(ref s.MaximumDepth,depth,previous)!=previous);
                     return true;
@@ -77,11 +91,13 @@ internal static class EvidenceJournalWorker
             }
             catch(InvalidOperationException){loss=LossReason.Closing;}
         }
-        Lose(s,loss.Value);return false;
+        if(PriorityEnabled&&record.Class==EvidenceClass.Critical&&CriticalFallback(s,record))return true;
+        Interlocked.Increment(ref s.ClassDrops[(int)record.Class]);Lose(s,loss.Value);return false;
     }
     internal static bool EnqueueTraceSummary(string path,TraceCounters counters,bool final)=>TryEnqueue(new(path,"","N5_DECISION_TRACE_SUMMARY",TraceSummary:counters,TraceFinal:final));
     internal static bool EnqueueTrace(string path,in DecisionTracePacket packet)
-    {if(TryEnqueue(new(path,"","",Trace:packet)))return true;packet.Buffer.Release();return false;}
+    {if(PriorityEnabled){var s=State;long ordinal=Interlocked.Increment(ref s.TraceSeen);if((ordinal&15)!=1){Interlocked.Increment(ref s.TraceSampled);packet.Buffer.Release();return true;}}
+        if(TryEnqueue(new(path,"","",Trace:packet)))return true;packet.Buffer.Release();return false;}
     internal static bool EnqueueFault(string path,in ActivityFault fault)=>TryEnqueue(new(path,"","N5_ACTIVITY_FAULT",Fault:fault));
     internal static bool Enqueue(string path,string line,string marker)=>TryEnqueue(new(path,line,marker));
     // Transfer only immutable, copied managed values. No entities, schema wrappers,
@@ -101,18 +117,20 @@ internal static class EvidenceJournalWorker
     {
         var s=State;
         if(Volatile.Read(ref s.Drained)!=0)return Dropped(s)==0 && s.Failure==null;
-        if(Interlocked.Exchange(ref s.Closing,1)==0){s.WrittenAtDrain=Interlocked.Read(ref s.Written);s.DrainStart=Stopwatch.GetTimestamp();s.Queue.CompleteAdding();}
+        if(Interlocked.Exchange(ref s.Closing,1)==0){s.WrittenAtDrain=Interlocked.Read(ref s.Written);s.DrainStart=Stopwatch.GetTimestamp();s.Queue.CompleteAdding();s.Priority.CompleteAdding();}
         if(s.Worker is {IsAlive:true} && !s.Worker.Join(TimeSpan.FromSeconds(30)))
         {Lose(s,LossReason.DrainTimeout);Disclose("N5_EVIDENCE_DRAIN",new{complete=false,loss=Summary(s)});return false;}
         // Failed workers cannot serialize outstanding packets, but must return their pool leases.
         while(s.Queue.TryTake(out var pending)){pending.Snapshot?.Buffer.Release();pending.Trace?.Buffer.Release();}
+        while(s.Priority.TryTake(out var critical)){critical.Snapshot?.Buffer.Release();critical.Trace?.Buffer.Release();}
         s.LostAccepted=Interlocked.Read(ref s.Accepted)-Interlocked.Read(ref s.Written);
         Volatile.Write(ref s.Drained,1);
         Disclose("N5_EVIDENCE_DRAIN",new{drainMs=s.DrainStart==0?0:Stopwatch.GetElapsedTime(s.DrainStart).TotalMilliseconds,
             recordsDrained=s.Written-s.WrittenAtDrain,written=s.Written,dropped=Dropped(s),complete=Dropped(s)==0 && s.Failure==null,loss=Summary(s)});
         return Dropped(s)==0 && s.Failure==null;
     }
-    private static Record Format(Record record)
+    private static Record Format(Record record)=>FormatCore(record) with {Class=record.Class};
+    private static Record FormatCore(Record record)
     {
         if(record.Payload is{} payload)
         {
@@ -127,6 +145,11 @@ internal static class EvidenceJournalWorker
         if(record.Snapshot is not{} packet)return record;
         var formatted=packet.FormatOnWorker();return new(record.Path,formatted.Line,formatted.Marker);
     }
+    private static bool Take(Session s,out Record record,int timeout)
+    {
+        if(s.Priority.TryTake(out record))return true;
+        return s.Queue.TryTake(out record,Math.Min(timeout,10))||s.Priority.TryTake(out record);
+    }
     private static void Run(Session s)
     {
         var streams=new Dictionary<string,StreamWriter>();
@@ -134,19 +157,19 @@ internal static class EvidenceJournalWorker
         {
             using var completion=new StreamWriter(new FileStream(s.CompletionPath,FileMode.CreateNew,FileAccess.Write,FileShare.Read),new UTF8Encoding(false));
             long statsAt=Stopwatch.GetTimestamp();var batch=new List<Record>(64);
-            while(!s.Queue.IsCompleted)
+            while(!s.Queue.IsCompleted || !s.Priority.IsCompleted)
             {
-                if(!s.Queue.TryTake(out var first,100))
+                if(!Take(s,out var first,100))
                 {
                     if(Stopwatch.GetElapsedTime(statsAt).TotalSeconds>=1)
                     {WriteStats(s,completion,false,0);completion.Flush();((FileStream)completion.BaseStream).Flush(true);statsAt=Stopwatch.GetTimestamp();}
                     continue;
                 }
                 batch.Add(Format(first));long batchStart=Stopwatch.GetTimestamp();
-                while(batch.Count<64 && !s.Queue.IsCompleted)
+                while(batch.Count<64 && (!s.Queue.IsCompleted || !s.Priority.IsCompleted))
                 {
                     int remaining=100-(int)Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds;if(remaining<=0)break;
-                    if(s.Queue.TryTake(out var more,remaining))batch.Add(Format(more));else break;
+                    if(Take(s,out var more,remaining))batch.Add(Format(more));else break;
                 }
                 var touched=new HashSet<StreamWriter>();
                 foreach(var record in batch)
@@ -157,7 +180,7 @@ internal static class EvidenceJournalWorker
                 foreach(var stream in touched){stream.Flush();((FileStream)stream.BaseStream).Flush(true);}
                 foreach(var record in batch)completion.WriteLine(JsonSerializer.Serialize(new{kind="record",journal=Path.GetFileName(record.Path),marker=record.Marker,completedUTC=DateTime.UtcNow}));
                 completion.Flush();((FileStream)completion.BaseStream).Flush(true);
-                Interlocked.Add(ref s.Written,batch.Count);batch.Clear();
+                foreach(var completed in batch)Interlocked.Increment(ref s.ClassWritten[(int)completed.Class]);Interlocked.Add(ref s.Written,batch.Count);batch.Clear();
                 if(Stopwatch.GetElapsedTime(statsAt).TotalSeconds>=1){WriteStats(s,completion,false,0);statsAt=Stopwatch.GetTimestamp();}
             }
             foreach(var stream in streams.Values){stream.Flush();((FileStream)stream.BaseStream).Flush(true);}
@@ -168,7 +191,7 @@ internal static class EvidenceJournalWorker
         finally
         {
             foreach(var stream in streams.Values)try{stream.Dispose();}catch(Exception error){s.Failure??=error;}
-            if(s.Failure!=null){s.Queue.CompleteAdding();while(s.Queue.TryTake(out var pending)){pending.Snapshot?.Buffer.Release();pending.Trace?.Buffer.Release();}s.LostAccepted=Interlocked.Read(ref s.Accepted)-Interlocked.Read(ref s.Written);Disclose("N5_EVIDENCE_INVALID",Summary(s));}
+            if(s.Failure!=null){s.Queue.CompleteAdding();s.Priority.CompleteAdding();while(s.Queue.TryTake(out var pending)){pending.Snapshot?.Buffer.Release();pending.Trace?.Buffer.Release();}while(s.Priority.TryTake(out var critical))CriticalFallback(s,critical);s.LostAccepted=Interlocked.Read(ref s.Accepted)-Interlocked.Read(ref s.Written);Disclose("N5_EVIDENCE_INVALID",Summary(s));}
         }
     }
     private static void WriteStats(Session s,StreamWriter stream,bool final,double drainMs)
@@ -177,9 +200,9 @@ internal static class EvidenceJournalWorker
         for(int i=0;i<counts.Length;i++){counts[i]=Interlocked.Exchange(ref s.Depths[i],0);samples+=counts[i];}
         long threshold=(long)Math.Ceiling(samples*.95),seen=0;int p95=0;
         for(int i=0;i<counts.Length;i++){seen+=counts[i];if(seen>=threshold){p95=i;break;}}
-        stream.WriteLine(JsonSerializer.Serialize(new{kind=final?"shutdown":"worker-stats",cpuMs=CpuMs(),cpuScope="worker thread CPU cumulative; Windows GetThreadTimes, Linux CLOCK_THREAD_CPUTIME_ID",queueDepth=s.Queue.Count,
+        stream.WriteLine(JsonSerializer.Serialize(new{kind=final?"shutdown":"worker-stats",cpuMs=CpuMs(),cpuScope="worker thread CPU cumulative; Windows GetThreadTimes, Linux CLOCK_THREAD_CPUTIME_ID",queueDepth=s.Queue.Count,priorityDepth=s.Priority.Count,
             queueMaximum=s.MaximumDepth,queueP95=p95,queueP95Scope="enqueue-event samples since previous stats record",capacity=Capacity,dropped=Dropped(s),written=s.Written,loss=Summary(s),
-            drainMs,recordsDrained=final?s.Written-s.WrittenAtDrain:0,drainComplete=final && s.Queue.Count==0 && Dropped(s)==0 && s.Failure==null,completedUTC=DateTime.UtcNow,
+            drainMs,recordsDrained=final?s.Written-s.WrittenAtDrain:0,drainComplete=final && s.Queue.Count==0 && s.Priority.Count==0 && Dropped(s)==0 && s.Failure==null,completedUTC=DateTime.UtcNow,
             transport="bounded worker; nonthrowing counted enqueue; batch durable flush; completion marker after data flush; missing evidence never changes control"}));
     }
 }

@@ -290,6 +290,7 @@ internal static partial class LeashingNativeController
         if(!Actors.TryGetValue(owner,out var actorData))return;
         string abilityName=string.IsNullOrWhiteSpace(name)?"UNKNOWN":name;
         string eventType=e.Event==EModifierEvent.AbilityCastStarted?"AbilityCastStarted":e.Event==EModifierEvent.AbilityExecuted?"AbilityExecuted":"AbilityPreExecuted";
+        if(PriorityEvidence){CountNativeAbility(actorData,eventType,abilityName,abilityHandle,nameStatus);return;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ABILITY_OBSERVED",new{actor=actorData.Handle,life=actorData.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,gameTime=GameRules.GameClock,wallUTC=DateTime.UtcNow,
             eventType,ability=abilityName,abilityName,abilityHandle,nameStatus,casterSource,policyInput=false,
             scope="every delivered owned cast-start/execute event; missing name UNKNOWN; abilities possible while bridge zero-mask gap remains; not a policy input"});
