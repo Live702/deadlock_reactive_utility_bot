@@ -1,0 +1,113 @@
+{
+  "kind": "6871 post-bake-off camp A smoke",
+  "state": "HELD_WINNER_PENDING",
+  "preparedOnly": true,
+  "launch": false,
+  "direction": "n1-directed build/fix; no USER-authored utility preference inferred",
+  "runtimeVariant": "new-path",
+  "runtimeRoot": "bot-6871",
+  "mode": "native-aim",
+  "seconds": 480,
+  "clientJoin": "not announced; headless smoke, not USER demo",
+  "toolingBaseCommit": "9b46a6f07a885f7d3ed5caf8329ba3fa42028649",
+  "campA": {
+    "acceptedCommit": "545a877ac0d7c6af715a91564181bdb3603251a5",
+    "review": "n2 2026.11.26-16.02.41 PASS",
+    "stackCommits": [
+      "ad1488dc573265a400ccec46458a4ad849c5000e",
+      "d11bf6201a6fafd490939373e11e213e5cf8ff86",
+      "545a877ac0d7c6af715a91564181bdb3603251a5"
+    ],
+    "base": "615372da55a403ebb0676d55a68e5b82d7ce6457",
+    "defaultOff": true,
+    "enabledOnlyForSmoke": true,
+    "mapEvidence": "legacy authored6868 public camp anchors;6871 roster binding and native survival not yet demonstrated"
+  },
+  "campB": {
+    "parkedCommit": "e653c3e344d35256d6e999f6bbd2d326a2ec1ecd",
+    "stacked": false,
+    "enabled": false,
+    "rule": "n2 16.02.41: restack on fixed A ONLY IF A smoke shows roster age still limits, then separate review/pins; never use old B DLL"
+  },
+  "winnerBinding": {
+    "winnerSourceCommit": null,
+    "winnerPluginSHA256": null,
+    "winnerRepeatManifest": null,
+    "native6871ReferenceManifest": null,
+    "combinedCampSourceCommit": null,
+    "combinedCampPluginSHA256": null,
+    "combinedCampSourceRoot": null,
+    "team2Executor": null,
+    "team3Executor": null,
+    "retreatLegSnap": null,
+    "tradeExposureDiscount": null
+  },
+  "requiredEnvironment": {
+    "N5_SIDE_CAMPS": "1",
+    "N5_CAMP_PRODUCER_REFRESH": "1",
+    "N5_CAMP_ROSTER_MEMORY": "0",
+    "N5_DELEGATION_HOLD_EXPERIMENT": "0",
+    "N5_LEASH_NATIVE_AIM": "1",
+    "N5_LEASHING_SLICE": "1",
+    "N5_LEASH_TWELVE": "0"
+  },
+  "preserveWinner": [
+    "N5_LEASH_TEAM2_EXECUTOR",
+    "N5_LEASH_TEAM3_EXECUTOR",
+    "N5_RETREAT_LEG_SNAP",
+    "N5_TRADE_EXPOSURE_DISCOUNT",
+    "N5_NATIVE_MOVEMENT_CAPTURE (unset or0 remains off; no new capture mode)",
+    "persona and activity/target/aim/movement configuration other than explicitly enabled camp A"
+  ],
+  "pins6871": {
+    "game/citadel/steam.inf": "5164b5e08833e3f828562210e4848e696262599360f39d12d623594535df0678",
+    "game/citadel/bin/win64/server.dll": "72d2699f882ba86118c5122c67d86ca7782981678a57e041b8564cf129741aca",
+    "game/citadel/cfg/deadworks_mem.jsonc": "671d67827373f76f04c88e69cc050173a68eef6883d407fb9682734132f72d88"
+  },
+  "launcher": {
+    "sharedLeaseWrapper": "/tmp/n5-6871-swap/scripts/lock-aware-launch.py",
+    "sharedLeaseRequired": true,
+    "innerLauncher": "scripts/launch-6871.py",
+    "arguments": [
+      "--variant",
+      "new-path",
+      "--source-root",
+      "<REVIEWED_WINNER_PLUS_A_SOURCE_ROOT>",
+      "480",
+      "<FRESH_CAMP_LABEL>",
+      "--side-camps",
+      "--camp-roster-refresh"
+    ],
+    "winnerFlags": "append only the selected winner explicit retreat-leg-snap/trade-exposure-discount options; executor env exactly winner",
+    "forbidden": [
+      "covered-swap for this plan",
+      "headless-isolated-6868 parity exception",
+      "B opt-in or B source before n2 condition",
+      "queue insertion or launch from this prep"
+    ],
+    "singleServerSlot": "same n5 serialized queue and process slot check; shared wrapper is a swap/recovery interlock, not permission for parallel server launches"
+  },
+  "requiredGates": [
+    "bake-off and winner replicate complete; n2 names winner and actual executor fallback",
+    "winner+A source combined and reviewed; exact commit/DLL pin; no other winner behavior changed",
+    "6871 Native C clean capture/frame and exact winner flag-OFF comparator available",
+    "all live/isolated version values6871; exact deadworks2 Block guard PASS; same DNS/endpoint/process/AI/restoration guards and shared lease",
+    "fresh launch re-hash of source/DLL and three6871 pins",
+    "n2 reviews held final job and n1 announces a specific run before n5 launches"
+  ],
+  "smokeChecks": {
+    "skippedFullPlans": "0; eligible minus attempted full-plan invocations",
+    "producerDeferral": "report FrontObserver and SoulSelector invocation/capture rates vs flag-OFF winner control; samples alone cannot prove total invocation rate",
+    "enemyHeroAdmission": "within1500u of focus not below accepted run29 floor, plus matched6871 winner control disclosure",
+    "refresh": "actual charged ray counts/sec and added tick/capture wall costs from N5_CAMP_REFRESH",
+    "frame": {
+      "p95Ms": 5,
+      "maxMs": 15.6
+    },
+    "camps": "complete rosters, first rejection gate, utility starts, B8 neutral death and B9 unsafe-start/survival evidence; no exposure => NOT_EVALUATED",
+    "adapterChecks": "same native aim/SetEnemy/gun-fired/admission and movement/MoveTo/task-progress checks as bake-off",
+    "coverage": "journal/trace gaps and worker counters reported; Unknown stays Unknown",
+    "inProcessFlags": "manifest effective SIDE_CAMPS=1, CAMP_PRODUCER_REFRESH=1, CAMP_ROSTER_MEMORY=0 plus actual N5_CAMP_REFRESH enabled=true/.25s receipt; launch request alone is not activation proof"
+  },
+  "outcome": "configuration prepared only; winner pins unresolved and no camp run performed"
+}
