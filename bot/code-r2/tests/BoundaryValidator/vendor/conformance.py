@@ -82,9 +82,34 @@ def payload_status_errors(record):
     if prefix is not None and (not isinstance(prefix,int) or isinstance(prefix,bool) or not 0<=prefix<=len(taps)):result.append("utilityTapCount exceeds captured stream")
     return result
 
+def route_errors(record):
+    import math,struct
+    value=record.get("inputs",{}).get("route")
+    if value is None:return []
+    def unpack(v):return v.get("fields",v) if isinstance(v,dict) and "type" in v else v
+    route=unpack(value)
+    if not isinstance(route,dict):return ["/inputs/route: invalid payload"]
+    found=[];points=route.get("waypoints");index=route.get("Index")
+    if isinstance(points,list) and isinstance(index,int) and not isinstance(index,bool):
+        if index>len(points) or (route.get("IsFinished") is False and index==len(points)):
+            found.append("/inputs/route: Index exceeds active waypoint prefix")
+    def finite_representation(v):
+        if isinstance(v,(int,float)) and not isinstance(v,bool):return math.isfinite(v)
+        if isinstance(v,dict) and set(v)=={"nonFiniteFloat32Bits"}:
+            try:return not math.isfinite(struct.unpack("<f",bytes.fromhex(v["nonFiniteFloat32Bits"])[::-1])[0])
+            except (ValueError,TypeError,struct.error):return False
+        return False
+    numbers=[route.get("Length"),route.get("ArriveRadius")]
+    end=route.get("End");numbers.extend(end.values() if isinstance(end,dict) else [None])
+    for point in points if isinstance(points,list) else []:
+        point=unpack(point);position=point.get("Position") if isinstance(point,dict) else None
+        numbers.extend(position.values() if isinstance(position,dict) else [None])
+    if any(not finite_representation(v) for v in numbers):found.append("/inputs/route: raw nonfinite or invalid typed float representation")
+    return found
+
 def errors(record,profile=False):
     found=["/"+"/".join(map(str,e.absolute_path))+": "+e.message[:700] for e in validator(profile).iter_errors(record)]
-    if not profile:found.extend(payload_status_errors(record))
+    if not profile:found.extend(payload_status_errors(record));found.extend(route_errors(record))
     return found
 def pair_shape_errors(packets):
     result=[]

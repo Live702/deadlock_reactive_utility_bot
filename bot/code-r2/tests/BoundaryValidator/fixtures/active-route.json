@@ -1,0 +1,38 @@
+{
+  "type": "capture.fields.v1",
+  "fields": {
+    "ArriveRadius": 25,
+    "End": {
+      "X": 7135.6147,
+      "Y": -2014.2759,
+      "Z": 262.25906
+    },
+    "Index": 1,
+    "IsFinished": false,
+    "Length": 495.17596,
+    "waypoints": [
+      {
+        "type": "capture.fields.v1",
+        "fields": {
+          "Position": {
+            "X": 7216.983,
+            "Y": -2502.7195,
+            "Z": 261.11816
+          },
+          "Traverse": "Ground"
+        }
+      },
+      {
+        "type": "capture.fields.v1",
+        "fields": {
+          "Position": {
+            "X": 7135.6147,
+            "Y": -2014.2759,
+            "Z": 262.25906
+          },
+          "Traverse": "Ground"
+        }
+      }
+    ]
+  }
+}

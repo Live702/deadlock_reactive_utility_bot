@@ -9543,18 +9543,51 @@
     "Route": {
       "anyOf": [
         {
+          "type": "null"
+        },
+        {
           "anyOf": [
             {
               "type": "object",
               "required": [
+                "ArriveRadius",
+                "End",
                 "Index",
                 "IsFinished",
-                "ArriveRadius",
                 "Length",
-                "End",
                 "waypoints"
               ],
               "properties": {
+                "ArriveRadius": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/Float"
+                    },
+                    {
+                      "minimum": 0
+                    }
+                  ]
+                },
+                "End": {
+                  "type": "object",
+                  "required": [
+                    "X",
+                    "Y",
+                    "Z"
+                  ],
+                  "properties": {
+                    "X": {
+                      "$ref": "#/$defs/Float"
+                    },
+                    "Y": {
+                      "$ref": "#/$defs/Float"
+                    },
+                    "Z": {
+                      "$ref": "#/$defs/Float"
+                    }
+                  },
+                  "additionalProperties": false
+                },
                 "Index": {
                   "type": "integer",
                   "minimum": 0
@@ -9562,34 +9595,114 @@
                 "IsFinished": {
                   "type": "boolean"
                 },
-                "ArriveRadius": {
-                  "type": "number"
-                },
                 "Length": {
-                  "type": "number"
-                },
-                "End": {
-                  "$ref": "#/$defs/Vector3"
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/Float"
+                    },
+                    {
+                      "minimum": 0
+                    }
+                  ]
                 },
                 "waypoints": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "required": [
-                      "Position",
-                      "Traverse"
-                    ],
-                    "properties": {
-                      "Position": {
-                        "$ref": "#/$defs/Vector3"
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "Position",
+                          "Traverse"
+                        ],
+                        "properties": {
+                          "Position": {
+                            "type": "object",
+                            "required": [
+                              "X",
+                              "Y",
+                              "Z"
+                            ],
+                            "properties": {
+                              "X": {
+                                "$ref": "#/$defs/Float"
+                              },
+                              "Y": {
+                                "$ref": "#/$defs/Float"
+                              },
+                              "Z": {
+                                "$ref": "#/$defs/Float"
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "Traverse": {
+                            "enum": [
+                              "Ground",
+                              "Jump",
+                              "Climb",
+                              "Link"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
                       },
-                      "Traverse": {
-                        "type": "string"
+                      {
+                        "type": "object",
+                        "required": [
+                          "type",
+                          "fields"
+                        ],
+                        "properties": {
+                          "type": {
+                            "const": "capture.fields.v1"
+                          },
+                          "fields": {
+                            "type": "object",
+                            "required": [
+                              "Position",
+                              "Traverse"
+                            ],
+                            "properties": {
+                              "Position": {
+                                "type": "object",
+                                "required": [
+                                  "X",
+                                  "Y",
+                                  "Z"
+                                ],
+                                "properties": {
+                                  "X": {
+                                    "$ref": "#/$defs/Float"
+                                  },
+                                  "Y": {
+                                    "$ref": "#/$defs/Float"
+                                  },
+                                  "Z": {
+                                    "$ref": "#/$defs/Float"
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "Traverse": {
+                                "enum": [
+                                  "Ground",
+                                  "Jump",
+                                  "Climb",
+                                  "Link"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
+                          }
+                        },
+                        "additionalProperties": false
                       }
-                    }
+                    ]
                   }
                 }
-              }
+              },
+              "additionalProperties": false
             },
             {
               "type": "object",
@@ -9599,20 +9712,49 @@
               ],
               "properties": {
                 "type": {
-                  "type": "string",
-                  "minLength": 1
+                  "const": "capture.fields.v1"
                 },
                 "fields": {
                   "type": "object",
                   "required": [
+                    "ArriveRadius",
+                    "End",
                     "Index",
                     "IsFinished",
-                    "ArriveRadius",
                     "Length",
-                    "End",
                     "waypoints"
                   ],
                   "properties": {
+                    "ArriveRadius": {
+                      "allOf": [
+                        {
+                          "$ref": "#/$defs/Float"
+                        },
+                        {
+                          "minimum": 0
+                        }
+                      ]
+                    },
+                    "End": {
+                      "type": "object",
+                      "required": [
+                        "X",
+                        "Y",
+                        "Z"
+                      ],
+                      "properties": {
+                        "X": {
+                          "$ref": "#/$defs/Float"
+                        },
+                        "Y": {
+                          "$ref": "#/$defs/Float"
+                        },
+                        "Z": {
+                          "$ref": "#/$defs/Float"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
                     "Index": {
                       "type": "integer",
                       "minimum": 0
@@ -9620,41 +9762,119 @@
                     "IsFinished": {
                       "type": "boolean"
                     },
-                    "ArriveRadius": {
-                      "type": "number"
-                    },
                     "Length": {
-                      "type": "number"
-                    },
-                    "End": {
-                      "$ref": "#/$defs/Vector3"
+                      "allOf": [
+                        {
+                          "$ref": "#/$defs/Float"
+                        },
+                        {
+                          "minimum": 0
+                        }
+                      ]
                     },
                     "waypoints": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "required": [
-                          "Position",
-                          "Traverse"
-                        ],
-                        "properties": {
-                          "Position": {
-                            "$ref": "#/$defs/Vector3"
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "Position",
+                              "Traverse"
+                            ],
+                            "properties": {
+                              "Position": {
+                                "type": "object",
+                                "required": [
+                                  "X",
+                                  "Y",
+                                  "Z"
+                                ],
+                                "properties": {
+                                  "X": {
+                                    "$ref": "#/$defs/Float"
+                                  },
+                                  "Y": {
+                                    "$ref": "#/$defs/Float"
+                                  },
+                                  "Z": {
+                                    "$ref": "#/$defs/Float"
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "Traverse": {
+                                "enum": [
+                                  "Ground",
+                                  "Jump",
+                                  "Climb",
+                                  "Link"
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
                           },
-                          "Traverse": {
-                            "type": "string"
+                          {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "fields"
+                            ],
+                            "properties": {
+                              "type": {
+                                "const": "capture.fields.v1"
+                              },
+                              "fields": {
+                                "type": "object",
+                                "required": [
+                                  "Position",
+                                  "Traverse"
+                                ],
+                                "properties": {
+                                  "Position": {
+                                    "type": "object",
+                                    "required": [
+                                      "X",
+                                      "Y",
+                                      "Z"
+                                    ],
+                                    "properties": {
+                                      "X": {
+                                        "$ref": "#/$defs/Float"
+                                      },
+                                      "Y": {
+                                        "$ref": "#/$defs/Float"
+                                      },
+                                      "Z": {
+                                        "$ref": "#/$defs/Float"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "Traverse": {
+                                    "enum": [
+                                      "Ground",
+                                      "Jump",
+                                      "Climb",
+                                      "Link"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            },
+                            "additionalProperties": false
                           }
-                        }
+                        ]
                       }
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
-              }
+              },
+              "additionalProperties": false
             }
           ]
-        },
-        {
-          "type": "null"
         }
       ]
     },
