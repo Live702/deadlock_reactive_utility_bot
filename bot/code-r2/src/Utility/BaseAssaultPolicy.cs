@@ -51,3 +51,21 @@ public static class BaseAssaultPolicy
     private static float Horizontal(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
     private static float Distance(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y)+(a.Z-b.Z)*(a.Z-b.Z));
 }
+
+// Fix H2: our base is threatened when enemy heroes are inside it (INFERRED: within BaseRadius of
+// our Patron; trigger_team_base bounds are not read) or one of our shrines, T3s or the Patron lost
+// health between sightings within the last HoldSeconds. ENDING alone is not a threat.
+public sealed class OwnBaseThreat
+{
+    public const float BaseRadius=3500;public const double HoldSeconds=10;
+    private readonly Dictionary<uint,float> health=new();private double damagedUntil=double.NegativeInfinity,last=double.NegativeInfinity;
+    public void Observe(uint structure,float currentHealth,double now)
+    {
+        if(now<last){health.Clear();damagedUntil=double.NegativeInfinity;}last=now;
+        if(!float.IsFinite(currentHealth)||!double.IsFinite(now))return;
+        if(health.TryGetValue(structure,out var before)&&currentHealth<before)damagedUntil=now+HoldSeconds;
+        health[structure]=currentHealth;
+    }
+    public bool Damaged(double now)=>now<damagedUntil;
+    public bool Threatened(double now,int enemyHeroesInBase)=>enemyHeroesInBase>0||Damaged(now);
+}

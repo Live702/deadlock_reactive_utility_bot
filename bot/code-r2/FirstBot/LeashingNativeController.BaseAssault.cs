@@ -19,6 +19,7 @@ internal static partial class LeashingNativeController
     private static readonly HashSet<uint> DestroyedEnemyShrines=[];
     private static readonly Dictionary<int,double> CurseWaveUntil=new();
     private static float BaseAssaultLastClock=float.NegativeInfinity;
+    private static readonly Dictionary<int,OwnBaseThreat> OwnBaseThreats=new(); // per team, shared
     private static BaseAssaultFacts AssessBaseAssault(Actor a,PolicyFrame frame)
     {
         float clock=GameRules.GameClock;double now=GlobalVars.CurTime;
@@ -67,6 +68,14 @@ internal static partial class LeashingNativeController
         var self=a.Scene.Self.Value;
         var own=frame.AdmittedEntities.FirstOrDefault(e=>e.Kind is "Structure" or "NeutralUnit"&&e.Team==a.Team&&e.Alive!=false&&e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole=="patron"&&e.Fields.HasFlag(PolicyField.Position));
         if(own is null)return;var pit=own.Position;
+        // H2: only when OUR base is actually threatened; G also latches ENDING on the enemy's T3.
+        if(!OwnBaseThreats.TryGetValue(a.Team,out var threat))OwnBaseThreats[a.Team]=threat=new();
+        double now=GlobalVars.CurTime;
+        foreach(var e in frame.AdmittedEntities)
+            if(e.Kind is "Structure" or "NeutralUnit"&&e.Team==a.Team&&e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole is "shrine" or "barrack" or "patron"&&e.Fields.HasFlag(PolicyField.VisibleResources)&&e.VisibleHealth is{} h)
+                threat.Observe(e.Handle,h,now);
+        int intruders=frame.AdmittedEntities.Count(e=>e.Kind=="EnemyHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)&&Vector3.Distance(e.Position,pit)<=OwnBaseThreat.BaseRadius);
+        if(!threat.Threatened(now,intruders))return;
         float Flat(Vector3 p)=>Vector2.Distance(new(p.X,p.Y),new(pit.X,pit.Y));
         var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true&&e.Handle!=a.Handle&&e.Fields.HasFlag(PolicyField.Position)).Select(e=>Flat(e.Position)).ToArray();
         bool selfIn=Flat(self)<=BaseAssaultPolicy.PitRadius;
@@ -74,7 +83,7 @@ internal static partial class LeashingNativeController
         int rank=selfIn?-1:allies.Count(d=>d>BaseAssaultPolicy.PitRadius&&d<Flat(self));
         bool defend=BaseAssaultPolicy.ShouldDefendPit(inPit,selfIn,rank);
         if(GlobalVars.TickCount>=a.Ending.NextReceipt-32||defend)
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_PIT_DEFENCE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,inPit,selfIn,rank,defend,
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_PIT_DEFENCE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,inPit,selfIn,rank,defend,intruders,ownStructureDamaged=threat.Damaged(now),baseRadius=OwnBaseThreat.BaseRadius,
                 pitRadius=BaseAssaultPolicy.PitRadius,scope="pit membership INFERRED by distance to our Patron; native Tier3DefenderInPit not read"});
         if(!defend)return;
         var proposed=new Vector3(pit.X,pit.Y,self.Z);a.Snaps++;
