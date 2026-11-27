@@ -15,6 +15,9 @@ internal static partial class LeashingNativeController
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PhaseCampProducer.Memory> CampMemories=new();
     internal static readonly bool CampVisibleAttackEnabled=Environment.GetEnvironmentVariable("N5_CAMP_VISIBLE_ATTACK")=="1";
     internal static readonly bool CampApproachEnabled=Environment.GetEnvironmentVariable("N5_CAMP_APPROACH")=="1";
+    // n2 J14: no-progress abandon (6 s / 300 u, 30 s backoff) and a 2,500 u public-approach cap outside LANING.
+    internal static readonly bool CampApproachGuardEnabled=Environment.GetEnvironmentVariable("N5_CAMP_APPROACH_GUARD")=="1";
+    internal const float CampApproachMaximumDistance=2500;
     private sealed class CampTripMemory {internal readonly CampTripState State=new();internal readonly CampInspectionBackoff Backoff=new();internal uint Life;internal double NativeClearAt=double.NegativeInfinity;internal int LastClearTick=-1;internal uint AttackMember;internal int SensingTick=-1;internal uint SensingTarget;internal string SensingReason="NotQueried";internal Vector3? ApproachPoint;internal bool Inner;internal int Camp=-1;internal int DamageCamp=-1;internal double DamageBegan=double.NaN;internal float Damage;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,CampTripMemory> CampTrips=new();
     internal static void RecordCampSensing(uint actor,uint target,VisibilityEvidence evidence)
@@ -117,7 +120,9 @@ internal static partial class LeashingNativeController
         bool committed=CampCommitted(a);
         var state=trip.Read(new(campActor,campNow,cleared,urgent,a.HotView.Active||a.StructureWindupBonus>0,rosterFresh,
             returnWave.HasValue?Vector3.Distance(frame.Self.Position,returnWave.Value):null)
-            {DistanceToCamp=tripMemory.ApproachPoint is{} approachPoint?Vector3.Distance(frame.Self.Position,approachPoint):null,Committed=committed});
+            {DistanceToCamp=tripMemory.ApproachPoint is{} approachPoint?Vector3.Distance(frame.Self.Position,approachPoint):null,Committed=committed,ProgressGuard=CampApproachGuardEnabled});
+        if(CampApproachGuardEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="NoProgressReturn")
+            tripMemory.Backoff.NoProgress(campActor,state.Camp,campNow);
         if(CampVisibleAttackEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="InspectionUnknownReturn")
             tripMemory.Backoff.UnknownInspection(campActor,state.Camp,campNow);
         if(state.Phase==CampTripPhase.Returning&&gate.CanOffer(PhaseOption.CatchOwnWave)&&returnWave.HasValue&&safe(returnWave.Value,a.Lane))
@@ -131,13 +136,11 @@ internal static partial class LeashingNativeController
                 OfferPhasePlan(a,new(PhaseOption.CatchOwnWave,ActivityKind.CatchWave,choice,focus,focus!=0,returnScore,state.Reason,900),winnerLabel:UtilityWinnerLabel.Phase(PhaseOption.CatchOwnWave,"CampReturn"));
             }
         }
-        int sideCamp=-1;float sideDistance=float.PositiveInfinity;
-        for(int c=0;c<PhaseCampProducer.Camps.Length;c++)
-        {
-            var def=PhaseCampProducer.Camps[c];if(def.Centre.Y*(a.Team==2?-1:1)<=0)continue;
-            float distance=paths[a.Lane].ProjectXY(def.Centre,a.Team).LateralDistance;
-            if(distance<sideDistance){sideCamp=c;sideDistance=distance;}
-        }
+        // FAB side camp: own side AND next to this lane; otherwise this lane has no side camp.
+        var sideCandidates=new (bool OwnSide,float LateralDistance)[PhaseCampProducer.Camps.Length];
+        for(int c=0;c<sideCandidates.Length;c++)
+        {var def=PhaseCampProducer.Camps[c];sideCandidates[c]=(def.Centre.Y*(a.Team==2?-1:1)>0,paths[a.Lane].ProjectXY(def.Centre,a.Team).LateralDistance);}
+        int sideCamp=SideCampSelection.Choose(sideCandidates);
         for(int camp=0;camp<PhaseCampProducer.Camps.Length;camp++)
         {
             bool committedCamp=committed&&state.Camp==camp&&state.Phase==CampTripPhase.Farming;
@@ -164,6 +167,7 @@ internal static partial class LeashingNativeController
                 var proposed=tripMemory.Camp==camp&&state.Phase==CampTripPhase.Approaching?tripMemory.ApproachPoint:null;
                 if(proposed is null)
                 {var raw=PublicCampApproach.Stand(World(frame.Self.Position),World(definition.Centre));if(raw is null){refuse(camp,"InvalidPublicApproachGeometry");continue;}proposed=Vector(raw.Value);}
+                if(CampApproachGuardEnabled&&gate.Phase!=GamePhase.LANING&&state.Phase!=CampTripPhase.Approaching&&Vector3.Distance(frame.Self.Position,proposed.Value)>CampApproachMaximumDistance){refuse(camp,"PublicApproachBeyond2500");continue;}
                 if(state.Phase==CampTripPhase.Approaching&&!tripMemory.Inner&&Vector3.Distance(frame.Self.Position,proposed.Value)<=150)
                 {proposed=Vector(PublicCampApproach.Inner(World(proposed.Value),World(definition.Centre)));tripMemory.ApproachPoint=proposed;tripMemory.Inner=true;}
                 int approachCamp=camp;Vector3 point=proposed.Value,centre=definition.Centre;
