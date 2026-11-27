@@ -242,7 +242,7 @@ internal static partial class LeashingNativeController
             var value=(ability.AbilityName,ability.UpgradeBits);
             if(a.NativeAbilities.TryGetValue(ability.EntityHandle,out var old)&&old==value)continue;
             a.NativeAbilities[ability.EntityHandle]=value;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ACTION_OBSERVED",new{actor=a.Handle,time=GlobalVars.CurTime,ability=ability.EntityHandle,name=value.AbilityName,upgrades=value.UpgradeBits,isItem=ability.IsItem,
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ACTION_OBSERVED",new{actor=a.Handle,time=GlobalVars.CurTime,gameTime=GameRules.GameClock,wallUTC=DateTime.UtcNow,wallet=pawn.GetCurrency(ECurrencyType.EGold),ability=ability.EntityHandle,name=value.AbilityName,upgrades=value.UpgradeBits,isItem=ability.IsItem,
                 policyInput=false,scope="native item/upgrade inventory change; polling can miss transient states; baseline/new inventory is not proof of purchase causality; no proven buy-disable API used"});
         }
         foreach(uint removed in a.NativeAbilities.Keys.ToArray())if(!abilities.Any(ability=>ability.EntityHandle==removed))
@@ -289,7 +289,7 @@ internal static partial class LeashingNativeController
         if(!Actors.TryGetValue(owner,out var actorData))return;
         string abilityName=string.IsNullOrWhiteSpace(name)?"UNKNOWN":name;
         string eventType=e.Event==EModifierEvent.AbilityCastStarted?"AbilityCastStarted":e.Event==EModifierEvent.AbilityExecuted?"AbilityExecuted":"AbilityPreExecuted";
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ABILITY_OBSERVED",new{actor=actorData.Handle,life=actorData.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_ABILITY_OBSERVED",new{actor=actorData.Handle,life=actorData.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,gameTime=GameRules.GameClock,wallUTC=DateTime.UtcNow,
             eventType,ability=abilityName,abilityName,abilityHandle,nameStatus,casterSource,policyInput=false,
             scope="every delivered owned cast-start/execute event; missing name UNKNOWN; abilities possible while bridge zero-mask gap remains; not a policy input"});
     }
