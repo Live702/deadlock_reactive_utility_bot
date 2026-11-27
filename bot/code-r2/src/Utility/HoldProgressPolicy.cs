@@ -8,6 +8,9 @@ public sealed class HoldProgressPolicy
 {
     public const double NoProgressSeconds=3,ShotGraceSeconds=1.5;
     public const float ProgressDistance=50,MaximumQuietLag=600;
+    public static bool ExpireRecoveryHold(bool enabled,HoldProgressDecision decision,float? health,float? maximum)
+        =>enabled&&decision.SuppressCurrentPose&&decision.Reason=="NoProgressBehindFront"&&health is{} hp&&maximum is{} max&&
+          float.IsFinite(hp)&&float.IsFinite(max)&&max>0&&hp==max;
     private BotSession owner;private bool initialized;private WorldPoint anchor;
     private double progressAt,last=double.NegativeInfinity,shotAt=double.NegativeInfinity;private long shots;
     public HoldProgressDecision Observe(bool enabled,HoldProgressObservation o)
