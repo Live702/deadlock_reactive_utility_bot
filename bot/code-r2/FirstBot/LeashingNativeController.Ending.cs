@@ -100,7 +100,10 @@ internal static partial class LeashingNativeController
         float length=direction.Length();
         if(length>1)direction/=length;
         // A ground stand at effective gun range, never a walk to the airborne body.
-        float standOff=Math.Min(a.Range*.8f,900);
+        // Phase2 needs actual pit entry; an outside gun-range ring would
+        // never acquire the own-pit marker. Use snapped centre approach, then
+        // the current marker + shield facts decide whether to request fire.
+        float standOff=candidate.Kind==EndingObjectiveKind.PatronPit?0:Math.Min(a.Range*.8f,900);
         var proposed=new Vector3(destination.X+direction.X*standOff,destination.Y+direction.Y*standOff,self.Z);
         a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
         if(snap is not{} ground||!PositionEstimate.Finite(ground))
