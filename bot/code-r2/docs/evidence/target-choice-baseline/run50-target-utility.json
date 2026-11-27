@@ -1,0 +1,39 @@
+{
+  "run": 50,
+  "counts": {
+    "rows": 5286,
+    "eligible": 1224,
+    "noneEligible": 1224,
+    "named": 0
+  },
+  "clips": [
+    {
+      "actor": 2116553422,
+      "life": 1,
+      "tick": 1822,
+      "decision": 134,
+      "activity": "LanePresence",
+      "option": "NoOverride",
+      "chosen": 0,
+      "utility": 0,
+      "runnerUp": 2283801488,
+      "runnerUpUtility": -4.55763,
+      "eligible": 1,
+      "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+    },
+    {
+      "actor": 2116553422,
+      "life": 1,
+      "tick": 1835,
+      "decision": 135,
+      "activity": "LanePresence",
+      "option": "NoOverride",
+      "chosen": 0,
+      "utility": 0,
+      "runnerUp": 2283801488,
+      "runnerUpUtility": -4.519524,
+      "eligible": 1,
+      "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+    }
+  ]
+}
