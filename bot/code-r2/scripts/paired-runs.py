@@ -97,6 +97,8 @@ def child_env(plan,path):
 
 def launch(path,firewall,release,announcement,signature):
  plan=read(path)
+ ready=Path(path).parent/'READY.json';dry=Path(path).parent/(plan['role']+'-non-firewall.json')
+ if not ready.is_file() or not dry.is_file() or read(dry).get('status')!='PASS_NON_FIREWALL':raise ValueError('HELD: staged non-firewall preparation incomplete')
  if not firewall or not release or not announcement or plan['role']=='post-landing' and not signature:raise ValueError('HELD: required operator/firewall/signature references absent')
  for p in [firewall,release,announcement,*([signature] if signature else [])]:
   if not Path(p).is_file():raise ValueError('Operator reference missing')
