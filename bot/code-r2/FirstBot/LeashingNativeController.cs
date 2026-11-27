@@ -190,7 +190,7 @@ internal static partial class LeashingNativeController
             Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
-            if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
+            if(fact.Team!=a.Team&&a.Targets.Count<64&&PerceptionRange.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
             {
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
@@ -221,7 +221,7 @@ internal static partial class LeashingNativeController
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
-            float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
+            float opportunity=i==1&&target.HasTarget&&PerceptionRange.InRange(pawn.EyePosition,target.Target.Position.Value,a.Range)?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
@@ -304,7 +304,7 @@ internal static partial class LeashingNativeController
             {
                 var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
                 var hp=PolicyFields.VisibleHealthIfAdmitted(seen) is{} raw?Estimate.From(raw,SourceId.Admission):default;
-                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,LeashExecutionRules.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
+                Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,PerceptionRange.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
                 a.Scene.SetTargets(current);
                 // The endpoint is native producer geometry, exposed for LOOK only
                 // after its matching target passes this frame's perception boundary.
@@ -356,7 +356,7 @@ internal static partial class LeashingNativeController
         // needs the fresh intent + exact current proof above, including on FOV loss.
         bool proposed=false;
         if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
-            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&LeashExecutionRules.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
+            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&PerceptionRange.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
         if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;

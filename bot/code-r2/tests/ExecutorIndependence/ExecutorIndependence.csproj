@@ -9,4 +9,4 @@
 <Target Name="ExtractPinnedControllerMethods" BeforeTargets="BeforeCompile">
   <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/extract.py&quot;" />
 </Target>
-<ItemGroup><ProjectReference Include="../../src/Utility/Utility.csproj"/></ItemGroup></Project>
+<ItemGroup><ProjectReference Include="../../src/Utility/Utility.csproj"/></ItemGroup><ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup></Project>

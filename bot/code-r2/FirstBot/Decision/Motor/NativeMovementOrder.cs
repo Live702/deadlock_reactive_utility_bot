@@ -31,8 +31,8 @@ public struct NativeMovementOrder
 public static class LeashExecutionRules
 {
     public static bool AiOff(bool? aiByte,bool? soloBotMatch)=>aiByte==false&&soloBotMatch==false;
-    public static bool InRange(Vector3 eye,Vector3 point,float range)=>PositionEstimate.Finite(eye)&&PositionEstimate.Finite(point)&&
-        float.IsFinite(range)&&range>=0&&Vector3.DistanceSquared(eye,point)<=range*range;
+    // Compatibility entry point: the perception assessment is the sole predicate.
+    public static bool InRange(Vector3 eye,Vector3 point,float range)=>global::PerceptionRange.InRange(eye,point,range);
     // Reconstruct a point from ALREADY rate-limited motor angles. Never feed the raw target into ApplyMovement.
     public static Vector3 LookPoint(Vector3 eye,in MotorOutput motor)
     {
