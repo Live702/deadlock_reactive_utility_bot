@@ -11,11 +11,11 @@ internal sealed class Actor
  internal LeashMovementExecutor Executor=LeashMovementExecutor.Ours;
  internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new();
  internal uint OwnArrivalIntentLife=1,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
- internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;internal float OwnArrivalVerticalOffset;
+ internal bool OwnArrivalInhibited,OwnArrivalStopRequested;internal int OwnArrivalObservedTick=-1;internal float OwnArrivalVerticalOffset;
  internal NativeMovementOrder NativeOrder,NativeFacingOrder;
  internal bool BootstrapActive=false,NeedsJump=false,SelfPoseKnown=true;
  internal int WalkCalls;internal NavWaypoint[]? RouteAnswer=null;internal float NextPath=0;
- internal NavPathFollower? Follower=null;internal Vector2 NativeWorldMove;
+ internal NavPathFollower? Follower=null;internal Vector2 NativeWorldMove=Vector2.Zero;
 }
 internal static class GlobalVars {internal static float CurTime;internal static int TickCount=0;}
 internal static class LeashAiGuard {internal static bool Stopped=false;}

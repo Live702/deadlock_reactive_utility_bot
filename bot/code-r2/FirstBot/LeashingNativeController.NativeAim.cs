@@ -63,7 +63,11 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(OwnArrivalInhibitEnabled)a.OwnArrivalIntentLife=a.Life;
+        if(OwnArrivalInhibitEnabled)
+        {
+            if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
+            a.OwnArrivalIntentLife=a.Life;
+        }
         if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
@@ -120,11 +124,16 @@ internal static partial class LeashingNativeController
         else
         {
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
-            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalInhibited
+            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalStopRequested
                 ||a.OwnArrivalLeaseLife!=a.Life||a.OwnArrivalLeaseEpoch!=intent.Epoch);
-            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})brain.Stop();
+            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})
+            {
+                if(!hotOrderCancelled)brain.Stop();
+                if(ownLeaseEntry)a.OwnArrivalStopRequested=true;
+            }
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
+        if(!inhibitOwnArrival||releaseOwnArrival)a.OwnArrivalStopRequested=false;
         a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
             ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
         a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;
@@ -151,16 +160,25 @@ internal static partial class LeashingNativeController
         var b=command.Base;if(b==null)return;
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
+        bool ownCommandGuard=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
+        bool ownCommandFresh=MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(intent.Fresh(tick),intent.DecisionTick,
+            a.OwnArrivalLifeStartedTick,a.OwnArrivalIntentLife,a.Life);
+        bool commandReleased=ownCommandGuard&&running&&a.OwnArrivalCommandFreshness.Observe(a.Life,GlobalVars.CurTime,ownCommandFresh);
+        bool frameReleased=ownCommandGuard&&a.OwnArrivalFreshness.CurrentLife==a.Life&&a.OwnArrivalFreshness.Released;
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
-            ?OwnArrivalInhibitEnabled?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,a.OwnArrivalFreshness.Released,
-                intent.Fresh(tick)&&a.OwnArrivalIntentLife==a.Life,new Vector2(intent.Forward,intent.Left))
+            ?ownCommandGuard?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,frameReleased||commandReleased,
+                ownCommandFresh,new Vector2(intent.Forward,intent.Left))
                 :running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,
+                ownArrivalGuard=ownCommandGuard,ownAxesReleased=running&&(frameReleased||commandReleased),
+                ownCommandFresh,commandStaleCalls=a.OwnArrivalCommandFreshness.StaleCalls,
+                commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
+                finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
         ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim
         a.NativeInputCalls++;a.NativeInputTick=tick;
         var finalButtons=b.ButtonsPb;var finalView=b.Viewangles;

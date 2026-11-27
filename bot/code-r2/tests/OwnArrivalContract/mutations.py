@@ -24,6 +24,8 @@ rows=[
  ('H9-owned-axes-not-zeroed',sources[0],'a.NativeWorldMove=intent.MoveRequested&&length>1?', '_ = intent.MoveRequested&&length>1?','actual compositor input'),
  ('H10-Stop-spam',sources[0],'if((nativeGoalActive||ownLeaseEntry)&&brain', 'if((nativeGoalActive||ownLeaseEntry||inhibitOwnArrival)&&brain','actual executor'),
  ('H11-old-life-accepted',sources[0],'&&a.OwnArrivalIntentLife==a.Life', '', 'actual executor'),
+ ('H12-scalar-life-accepted',sources[1],'&&intentLife==life','', 'actual command freshness'),
+ ('H13-pre-life-scalar-accepted',sources[1],'decisionTick>=lifeStartedTick&&','', 'actual command freshness'),
  ('H8-Innate1-not-verified',sources[1],'|(1UL<<44); // Jump', '; // Jump','actual native-mask verification'),
  ('D5-proposed-stale-survivor',sources[2],'bool stop=!liveFresh||','bool stop=','proposed contract only'),
  ('D6-proposed-Hold-survivor',sources[2],'||holdOnly||!moveRequested','||!moveRequested','proposed contract only'),
@@ -52,9 +54,9 @@ for identity,path,anchor,replacement,scope in rows:
  for name,text in original.items():(tree/name).write_text(text)
  result=dict(id=identity,scope=scope,verdict='ERROR')
  try:
-  expected=3 if identity=='H11-old-life-accepted' else 1
+  expected=2 if identity=='H11-old-life-accepted' else 1
   if original[path].count(anchor)!=expected:raise ValueError('mutation anchor not unique/expected count')
-  (tree/path).write_text(original[path].replace(anchor,replacement,3 if identity=='H11-old-life-accepted' else 1));prepare();code,report=run(True)
+  (tree/path).write_text(original[path].replace(anchor,replacement,2 if identity=='H11-old-life-accepted' else 1));prepare();code,report=run(True)
   result.update(verdict='KILLED' if code==1 and report.get('verdict')=='DIVERGED' else 'SURVIVED' if code==0 and report.get('verdict')=='PASS' else 'ERROR',exit=code,report=report)
  except Exception as error:result['error']=str(error)
  results.append(result);print(identity,result['verdict'],flush=True)

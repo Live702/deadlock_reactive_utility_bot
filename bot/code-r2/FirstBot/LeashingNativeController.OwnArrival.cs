@@ -11,17 +11,20 @@ internal static partial class LeashingNativeController
         if(!OwnArrivalDiagnosticsEnabled||a.Executor!=LeashMovementExecutor.Ours)return;
         var point=a.Activity==ActivityKind.PressureStructure?a.Scene.TowerPoint:a.Activity==ActivityKind.RetreatHeal?a.Scene.RetreatPoint:a.Scene.LanePoint;
         if(a.Scene.Self.HasValue&&point.Point.HasValue)a.OwnArrivalVerticalOffset=point.Point.Value.Z-a.Scene.Self.Value.Z;
-        bool released=a.OwnArrivalFreshness.Released;
+        bool commandReleased=a.OwnArrivalCommandFreshness.CurrentLife==a.Life&&a.OwnArrivalCommandFreshness.Released;
+        bool released=a.OwnArrivalFreshness.Released||commandReleased;
         bool changed=a.OwnArrivalLastInhibited!=a.OwnArrivalInhibited||a.OwnArrivalLastReleased!=released;
         a.OwnArrivalLastInhibited=a.OwnArrivalInhibited;a.OwnArrivalLastReleased=released;
         if(!changed&&GlobalVars.CurTime<a.NextOwnArrivalDiagnostic)return;
         a.NextOwnArrivalDiagnostic=GlobalVars.CurTime+1;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ARRIVAL_STATE",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
-            tick=GlobalVars.TickCount,time=GlobalVars.CurTime,inhibited=a.OwnArrivalInhibited,released,
+            tick=GlobalVars.TickCount,time=GlobalVars.CurTime,inhibited=a.OwnArrivalInhibited&&!released,released,frameReleased=a.OwnArrivalFreshness.Released,commandReleased,
             holdRequested=a.Port.Command.HoldOnly,moveRequested=a.Port.Command.MoveRequested,
             intentActor=a.Port.Command.Actor,intentTick=a.Port.Command.Tick,intentEpoch=a.Port.Command.Epoch,
             intentLife=a.OwnArrivalIntentLife,leaseLife=a.OwnArrivalLeaseLife,leaseEpoch=a.OwnArrivalLeaseEpoch,
             staleCalls=a.OwnArrivalFreshness.StaleCalls,staleSeconds=a.OwnArrivalFreshness.StaleSeconds,
+            commandStaleCalls=a.OwnArrivalCommandFreshness.StaleCalls,commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,
+            commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
             staleLimitSeconds=MetaBot.Movement.Legacy.OwnArrivalFreshness.StaleLimitSeconds,
             releaseTransitions=a.OwnArrivalFreshness.ReleaseTransitions,
             attemptObservations=a.OwnArrivalAttemptObservations,unknownAttemptPhase=a.OwnArrivalAttemptUnknown,
@@ -40,11 +43,11 @@ internal static partial class LeashingNativeController
         var controller=e.Controller;
         if(controller is not{IsValid:true}||!Controllers.TryGetValue(controller.EntityHandle,out var seat))return;
         var pawn=controller.GetHeroPawn();
-        if(pawn is not{IsValid:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
+        if(pawn is not{IsValid:true,IsAlive:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
             ||a.Controller!=controller.EntityHandle||a.Life!=seat.Life||a.Executor!=LeashMovementExecutor.Ours)return;
         bool current=a.OwnArrivalObservedTick==GlobalVars.TickCount;
         if(!current){a.OwnArrivalAttemptUnknown++;return;}
-        if(!a.OwnArrivalInhibited)return;
+        if(!a.OwnArrivalInhibited||a.OwnArrivalCommandFreshness.CurrentLife==a.Life&&a.OwnArrivalCommandFreshness.Released)return;
         a.OwnArrivalAttemptObservations++;
         ulong held=(ulong)e.HeldButtons,changed=(ulong)e.ChangedButtons,scroll=(ulong)e.ScrollButtons;
         ulong all=held|changed|scroll;

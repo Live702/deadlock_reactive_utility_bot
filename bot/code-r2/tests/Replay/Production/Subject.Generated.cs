@@ -63,8 +63,9 @@ private sealed class Actor
         internal readonly Dictionary<uint,(string Name,int Upgrades)> NativeAbilities=new();
         internal double ExecutorMs;internal long ExecutorCalls;internal double ExecutorTotalMs,ExecutorMaxMs;
         internal double LastPlanMs;internal long Snaps;
-        internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new();
-        internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;
+        internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new(),OwnArrivalCommandFreshness=new();
+        internal int OwnArrivalLifeStartedTick;
+        internal bool OwnArrivalInhibited,OwnArrivalStopRequested;internal int OwnArrivalObservedTick=-1;
         internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
         internal float OwnArrivalVerticalOffset;internal float NextOwnArrivalDiagnostic,NextOwnArrivalAttemptDiagnostic;
         internal bool OwnArrivalLastInhibited,OwnArrivalLastReleased;
@@ -540,13 +541,17 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(OwnArrivalInhibitEnabled)a.OwnArrivalIntentLife=a.Life;
-        _ = hotOrderCancelled; LastIntent=intent; if(OwnArrivalActuatorEvidence.Enabled&&a.Executor==LeashMovementExecutor.Ours)RunOwnArrivalActuator(a,pawn,intent); return true;
+        if(OwnArrivalInhibitEnabled)
+        {
+            if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
+            a.OwnArrivalIntentLife=a.Life;
+        }
+        _ = hotOrderCancelled; LastIntent=intent; if(OwnArrivalActuatorEvidence.Enabled&&a.Executor==LeashMovementExecutor.Ours)RunOwnArrivalActuator(a,pawn,intent,hotOrderCancelled); return true;
     }
 
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
 
-private static void RunOwnArrivalActuator(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent)
+private static void RunOwnArrivalActuator(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent,bool hotOrderCancelled)
 {
 var before=OwnArrivalActuatorEvidence.Before();
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
@@ -604,11 +609,16 @@ var before=OwnArrivalActuatorEvidence.Before();
         else
         {
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
-            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalInhibited
+            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalStopRequested
                 ||a.OwnArrivalLeaseLife!=a.Life||a.OwnArrivalLeaseEpoch!=intent.Epoch);
-            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})brain.Stop();
+            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})
+            {
+                if(!hotOrderCancelled)brain.Stop();
+                if(ownLeaseEntry)a.OwnArrivalStopRequested=true;
+            }
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
+        if(!inhibitOwnArrival||releaseOwnArrival)a.OwnArrivalStopRequested=false;
         a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
             ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
         a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;

@@ -30,6 +30,14 @@ GlobalVars.CurTime=2;LegacySubject.Execute(pending,ownedPawn,new(false,new(true,
 Check(ownedPawn.BotBrain.Stops==1,"repeated Hold does not spam Stop");
 if(enabled)
 {
+ // Adversarial supplied route tries to advance and jump even though the requested
+ // destination is already within radius. The guard must run BEFORE that provider.
+ foreach(float near in new[]{0f,25f})
+ {
+  var adversarial=new Actor{RouteAnswer=[new(Vector3.Zero),new(new(100,0,80),NavTraverse.Jump)]};var adversarialPawn=new Pawn();GlobalVars.CurTime=0;
+  LegacySubject.Execute(adversarial,adversarialPawn,new(true,new(true,new(near,0,0))));
+  Check(adversarial.WalkCalls==0&&adversarialPawn.BotBrain.Moves==0&&!adversarial.NeedsJump&&adversarial.NativeWorldMove==Vector2.Zero,"arrived intent rejects malicious route/traversal service answer before any request");
+ }
  // A pending prior goal must be cancelled even if MoveRequested remains true.
  var arrived=new Actor();var movingPawn=new Pawn();GlobalVars.CurTime=0;
  arrived.RouteAnswer=[new(Vector3.Zero),new(new(1000,0,0))];
@@ -45,12 +53,28 @@ if(enabled)
  }
  Check(movingPawn.BotBrain.Stops==1&&movingPawn.BotBrain.Moves==1&&arrived.WalkCalls==walks,"repeated arrived callback cannot spam requests");
  GlobalVars.TickCount=0;
+ // Route-unavailable is NOT an entered Hold lease; its later Hold still needs Stop.
+ var noRoute=new Actor();var noRoutePawn=new Pawn();GlobalVars.CurTime=0;
+ LegacySubject.Execute(noRoute,noRoutePawn,new(true,new(true,new(1000,0,0))));
+ Check(noRoute.OwnArrivalInhibited&&noRoutePawn.BotBrain.Stops==0,"zero-propulsion is not a falsely acknowledged Stop lease");
+ GlobalVars.CurTime=.1f;LegacySubject.Execute(noRoute,noRoutePawn,new(true,new(true,new(60,0,0)),true));
+ Check(noRoutePawn.BotBrain.Stops==1,"entering explicit Hold after unavailable route sends exactly one Stop");
+ GlobalVars.CurTime=.2f;LegacySubject.Execute(noRoute,noRoutePawn,new(true,new(true,new(60,0,0)),true,Epoch:2));
+ Check(noRoutePawn.BotBrain.Stops==2,"fresh replacement Hold epoch has its own single Stop");
+ var unavailable=new Actor();var unavailablePawn=new Pawn();unavailablePawn.BotBrain.IsValid=false;
+ LegacySubject.Execute(unavailable,unavailablePawn,new(true,new(true,Vector3.Zero)));
+ Check(!unavailable.OwnArrivalStopRequested,"invalid brain cannot acknowledge Stop");
+ unavailablePawn.BotBrain.IsValid=true;LegacySubject.Execute(unavailable,unavailablePawn,new(true,new(true,Vector3.Zero)));
+ Check(unavailablePawn.BotBrain.Stops==1&&unavailable.OwnArrivalStopRequested,"available replacement brain gets pending entry Stop");
+ var urgentHold=new Actor();var urgentPawn=new Pawn();urgentPawn.BotBrain.Stop();
+ LegacySubject.Execute(urgentHold,urgentPawn,new(true,new(true,Vector3.Zero)),hotOrderCancelled:true);
+ Check(urgentPawn.BotBrain.Stops==1&&urgentHold.OwnArrivalStopRequested,"existing urgent cancellation counts once, not a second Stop");
  // Explicit Hold60: distance alone and !MoveRequested must not hide the Hold predicate.
- var farHold=new Actor();var farHoldPawn=new Pawn();GlobalVars.CurTime=0;
+ var farHold=new Actor{RouteAnswer=[new(Vector3.Zero),new(new(60,0,80),NavTraverse.Jump)]};var farHoldPawn=new Pawn();GlobalVars.CurTime=0;
  LegacySubject.Execute(farHold,farHoldPawn,new(true,new(true,new(60,0,0)),true));
  Check(farHold.WalkCalls==0&&farHoldPawn.BotBrain.Moves==0&&farHoldPawn.BotBrain.Stops==1&&!farHold.NeedsJump,"production H6 Hold60 independently inhibits");
  // H5: stale request must not reach the route/fallback, but a broken feed cannot hold forever.
- var staleActor=new Actor();var staleOwner=new Pawn();GlobalVars.TickCount=0;GlobalVars.CurTime=0;
+ var staleActor=new Actor{RouteAnswer=[new(Vector3.Zero),new(new(1000,0,0))]};var staleOwner=new Pawn();GlobalVars.TickCount=0;GlobalVars.CurTime=0;
  LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0)),Tick:99));
  Check(staleActor.WalkCalls==0&&!staleActor.OwnArrivalFreshness.Released,"production H5 stale independently inhibits initially");
  GlobalVars.CurTime=.99f;LegacySubject.Execute(staleActor,staleOwner,new(true,new(true,new(1000,0,0)),Tick:99));
@@ -116,6 +140,14 @@ Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.ObservedRecoveryBits(0,1UL<<44,0
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.ObservedRecoveryBits(0,0,1UL<<48)==1UL<<48,"Mantle scroll/pressed verification");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.ObservedRecoveryBits(2,0,0)==2,"Jump held verification");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.ObservedRecoveryBits(1,1UL<<13,0)==0,"Attack/Reload are not recovery evidence");
+Check(!MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(true,99,100,2,2),"old-life cached scalar timestamp cannot pass new life stamp");
+Check(!MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(true,100,100,1,2),"scalar life mismatch rejected even if timestamp valid");
+Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(true,100,100,2,2),"new-life scalar replacement accepted");
+var independentFrameFreshness=new MetaBot.Movement.Legacy.OwnArrivalFreshness();
+var independentCommandFreshness=new MetaBot.Movement.Legacy.OwnArrivalFreshness();
+for(int i=0;i<11;i++){independentFrameFreshness.Observe(1,i*.1f,true);independentCommandFreshness.Observe(1,i*.1f,false);}
+Check(!independentFrameFreshness.Released&&independentCommandFreshness.Released,"fresh frame cannot hide stale command feed; command channel independently releases");
+independentCommandFreshness.Observe(2,2,false);Check(!independentCommandFreshness.Released&&independentCommandFreshness.CurrentLife==2,"release state cannot leak across life");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(true,true,false,new(1,1)) is null,"released stale feed relinquishes OWN axes instead of zeroing forever");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(false,true,false,new(1,1))==Vector2.Zero,"STOP/death/window guard wins over release");
 Check(MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(true,false,false,new(1,1))==Vector2.Zero,"pre-deadline stale own command inhibits");

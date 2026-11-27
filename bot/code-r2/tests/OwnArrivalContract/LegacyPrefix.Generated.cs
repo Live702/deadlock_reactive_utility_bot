@@ -5,7 +5,7 @@ using MetaBot.Decision.Motor;
 internal static partial class LegacySubject
 {
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
-internal static Vector2 Execute(Actor a,Pawn pawn,Intent intent)
+internal static Vector2 Execute(Actor a,Pawn pawn,Intent intent,bool hotOrderCancelled=false)
 {
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
@@ -62,11 +62,16 @@ internal static Vector2 Execute(Actor a,Pawn pawn,Intent intent)
         else
         {
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
-            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalInhibited
+            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalStopRequested
                 ||a.OwnArrivalLeaseLife!=a.Life||a.OwnArrivalLeaseEpoch!=intent.Epoch);
-            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})brain.Stop();
+            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})
+            {
+                if(!hotOrderCancelled)brain.Stop();
+                if(ownLeaseEntry)a.OwnArrivalStopRequested=true;
+            }
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
+        if(!inhibitOwnArrival||releaseOwnArrival)a.OwnArrivalStopRequested=false;
         a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
             ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
         a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;

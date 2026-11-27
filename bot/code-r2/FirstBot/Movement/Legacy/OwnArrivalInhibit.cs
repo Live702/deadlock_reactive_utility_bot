@@ -8,6 +8,8 @@ internal static class OwnArrivalInhibit
     internal const float MechanicalRadius=25;
     internal const ulong RecoveryMask=2UL|(1UL<<48)|(1UL<<44); // Jump, Mantle, Innate1; SDK d210ecf2.
     internal static ulong ObservedRecoveryBits(ulong held,ulong changed,ulong scroll)=>(held|changed|scroll)&RecoveryMask;
+    internal static bool CommandIsFresh(bool fresh,int decisionTick,int lifeStartedTick,uint intentLife,uint life)
+        =>fresh&&decisionTick>=lifeStartedTick&&intentLife==life;
     internal static Vector2? CommandOverride(bool running,bool released,bool fresh,Vector2 world)
         =>!running?Vector2.Zero:released?null:fresh?world:Vector2.Zero;
     internal static bool MustStop(bool current,bool selfKnown,bool standKnown,bool moveRequested,bool holdOnly,
@@ -34,6 +36,7 @@ internal sealed class OwnArrivalFreshness
     internal const float StaleLimitSeconds=1; // Declared developer fail-safe, not a native timer.
     private uint life;
     private float staleAt=float.NaN,lastTime=float.NaN;
+    internal uint CurrentLife=>life;
     internal bool Released {get;private set;}
     internal long StaleCalls {get;private set;}
     internal long ReleaseTransitions {get;private set;}

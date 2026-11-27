@@ -1,6 +1,6 @@
 {
   "schema": "executor-source-pins-v2",
-  "reviewReason": "executor-only arrival implementation; common utility methods unchanged",
+  "reviewReason": "executor-only arrival fix; strict common utility EI unchanged",
   "files": {
     "FirstBot/ApprovedGroundMovement.cs": "9eb3336f4ef84ec29f22533b85f8e81a112280b3ff8ffb89e84f4a1833c760cc",
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
@@ -32,7 +32,7 @@
     "FirstBot/LeashingNativeController.Delegation.cs": "3909c5c9532883db69600ab0e7b66219e7423612591a9dfa6acc65f7bd67ea0a",
     "FirstBot/LeashingNativeController.PositionValue.cs": "631bfa3670c5a6cafed5899c838338dc7f518adfa7fd5d63961151480b3a6cfc",
     "FirstBot/LeashingNativeController.Structures.cs": "ee4ef443ef3e09ebe8f7c59f823f50ac8402b1407b703e39e8c04afca6c6ca4a",
-    "FirstBot/LeashingNativeController.cs": "d71ced117f9a21b59e68073a02680509244f93f1f09fb49348bd7b4201a303c3",
+    "FirstBot/LeashingNativeController.cs": "e26c3c3cc8ee839fe8bd5f1b25f27d0f066b8b692291a5b6efd8b1facdf0811c",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",

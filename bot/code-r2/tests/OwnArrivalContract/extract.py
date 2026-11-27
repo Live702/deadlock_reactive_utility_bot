@@ -18,7 +18,7 @@ using System.Diagnostics;
 using MetaBot.Decision.Motor;
 internal static partial class LegacySubject
 {
-internal static Vector2 Execute(Actor a,Pawn pawn,Intent intent)
+internal static Vector2 Execute(Actor a,Pawn pawn,Intent intent,bool hotOrderCancelled=false)
 {
 '''
 text=header.replace('internal static Vector2 Execute',flag+'\ninternal static Vector2 Execute')+prefix+'\nreturn a.NativeWorldMove;\n}\n}\n'+order.replace('using System.Numerics;','').replace('namespace MetaBot.Decision.Motor;','namespace MetaBot.Decision.Motor {')+'\n}\n'
