@@ -8,13 +8,28 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Trace;
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool HotStoveDpsReleaseEnabled=Environment.GetEnvironmentVariable("N5_HOT_STOVE_DPS_RELEASE")=="1";
+    private static HotStoveView ReadHotStove(Actor a,float now,float maximum,bool safe=false)
+    {
+        bool wasActive=a.HotView.Active;var view=a.HotStove.Read(now,maximum,safe);
+        if(HotStoveDpsReleaseEnabled&&wasActive&&!view.Active)
+        {
+            a.HotPending=a.HotCancelNative=false;a.NextPlan=now;
+            Scheduler.MarkDirty(a.Handle,DirtyReason.Damage,GlobalVars.TickCount);
+            Emit(a,TraceRowType.Parameter,stackalloc float[3]{view.DamageFractionPerSecond,view.LastDamageAt,1},1422);
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DPS_RELEASE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,now,
+                rate=view.DamageFractionPerSecond,threshold=a.HotProfile.TriggerFraction,window=a.HotProfile.WindowSeconds,
+                view.LastDamageAt,scope="recent own applied DPS below threshold; no safe-zone claim; structure/slam positional costs remain"});
+        }
+        return view;
+    }
     internal static bool HasHotStoveThreat(uint actor)=>Actors.TryGetValue(actor,out var a)&&a.HotView.Active;
     private static void RecordHotStoveDamage(Actor a,CBaseEntity pawn,int applied)
     {
         ulong count=(ulong)++a.HotDamageRecordCalls;
         float now=GlobalVars.CurTime;int maximum=pawn.GetMaxHealth();
         bool edge=a.HotStove.Record(now,applied,maximum,pawn.Position);
-        a.HotView=a.HotStove.Read(now,maximum);
+        a.HotView=ReadHotStove(a,now,maximum);
         // Full-rate batched evidence, not another per-event JSON submission.
         Emit(a,TraceRowType.Parameter,stackalloc float[9]{applied,maximum,a.HotView.DamageFractionPerSecond,count&65535,(count>>16)&65535,(count>>32)&65535,(count>>48)&65535,edge?1:0,a.HotView.Active?1:0},1426);
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
@@ -28,16 +43,16 @@ internal static partial class LeashingNativeController
     private static void RefreshHotStove(Actor a,CCitadelPlayerPawn pawn)
     {
         bool active=a.HotView.Active;bool safe=false;
-        if(active)
+        if(active&&!HotStoveDpsReleaseEnabled)
         {
             var field=Fields.At(a.HotView.Zone,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             safe=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/pawn.GetMaxHealth()<a.HotProfile.SafeExposureFraction;
             // Public Guardian/Walker geometry remains a cost even if its current aggro is unavailable.
             foreach(var hazard in a.StructureHazards)if(StructureDanger.Score(a.HotView.Zone,a.HotView.Zone,hazard,a.DangerProfile).Total>1)safe=false;
         }
-        a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth(),safe);
+        a.HotView=ReadHotStove(a,GlobalVars.CurTime,pawn.GetMaxHealth(),safe);
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
-        if(active&&!a.HotView.Active)Emit(a,TraceRowType.Parameter,stackalloc float[3]{a.HotView.DamageFractionPerSecond,a.HotView.LastDamageAt,safe?1:0},1422);
+        if(!HotStoveDpsReleaseEnabled&&active&&!a.HotView.Active)Emit(a,TraceRowType.Parameter,stackalloc float[3]{a.HotView.DamageFractionPerSecond,a.HotView.LastDamageAt,safe?1:0},1422);
     }
     private static void AddHotStoveEscapeProposals(Actor a,Vector3 self)
     {

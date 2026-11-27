@@ -13,25 +13,29 @@ public sealed record HotStoveProfile(float WindowSeconds,float TriggerFraction,f
 }
 public readonly record struct HotStoveView(bool Active,Vector3 Zone,float DamageFractionPerSecond,float TriggerAt,float LastDamageAt,bool Overflow);
 // Applied incoming damage at own position only. No hidden attacker coordinates or immunity claim.
-public sealed class HotStoveState(HotStoveProfile profile)
+public sealed class HotStoveState(HotStoveProfile profile,bool releaseOnDpsDrop=false)
 {
     private readonly float[] times=new float[128],amounts=new float[128];private int head,count;private float sum,prior=float.NegativeInfinity;
+    private float overflowUntil=float.NegativeInfinity;
     private bool active,overflow;private Vector3 zone;private float triggerAt=float.NegativeInfinity,lastDamageAt=float.NegativeInfinity;
-    public void Clear(){head=count=0;sum=0;prior=triggerAt=lastDamageAt=float.NegativeInfinity;active=overflow=false;zone=default;}
+    public void Clear(){head=count=0;sum=0;prior=triggerAt=lastDamageAt=float.NegativeInfinity;active=overflow=false;overflowUntil=float.NegativeInfinity;zone=default;}
     private void Prune(float now)
     {
         if(now<prior)Clear();prior=now;
         while(count>0&&now-times[head]>=profile.WindowSeconds){sum-=amounts[head];head=(head+1)%times.Length;count--;}
         sum=MathF.Max(0,sum);
+        if(releaseOnDpsDrop&&now>=overflowUntil)overflow=false;
     }
     public bool Record(float now,float applied,float maxHealth,Vector3 ownPosition)
     {
         if(!float.IsFinite(now)||!float.IsFinite(applied)||applied<=0||!float.IsFinite(maxHealth)||maxHealth<=0||!float.IsFinite(ownPosition.X)||!float.IsFinite(ownPosition.Y)||!float.IsFinite(ownPosition.Z))return false;
-        Prune(now);int tail=(head+count-1+times.Length)%times.Length;
+        Prune(now);
+        if(releaseOnDpsDrop&&active&&!overflow&&sum/(maxHealth*profile.WindowSeconds)+1e-6f<profile.TriggerFraction)active=false;
+        int tail=(head+count-1+times.Length)%times.Length;
         if(count>0&&times[tail]==now)amounts[tail]+=applied;
         else
         {
-            if(count==times.Length){overflow=true;sum-=amounts[head];head=(head+1)%times.Length;count--;}
+            if(count==times.Length){overflow=true;overflowUntil=MathF.Max(overflowUntil,times[head]+profile.WindowSeconds);sum-=amounts[head];head=(head+1)%times.Length;count--;}
             tail=(head+count)%times.Length;times[tail]=now;amounts[tail]=applied;count++;
         }
         sum+=applied;lastDamageAt=now;
@@ -42,7 +46,13 @@ public sealed class HotStoveState(HotStoveProfile profile)
     {
         if(!float.IsFinite(now)||!float.IsFinite(maxHealth)||maxHealth<=0)return new(active,zone,0,triggerAt,lastDamageAt,overflow);
         Prune(now);float rate=sum/(maxHealth*profile.WindowSeconds);
-        if(active&&!overflow&&admittedSafe&&rate<profile.ReleaseFraction&&now-lastDamageAt>=profile.CalmSeconds&&now-triggerAt>=profile.MinimumHoldSeconds)active=false;
+        if(releaseOnDpsDrop)
+        {
+            // The flinch follows RECENT APPLIED damage, not a perpetual veto at the old hit position.
+            // Overflow uncertainty lasts only until every omitted event leaves this same window.
+            if(active&&!overflow&&rate+1e-6f<profile.TriggerFraction)active=false;
+        }
+        else if(active&&!overflow&&admittedSafe&&rate<profile.ReleaseFraction&&now-lastDamageAt>=profile.CalmSeconds&&now-triggerAt>=profile.MinimumHoldSeconds)active=false;
         return new(active,zone,rate,triggerAt,lastDamageAt,overflow);
     }
 }
