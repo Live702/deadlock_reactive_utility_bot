@@ -1,0 +1,16 @@
+{
+  "schema":"mm-v1",
+  "scope":"Tower-trade module and actual compatibility seam; all mutants must compile and fail tests",
+  "mutations":[
+    {"id":"T01-negative-rank-as-value","file":"src/Utility/TowerTradePolicy.cs","anchor":"float score=value*p.ScorePerHp;","replace":"float score=rank*p.ScorePerHp;"},
+    {"id":"T02-unknown-hp-optimism","file":"src/Utility/TowerTradePolicy.cs","anchor":"float outcome=p.UnknownHpOutcome;","replace":"float outcome=1;"},
+    {"id":"T03-free-unknown-tanking","file":"src/Utility/TowerTradePolicy.cs","anchor":":p.UnknownTankDps;","replace":":0;"},
+    {"id":"T04-ignore-aggregate-loss","file":"src/Utility/TowerTradePolicy.cs","anchor":"float rawNet=outgoing+projectedOut-incoming-projectedIncoming;","replace":"float rawNet=outgoing+projectedOut-projectedIncoming;"},
+    {"id":"T05-ignore-current-dps","file":"src/Utility/TowerTradePolicy.cs","anchor":"Math.Max(exposure+defenders,CurrentDps())","replace":"exposure+defenders"},
+    {"id":"T06-drop-exit-hp-floor","file":"src/Utility/TowerTradePolicy.cs","anchor":"exitHp>=maxHp*p.MinimumExitFraction","replace":"exitHp>=0"},
+    {"id":"T07-drop-safe-exit","file":"src/Utility/TowerTradePolicy.cs","anchor":"projectedKill&&exitTimeKnown&&safeExit&&exitMargin","replace":"projectedKill&&exitTimeKnown&&exitMargin"},
+    {"id":"T08-remove-kill-preference","file":"src/Utility/TowerTradePolicy.cs","anchor":"(kills+(killSafe?1:0))*p.KillBonus","replace":"0"},
+    {"id":"T09-broaden-lane-focus","file":"FirstBot/Decision/Activities/LeashingActivities.cs","anchor":"if(activity==ActivityKind.PressureStructure&&scene.PressureOverrideEnabled)","replace":"if(scene.PressureOverrideEnabled)"},
+    {"id":"T10-negative-rank-in-bridge","file":"FirstBot/TowerTradeCompatibility.cs","anchor":"Estimate.From(decision.Score,SourceId.Utility","replace":"Estimate.From(decision.Score+decision.Rank,SourceId.Utility"}
+  ]
+}

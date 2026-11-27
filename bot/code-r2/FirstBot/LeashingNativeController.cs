@@ -35,7 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly uint[] ActivityApproximate=new uint[3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
-        internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
+        internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
         internal PositionEstimate CommittedGoal=>CommonCommittedGoal(this);internal bool WeaponRangeVerified;internal ulong AppliedUtilityUrgency;
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
@@ -154,7 +154,7 @@ internal static partial class LeashingNativeController
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
-            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
+            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TowerTradeEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TowerTradeEnabled)a.TradeDpsVerified=true;}a.WeaponBound=true;break;}
         ObserveCommonGoalCompletion(a);
         a.Scene.WeaponDamage=Prior(a.Bullet);
     }
@@ -215,6 +215,7 @@ internal static partial class LeashingNativeController
         PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
+        Bot.Contracts.TowerTradeDecision? trade=TowerTradeEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -228,7 +229,16 @@ internal static partial class LeashingNativeController
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
-            score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
+            if(i==1&&trade is not null)
+            {
+                // One exchange value replaces the old negative-shot opportunity and duplicate activity risk charges.
+                // Positional safety still chooses the stand; current-DPS hot stove remains independent.
+                a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();
+                a.ActivityTerms[i*ActivityTraceTermCount+1]=trade.Score;
+                score=TowerTradeCompatibility.PressureScore(true,trade,score);
+                score=ScoreHotStoveResponse(a,i,score);
+            }
+            else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
@@ -461,6 +471,7 @@ internal static partial class LeashingNativeController
         var victimEntity=damage.Victim;uint victim=victimEntity?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
         if(Actors.TryGetValue(victim,out var own))
         {
+            RecordTradeObservation(own,damage.HealthLost,0,0);
             RecordStructureDamage(own,damage.Attacker);
             if(OwnedDamageVictim.Matches(own.Handle,victimEntity))RecordHotStoveDamage(own,victimEntity!,damage.HealthLost);
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
@@ -468,6 +479,8 @@ internal static partial class LeashingNativeController
             var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);
         }
         if(Actors.TryGetValue(attacker,out var actor))
-        {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
+        {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;
+            if(tower||actor.Admitted.TryGetValue(victim,out var hit)&&hit.Kind=="EnemyHero")RecordTradeObservation(actor,0,damage.HealthLost,tower?damage.HealthLost:0);
+            Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
     }
 }

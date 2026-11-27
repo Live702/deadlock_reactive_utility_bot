@@ -1,0 +1,7 @@
+{
+  "revision": "507f842",
+  "path": "FirstBot/Decision/Activities/LeashingActivities.cs",
+  "sourceSHA256": "c2ad1653fca5cec9c79d3256d1bd55be3886a4a83bc6d60ba8ec9d3a95f38008",
+  "selectorSHA256": "a0f01c112b99d1b22821e1ab9771e7a1f68cf5cbb02424d116cf743c67368830",
+  "scope": "Exact class body, name changed to PinnedLegacyTargetSelection for side-by-side compilation."
+}
