@@ -103,7 +103,7 @@ internal static partial class LeashingNativeController
         FixtureBotDisplayNames.Apply(pawn,new(actor.Team,lane),actor.Executor,loadedPersona);
         EmitStructureProfile(actor);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_PROFILE",new{actor=actor.Handle,life=actor.Life,executor=actor.Executor.ToString(),appliesTo="delegation only; comparator unchanged",profile=actor.Profile.RootElement.GetProperty("positionNet").Clone()});
-        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
+        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),towerTargetingFix=LeashTowerTargetingPolicy.Enabled,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
             movementMechanism=actor.Executor==LeashMovementExecutor.Delegation?"delegation adapter: Valve movement executor driven by our goals":"existing comparator",
             scope=LeashAiGuard.NativeAim?"USER-approved native-perception research/F17 exception; native aim/fire; utility goals; native actions observed":"USER leashing; custom aim/fire"}));
     }
@@ -147,6 +147,7 @@ internal static partial class LeashingNativeController
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
         if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,pawn.Position,GlobalVars.CurTime);
+        a.Scene.TowerTargetingFix=LeashTowerTargetingPolicy.Enabled;
         a.Scene.Tick=GlobalVars.TickCount;a.Scene.Alive=pawn.IsAlive;a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(pawn.Health);a.Scene.MaximumHealth=K(pawn.GetMaxHealth());
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
@@ -193,7 +194,8 @@ internal static partial class LeashingNativeController
             {
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
-                if(LeashTargetProducer.Create(fact,a.Team,pawn.EyePosition,TeamKnowledge.ObserverRange,a.Range,GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
+                var targetFact=a.Scene.TowerTargetingFix?AdmittedTowerHealth.Project(fact,original,frame.Time):fact;
+                if(LeashTargetProducer.Create(targetFact,a.Team,pawn.EyePosition,TeamKnowledge.ObserverRange,a.Range,GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
@@ -218,7 +220,7 @@ internal static partial class LeashingNativeController
             var point=i==0?a.Scene.LanePoint:i==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
             float value=point.Score.TryValue(out float v)?v:0;
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,towerTargetingFix=a.Scene.TowerTargetingFix,scope=a.Scene.TowerTargetingFix?"planning-admitted least-bad target rank; activity value/fire/hit remain separate":"planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
             float opportunity=i==1&&target.HasTarget&&PerceptionRange.InRange(pawn.EyePosition,target.Target.Position.Value,a.Range)?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),

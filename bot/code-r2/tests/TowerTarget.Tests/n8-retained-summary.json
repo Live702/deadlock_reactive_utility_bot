@@ -1,0 +1,327 @@
+{
+  "source": "n8 tower-target-gate-n8/results.json",
+  "sha256": "bcde4c28002b9ce918a2399f1a8b91e50b3812656f39d1ac66c766f41853bbe4",
+  "scope": "Retained cohort summaries plus measured examples, not a full decision tape. Run47 lacks the zero gate and is excluded.",
+  "cohorts": [
+    {
+      "run": "43",
+      "team": "2",
+      "persona": "cautious",
+      "count": 2637,
+      "positive": 0,
+      "maximum": -2.9634533,
+      "examples": [
+        {
+          "score": -3.0261953,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -2.4,
+          "distance": -0.6330481194400543,
+          "tick": 2368,
+          "actor": 1926171339,
+          "decision": 176
+        },
+        {
+          "score": -3.017612,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -2.4,
+          "distance": -0.6244648194400546,
+          "tick": 3200,
+          "actor": 1926171339,
+          "decision": 240
+        }
+      ]
+    },
+    {
+      "run": "43",
+      "team": "3",
+      "persona": "aggressive",
+      "count": 4028,
+      "positive": 0,
+      "maximum": -0.6732911,
+      "examples": [
+        {
+          "score": -0.7253958,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -0.6,
+          "distance": -0.4322486194400549,
+          "tick": 2240,
+          "actor": 4088957658,
+          "decision": 164
+        },
+        {
+          "score": -0.68428427,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -0.6,
+          "distance": -0.39113708944005476,
+          "tick": 2496,
+          "actor": 4073163479,
+          "decision": 184
+        }
+      ]
+    },
+    {
+      "run": "44",
+      "team": "2",
+      "persona": "cautious",
+      "count": 2629,
+      "positive": 0,
+      "maximum": -2.9633718,
+      "examples": [
+        {
+          "score": -7.7436757,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -4.783560791015625,
+          "exposure": -2.4,
+          "distance": -0.5669677284244297,
+          "tick": 2816,
+          "actor": 1792379595,
+          "decision": 210
+        },
+        {
+          "score": -3.1223183,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -2.4,
+          "distance": -0.7291711194400547,
+          "tick": 2944,
+          "actor": 1200753361,
+          "decision": 219
+        }
+      ]
+    },
+    {
+      "run": "44",
+      "team": "3",
+      "persona": "aggressive",
+      "count": 3983,
+      "positive": 0,
+      "maximum": -0.6731578,
+      "examples": [
+        {
+          "score": -0.7714054,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -0.6,
+          "distance": -0.47825821944005453,
+          "tick": 2304,
+          "actor": 1316752087,
+          "decision": 169
+        },
+        {
+          "score": -0.7690172,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -0.6,
+          "distance": -0.4758700194400546,
+          "tick": 2880,
+          "actor": 423430874,
+          "decision": 213
+        }
+      ]
+    },
+    {
+      "run": "45",
+      "team": "2",
+      "persona": "cautious",
+      "count": 2404,
+      "positive": 0,
+      "maximum": -2.963418,
+      "examples": [
+        {
+          "score": -3.0763795,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -2.4,
+          "distance": -0.6832323194400547,
+          "tick": 2304,
+          "actor": 2209712843,
+          "decision": 171
+        },
+        {
+          "score": -3.0777006,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -2.4,
+          "distance": -0.6845534194400549,
+          "tick": 3136,
+          "actor": 2209712843,
+          "decision": 235
+        }
+      ]
+    },
+    {
+      "run": "45",
+      "team": "3",
+      "persona": "aggressive",
+      "count": 4185,
+      "positive": 0,
+      "maximum": -0.67318904,
+      "examples": [
+        {
+          "score": -1.5792942,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.8256308460235596,
+          "exposure": -0.6,
+          "distance": -0.4605161734164952,
+          "tick": 2368,
+          "actor": 869796567,
+          "decision": 174
+        },
+        {
+          "score": -0.68441916,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -0.6,
+          "distance": -0.39127197944005476,
+          "tick": 2880,
+          "actor": 3911584474,
+          "decision": 213
+        }
+      ]
+    },
+    {
+      "run": "46",
+      "team": "2",
+      "persona": "cautious",
+      "count": 771,
+      "positive": 0,
+      "maximum": -0.5638014,
+      "examples": [
+        {
+          "score": -0.6226228,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": 0,
+          "distance": -0.6294756194400547,
+          "tick": 4032,
+          "actor": 1947273931,
+          "decision": 304
+        },
+        {
+          "score": -0.6105146,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": 0,
+          "distance": -0.6173674194400546,
+          "tick": 5760,
+          "actor": 3148679889,
+          "decision": 436
+        }
+      ]
+    },
+    {
+      "run": "46",
+      "team": "3",
+      "persona": "aggressive",
+      "count": 1277,
+      "positive": 0,
+      "maximum": -0.07318172,
+      "examples": [
+        {
+          "score": -0.14973482,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": 0,
+          "distance": -0.45658763944005465,
+          "tick": 3776,
+          "actor": 3163097818,
+          "decision": 282
+        },
+        {
+          "score": -0.19339734,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": 0,
+          "distance": -0.5002501594400547,
+          "tick": 6144,
+          "actor": 2261813972,
+          "decision": 465
+        }
+      ]
+    },
+    {
+      "run": "48",
+      "team": "2",
+      "persona": "aggressive",
+      "count": 3691,
+      "positive": 0,
+      "maximum": -0.69035494,
+      "examples": [
+        {
+          "score": -1.5885229,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.8750000000000001,
+          "exposure": -0.6,
+          "distance": -0.4203757194400547,
+          "tick": 2112,
+          "actor": 226953934,
+          "decision": 156
+        },
+        {
+          "score": -0.7589436,
+          "bias": 1,
+          "outcome": -0.6931471805599453,
+          "damage": -0.0,
+          "exposure": -0.6,
+          "distance": -0.4657964194400549,
+          "tick": 2304,
+          "actor": 3779857099,
+          "decision": 171
+        }
+      ]
+    },
+    {
+      "run": "48",
+      "team": "3",
+      "persona": "cautious",
+      "count": 3697,
+      "positive": 0,
+      "maximum": -2.9633927,
+      "examples": [
+        {
+          "score": -4.6072216,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -1.4717848205566406,
+          "exposure": -2.4,
+          "distance": -0.742289598883414,
+          "tick": 2432,
+          "actor": 3314879191,
+          "decision": 179
+        },
+        {
+          "score": -4.490825,
+          "bias": 0.7,
+          "outcome": -0.6931471805599453,
+          "damage": -1.5,
+          "exposure": -2.4,
+          "distance": -0.5976778194400549,
+          "tick": 3008,
+          "actor": 611551962,
+          "decision": 223
+        }
+      ]
+    }
+  ]
+}
