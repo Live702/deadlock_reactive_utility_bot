@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><Import Project="Version.props"/><PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>Bot.Diagnostics.Contracts</AssemblyName></PropertyGroup><ItemGroup><ProjectReference Include="../Contracts/Contracts.csproj"/></ItemGroup></Project>

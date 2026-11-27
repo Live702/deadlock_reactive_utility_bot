@@ -329,7 +329,7 @@ public sealed partial class FirstBot : N5PluginBase
     private void PlanCommandIntents()
     {
         int tick=GlobalVars.TickCount;bool controls=LeashAiGuard.NativeAim||!Bots.AiEnabled;
-        if(LeashingNativeController.Enabled)LeashingNativeController.Pump();
+        if(LeashingNativeController.Enabled)ControllerHost.Pump();
         _compositionBudget.Begin();
         foreach(var entry in _owned.OrderByDescending(e=>_compositionBudget.Priority(e.Key,tick)))
         {
@@ -352,7 +352,7 @@ public sealed partial class FirstBot : N5PluginBase
             _inputs[controller.Slot]=new(entry.Key,controller.EntityHandle,state,intent);
             _compositionBudget.Complete(Stopwatch.GetElapsedTime(actorStart).TotalMilliseconds);
         }
-        if(LeashingNativeController.Enabled)LeashingNativeController.EndFrame();
+        if(LeashingNativeController.Enabled)ControllerHost.EndFrame();
     }
 
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
@@ -372,7 +372,7 @@ public sealed partial class FirstBot : N5PluginBase
             try
             {
                 try{PolicyPerception.Flush(true);}catch(Exception error){EvidenceJournalWorker.Invalidate("final audit flush: "+error.Message);}
-                if(LeashingNativeController.Enabled)LeashingNativeController.Finish();
+                if(LeashingNativeController.Enabled)ControllerHost.Finish();
                 shutdownComplete=EvidenceJournalWorker.DrainForQuit();
             }
             catch(Exception error){Console.WriteLine("N5_EVIDENCE_INVALID shutdown drain: "+error.Message);}
@@ -468,7 +468,7 @@ public sealed partial class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
-        LeashingNativeController.Reset();
+        ControllerHost.Reset();
         _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
@@ -496,5 +496,9 @@ public sealed partial class FirstBot : N5PluginBase
         }
         _previousAi = null;
     }
-    protected override void OnUnloadCore() => Cleanup();
+    protected override void OnUnloadCore()
+    {
+        try { Cleanup(); }
+        finally { _hostServices.Dispose(); }
+    }
 }

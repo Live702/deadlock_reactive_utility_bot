@@ -1,4 +1,5 @@
 using System.Numerics;
+using MetaBot.Perception.Legacy;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
@@ -8,7 +9,8 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Trace;
 internal static partial class LeashingNativeController
 {
-    private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn)
+    #pragma warning disable CS0618 // Private step2 migration value, not a public route contract.
+    private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn,LegacyRouteContribution route)
     {
         a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
         foreach(var e in frame.AdmittedEntities)
@@ -25,27 +27,15 @@ internal static partial class LeashingNativeController
         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
-        a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);
+        a.StructureRouteCost=a.Perception.AssessRoute(route,new(a.Handle),new(a.Life),new(a.Scene.Tick),pawn.Position,
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);
     }
+    #pragma warning restore CS0618
     private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
     {
         StructureDangerTerms terms=default;
         foreach(var hazard in a.StructureHazards)terms+=StructureDanger.Score(start,end,hazard,a.DangerProfile);
-        return terms with {NativeRoute=a.Follower is{IsFinished:false}&&Vector3.Distance(end,a.PathGoal)<=a.DangerProfile.RouteMatchDistance?a.StructureRouteCost:0};
-    }
-    private static float ScoreStructureRoute(Actor a,Vector3 start)
-    {
-        float route=0;
-        if(a.Follower is not{IsFinished:false} follower)return route;
-        var from=start;
-        for(int i=follower.Index;i<follower.Path.Waypoints.Count;i++)
-        {
-            var to=follower.Path.Waypoints[i].Position;float segment=0;
-            foreach(var hazard in a.StructureHazards)
-            {var t=StructureDanger.Score(from,to,hazard,a.DangerProfile);segment+=t.GuardianPath+t.StompPath+t.MeleePath+t.RangedPath;}
-            route=MathF.Max(route,segment);from=to;
-        }
-        return route; // Managed path already available to our movement executor; no additional native path request.
+        return terms with {NativeRoute=a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost)};
     }
     private static void AddStructureEscapeProposals(Actor a,Vector3 self)
     {
