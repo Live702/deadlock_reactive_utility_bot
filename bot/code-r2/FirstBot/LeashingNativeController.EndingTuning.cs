@@ -13,7 +13,8 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool EndingTuningEnabled=Environment.GetEnvironmentVariable("N5_ENDING_TUNING")=="1";
-    private sealed record TunedEndingEntry(EndingCandidate Candidate,EndingTuningObjective Target);
+    internal static readonly bool EndingBaseRouteLaneEnabled=Environment.GetEnvironmentVariable("N5_ENDING_BASE_ROUTE_LANE")=="1";
+    private sealed record TunedEndingEntry(EndingCandidate Candidate,EndingTuningObjective Target,int? NativeObjectiveLane);
     private static void CollectTunedEndingCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate,EndingState state)
     {
         var phase=a.PhaseObservation!;var self=a.Scene.Self.Value;
@@ -66,7 +67,7 @@ internal static partial class LeashingNativeController
             var target=new EndingTuningObjective(objective,seen.Lane??a.Lane,tanked);
             var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
             if(!candidate.Available)continue;
-            var entry=new TunedEndingEntry(candidate,target);
+            var entry=new TunedEndingEntry(candidate,target,seen.Lane);
             if(kind==EndingObjectiveKind.MidBoss)
             {if(mid==null||candidate.Score>mid.Candidate.Score)mid=entry;}
             else bases.Add(entry);
@@ -102,14 +103,18 @@ internal static partial class LeashingNativeController
         }
         bool TryOffer(TunedEndingEntry entry,bool isMid)
         {
-            var c=entry.Candidate;uint objective=(uint)c.Objective.Id.Value;int lane=entry.Target.Lane;
+            var c=entry.Candidate;uint objective=(uint)c.Objective.Id.Value;
+            int lane=EndingRouteLanePolicy.Resolve(EndingBaseRouteLaneEnabled,c.Kind,entry.Target.Lane,a.Lane,
+                LaneGeometryCatalog.Current.ContainsKey(entry.Target.Lane),LaneGeometryCatalog.Current.ContainsKey(a.Lane));
+            bool geometryKnown=LaneGeometryCatalog.Current.TryGetValue(lane,out var path),groundedWaveKnown=false;
             Optional<WorldPoint> wavePoint=default;bool? safe=null;
-            if(LaneGeometryCatalog.Current.TryGetValue(lane,out var path))
+            if(geometryKnown&&path is not null)
             {
                 var front=grounded.Where(t=>t.Team==a.Team&&t.Lane==lane&&t.Alive&&!t.Dormant)
                     .OrderByDescending(t=>path.ProjectXY(t.Position,a.Team).Progress).FirstOrDefault();
                 if(front!=null)
                 {
+                    groundedWaveKnown=true;
                     float progress=Math.Max(0,Math.Min(path.ProjectXY(front.Position,a.Team).Progress-300,path.ProjectXY(Vector(c.Destination),a.Team).Progress-300));
                     var point=path.AtProgress(progress,a.Team);point.Z=front.Position.Z;
                     wavePoint=new(true,World(point));
@@ -117,45 +122,47 @@ internal static partial class LeashingNativeController
                     safe=shortStep.HasValue?Safe(Vector(shortStep.Value),lane):null;
                 }
             }
+            var route=new{enabled=EndingBaseRouteLaneEnabled,nativeObjectiveLane=entry.NativeObjectiveLane,
+                routeLane=lane,fallback=lane!=entry.Target.Lane,geometryKnown,groundedWaveKnown};
             var stage=EndingTuningPolicy.Stage(new(c,World(self),ownGrounded,wavePoint,safe));
             // Mid Boss's existing actual-pit approach is essential to wake it; do
             // not replace that mechanic with a remote lane-wave stand.
             if(isMid&&!stage.RetainOwnStand)
             {
-                if(!budget.Spend()){attempts.Add(new{objective,reason="MidBossSnapBudget"});return false;}
+                if(!budget.Spend()){attempts.Add(new{objective,route,reason="MidBossSnapBudget"});return false;}
                 int before=a.PhaseOffers.Count;OfferEnding(a,frame,state,c,PhaseOption.MidBoss,ActivityKind.MidBoss);
-                bool offered=a.PhaseOffers.Count>before;attempts.Add(new{objective,reason="ExistingMidBossPitApproach",offered});return offered;
+                bool offered=a.PhaseOffers.Count>before;attempts.Add(new{objective,route,reason="ExistingMidBossPitApproach",offered});return offered;
             }
-            if(!stage.Offer){attempts.Add(new{objective,kind=c.Kind.ToString(),reason=stage.Reason});return false;}
+            if(!stage.Offer){attempts.Add(new{objective,route,kind=c.Kind.ToString(),reason=stage.Reason});return false;}
             Vector3 proposed=Vector(stage.Point),pointGround;
             if(stage.RetainOwnStand)pointGround=self;
             else
             {
                 var approved=ApprovedGroundMovement.Resolve(lane,proposed);
-                if(approved.PinnedRetreat){attempts.Add(new{objective,reason="StageGroundLevelUnknown"});return false;}
-                if(!budget.Spend(!isMid&&reserveMid)){attempts.Add(new{objective,reason="SharedTwoSnapBudgetOrMidReservation"});return false;}
+                if(approved.PinnedRetreat){attempts.Add(new{objective,route,reason="StageGroundLevelUnknown"});return false;}
+                if(!budget.Spend(!isMid&&reserveMid)){attempts.Add(new{objective,route,reason="SharedTwoSnapBudgetOrMidReservation"});return false;}
                 proposed=approved.Point;a.Snaps++;
                 var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
                 if(snap is not{} point||!PositionEstimate.Finite(point)||Vector3.Distance(point,proposed)>250)
                 {
                     state.RouteRefusals[objective]=(GlobalVars.TickCount+128,"staged ground snap unavailable");
-                    attempts.Add(new{objective,reason="StageSnapRefused",proposed=World(proposed)});return false;
+                    attempts.Add(new{objective,route,reason="StageSnapRefused",proposed=World(proposed)});return false;
                 }
                 pointGround=point;
                 if(Vector3.Distance(self,pointGround)>EndingTuningPolicy.MaximumStage+250)
-                {attempts.Add(new{objective,reason="SnappedStageDisplacementBound"});return false;}
+                {attempts.Add(new{objective,route,reason="SnappedStageDisplacementBound"});return false;}
                 if(!Safe(pointGround,lane)||ApprovedGroundMovement.RailDistance(lane,pointGround)<=100)
-                {attempts.Add(new{objective,reason="SnappedStageSafetyOrRailRefused",point=World(pointGround)});return false;}
+                {attempts.Add(new{objective,route,reason="SnappedStageSafetyOrRailRefused",point=World(pointGround)});return false;}
             }
             if(!StructureSafetyRules.MayOccupy(pointGround,hp/maximum,a.Team,grounded,structures))
-            {attempts.Add(new{objective,reason="StandStructureSafetyRefused"});return false;}
+            {attempts.Add(new{objective,route,reason="StandStructureSafetyRefused"});return false;}
             var structure=ScoreStructurePoint(a,self,pointGround).Total;
             var hot=HotStoveCost.At(self,pointGround,a.HotView,a.HotProfile);
             var field=MetaBot.Decision.Assessments.Fields.At(pointGround,a.Team,
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             float exposure=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float damage)?Math.Max(0,damage)/Math.Max(1,hp)*4:.6f;
             float? score=EndingTuningPolicy.FinalScore(c,exposure,structure,hot);
-            if(score is not{} value){attempts.Add(new{objective,reason="NonfiniteHazardOrScore"});return false;}
+            if(score is not{} value){attempts.Add(new{objective,route,reason="NonfiniteHazardOrScore"});return false;}
             var choice=new PositionChoice(true,0,PositionEstimate.From(pointGround,stage.RetainOwnStand?SourceId.OwnNative:SourceId.NativeRouteSample,estimated:!stage.RetainOwnStand),
                 Estimate.From(value,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated,HoldOnly:stage.RetainOwnStand);
             uint focus=c.Focus.HasValue?(uint)c.Focus.Value.Id.Value:0;
@@ -170,12 +177,12 @@ internal static partial class LeashingNativeController
                     state.TunedSelectedTarget=objective;state.TunedSelectedFire=c.RequestFire;state.TunedSelectedKind=c.Kind;
                     state.TunedSelectedRetain=stage.RetainOwnStand;state.NextTunedSelectedReceipt=tick+64;
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_SELECTED",new{actor=a.Handle,life=a.Life,tick,decision=a.Decision+1,
-                        objective,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
+                        objective,route,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
                         scope="winning utility callback; not native adoption, shot, HP loss or victory"});
                 };
             bool registered=isMid&&OfferPhasePlan(a,plan,onSelected);
             if(!isMid)preparedBases[c.Objective]=(plan,onSelected);
-            attempts.Add(new{objective,kind=c.Kind.ToString(),action=c.Action.ToString(),reason=stage.Reason,registered,prepared=!isMid,entry.Target.GroundedFriendlyWaveTanking,
+            attempts.Add(new{objective,route,kind=c.Kind.ToString(),action=c.Action.ToString(),reason=stage.Reason,registered,prepared=!isMid,entry.Target.GroundedFriendlyWaveTanking,
                 rawTuned=c.Score,structureCost=float.IsFinite(structure)?(float?)structure:null,hotStoveCost=float.IsFinite(hot)?(float?)hot:null,
                 exposureCost=exposure,finalScore=value,proposed=World(proposed),ground=World(pointGround),stage.RetainOwnStand,focus,fire=c.RequestFire});
             return registered||!isMid;
