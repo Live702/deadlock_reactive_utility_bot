@@ -39,6 +39,7 @@ def bind(prep,runtime):
   proof=stage_guard(plan,prospective=role=='post-landing');plan['fileDryRun']=proof
   path=out/(role+'.json');write_new(path,plan);(path.with_suffix('.sha256')).write_text(sha(path)+'\n')
   dry=non_firewall_dry(plan,path,out);write_new(out/(role+'-non-firewall.json'),dry);results.append(str(path))
+ if versions('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/steam.inf')!=versions(runtime/'server/game/citadel/steam.inf'):raise ValueError('Live version moved during preparation')
  write_new(out/'READY.json',dict(status='READY_HELD_N1_FIREWALL_AND_RELEASE',plans=results,firewall='PENDING_N1',serverLaunched=False,sourceSignature=recipe['post-landing']['sourceSignature']))
  return out
 
@@ -113,6 +114,8 @@ def launch(path,firewall,release,announcement,signature):
  if sha(leasefile)!='65fac11121fdb423dcbe13b91063d0134f32430a6f81532237573cd6d50c2c4f':raise ValueError('Shared lease drift')
  spec=importlib.util.spec_from_file_location('lease',leasefile);lease=importlib.util.module_from_spec(spec);spec.loader.exec_module(lease)
  with lease.lease(PROJECT):
+  runtime=Path(plan['runtime']['root'])
+  if (runtime/'logs'/(plan['label']+'-manifest.json')).exists() or (runtime/'prep'/(plan['label']+'-install-guard.json')).exists():raise ValueError('Run label already used; preserve prior evidence')
   # Fresh unchanged firewall/process guard BEFORE any scoped plugin installation.
   guard=Path(plan['runtime']['root'])/'prep'/('guards-'+str(plan['runtime']['build']))/'assert-runtime.ps1'
   output=Path(plan['runtime']['root'])/'prep'/(plan['label']+'-install-guard.json')
