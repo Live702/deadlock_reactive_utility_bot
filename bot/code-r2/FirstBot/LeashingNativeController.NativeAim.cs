@@ -27,6 +27,7 @@ internal static partial class LeashingNativeController
         targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
             tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
         a.Scene.SetTargets(targets);
+        CaptureAimAdmission(a,pawn,tick,frame.AuditId,seen.Handle,seen.Observer,targets[0].Position.Value,cls.ToString()); // n7-aim-telemetry
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
@@ -44,6 +45,7 @@ internal static partial class LeashingNativeController
             return;
         }
         var receipt=NativeAdapter.TickTarget(pawn,chosen);
+        CaptureAimCorrection(a,receipt,tick,phase); // n7-aim-telemetry
         bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
         if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
@@ -123,6 +125,7 @@ internal static partial class LeashingNativeController
         tick=GlobalVars.TickCount; // research callback: actual engine tick, not an inferred command timestamp
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
         var b=command.Base;if(b==null)return;
+        CaptureAimCommand(a,command,tick); // n7-aim-telemetry
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
@@ -170,6 +173,7 @@ internal static partial class LeashingNativeController
             {
                 if(e.Event==EModifierEvent.GunFired)a.NativeGunFired++;
                 uint recipient=e.Target?.EntityHandle??0;
+                if(e.Event==EModifierEvent.GunFired)EmitAimObservation(a,true,GlobalVars.TickCount,recipient); // n7-aim-telemetry
                 Span<float> values=stackalloc float[3]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16};
                 var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=7};Trace?.Append(in h,values);
             }
