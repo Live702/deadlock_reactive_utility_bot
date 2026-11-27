@@ -115,7 +115,24 @@
           "pattern": "^[0-9a-f]{64}$"
         },
         "logical": {
-          "$ref": "utility-boundary-controller-v1.json"
+          "allOf": [
+            {
+              "$ref": "utility-boundary-controller-v1.json"
+            },
+            {
+              "properties": {
+                "complete": {
+                  "const": true
+                },
+                "missingInputs": {
+                  "const": []
+                },
+                "phase": {
+                  "const": "Plan.End"
+                }
+              }
+            }
+          ]
         },
         "baseCheckpointHash": {
           "type": "string",
