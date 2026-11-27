@@ -44,9 +44,11 @@ try
             scope = "exact-source production Plan/Apply utility prefix; historical replay needs complete recorded providers/state" }));
         return rows == 0 || uncovered > 0 ? 2 : 0;
     }
-    if (args.Length == 3 && args[0] == "compare")
+    if (args.Length == 3 && args[0] is "compare" or "compare-semantic")
     {
-        var result = Comparison.Compare(Comparison.Read(args[1]), Comparison.Read(args[2]));
+        var left=Comparison.Read(args[1]);var right=Comparison.Read(args[2]);
+        if(args[0]=="compare-semantic"){left=WithoutCoverageWitness(left);right=WithoutCoverageWitness(right);}
+        var result = Comparison.Compare(left,right);
         Console.WriteLine(TapeJson.Write(result)); return result.Verdict switch { "PASS" => 0, "UNCOVERED" => 2, _ => 1 };
     }
     if (args.Length == 2 && args[0] == "example")
@@ -61,4 +63,15 @@ try
 catch (Exception error)
 {
     Console.Error.WriteLine(TapeJson.Write(new { verdict = "ERROR", error = error.GetType().Name, message = error.Message })); return 1;
+}
+
+static IEnumerable<ReplayRow> WithoutCoverageWitness(IEnumerable<ReplayRow> rows)
+{
+    foreach(var row in rows)
+    {
+        if(row.Controller is not{} state){yield return row;continue;}
+        var copy=System.Text.Json.Nodes.JsonNode.Parse(state.GetRawText())!.AsObject();
+        copy.Remove("coverageWitness");
+        yield return row with{Controller=System.Text.Json.JsonSerializer.SerializeToElement(copy,TapeJson.Options)};
+    }
 }

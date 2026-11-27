@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "step5 n6 extended coverage, private extra explicitly absent; n2 orphan removal",
+  "reviewReason": "decision-only comparison helper and disposable matrix runner; no policy changes",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
@@ -96,11 +96,14 @@
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
     "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
     "src/Utility/CommonGoalState.cs": "0f1ca8e501c53e21c2d6fd32141543a1b10b80a44a898ab517bb5195784cf389",
+    "tests/Replay/Comparison.cs": "63ab44699c5dce1ad7b4f2f9241a901b57c2117e378a686261179be71a0d3496",
     "tests/Replay/Production/ControllerTape.cs": "b893f82607bb9666c81ed78662d28123aac986992207c1521f763dd34a992d0d",
     "tests/Replay/Production/ControllerTests.cs": "a451aa94b296e30883649f892006585eb9a7ec752d9d6bb84887feb81c1c7250",
     "tests/Replay/Production/CoverageScenarios.cs": "3d9b33777fb161b60d48ef7dbf7f287e781b488038952a587b9c6f3d8fdb7e78",
     "tests/Replay/Production/CoverageState.cs": "dfdeffb9a60bdcc53703deb71c63b6479e854ec454a0209c856b0f29b6e2f088",
     "tests/Replay/Production/Providers.cs": "8845b0a83c429c691a919ae9dcfb528a488f41c66808418a9186738646b7cba1",
-    "tests/Replay/Production/extract.py": "febadf4a04f201d52ee906ef70580613c0f43a871629b6225801455b9a93967f"
+    "tests/Replay/Production/extract.py": "b9349a6ebfb04c7c5e2ded0557cb9ea2a35fec0f2b4e5d20514ff50f5410662e",
+    "tests/Replay/Program.cs": "1efd0e45c82d93365f137d557005ee4eb6641aecb731c15c32676cfcad37c197",
+    "tests/Replay/Tape.cs": "a93abf4b771f80d5101136471a3502513e9c2d638553cfb4474e157b0a9cdf6c"
   }
 }

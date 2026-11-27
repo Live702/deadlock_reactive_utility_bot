@@ -145,13 +145,13 @@ internal static class Program
                 Subject.StepOwnAt(a,Vector3.Zero,began+i*.2f);
                 var incumbent=a.UtilityGoals.RequestedPose.Value;var at=new Vector3(incumbent.X,incumbent.Y,incumbent.Z);
                 Subject.Candidate(a,8,at);Subject.Candidate(a,0,at==left?right:left);
-                var chosen=Subject.Choose(a,new(i%2==0?1:-1,0,0));var frame=Intents(a,chosen);commands.AddRange(frame);
+                var chosen=Subject.Choose(a,new(i%2==0?7:-7,0,0));var frame=Intents(a,chosen);commands.AddRange(frame);
                 if(frame.Any(c=>c.Actor!=a.Handle||!c.MoveRequested||c.HoldOnly)||a.UtilityGoals.RetirementCount!=0||a.UtilityGoals.HoldRecheckAt.HasValue)
                     throw new InvalidOperationException("Hysteresis witness must stay on Move selection, outside Hold/retirement");
                 if(chosen.Point.Value!=previous){standChanges++;previous=chosen.Point.Value;}
                 if(standChanges>1)throw new InvalidOperationException("Near-equal reference jitter bypassed position hysteresis and shuttled stands");
             }
-            return new(name,"60s near-equal ±1u reference jitter; frozen self, stands ±100u, NO Hold/arrival path",commands.ToArray(),new{seconds=60,plans=301,standChanges,standChangesPerMinute=standChanges,maximumChangesPerMinute=1,arrivalRadius=50,separation=200,declaredHysteresis=.1f,scope="intended stand changes; physical movement not simulated"});
+            return new(name,"60s near-equal ±7u reference jitter; frozen self, stands ±100u, NO Hold/arrival path",commands.ToArray(),new{seconds=60,plans=301,standChanges,standChangesPerMinute=standChanges,maximumChangesPerMinute=1,arrivalRadius=50,separation=200,declaredHysteresis=.1f,referenceJitter=7,scope="intended stand changes; physical movement not simulated"});
         }
         if(name=="quiet-two-stand-60s")
         {

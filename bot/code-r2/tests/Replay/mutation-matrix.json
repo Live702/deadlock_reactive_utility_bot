@@ -129,7 +129,7 @@
       "replace": "a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);",
       "scenario": "S-DLG-COMMIT",
       "gate": "replay",
-      "verdict": "EQUIV-PROVEN (or KILL)",
+      "verdict": "EQUIV_SENTINEL",
       "original": {
         "id": "R05",
         "origin": "n9 re-review SURVIVED (likely equivalent)",
@@ -143,11 +143,14 @@
       },
       "mappingReason": "Original exact anchor survives unchanged.",
       "mappedLine": 215,
-      "mappingStatus": "APPROVED",
+      "mappingStatus": "EQUIV_SENTINEL",
       "mappingRulings": [
         "n2 2026.11.26-19.53.15",
         "n9 2026.11.26-19.59 review"
-      ]
+      ],
+      "requiredCandidateVerdict": "PASS",
+      "equivalenceScope": "decision/controller scope; position diagnostic enqueue order excluded; re-evaluate if diagnostics enter gate",
+      "equivalenceRuling": "n2 signed20:03 per n1 20:07 instruction; n9 19:52 proof"
     },
     {
       "id": "R06",
@@ -478,7 +481,7 @@
       "replace": "terms+=default(StructureDangerTerms);",
       "scenario": "S-STRUCT-ROUTE",
       "gate": "replay",
-      "verdict": "KILL",
+      "verdict": "RETARGETED",
       "original": {
         "id": "L9",
         "origin": "n2 17.30 B walker route",
@@ -492,12 +495,14 @@
       },
       "mappingReason": "n2 19:21 removed private executed-route input; zero surviving candidate chord cost instead, pending mapping review.",
       "mappedLine": 28,
-      "mappingStatus": "APPROVED",
+      "mappingStatus": "RETARGETED",
       "mappingRulings": [
         "n2 2026.11.26-19.53.15",
         "n9 2026.11.26-19.59 review"
       ],
-      "mappingClassification": "RETARGETED: original subject removed by n2 19:21.25 ruling"
+      "mappingClassification": "RETARGETED: original subject removed by n2 19:21.25 ruling",
+      "requiredCandidateVerdict": "DIVERGED",
+      "retargetedBy": "n2 19:21.25 removal; n9 19:59 and n1 20:07 label ruling"
     },
     {
       "id": "T01",

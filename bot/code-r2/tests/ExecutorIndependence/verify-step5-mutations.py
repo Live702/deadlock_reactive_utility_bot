@@ -1,7 +1,13 @@
 from pathlib import Path
+import argparse
 import subprocess,json,os,shutil,tempfile
+parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from MutationSandbox import require_disposable
+require_disposable(__file__)
 r=Path(__file__).resolve().parents[2];dotnet=os.environ.get('DOTNET') or shutil.which('dotnet') or '/home/{username}/.dotnet/dotnet'
-# Run exclusively in an editable, held worktree: mutations are sequential and restored in finally.
+# Parent review tree stays clean; mutations run sequentially inside the disposable copy.
 scratch=tempfile.TemporaryDirectory(prefix='step5-mutations-')
 env=os.environ.copy();env.update(DOTNET_CLI_HOME='/tmp/n7-twelve-build-cli',DOTNET_CLI_TELEMETRY_OPTOUT='1')
 control=Path(scratch.name)/'control.json'
@@ -42,6 +48,7 @@ mutate('X8-disable-threat-nearby-reacquire','FirstBot/LeashingNativeController.C
 mutate('X4-evict-newest','src/Utility/CommonGoalState.cs','Array.Copy(retired,1,retired,0,retiredCount-1);retiredCount--;','retiredCount--;','tests/UtilityGoalState/UtilityGoalState.csproj')
 mutate('X12-remove-position-hysteresis','FirstBot/Decision/Positioning/PositionalScorer.cs','maximum<=old+weights.Hysteresis','maximum<old','tests/ExecutorIndependence/ExecutorIndependence.csproj',True)
 mutate('L6-zero-common-urgency','src/Utility/CommonGoalState.cs','UrgentRevision=checked(UrgentRevision+1);','UrgentRevision=checked(UrgentRevision+0);','tests/ExecutorIndependence/ExecutorIndependence.csproj',True)
-(r/'tests/ExecutorIndependence/step5-corrective-mutations.json').write_text(json.dumps(dict(schema='step5-corrective-mutations-v1',mutations=rows),indent=2)+'\n')
+mutate('X15-half-position-hysteresis','FirstBot/Decision/Positioning/PositionalScorer.cs','maximum<=old+weights.Hysteresis','maximum<=old+weights.Hysteresis*.5f','tests/ExecutorIndependence/ExecutorIndependence.csproj',True)
+args.output.write_text(json.dumps(dict(schema='step5-corrective-mutations-v1',mutations=rows),indent=2)+'\n')
 subprocess.run(['python3','tests/ExecutorIndependence/extract.py'],cwd=r,check=True)
 raise SystemExit(0 if all(x['killed'] for x in rows) else 1)

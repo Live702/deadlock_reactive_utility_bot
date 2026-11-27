@@ -10,6 +10,7 @@ paths|={str(p.relative_to(ROOT)) for p in (ROOT/'src').rglob('*.cs') if 'obj' no
 paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model'] for p in (ROOT/base).rglob('*.cs')}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name!='Subject.Generated.cs'}
 paths.add(str(Path(__file__).resolve().relative_to(ROOT)))
+paths|={str(p.relative_to(ROOT)) for p in (ROOT/'tests/Replay').glob('*.cs')}
 if args.review_repin:
  pins={'schema':'real-controller-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
  (HERE/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')

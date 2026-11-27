@@ -1,6 +1,6 @@
 {
   "schema": "executor-source-pins-v2",
-  "reviewReason": "n1 X12 follow-up: no-Hold hysteresis witness; n2 orphan L6 removal; preserve actual threat intents",
+  "reviewReason": "finer no-Hold \u00b17u hysteresis witness; disposable-only mutation runner",
   "files": {
     "FirstBot/ApprovedGroundMovement.cs": "9eb3336f4ef84ec29f22533b85f8e81a112280b3ff8ffb89e84f4a1833c760cc",
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
@@ -95,7 +95,7 @@
     "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
     "src/Utility/CommonGoalState.cs": "0f1ca8e501c53e21c2d6fd32141543a1b10b80a44a898ab517bb5195784cf389",
     "tests/ExecutorIndependence/Fixture.cs": "617457bcd54f9b84aee3a0dca96984c815e413cd5c9bc97fe50a723d73af50d3",
-    "tests/ExecutorIndependence/Program.cs": "8cb65f469c9a314b740deb86bafa6ddb6323a587b2f97700d0958055fe12561a",
+    "tests/ExecutorIndependence/Program.cs": "b22785df10768b0eb1a22d2bda4ee7325dece8caaae8d834d2fedc58cf376dad",
     "tests/ExecutorIndependence/extract.py": "72a4e11b2cef4d7ceaf598d1113d085505679d3757bc94b072255e4145953023"
   }
 }
