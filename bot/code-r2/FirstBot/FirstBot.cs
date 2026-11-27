@@ -239,7 +239,7 @@ public sealed partial class FirstBot : N5PluginBase
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
         if(LeashAiGuard.NativeAim)
         {
-            foreach(var command in e.Usercmds){input.Motion.Commands++;LeashingNativeController.ApplyNativeInput(input.Actor,input.Intent,command,tick);}
+            foreach(var command in e.Usercmds){input.Motion.Commands++;LeashingNativeController.ApplyNativeInput(input.Actor,input.Intent,command,tick);LeashingNativeController.ApplyLevelUpCursor(input.Actor,command);}
             return;
         }
         foreach(var command in e.Usercmds)
@@ -517,7 +517,7 @@ public sealed partial class FirstBot : N5PluginBase
         finally { _hostServices.Dispose(); }
     }    public sealed override void OnAbilityAttempt(AbilityAttemptEvent e)
     {
-        LeashingNativeController.ApplyRuneMeleePort(e);LeashingNativeController.ApplyAbilityPort(e);
+        LeashingNativeController.ApplyLevelUpButtons(e);LeashingNativeController.ApplyRuneMeleePort(e);LeashingNativeController.ApplyAbilityPort(e);
         if(!LeashingNativeController.OwnArrivalDiagnosticsEnabled)return;
         using var cost=PluginFrameCosts.Measure(Name,"OnAbilityAttempt");
         LeashingNativeController.ObserveOwnArrivalAttempt(e);
