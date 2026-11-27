@@ -1,0 +1,174 @@
+{
+  "schema": "mm-v1",
+  "scope": "Tower-trade module and actual compatibility seam; all mutants must compile and fail tests; n9 five optimistic survivors plus defender-overwrite regression; X4 now tests fresh own-pose evidence, not expiry merely from standing still",
+  "mutations": [
+    {
+      "id": "T01-negative-rank-as-value",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float score=value*p.ScorePerHp;",
+      "replace": "float score=rank*p.ScorePerHp;"
+    },
+    {
+      "id": "T02-unknown-hp-optimism",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float outcome=p.UnknownHpOutcome;",
+      "replace": "float outcome=1;"
+    },
+    {
+      "id": "T03-free-unknown-tanking",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": ":p.UnknownTankDps;",
+      "replace": ":0;"
+    },
+    {
+      "id": "T04-ignore-aggregate-loss",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "float rawNet=outgoing+projectedOut-incoming-projectedIncoming;",
+      "replace": "float rawNet=outgoing+projectedOut-projectedIncoming;"
+    },
+    {
+      "id": "T05-ignore-current-dps",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(exposure+defenders,CurrentDps())",
+      "replace": "exposure+defenders"
+    },
+    {
+      "id": "T06-drop-exit-hp-floor",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "exitHp>=maxHp*p.MinimumExitFraction",
+      "replace": "exitHp>=0"
+    },
+    {
+      "id": "T07-drop-safe-exit",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "projectedKill&&exitTimeKnown&&safeExit&&exitMargin",
+      "replace": "projectedKill&&exitTimeKnown&&exitMargin"
+    },
+    {
+      "id": "T08-remove-kill-preference",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "(kills+(killSafe?1:0))*p.KillBonus",
+      "replace": "0"
+    },
+    {
+      "id": "T09-broaden-lane-focus",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "anchor": "if(activity==ActivityKind.PressureStructure&&scene.PressureOverrideEnabled)",
+      "replace": "if(scene.PressureOverrideEnabled)"
+    },
+    {
+      "id": "T10-negative-rank-in-bridge",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "baseline+opportunity",
+      "replace": "baseline+opportunity+decision.Rank"
+    },
+    {
+      "id": "T11-ignore-entry-time-M3",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "entry+ttk<available.Value",
+      "replace": "ttk<available.Value"
+    },
+    {
+      "id": "T12-no-wave-not-dive-M7",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "bool dive=!tower||!wave;",
+      "replace": "bool dive=!tower;"
+    },
+    {
+      "id": "T13-drop-common-activity-terms",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "baseline+opportunity",
+      "replace": "opportunity"
+    },
+    {
+      "id": "T14-ignore-incomplete-feed-history",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){reliable=false;faultAt=now;}",
+      "replace": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){}"
+    },
+    {
+      "id": "T15-zero-rejection-opportunity-C2",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "MathF.Abs(decision.Score)):-5",
+      "replace": "MathF.Abs(decision.Score)):0"
+    },
+    {
+      "id": "T16-death-before-hit-K3",
+      "file": "src/Perception/TowerKillConfirmation.cs",
+      "anchor": "||elapsed<0||",
+      "replace": "||"
+    },
+    {
+      "id": "T17-accept-partial-escape",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!route.Complete",
+      "replace": "false"
+    },
+    {
+      "id": "T18-ignore-covered-exit",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "<=c.Range+64))return No(\"ExitStillCovered\"",
+      "replace": "<=0))return No(\"ExitStillCovered\""
+    },
+    {
+      "id": "T19-overstate-measured-speed",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Min()*10"
+    },
+    {
+      "id": "T20-credit-unattributed-loss",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "Math.Min(w.Damage,Math.Max(0,w.Hp-hp))",
+      "replace": "Math.Max(0,w.Hp-hp)"
+    },
+    {
+      "id": "T21-ignore-effective-dps-lower",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(0,t.EffectiveDpsLower!.Value.Value.Value-Error(t.EffectiveDpsLower))",
+      "replace": "dps.Value"
+    },
+    {
+      "id": "R_E2-max-speed-without-discount",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Max()"
+    },
+    {
+      "id": "R_E3-drop-ten-second-exit-cap",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!float.IsFinite(seconds)||seconds>10",
+      "replace": "!float.IsFinite(seconds)"
+    },
+    {
+      "id": "R_X4-accept-stale-own-pose",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "at-lastPoseAt>.25",
+      "replace": "at-lastPoseAt>500"
+    },
+    {
+      "id": "R_X5-drop-Hoeffding-lower-bound",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "(float)Math.Max(0,mean-Math.Sqrt(Math.Log(20)/(2*w.Samples.Count)))",
+      "replace": "(float)mean"
+    },
+    {
+      "id": "R_X6-one-damage-window",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "w.Samples.Count<8",
+      "replace": "w.Samples.Count<1"
+    },
+    {
+      "id": "R_DD-overwrite-computed-defenders",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "DefenderDps=defenders,",
+      "replace": "DefenderDps=Estimate(new HpPerSecond(50)),"
+    },
+    {
+      "id": "R_X4b-single-pose-revives-old-speed",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt>.5)speeds.Clear();",
+      "replace": "if(dt>500)speeds.Clear();"
+    }
+  ]
+}

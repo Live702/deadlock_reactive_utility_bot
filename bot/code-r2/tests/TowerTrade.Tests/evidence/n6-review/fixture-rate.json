@@ -1,0 +1,44 @@
+{
+  "scope": "constructed stationary fixture; eligibility is NOT native fire or measured live success",
+  "seconds": 13.5,
+  "attempts": 109,
+  "minimumDamageWindows": 8,
+  "minimumWindowSeconds": 0.5,
+  "nominalShotDamage": 25,
+  "nominalDps": 200,
+  "declaredShotEventsPerSecond": 8,
+  "firstCompleteAfterSeconds": 4,
+  "complete": 77,
+  "completeFraction": 0.7064220183486238,
+  "postWarmupCompleteFraction": 1,
+  "oldMovementExpiryEligible": 8,
+  "oldEligibilityWindowSeconds": 0.875,
+  "projectedKillDecisions": 5,
+  "firstProjectedKillAfterSeconds": 13,
+  "oldProjectedKillDecisions": 0,
+  "firstTwelveSeconds": {
+    "attempts": 97,
+    "complete": 65,
+    "projectedKills": 0
+  },
+  "nativeForecastQueryCeilingPerActorHz": 2,
+  "nativeActualFireRate": null,
+  "nativeGap": "no runtime; existing N5_PROJECTED_TOWER_FORECAST and trade decisions must supply the live fractions",
+  "reasons": {
+    "DamageSamplesInsufficient": 32,
+    "BoundedStaticTowerForecast": 77
+  },
+  "fixtureParameters": {
+    "ownHealth": 2000,
+    "maximumHealth": 2000,
+    "targetInitialHp": 2500,
+    "targetFinalHp": 70,
+    "guardianCoverDps": 232,
+    "defenderFloorDps": 50,
+    "measuredSpeed": 200,
+    "discountedSpeed": 130,
+    "poseAndShotStepSeconds": 0.125,
+    "declaredPrimaryAppliedFraction": 0.9,
+    "scope": "synthetic policy proposal opportunities; not complete activity selection/native firing"
+  }
+}

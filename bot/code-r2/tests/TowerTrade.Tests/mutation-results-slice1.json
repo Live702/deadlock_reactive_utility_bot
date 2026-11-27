@@ -1,0 +1,116 @@
+{
+  "schema": "mm-v1",
+  "sourceRevision": "71b873436e652b7b90fb9b87e309a522a47c5042",
+  "baseline": "PASS",
+  "sourceStayedClean": true,
+  "scope": "Tower-trade module and actual compatibility seam; all mutants must compile and fail tests",
+  "mutations": [
+    {
+      "id": "T01-negative-rank-as-value",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T01-negative-rank-as-value/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:    12, Passed:    13, Skipped:     0, Total:    25, Duration: 240 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.35]     TradeTests.IncompleteFeedSuppressesUntilQuietRecoveryAndDiscardsOldCredits [FAIL]\n[xUnit.net 00:00:00.36]     TradeTests.DiveNeedsProjectedKillAndConfirmedSafeExitModel [FAIL]\n[xUnit.net 00:00:00.36]     TradeTests.SupportedWaveSelectsPressureAtActivityLevelWithoutNegativeRankTax [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: \"cautious\") [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: \"aggressive\") [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.TakingTowerDamageCanBeWorthwhileButLosingPokesAreRefused [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.CurrentDpsMattersBeyondTheSameAggregateLoss [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.DuplicateOutcomeCannotBankGainAndLifeResetDropsOldExchange [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.TenPercentExitBoundaryAndUncertaintyNeverSacrificeLife [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.PublicDeathPlusAppliedOwnedLethalConfirmsExactlyOncePerLife [FAIL]\n[xUnit.net 00:00:00.52]     TradeTests.UnknownPriorsStayConservativeAndNeverBecomeLowHpOrFreeTanking [FAIL]\n"
+    },
+    {
+      "id": "T02-unknown-hp-optimism",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T02-unknown-hp-optimism/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 213 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.45]     TradeTests.UnknownPriorsStayConservativeAndNeverBecomeLowHpOrFreeTanking [FAIL]\n"
+    },
+    {
+      "id": "T03-free-unknown-tanking",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T03-free-unknown-tanking/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 245 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.55]     TradeTests.UnknownPriorsStayConservativeAndNeverBecomeLowHpOrFreeTanking [FAIL]\n"
+    },
+    {
+      "id": "T04-ignore-aggregate-loss",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T04-ignore-aggregate-loss/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     3, Passed:    22, Skipped:     0, Total:    25, Duration: 213 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.48]     TradeTests.AggregateDeficitCannotBeLaunderedByProjectedTowerProgress [FAIL]\n[xUnit.net 00:00:00.49]     TradeTests.CurrentDpsMattersBeyondTheSameAggregateLoss [FAIL]\n[xUnit.net 00:00:00.49]     TradeTests.DuplicateOutcomeCannotBankGainAndLifeResetDropsOldExchange [FAIL]\n"
+    },
+    {
+      "id": "T05-ignore-current-dps",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T05-ignore-current-dps/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 214 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.45]     TradeTests.CurrentDpsMattersBeyondTheSameAggregateLoss [FAIL]\n"
+    },
+    {
+      "id": "T06-drop-exit-hp-floor",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T06-drop-exit-hp-floor/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 252 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.53]     TradeTests.TenPercentExitBoundaryAndUncertaintyNeverSacrificeLife [FAIL]\n"
+    },
+    {
+      "id": "T07-drop-safe-exit",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T07-drop-safe-exit/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 223 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.31]     TradeTests.DiveNeedsProjectedKillAndConfirmedSafeExitModel [FAIL]\n"
+    },
+    {
+      "id": "T08-remove-kill-preference",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T08-remove-kill-preference/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     5, Passed:    20, Skipped:     0, Total:    25, Duration: 211 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.32]     TradeTests.DiveNeedsProjectedKillAndConfirmedSafeExitModel [FAIL]\n[xUnit.net 00:00:00.46]     TradeTests.SafeKillConfirmationIsPreferredButPressureNeverChoosesHeroFocus [FAIL]\n[xUnit.net 00:00:00.46]     TradeTests.TenPercentExitBoundaryAndUncertaintyNeverSacrificeLife [FAIL]\n[xUnit.net 00:00:00.46]     TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [FAIL]\n[xUnit.net 00:00:00.46]     TradeTests.PublicDeathPlusAppliedOwnedLethalConfirmsExactlyOncePerLife [FAIL]\n"
+    },
+    {
+      "id": "T09-broaden-lane-focus",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T09-broaden-lane-focus/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     2, Passed:    23, Skipped:     0, Total:    25, Duration: 207 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.46]     TradeTests.OffAndNonPressurePathsMatchPinnedLegacySideBySide(persona: \"cautious\") [FAIL]\n[xUnit.net 00:00:00.47]     TradeTests.OffAndNonPressurePathsMatchPinnedLegacySideBySide(persona: \"aggressive\") [FAIL]\n"
+    },
+    {
+      "id": "T10-negative-rank-in-bridge",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T10-negative-rank-in-bridge/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     4, Passed:    21, Skipped:     0, Total:    25, Duration: 222 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.33]     TradeTests.SupportedWaveSelectsPressureAtActivityLevelWithoutNegativeRankTax [FAIL]\n[xUnit.net 00:00:00.47]     TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [FAIL]\n[xUnit.net 00:00:00.47]     TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: \"cautious\") [FAIL]\n[xUnit.net 00:00:00.47]     TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: \"aggressive\") [FAIL]\n"
+    },
+    {
+      "id": "T11-ignore-entry-time-M3",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T11-ignore-entry-time-M3/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 216 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.45]     TradeTests.KillProjectionIncludesEntryTimeBeforeTargetEscapes [FAIL]\n"
+    },
+    {
+      "id": "T12-no-wave-not-dive-M7",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T12-no-wave-not-dive-M7/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     3, Passed:    22, Skipped:     0, Total:    25, Duration: 217 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.45]     TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [FAIL]\n[xUnit.net 00:00:00.46]     TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [FAIL]\n[xUnit.net 00:00:00.46]     TradeTests.TowerWithoutWaveRequiresKillAndSafeExitEvenWhenRawTradeIsPositive [FAIL]\n"
+    },
+    {
+      "id": "T13-drop-common-activity-terms",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T13-drop-common-activity-terms/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     4, Passed:    21, Skipped:     0, Total:    25, Duration: 203 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.30]     TradeTests.SupportedWaveSelectsPressureAtActivityLevelWithoutNegativeRankTax [FAIL]\n[xUnit.net 00:00:00.42]     TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [FAIL]\n[xUnit.net 00:00:00.42]     TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: \"cautious\") [FAIL]\n[xUnit.net 00:00:00.42]     TradeTests.CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(persona: \"aggressive\") [FAIL]\n"
+    },
+    {
+      "id": "T14-ignore-incomplete-feed-history",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T14-ignore-incomplete-feed-history/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 231 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.30]     TradeTests.IncompleteFeedSuppressesUntilQuietRecoveryAndDiscardsOldCredits [FAIL]\n"
+    },
+    {
+      "id": "T15-zero-rejection-opportunity-C2",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T15-zero-rejection-opportunity-C2/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 217 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.44]     TradeTests.RejectedTradeLosesDespiteHigherTowerStandCommonValue [FAIL]\n"
+    },
+    {
+      "id": "T16-death-before-hit-K3",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T16-death-before-hit-K3/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 202 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.43]     TradeTests.DeathBeforeOurLethalHitCannotConfirm [FAIL]\n"
+    },
+    {
+      "id": "T17-accept-partial-escape",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T17-accept-partial-escape/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 215 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.46]     TradeTests.ForecastRequiresCompletePublicRouteAndOutsideExit [FAIL]\n"
+    },
+    {
+      "id": "T18-ignore-covered-exit",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T18-ignore-covered-exit/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 218 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.47]     TradeTests.ForecastRequiresCompletePublicRouteAndOutsideExit [FAIL]\n"
+    },
+    {
+      "id": "T19-overstate-measured-speed",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T19-overstate-measured-speed/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 216 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.43]     TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [FAIL]\n"
+    },
+    {
+      "id": "T20-credit-unattributed-loss",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T20-credit-unattributed-loss/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 222 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.34]     TradeTests.DamageBoundDoesNotBecomeAccuracyOrCreditUnattributedTargetLoss [FAIL]\n"
+    },
+    {
+      "id": "T21-ignore-effective-dps-lower",
+      "verdict": "KILLED",
+      "output": "Test run for /tmp/n4-tower-mm-w91hkj9j/T21-ignore-effective-dps-lower/tests/TowerTrade.Tests/bin/Debug/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)\nA total of 1 test files matched the specified pattern.\n\nFailed!  - Failed:     1, Passed:    24, Skipped:     0, Total:    25, Duration: 220 ms - TowerTrade.Tests.dll (net10.0)\n[xUnit.net 00:00:00.46]     TradeTests.PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath [FAIL]\n"
+    }
+  ],
+  "verdict": "PASS",
+  "scratch": "/tmp/n4-tower-mm-w91hkj9j"
+}

@@ -1,0 +1,74 @@
+{
+  "source": "bot-6871/logs/run50-6871-2026.11.26-20.37.13-leash-trace.jsonl",
+  "scope": "observed run50 planning cadence with projected-tower feature OFF; informs a conditional rate estimate, not a live projected-tower measurement",
+  "actors": [
+    {
+      "actor": 3023375051,
+      "life": 1,
+      "plans": 295,
+      "medianTicks": 13.0,
+      "gapCounts": {
+        "13": 294
+      }
+    },
+    {
+      "actor": 2116553422,
+      "life": 1,
+      "plans": 294,
+      "medianTicks": 13,
+      "gapCounts": {
+        "13": 293
+      }
+    },
+    {
+      "actor": 288197329,
+      "life": 1,
+      "plans": 294,
+      "medianTicks": 13,
+      "gapCounts": {
+        "13": 292,
+        "14": 1
+      }
+    },
+    {
+      "actor": 1411189460,
+      "life": 1,
+      "plans": 293,
+      "medianTicks": 13.0,
+      "gapCounts": {
+        "13": 292
+      }
+    },
+    {
+      "actor": 651987671,
+      "life": 1,
+      "plans": 293,
+      "medianTicks": 13.0,
+      "gapCounts": {
+        "12": 1,
+        "13": 291
+      }
+    },
+    {
+      "actor": 2290879194,
+      "life": 1,
+      "plans": 293,
+      "medianTicks": 13.0,
+      "gapCounts": {
+        "13": 292
+      }
+    }
+  ],
+  "sourceSHA256": "1404e897869e04e45f93ec24c2facf08d8bf840828f522e668e19c4557d7916e",
+  "conditionalEstimate": {
+    "planSeconds": 0.203125,
+    "plansPerSecond": 4.923076923076923,
+    "minimumDamageWindowSeconds": 0.609375,
+    "minimumEightWindowWarmup": 4.875,
+    "oldMovementExpiryOverlapUpperBoundSeconds": 0.125,
+    "queryMinimumSpacingSeconds": 0.609375,
+    "maxSuccessfulQueryHzPerActor": 1.641025641025641,
+    "postWarmupCompleteAttemptFractionUpperBound": 0.3333333333333333,
+    "assumptions": "same13tick cadence; all targets fresh and steady band; valid route and speed; no budget contention; current pose fresh; no cache between throttled calls; not a native projected-tower run"
+  }
+}
