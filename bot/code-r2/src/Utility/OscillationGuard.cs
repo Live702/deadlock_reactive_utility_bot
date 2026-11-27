@@ -8,13 +8,17 @@ public readonly record struct ChoiceIdentity(int Kind,int Option,long Subject);
 // choice, the existing 0.5 switching cost extended to phase options, and a short-lived return
 // penalty on a just-abandoned choice that grows with each abandonment in the window.
 public sealed record OscillationProfile(double DwellSeconds=1.5,float DwellBonus=1f,float PhaseSwitchCost=.5f,
-    double ReturnWindowSeconds=12,float ReturnPenalty=2.5f,float ReturnPenaltyGrowth=2f,int MaximumTracked=16)
+    double ReturnWindowSeconds=12,float ReturnPenalty=2.5f,float ReturnPenaltyGrowth=2f,int MaximumTracked=16,
+    // A2 (run 92: CatchOwnWave<->Escape 2,369 flips/21 min): Escape hysteresis. A higher bar to
+    // enter than to stay, and a minimum escape dwell. True emergencies bypass every term (host exempt).
+    float EscapeEnterMargin=1f,double EscapeDwellSeconds=2.5,float EscapeDwellBonus=3f)
 {
     public void Validate()
     {
         if(!double.IsFinite(DwellSeconds)||DwellSeconds<0||DwellSeconds>5||!float.IsFinite(DwellBonus)||DwellBonus<0||
             !float.IsFinite(PhaseSwitchCost)||PhaseSwitchCost<0||!double.IsFinite(ReturnWindowSeconds)||ReturnWindowSeconds<=0||ReturnWindowSeconds>60||
-            !float.IsFinite(ReturnPenalty)||ReturnPenalty<0||!float.IsFinite(ReturnPenaltyGrowth)||ReturnPenaltyGrowth<1||MaximumTracked<1)
+            !float.IsFinite(ReturnPenalty)||ReturnPenalty<0||!float.IsFinite(ReturnPenaltyGrowth)||ReturnPenaltyGrowth<1||MaximumTracked<1||
+            !float.IsFinite(EscapeEnterMargin)||EscapeEnterMargin<0||!double.IsFinite(EscapeDwellSeconds)||EscapeDwellSeconds<0||EscapeDwellSeconds>5||!float.IsFinite(EscapeDwellBonus)||EscapeDwellBonus<0)
             throw new ArgumentException("Invalid oscillation profile");
     }
 }
@@ -45,15 +49,23 @@ public sealed class OscillationGuard
     }
     // legacySwitchPaid: the option already pays the existing legacy switching cost.
     // exempt: emergencies and safety choices are never held back or penalised.
-    public OscillationAdjustment Adjust(uint actorLife,double now,ChoiceIdentity id,bool legacySwitchPaid,bool exempt)
+    public OscillationAdjustment Adjust(uint actorLife,double now,ChoiceIdentity id,bool legacySwitchPaid,bool exempt,bool escape=false)
     {
         Own(actorLife,now);
         if(exempt||!double.IsFinite(now))return default;
         float delta=0;bool dwell=false,switched=false;
         if(current is{} held)
         {
-            if(id==held){if(now-since<p.DwellSeconds){delta+=p.DwellBonus;dwell=true;}}
-            else if(!legacySwitchPaid){delta-=p.PhaseSwitchCost;switched=true;}
+            if(id==held)
+            {
+                double hold=escape?p.EscapeDwellSeconds:p.DwellSeconds;
+                if(now-since<hold){delta+=escape?p.EscapeDwellBonus:p.DwellBonus;dwell=true;}
+            }
+            else
+            {
+                if(!legacySwitchPaid){delta-=p.PhaseSwitchCost;switched=true;}
+                if(escape){delta-=p.EscapeEnterMargin;switched=true;}
+            }
         }
         float penalty=0;int count=0;bool lifted=false;
         if(id!=current&&abandoned.TryGetValue(id,out var r)&&now-r.At<p.ReturnWindowSeconds)

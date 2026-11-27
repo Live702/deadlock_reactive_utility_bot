@@ -69,6 +69,32 @@ public class AntiOscillationTests
   Assert.Equal(0,after.ReturnPenalty);Assert.True(after.Lifted);
   Assert.Equal(Camp,Decide(g,4.4,(Lane,10,true),(Camp,12,false),(Fight,5,false)));
  }
+ // A2, run 92 shape: Escape's score crosses CatchOwnWave's every 0.2 s decision (danger jitter).
+ static ChoiceIdentity DecideEscape(OscillationGuard g,double now,float lane,float escape,bool emergency=false)
+ {
+  float l=lane+g.Adjust(1,now,Lane,true,emergency).Delta,e=escape+g.Adjust(1,now,Retreat,true,emergency,escape:true).Delta;
+  var pick=e>l?Retreat:Lane;g.Observe(1,now,pick,[Lane,Retreat]);return pick;
+ }
+ [Fact] public void Run92EscapeJitterChangesMindAtMostTwiceAMinute()
+ {
+  var g=new OscillationGuard();var picks=new List<ChoiceIdentity>();
+  for(int k=0;k<300;k++)picks.Add(DecideEscape(g,k*.2,10f,k%2==0?10.4f:9.6f));
+  Assert.True(Flips(picks)<=2,$"flips={Flips(picks)}");
+ }
+ [Fact] public void ClearDangerStillEscapesAndStaysForTheDwell()
+ {
+  var g=new OscillationGuard();DecideEscape(g,0,10,5);
+  Assert.Equal(Retreat,DecideEscape(g,.2,10,13));
+  Assert.Equal(Retreat,DecideEscape(g,1.0,10,9));
+  Assert.Equal(Lane,DecideEscape(g,3.0,10,5));
+ }
+ [Fact] public void TrueEmergencyEscapesInstantly()
+ {var g=new OscillationGuard();DecideEscape(g,0,10,5);Assert.Equal(Retreat,DecideEscape(g,.2,10,10.1f,emergency:true));}
+ [Fact] public void ReturningToWaveAfterEscapePaysTheReturnPenalty()
+ {
+  var g=new OscillationGuard();DecideEscape(g,0,10,5);Assert.Equal(Retreat,DecideEscape(g,.2,10,13));
+  Assert.True(g.Adjust(1,3,Lane,true,false).ReturnPenalty>0);
+ }
  [Fact] public void SafetyIsNeverHeldBackOrPenalised()
  {
   var g=new OscillationGuard();g.Observe(1,0,Retreat,[Retreat,Lane]);g.Observe(1,1,Lane,[Retreat,Lane]);

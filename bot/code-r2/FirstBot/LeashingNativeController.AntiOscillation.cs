@@ -20,7 +20,9 @@ internal static partial class LeashingNativeController
     private static void RecordChoiceIdentity(Actor a,int index,ChoiceIdentity id)
     {if((AntiOscillationEnabled||KillPreferenceEnabled)&&(uint)index<32)OscillationStates.GetValue(a,_=>new()).Ids[index]=id;}
     private static string ChoiceLabel(ChoiceIdentity id)=>((ActivityKind)id.Kind)+(id.Option<0?"":"/"+(PhaseOption)id.Option)+(id.Subject==0?"":"#"+id.Subject);
-    private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>a.HotView.Active||a.StructureWindupBonus>0||id.Kind==(int)ActivityKind.RetreatHeal;
+    // A2: only TRUE emergencies (hot-stove HP drop, Walker windup) bypass the terms; Escape gets hysteresis instead.
+    private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>a.HotView.Active||a.StructureWindupBonus>0;
+    private static bool EscapeChoice(ChoiceIdentity id)=>id.Kind==(int)ActivityKind.RetreatHeal||id.Option==(int)PhaseOption.Escape;
     // Before Select: commitment bonus for the held choice during its dwell, the switching cost
     // for phase options (legacy options already pay it), and the return penalty.
     private static void ApplyAntiOscillation(Actor a)
@@ -32,7 +34,7 @@ internal static partial class LeashingNativeController
             s.Adjustments[i]=default;
             var score=a.Options[i].Score;if(!score.TryValue(out float value))continue;
             var id=s.Ids[i];
-            var adjustment=s.Guard.Adjust(a.Life,now,id,legacySwitchPaid:i<3,exempt:OscillationExempt(a,id));
+            var adjustment=s.Guard.Adjust(a.Life,now,id,legacySwitchPaid:i<3,exempt:OscillationExempt(a,id),escape:EscapeChoice(id));
             s.Adjustments[i]=adjustment;
             if(adjustment.Delta!=0)a.Options[i]=a.Options[i] with{Score=Estimate.From(value+adjustment.Delta,SourceId.Utility,score.Spread,score.Age,estimated:true)};
         }
