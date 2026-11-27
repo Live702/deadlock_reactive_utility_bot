@@ -24,8 +24,7 @@ internal static partial class LeashingNativeController
         // is not a physical pose we may use as a goal.
         bool poseKnown=pawn.BodyComponent?.SceneNode!=null;
         var self=poseKnown?OwnPosition(pawn):default;
-        bool recentStructureDamage=GlobalVars.CurTime>=a.LastStructureDamage&&GlobalVars.CurTime-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
-        bool threatOverride=a.DelegationThreatOverride||recentStructureDamage;
+        bool threatOverride=a.DelegationThreatOverride; // Shared Utility decision, not adapter-local sensing.
         // Current own-brain readback only. Cached/relative navigator coordinates
         // are UNKNOWN and cannot become a mismatched world-goal trigger.
         var ownership=ReadDelegationState(brain);
@@ -35,8 +34,7 @@ internal static partial class LeashingNativeController
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
         bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
-            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
-        if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
+            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt,utilityOwnsGoalLifecycle:true,currentUtilityGoalIdentity:a.UtilityGoals.Current.HasValue?a.UtilityGoals.Current.Value.Goal.Value:0);
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         if(brain is{IsValid:true})
         {
@@ -127,14 +125,4 @@ internal static partial class LeashingNativeController
         return new(schedule,task,status,null,"UNKNOWN: typed SDK exposes schedule-local index, not global task identity/predicate",goalType,x,y,z,read);
     }
 
-    // A caller may bump this ONCE for a new urgent utility episode (e.g. hot
-    // stove). It is not an automatic per-hit/clock re-order or a new goal source.
-    internal static void InvalidateDelegatedGoal(uint actor)
-    {if(Actors.TryGetValue(actor,out var owned)&&owned.Executor==LeashMovementExecutor.Delegation)owned.DelegationUrgentRevision++;}
-    internal static void SetDelegatedThreatOverride(uint actor,bool active)
-    {
-        if(!Actors.TryGetValue(actor,out var owned)||owned.Executor!=LeashMovementExecutor.Delegation)return;
-        if(active&&!owned.DelegationThreatOverride)owned.DelegationUrgentRevision++;
-        owned.DelegationThreatOverride=active;
-    }
 }
