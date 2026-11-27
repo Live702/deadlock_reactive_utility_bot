@@ -10,7 +10,7 @@ internal static partial class LeashingNativeController
 {
     private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn)
     {
-        a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
+        a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
         foreach(var e in frame.AdmittedEntities)
         {
             if(e.Kind!="Structure"||e.Team==a.Team||e.Alive==false||!PositionEstimate.Finite(e.Position))continue;
@@ -19,13 +19,13 @@ internal static partial class LeashingNativeController
             bool windup=walker&&((e.Fields.HasFlag(PolicyField.StructureWindup)&&e.StructureWindup==true)||a.SeenStompUntil.GetValueOrDefault(e.Handle)>now);
             bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
             a.StructureHazards.Add(new(e.Handle,e.Position,walker,tanked,windup,e.StructureRange??1300));
-            windupStrength=MathF.Max(windupStrength,StructureDanger.WindupStrength(pawn.Position,a.StructureHazards[^1],a.DangerProfile));
+            windupStrength=MathF.Max(windupStrength,StructureDanger.WindupStrength(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),a.StructureHazards[^1],a.DangerProfile));
         }
         foreach(uint key in a.SeenStompUntil.Where(p=>p.Value<=now).Select(p=>p.Key).ToArray())a.SeenStompUntil.Remove(key);
         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
-        a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);
+        a.StructureRouteCost=ScoreStructureRoute(a,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position));
     }
     private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
     {

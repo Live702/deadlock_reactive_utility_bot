@@ -31,11 +31,11 @@ internal static partial class LeashingNativeController
         if(active)
         {
             var field=Fields.At(a.HotView.Zone,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
-            safe=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/pawn.GetMaxHealth()<a.HotProfile.SafeExposureFraction;
+            safe=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/UtilityBoundaryCapture.Tap("hot-max-health",pawn.GetMaxHealth())<a.HotProfile.SafeExposureFraction;
             // Public Guardian/Walker geometry remains a cost even if its current aggro is unavailable.
             foreach(var hazard in a.StructureHazards)if(StructureDanger.Score(a.HotView.Zone,a.HotView.Zone,hazard,a.DangerProfile).Total>1)safe=false;
         }
-        a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth(),safe);
+        a.HotView=a.HotStove.Read(UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),UtilityBoundaryCapture.Tap("hot-max-health",pawn.GetMaxHealth()),safe);
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         if(active&&!a.HotView.Active)Emit(a,TraceRowType.Parameter,stackalloc float[3]{a.HotView.DamageFractionPerSecond,a.HotView.LastDamageAt,safe?1:0},1422);
     }

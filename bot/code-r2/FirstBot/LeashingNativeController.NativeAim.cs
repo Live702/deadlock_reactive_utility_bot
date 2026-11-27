@@ -14,18 +14,22 @@ internal static partial class LeashingNativeController
 {
     private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
     {
-        if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
+        UtilityBoundaryCapture.Current?.Add("refreshNativeTarget",new{requestedTick=tick,a.NativeAdmissionTick,a.Focus,a.Activity,cached=a.NativeAdmissionTick==tick}); // CAPTURE_ONLY
+        if(a.NativeAdmissionTick==tick)/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped","SameTick");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */a.NativeAdmissionTick=tick;a.NativeChosen=0;
         a.Scene.Tick=tick;a.Scene.SetTargets([]);
-        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
+        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||UtilityBoundaryCapture.TapReference("focus-resolve",CBaseEntity.FromHandle(a.Focus)) is not{IsValid:true} target)/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped",a.Activity==ActivityKind.RetreatHeal?"RetreatHeal":a.Focus==0?"NoFocus":"InvalidTarget");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */
+        UtilityBoundaryCapture.Current?.Add("nativeTargetEligible",true); // CAPTURE_ONLY
         a.NativeCandidate[0]=target;
         var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
+        CaptureAdmission("native-aim-utility-target",frame); // CAPTURE_ONLY
+        CaptureRefreshStatus("Captured"); // CAPTURE_ONLY
         var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
         if(seen==null)return;
         a.NativeChosen=seen.Handle;
         var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         Span<LeashTarget> targets=stackalloc LeashTarget[1];
         targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
-            tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
+            tick,LeashExecutionRules.InRange(UtilityBoundaryCapture.Tap("pawn.EyePosition",pawn.EyePosition),seen.Position,a.Range),default,true);
         a.Scene.SetTargets(targets);
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
@@ -33,8 +37,9 @@ internal static partial class LeashingNativeController
     private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
+        try { // CAPTURE_ONLY
         RefreshNativeTarget(a,pawn,tick);
-        var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
+        var chosen=a.NativeChosen==0?null:UtilityBoundaryCapture.TapReference("chosen-resolve",CBaseEntity.FromHandle(a.NativeChosen));
         if(chosen==null)
         {
             a.NativeChosen=0;
@@ -43,7 +48,7 @@ internal static partial class LeashingNativeController
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,coalesced=freeCoalesced,policyInput=false,scope="USER-approved F17 research exception; unchanged target receipts sampled per64ticks; no SetEnemy correction"});
             return;
         }
-        var receipt=NativeAdapter.TickTarget(pawn,chosen);
+        var receipt=UtilityBoundaryCapture.Tap("native-target-service",NativeAdapter.TickTarget(pawn,chosen));
         bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
         if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
@@ -52,6 +57,7 @@ internal static partial class LeashingNativeController
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
             var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
         }
+        } finally { CaptureSetEnemyBoundary(); } // CAPTURE_ONLY
     }
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
@@ -60,17 +66,17 @@ internal static partial class LeashingNativeController
         {
             if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
-            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+            Emit(a,TraceRowType.Parameter,stackalloc float[1]{UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount)-a.HotTriggerTick},1424);
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
-        SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        SetNativeEnemy(a,pawn,UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),"frame");/* CAPTURE_ONLY_BEGIN */CaptureRunnerBoundary(a,"before");/* CAPTURE_ONLY_END */a.Runner.Tick(Context(a),Channel.None);/* CAPTURE_ONLY_BEGIN */CaptureRunnerBoundary(a,"after");/* CAPTURE_ONLY_END */var intent=a.Port.Command;
         if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
-        Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
-        long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
+        Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);Vector3 move=UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
+        long started=Stopwatch.GetTimestamp();var brain=UtilityBoundaryCapture.TapReference("own-brain",pawn.BotBrain);
         if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)
         {
             uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
-            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
+            var reason=a.NativeOrder.Update(a.Life,identity,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),destination,UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),
                 retryOutsideArrivalRadius:a.Executor==LeashMovementExecutor.Ours?a.Follower?.ArriveRadius??25:null);
             if(a.Executor==LeashMovementExecutor.Ours)
             {
@@ -78,15 +84,15 @@ internal static partial class LeashingNativeController
                 move=Walk(a,pawn,destination);
                 // Hint Valve's OWN navigation/facing with our route point. Our final
                 // usercmd axes stay authoritative; this never writes native view.
-                Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
+                Vector3 facingGoal=Vector3.DistanceSquared(move,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position))>1?move:destination;
                 if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
                 {
-                    var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
+                    var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),facingGoal,UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime));
                     if(facingReason!=MoveOrderReason.None)
                     {
-                        var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,facingGoal,run:true,tolerance:40);
+                        var receipt=UtilityBoundaryCapture.Tap("native-move-service",ValveAimResearchAdapter.RequestValveMove(pawn,facingGoal,run:true,tolerance:40));
                         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_FACING_GOAL_RECEIPT",new{actor=a.Handle,team=a.Team,lane=a.Lane,life=a.Life,
-                            command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",reason=facingReason.ToString(),
+                            command=a.NativeInputCalls,tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),phase="frame",reason=facingReason.ToString(),
                             goal=new{x=facingGoal.X,y=facingGoal.Y,z=facingGoal.Z},source="OUR004 waypoint, or OUR stand while route unavailable",
                             movementExecutor="ours",viewOwner="native",receipt});
                     }
@@ -94,10 +100,10 @@ internal static partial class LeashingNativeController
                 else a.NativeFacingOrder.Clear();
             }
             else if(reason!=MoveOrderReason.None)
-            {var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
-                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
+            {var receipt=UtilityBoundaryCapture.Tap("native-move-service",ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40));
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
             if(reason!=MoveOrderReason.None)
-            {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
+            {Span<float> values=stackalloc float[4]{Vector3.Distance(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
         }
         else
         {
@@ -105,14 +111,14 @@ internal static partial class LeashingNativeController
             if(nativeGoalActive&&brain is{IsValid:true})brain.Stop();
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
-        var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
+        var delta=new Vector2(move.X-UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position).X,move.Y-UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position).Y);float length=delta.Length();
         a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
         a.ExecutorMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;a.ExecutorCalls++;a.ExecutorTotalMs+=a.ExecutorMs;a.ExecutorMaxMs=Math.Max(a.ExecutorMaxMs,a.ExecutorMs);
         // Cached movement only. In research the actual native command retains view/Attack/Reload.
         scratch.Base!.Forwardmove=a.NativeWorldMove.X;scratch.Base.Leftmove=a.NativeWorldMove.Y;
-        if(GlobalVars.CurTime>=a.NextContext)
+        if(UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextContext)
         {
-            a.NextContext=GlobalVars.CurTime+.2f;var angles=pawn.EyeAngles;
+            a.NextContext=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+.2f;var angles=pawn.EyeAngles;
             EmitContext(a,pawn,new(0,0,angles.X,angles.Y,false,false,"native-research"),intent);
         }
         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
@@ -120,15 +126,18 @@ internal static partial class LeashingNativeController
     internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
     {
         if(!Actors.TryGetValue(actor,out var a))return;
-        tick=GlobalVars.TickCount; // research callback: actual engine tick, not an inferred command timestamp
-        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+        var commandBoundary=UtilityBoundaryCapture.Enabled?BeginBoundaryCapture(a,phase:"ApplyNativeInput.End"):null;try { // CAPTURE_ONLY
+        UtilityBoundaryCapture.Current?.Add("scalarCommandIntent",intent);CaptureCommandBoundary(command,"before"); // CAPTURE_ONLY
+        tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount); // research callback: actual engine tick, not an inferred command timestamp
+        var pawn=UtilityBoundaryCapture.TapReference("owned-pawn-resolve",CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor));
         var b=command.Base;if(b==null)return;
-        bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
+        bool running=!LeashAiGuard.Stopped&&!UtilityBoundaryCapture.Tap("PluginFrameCosts.WindowEnded",PluginFrameCosts.WindowEnded)&&pawn is{IsValid:true,IsAlive:true};
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        CaptureCommandUtilityBoundary(running); // CAPTURE_ONLY
         var receipt=a.Executor==LeashMovementExecutor.Delegation
-            ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
+            ?UtilityBoundaryCapture.Tap("native-command-observe",ValveAimResearchAdapter.ObserveCommand(command)):UtilityBoundaryCapture.Tap("native-command-compose",ValveAimResearchAdapter.ComposeNative(command,world));
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
@@ -142,6 +151,7 @@ internal static partial class LeashingNativeController
             finalButtons?.Buttonstate1,finalButtons?.Buttonstate2,finalButtons?.Buttonstate3,observedCounter,running);
         Emit(a,TraceRowType.Parameter,values,123,0x80000000);
         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
+        } catch(Exception) { commandBoundary?.Missing("ApplyNativeInput body threw");throw; } finally { CaptureCommandBoundary(command,"after");EndTickBoundary(a,commandBoundary); } // CAPTURE_ONLY
     }
     private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)
     {
