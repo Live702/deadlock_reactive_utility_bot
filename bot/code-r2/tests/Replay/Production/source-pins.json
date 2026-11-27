@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "n6 single native Stop port; utility cut stays immediately after Runner Tick",
+  "reviewReason": "cleared W1, final-only telemetry closure; flags-OFF utility unchanged",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
@@ -33,7 +33,7 @@
     "FirstBot/LeashingNativeController.NativeAim.cs": "bc73a41a87836d8dc9f84a9e0f6a725796d6d8960590e165c854315c6c8f32b6",
     "FirstBot/LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173",
     "FirstBot/LeashingNativeController.Structures.cs": "437981456415ab493249142ed2b32d8838ab0b9117cb6fbf3b267f3cf4fe0985",
-    "FirstBot/LeashingNativeController.cs": "4b703e122a64525fd7fb8d8e923c50c8b614f7eda124378e4c72fba7747afb7d",
+    "FirstBot/LeashingNativeController.cs": "88f43873a26be5b991b78d70d10aa454b5eb60678d9e65a006566470327fa39a",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
@@ -87,7 +87,7 @@
     "FirstBot/Model/WaveFrontDefinition.cs": "1e4cf3cdf0bc6ebea236156b0482bb0ad4d891f9c0f7e380f834b5eb9bc29fce",
     "FirstBot/Model/WaveRetreatPolicy.cs": "641ec837e0e9d2f45fb916e2d78800125023c2a1f889bd611e61e626c76270d7",
     "FirstBot/Model/WorldSnapshotPacket.cs": "ad61809f2e3a7c864a1d25848a922376ee8b9d712fcc534ddbe20ffece347a00",
-    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4f91fa296d09d789b52a069d705234677e33115fe8229c76e9a0645a1275297a",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4b998f6267aec4fb3cea448b1d4558e8fdcb6ffc1cfce863e1442af2ee97fe72",
     "FirstBot/Movement/Legacy/LegacyMovementRouteReporter.cs": "47c52f51c905fccc210dcefe8d733158eeff7f3627a99e3f28e40985d8b4500d",
     "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
     "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e",

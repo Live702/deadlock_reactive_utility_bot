@@ -84,6 +84,7 @@ internal static partial class LeashingNativeController
  internal static bool Run(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,LeashCommand intent)
  {a.Port.Command=intent;return ApplyNativeAim(a,pawn,cmd);}
 
+ internal static void CloseForTest(Actor a)=>CloseHoldTelemetry(a);
  internal static bool Frame(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent,bool alreadyStopped=false)
   =>ApplyHoldFrame(a,pawn,cmd,intent,alreadyStopped);
  internal static bool Command(Actor a,in MetaBot.Model.ScalarCommandIntent intent,int tick,bool running,CCitadelUserCmdPB cmd)

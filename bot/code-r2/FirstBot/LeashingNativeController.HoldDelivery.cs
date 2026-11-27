@@ -63,9 +63,10 @@ internal static partial class LeashingNativeController
     {
         if(!HoldRetaskW1Enabled)return;
         var state=a.HoldDelivery;ulong revision=state.IntentReceiptRevision;
+        if(pawn is{IsValid:true,IsAlive:false})state.CloseLifeIntentTelemetry();
         var brain=pawn?.BotBrain;
         bool trigger=state.ObserveNativeIntent(a.Handle,a.Life,brain is{IsValid:true}?brain.EntityHandle:0,
-            tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft);
+            tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft,GlobalVars.CurTime);
         if(trigger&&brain is{IsValid:true})
         {
             bool returned=state.StopOwner.DeliverGrantedRetask(trigger,()=>StopNative(pawn!))==true;
@@ -107,6 +108,13 @@ internal static partial class LeashingNativeController
         }
     }
 
+    private static void CloseHoldTelemetry(Actor actor)
+    {
+        if(!HoldDeliveryEnabled||!HoldRetaskW1Enabled)return;
+        actor.HoldDelivery.CloseIntentTelemetry();
+        RecordHoldDelivery(actor,null,"finish",false,null,null,force:true);
+    }
+
     private static void RecordHoldDelivery(Actor a,CCitadelPlayerPawn? pawn,string phase,bool gap,float? forward,float? left,CCitadelUserCmdPB? command=null,bool force=false)
     {
         if(!HoldDeliveryEnabled)return;
@@ -131,11 +139,13 @@ internal static partial class LeashingNativeController
             state.RetaskFromSchedule,state.RetaskFromTask,state.RetaskFromStatus,state.RetaskFromTick,state.RetaskTriggerTick,
             state.RetaskBeforeSchedule,state.RetaskBeforeTask,state.RetaskBeforeStatus,
             state.RetaskAfterSchedule,state.RetaskAfterTask,state.RetaskAfterStatus,
-            w1Enabled=HoldRetaskW1Enabled,w1Threshold=HoldDeliveryState.NativeIntentPersistenceTicks,
+            w1Enabled=HoldRetaskW1Enabled,w1Threshold=HoldDeliveryState.NativeIntentPersistenceTicks,rateBoundSeconds=HoldDeliveryState.RetaskMinimumGameSeconds,
+            state.LastRetaskAttemptGameTime,state.LastRateLimitedGameTime,state.RetaskRateLimitedEpisodes,state.RetaskRateLimitedTicks,
             state.NativeIntentWindowStarts,state.NativeIntentWindowResets,state.NativeIntentWindowStartedTick,state.NativeIntentWindowResetTick,state.NativeIntentWindowResetReason,
             state.StopOwner.RetaskPortCalls,state.StopOwner.RetaskPortReturned,state.StopOwner.RetaskPortFailures,state.StopOwner.RetaskPortRejected,
             state.NativeIntentStreak,state.NativeIntentTick,state.NativeIntentSamples,state.NativeIntentGaps,state.NativeIntentDuplicates,state.OwnedAxesNonzeroFrames,
             state.NativeBeforeForward,state.NativeBeforeLeft,state.OwnedAfterForward,state.OwnedAfterLeft,
+            state.EntryIntentCensorReasons,state.RetaskIntentCensorReasons,entryCensorReason=state.EntryIntentCensorReasons.ToString(),retaskCensorReason=state.RetaskIntentCensorReasons.ToString(),
             state.EntryStopIntentTick,state.EntryIntentZeroLatencyTicks,state.EntryFirstObservedNonzeroTicks,state.EntryIntentLatencyCensored,
             state.RetaskStopIntentTick,state.RetaskIntentZeroLatencyTicks,state.RetaskFirstObservedNonzeroTicks,state.RetaskIntentLatencyCensored,
             entryStopReturned=state.StopOwner.EntryReturned,stopInterval=state.StopOwner.Interval,
