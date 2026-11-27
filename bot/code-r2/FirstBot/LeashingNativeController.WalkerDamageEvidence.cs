@@ -4,10 +4,12 @@ using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool WalkerSlamIdentityFixEnabled=Environment.GetEnvironmentVariable("N5_WALKER_SLAM_IDENTITY_FIX")=="1";
     internal static readonly bool WalkerDamageEvidenceEnabled=Environment.GetEnvironmentVariable("N5_WALKER_DAMAGE_EVIDENCE")=="1";
     private sealed class WalkerDamageMemory
     {
         internal uint Life;internal long Events,HpLossEvents,InfoMissing,Errors,WalkerEvents,StompEvents,StompApplied,StompHpHits,UnknownWalker;
+        internal long StompNameApplied,StompDesignerApplied,StompSchemaApplied;
         internal float NextReceipt;
     }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,WalkerDamageMemory> WalkerDamageMemories=new();
@@ -61,12 +63,15 @@ internal static partial class LeashingNativeController
                 captured?unchecked((ulong)info!.DamageFlags):null,captured)
                 {InfoAttacker=captured?CopyDamageParty(info!.Attacker):null,InfoDamageType=captured?info!.DamageType:null};
             if(!captured)memory.InfoMissing++;
-            var classification=MetaBot.Model.WalkerDamageEvidence.Classify(observation);
+            var classification=MetaBot.Model.WalkerDamageEvidence.Classify(observation,WalkerSlamIdentityFixEnabled);
+            string? identitySource=MetaBot.Model.WalkerDamageEvidence.StompIdentitySource(observation,WalkerSlamIdentityFixEnabled);
             if(classification!=WalkerDamageClassification.NotWalker)
             {
                 memory.WalkerEvents++;
                 if(classification==WalkerDamageClassification.ExactStompAbility)
                 {memory.StompEvents++;if(MetaBot.Model.WalkerDamageEvidence.Applied(observation))memory.StompApplied++;if(MetaBot.Model.WalkerDamageEvidence.Applied(observation)&&d.HealthLost>0)memory.StompHpHits++;}
+                if(classification==WalkerDamageClassification.ExactStompAbility&&MetaBot.Model.WalkerDamageEvidence.Applied(observation))
+                {if(identitySource=="Info.Ability.AbilityName")memory.StompNameApplied++;else if(identitySource=="Info.Ability.Designer")memory.StompDesignerApplied++;else if(identitySource=="Info.Ability.Schema")memory.StompSchemaApplied++;}
                 if(classification==WalkerDamageClassification.UnknownWalkerDamage)memory.UnknownWalker++;
                 uint? walker=new[]{observation.Attacker,observation.Inflictor,observation.Originator,observation.InfoAttacker}.FirstOrDefault(p=>p?.Walker==true)?.Handle;
                 float? seen=walker is{} seenHandle&&actor.VisibleWalkerAt.TryGetValue(seenHandle,out var seenAt)?seenAt:null;
@@ -74,7 +79,7 @@ internal static partial class LeashingNativeController
                 var ownedPosition=victim.Position;
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_WALKER_DAMAGE_EVIDENCE",new{actor=actor.Handle,life=actor.Life,tick=GlobalVars.TickCount,
                     time=GlobalVars.CurTime,clock=GameRules.GameClock,eventOrdinal=memory.Events,classification=classification.ToString(),countsAsAppliedHit=MetaBot.Model.WalkerDamageEvidence.Applied(observation),
-                    observation,lastAdmittedWalkerAt=seen,admittedStompUntil=telegraph,ownPosition=new{x=ownedPosition.X,y=ownedPosition.Y,z=ownedPosition.Z},
+                    observation,stompIdentitySource=identitySource,slamIdentityFix=WalkerSlamIdentityFixEnabled,lastAdmittedWalkerAt=seen,admittedStompUntil=telegraph,ownPosition=new{x=ownedPosition.X,y=ownedPosition.Y,z=ownedPosition.Z},
                     policyInput=false,scope="existing native DamageTaken on owned victim; exact ability identity or explicitly unknown Walker attack; no hit inferred from amount/cadence/geometry"});
             }
         }
@@ -92,7 +97,7 @@ internal static partial class LeashingNativeController
         EvidenceJournalWorker.EnqueueDiagnostic("N5_WALKER_DAMAGE_COVERAGE",new{actor=actor.Handle,life=phase=="life-end"?memory.Life:actor.Life,lastDamageLife=memory.Life,tick=GlobalVars.TickCount,phase,
             ownedDamageEvents=memory.Events,positiveHpEvents=memory.HpLossEvents,expectedPositiveHpCallbacks=actor.HotDamageRecordCalls,
             callbackParityAtFinish=phase is "finish" or "removed"?(bool?)(memory.HpLossEvents==actor.HotDamageRecordCalls):null,infoMissing=memory.InfoMissing,captureErrors=memory.Errors,walkerEvents=memory.WalkerEvents,
-            exactStompEvents=memory.StompEvents,appliedStompHits=memory.StompApplied,hpDamagingStompHits=memory.StompHpHits,unknownWalkerEvents=memory.UnknownWalker,
+            slamIdentityFix=WalkerSlamIdentityFixEnabled,nameAppliedStompHits=memory.StompNameApplied,designerAppliedStompHits=memory.StompDesignerApplied,schemaAppliedStompHits=memory.StompSchemaApplied,exactStompEvents=memory.StompEvents,appliedStompHits=memory.StompApplied,hpDamagingStompHits=memory.StompHpHits,unknownWalkerEvents=memory.UnknownWalker,
             policyInput=false,scope="cumulative actor counters across lives: take final/max, never sum periodic rows; independent of binary sampling; callback parity only final; worker loss or missing/unknown identity qualifies any zero claim"});
     }
     private static void CloseWalkerDamageEvidence(Actor actor,string phase)
