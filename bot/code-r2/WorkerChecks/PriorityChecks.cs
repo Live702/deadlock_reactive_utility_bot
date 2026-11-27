@@ -17,6 +17,8 @@ internal static class PriorityChecks
         Check(EvidenceJournalWorker.Classify("N5_NATIVE_ABILITY_COUNTS")==EvidenceJournalWorker.EvidenceClass.Critical,"aggregate counts not critical");
         Check(EvidenceJournalWorker.Classify("N5_ENDING_NATIVE_OBSERVATION")==EvidenceJournalWorker.EvidenceClass.Critical,"native Patron phase must retain critical class");
         Check(EvidenceJournalWorker.Classify("N5_ENDING_APPLIED_DAMAGE")==EvidenceJournalWorker.EvidenceClass.Critical,"owned objective damage must retain critical class");
+        foreach(string marker in new[]{"N5_HOT_STOVE_DPS_RELEASE","N5_CAMP_TRIP","N5_ROAMING_OPTIONS","N5_ABILITY_LEVELUP","N5_ABILITY_PORT"})
+            Check(EvidenceJournalWorker.Classify(marker)==EvidenceJournalWorker.EvidenceClass.Critical,"run63 outcome counters must retain critical class: "+marker);
         var previous=Console.Out;var fallback=new StringWriter();Console.SetOut(fallback);
         try{Check(EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GAME_END",new{gameTime=12}),"closed-session critical fallback lost");}
         finally{Console.SetOut(previous);}

@@ -30,8 +30,12 @@ internal static partial class LeashingNativeController
         bool? ready=ability is not{IsValid:true}?null:ability.IsUnlocked&&!ability.IsOnCooldown&&!ability.IsChanneling
             &&!(ability.MaxCharges>0&&ability.RemainingCharges<=0);
         var observed=MetaBot.Decision.Activities.AbilityObservationCapture.Capture(tick,a.Focus,pawn.EyePosition,a.Scene.Targets,range,ready);
-        var intent=s.Policy.Choose(observed);
         bool combat=a.Activity is not(ActivityKind.RetreatHeal or ActivityKind.Buy or ActivityKind.TakeRune);
+        var opportunity=AbilityIntentEnabled?UtilityAbilityIntentSource.Read(a.Handle,tick):null;
+        bool permitted=!AbilityIntentEnabled||opportunity is{Disposition:AbilityUseDisposition.Request}&&opportunity.Focus.Target.HasValue&&opportunity.Focus.Target.Value.Id.Value==a.Focus;
+        var intent=permitted?s.Policy.Choose(observed):null;
+        combat&=permitted;
+        if(!permitted)s.Intent=null; // Permission withdrawal must not retain the previous pulse.
         s.Approval=s.Policy.Approve(tick,combat);
         if(intent is not null){s.Intent=intent;s.Requests++;}
         else if(s.Intent is{} old&&tick>old.ExpiresAfterTick)s.Intent=null;
@@ -39,7 +43,7 @@ internal static partial class LeashingNativeController
         {
             s.NextReceipt=tick+64;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ABILITY_PORT",new{actor=a.Handle,life=a.Life,tick,
-                enabled=AbilityPortEnabled,activity=a.Activity.ToString(),focus=a.Focus,currentAdmission=observed.TargetAlive==true,
+                enabled=AbilityPortEnabled,utilityOpportunityEnabled=AbilityIntentEnabled,permitted,activity=a.Activity.ToString(),focus=a.Focus,currentAdmission=observed.TargetAlive==true,
                 s.Requests,s.Forced,s.Blocked,s.PassedNative,intent=s.Intent,approval=s.Approval,
                 scope="approval and mask requests; native cast events and applied damage are separate evidence"});
         }

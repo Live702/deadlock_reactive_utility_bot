@@ -35,6 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
         internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
+        internal readonly Dictionary<uint,int> RoamingProducerRanks=new(12);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
         internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[9];internal readonly PositionScore[] PositionTrace=new PositionScore[9];
         internal readonly float[] ActivityTerms=new float[32*ActivityTraceTermCount]; // schema IDs1001..1009
@@ -98,7 +99,7 @@ internal static partial class LeashingNativeController
             HealthProfile=LeashHealthProfile.Read(root.GetProperty("activityHealth"));
             DangerProfile=StructureDangerProfile.Read(root.GetProperty("structureDanger"));
             NetProfile=PositionNetProfile.Read(root.GetProperty("positionNet"));HoldHistory=new(NetProfile);
-            HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile);
+            HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile,HotStoveDpsReleaseEnabled);
             LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
             Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
@@ -165,8 +166,8 @@ internal static partial class LeashingNativeController
     private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {
         BeginCommonUtility(a);
-        if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
-        a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
+        if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();if(HotStoveDpsReleaseEnabled)a.HotView=default;a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
+        a.HotView=ReadHotStove(a,GlobalVars.CurTime,pawn.GetMaxHealth());
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
         if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,pawn.Position,GlobalVars.CurTime);
@@ -181,14 +182,18 @@ internal static partial class LeashingNativeController
     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
     {
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
-        foreach(int category in (EndingContentEnabled?new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Barrack,NativeCandidateInventory.Building,NativeCandidateInventory.Patron,NativeCandidateInventory.MidBoss}:new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker}))
-            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||EndingContentEnabled&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        bool endingCandidatesOpen=EndingCandidateScope.Open(EndingContentEnabled,a.PhaseDecision);
+        foreach(int category in EndingCandidateScope.Select<int>(EndingContentEnabled,a.PhaseDecision,OrdinarySensingCategories,EndingSensingCategories))
+            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||endingCandidatesOpen&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        AddRoamingProducerCandidates(a,self);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
-            int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
+            int Group(CBaseEntity e)=>e.TeamNum==a.Team?((RoamingOptionsEnabled||SideCampsEnabled)?3:2):e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:(RoamingOptionsEnabled||SideCampsEnabled)&&e.Schema is Schema.CNPC_TrooperNeutral?2:0;
             int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
+            if((RoamingOptionsEnabled||SideCampsEnabled)&&x.Schema is Schema.CNPC_TrooperNeutral&&y.Schema is Schema.CNPC_TrooperNeutral){c=a.RoamingProducerRanks.GetValueOrDefault(x.EntityHandle).CompareTo(a.RoamingProducerRanks.GetValueOrDefault(y.EntityHandle));if(c!=0)return c;}
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
+        PrioritizeCampSensing(a);
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
@@ -205,8 +210,8 @@ internal static partial class LeashingNativeController
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
-            bool tower=fact.Kind==EntityKind.Structure||EndingContentEnabled&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
-            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker")&&!(EndingContentEnabled&&a.PhaseDecision?.IsUnlocked(Bot.Contracts.PhaseOption.BaseAssault)==true&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
+            bool tower=fact.Kind==EntityKind.Structure||endingCandidatesOpen&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker")&&!(endingCandidatesOpen&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
             float dps=tower?(EndingContentEnabled&&original.StructureRole=="shrine"?0:116):hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;

@@ -1,0 +1,27 @@
+using DeadworksManaged.Api;
+
+// Uses only n8's separately revertible framework event patch; no plugin-side
+// vtable, command layout, RVA or detour machinery. Both flags default OFF.
+public sealed partial class PurchasePortIntegration : N5PluginBase
+{
+    public override string Name=>"PurchasePortIntegration";
+    internal static readonly bool InterceptEnabled=Environment.GetEnvironmentVariable("N5_BUY_INTERCEPT")=="1";
+    internal static readonly bool CommandEnabled=Environment.GetEnvironmentVariable("N5_BUY")=="1";
+    internal static bool Enabled=>InterceptEnabled||CommandEnabled;
+    #if N5_NATIVE_PURCHASE_PATCH
+    internal const bool PatchedApi=true;
+#else
+    internal const bool PatchedApi=false;
+#endif
+    internal static bool HookRequested=>PatchedApi&&InterceptEnabled&&Environment.GetEnvironmentVariable("N5_NATIVE_PURCHASE_HOOK")=="1";
+    internal static bool HookConfigured=>HookRequested; // Requested availability; installation is separately receipted by framework.
+    internal static bool RegisteredCommand {get;private set;}
+    private static bool sawNative;
+    protected override void OnStartupServerCore()
+    {
+        LeashingNativeController.ResetPurchasePort();LeashingNativeController.PreparePurchaseShops();sawNative=false;
+        RegisteredCommand=CommandEnabled&&Server.EnumerateConCommands().Any(c=>c.Name=="buyitem");
+        if(Enabled)EvidenceJournalWorker.EnqueueDiagnostic("N5_PURCHASE_PORT",new{patchedApi=PatchedApi,status=InterceptEnabled&&!PatchedApi?"NativeHookNotCompiled":HookRequested?"NativeHookRequestedNotYetObserved":RegisteredCommand?"RegisteredCommandCandidate":"NativePurchaseRouteUnavailable",nativeCallbackObserved=sawNative,intercept=InterceptEnabled,command=CommandEnabled,hookRequested=HookRequested,registeredBuyitem=RegisteredCommand,prescribedItems=19,nativeRandomBuyingControlled=(bool?)null,scope="configuration is not hook-install or purchase proof; observe framework install receipt and native callbacks"});
+    }
+    protected override void OnUnloadCore(){RegisteredCommand=false;LeashingNativeController.ResetPurchasePort();}
+}
