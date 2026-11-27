@@ -20,23 +20,25 @@ public class PhaseGateTests
    new(BothOtherLanesRoaming:true),new(OtherWalkerThreatened:true,FewerThanTwoDefenders:true,NoWaveNearOwnWalker:true,NoHeroAdvancingOwnWalker:true)})
     Assert.Equal(GamePhase.ROAMING,P().Choose(O(rules:r)).Phase);
  }
- // USER 14.42 (FIX G): any T3 base guardian fallen opens ENDING, as well as two Walkers.
- [Fact] public void AnyT3FallenOpensEnding()
+ // USER 14.45 (FIX G): any T3 base guardian at half health or lower opens ENDING, as well as two Walkers.
+ [Fact] public void AnyT3AtHalfHealthOpensEnding()
  {
-  var d=P().Choose(O(fallen:0) with{FallenBaseGuardians=K(1,1)});Assert.Equal(GamePhase.ENDING,d.Phase);Assert.Equal("AnyT3BaseGuardianFallen",d.Reason);
-  Assert.Equal(GamePhase.ENDING,P().Choose(O(fallen:1) with{FallenBaseGuardians=K(1,1)}).Phase);
+  var d=P().Choose(O(fallen:0) with{BaseGuardiansAtOrBelowHalf=K(1,1)});Assert.Equal(GamePhase.ENDING,d.Phase);Assert.Equal("AnyT3AtOrBelowHalfHealth",d.Reason);
+  Assert.Equal(GamePhase.ENDING,P().Choose(O(fallen:1) with{BaseGuardiansAtOrBelowHalf=K(1,1)}).Phase);
  }
+ [Theory][InlineData(.5f,null,null,true)][InlineData(.51f,null,null,false)][InlineData(null,2500,5000,true)][InlineData(null,2600,5000,false)][InlineData(null,null,null,false)][InlineData(float.NaN,100,5000,true)][InlineData(null,100,0,false)]
+ public void HalfHealthIsAtOrBelowFiftyPercentAndUnknownIsNot(float? fraction,int? health,int? maximum,bool expected)=>Assert.Equal(expected,PhaseGatePolicy.BaseGuardianAtOrBelowHalf(fraction,health,maximum));
  [Fact] public void NoT3OrUnknownT3KeepsWalkerRule()
  {
-  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1) with{FallenBaseGuardians=K(0,1)}).Phase);
+  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1) with{BaseGuardiansAtOrBelowHalf=K(0,1)}).Phase);
   Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1)).Phase);
-  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1) with{FallenBaseGuardians=K(1,1) with{State=KnowledgeState.Unknown}}).Phase);
+  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1) with{BaseGuardiansAtOrBelowHalf=K(1,1) with{State=KnowledgeState.Unknown}}).Phase);
  }
  [Fact] public void T3EndingRespectsTransitionAndStaysSticky()
  {
   var p=new PhaseGatePolicy(new(true));
-  Assert.Equal(GamePhase.LANING,p.Choose(O(1) with{FallenBaseGuardians=K(1,1)}).Phase);
-  Assert.Equal(GamePhase.ENDING,p.Choose(O(4) with{FallenBaseGuardians=K(1,4)}).Phase);
+  Assert.Equal(GamePhase.LANING,p.Choose(O(1) with{BaseGuardiansAtOrBelowHalf=K(1,1)}).Phase);
+  Assert.Equal(GamePhase.ENDING,p.Choose(O(4) with{BaseGuardiansAtOrBelowHalf=K(1,4)}).Phase);
   Assert.Equal(GamePhase.ENDING,p.Choose(O(5)).Phase);
  }
  [Fact] public void WalkerDefenseNeedsOwnLaneQualifiers()=>Assert.NotEqual(true,PhaseGatePolicy.Roaming(new(OtherWalkerThreatened:true,FewerThanTwoDefenders:true)).Open);
