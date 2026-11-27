@@ -1,0 +1,33 @@
+{
+  "schema": "n6-postlanding-gate-validation-v1",
+  "testedCommit": "3cdba2791f5a8d0c7145b561bd9ecf3ae3486ffc",
+  "verdict": "PASS",
+  "unitTests": 24,
+  "self48": {
+    "exit": 0,
+    "status": "SELF_CHECK_PASS",
+    "seats": 6,
+    "metricDeltas": 90,
+    "allMetricDeltasZero": true,
+    "allFrameDeltasZero": true,
+    "allKnownDetectorDeltasZero": true,
+    "differenceFlags": 0,
+    "unknownDetectorDeltasPreserved": true
+  },
+  "run50vs48": {
+    "exit": 2,
+    "expectedStatus": "BLOCKER",
+    "matchedSeconds": 60,
+    "postLandingBlockers": [
+      "2:1: new standing detector kind: B4",
+      "2:1: increased in-place vertical cycles",
+      "2:4: increased in-place vertical cycles",
+      "2:6: increased in-place vertical cycles"
+    ],
+    "laneAdvanceRegressions": 25,
+    "candidateFramePassed": true,
+    "unknownCohortReview": "Amber lane6 differs by13.36 percentage points"
+  },
+  "sourcesUnchanged": true,
+  "scope": "validates detector/gate machinery on historical original data; no causal refactor/step5 finding, no gameplay pass or launch authorization"
+}
