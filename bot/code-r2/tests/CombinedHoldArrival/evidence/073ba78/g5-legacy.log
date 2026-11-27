@@ -1,0 +1,11 @@
+DIVERGED: deterministic=True, control=True, intent divergences=5, boundary divergences=8, legacy witnesses=True
+control-identical: PASS
+net-damage-and-hold-gate: UTILITY_INTENT_DIVERGED
+threat-term-substitution: UTILITY_INTENT_DIVERGED
+committed-goal-storage: UTILITY_INTENT_DIVERGED
+retained-candidate: UTILITY_INTENT_DIVERGED
+private-route-cost: UTILITY_INTENT_DIVERGED
+urgency-propagation: BOUNDARY_DIVERGED_INTENT_EQUAL
+threat-override: BOUNDARY_DIVERGED_INTENT_EQUAL
+recent-structure-one-hp: BOUNDARY_DIVERGED_INTENT_EQUAL
+Legacy golden exact match=True; migration step=0; independence verdict remains DIVERGED

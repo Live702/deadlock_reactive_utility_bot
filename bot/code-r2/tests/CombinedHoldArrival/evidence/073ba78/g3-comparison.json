@@ -1,0 +1,7 @@
+{
+  "rows": 586,
+  "byteIdentical": true,
+  "sha256": "34768cfe18fa324d362c46c30b29b87f50fe733cf0e8bacadc8671e8279f7d5d",
+  "baseline": "run51-6871-2026.11.26-20.40.48-all-plan-replayed-d9f0720.jsonl",
+  "scope": "pointwise original native Plan utility outputs; no physical actuation claim"
+}

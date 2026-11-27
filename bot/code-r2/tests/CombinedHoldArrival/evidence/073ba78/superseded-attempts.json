@@ -1,0 +1,21 @@
+{
+  "credited": false,
+  "attempts": [
+    {
+      "source": "a3a2495",
+      "path": "_scratch/n6-combined-seam-mm-initial/results.json",
+      "sha256": "3398c740efb369cb0c69986ad72cb477489bf3a9eb6aad9acf22d9690af707ca",
+      "result": "FAIL: H8 tautology survived; H10 CS0649 invalid build; never credited"
+    },
+    {
+      "source": "b1bccf0",
+      "path": "_scratch/n6-combined-seam-mm-corrected",
+      "result": "interrupted130 after W1 clearance; never credited"
+    },
+    {
+      "source": "ce20e5a",
+      "path": "_scratch/n6-combined-final-seam-mm/results.json",
+      "result": "20/20 PASS before n9 found the real hot-cancel bypass; superseded, not proof of this repair"
+    }
+  ]
+}

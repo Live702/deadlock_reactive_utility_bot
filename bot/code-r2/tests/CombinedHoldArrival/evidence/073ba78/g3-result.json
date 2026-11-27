@@ -1,0 +1,1 @@
+{"verdict":"PASS","rows":586,"uncovered":0,"diverged":0,"goldenVersion":"0.3.0","readVocabularyVersion":"1.0.0","scope":"pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}

@@ -1,0 +1,981 @@
+{
+  "suite": "w1",
+  "sourceRevision": "073ba786178db73a93e5c42bb913c694af146e91",
+  "archiveSHA256": "2344db5c3b69541edfbe04a04d6d91275db7382b159c1458bcc5f2838aa700b3",
+  "sourceStayedClean": true,
+  "sourceRevisionUnchanged": true,
+  "archiveUnchanged": true,
+  "baseline": [
+    {
+      "hold": true,
+      "arrival": true,
+      "w1": false,
+      "exit": 0,
+      "report": {
+        "verdict": "PASS",
+        "enabled": false,
+        "checks": 770,
+        "failures": []
+      }
+    },
+    {
+      "hold": true,
+      "arrival": true,
+      "w1": true,
+      "exit": 0,
+      "report": {
+        "verdict": "PASS",
+        "enabled": true,
+        "checks": 834,
+        "failures": []
+      }
+    }
+  ],
+  "results": [
+    {
+      "id": "W01",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "never before K: 7",
+              "eighth fresh post-return tick grants one re-Stop",
+              "returned re-Stop to first observed native zero measured in engine ticks",
+              "full new K required after break",
+              "eighth new sample after break triggers",
+              "full new K required after break",
+              "eighth new sample after break triggers",
+              "gap cannot shorten K",
+              "K fresh ticks after gap trigger",
+              "left-only native intent also requires K fresh ticks",
+              "native left alone is a movement-intent witness",
+              "left-only native intent also requires K fresh ticks",
+              "native left alone is a movement-intent witness",
+              "unknown samples cannot shorten K",
+              "full fresh window after unknown",
+              "re-Stop to zero measured independently",
+              "old brain entry ACK cannot authorize replacement brain",
+              "old-life ACK cannot cross respawn",
+              "new scope still waits K",
+              "actual movement handoff permits one new re-Stop",
+              "F3 one suppression event, qualified blocked ticks counted separately",
+              "F3 rate fixture still needs K fresh ticks",
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "never before K: 7",
+              "eighth fresh post-return tick grants one re-Stop",
+              "returned re-Stop to first observed native zero measured in engine ticks",
+              "full new K required after break",
+              "eighth new sample after break triggers",
+              "full new K required after break",
+              "eighth new sample after break triggers",
+              "gap cannot shorten K",
+              "K fresh ticks after gap trigger",
+              "left-only native intent also requires K fresh ticks",
+              "native left alone is a movement-intent witness",
+              "left-only native intent also requires K fresh ticks",
+              "native left alone is a movement-intent witness",
+              "unknown samples cannot shorten K",
+              "full fresh window after unknown",
+              "re-Stop to zero measured independently",
+              "old brain entry ACK cannot authorize replacement brain",
+              "old-life ACK cannot cross respawn",
+              "new scope still waits K",
+              "actual movement handoff permits one new re-Stop",
+              "Ours real callback exact K/quota at7",
+              "detached receipt exposes latency and fixed K",
+              "respawn K uses new-life shared ACK only",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F3 one suppression event, qualified blocked ticks counted separately",
+              "F3 rate fixture still needs K fresh ticks",
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W02",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "eighth fresh post-return tick grants one re-Stop",
+              "persistence after quota is count-only",
+              "returned re-Stop to first observed native zero measured in engine ticks",
+              "eighth new sample after break triggers",
+              "eighth new sample after break triggers",
+              "K fresh ticks after gap trigger",
+              "native left alone is a movement-intent witness",
+              "native left alone is a movement-intent witness",
+              "full fresh window after unknown",
+              "re-Stop to zero measured independently",
+              "logical Move without mechanical release cannot replenish quota",
+              "actual movement handoff permits one new re-Stop",
+              "F1 epoch fixture spends old quota first",
+              "F3 epoch change alone does not end the physical Hold episode",
+              "F3 continuous episode quota cannot repeat across epochs",
+              "F3 first episode spends its re-Stop",
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops",
+              "F3 continued suppression makes no native call",
+              "F3 one suppression event, qualified blocked ticks counted separately",
+              "F3 unspent episode quota can deliver later once actor cooldown clears",
+              "F3 first episode spends its re-Stop",
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops",
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "eighth fresh post-return tick grants one re-Stop",
+              "persistence after quota is count-only",
+              "returned re-Stop to first observed native zero measured in engine ticks",
+              "eighth new sample after break triggers",
+              "eighth new sample after break triggers",
+              "K fresh ticks after gap trigger",
+              "native left alone is a movement-intent witness",
+              "native left alone is a movement-intent witness",
+              "full fresh window after unknown",
+              "re-Stop to zero measured independently",
+              "logical Move without mechanical release cannot replenish quota",
+              "actual movement handoff permits one new re-Stop",
+              "Ours real callback exact K/quota at8",
+              "detached receipt exposes latency and fixed K",
+              "respawn K uses new-life shared ACK only",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 epoch fixture spends old quota first",
+              "F3 epoch change alone does not end the physical Hold episode",
+              "F3 continuous episode quota cannot repeat across epochs",
+              "F3 first episode spends its re-Stop",
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops",
+              "F3 continued suppression makes no native call",
+              "F3 one suppression event, qualified blocked ticks counted separately",
+              "F3 unspent episode quota can deliver later once actor cooldown clears",
+              "F3 first episode spends its re-Stop",
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops",
+              "F3 actual callback: two entries plus only allowed re-Stops",
+              "F3 actual shared port obeys game-time rate bound",
+              "F3 actual callback: two entries plus only allowed re-Stops",
+              "F3 actual shared port obeys game-time rate bound",
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound",
+              "combined initial Hold has entry plus one W1 re-Stop"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W03",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "persistence after quota is count-only",
+              "quota cannot refill on a new persistence or zero crossing",
+              "F3 epoch change alone does not end the physical Hold episode"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "persistence after quota is count-only",
+              "quota cannot refill on a new persistence or zero crossing",
+              "never-zero native stream remains pending, counted not claimed successful",
+              "F3 epoch change alone does not end the physical Hold episode"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W04",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "only shared owner ACK is authority, even with a telemetry origin"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "only shared owner ACK is authority, even with a telemetry origin"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W05",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "enabled": false,
+            "checks": 770,
+            "failures": []
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "knockback pose/velocity cannot trigger native-intent witness; ownedNonzero=False"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W06",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "enabled": false,
+            "checks": 770,
+            "failures": []
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "knockback pose/velocity cannot trigger native-intent witness; ownedNonzero=False",
+              "zipline pose/velocity cannot trigger native-intent witness; ownedNonzero=False"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W07",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "enabled": false,
+            "checks": 770,
+            "failures": []
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "push pose/velocity cannot trigger native-intent witness; ownedNonzero=False"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W08",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "our nonzero axis vetoes W1",
+              "both owned axis gates counted",
+              "native left alone is a movement-intent witness"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "our nonzero axis vetoes W1",
+              "both owned axis gates counted",
+              "native left alone is a movement-intent witness",
+              "Valve real callback exact K/quota at8",
+              "Valve real callback exact K/quota at9",
+              "Valve real callback exact K/quota at10",
+              "Valve real callback exact K/quota at11",
+              "Valve real callback exact K/quota at12",
+              "Valve real callback exact K/quota at13",
+              "Valve real callback exact K/quota at14",
+              "Valve real callback exact K/quota at15",
+              "Valve real callback exact K/quota at16",
+              "Valve real callback exact K/quota at17",
+              "Valve real callback exact K/quota at18",
+              "Valve real callback exact K/quota at19",
+              "Valve real callback exact K/quota at20",
+              "Valve real callback exact K/quota at21",
+              "Valve real callback exact K/quota at22",
+              "Valve real callback exact K/quota at23",
+              "Valve real callback exact K/quota at24",
+              "Valve real callback exact K/quota at25",
+              "Valve real callback exact K/quota at26",
+              "Valve real callback exact K/quota at27",
+              "Valve real callback exact K/quota at28",
+              "Valve real callback exact K/quota at29",
+              "Valve real callback exact K/quota at30",
+              "Valve real callback exact K/quota at31",
+              "Valve real callback exact K/quota at32",
+              "Delegation real callback exact K/quota at8",
+              "Delegation real callback exact K/quota at9",
+              "Delegation real callback exact K/quota at10",
+              "Delegation real callback exact K/quota at11",
+              "Delegation real callback exact K/quota at12",
+              "Delegation real callback exact K/quota at13",
+              "Delegation real callback exact K/quota at14",
+              "Delegation real callback exact K/quota at15",
+              "Delegation real callback exact K/quota at16",
+              "Delegation real callback exact K/quota at17",
+              "Delegation real callback exact K/quota at18",
+              "Delegation real callback exact K/quota at19",
+              "Delegation real callback exact K/quota at20",
+              "Delegation real callback exact K/quota at21",
+              "Delegation real callback exact K/quota at22",
+              "Delegation real callback exact K/quota at23",
+              "Delegation real callback exact K/quota at24",
+              "Delegation real callback exact K/quota at25",
+              "Delegation real callback exact K/quota at26",
+              "Delegation real callback exact K/quota at27",
+              "Delegation real callback exact K/quota at28",
+              "Delegation real callback exact K/quota at29",
+              "Delegation real callback exact K/quota at30",
+              "Delegation real callback exact K/quota at31",
+              "Delegation real callback exact K/quota at32",
+              "knockback pose/velocity cannot trigger native-intent witness; ownedNonzero=True",
+              "zipline pose/velocity cannot trigger native-intent witness; ownedNonzero=True",
+              "push pose/velocity cannot trigger native-intent witness; ownedNonzero=True"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W09",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "our nonzero axis vetoes W1",
+              "both owned axis gates counted",
+              "native left alone is a movement-intent witness"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "our nonzero axis vetoes W1",
+              "both owned axis gates counted",
+              "native left alone is a movement-intent witness"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W10",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "never before K: 7",
+              "eighth fresh post-return tick grants one re-Stop",
+              "returned re-Stop to first observed native zero measured in engine ticks"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "never before K: 7",
+              "eighth fresh post-return tick grants one re-Stop",
+              "returned re-Stop to first observed native zero measured in engine ticks",
+              "Ours real callback exact K/quota at7",
+              "respawn K uses new-life shared ACK only",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W11",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "skipped tick breaks continuity",
+              "gap cannot shorten K",
+              "K fresh ticks after gap trigger"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "skipped tick breaks continuity",
+              "gap cannot shorten K",
+              "K fresh ticks after gap trigger"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W12",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "K-window starts and resets are counted",
+              "full new K required after break",
+              "eighth new sample after break triggers"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "K-window starts and resets are counted",
+              "full new K required after break",
+              "eighth new sample after break triggers"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W13",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "re-Stop intervention censors entry attribution",
+              "gap cannot fabricate a latency",
+              "F2 callback gap ALONE censors rather than reporting five unobserved ticks as exact latency",
+              "F2 first available callback after a three-tick gap is censored too"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "re-Stop intervention censors entry attribution",
+              "gap cannot fabricate a latency",
+              "F2 callback gap ALONE censors rather than reporting five unobserved ticks as exact latency",
+              "F2 actual command seam observes only callback gap censor",
+              "F2 first available callback after a three-tick gap is censored too"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W14",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "shared port refuses an ungranted extra Stop",
+              "shared port refuses missing current entry acknowledgement"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "shared port refuses an ungranted extra Stop",
+              "shared port refuses missing current entry acknowledgement"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W15",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "enabled": false,
+            "checks": 770,
+            "failures": []
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "Hold end immediately receipts unresolved latency as censored"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W16",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 life2 waits K, then exactly one re-Stop through continued persistence",
+              "F1 new life renews quota exactly once; old life unchanged",
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W17",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "F2 callback gap ALONE censors rather than reporting five unobserved ticks as exact latency",
+              "F2 re-Stop latency independently censors callback gaps",
+              "F2 Hold end cannot erase an earlier gap; exclude this from uninterrupted Hold-end headline",
+              "F2 capture end also preserves earlier reasons",
+              "F2 first available callback after a three-tick gap is censored too"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "F2 callback gap ALONE censors rather than reporting five unobserved ticks as exact latency",
+              "F2 re-Stop latency independently censors callback gaps",
+              "F2 Hold end cannot erase an earlier gap; exclude this from uninterrupted Hold-end headline",
+              "F2 capture end also preserves earlier reasons",
+              "F2 actual command seam observes only callback gap censor",
+              "F2 detached receipt names the censor reason",
+              "F2 first available callback after a three-tick gap is censored too"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W18",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "F2 Hold end cannot erase an earlier gap; exclude this from uninterrupted Hold-end headline",
+              "F2 capture end also preserves earlier reasons"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "F2 Hold end cannot erase an earlier gap; exclude this from uninterrupted Hold-end headline",
+              "F2 capture end also preserves earlier reasons"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W19",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops",
+              "F3 one suppression event, qualified blocked ticks counted separately",
+              "F3 unspent episode quota can deliver later once actor cooldown clears",
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "F3 episodes 1s apart: one Stop plus one rate-limited window; 2.1s apart: two Stops",
+              "F3 one suppression event, qualified blocked ticks counted separately",
+              "F3 unspent episode quota can deliver later once actor cooldown clears",
+              "F3 actual callback: two entries plus only allowed re-Stops",
+              "F3 actual shared port obeys game-time rate bound",
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "W20",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": false,
+            "checks": 770,
+            "failures": [
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "F3 life reset renews quota but cannot bypass actor-wide rate bound"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "C7-capture-end-not-wired",
+      "verdict": "KILLED",
+      "runs": [
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": false,
+          "exit": 0,
+          "report": {
+            "verdict": "PASS",
+            "enabled": false,
+            "checks": 770,
+            "failures": []
+          }
+        },
+        {
+          "hold": true,
+          "arrival": true,
+          "w1": true,
+          "exit": 1,
+          "report": {
+            "verdict": "DIVERGED",
+            "enabled": true,
+            "checks": 834,
+            "failures": [
+              "actual final telemetry closes pending re-Stop latency",
+              "actual final receipt discloses capture-end censor"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "verdict": "PASS",
+  "scope": "isolated production actuator extraction; no native or physical movement proof"
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "n6-combined-hold-arrival-ready-v1",
+  "status": "READY_FOR_REVIEW_HELD_DEFAULT_OFF",
+  "sourceRevision": "073ba786178db73a93e5c42bb913c694af146e91",
+  "productionRevision": "c4e85de0542ffdd01b7d25a979443dd881c75b0d",
+  "signedBase": "e613ce1f563602ade0385f8e75644e01241445a3",
+  "branch": "n6/combined-hold-arrival-l4",
+  "gates": {
+    "nativeRelease": {
+      "exit": 0,
+      "warnings": 0,
+      "errors": 0,
+      "sourceRevision": "073ba786178db73a93e5c42bb913c694af146e91"
+    },
+    "seamMutations": {
+      "total": 29,
+      "killed": 29,
+      "invalid": 0
+    },
+    "w1Mutations": {
+      "total": 21,
+      "killed": 21,
+      "invalid": 0
+    },
+    "G2": {
+      "cases": 15,
+      "rows": 53,
+      "verdict": "PASS"
+    },
+    "G3": {
+      "rows": 586,
+      "uncovered": 0,
+      "diverged": 0,
+      "byteIdentical": true
+    },
+    "G4": {
+      "killed": 30,
+      "equivalent": [
+        "R05"
+      ],
+      "open": 0,
+      "errors": 0
+    },
+    "G5": {
+      "exactLegacy": true,
+      "legacyModeExit": 0,
+      "strictExit": 1,
+      "intentDivergences": 5,
+      "boundaryDivergences": 8,
+      "scope": "signed L4 flags OFF; strict red is preserved, not a step5 pass"
+    }
+  },
+  "changes": {
+    "sharedStopOwner": true,
+    "arrivedMoveDoesNotRelease": true,
+    "staleReleasesImmediately": true,
+    "legacyCancellationBypassesClosed": true,
+    "pendingCancellationLifeAndBrainBound": true,
+    "noTraversalVeto": true
+  },
+  "flagsDefaultOff": [
+    "N5_HOLD_DELIVERY",
+    "N5_OWN_ARRIVAL_INHIBIT",
+    "N5_HOLD_RETASK_W1"
+  ],
+  "landingOrder": [
+    "signed L5",
+    "fix1",
+    "step6 combined seam"
+  ],
+  "independentCombinedReview": "PENDING n9/n2; pre-read bypass addressed with actual dispatcher tests and nine new controls",
+  "physicalHold": "UNPROVEN: native matched run required; no consumer-mask or zero-takeoff claim",
+  "executedActions": {
+    "launch": false,
+    "deploy": false,
+    "push": false,
+    "merge": false
+  },
+  "nativeDllSHA256": "d6843cd997d7633ce4e15e22c133c9ba6ddca91c83b498d72275359188d026e9"
+}

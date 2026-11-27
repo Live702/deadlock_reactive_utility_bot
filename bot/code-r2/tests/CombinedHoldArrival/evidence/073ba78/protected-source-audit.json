@@ -1,0 +1,414 @@
+{
+  "base": "e613ce1",
+  "protectedFiles": 70,
+  "files": [
+    {
+      "path": "FirstBot/Decision/Activities/ActivityRunner.cs",
+      "sha256": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f"
+    },
+    {
+      "path": "FirstBot/Decision/Activities/LeashActivityScoring.cs",
+      "sha256": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46"
+    },
+    {
+      "path": "FirstBot/Decision/Activities/LeashTargetProducer.cs",
+      "sha256": "56fd9b7d6929dbea7336b5023b409c6202b6f7f6da3b03ba397d5c1b3336e746"
+    },
+    {
+      "path": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "sha256": "c2ad1653fca5cec9c79d3256d1bd55be3886a4a83bc6d60ba8ec9d3a95f38008"
+    },
+    {
+      "path": "FirstBot/Decision/Assessments/Fields.cs",
+      "sha256": "452cf84f12e3371b2a0ade10b33812b0002b31dcdd3ff074f709ecc26c3bfc20"
+    },
+    {
+      "path": "FirstBot/Decision/Belief.cs",
+      "sha256": "fb84471eb4fc731911d6fd9a908dda23046b9ac5a9f7b2c6beee0bdce28e22af"
+    },
+    {
+      "path": "FirstBot/Decision/Estimate.cs",
+      "sha256": "a36aa75b814268a3f9fa4b6e16c072f84fbc59cff771f15bcee90cc642aced7c"
+    },
+    {
+      "path": "FirstBot/Decision/Fixtures/LeashingFixture.cs",
+      "sha256": "fcd7444501df40530ad071a24624883d3767ad0dd259bf8318ef2d5afba00de0"
+    },
+    {
+      "path": "FirstBot/Decision/Memory.cs",
+      "sha256": "62854077f8a22fdf7c4d5b4d273eb897a08e26202446d76dbae85edd0255c339"
+    },
+    {
+      "path": "FirstBot/Decision/Motor/CoupledMotor.cs",
+      "sha256": "4c5e9e562b74df213138d484809273054577ff6cc633cc3bc268de2bb1c2afdc"
+    },
+    {
+      "path": "FirstBot/Decision/Motor/DirectionalInput.cs",
+      "sha256": "6a91bbb7167d312a488e143fcbf7369e9e77c365e6433707b582229cb52d0de7"
+    },
+    {
+      "path": "FirstBot/Decision/Motor/NativeAimChannels.cs",
+      "sha256": "2f188655818d6910cedfb3435e8d3775c16f36b6ae7462182f3b93ca601519f2"
+    },
+    {
+      "path": "FirstBot/Decision/Motor/NativeMovementOrder.cs",
+      "sha256": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752"
+    },
+    {
+      "path": "FirstBot/Decision/Parameters/ParameterState.cs",
+      "sha256": "840b373056f618891a5e1552732b07ef1d68d6f7f5979177892db00d04dbc371"
+    },
+    {
+      "path": "FirstBot/Decision/Positioning/GoalCommitment.cs",
+      "sha256": "121b5ef246a24b8d0fabe97348feaf54fcda96ccad3d9cb9887b9901d69c01a5"
+    },
+    {
+      "path": "FirstBot/Decision/Positioning/HotStove.cs",
+      "sha256": "8f01030a6b9bbcd7ab925bbecceaf29030b36c1201ef46f7130dea40ce94eda6"
+    },
+    {
+      "path": "FirstBot/Decision/Positioning/PositionNetValue.cs",
+      "sha256": "c6c73ec505cdeaf299b26cd462b046e9d4d33330ca19bbd5c6447e890be73660"
+    },
+    {
+      "path": "FirstBot/Decision/Positioning/PositionalScorer.cs",
+      "sha256": "e28b8cbc04eb65cbf047dec04d1607bfbd2235ea3cab9677b7d0e49d5e517eb3"
+    },
+    {
+      "path": "FirstBot/Decision/Positioning/StructureDanger.cs",
+      "sha256": "5eaba9801bcdc510f50a15ecd6ba3da94f217e85c208ebc78318f23dffd5247e"
+    },
+    {
+      "path": "FirstBot/Decision/Scheduling/WorkScheduler.cs",
+      "sha256": "4c04b3733f3140da14a38e82513a12a12c7fbd7d8d0a3e6fa234f0cd86a7dab9"
+    },
+    {
+      "path": "FirstBot/Decision/Selection/UtilitySelector.cs",
+      "sha256": "81cc4a272dbe1e5040ad1b4c76d6354b0cc66c7c7997569691902179d7406271"
+    },
+    {
+      "path": "FirstBot/Decision/Trace/DecisionTrace.cs",
+      "sha256": "e43a31dcd1ff62d5214bdf206d42f0f0254f1f826be9c2f4b63cb7ae29f2dcc9"
+    },
+    {
+      "path": "FirstBot/Decision/Travel/TravelCatalogue.cs",
+      "sha256": "50e26817820c8b070ea77fca76eb5374046f2df764e7b8cdd88da7ac9c2c7ee4"
+    },
+    {
+      "path": "FirstBot/Decision/Travel/TravelGraph.cs",
+      "sha256": "11b53e1828c39a7ca6ea8a8eff871cf9f9f3681d21cd9fe85f68e502655723bd"
+    },
+    {
+      "path": "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs",
+      "sha256": "a5976ab8f1b3eb48f7d6f0ab8890bbd5ed95ab4f05cad66cccabb4f97a1708a1"
+    },
+    {
+      "path": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
+      "sha256": "a4ae3a4bc96f1bbe8c1199edffb0de31106b8181e81a4d358a462619e1076c45"
+    },
+    {
+      "path": "config/approved-ground-fixture.json",
+      "sha256": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3"
+    },
+    {
+      "path": "config/classifier-acceptance-pins.json",
+      "sha256": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3"
+    },
+    {
+      "path": "config/classifier-ground-reference-v3.json",
+      "sha256": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5"
+    },
+    {
+      "path": "config/classifier-ground-reference.json",
+      "sha256": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222"
+    },
+    {
+      "path": "config/decision-trace-schema-v1.json",
+      "sha256": "dade99e5f0edeca2c6a4b09e2b8f102e4103dfd9e8e8844fbbbaf40831f48c5c"
+    },
+    {
+      "path": "config/hero-engagement-weights.json",
+      "sha256": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507"
+    },
+    {
+      "path": "config/lane-movement-proposal.json",
+      "sha256": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c"
+    },
+    {
+      "path": "config/lane-selected.json",
+      "sha256": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193"
+    },
+    {
+      "path": "config/lane-trajectories.json",
+      "sha256": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e"
+    },
+    {
+      "path": "config/native-prices.json",
+      "sha256": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a"
+    },
+    {
+      "path": "config/personas/leash-aggressive.json",
+      "sha256": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c"
+    },
+    {
+      "path": "config/personas/leash-cautious.json",
+      "sha256": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b"
+    },
+    {
+      "path": "config/run8-observation-envelopes.json",
+      "sha256": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37"
+    },
+    {
+      "path": "config/travel-reference-inputs.json",
+      "sha256": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+    },
+    {
+      "path": "src/Contracts/Contracts.csproj",
+      "sha256": "91bf08d3de88c917d33255e1267fb453bf1a914beb92f719d0ec2244ae1c8445"
+    },
+    {
+      "path": "src/Contracts/PerceptionQueries.cs",
+      "sha256": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e"
+    },
+    {
+      "path": "src/Contracts/Types.cs",
+      "sha256": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb"
+    },
+    {
+      "path": "src/Contracts/Version.props",
+      "sha256": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3"
+    },
+    {
+      "path": "src/Diagnostics.Contracts/Diagnostics.Contracts.csproj",
+      "sha256": "57368223664bec8f4938b3618db4e8d5829343d93bfd90272133d0e8a2515982"
+    },
+    {
+      "path": "src/Diagnostics.Contracts/Types.cs",
+      "sha256": "f65bc4369820392ad8ba15572cbbf3b3da0d15fb7b114de1237e2587df50cab7"
+    },
+    {
+      "path": "src/Diagnostics.Contracts/Version.props",
+      "sha256": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3"
+    },
+    {
+      "path": "src/Host/Host.csproj",
+      "sha256": "b10b9ccac7eba2335889ce5c4ce531091acf08ca9a8f8847d490d9d8e0bd8367"
+    },
+    {
+      "path": "src/Host/LegacyControllerHost.cs",
+      "sha256": "64e85eca07fb37bc69cbbc628efdb0aeac72c9179e1ad848c32f73a43e71ae7e"
+    },
+    {
+      "path": "src/Host/Version.props",
+      "sha256": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3"
+    },
+    {
+      "path": "src/Perception/Perception.csproj",
+      "sha256": "616114e83aa493d7e871d4f49b364a053ef22be00fe3e5e8815235b0a3eec852"
+    },
+    {
+      "path": "src/Perception/PointRangeAssessment.cs",
+      "sha256": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5"
+    },
+    {
+      "path": "src/Perception/SynchronousFireRay.cs",
+      "sha256": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355"
+    },
+    {
+      "path": "src/Perception/Version.props",
+      "sha256": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-DLG-COMMIT.json",
+      "sha256": "d3afd0bbe20117b7da58b2558030df9ac3a0297e0b8f708a7be1b7ffff2d79e5"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-DUAL-ESCAPE.json",
+      "sha256": "50c6d0464273c7b276229d2976a171441b6ca15d2fa3fd02964becbf3d2fb9d3"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-LANE-TOWER-CONTENTION.json",
+      "sha256": "cf09dcf543b8bd5e161cb1d377fe82c4670b4edd9e53698ddc7cfe0520f8a326"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-OURS-MULTITICK.json",
+      "sha256": "2ba76da03b4ed6a0c8b05039e7fc2c2bed6092c27d307aa578dfe3b4e367bb6e"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-PARTIAL-THREAT.json",
+      "sha256": "90d31e91e4a7492bddbec7aa933162658e989b0d0034a2a5a41363fa5fe36a81"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-REAL-BASE.json",
+      "sha256": "61d09ad375d7caa52f79dfc2a9d5b4337cab37a2f84d947a2429af1ddb1a6b85"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-SNAP-FAIL.json",
+      "sha256": "837dd4f06b9594187c270f311addbb96e645b5c89f7d1637df069966fd79a06d"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-STOMP.json",
+      "sha256": "afeaca293f85ec1edc45975a2dac3e23f2397bd6e3153f51faa10b2d268594fc"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-STRUCT-ROUTE.json",
+      "sha256": "b003a6c87a83e248dee5b14b3474213363dba624ed861d5d574e2a65c1b70219"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-TARGET-TIE.json",
+      "sha256": "81b56f012ef3b6385d3d2df8d6d2fc4cc526ebb778ddf465f49c00b5a124eadf"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-TARGET-TWO-DIST.json",
+      "sha256": "5e6b81ab16eafb3951b97956e97719fcb65ec21af4ca3b2b29c564cf5255b6e6"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-TOWER-UNTANKED.json",
+      "sha256": "64fbc4ba443eb8e06e702eb9bfeeacf7c21e9c54ba4858566661200b863ac758"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-UNPOS-FOCUS-UNIQUE.json",
+      "sha256": "e56d0e0b62fa7764fd65b96357768f32f1cfe4be41cf46aa1b2ff39b6a9eca72"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-UNPOS-FOCUS.json",
+      "sha256": "d818ef3acdb3faf3fb7e9fb794a38b8ae05384c4f05a6876e2f36e6d91c3fb85"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/S-VALVE-MULTITICK.json",
+      "sha256": "76ce46a5a31d87e43907d01f247e84795a362fdd647d3365dbf34f555ad62700"
+    },
+    {
+      "path": "tests/Replay/Production/Goldens-v0.3.0/index.json",
+      "sha256": "41a012706b6ac9d2211d6bf321ee12b9f9ecc59543ce723bb7d7bf260e30b0a8"
+    }
+  ],
+  "unchangedExactReplayMethods": [
+    {
+      "path": "FirstBot/LeashingNativeController.MovementReports.cs",
+      "signature": "private static LegacyRouteContribution CaptureMovementRoute(",
+      "sha256": "64719071ea595b06ef67f6cf46792b6c270c395e1b07a7e9b85ab480312d1eea"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.cs",
+      "signature": "private static void Own(",
+      "sha256": "977df141eefd67968f8e8280bfafd4eb191fdba488f311b8b238df201651edd1"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.cs",
+      "signature": "private static void Plan(",
+      "sha256": "7cb575a182ddce511bdc92cc9e76429deba01aec058bc094a39a47b371ceaf03"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.cs",
+      "signature": "private static void PreparePoints(",
+      "sha256": "263473d3d99b74c86032a8862ea9fd0f30a84e15ef24c24ed1a965d08193b463"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.cs",
+      "signature": "private static PositionChoice ChoosePoint(",
+      "sha256": "935d793b42f58f134c47683298e9a527e00a6f0067c793391b2c787d30b5a25a"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Structures.cs",
+      "signature": "private static void RefreshStructureHazards(",
+      "sha256": "cedca9d586498df37f4aaba2adeae27da4843611bc2302d58003344687f37b9b"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Structures.cs",
+      "signature": "private static StructureDangerTerms ScoreStructurePoint(",
+      "sha256": "7c1bb4d6046413d52756974da2d080951ca6a7405da397208bf027fcab5df153"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Structures.cs",
+      "signature": "private static void AddStructureEscapeProposals(",
+      "sha256": "533a9c7372dc41e4dcbf8e2a16978e6abad3c7c699a4d17e4daa619f15c6520a"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Structures.cs",
+      "signature": "private static Estimate ScoreStructureResponse(",
+      "sha256": "0b6902079873cf6a7c4a728cf2686523bcb6ff17809be84a744185cd649fbec5"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Structures.cs",
+      "signature": "private static void RecordStructureDamage(",
+      "sha256": "afe44cd85c7e7e2be7d4941a61287e7327dee6060ed5add2d54cf80009742a4d"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.HotStove.cs",
+      "signature": "private static void RefreshHotStove(",
+      "sha256": "cc5fd505df8bf4f83e7b60c69f702bd4f213c3967797562d7121d1b3778e7dc0"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.HotStove.cs",
+      "signature": "private static void AddHotStoveEscapeProposals(",
+      "sha256": "c8d2b430529e7da29b79762a8e395a9c5a215bb0c89556fe2c23785aaddecd99"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.HotStove.cs",
+      "signature": "private static void ReactHotStoveFromCopiedPoints(",
+      "sha256": "ec565f5f82b3fad4ee7b123d6dc671e2180819faf0bdb31c663dc068ab1acb6a"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.HotStove.cs",
+      "signature": "private static Estimate ScoreHotStoveResponse(",
+      "sha256": "4aeb27fcb6401f5f9f65ab45359dd82d7773a19307b9888d5000115c8e82de48"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.HotStove.cs",
+      "signature": "private static void RecordHotStoveDamage(",
+      "sha256": "d641dd0055e9f8339ec4f2ff641f7d68fd42e939715428b7fae10f8872747f4d"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.PositionValue.cs",
+      "signature": "private static PositionShot[] CurrentPositionShots(",
+      "sha256": "bd5b9ed71fea7fb56930bff5a4a5f92c304ed7b0569f0d211a0a6e2f716fe786"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Delegation.cs",
+      "signature": "internal static void InvalidateDelegatedGoal(",
+      "sha256": "e1231a8fada427a00a0736e969cff7f7e2b61bbbb22608817f1e666044e8b4f6"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Delegation.cs",
+      "signature": "internal static void SetDelegatedThreatOverride(",
+      "sha256": "bcbe55c3d9f2990654ca3436fd065bd9471f7b9724295a3b0f676bf29f67a6c7"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+      "signature": "private static void RefreshNativeTarget(",
+      "sha256": "a31c7e5c74bcfab25d95512fbe31c78f12fb7d8c4cdf3186302e04f8f4dc658e"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+      "signature": "private static void SetNativeEnemy(",
+      "sha256": "5a10ca23a6bc377b5d2a979fdd255ccad325c6455f6cce64f9ebe4c76d453ab9"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.cs",
+      "signature": "Apply prefix through native-aim dispatch",
+      "sha256": "f24b26ec9d1e73d621571a1a97a8647780d9ab6b05d469aa0d476025a542823f"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+      "signature": "ApplyNativeInput exact utility prefix through real SetNativeEnemy; composition/actuation suffix excluded",
+      "sha256": "6b0a26345cc48fb3a76eeb12268e24e78d207cbd1e09802a50806c755d4d9f29"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Delegation.cs",
+      "signature": "ApplyDelegatedMovement managed goal-state prefix; native actuator tail excluded",
+      "sha256": "6bb45531f516d3e711454adf815a643cfd540652a1dab8d4fc03c4e540e99c62"
+    },
+    {
+      "path": "FirstBot/Movement/Legacy/LegacyMovementRouteReporter.cs",
+      "signature": "exact helper declarations; namespace rebound to inert SDK providers",
+      "sha256": "f5623ea51e2937a27195a332a6b4be26b1e3af786ddf43ca9ba5627e969a979f"
+    },
+    {
+      "path": "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs",
+      "signature": "exact helper declarations; namespace rebound to inert SDK providers",
+      "sha256": "ca5f1f8cae2a1273cf393825868ba208fbd0859ed00b37273790457933ee451b"
+    }
+  ],
+  "scope": "additive delegate cancellation method excluded; exact OFF actuator port prefixes used by G5, full ON mechanics tested separately"
+}

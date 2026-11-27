@@ -1,0 +1,85 @@
+{
+  "sourceRevision": "073ba786178db73a93e5c42bb913c694af146e91",
+  "files": {
+    "component-identity.json": {
+      "bytes": 969,
+      "sha256": "213ce039d48fc2126bc165962876f4c562e56aceb6712e24fc163f0eb15f6bae"
+    },
+    "ei-build.log": {
+      "bytes": 748,
+      "sha256": "192bbd5a7c807f548a929ee4973ade2414a803ffeed36e2b2b045babe571e0ab"
+    },
+    "focused-w1-build.log": {
+      "bytes": 610,
+      "sha256": "5d827e669b593ec5ceef85ed080282068f23418ae60e642326394216c1d7d0ee"
+    },
+    "focused-w1-on.json": {
+      "bytes": 61,
+      "sha256": "7bb9be3ce72f16b17660933ead5ac346ab39c2d595c5ba650167a89cd8465048"
+    },
+    "g2-goldens.json": {
+      "bytes": 1103,
+      "sha256": "ad9a9d591bca62a6915e42fa8d661c5a98696655428c58843d836d60302ab939"
+    },
+    "g3-comparison.json": {
+      "bytes": 293,
+      "sha256": "b7eff67da6ed16639e9a1bbbcbbf1c18da7e73c72110a1685e1fc57212a18524"
+    },
+    "g3-result.json": {
+      "bytes": 276,
+      "sha256": "099016c185cf384bd6005383fccdd6b872872500bab874791d809fedc3f71f3f"
+    },
+    "g5-legacy.json": {
+      "bytes": 211674,
+      "sha256": "bd855f9785cc498a293f22f78ab67698e984ff6743e7c4d2e7ec95b04f853e43"
+    },
+    "g5-legacy.log": {
+      "bytes": 616,
+      "sha256": "ce6645e6ba52129288af143d1f07e7f9d8f71cae63e8c55ff1283389f19cbafb"
+    },
+    "g5-strict.json": {
+      "bytes": 211674,
+      "sha256": "bd855f9785cc498a293f22f78ab67698e984ff6743e7c4d2e7ec95b04f853e43"
+    },
+    "g5-strict.log": {
+      "bytes": 528,
+      "sha256": "54ebdeed4c7284daedd3872dedac52a3457bc5a800dd147e89cf18a75df9c16e"
+    },
+    "native-release.log": {
+      "bytes": 797,
+      "sha256": "70e1ab939479393756a7ea87e77d4046090d77814a0c1e30ca0d12376433036e"
+    },
+    "original586-replayed.jsonl": {
+      "bytes": 9618714,
+      "sha256": "34768cfe18fa324d362c46c30b29b87f50fe733cf0e8bacadc8671e8279f7d5d"
+    },
+    "protected-source-audit.json": {
+      "bytes": 16993,
+      "sha256": "72f1fb231bca69b7f11f0b8558d623565411579c4243078bc555c1fe6b8e44b4"
+    },
+    "ready.json": {
+      "bytes": 2085,
+      "sha256": "bfde3433cb061cabd3f23bd9273ffa9c56b2df9770cf9ec68398a24273262b35"
+    },
+    "replay-build.log": {
+      "bytes": 736,
+      "sha256": "8f84a009e3c9ea1a6e097648f87e67ee6faa938bf6c6327ac96edbaf296994e4"
+    },
+    "seam-mutants-29.json": {
+      "bytes": 44463,
+      "sha256": "40cec3c8ed2eb3133fd11225d0771ee3b69218dd904fb5f27e6ff662306bbeaa"
+    },
+    "standing-g4.json": {
+      "bytes": 592394,
+      "sha256": "7e37203e82bbdd486c307f1aedec95a52e5e1549c66e54c1321076d3041422c1"
+    },
+    "superseded-attempts.json": {
+      "bytes": 702,
+      "sha256": "c5a843cedc555cdb7a50e07e80dcf604e399474bc94cdd1edbf615b16a8ef08e"
+    },
+    "w1-mutants-21.json": {
+      "bytes": 33166,
+      "sha256": "2c31d2873dde95a24a70e644ac748f98c5e1b9cc755d603cdbed9dffaa1c5aab"
+    }
+  }
+}
