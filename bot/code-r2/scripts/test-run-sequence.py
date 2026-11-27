@@ -23,6 +23,10 @@ class Tests(unittest.TestCase):
   return dict(role=role,durationSeconds=seconds,mode='native-aim',gate=dict(mode='post-landing',seconds=seconds,reportOnly=role=='smoke'))
  def test_role_duration_positive(self):
   for role in ['smoke','post-landing']:m.validate_run_role(self.plan(role))
+ def test_outcome_declared_cap_and_existing_cap(self):
+  for cap in (2400,3000):
+   p=self.plan('post-landing');p.update(experiment='m1-6v6',durationSeconds=cap,outcomeCapSeconds=cap);p['gate']['seconds']=cap;m.validate_run_role(p)
+  p=self.plan('post-landing');p.update(experiment='m1-6v6',durationSeconds=2400);p['gate']['seconds']=2400;m.validate_run_role(p)
  def test_smoke480_rejected(self):
   p=self.plan('smoke');p['durationSeconds']=480
   with self.assertRaisesRegex(ValueError,'role/duration'):m.validate_run_role(p)
