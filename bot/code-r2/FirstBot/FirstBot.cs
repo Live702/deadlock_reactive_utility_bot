@@ -517,7 +517,7 @@ public sealed partial class FirstBot : N5PluginBase
         finally { _hostServices.Dispose(); }
     }    public sealed override void OnAbilityAttempt(AbilityAttemptEvent e)
     {
-        LeashingNativeController.ApplyRuneMeleePort(e);LeashingNativeController.ApplyAbilityPort(e);
+        LeashingNativeController.ObserveNativeZipline(e);LeashingNativeController.ApplyHoldMantleBlock(e);LeashingNativeController.ApplyRuneMeleePort(e);LeashingNativeController.ApplyAbilityPort(e);LeashingNativeController.ApplyMidBossFirePort(e);
         if(!LeashingNativeController.OwnArrivalDiagnosticsEnabled)return;
         using var cost=PluginFrameCosts.Measure(Name,"OnAbilityAttempt");
         LeashingNativeController.ObserveOwnArrivalAttempt(e);

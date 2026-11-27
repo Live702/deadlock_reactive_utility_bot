@@ -50,7 +50,7 @@ internal static partial class LeashingNativeController
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
-        PlanRuneMelee(a,pawn);PlanAbility(a,pawn);
+        PlanRuneMelee(a,pawn);PlanMidBossFire(a,pawn);PlanAbility(a,pawn);
         PlanLevelUp(a,pawn);
         bool hotOrderCancelled=false;
         bool utilityCancellation=a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;
@@ -259,7 +259,7 @@ internal static partial class LeashingNativeController
         {
             if(e.Caster is{} caster&&Actors.TryGetValue(caster.EntityHandle,out var a))
             {
-                if(e.Event==EModifierEvent.GunFired){a.NativeGunFired++;ObserveTowerShot(a);}
+                if(e.Event==EModifierEvent.GunFired){a.NativeGunFired++;ObserveTowerShot(a);ObserveMidBossShot(a);}
                 uint recipient=e.Target?.EntityHandle??0;
                 Span<float> values=stackalloc float[3]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16};
                 var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=7};Trace?.Append(in h,values);

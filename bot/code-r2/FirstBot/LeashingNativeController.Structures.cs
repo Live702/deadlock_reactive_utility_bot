@@ -88,6 +88,12 @@ internal static partial class LeashingNativeController
             if(!a.VisibleWalkerAt.TryGetValue(handle,out var at)||now<at||now-at>TeamKnowledge.MaximumNativeAge)continue;
             if(cast.Ability?.AbilityName!="citadel_ability_tier2boss_stomp")continue;
             a.SeenStompUntil[handle]=now+StructureDanger.NominalWindup;a.NextPlan=now;
+            if(WalkerSlamAvoidanceEnabled)
+            {
+                // The event passed this actor's CURRENT visibility capability above. Reuse only copied geometry.
+                for(int i=0;i<a.StructureHazards.Count;i++)if(a.StructureHazards[i].Handle==handle)a.StructureHazards[i]=a.StructureHazards[i] with{Windup=true};
+                SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
+            }
             Scheduler.MarkDirty(a.Handle,DirtyReason.Admission,GlobalVars.TickCount);
             var h=Header(a,TraceRowType.Terms,1412) with {Target=handle,Valid=3};Trace?.Append(in h,value);
         }

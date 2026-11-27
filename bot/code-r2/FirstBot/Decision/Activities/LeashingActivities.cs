@@ -112,7 +112,7 @@ public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParam
         var phase=Scene.PhasePlan is{} active&&active.Kind==activity?active:null;
         var point=phase?.Point??(activity switch {ActivityKind.PressureStructure=>Scene.TowerPoint,ActivityKind.RetreatHeal=>Scene.RetreatPoint,_=>Scene.LanePoint});
         TargetChoice=phase is not null?PhasePlanDelivery.Choose(Scene,phase):Scene.UtilityFocusEnabled?UtilityTargetDelivery.Choose(Scene,activity):LeashTargetSelection.Choose(Scene,activity);
-        var face=TargetChoice.HasTarget?TargetChoice.Target.Position:point.Point;
+        var face=TargetChoice.HasTarget?TargetChoice.Target.Position:phase?.FacingPoint.HasValue==true?phase.FacingPoint:point.Point;
         if(activity==ActivityKind.RetreatHeal&&Scene.Self.HasValue)
         {
             float nearest=float.PositiveInfinity;

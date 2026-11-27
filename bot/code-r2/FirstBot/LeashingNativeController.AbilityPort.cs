@@ -33,6 +33,7 @@ internal static partial class LeashingNativeController
         bool combat=a.Activity is not(ActivityKind.RetreatHeal or ActivityKind.Buy or ActivityKind.TakeRune);
         var opportunity=AbilityIntentEnabled?UtilityAbilityIntentSource.Read(a.Handle,tick):null;
         bool permitted=!AbilityIntentEnabled||opportunity is{Disposition:AbilityUseDisposition.Request}&&opportunity.Focus.Target.HasValue&&opportunity.Focus.Target.Value.Id.Value==a.Focus;
+        permitted&=!(MidBossOptionEnabled&&a.Activity==ActivityKind.MidBoss); // This option is ordinary primary fire only.
         var intent=permitted?s.Policy.Choose(observed):null;
         combat&=permitted;
         if(!permitted)s.Intent=null; // Permission withdrawal must not retain the previous pulse.

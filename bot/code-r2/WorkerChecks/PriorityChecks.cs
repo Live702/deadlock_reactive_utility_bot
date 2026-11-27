@@ -18,7 +18,7 @@ internal static class PriorityChecks
         Check(EvidenceJournalWorker.Classify("N5_NATIVE_ABILITY_COUNTS")==EvidenceJournalWorker.EvidenceClass.Critical,"aggregate counts not critical");
         Check(EvidenceJournalWorker.Classify("N5_ENDING_NATIVE_OBSERVATION")==EvidenceJournalWorker.EvidenceClass.Critical,"native Patron phase must retain critical class");
         Check(EvidenceJournalWorker.Classify("N5_ENDING_APPLIED_DAMAGE")==EvidenceJournalWorker.EvidenceClass.Critical,"owned objective damage must retain critical class");
-        foreach(string marker in new[]{"N5_STARTUP_FAULT","N5_RUNE_OPTION","N5_RUNE_MELEE","N5_RUNE_OWN_BUFF_GAIN","N5_HOT_STOVE_DPS_RELEASE","N5_CAMP_TRIP","N5_ROAMING_OPTIONS","N5_ABILITY_LEVELUP","N5_ABILITY_PORT"})
+        foreach(string marker in new[]{"N5_ZIPLINE_NATIVE","N5_WALKER_SLAM_SAFETY","N5_MID_BOSS_OPTION","N5_MID_BOSS_SHOT","N5_STARTUP_FAULT","N5_RUNE_OPTION","N5_RUNE_MELEE","N5_RUNE_OWN_BUFF_GAIN","N5_HOT_STOVE_DPS_RELEASE","N5_CAMP_TRIP","N5_ROAMING_OPTIONS","N5_ABILITY_LEVELUP","N5_ABILITY_PORT"})
             Check(EvidenceJournalWorker.Classify(marker)==EvidenceJournalWorker.EvidenceClass.Critical,"run63/64 outcome counters must retain critical class: "+marker);
         var previous=Console.Out;var fallback=new StringWriter();Console.SetOut(fallback);
         try{Check(EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GAME_END",new{gameTime=12,large=new string('x',10000)}),"closed-session critical fallback lost");}
@@ -29,8 +29,8 @@ internal static class PriorityChecks
         string encoded=string.Concat(chunks.Select(v=>v.GetProperty("base64").GetString()));var recovered=JsonDocument.Parse(Convert.FromBase64String(encoded)).RootElement;var raw=recovered.GetProperty("line").GetString()!;
         Check(raw.Contains("gameTime")&&raw.Contains(new string('x',10000)),"critical fallback failed exact large-payload reassembly");
         Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"format-complete.jsonl"));EvidenceJournalWorker.Attach();
-        EvidenceJournalWorker.EnqueueDiagnostic("bad-diagnostic",new ThrowingPayload());EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_STATE",new{survived=1});EvidenceJournalWorker.Detach();
-        var after=JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());Check(after.GetProperty("formatFailures").GetInt64()==1,"format failure not counted");Check(after.GetProperty("error").ValueKind==JsonValueKind.Null,"one bad DTO killed worker");Check(File.ReadAllText(Path.Combine(root,"format-complete.jsonl.diagnostics.log")).Contains("survived"),"critical record after bad DTO lost");
+        EvidenceJournalWorker.EnqueueDiagnostic("bad-diagnostic",new ThrowingPayload());EvidenceJournalWorker.EnqueueDiagnostic("bad-diagnostic",new ThrowingPayload());EvidenceJournalWorker.EnqueueDiagnostic("different-diagnostic",new ThrowingPayload());EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_STATE",new{survived=1});EvidenceJournalWorker.Detach();
+        var after=JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());Check(after.GetProperty("formatFailures").GetInt64()==3,"format failure not counted");Check(after.GetProperty("formatContextsEmitted").GetInt64()==2&&after.GetProperty("formatContextsSuppressed").GetInt64()==1,"per-marker/type stack throttle or repeat counters wrong");Check(after.GetProperty("error").ValueKind==JsonValueKind.Null,"one bad DTO killed worker");Check(File.ReadAllText(Path.Combine(root,"format-complete.jsonl.diagnostics.log")).Contains("survived"),"critical record after bad DTO lost");
         Console.WriteLine("PASS priority: 15000 bulk flood, 2000 critical durable records, no critical loss, class accounting, exact captured-console fallback after closure.");
     }
 }

@@ -20,9 +20,10 @@ public static class EndingPolicy
             return default;
 
         float distance=Distance(self.Self,target.Position);
-        bool pitReady=target.Kind!=EndingObjectiveKind.PatronPit || target.OwnPitEligible==true;
+        bool pitReady=target.Kind is not(EndingObjectiveKind.PatronPit or EndingObjectiveKind.MidBoss) || target.OwnPitEligible==true;
+        bool windowReady=target.Kind!=EndingObjectiveKind.MidBoss || target.MidBossDamageWindow==true;
         bool attack=target.SeenNow && target.Alive==true && target.Damageable==true
-            && !target.Transitioning && pitReady && distance<=self.WeaponRange;
+            && !target.Transitioning && pitReady && windowReady && distance<=self.WeaponRange;
         var action=target.Transitioning?EndingAction.ObserveTransition:attack?EndingAction.Attack:EndingAction.Approach;
         bool prior=self.ExpectedIncomingDamage is not {} incoming || !float.IsFinite(incoming) || incoming<0;
         float danger=prior ? .15f : Math.Max(0,self.ExpectedIncomingDamage!.Value)/Math.Max(1,self.Health);
@@ -33,9 +34,11 @@ public static class EndingPolicy
             +support-travelCost-danger*4-healthCost;
         if(target.Damageable==false)value-=2; // Known shield keeps other supported objectives competitive.
         if(target.Transitioning)value-=3; // A native transition is not an attack opportunity.
-        if(target.Kind==EndingObjectiveKind.PatronPit&&!pitReady)value-=.25f;
+        if(target.Kind is EndingObjectiveKind.PatronPit or EndingObjectiveKind.MidBoss&&!pitReady)value-=.25f;
+        if(!windowReady)value-=1; // Approach can wake the native boss; never shoot through its idle shield.
         string reason=target.Transitioning?"native transition: observe/reposition"
             :attack?"admitted damageable objective in primary range"
+            :!windowReady?"approach pit; native Mid Boss damage window not open"
             :target.Damageable!=true?"approach; damageability unknown or shielded"
             :!pitReady?"approach pit; own pit eligibility not established"
             :"approach admitted/public objective; current attack not qualified";

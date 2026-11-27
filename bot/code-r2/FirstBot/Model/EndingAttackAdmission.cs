@@ -10,6 +10,7 @@ public static class EndingAttackAdmission
         if(seen.StructureRole is not("barrack" or "shrine" or "patron" or "mid-boss"))return true;
         if(!seen.Fields.HasFlag(PolicyField.EndingObjective)||!seen.Fields.HasFlag(PolicyField.SelfLineOfFire)||!seen.SelfLineOfFire)return false;
         return seen.EndingObjective is{Damageable:true,Transitioning:false} objective
-            &&(objective.Phase!=1||objective.OwnPitEligible==true);
+            &&(objective.Phase!=1&&seen.StructureRole!="mid-boss"||objective.OwnPitEligible==true)
+            &&(seen.StructureRole!="mid-boss"||objective.MidBossDamageWindow==true);
     }
 }

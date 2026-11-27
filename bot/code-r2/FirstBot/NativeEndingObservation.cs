@@ -11,12 +11,21 @@ internal static class NativeEndingObservation
     {
         if(!Enabled||evidence.State!=Visibility.Visible||!evidence.SelfLineOfFire
             ||!evidence.Fields.HasFlag(PolicyField.EndingObjective))return fact;
-        bool? damageable=null,pit=null;int? phase=null,state=null;bool transitioning=false;
+        bool? damageable=null,pit=null,midWindow=null;int? phase=null,state=null;bool transitioning=false;
         try
         {
             if(entity.ModifierProp is{} modifiers)
                 damageable=!modifiers.HasModifierState(EModifierState.Invulnerable)
                     &&!modifiers.HasModifierState(EModifierState.BulletInvulnerable);
+            if(LeashingNativeController.MidBossOptionEnabled&&entity.Schema is Schema.CNPC_MidBoss mid)
+            {
+                var bossModifiers=entity.ModifierProp;
+                midWindow=Bot.Perception.MidBossVulnerability.Window(mid.m_bBeamActive,
+                    bossModifiers?.HasModifierState(EModifierState.Stunned),bossModifiers?.HasModifierState(EModifierState.IsAsleep),bossModifiers?.HasModifierState(EModifierState.Disarmed));
+                pit=observer.ModifierProp?.HasModifierState(EModifierState.InMidBossPit);
+                // Direct schema fields, not a clock-based guess at this spawn's health.
+                fact=fact with{VisibleHealth=mid.m_iHealth,VisibleMaximumHealth=mid.m_iMaxHealth};
+            }
             if(entity.Schema is Schema.CNPC_Boss_Tier3 patron)
             {
                 phase=(int)patron.m_ePhase;state=(int)patron.m_eAliveState;
@@ -30,7 +39,7 @@ internal static class NativeEndingObservation
                 fact=fact with{Alive=destroyed?false:health>0?true:null,VisibleHealth=health};
                 damageable=damageable is{} canDamage?canDamage&&shrine.m_bActive&&!destroyed&&health>0:null;
             }
-            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit)};
+            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit,midWindow)};
         }
         catch(Exception error)
         {
