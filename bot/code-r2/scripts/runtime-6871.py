@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guarded isolated runtime harness. Does not alter firewall or live files."""
 from pathlib import Path
-import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress,threading
+import argparse,datetime,hashlib,json,os,re,subprocess,sys,time,socket,ipaddress,threading,shutil
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 from cryptography import x509
@@ -193,6 +193,14 @@ def configure_corehost_trace(env,enabled,tracefile):
     if enabled:env['WSLENV']=':'.join(filter(None,[env['WSLENV'],*COREHOST_KEYS]))
     return values
 
+def boundary_disk_precheck(path,enabled):
+    if not enabled:return None
+    free=shutil.disk_usage(path).free
+    minimum=20*1024**3
+    if free<minimum:raise RuntimeError('Boundary capture requires at least20GiB free before launch; available='+str(free))
+    return dict(freeBytes=free,minimumFreeBytes=minimum,dataCapBytes=4*1024**3,
+        scopeSeats='2:6,3:6',scope='full phases for selected seats; other seats summaries only',captureOn=True)
+
 def configure_boundary_capture(env,enabled,mode,boundary_file,seats="2:6,3:6"):
     # Capture is opt-in, never inherited, and records only to this run's unique prefix.
     env.pop('N5_UTILITY_BOUNDARY_FILE',None)
@@ -231,6 +239,7 @@ def main():
     exe=(ROOT/'server/game/bin/win64/deadworks.exe').resolve()
     if not exe.is_file() or not exe.is_relative_to((ROOT/'server').resolve()):raise RuntimeError('Isolated executable missing or outside isolated tree.')
     logs=ROOT/'logs';logs.mkdir(exist_ok=True);prefix=logs/a.label
+    boundary_disk=boundary_disk_precheck(logs,a.capture_utility_boundary)
     manifest_path=Path(str(prefix)+'-manifest.json')
     if manifest_path.exists():raise RuntimeError('Run label already exists; preserve existing evidence.')
     env=os.environ.copy()
@@ -264,7 +273,7 @@ def main():
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    manifest=dict(boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',

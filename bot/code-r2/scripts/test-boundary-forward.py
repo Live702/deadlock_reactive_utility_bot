@@ -45,4 +45,31 @@ class Tests(unittest.TestCase):
   root=Path(__file__).resolve().parents[1]
   changed=subprocess.check_output(['git','-C',str(root),'diff','9dd289b','--','scripts/guards-6871','scripts/steam-reresolution.py'],text=True)
   self.assertEqual(changed,'')
+class WrapperTests(unittest.TestCase):
+ def test_real_wrapper_argv_reaches_runtime(self):
+  import runpy,sys
+  from unittest.mock import patch
+  wrapper=Path(__file__).with_name('launch-6871.py')
+  argv=[str(wrapper),'--variant','new-path','--source-root','/tmp/exact-source','60','run49-offline-test','--capture-utility-boundary','--boundary-seats','2:6,3:6']
+  with patch.object(sys,'argv',argv),patch('subprocess.call',return_value=0) as call:
+   with self.assertRaises(SystemExit) as exit:runpy.run_path(str(wrapper),run_name='__main__')
+  self.assertEqual(exit.exception.code,0)
+  forwarded=call.call_args.args[0]
+  self.assertIn('--capture-utility-boundary',forwarded)
+  self.assertEqual(forwarded[forwarded.index('--boundary-seats')+1],'2:6,3:6')
+  self.assertEqual(Path(forwarded[2]).name,'runtime-6871.py')
+ def test_disk_precheck_boundary(self):
+  from unittest.mock import Mock
+  node=next(n for n in TREE.body if isinstance(n,ast.FunctionDef) and n.name=='boundary_disk_precheck')
+  disk=Mock();scope={'shutil':disk}
+  exec(compile(ast.Module(body=[node],type_ignores=[]),'<disk-precheck>','exec'),scope)
+  check=scope['boundary_disk_precheck']
+  self.assertIsNone(check('/unused',False));disk.disk_usage.assert_not_called()
+  disk.disk_usage.return_value.free=20*1024**3-1
+  with self.assertRaises(RuntimeError):check('/logs',True)
+  disk.disk_usage.return_value.free=20*1024**3
+  self.assertEqual(check('/logs',True)['freeBytes'],20*1024**3)
+ def test_precheck_before_guard_and_launch(self):
+  self.assertLess(SOURCE.index('boundary_disk=boundary_disk_precheck'),SOURCE.index("manifest['guardInvocation']"))
+  self.assertIn('boundaryCapturePreflight=boundary_disk',SOURCE)
 if __name__=='__main__':unittest.main()
