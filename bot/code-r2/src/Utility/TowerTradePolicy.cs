@@ -73,7 +73,7 @@ public sealed class TowerTradePolicy
     public TowerTradeDecision ChoosePressure(TowerTradeObservation frame)
     {
         if(!p.Enabled)return Reject("Disabled");
-        Observe(frame);var best=Reject("NoSupportedTowerTrade");
+        Observe(frame);if(!reliable)return Reject("IncompleteDamageEvidence");var best=Reject("NoSupportedTowerTrade");
         foreach(var target in frame.Targets.AsSpan())
         {
             if(!Fresh(target.Kind,frame,out var kind)||kind is not (EntityKind.Guardian or EntityKind.Walker or EntityKind.OtherStructure))continue;

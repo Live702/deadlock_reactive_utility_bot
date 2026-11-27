@@ -33,8 +33,8 @@ public sealed class TradeTests
     [Fact] public void SupportedWaveSelectsPressureAtActivityLevelWithoutNegativeRankTax()
     {
         var result=Policy().ChoosePressure(Frame());Assert.True(result.Target.HasValue);Assert.True(result.Rank<0);
-        var applied=TowerTradeCompatibility.PressureScore(true,result,E(-100));Assert.True(applied.TryValue(out float activityValue));Assert.Equal(result.Score,activityValue);
-        var chosen=new UtilitySelector().Select([new(new(ActivityKind.LanePresence,0,0),E(2)),new(new(ActivityKind.PressureStructure,2,0),applied),new(new(ActivityKind.RetreatHeal,0,0),E(0))],new OptionAssessment[3],null);
+        var applied=TowerTradeCompatibility.PressureScore(true,result,E(-100));Assert.True(applied.TryValue(out float activityValue));Assert.InRange(activityValue,-100,-96);Assert.True(activityValue>-100);
+        var chosen=new UtilitySelector().Select([new(new(ActivityKind.LanePresence,0,0),E(2)),new(new(ActivityKind.PressureStructure,2,0),TowerTradeCompatibility.PressureScore(true,result,E(1))),new(new(ActivityKind.RetreatHeal,0,0),E(0))],new OptionAssessment[3],null);
         Assert.Equal(ActivityKind.PressureStructure,chosen.Key.Kind);Assert.True(result.ProjectedOutgoing>result.ProjectedIncoming);
     }
     [Fact] public void TakingTowerDamageCanBeWorthwhileButLosingPokesAreRefused()
@@ -97,6 +97,96 @@ public sealed class TradeTests
         Assert.False(Policy().ChoosePressure(Frame() with{DamageFeedComplete=Missing<bool>()}).Target.HasValue);
         Assert.False(Policy().ChoosePressure(Frame(Target() with{Enemy=Known(false)})).Target.HasValue);
         Assert.False(Policy().ChoosePressure(Frame(Target() with{Health=Known(new Hp(5000),9),Alive=Known(true,9)})).Target.HasValue);
+    }
+    [Fact] public void KillProjectionIncludesEntryTimeBeforeTargetEscapes()
+    {
+        var target=Dive(100) with{InWeaponRange=Known(false),ApproachTime=Known(new Seconds(3)),TargetAvailableFor=Known(new Seconds(2))};
+        var f=Frame(target,dps:200);var policy=Policy();policy.Observe(f);
+        var decision=policy.Assess(f,target);
+        Assert.False(decision.DiveAuthorized);Assert.Equal("DiveNeedsKillAndSafeExit",decision.Reason);
+    }
+    [Fact] public void TowerWithoutWaveRequiresKillAndSafeExitEvenWhenRawTradeIsPositive()
+    {
+        var result=Policy().ChoosePressure(Frame(Target(wave:0,tank:0),dps:1000));
+        Assert.False(result.Target.HasValue);Assert.Equal("DiveNeedsKillAndSafeExit",result.Reason);
+    }
+    private static TradeTargetObservation RefreshTarget(TradeTargetObservation t,double time)
+    {
+        Fact<T> Fresh<T>(Fact<T> f)=>f with{Evidence=Known(0,time).Evidence};
+        return t with{Kind=Fresh(t.Kind),Enemy=Fresh(t.Enemy),Alive=Fresh(t.Alive),Health=Fresh(t.Health),Distance=Fresh(t.Distance),
+            InWeaponRange=Fresh(t.InWeaponRange),FriendlyWaveCount=Fresh(t.FriendlyWaveCount),FriendlyTankProbability=Fresh(t.FriendlyTankProbability),
+            StructureDps=Fresh(t.StructureDps),DefenderDps=Fresh(t.DefenderDps),ApproachTime=Fresh(t.ApproachTime),EscapeTime=Fresh(t.EscapeTime),
+            SafeExit=Fresh(t.SafeExit),TargetAvailableFor=Fresh(t.TargetAvailableFor),HitProbability=Fresh(t.HitProbability),KillModelComplete=Fresh(t.KillModelComplete)};
+    }
+    [Fact] public void IncompleteFeedSuppressesUntilQuietRecoveryAndDiscardsOldCredits()
+    {
+        var policy=Policy();var good=Frame(damage:[Damage(0,1000)]);
+        Assert.True(policy.ChoosePressure(good).Target.HasValue);
+        var gap=good with{DamageFeedComplete=Known(false),Damage=new([])};
+        Assert.Equal("IncompleteDamageEvidence",policy.ChoosePressure(gap).Reason);
+        var still=Frame(RefreshTarget(Target(),14.99),time:14.99);
+        Assert.Equal("IncompleteDamageEvidence",policy.ChoosePressure(still).Reason);
+        var recovered=policy.ChoosePressure(Frame(RefreshTarget(Target(),15.01),time:15.01));
+        Assert.True(recovered.Target.HasValue);Assert.Equal(0,recovered.AggregateOutgoing);
+        var persistent=Frame(RefreshTarget(Target(),16),time:16) with{DamageFeedComplete=Known(false,16)};
+        Assert.Equal("IncompleteDamageEvidence",policy.ChoosePressure(persistent).Reason);
+        Assert.Equal("IncompleteDamageEvidence",policy.ChoosePressure(Frame(RefreshTarget(Target(),20),time:20)).Reason);
+        Assert.True(policy.ChoosePressure(Frame(life:2)).Target.HasValue);
+    }
+    [Fact] public void PublicDeathPlusAppliedOwnedLethalConfirmsExactlyOncePerLife()
+    {
+        var observer=new Bot.Perception.TowerKillConfirmation();var victim=Target().Entity;var now=Frame().Envelope.Issued;
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,now,now));
+        observer.AppliedDamage(Actor(),victim,now,100,50);
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,now,now));
+        observer.AppliedDamage(Actor(),victim,now,100,100);
+        Assert.False(observer.ConfirmPublicDeath(Actor(2),victim,now,now));
+        observer.AppliedDamage(Actor(),victim,now,100,100);
+        Assert.True(observer.ConfirmPublicDeath(Actor(),victim,now,now));
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,now,now));
+        var p=Policy();var confirmed=Damage(0) with{ConfirmedOwnKill=true};
+        var result=p.ChoosePressure(Frame(damage:[confirmed]));
+        var duplicate=p.ChoosePressure(Frame(damage:[confirmed]));
+        Assert.Equal(result.Score,duplicate.Score);Assert.True(result.Score>Policy().ChoosePressure(Frame()).Score);
+    }
+    [Fact] public void KillJoinRejectsStaleFutureAndWrongGenerationNotices()
+    {
+        var observer=new Bot.Perception.TowerKillConfirmation();var victim=Target().Entity;var now=Frame().Envelope.Issued;
+        observer.AppliedDamage(Actor(),victim,now,100,100);
+        var later=now with{Simulation=new(11.1)};
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,later,later));
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,now,now with{Simulation=new(10.3)}));
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,now with{Simulation=new(10.1)},now));
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim with{Generation=new(2)},now,now));
+    }
+    [Theory][InlineData("cautious")][InlineData("aggressive")]
+    public void CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(string persona)
+    {
+        using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"profiles","leash-"+persona+".json")));
+        var hpProfile=LeashHealthProfile.Read(json.RootElement.GetProperty("activityHealth"));
+        Estimate Common(ActivityKind kind,float position,float hp=1000)=>LeashActivityScoring.Score(position,0,E(0),E(hp),E(1000),E(0),hpProfile,new(kind,0,0),null,new float[7],out _);
+        var selector=new UtilitySelector();var policy=Policy();
+        for(int tick=0;tick<6;tick++)
+        {
+            double time=10+tick*.1;bool supported=tick%2==0;
+            var target=RefreshTarget(Target(wave:1,tank:supported?1:0) with{EscapeTime=Known(new Seconds(2))},time);
+            var trade=policy.ChoosePressure(Frame(target,time:time));
+            if(!supported)Assert.Equal("NegativeExchangeWithoutKill",trade.Reason);
+            var common=Common(ActivityKind.PressureStructure,1);
+            var pressure=TowerTradeCompatibility.PressureScore(true,trade,common);
+            var choice=selector.Select([new(new(ActivityKind.LanePresence,0,0),Common(ActivityKind.LanePresence,1)),
+                new(new(ActivityKind.PressureStructure,2,0),pressure),new(new(ActivityKind.RetreatHeal,0,0),Common(ActivityKind.RetreatHeal,0))],new OptionAssessment[3],null);
+            Assert.Equal(supported?ActivityKind.PressureStructure:ActivityKind.LanePresence,choice.Key.Kind);
+            Assert.True(pressure.TryValue(out float actual));
+            if(supported)Assert.InRange(actual,2,1+TowerTradeCompatibility.MaximumTradeOpportunity);
+        }
+        var positive=Policy().ChoosePressure(Frame());
+        var penalized=TowerTradeCompatibility.PressureScore(true,positive,Common(ActivityKind.PressureStructure,-20));
+        Assert.True(penalized.TryValue(out float score));Assert.True(score<0); // location penalty is not erased
+        var low=selector.Select([new(new(ActivityKind.LanePresence,0,0),Common(ActivityKind.LanePresence,1,100)),
+            new(new(ActivityKind.PressureStructure,2,0),TowerTradeCompatibility.PressureScore(true,positive,Common(ActivityKind.PressureStructure,1,100))),
+            new(new(ActivityKind.RetreatHeal,0,0),Common(ActivityKind.RetreatHeal,0,100))],new OptionAssessment[3],null);
+        Assert.Equal(ActivityKind.RetreatHeal,low.Key.Kind);
     }
     [Theory][InlineData("cautious")][InlineData("aggressive")]
     public void OffAndNonPressurePathsMatchPinnedLegacySideBySide(string persona)
