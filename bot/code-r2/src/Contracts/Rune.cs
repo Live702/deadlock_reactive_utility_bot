@@ -15,3 +15,10 @@ public readonly record struct RuneMeleeObservation(BotSession Actor,int Tick,dou
     bool BindingKnown,bool? Ready);
 public enum RuneMeleeAction { None, HoldHeavy, Release }
 public readonly record struct RuneMeleeDecision(RuneMeleeAction Action,int Attempts,bool Exhausted,string Reason);
+
+// Public static site and timing permit inspection, never a pickup/fire grant.
+public readonly record struct RuneApproachObservation(MessageEnvelope Envelope,double MatchSeconds,int Site,
+    WorldPoint Self,WorldPoint SitePosition,float Health,float MaximumHealth,PhaseSafetyState Safety,
+    float WaveOpportunityCost,float? ExpectedDamage,bool KnownConsumedThisWindow);
+public readonly record struct RuneApproachDecision(bool Offer,int Site,WorldPoint Destination,float Score,string Reason);
+public enum RuneVisitStage { Idle,Approaching,Inspecting,Engaging,Backoff }
