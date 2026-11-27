@@ -135,9 +135,16 @@ def main():
  if not a.watch:p.error('explicit bind or prepare-only watch required')
  while True:
   for stage in sorted(PROJECT.glob('bot-*/prep/staging-receipt.json'),reverse=True):
+   eligible=False
    try:
-    out=bind(a.prep,stage.parents[1]);notify_ready(out);print('PREPARED_NO_LAUNCH',out,flush=True);return 0
+    candidate=read(stage);runtime=stage.parents[1];live=versions('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/steam.inf');isolated=versions(runtime/'server/game/citadel/steam.inf')
+    eligible=candidate.get('status','').startswith('STAGING_COMPLETE') and live==isolated
+    if not eligible:raise ValueError('No complete staging for current live version')
+    out=bind(a.prep,runtime);notify_ready(out);print('PREPARED_NO_LAUNCH',out,flush=True);return 0
    except Exception as e:
-    status=a.prep/'WATCH_STATUS.json';temporary=status.with_suffix('.partial');temporary.write_text(json.dumps(dict(status='WAITING_VERIFIED_SETTLED_STAGING',lastStage=str(stage),reason=str(e),serverLaunched=False,utc=datetime.datetime.now(datetime.timezone.utc).isoformat())));temporary.replace(status)
+    status=a.prep/'WATCH_STATUS.json';temporary=status.with_suffix('.partial');temporary.write_text(json.dumps(dict(status='BLOCKED_DRY_GUARD' if eligible else 'WAITING_VERIFIED_SETTLED_STAGING',lastStage=str(stage),reason=str(e),serverLaunched=False,utc=datetime.datetime.now(datetime.timezone.utc).isoformat())));temporary.replace(status)
+    if eligible:
+     subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 held preparation dry guard BLOCKED'],input='No server launched. Held settled preparation refused: '+str(e)+'; status '+str(status),text=True,check=True)
+     return 3
   time.sleep(30)
 if __name__=='__main__':raise SystemExit(main())
