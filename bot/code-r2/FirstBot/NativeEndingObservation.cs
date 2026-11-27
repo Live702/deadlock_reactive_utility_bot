@@ -1,0 +1,42 @@
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+
+// Game-binding producer. Called inside PolicyPerception after current own sight;
+// its output is stripped by PolicyFields unless that exact field is admitted.
+internal static class NativeEndingObservation
+{
+    internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_ENDING_CONTENT")=="1";
+    internal static ObservedEntity Enrich(CCitadelPlayerPawn observer,CBaseEntity entity,ObservedEntity fact,VisibilityEvidence evidence)
+    {
+        if(!Enabled||evidence.State!=Visibility.Visible||!evidence.SelfLineOfFire
+            ||!evidence.Fields.HasFlag(PolicyField.EndingObjective))return fact;
+        bool? damageable=null,pit=null;int? phase=null,state=null;bool transitioning=false;
+        try
+        {
+            if(entity.ModifierProp is{} modifiers)
+                damageable=!modifiers.HasModifierState(EModifierState.Invulnerable)
+                    &&!modifiers.HasModifierState(EModifierState.BulletInvulnerable);
+            if(entity.Schema is Schema.CNPC_Boss_Tier3 patron)
+            {
+                phase=(int)patron.m_ePhase;state=(int)patron.m_eAliveState;
+                transitioning=patron.m_ePhase==Schema.ETier3Phase_t.ETier3Phase_Transforming
+                    ||patron.m_eAliveState is Schema.ETier3State_t.ETier3State_Falling or Schema.ETier3State_t.ETier3State_Dying;
+                pit=observer.ModifierProp?.HasModifierState(EModifierState.InTier3Phase2BossPit);
+            }
+            if(entity.Schema is Schema.CCitadel_Destroyable_Building shrine)
+            {
+                int health=shrine.m_nBuildingHealth;bool destroyed=shrine.m_bDestroyed;
+                fact=fact with{Alive=destroyed?false:health>0?true:null,VisibleHealth=health};
+                damageable=damageable is{} canDamage?canDamage&&shrine.m_bActive&&!destroyed&&health>0:null;
+            }
+            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit)};
+        }
+        catch(Exception error)
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_FACT_UNKNOWN",new{actor=observer.EntityHandle,
+                target=entity.EntityHandle,tick=GlobalVars.TickCount,reason=error.GetType().Name});
+            return fact with{EndingObjective=null};
+        }
+    }
+}

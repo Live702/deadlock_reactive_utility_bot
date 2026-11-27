@@ -63,11 +63,13 @@ public sealed class PolicyPerception : N5PluginBase
                 var observed=SharedWorldFact(entity,pawn.TeamNum);
                 observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
-                if(consumer=="leash-plan"&&observed.Kind=="Structure"&&entity.TeamNum!=pawn.TeamNum)
+                if(consumer=="leash-plan"&&(observed.Kind=="Structure"||NativeEndingObservation.Enabled&&observed.Kind=="NeutralUnit"&&observed.StructureRole=="mid-boss")&&entity.TeamNum!=pawn.TeamNum)
                 {
                     var seenStructure=TeamKnowledge.ObserveAction(pawn,entity,consumer);
-                    if(seenStructure.State==Visibility.Visible)visibility[entity.EntityHandle]=seenStructure with {Fields=seenStructure.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget|PolicyField.StructureWindup};
+                    if(seenStructure.State==Visibility.Visible)visibility[entity.EntityHandle]=seenStructure with {Fields=seenStructure.Fields|(observed.Kind=="Structure"?PolicyFields.MapPublic:PolicyField.StructureIdentity)|PolicyField.VisibleStructureTarget|PolicyField.StructureWindup};
                 }
+                if(NativeEndingObservation.Enabled&&(observed.Kind=="Structure"||observed.Kind=="NeutralUnit"&&observed.StructureRole=="mid-boss")&&visibility[entity.EntityHandle] is{State:Visibility.Visible,SelfLineOfFire:true} objectiveSight)
+                    visibility[entity.EntityHandle]=objectiveSight with{Fields=objectiveSight.Fields|PolicyField.EndingObjective|PolicyField.StructureIdentity|PolicyField.SelfLineOfFire};
                 if(consumer=="leash-plan"&&HeroFinisherAdmission.Enabled&&observed.Kind=="EnemyHero"
                     &&visibility[entity.EntityHandle] is{State:Visibility.Visible,SelfLineOfFire:true} heroSight&&heroSight.Observer==pawn.EntityHandle)
                     visibility[entity.EntityHandle]=heroSight with {Fields=heroSight.Fields|PolicyField.ExactHeroResources|PolicyField.VisibleResources};
@@ -106,6 +108,8 @@ public sealed class PolicyPerception : N5PluginBase
         var self=new ObservedEntity(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive);
         var rawFact=SharedWorldFact(target,pawn.TeamNum);
         if(evidence.State==Visibility.Visible&&rawFact.Kind=="Structure")evidence=evidence with {Fields=evidence.Fields|PolicyFields.MapPublic|PolicyField.VisibleStructureTarget|PolicyField.StructureWindup};
+        if(NativeEndingObservation.Enabled&&(rawFact.Kind=="Structure"||rawFact.Kind=="NeutralUnit"&&rawFact.StructureRole=="mid-boss")&&evidence is{State:Visibility.Visible,SelfLineOfFire:true})
+            evidence=evidence with{Fields=evidence.Fields|PolicyField.EndingObjective|PolicyField.StructureIdentity};
         var fact=NativeLeashObservation.Enrich(pawn,target,rawFact,evidence);
         var raw=new DiagnosticFrame(GlobalVars.CurTime,new[]{self,fact});var visible=new Dictionary<uint,VisibilityEvidence>{{target.EntityHandle,evidence}};
         var frame=Audit.Issue(PerceptionBoundary.Project(raw,pawn.EntityHandle,visible,0,observer),"leash-firing",GlobalVars.TickCount,PerceptionBoundary.Diagnose(raw,pawn.EntityHandle,visible,0));

@@ -18,6 +18,8 @@ internal sealed class LegacyNativeFocusReader:ILegacyFocusReader<NativeFocusCont
         var frame=PolicyPerception.Capture(context.Pawn,context.Candidates,"native-aim-utility-target",requireSelfShot:true);
         var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==focus&&e.Alive==true);
         if(seen==null)return false;
+        if(NativeEndingObservation.Enabled&&!EndingAttackAdmission.AllowsFocus(seen))
+        {chosen=0;return false;}
         // Preserve the original chosen-before-mapping side-effect order, even
         // if a later getter throws. Do not reuse a previous positive admission.
         chosen=seen.Handle;

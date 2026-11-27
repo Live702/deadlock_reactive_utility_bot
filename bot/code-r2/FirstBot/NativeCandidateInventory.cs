@@ -7,7 +7,7 @@ using MetaBot.Model;
 // Identity-only candidate index. No policy fields or perception leases are retained.
 internal static class NativeCandidateInventory
 {
-    internal const int Trooper=0,Hero=1,Guardian=2,Walker=3,Barrack=4,Building=5,Patron=6,Neutral=7,Punchable=8,Pickup=9,Categories=10;
+    internal const int Trooper=0,Hero=1,Guardian=2,Walker=3,Barrack=4,Building=5,Patron=6,Neutral=7,Punchable=8,Pickup=9,MidBoss=10,Categories=11;
     private static CandidateIdentityIndex Index=new(Categories),AuditIndex=new(Categories);
     private static readonly uint[] ActualAudit=new uint[16384],ExpectedAudit=new uint[16384];
     private static readonly List<uint> Missing=new(16384),Extra=new(16384);
@@ -22,6 +22,14 @@ internal static class NativeCandidateInventory
     {
         // The same ordered native class/designer groups as the legacy scan.
         var schema=entity.Schema;
+        if(NativeEndingObservation.Enabled)
+        {
+            if(schema is Schema.CNPC_MidBoss)return MidBoss;
+            if(schema is Schema.CNPC_TrooperBoss)return Guardian;
+            if(schema is Schema.CNPC_Boss_Tier2)return Walker;
+            if(schema is Schema.CNPC_BarrackBoss)return Barrack;
+            if(schema is Schema.CNPC_Boss_Tier3)return Patron;
+        }
         if(entity is CNPC_Trooper || schema is Schema.CNPC_Trooper)return Trooper;
         if(entity is CCitadelPlayerPawn || schema is Schema.CCitadelPlayerPawn)return Hero;
         if(schema is Schema.CNPC_TrooperBoss)return Guardian;
@@ -47,6 +55,14 @@ internal static class NativeCandidateInventory
         Add(Entities.ByDesignerName("destroyable_building"),Building);
         Add(StructureIdentityInventory.For(2),Barrack);Add(StructureIdentityInventory.For(1),Walker);Add(StructureIdentityInventory.For(0),Guardian);
         Add(Entities.ByClass<CCitadelPlayerPawn>(),Hero);Add(Entities.ByClass<CNPC_Trooper>(),Trooper);
+        if(NativeEndingObservation.Enabled)
+        {
+            // Explicit objective identity wins an inherited Trooper match, in
+            // both lifecycle classification and audit reconstruction.
+            Add(StructureIdentityInventory.For(0),Guardian);Add(StructureIdentityInventory.For(1),Walker);
+            Add(StructureIdentityInventory.For(2),Barrack);Add(StructureIdentityInventory.For(3),Patron);
+            Add(GameEntities.OfType<Schema.CNPC_MidBoss>().Select(s=>s.Entity).OfType<CBaseEntity>(),MidBoss);
+        }
     }
     internal static void Prime()
     {
