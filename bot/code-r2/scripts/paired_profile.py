@@ -103,3 +103,11 @@ def install_bundle(plan,backup):
    if existed:shutil.copy2(backup/target.name,target)
    else:target.unlink()
   raise
+
+
+def configure_kinematic_capture(plan, env):
+ """Own-movement 1x six-seat tests use the existing unsampled worker path."""
+ full=(plan.get('hostTimescale')==1 and plan.get('fixture',{}).get('actors')==6
+       and plan.get('executors',{}).get('2')=='ours')
+ if full:env['N5_EVIDENCE_PRIORITY']='0'
+ return full

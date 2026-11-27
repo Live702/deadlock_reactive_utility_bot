@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 from cryptography import x509
 TOOL_ROOT=Path(__file__).resolve().parents[1]
-from paired_profile import read,sha,stage_guard
+from paired_profile import read,sha,stage_guard,configure_kinematic_capture
 PROFILE_PATH=Path(os.environ['N5_RUNTIME_PROFILE']).resolve()
 if sha(PROFILE_PATH)!=os.environ['N5_RUNTIME_PROFILE_SHA256']:raise RuntimeError('Held profile SHA mismatch')
 PROFILE=read(PROFILE_PATH)
@@ -73,7 +73,8 @@ def configure_twelve(env,enabled,approved=False,validation=False,run_id='',reque
         if approved==validation:raise RuntimeError('Choose exactly validation-only or reviewed-birth twelve mode')
         if env.get('N5_DELEGATION_HOLD_EXPERIMENT')=='1':raise RuntimeError('Twelve mode requires HOLD OFF')
         if any(k not in requested for k in ('N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR')):raise RuntimeError('Twelve mode requires explicit team executor configuration')
-        env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # no full NativeB nested capture in12 profile
+        full_rate_kinematics=configure_kinematic_capture(PROFILE,env)
+    env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # no full NativeB nested capture in12 profile
     env.update(N5_LEASH_TWELVE='1' if enabled else '0',N5_TWELVE_BIRTHS_APPROVED='1' if enabled and approved else '0',N5_TWELVE_VALIDATE_ONLY='1' if enabled and validation else '0',N5_LEASH_RUN_ID=run_id)
 def live_hashes():
     result=[]
@@ -293,6 +294,7 @@ def main():
     if PROFILE.get('runNumber')==64:env.update(N5_PHASE_TRANSITION_FIX='1',N5_SUSTAINED_WORKING_RANGE='1',N5_SIDE_CAMP_WAVE_EXCEPTION='1',N5_PHASE_RUNE='1')
     if PROFILE.get('nativeFlags'):
         env.update({k:str(v) for k,v in PROFILE['nativeFlags'].items()})
+    full_rate_kinematics=configure_kinematic_capture(PROFILE,env)
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
@@ -314,7 +316,7 @@ def main():
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(evidencePolicy=dict(priority=env.get('N5_EVIDENCE_PRIORITY')=='1',criticalReservedCapacity=8192,traceSampling='1 of16 packets; exact seen/sampled counters in worker stats',castEvidence='exact non-overlapping per-actor/life/name/event count buckets when priority ON; not individual successful-cast proof',overflow='critical fallback exact record in N5_PRIORITY_FALLBACK stdout; all failures disclosed per class'),outcomeDemo=bool(PROFILE.get('outcomeDemo')),hostTimescaleRequested=timescale,hostTimescaleScope='requested native cvar; achieved speed requires game-time/wall-time observation',boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    manifest=dict(evidencePolicy=dict(priority=env.get('N5_EVIDENCE_PRIORITY')=='1',criticalReservedCapacity=8192,traceSampling='all packets; exact drops/counters in worker stats' if env.get('N5_EVIDENCE_PRIORITY')!='1' else '1 of16 packets; exact seen/sampled counters in worker stats',fullRateKinematics=full_rate_kinematics,castEvidence='exact non-overlapping per-actor/life/name/event count buckets when priority ON; not individual successful-cast proof',overflow='critical fallback exact record in N5_PRIORITY_FALLBACK stdout; all failures disclosed per class'),outcomeDemo=bool(PROFILE.get('outcomeDemo')),hostTimescaleRequested=timescale,hostTimescaleScope='requested native cvar; achieved speed requires game-time/wall-time observation',boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
