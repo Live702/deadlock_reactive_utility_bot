@@ -1,0 +1,1727 @@
+{
+  "type": "object",
+  "required": [
+    "schema",
+    "actor",
+    "life",
+    "decision",
+    "tick",
+    "time",
+    "phase",
+    "ordinal",
+    "complete",
+    "missingInputs",
+    "inputs",
+    "taps",
+    "captureSequence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "utility-boundary-v1"
+    },
+    "actor": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "life": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "decision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tick": {
+      "type": "integer"
+    },
+    "time": {
+      "type": "number"
+    },
+    "phase": {
+      "enum": [
+        "Plan.End",
+        "Apply.End",
+        "ApplyNativeInput.End"
+      ]
+    },
+    "ordinal": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "missingInputs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "profileRef": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "schema",
+                "profileId",
+                "sha256",
+                "actor",
+                "life"
+              ],
+              "properties": {
+                "schema": {
+                  "const": "utility-boundary-profile-v1"
+                },
+                "profileId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "actor": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "life": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "schema",
+                    "profileId",
+                    "sha256",
+                    "actor",
+                    "life"
+                  ],
+                  "properties": {
+                    "schema": {
+                      "const": "utility-boundary-profile-v1"
+                    },
+                    "profileId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "actor": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "life": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "preState": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "Handle",
+                "Controller",
+                "Team",
+                "Lane",
+                "Life",
+                "Decision",
+                "Activity",
+                "Focus",
+                "LastFace",
+                "TargetAt",
+                "EnteredAt",
+                "CommittedGoal",
+                "CommittedLife",
+                "CommittedAt",
+                "SelfPoseKnown",
+                "WasAlive",
+                "Range",
+                "Dps",
+                "Bullet",
+                "WeaponBound",
+                "WeaponRangeVerified",
+                "scene",
+                "parameters",
+                "runner",
+                "hold",
+                "hot",
+                "HotView",
+                "HotLife",
+                "HotPending",
+                "HotCancelNative",
+                "HotTriggerTick",
+                "HotResponseTick",
+                "Executor",
+                "delegation",
+                "NativeOrder",
+                "NativeFacingOrder",
+                "NativeAdmissionTick",
+                "NativeChosen",
+                "NativeInputCalls",
+                "nativeAim",
+                "stopped"
+              ],
+              "properties": {
+                "LastFace": {
+                  "type": "object"
+                },
+                "CommittedGoal": {
+                  "type": "object"
+                },
+                "scene": {
+                  "type": "object"
+                },
+                "parameters": {
+                  "type": "object"
+                },
+                "runner": {
+                  "type": "object"
+                },
+                "hold": {
+                  "type": "object"
+                },
+                "hot": {
+                  "type": "object"
+                },
+                "HotView": {
+                  "type": "object"
+                },
+                "delegation": {
+                  "type": "object"
+                },
+                "NativeOrder": {
+                  "type": "object"
+                },
+                "NativeFacingOrder": {
+                  "type": "object"
+                },
+                "Handle": {
+                  "type": "integer"
+                },
+                "Controller": {
+                  "type": "integer"
+                },
+                "Team": {
+                  "type": "integer"
+                },
+                "Lane": {
+                  "type": "integer"
+                },
+                "Life": {
+                  "type": "integer"
+                },
+                "Decision": {
+                  "type": "integer"
+                },
+                "Focus": {
+                  "type": "integer"
+                },
+                "CommittedLife": {
+                  "type": "integer"
+                },
+                "HotLife": {
+                  "type": "integer"
+                },
+                "HotTriggerTick": {
+                  "type": "integer"
+                },
+                "HotResponseTick": {
+                  "type": "integer"
+                },
+                "NativeAdmissionTick": {
+                  "type": "integer"
+                },
+                "NativeChosen": {
+                  "type": "integer"
+                },
+                "NativeInputCalls": {
+                  "type": "integer"
+                },
+                "SelfPoseKnown": {
+                  "type": "boolean"
+                },
+                "WasAlive": {
+                  "type": "boolean"
+                },
+                "WeaponBound": {
+                  "type": "boolean"
+                },
+                "WeaponRangeVerified": {
+                  "type": "boolean"
+                },
+                "HotPending": {
+                  "type": "boolean"
+                },
+                "HotCancelNative": {
+                  "type": "boolean"
+                },
+                "nativeAim": {
+                  "type": "boolean"
+                },
+                "stopped": {
+                  "type": "boolean"
+                },
+                "Range": {
+                  "type": "number"
+                },
+                "Dps": {
+                  "type": "number"
+                },
+                "Bullet": {
+                  "type": "number"
+                },
+                "Activity": {
+                  "type": "string"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "Handle",
+                    "Controller",
+                    "Team",
+                    "Lane",
+                    "Life",
+                    "Decision",
+                    "Activity",
+                    "Focus",
+                    "LastFace",
+                    "TargetAt",
+                    "EnteredAt",
+                    "CommittedGoal",
+                    "CommittedLife",
+                    "CommittedAt",
+                    "SelfPoseKnown",
+                    "WasAlive",
+                    "Range",
+                    "Dps",
+                    "Bullet",
+                    "WeaponBound",
+                    "WeaponRangeVerified",
+                    "scene",
+                    "parameters",
+                    "runner",
+                    "hold",
+                    "hot",
+                    "HotView",
+                    "HotLife",
+                    "HotPending",
+                    "HotCancelNative",
+                    "HotTriggerTick",
+                    "HotResponseTick",
+                    "Executor",
+                    "delegation",
+                    "NativeOrder",
+                    "NativeFacingOrder",
+                    "NativeAdmissionTick",
+                    "NativeChosen",
+                    "NativeInputCalls",
+                    "nativeAim",
+                    "stopped"
+                  ],
+                  "properties": {
+                    "LastFace": {
+                      "type": "object"
+                    },
+                    "CommittedGoal": {
+                      "type": "object"
+                    },
+                    "scene": {
+                      "type": "object"
+                    },
+                    "parameters": {
+                      "type": "object"
+                    },
+                    "runner": {
+                      "type": "object"
+                    },
+                    "hold": {
+                      "type": "object"
+                    },
+                    "hot": {
+                      "type": "object"
+                    },
+                    "HotView": {
+                      "type": "object"
+                    },
+                    "delegation": {
+                      "type": "object"
+                    },
+                    "NativeOrder": {
+                      "type": "object"
+                    },
+                    "NativeFacingOrder": {
+                      "type": "object"
+                    },
+                    "Handle": {
+                      "type": "integer"
+                    },
+                    "Controller": {
+                      "type": "integer"
+                    },
+                    "Team": {
+                      "type": "integer"
+                    },
+                    "Lane": {
+                      "type": "integer"
+                    },
+                    "Life": {
+                      "type": "integer"
+                    },
+                    "Decision": {
+                      "type": "integer"
+                    },
+                    "Focus": {
+                      "type": "integer"
+                    },
+                    "CommittedLife": {
+                      "type": "integer"
+                    },
+                    "HotLife": {
+                      "type": "integer"
+                    },
+                    "HotTriggerTick": {
+                      "type": "integer"
+                    },
+                    "HotResponseTick": {
+                      "type": "integer"
+                    },
+                    "NativeAdmissionTick": {
+                      "type": "integer"
+                    },
+                    "NativeChosen": {
+                      "type": "integer"
+                    },
+                    "NativeInputCalls": {
+                      "type": "integer"
+                    },
+                    "SelfPoseKnown": {
+                      "type": "boolean"
+                    },
+                    "WasAlive": {
+                      "type": "boolean"
+                    },
+                    "WeaponBound": {
+                      "type": "boolean"
+                    },
+                    "WeaponRangeVerified": {
+                      "type": "boolean"
+                    },
+                    "HotPending": {
+                      "type": "boolean"
+                    },
+                    "HotCancelNative": {
+                      "type": "boolean"
+                    },
+                    "nativeAim": {
+                      "type": "boolean"
+                    },
+                    "stopped": {
+                      "type": "boolean"
+                    },
+                    "Range": {
+                      "type": "number"
+                    },
+                    "Dps": {
+                      "type": "number"
+                    },
+                    "Bullet": {
+                      "type": "number"
+                    },
+                    "Activity": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "ownPrepared": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "scene",
+                "SelfPoseKnown",
+                "CommittedGoal",
+                "CommittedLife",
+                "CommittedAt",
+                "Range",
+                "Dps",
+                "Bullet",
+                "WeaponBound",
+                "WeaponRangeVerified",
+                "HotLife",
+                "HotView",
+                "hot",
+                "hold",
+                "HotPending",
+                "HotCancelNative",
+                "HotTriggerTick",
+                "HotResponseTick"
+              ],
+              "properties": {
+                "scene": {
+                  "type": "object"
+                },
+                "CommittedGoal": {
+                  "type": "object"
+                },
+                "HotView": {
+                  "type": "object"
+                },
+                "hot": {
+                  "type": "object"
+                },
+                "hold": {
+                  "type": "object"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "scene",
+                    "SelfPoseKnown",
+                    "CommittedGoal",
+                    "CommittedLife",
+                    "CommittedAt",
+                    "Range",
+                    "Dps",
+                    "Bullet",
+                    "WeaponBound",
+                    "WeaponRangeVerified",
+                    "HotLife",
+                    "HotView",
+                    "hot",
+                    "hold",
+                    "HotPending",
+                    "HotCancelNative",
+                    "HotTriggerTick",
+                    "HotResponseTick"
+                  ],
+                  "properties": {
+                    "scene": {
+                      "type": "object"
+                    },
+                    "CommittedGoal": {
+                      "type": "object"
+                    },
+                    "HotView": {
+                      "type": "object"
+                    },
+                    "hot": {
+                      "type": "object"
+                    },
+                    "hold": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "route": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "nativeTargetRefresh": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "Captured"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "reason"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "Skipped"
+                    },
+                    "reason": {
+                      "enum": [
+                        "SameTick",
+                        "RetreatHeal",
+                        "NoFocus",
+                        "InvalidTarget",
+                        "NotRunning"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "status"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "Captured"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "reason"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "Skipped"
+                        },
+                        "reason": {
+                          "enum": [
+                            "SameTick",
+                            "RetreatHeal",
+                            "NoFocus",
+                            "InvalidTarget",
+                            "NotRunning"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "position:0:plan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "purpose",
+                "evaluation",
+                "reference",
+                "attractionWeight",
+                "weights",
+                "enabled",
+                "ongoing",
+                "self",
+                "positions",
+                "proposals",
+                "shots",
+                "net",
+                "hold",
+                "DangerTerms",
+                "CommitmentCosts",
+                "CommittedGoal",
+                "StructureRouteCost",
+                "HotView",
+                "threatPrior",
+                "supportPrior",
+                "incumbent"
+              ],
+              "properties": {
+                "purpose": {
+                  "const": 0
+                },
+                "evaluation": {
+                  "const": "plan"
+                },
+                "positions": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "net": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "hold": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "DangerTerms": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "CommitmentCosts": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "reference": {
+                  "type": "object"
+                },
+                "weights": {
+                  "type": "object"
+                },
+                "self": {
+                  "type": "object"
+                },
+                "CommittedGoal": {
+                  "type": "object"
+                },
+                "HotView": {
+                  "type": "object"
+                },
+                "threatPrior": {
+                  "type": "object"
+                },
+                "supportPrior": {
+                  "type": "object"
+                },
+                "shots": {
+                  "type": "array"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "purpose",
+                    "evaluation",
+                    "reference",
+                    "attractionWeight",
+                    "weights",
+                    "enabled",
+                    "ongoing",
+                    "self",
+                    "positions",
+                    "proposals",
+                    "shots",
+                    "net",
+                    "hold",
+                    "DangerTerms",
+                    "CommitmentCosts",
+                    "CommittedGoal",
+                    "StructureRouteCost",
+                    "HotView",
+                    "threatPrior",
+                    "supportPrior",
+                    "incumbent"
+                  ],
+                  "properties": {
+                    "purpose": {
+                      "const": 0
+                    },
+                    "evaluation": {
+                      "const": "plan"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "net": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "hold": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "DangerTerms": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "CommitmentCosts": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "reference": {
+                      "type": "object"
+                    },
+                    "weights": {
+                      "type": "object"
+                    },
+                    "self": {
+                      "type": "object"
+                    },
+                    "CommittedGoal": {
+                      "type": "object"
+                    },
+                    "HotView": {
+                      "type": "object"
+                    },
+                    "threatPrior": {
+                      "type": "object"
+                    },
+                    "supportPrior": {
+                      "type": "object"
+                    },
+                    "shots": {
+                      "type": "array"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "position:1:plan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "purpose",
+                "evaluation",
+                "reference",
+                "attractionWeight",
+                "weights",
+                "enabled",
+                "ongoing",
+                "self",
+                "positions",
+                "proposals",
+                "shots",
+                "net",
+                "hold",
+                "DangerTerms",
+                "CommitmentCosts",
+                "CommittedGoal",
+                "StructureRouteCost",
+                "HotView",
+                "threatPrior",
+                "supportPrior",
+                "incumbent"
+              ],
+              "properties": {
+                "purpose": {
+                  "const": 1
+                },
+                "evaluation": {
+                  "const": "plan"
+                },
+                "positions": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "net": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "hold": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "DangerTerms": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "CommitmentCosts": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "reference": {
+                  "type": "object"
+                },
+                "weights": {
+                  "type": "object"
+                },
+                "self": {
+                  "type": "object"
+                },
+                "CommittedGoal": {
+                  "type": "object"
+                },
+                "HotView": {
+                  "type": "object"
+                },
+                "threatPrior": {
+                  "type": "object"
+                },
+                "supportPrior": {
+                  "type": "object"
+                },
+                "shots": {
+                  "type": "array"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "purpose",
+                    "evaluation",
+                    "reference",
+                    "attractionWeight",
+                    "weights",
+                    "enabled",
+                    "ongoing",
+                    "self",
+                    "positions",
+                    "proposals",
+                    "shots",
+                    "net",
+                    "hold",
+                    "DangerTerms",
+                    "CommitmentCosts",
+                    "CommittedGoal",
+                    "StructureRouteCost",
+                    "HotView",
+                    "threatPrior",
+                    "supportPrior",
+                    "incumbent"
+                  ],
+                  "properties": {
+                    "purpose": {
+                      "const": 1
+                    },
+                    "evaluation": {
+                      "const": "plan"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "net": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "hold": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "DangerTerms": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "CommitmentCosts": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "reference": {
+                      "type": "object"
+                    },
+                    "weights": {
+                      "type": "object"
+                    },
+                    "self": {
+                      "type": "object"
+                    },
+                    "CommittedGoal": {
+                      "type": "object"
+                    },
+                    "HotView": {
+                      "type": "object"
+                    },
+                    "threatPrior": {
+                      "type": "object"
+                    },
+                    "supportPrior": {
+                      "type": "object"
+                    },
+                    "shots": {
+                      "type": "array"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "position:2:plan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "purpose",
+                "evaluation",
+                "reference",
+                "attractionWeight",
+                "weights",
+                "enabled",
+                "ongoing",
+                "self",
+                "positions",
+                "proposals",
+                "shots",
+                "net",
+                "hold",
+                "DangerTerms",
+                "CommitmentCosts",
+                "CommittedGoal",
+                "StructureRouteCost",
+                "HotView",
+                "threatPrior",
+                "supportPrior",
+                "incumbent"
+              ],
+              "properties": {
+                "purpose": {
+                  "const": 2
+                },
+                "evaluation": {
+                  "const": "plan"
+                },
+                "positions": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "net": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "hold": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "DangerTerms": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "CommitmentCosts": {
+                  "type": "array",
+                  "minItems": 9,
+                  "maxItems": 9
+                },
+                "reference": {
+                  "type": "object"
+                },
+                "weights": {
+                  "type": "object"
+                },
+                "self": {
+                  "type": "object"
+                },
+                "CommittedGoal": {
+                  "type": "object"
+                },
+                "HotView": {
+                  "type": "object"
+                },
+                "threatPrior": {
+                  "type": "object"
+                },
+                "supportPrior": {
+                  "type": "object"
+                },
+                "shots": {
+                  "type": "array"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "purpose",
+                    "evaluation",
+                    "reference",
+                    "attractionWeight",
+                    "weights",
+                    "enabled",
+                    "ongoing",
+                    "self",
+                    "positions",
+                    "proposals",
+                    "shots",
+                    "net",
+                    "hold",
+                    "DangerTerms",
+                    "CommitmentCosts",
+                    "CommittedGoal",
+                    "StructureRouteCost",
+                    "HotView",
+                    "threatPrior",
+                    "supportPrior",
+                    "incumbent"
+                  ],
+                  "properties": {
+                    "purpose": {
+                      "const": 2
+                    },
+                    "evaluation": {
+                      "const": "plan"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "net": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "hold": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "DangerTerms": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "CommitmentCosts": {
+                      "type": "array",
+                      "minItems": 9,
+                      "maxItems": 9
+                    },
+                    "reference": {
+                      "type": "object"
+                    },
+                    "weights": {
+                      "type": "object"
+                    },
+                    "self": {
+                      "type": "object"
+                    },
+                    "CommittedGoal": {
+                      "type": "object"
+                    },
+                    "HotView": {
+                      "type": "object"
+                    },
+                    "threatPrior": {
+                      "type": "object"
+                    },
+                    "supportPrior": {
+                      "type": "object"
+                    },
+                    "shots": {
+                      "type": "array"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "clocks": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "nativeTickCount",
+                "curTime",
+                "frameTime"
+              ],
+              "properties": {
+                "nativeTickCount": {
+                  "type": "integer"
+                },
+                "curTime": {
+                  "type": "number"
+                },
+                "frameTime": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "nativeTickCount",
+                    "curTime",
+                    "frameTime"
+                  ],
+                  "properties": {
+                    "nativeTickCount": {
+                      "type": "integer"
+                    },
+                    "curTime": {
+                      "type": "number"
+                    },
+                    "frameTime": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "admission:native-aim-utility-target": {
+          "type": "object"
+        },
+        "runner:before": {
+          "type": "object"
+        },
+        "runner:after": {
+          "type": "object"
+        },
+        "usercmd:before": {
+          "type": "object"
+        },
+        "usercmd:after": {
+          "type": "object"
+        },
+        "applySkipped": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "reason",
+                "WasAlive"
+              ],
+              "properties": {
+                "reason": {
+                  "const": "actual Apply returned before Runner.Tick"
+                },
+                "WasAlive": {
+                  "const": false
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type",
+                "fields"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "required": [
+                    "reason",
+                    "WasAlive"
+                  ],
+                  "properties": {
+                    "reason": {
+                      "const": "actual Apply returned before Runner.Tick"
+                    },
+                    "WasAlive": {
+                      "const": false
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "scalarCommandIntent": {
+          "type": "object"
+        }
+      }
+    },
+    "taps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "ordinal",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "captureSequence": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:metabot:utility-boundary-controller-v1",
+  "title": "Run49 legacy controller boundary contract; structural conformance only",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "missingInputs": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": true
+          },
+          "phase": {
+            "const": "Plan.End"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "required": [
+              "profileRef",
+              "clocks",
+              "preState",
+              "ownPrepared",
+              "route",
+              "laneGeometry",
+              "policyFrame",
+              "belief",
+              "scene",
+              "targets",
+              "combatants",
+              "frontBundle",
+              "weapon",
+              "risk",
+              "output",
+              "position:0:plan",
+              "position:1:plan",
+              "position:2:plan"
+            ],
+            "properties": {
+              "output": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "selected",
+                      "options",
+                      "optionTrace",
+                      "terms",
+                      "approximate",
+                      "Activity",
+                      "Focus",
+                      "LastFace",
+                      "TargetAt",
+                      "EnteredAt",
+                      "CommittedGoal",
+                      "runner",
+                      "parameters",
+                      "command"
+                    ],
+                    "properties": {}
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "fields"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "fields": {
+                        "type": "object",
+                        "required": [
+                          "selected",
+                          "options",
+                          "optionTrace",
+                          "terms",
+                          "approximate",
+                          "Activity",
+                          "Focus",
+                          "LastFace",
+                          "TargetAt",
+                          "EnteredAt",
+                          "CommittedGoal",
+                          "runner",
+                          "parameters",
+                          "command"
+                        ],
+                        "properties": {}
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": true
+          },
+          "phase": {
+            "const": "Apply.End"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "required": [
+              "profileRef",
+              "clocks",
+              "preState",
+              "ownPrepared",
+              "route",
+              "nativeTargetRefresh",
+              "output",
+              "laneGeometry",
+              "scene"
+            ],
+            "properties": {
+              "output": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "command",
+                      "runner",
+                      "parameters",
+                      "Activity",
+                      "Focus",
+                      "NativeChosen",
+                      "NativeAdmissionTick"
+                    ],
+                    "properties": {}
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "fields"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "fields": {
+                        "type": "object",
+                        "required": [
+                          "command",
+                          "runner",
+                          "parameters",
+                          "Activity",
+                          "Focus",
+                          "NativeChosen",
+                          "NativeAdmissionTick"
+                        ],
+                        "properties": {}
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "runner:before",
+                  "runner:after"
+                ]
+              },
+              {
+                "required": [
+                  "applySkipped"
+                ]
+              }
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "nativeTargetRefresh": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "status": {
+                              "const": "Captured"
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ]
+                        },
+                        {
+                          "properties": {
+                            "fields": {
+                              "properties": {
+                                "status": {
+                                  "const": "Captured"
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fields"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "admission:native-aim-utility-target"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "complete": {
+            "const": true
+          },
+          "phase": {
+            "const": "ApplyNativeInput.End"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "required": [
+              "profileRef",
+              "clocks",
+              "preState",
+              "route",
+              "nativeTargetRefresh",
+              "output",
+              "laneGeometry",
+              "scene",
+              "usercmd:before",
+              "usercmd:after",
+              "scalarCommandIntent"
+            ],
+            "properties": {
+              "output": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "command",
+                      "runner",
+                      "parameters",
+                      "Activity",
+                      "Focus",
+                      "NativeChosen",
+                      "NativeAdmissionTick"
+                    ],
+                    "properties": {}
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "fields"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "fields": {
+                        "type": "object",
+                        "required": [
+                          "command",
+                          "runner",
+                          "parameters",
+                          "Activity",
+                          "Focus",
+                          "NativeChosen",
+                          "NativeAdmissionTick"
+                        ],
+                        "properties": {}
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "nativeTargetRefresh": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "status": {
+                              "const": "Captured"
+                            }
+                          },
+                          "required": [
+                            "status"
+                          ]
+                        },
+                        {
+                          "properties": {
+                            "fields": {
+                              "properties": {
+                                "status": {
+                                  "const": "Captured"
+                                }
+                              },
+                              "required": [
+                                "status"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "fields"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "admission:native-aim-utility-target"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$comment": "complete refers only to this boundary slice. Full coverage requires independent callback ledger and n6 validation; phase presence does not prove it."
+}
