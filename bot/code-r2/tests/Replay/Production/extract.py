@@ -5,7 +5,7 @@ HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 parser=argparse.ArgumentParser();parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason');args=parser.parse_args()
 if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
 pins=json.loads((HERE/'source-pins.json').read_text())
-paths=set(pins['files'])|{'FirstBot/PerceptionRange.cs'}
+paths=set(pins['files'])|{'FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs'}
 paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name!='Subject.Generated.cs'}
 if args.review_repin:
@@ -43,7 +43,8 @@ for sig in ['private static void RefreshNativeTarget(','private static void SetN
 body=block(main,'internal static bool Apply(');prefix=body[:body.index('        FiringLease proof=')]
 parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')
 manifest.append({'path':main,'signature':'Apply prefix through native-aim dispatch','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
-body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(a.Executor==LeashMovementExecutor.Delegation)')]
+body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        // Explicit common Hold')]
+parts.append(next(line for line in (ROOT/'FirstBot/LeashingNativeController.HoldDelivery.cs').read_text().splitlines() if 'private static readonly bool HoldDeliveryEnabled=' in line))
 parts.append(prefix+'        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
 manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 header='''// GENERATED exact production methods/blocks. Provider stubs are separate.

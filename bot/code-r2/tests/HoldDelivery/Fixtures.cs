@@ -1,0 +1,91 @@
+using System.Numerics;
+using DeadworksManaged.Api;
+using MetaBot.Decision.Activities;
+using MetaBot.Movement.Legacy;
+#pragma warning disable CS0649
+namespace DeadworksManaged.Api
+{
+ public enum InputButton:ulong {Attack=1,Jump=2,Forward=8,Back=16,MoveLeft=512,MoveRight=1024,Reload=8192,Mantle=1UL<<48}
+ public sealed class Buttons {internal ulong Buttonstate1,Buttonstate2,Buttonstate3;}
+ public sealed class BaseCommand {internal float Forwardmove,Leftmove;internal Buttons? ButtonsPb=new();internal Angles? Viewangles=new();internal Vector3 View=>new(Viewangles!.X,Viewangles.Y,Viewangles.Z);}
+ public sealed class Angles {internal float X=5,Y=45,Z;}
+ public sealed class CCitadelUserCmdPB {internal BaseCommand? Base=new();}
+ internal sealed class Brain
+ {
+  internal bool IsValid=true,Throws;internal int Stops,Moves;internal uint EntityHandle=10;
+  internal void Stop(){Stops++;if(Throws)throw new InvalidOperationException("scripted refusal");}
+  internal void MoveTo(){Moves++;}internal bool SetSchedule(string name)=>true;
+ }
+ internal sealed class Body {internal object? SceneNode=new();}
+ internal sealed class CCitadelPlayerPawn {internal bool IsValid=true,IsAlive=true,IsOnGround=true;internal Brain? BotBrain=new();internal Body? BodyComponent=new();internal Vector3 Position,EyeAngles,AbsVelocity;}
+}
+namespace MetaBot.Decision
+{
+ public enum SourceId {None,OwnNative,Admission}
+ public readonly record struct PositionEstimate(bool HasValue,Vector3 Value,SourceId Source=SourceId.OwnNative,float Age=0)
+ {
+  internal static PositionEstimate From(Vector3 p,SourceId source)=>new(true,p,source);
+  internal static bool Finite(Vector3 p)=>float.IsFinite(p.X)&&float.IsFinite(p.Y)&&float.IsFinite(p.Z);
+ }
+}
+namespace MetaBot.Decision.Motor {public readonly record struct MotorOutput(float Pitch,float Yaw);}
+namespace MetaBot.Decision.Activities
+{internal enum LeashTargetClass {None}
+ internal readonly record struct LeashCommand(uint Actor,int Tick,ulong Epoch,bool HoldOnly,bool MoveRequested,
+  MetaBot.Decision.PositionEstimate Stand=default,uint Target=0,bool FireRequested=false);}
+internal enum LeashMovementExecutor {Ours,Valve,Delegation}
+internal enum Channel {None}
+internal enum TraceRowType {Parameter}
+internal static class GlobalVars {internal static int TickCount;internal static float CurTime;}
+internal static class LeashAiGuard {internal static bool Stopped;}
+internal static class PluginFrameCosts {internal static bool WindowEnded;}
+internal static class EvidenceJournalWorker {internal static void EnqueueDiagnostic(string kind,object receipt){} }
+internal sealed class MechanicalOrder {internal bool Active;internal void Clear()=>Active=false;}
+internal static partial class LeashingNativeController
+{
+ internal sealed class Actor
+ {
+  internal uint Handle=1,Life=1;internal int Team=2,Lane=1;internal LeashMovementExecutor Executor=LeashMovementExecutor.Ours;
+  internal readonly HoldDeliveryState HoldDelivery=new();internal bool SelfPoseKnown=true;internal readonly SceneState Scene=new();internal readonly PortState Port=new();
+  internal MetaBot.Decision.Motor.NativeMovementOrder NativeOrder,NativeFacingOrder;
+  internal readonly MetaBot.Decision.Motor.GoalDelegationAdapter Delegation=new();
+  internal Follower? Follower;internal bool BootstrapActive,NeedsJump;internal Vector2 NativeWorldMove;
+  internal bool HotCancelNative;internal int HotTriggerTick;internal uint NativeChosen,Controller;
+  internal float NextPath,Range=1000,NextContext=float.PositiveInfinity,NextDelegationReadback,DelegationMeasuredAt=-1,LastStructureDamage=float.NegativeInfinity;
+  internal readonly DangerProfile DangerProfile=new();internal bool DelegationThreatOverride;internal ulong DelegationUrgentRevision;
+  internal MetaBot.Decision.PositionEstimate CommittedGoal;internal long DelegationMoveRequests,DelegationStopRequests,NativeGunFired;
+  internal readonly Runner Runner=new();internal double ExecutorMs,ExecutorTotalMs,ExecutorMaxMs;internal long ExecutorCalls;
+  internal int WalkCalls,AimCalls;internal long NativeInputCalls;
+  internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
+ }
+ internal sealed class SceneState {internal MetaBot.Decision.PositionEstimate Self=new(true,Vector3.Zero);}
+ internal sealed class PortState {internal readonly ParameterState Parameters=new();internal LeashCommand Command;}
+ internal sealed class ParameterState {internal ulong Epoch=1;}
+ private sealed record Readback(string? Schedule,int? TaskIndex,int? TaskStatus);
+ private static Readback ReadDelegationState(Brain? brain)=>new("SCRIPTED",0,0);
+ internal sealed class Follower {internal float ArriveRadius=25;}
+ internal sealed class DangerProfile {internal float IncomingMemorySeconds=5;}
+ internal sealed class Runner {internal void Tick(object context,Channel channel){}}
+ private static object Context(Actor a)=>a;
+ private static void ReactHotStoveFromCopiedPoints(Actor a,CCitadelPlayerPawn pawn){}
+ private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)=>a.AimCalls++;
+ private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn){}
+ private static void ConfirmNativeKills(){}
+ private static void Emit(Actor a,TraceRowType type,ReadOnlySpan<float> values,ushort reason,uint flags=0){}
+ private readonly record struct Motor(float A,float B,float C,float D,bool E,bool F,string G);
+ private static void EmitContext(Actor a,CCitadelPlayerPawn pawn,Motor motor,LeashCommand command){}
+ private static MetaBot.Decision.PositionEstimate OwnPosition(CCitadelPlayerPawn pawn)=>new(true,pawn.Position);
+ private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination){a.WalkCalls++;return destination;}
+ internal static bool Run(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,LeashCommand intent)
+ {a.Port.Command=intent;return ApplyNativeAim(a,pawn,cmd);}
+
+ internal static bool Frame(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent,bool alreadyStopped=false)
+  =>ApplyHoldFrame(a,pawn,cmd,intent,alreadyStopped);
+ internal static bool Command(Actor a,in MetaBot.Model.ScalarCommandIntent intent,int tick,bool running,CCitadelUserCmdPB cmd)
+ {
+  bool joined=HoldCommandJoined(a,intent,tick,running);
+  if(joined&&a.Executor==LeashMovementExecutor.Ours)ZeroHoldTranslation(cmd);
+  return joined;
+ }
+}
+internal sealed class ContractDifference(string message):Exception(message);

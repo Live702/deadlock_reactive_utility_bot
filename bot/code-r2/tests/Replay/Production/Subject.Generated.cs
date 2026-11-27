@@ -44,6 +44,8 @@ private sealed class Actor
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
+        internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
+        internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;
         internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
         internal bool DelegationThreatOverride;
@@ -443,10 +445,12 @@ internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
         throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");
     }
 
+    private static readonly bool HoldDeliveryEnabled=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY")=="1";
+
 private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled)
         {
             if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;

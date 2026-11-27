@@ -1,0 +1,12 @@
+{
+  "reason": "Actual Hold motion-gap counters and command/actor receipt joins; native production wiring",
+  "sources": {
+    "FirstBot/LeashingNativeController.NativeAim.cs": "51f6844f33fb2f871f40d2bf23b38f99fad83b02a5097bb43b1db58036ef6059",
+    "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "74e840d9c62ab19ba45643abe5b7159c494453581eb8a78a6802218400431ccc",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "72166362c3702847fe40d12174419c088606c53e48093477cc2670d88575aa67",
+    "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "98c52ffbccd7f4a3c6fa779f8175adb6629de5b5bdeecea5408a58dc2591621e",
+    "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
+    "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794"
+  }
+}

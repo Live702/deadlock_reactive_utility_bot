@@ -56,7 +56,7 @@ internal static partial class LeashingNativeController
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.HotCancelNative)
+        if(a.HotCancelNative&&!HoldDeliveryEnabled)
         {
             if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
@@ -64,6 +64,15 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        // Explicit common Hold owns this frame before every executor's route/facing path.
+        if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
+        {a.HotCancelNative=false;ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}
+        if(HoldDeliveryEnabled&&a.HotCancelNative)
+        {
+            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
+            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
+        }
         if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
@@ -125,10 +134,15 @@ internal static partial class LeashingNativeController
         var b=command.Base;if(b==null)return;
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
+        bool holdObserved=HoldDeliveryEnabled&&a.HoldDelivery.Requested;
+        bool holdJoined=holdObserved&&HoldCommandJoined(a,intent,tick,running);
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        if(holdObserved&&a.Executor==LeashMovementExecutor.Ours)world=holdJoined?Vector2.Zero:null;
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
+        if(holdJoined&&a.Executor==LeashMovementExecutor.Ours)ZeroHoldTranslation(command);
+        if(holdObserved)RecordHoldDelivery(a,pawn,"command",!holdJoined,b.Forwardmove,b.Leftmove,command);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))

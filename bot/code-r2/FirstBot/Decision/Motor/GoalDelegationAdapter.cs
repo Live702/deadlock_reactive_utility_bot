@@ -53,6 +53,10 @@ public sealed class GoalDelegationAdapter
     public GoalDelegationAdapter(GoalDelegationProfile? profile=null)
     {this.profile=profile??GoalDelegationProfile.Default;if(!this.profile.Valid)throw new ArgumentOutOfRangeException(nameof(profile));}
 
+    // Mechanical cancellation only; the native Stop is owned by the common delivery edge.
+    public void CancelMovementRequest()
+    {initialized=false;requestedMove=false;Mode=DelegationMode.Released;}
+
     public DelegationOrder Update(uint currentLife,uint currentBrain,ulong currentEpoch,int tick,float now,
         PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default)
     {

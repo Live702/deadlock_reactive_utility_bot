@@ -1,0 +1,164 @@
+{
+  "schema": "hold-delivery-mm-v1",
+  "rows": [
+    {
+      "id": "H01",
+      "reason": "remove pre-executor Hold delivery",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.NativeAim.cs",
+          "anchor": "if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))",
+          "replace": "if(GlobalVars.TickCount==int.MinValue&&ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))"
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "reason": "Hold guard after movement/facing requests",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.NativeAim.cs",
+          "anchor": "        if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))\n        {a.HotCancelNative=false;ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}\n",
+          "replace": ""
+        },
+        {
+          "file": "FirstBot/LeashingNativeController.NativeAim.cs",
+          "anchor": "        var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);",
+          "replace": "        if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))\n        {a.HotCancelNative=false;ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;}\n        var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);"
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "reason": "stale MoveRequested overrides explicit Hold",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "intent.Actor,intent.Tick,intent.Epoch,intent.HoldOnly,",
+          "replace": "intent.Actor,intent.Tick,intent.Epoch,intent.HoldOnly&&!intent.MoveRequested,"
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "reason": "omit owned-axis zeroing",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "        b.Forwardmove=0;b.Leftmove=0;",
+          "replace": "        b.Forwardmove+=0;b.Leftmove+=0;"
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "reason": "Stop every held callback",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "if(!Fresh||stopClaimed)return false;",
+          "replace": "if(!Fresh)return false;"
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "reason": "accept old-life command",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "Fresh&&Life==life&&Epoch==epoch",
+          "replace": "Fresh&&Epoch==epoch"
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "reason": "accept expired scalar",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "&&scalarFresh&&running",
+          "replace": "&&running"
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "reason": "drop unjoined command frames",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "if(PendingCommandFrame)MissingCommandFrames++;",
+          "replace": "if(PendingCommandFrame)MissingCommandFrames+=0;"
+        }
+      ]
+    },
+    {
+      "id": "H09",
+      "reason": "retain Hold after fresh movement release",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "Requested=hold;Fresh=hold&&fresh;Active=Fresh;",
+          "replace": "Requested=hold||Active;Fresh=Requested&&fresh;Active=Fresh;"
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "reason": "leave ghost delegated request active after Stop",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "a.Delegation.CancelMovementRequest();",
+          "replace": "_ = a.Delegation.HasActiveRequest;"
+        }
+      ]
+    },
+    {
+      "id": "H11",
+      "reason": "accept wrong actor",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "running&&intentActor==actor&&intentTick==tick",
+          "replace": "running&&intentTick==tick"
+        }
+      ]
+    },
+    {
+      "id": "H12",
+      "reason": "second hot-cancellation Stop during common Hold",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.NativeAim.cs",
+          "anchor": "if(a.HotCancelNative&&!HoldDeliveryEnabled)",
+          "replace": "if(a.HotCancelNative)"
+        }
+      ]
+    },
+    {
+      "id": "H13",
+      "reason": "omit replacement Hold-epoch edge",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "!Active||Life!=life||Epoch!=epoch||tick<FrameTick",
+          "replace": "!Active||Life!=life||tick<FrameTick"
+        }
+      ]
+    },
+    {
+      "id": "H14",
+      "reason": "report motion trace gap as zero",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "MotionGaps+=(long)tick-motionTick-1;",
+          "replace": "MotionGaps+=0;"
+        }
+      ]
+    }
+  ]
+}
