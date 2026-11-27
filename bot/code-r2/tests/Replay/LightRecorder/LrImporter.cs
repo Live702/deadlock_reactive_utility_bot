@@ -129,6 +129,7 @@ public sealed class LrImporter
                 Delta(state,active,delta);continue;
             }
             if(!state.Pending.Remove((state.Next,0),out var record))return;
+            Require(state.Active is null||state.Active.Rank==2,"sampled Plan missing command delta before next Plan or summary");
             state.Active=null; // Every new Plan, sampled OR summary, invalidates the old checkpoint.
             long capture=record.GetProperty("captureSequence").GetInt64();Require(capture>state.LastCapture,"nonmonotonic entry capture ID");
             state.LastCapture=capture;ulong ordinal=state.Next++;
