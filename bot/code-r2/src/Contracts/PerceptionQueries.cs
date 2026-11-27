@@ -22,3 +22,7 @@ public interface ISynchronousFireRay
 public readonly record struct PointRangeAssessment(bool GeometryValid, bool InRange);
 public interface IPointRangeAssessment
 { PointRangeAssessment Assess(WorldPoint eye, WorldPoint point, Units range); }
+
+// Narrow migration observation projected from the same admitted target/own-eye inputs.
+// Pure values only; neither range flag is admission, visibility or firing authority.
+public readonly record struct TargetRangeObservation(PointRangeAssessment Observer, PointRangeAssessment Primary);

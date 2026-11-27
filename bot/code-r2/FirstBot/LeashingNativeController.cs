@@ -193,7 +193,7 @@ internal static partial class LeashingNativeController
             {
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
-                if(LeashTargetProducer.Create(fact,a.Team,pawn.EyePosition,TeamKnowledge.ObserverRange,a.Range,GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
+                if(LeashTargetProducer.Create(fact,a.Team,PerceptionRange.ObserveTarget(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange,a.Range),GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
@@ -220,7 +220,7 @@ internal static partial class LeashingNativeController
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
-            float opportunity=i==1&&target.HasTarget&&PerceptionRange.InRange(pawn.EyePosition,target.Target.Position.Value,a.Range)?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
+            float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);

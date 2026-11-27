@@ -22,9 +22,10 @@ internal static class LeashFiringAuthority
         }
         public bool TrySpend(Bot.Contracts.RaySubjectKey observer,Bot.Contracts.EngineTick tick) =>
             tick.Value==GlobalVars.TickCount&&TeamKnowledge.SpendFiringTrace(handles[observer]);
+        internal CCitadelPlayerPawn? CurrentObserver;
         public Bot.Contracts.FireRaySample Trace(in Bot.Contracts.FireRayQuery query)
         {
-            var observer=CBaseEntity.FromHandle(handles[query.Observer]);
+            var observer=CurrentObserver??throw new InvalidOperationException("Synchronous own-observer scope required");
             var eye=new Vector3(query.Origin.X,query.Origin.Y,query.Origin.Z);
             var endpoint=new Vector3(query.Endpoint.X,query.Endpoint.Y,query.Endpoint.Z);
             var trace=CGameTrace.Create();trace.Fraction=float.NaN;
@@ -33,6 +34,13 @@ internal static class LeashFiringAuthority
                 CollisionGroup.Always,ref trace,observer);
             return new(trace.Fraction,trace.StartInSolid,trace.HitEntity?.EntityHandle==handles[query.Target]);
         }
+    }
+    private static Bot.Contracts.FireRayResult CheckRay(CCitadelPlayerPawn pawn,in Bot.Contracts.FireRayQuery query,
+        Bot.Contracts.EngineTick tick,float now,float fov)
+    {
+        Binding.CurrentObserver=pawn;
+        try{return Rays.Check(query,tick,now,fov);}
+        finally{Binding.CurrentObserver=null;}
     }
     internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity target,out FiringLease proof)
     {
@@ -59,7 +67,7 @@ internal static class LeashFiringAuthority
         {proof=proof with {AdmissionDenial=FireDenial.OutsideFov};return new(Visibility.Hidden,now,"leash firing: outside own FOV");}
         var query=new Bot.Contracts.FireRayQuery(Binding.Identify(pawn.EntityHandle),Binding.Identify(target.EntityHandle),
             new(tick),new(eye.X,eye.Y,eye.Z),new(endpoint.X,endpoint.Y,endpoint.Z));
-        var result=Rays.Check(query,new(tick),now,fov);
+        var result=CheckRay(pawn,query,new(tick),now,fov);
         if(result.BudgetDenied)
         {proof=proof with {AdmissionDenial=FireDenial.Deferred};return new(Visibility.Unknown,now,"leash firing: dedicated trace deferred");}
         var evidence=new VisibilityEvidence(result.State==Bot.Contracts.KnowledgeState.Unknown?Visibility.Unknown:
