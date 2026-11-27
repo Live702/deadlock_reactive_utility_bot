@@ -181,6 +181,17 @@
           "replace": "bool transition=continuous&&(lastNativeIdle||!lastNativeIdle)&&moving;"
         }
       ]
+    },
+    {
+      "id": "H17",
+      "reason": "arrived Move replenishes retask quota without movement handoff",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "bool newScope=Life!=life||Epoch!=epoch;",
+          "replace": "bool newScope=Life!=life||Epoch!=epoch||fresh&&!hold;"
+        }
+      ]
     }
   ]
 }
