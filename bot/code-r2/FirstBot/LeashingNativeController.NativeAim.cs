@@ -51,6 +51,7 @@ internal static partial class LeashingNativeController
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         PlanAbility(a,pawn);
+        PlanLevelUp(a,pawn);
         bool hotOrderCancelled=false;
         bool utilityCancellation=a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;
         if(utilityCancellation)
