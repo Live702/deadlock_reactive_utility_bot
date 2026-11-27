@@ -11,7 +11,7 @@ internal static partial class LeashingNativeController
     private static void RefreshWavePressure(Actor a,PolicyFrame frame,IEnumerable<TrooperObservation> grounded)
     {
         a.WavePressure.Clear();a.WavePressureAt=frame.Time;
-        if(!TowerWavePressure)return;
+        if(!TowerWavePressure&&!TradeDiveAccounting)return;
         foreach(var e in frame.AdmittedEntities)
         {
             if(e.Kind!="Structure"||e.StructureRole!="guardian"||e.Team==a.Team||e.Alive!=true||e.Lane!=a.Lane)continue;
@@ -24,5 +24,5 @@ internal static partial class LeashingNativeController
         }
     }
     private static bool AllowedTowerPoint(Actor a,Vector3 start,Vector3 end)
-        =>!TowerWavePressure||a.WavePressure.All(kv=>TowerWaveGate.Allows(start,end,kv.Value.Point,kv.Value.Range,WaveSupports(a,kv.Key)));
+        =>ApprovedDive(a,end)||!TowerWavePressure||a.WavePressure.All(kv=>TowerWaveGate.Allows(start,end,kv.Value.Point,kv.Value.Range,WaveSupports(a,kv.Key)));
 }
