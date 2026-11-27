@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-contractSHA256": "f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890",
+  "$comment": "STRUCTURE ONLY. Canonical bytes, duplicate decoded names, Unicode, byte/depth bounds, same-tick identity and hash joins, selector/terminal ledger coverage, chain ordering, decoded patch overlap/order and atomic array parent checks are owned by the pinned lr-v1 importer. A schema pass is never reconstruction or replay coverage.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "utility-boundary-lr-manifest-v1"
+    },
+    "run": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contractSHA256": {
+      "const": "f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890"
+    },
+    "complete": {
+      "const": true
+    },
+    "sealed": {
+      "const": true
+    },
+    "selector": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "const": "lr-v1-splitmix-offset-0"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "seedHex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      },
+      "required": [
+        "algorithm",
+        "n",
+        "seedHex"
+      ],
+      "additionalProperties": false
+    },
+    "phaseOrder": {
+      "const": [
+        "Plan.End",
+        "Apply.End",
+        "ApplyNativeInput.End"
+      ]
+    },
+    "lifetimes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "life": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "profileId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "planCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18446744073709551615
+          },
+          "sampledPhaseCounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "planOrdinal": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 18446744073709551615
+                },
+                "phaseCount": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 2147483647
+                }
+              },
+              "required": [
+                "planOrdinal",
+                "phaseCount"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "actor",
+          "life",
+          "profileId",
+          "planCount",
+          "sampledPhaseCounts"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "run",
+    "contractSHA256",
+    "complete",
+    "sealed",
+    "selector",
+    "phaseOrder",
+    "lifetimes"
+  ],
+  "additionalProperties": false
+}

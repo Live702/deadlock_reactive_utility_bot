@@ -1,0 +1,549 @@
+{
+  "contract": "lr-v1-json-codec-1",
+  "canonical": {
+    "hash": "sha256-lowercase-hex",
+    "domainPrefixHex": "6c722d76312d6a736f6e2d636f6465632d3100",
+    "tags": {
+      "null": "n",
+      "true": "t",
+      "false": "f",
+      "number": "d",
+      "string": "s",
+      "array": "a",
+      "object": "o"
+    },
+    "length": "unsigned32-big-endian",
+    "number": "tag + byte-length + raw ASCII JSON numeric lexeme; never parse or normalize; -0 != 0, 1e0 != 1.0",
+    "string": "tag + UTF8-byte-length + decoded strict UTF8 scalar values; no Unicode normalization; invalid surrogate/UTF8 rejected",
+    "array": "tag + item-count + canonical children in original order",
+    "object": "tag + member-count + canonical string-key/value pairs sorted by UTF8 key bytes; duplicate decoded names rejected",
+    "ieee": "producer stores raw float32/float64 bits; worker emits ONE shortest roundtrip numeric lexeme at ORIGINAL width via pinned System.Text.Json float/double writer, preserves -0; nonfinite existing logical-v1 bit wrappers are opaque exact token objects; importer never parses/reformats numeric tokens",
+    "maxDepth": 128,
+    "overflow": "u32 overflow, overdepth, invalid Unicode, duplicates or oversize => reject; no truncation"
+  },
+  "paths": {
+    "grammar": "RFC6901; leading slash; strict ~0 and ~1; decode/encode must match; no root operation; no URI/percent decoding",
+    "set": "exact op,path,valueType,value; declared NEW JSON token kind must match; object member replace/add only under existing OBJECT parent",
+    "remove": "exact op,path, no value or valueType; existing OBJECT member only",
+    "overlap": "reject duplicate, ancestor/descendant paths in a single patch; empty object member names are valid",
+    "arrayLengthChange": "ATOMIC replacement only for EVERY array change; no array-index paths, no array traversal or remove",
+    "valueKinds": [
+      "null",
+      "boolean",
+      "number",
+      "string",
+      "array",
+      "object"
+    ],
+    "maxOperations": 4096,
+    "ancestry": "compare DECODED pointer-token arrays; /a and /ab independent; /a~1b is ONE token; no prefix-string ancestry; / is empty-string object member",
+    "arrayRule": "arrays are atomic values; encoded paths strictly ascending unsigned UTF8 bytes; validate all paths before publishing any changed state"
+  },
+  "selector": {
+    "algorithm": "lr-v1-splitmix-offset-0",
+    "sourceSHA256": "18f7b9c7abf2d7ca8f3311cf4761d40d4a9a8257afd971ba069db13d6e6ba56b",
+    "nRange": [
+      1,
+      64
+    ],
+    "seed": "manifest seedHex, exactly16 lowercase hexadecimal digits",
+    "ordinal": "contiguous zero-based per actor/life, including unsampled Plan summaries; ordinal0 always full",
+    "terminal": "sealed per-life planCount required to detect missing suffix; manifest selector declared before run"
+  },
+  "proposedEnvelope": {
+    "schema": "utility-boundary-lr-v1",
+    "kinds": [
+      "plan",
+      "summary",
+      "delta"
+    ],
+    "identity": [
+      "run",
+      "baseIdentity.actor",
+      "baseIdentity.life",
+      "baseIdentity.checkpointTick",
+      "baseIdentity.planOrdinal",
+      "baseIdentity.checkpointCaptureSequence",
+      "baseIdentity.checkpointId",
+      "baseIdentity.profileId"
+    ],
+    "tickScope": "SAME-TICK ONLY per n2 21.21: immutable baseIdentity.checkpointTick must equal current envelope.tick and reconstructed logical.tick; no later-tick inheritance; every new Plan including summary invalidates prior base BEFORE phases",
+    "phaseOrder": "manifest fixed phaseOrder [Plan.End,Apply.End,ApplyNativeInput.End]; nondecreasing ranks; repeated Apply before command and repeated commands permitted; first delta must be Apply.End",
+    "checkpointId": "actor/life/planOrdinal/checkpointCaptureSequence as canonical unsigned decimal separated by /; run bound by manifest; checkpointTick/profile independently exact-joined",
+    "plan": "phase Plan.End, phaseSequence0, previousPhaseSequence -1, baseHash null, full logical-v1 logical, logicalHash",
+    "delta": "Apply.End or ApplyNativeInput.End; phaseSequence previous+1; previousPhaseSequence; baseHash prior reconstructed logical packet; operations; logicalHash result",
+    "capture": "captureSequence equals logical captureSequence and strictly increases per actor/life; phaseOrdinal equals logical ordinal; planOrdinal distinct from native callback ordinal",
+    "logicalJoin": "envelope phaseOrdinal equals original callback ordinal, NOT planOrdinal; actor/life/tick/phase and inputs.profileRef fields actor/life/profileId must match envelope; profileRef.sha256 equals profileId; complete true; missingInputs empty",
+    "rejection": "UNCOVERED and invalidate actor/life chain; never resync by inheriting old tick; summaries never dispatch to replay",
+    "coverage": "require sampled plan + at least1 Apply and1 command before next Plan/end; predict selection from manifest, not outcomes; replay PASS only from original logical-v1 importer and complete ordinal ledger",
+    "hashes": "logicalHash=whole reconstructed packet; preStateHash=exact logical.inputs.preState; baseCheckpointHash=immutable full Plan logicalHash; baseHash=previous retained logicalHash; every hash lowercase64hex",
+    "previousCaptureSequence": "Plan=-1; delta exact preceding retained logical.captureSequence; current captureSequence strictly increases by entry order but need not be consecutive globally",
+    "ordering": "entry order, NOT worker emission order; bounded pending buffer64records per actor/life resolves out-of-order Plan/delta emission; EOF predecessor missing/cycle/backward/duplicate/out-of-bound => UNCOVERED; no chain inherited across tick"
+  },
+  "vectors": [
+    {
+      "json": "null",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006e",
+      "sha256": "3dec43f47c60c97bd5f7587dd1ac75bc1b4adb5b1b68896643b1a9f2dd205104"
+    },
+    {
+      "json": "true",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d310074",
+      "sha256": "e98c29f88a508e4d20be742f3804c22c1b0b0990dfad01f54843d5ed006049c2"
+    },
+    {
+      "json": "false",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d310066",
+      "sha256": "af2472db571a44179f988b42021d97ca74abfad1161d3ded59dc8b7cdf99f30d"
+    },
+    {
+      "json": "0",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d3100640000000130",
+      "sha256": "654f65bb93558b14732449b5f28409d6ae56d2ae7f31e8af6bdac422f433583a"
+    },
+    {
+      "json": "-0",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d310064000000022d30",
+      "sha256": "57b2747ee749aefa10ce2fac1d02f3e6a10b5a37646c577ac99a59e35a9bb2ce"
+    },
+    {
+      "json": "1.0",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006400000003312e30",
+      "sha256": "1fc6d74bca954869ef9e8a59d502f985210a6ae1a313b6a76ae1e27bf64b1188"
+    },
+    {
+      "json": "1e0",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006400000003316530",
+      "sha256": "56d5a9e6b52f0a8fa8c8605bd37e4f58f7259640db605f63813e36977da53abc"
+    },
+    {
+      "json": "1.00e+01",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006400000008312e3030652b3031",
+      "sha256": "285fb2c193f0217167cd5ec9167d8afad88060bcc577a03c9d2786a90093c423"
+    },
+    {
+      "json": "\"a/b\"",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31007300000003612f62",
+      "sha256": "69615c1d46ce1ed9e2c2469e9714474734090d362a6e374336e8d4b40cb6b8bc"
+    },
+    {
+      "json": "\"a\\/b\"",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31007300000003612f62",
+      "sha256": "69615c1d46ce1ed9e2c2469e9714474734090d362a6e374336e8d4b40cb6b8bc"
+    },
+    {
+      "json": "{\"z\":-0,\"a\":[null,true,1.00e+01]}",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006f0000000273000000016161000000036e746400000008312e3030652b303173000000017a64000000022d30",
+      "sha256": "0de88af90210171190a754fe3b1fe34b009b616c37b0a022edb4bdb77ff82a30"
+    },
+    {
+      "json": "{\"a\":[null,true,1.00e+01],\"z\":-0}",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006f0000000273000000016161000000036e746400000008312e3030652b303173000000017a64000000022d30",
+      "sha256": "0de88af90210171190a754fe3b1fe34b009b616c37b0a022edb4bdb77ff82a30"
+    },
+    {
+      "json": "{\"\\ue000\":1,\"\\ud800\\udc00\":2}",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006f000000027300000003ee80806400000001317300000004f0908080640000000132",
+      "sha256": "0fe2465b043325026f20f8e3043030dd5bc6772b6c58892a0369a9a2eb5f2f19"
+    },
+    {
+      "json": "{\"nonFiniteFloat32Bits\":\"7fc00001\"}",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006f0000000173000000146e6f6e46696e697465466c6f617433324269747373000000083766633030303031",
+      "sha256": "f11bbbabfc613b8b7711b988a0f00f4b3819f84f30b942740c052ec1d4ce23f0"
+    },
+    {
+      "json": "{\"nonFiniteFloat32Bits\":\"7fc00002\"}",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006f0000000173000000146e6f6e46696e697465466c6f617433324269747373000000083766633030303032",
+      "sha256": "2de7b24c952665ecd2851b11931bc148f6cd94148546c607f7edcdbf3a559855"
+    },
+    {
+      "json": "1",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d3100640000000131",
+      "sha256": "79ff1c684349a2fe7e44faba89a91496cc9e1d7b279fd34fdb53ff40c7cffab8"
+    },
+    {
+      "json": "18446744073709551615",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d310064000000143138343436373434303733373039353531363135",
+      "sha256": "f36689126e75d209b7e5846ecf2396f5c1e5a5f134f4be9a90604d5814674f07"
+    },
+    {
+      "json": "1E-45",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d3100640000000531452d3435",
+      "sha256": "74f9329959682c52095cc09d7565d999c0e379dbbf678fff52f13364099bf789"
+    },
+    {
+      "json": "3.4028235E+38",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d3100640000000d332e34303238323335452b3338",
+      "sha256": "a9557b035a493fa46f58a8e2b33769d1c32b9a086f4d2504b691ed407be867d1"
+    },
+    {
+      "json": "5E-324",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d3100640000000635452d333234",
+      "sha256": "43c13f4d05208a5fe0afa2c5daa49060a716756fea0223fdc27b669decf37fd2"
+    },
+    {
+      "json": "1.7976931348623157E+308",
+      "canonicalHex": "6c722d76312d6a736f6e2d636f6465632d31006400000017312e37393736393331333438363233313537452b333038",
+      "sha256": "a5d6bab2a42870a68e00d57eab9e63242990a7738fd28cb9aa0da238c38f4695"
+    }
+  ],
+  "selectorVectors": [
+    {
+      "actor": 1,
+      "life": 1,
+      "n": 4,
+      "seedHex": "0000000000000017",
+      "count": 24,
+      "selected": [
+        0,
+        3,
+        7,
+        11,
+        15,
+        19,
+        23
+      ]
+    },
+    {
+      "actor": 1,
+      "life": 2,
+      "n": 4,
+      "seedHex": "0000000000000017",
+      "count": 24,
+      "selected": [
+        0,
+        1,
+        5,
+        9,
+        13,
+        17,
+        21
+      ]
+    },
+    {
+      "actor": 17,
+      "life": 8,
+      "n": 4,
+      "seedHex": "0000000000000000",
+      "count": 24,
+      "selected": [
+        0,
+        4,
+        8,
+        12,
+        16,
+        20
+      ]
+    },
+    {
+      "actor": 4294967295,
+      "life": 4294967295,
+      "n": 64,
+      "seedHex": "ffffffffffffffff",
+      "count": 24,
+      "selected": [
+        0
+      ]
+    },
+    {
+      "actor": 5,
+      "life": 1,
+      "n": 1,
+      "seedHex": "0000000000000000",
+      "count": 24,
+      "selected": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    }
+  ],
+  "limits": {
+    "maxLogicalBytes": 16777216,
+    "maxDepth": 128,
+    "maxPatchOperations": 4096,
+    "maxLifetimes": 4096,
+    "failure": "UNCOVERED; no truncation or modulo lengths"
+  },
+  "manifest": {
+    "schema": "utility-boundary-lr-manifest-v1",
+    "required": [
+      "schema",
+      "run",
+      "contractSHA256",
+      "complete",
+      "sealed",
+      "selector",
+      "phaseOrder",
+      "lifetimes"
+    ],
+    "flags": "complete=true and sealed=true; selector is the predeclared selector, lifetimes.planCount is sealed terminal ledger metadata, not an outcome-based selector",
+    "selectorFields": [
+      "algorithm",
+      "n",
+      "seedHex"
+    ],
+    "phaseOrder": [
+      "Plan.End",
+      "Apply.End",
+      "ApplyNativeInput.End"
+    ],
+    "lifetimeFields": [
+      "actor",
+      "life",
+      "profileId",
+      "planCount",
+      "sampledPhaseCounts"
+    ],
+    "profileId": "64 lowercase hex SHA256; actor/life positive uint32; planCount nonnegative uint64; no duplicate actor/life lifetimes; at least1 lifetime",
+    "coverage": "every ordinal0..planCount-1 has exactly one full Plan or summary as predicted from selector; counts predict missing suffix without inferring from observed maximum",
+    "sampledPhaseCounts": "sealed independent ledger entries {planOrdinal,phaseCount} for EVERY selected ordinal and no others; phaseCount>=2 counts retained deltas, predicts phaseSequence1..phaseCount; never infer count from observed maximum; binds missing terminal delta",
+    "scheduleProvenance": "selector fields are declared before run; planCount/sampledPhaseCounts are sealed terminal ledger data; external validator owns ledger/transport attestation; importer does NOT invent it from tape"
+  },
+  "envelopeFields": {
+    "common": [
+      "schema",
+      "run",
+      "kind",
+      "actor",
+      "life",
+      "tick",
+      "planOrdinal",
+      "captureSequence",
+      "profileId"
+    ],
+    "planExtra": [
+      "baseIdentity",
+      "phase",
+      "phaseOrdinal",
+      "phaseSequence",
+      "previousPhaseSequence",
+      "baseHash",
+      "logicalHash",
+      "logical",
+      "baseCheckpointHash",
+      "preStateHash",
+      "previousCaptureSequence"
+    ],
+    "deltaExtra": [
+      "baseIdentity",
+      "phase",
+      "phaseOrdinal",
+      "phaseSequence",
+      "previousPhaseSequence",
+      "baseHash",
+      "logicalHash",
+      "operations",
+      "baseCheckpointHash",
+      "preStateHash",
+      "previousCaptureSequence"
+    ],
+    "summaryExtra": [
+      "chosenActivity",
+      "intentHash"
+    ],
+    "baseIdentity": [
+      "actor",
+      "life",
+      "checkpointTick",
+      "planOrdinal",
+      "checkpointCaptureSequence",
+      "checkpointId",
+      "profileId"
+    ],
+    "strict": "exact required fields, no unknown/duplicate decoded fields; schema utility-boundary-lr-v1; kind plan|summary|delta; null baseHash only for plan; nonnegative tick/phaseOrdinal/captureSequence; phaseSequence int32; planOrdinal uint64"
+  },
+  "patchVectors": [
+    {
+      "name": "typed null route becomes object; preserved raw bits",
+      "before": "{\"route\":null,\"n\":-0,\"a/b\":[1.0,2]}",
+      "operations": [
+        {
+          "op": "set",
+          "path": "/a~1b",
+          "valueType": "array",
+          "value": [
+            1.0,
+            0
+          ]
+        },
+        {
+          "op": "set",
+          "path": "/route",
+          "valueType": "object",
+          "value": {
+            "nonFiniteFloat32Bits": "7fc00001"
+          }
+        }
+      ],
+      "after": "{\"route\":{\"nonFiniteFloat32Bits\":\"7fc00001\"},\"n\":-0,\"a/b\":[1.0,0]}",
+      "expected": "RECONSTRUCTED",
+      "afterHash": "2a36e10b1aa1c9df91de2d25146ea520c33ea6280cec4ab76fca7e9a628bc669"
+    },
+    {
+      "name": "decoded-token ancestry and empty key",
+      "before": "{\"a\":0,\"ab\":0,\"\":null}",
+      "operations": [
+        {
+          "op": "set",
+          "path": "/",
+          "valueType": "array",
+          "value": []
+        },
+        {
+          "op": "set",
+          "path": "/a",
+          "valueType": "boolean",
+          "value": true
+        },
+        {
+          "op": "set",
+          "path": "/ab",
+          "valueType": "string",
+          "value": "b"
+        }
+      ],
+      "after": "{\"a\":true,\"ab\":\"b\",\"\":[]}",
+      "expected": "RECONSTRUCTED",
+      "afterHash": "cd992e78fe611335906b7a50b6dcb3e18bc1fc6442758a702362550091ab1099"
+    }
+  ],
+  "rejectionRequirements": [
+    {
+      "name": "broken previousPhaseSequence",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "wrong prior baseHash",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "wrong final logicalHash",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "missing ordinal0",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "missing sealed tail",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "checkpointId identity alias",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "pointer leading-zero array alias",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "wrong checkpointTick or later tick",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "wrong phase/order/profile/actor/life/run",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "delta before Plan",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "delta after unsampled Plan",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "summary counted as coverage",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "duplicate/escaped-equivalent decoded member",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "invalid Unicode",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "missing remove",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "overlapping decoded paths",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "type mismatch",
+      "expected": "UNCOVERED"
+    },
+    {
+      "name": "rejected patch invalidates chain; no later patch reuse",
+      "expected": "UNCOVERED"
+    }
+  ],
+  "ieeeRoundtripVectors": [
+    {
+      "width": 32,
+      "bits": "00000000",
+      "json": "0"
+    },
+    {
+      "width": 32,
+      "bits": "80000000",
+      "json": "-0"
+    },
+    {
+      "width": 32,
+      "bits": "00000001",
+      "json": "1E-45"
+    },
+    {
+      "width": 32,
+      "bits": "7f7fffff",
+      "json": "3.4028235E+38"
+    },
+    {
+      "width": 64,
+      "bits": "8000000000000000",
+      "json": "-0"
+    },
+    {
+      "width": 64,
+      "bits": "0000000000000001",
+      "json": "5E-324"
+    },
+    {
+      "width": 64,
+      "bits": "7fefffffffffffff",
+      "json": "1.7976931348623157E+308"
+    }
+  ],
+  "sharedFrameVectors": {
+    "file": "schemas/lr-v1-640frames.vectors.jsonl",
+    "sha256": "2fd426d43c6f2775ce85f0ea128064c38cf8568d9961a49578f84588efe5ac18",
+    "frames": 640,
+    "scope": "constructed lossless JSON full/delta/hash/path equivalence with damage/stomp/hot/death/respawn fields; NOT n8 native producer full-vs-delta or runtime acceptance"
+  }
+}
