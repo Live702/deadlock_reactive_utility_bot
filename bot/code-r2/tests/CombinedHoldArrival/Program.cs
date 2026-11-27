@@ -101,6 +101,43 @@ if(hold&&arrival)
   Frame(oldCancel,oldCancelPawn,94,true,Vector3.Zero);Frame(oldCancel,oldCancelPawn,95,false,new(1000,0,0));
   Check(oldCancelPawn.BotBrain!.Stops==2&&!oldCancel.PendingIntervalCancellation&&oldCancel.CommonCancellationDropped==1,"life and brain independently reject a deferred cancellation from the previous owner");
  }
+ // N9 pin: actual Delegation cancel-before-move call site after release.
+ var pinDelegate=new Actor{Executor=LeashMovementExecutor.Delegation,DelegationThreatOverride=true};var pinDelegatePawn=new CCitadelPlayerPawn();
+ Frame(pinDelegate,pinDelegatePawn,400,true,Vector3.Zero);
+ Check(pinDelegate.HoldDelivery.StopOwner.Active&&pinDelegatePawn.BotBrain!.Stops==1,"delegate pin starts in a real Hold interval");
+ var delegateStopOwners=new List<bool>();pinDelegatePawn.BotBrain!.OnStop=()=>delegateStopOwners.Add(pinDelegate.HoldDelivery.StopOwner.Active);
+ GlobalVars.TickCount=401;GlobalVars.CurTime=401/64f;
+ LeashingNativeController.DelegatedForTest(pinDelegate,pinDelegatePawn,new(1,401,1,false,true,new(true,new(1000,0,0))));
+ Check(delegateStopOwners.SequenceEqual(new[]{false})&&!pinDelegate.HoldDelivery.StopOwner.Active,"Delegation cancel-before-move physical Stop observes owner inactive after actual MoveTo handoff");
+ Check(pinDelegatePawn.BotBrain.Stops==2&&pinDelegatePawn.BotBrain.Moves==1,"delegate pin has one Hold entry plus one intentional travel cancellation");
+ // Negative boundary input: the proposed request has an old epoch after the
+ // authoritative parameter epoch advances. The real outer dispatcher normally
+ // rejects it first; this pins the Stop site's own stale-authority defence.
+ pinDelegate.Port.Parameters.Epoch=2;pinDelegate.DelegationUrgentRevision++;
+ GlobalVars.TickCount=402;GlobalVars.CurTime=402/64f;int beforeDelegate=pinDelegatePawn.BotBrain.Stops;
+ LeashingNativeController.DelegatedForTest(pinDelegate,pinDelegatePawn,new(1,402,1,false,true,new(true,new(1000,0,0))));
+ Check(pinDelegatePawn.BotBrain.Stops==beforeDelegate&&delegateStopOwners.Count==1,"Delegation cancel-before-move sends no Stop for stale epoch authority");
+ // N9 pin: exact legacy Apply movement branch, including its preceding Hold call.
+ var pinLegacy=new Actor();var pinLegacyPawn=new CCitadelPlayerPawn();GlobalVars.TickCount=410;GlobalVars.CurTime=410/64f;
+ LeashingNativeController.ExecuteLegacyMovement(pinLegacy,pinLegacyPawn,new(),new(1,410,1,true,false,new(true,Vector3.Zero)));
+ Check(pinLegacyPawn.BotBrain!.Stops==1&&!pinLegacy.NativeOrder.Active&&pinLegacyPawn.BotBrain.ApplyCalls==0,"legacy Apply Hold entry clears order and bypasses legacy cancellation/movement");
+ GlobalVars.TickCount=411;GlobalVars.CurTime=411/64f;
+ LeashingNativeController.ExecuteLegacyMovement(pinLegacy,pinLegacyPawn,new(),new(1,411,1,false,false));
+ Check(pinLegacyPawn.BotBrain.Stops==1,"legacy no-goal after Hold has no tracked order and cannot double the entry Stop");
+ var legacyTravel=new Actor();var legacyTravelPawn=new CCitadelPlayerPawn();var legacyStopOwners=new List<bool>();
+ legacyTravelPawn.BotBrain!.OnStop=()=>legacyStopOwners.Add(legacyTravel.HoldDelivery.StopOwner.Active);
+ GlobalVars.TickCount=420;GlobalVars.CurTime=420/64f;
+ LeashingNativeController.ExecuteLegacyMovement(legacyTravel,legacyTravelPawn,new(),new(1,420,1,false,true,new(true,new(1000,0,0))));
+ Check(legacyTravel.NativeOrder.Active&&!legacyTravel.HoldDelivery.StopOwner.Active,"legacy Apply moving request has no Hold interval");
+ GlobalVars.TickCount=421;GlobalVars.CurTime=421/64f;
+ LeashingNativeController.ExecuteLegacyMovement(legacyTravel,legacyTravelPawn,new(),new(1,421,1,false,false));
+ Check(legacyStopOwners.SequenceEqual(new[]{false})&&legacyTravelPawn.BotBrain.Stops==1,"legacy Apply intentional no-goal Stop observes owner inactive");
+ GlobalVars.TickCount=422;GlobalVars.CurTime=422/64f;
+ LeashingNativeController.ExecuteLegacyMovement(legacyTravel,legacyTravelPawn,new(),new(1,422,1,false,true,new(true,new(1000,0,0))));
+ Check(legacyTravel.NativeOrder.Active,"legacy stale pin has a tracked order before cancellation");
+ GlobalVars.TickCount=423;GlobalVars.CurTime=423/64f;
+ LeashingNativeController.ExecuteLegacyMovement(legacyTravel,legacyTravelPawn,new(),new(1,422,1,false,false));
+ Check(legacyTravelPawn.BotBrain.Stops==1&&legacyStopOwners.Count==1,"legacy Apply stale tick gives no Stop at actual cancellation site");
  // Zero-propulsion after Hold is not a real movement release.
  var noRoute=new Actor{RouteUnavailable=true};var noRoutePawn=new CCitadelPlayerPawn();
  Frame(noRoute,noRoutePawn,0,true,Vector3.Zero);

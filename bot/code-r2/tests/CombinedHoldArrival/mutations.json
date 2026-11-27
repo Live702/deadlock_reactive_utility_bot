@@ -288,5 +288,25 @@
         "replace": "bool sameOwner=a.PendingCancellationLife==a.Life;"
       }
     ]
+  },
+  {
+    "id": "P1-delegate-before-move-raw-Stop",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.Delegation.cs",
+        "anchor": "{if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}",
+        "replace": "{if(!hotOrderCancelled)StopNative(pawn);cancelledBeforeMove=true;}"
+      }
+    ]
+  },
+  {
+    "id": "P2-legacy-Apply-raw-Stop",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.cs",
+        "anchor": "else if(a.NativeOrder.Active){CancelNativeOrder(a,pawn);a.NativeOrder.Clear();}",
+        "replace": "else if(a.NativeOrder.Active){StopNative(pawn);a.NativeOrder.Clear();}"
+      }
+    ]
   }
 ]

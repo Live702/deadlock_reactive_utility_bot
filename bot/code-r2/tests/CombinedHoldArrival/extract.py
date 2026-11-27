@@ -15,6 +15,16 @@ full=block(native,'private static bool ApplyNativeAim(')
 finish=block((root/'FirstBot/LeashingNativeController.cs').read_text(),'internal static void Finish(')
 finishPrefix=finish[finish.index('{')+1:finish.index('foreach(var a in Actors.Values)EvidenceJournalWorker')]
 finishBoundary='internal static void FinishBoundary(){'+finishPrefix+'}\n'
+# Exact legacy Apply movement branch, with aim/firing value providers outside
+# this pin-test boundary. Include the REAL preceding Hold delivery call.
+legacy=(root/'FirstBot/LeashingNativeController.cs').read_text()
+apply=block(legacy,'internal static bool Apply(')
+legacyStart=apply.index('        var b=cmd.Base!;b.Forwardmove=0;')
+legacyEnd=apply.index('        // ApplyMovement supplies locomotion/jump only.',legacyStart)
+legacyHold=next(line for line in apply.splitlines() if 'bool holdDelivered=ApplyHoldFrame(' in line)
+legacyMove=next(line for line in apply.splitlines() if 'Vector3 move=intent.Stand.HasValue?' in line)
+legacyBoundary='internal static void ExecuteLegacyMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent) {\n a.Port.Command=intent;\n'+legacyHold+'\n'+legacyMove+'\n var motor=new MotorOutput(0,0);\n'+apply[legacyStart:legacyEnd]+'\n}\n'
+
 delmethod=block(delegation,'private static bool ApplyDelegatedMovement(')
 delmethod=delmethod[:delmethod.index('        if(order.Action!=DelegationAction.None')]+ '\n_=cancelledBeforeMove;return true;\n}'
 start=native.index('        bool ownCommandGuard=');end=native.index('        if(CommandReceiptSampler.ShouldEmit',start)
@@ -24,7 +34,7 @@ arrivalFlag=next(line for line in native.splitlines() if 'private static readonl
 text='''// Exact production NativeAim frame method, delegated actuator prefix and final command composition slice.
 // SDK/perception/aim value providers are inert; diagnostics beyond delegated request prefix excluded.
 using System.Numerics;using System.Diagnostics;using DeadworksManaged.Api;using MetaBot.Decision;using MetaBot.Decision.Motor;using MetaBot.Decision.Activities;
-internal static partial class LeashingNativeController {\n'''+flag+'\n'+arrivalFlag+'\n'+full+'\n'+finishBoundary+'\n'+delmethod+'\n'+command+'\n}\n'
+internal static partial class LeashingNativeController {\n'''+flag+'\n'+arrivalFlag+'\n'+full+'\n'+finishBoundary+'\n'+legacyBoundary+'\n'+delmethod+'\n'+command+'\n}\n'
 receipt=adapter[adapter.index('    public sealed record CommandReceipt('):adapter.index('\n\n',adapter.index('    public sealed record CommandReceipt('))]
 text+='internal static class ValveAimResearchAdapter {\n'+receipt+'\n'+'\n'.join(block(adapter,sig) for sig in ['public static CommandReceipt ComposeNative(','public static CommandReceipt ObserveCommand(','public static bool TryProjectAxes('])+'\npublic static ulong MaskButtons(ulong nativeButtons)=>nativeButtons & (ulong)(InputButton.Attack|InputButton.Reload);\ninternal static string RequestValveMove(CCitadelPlayerPawn pawn,Vector3 goal,bool run,float tolerance){pawn.BotBrain!.MoveTo();return "REQUESTED: inert native port";}\n}\n'
 if '--review-repin' in sys.argv:

@@ -12,12 +12,15 @@ namespace DeadworksManaged.Api
  public sealed class CCitadelUserCmdPB {internal BaseCommand? Base=new();}
  internal sealed class Brain
  {
-  internal bool IsValid=true,Throws;internal string Schedule="SCHED_FORCED_GO";internal object? Schema=new DeadworksManaged.Game.Schema.CAI_BaseNPC();internal int Stops,Moves;internal uint EntityHandle=10;
-  internal void Stop(){Stops++;if(Throws)throw new InvalidOperationException("scripted refusal");}
-  internal void MoveTo(){Moves++;}internal bool SetSchedule(string name)=>true;
+  internal bool IsValid=true,Throws;internal string Schedule="SCHED_FORCED_GO";internal object? Schema=new DeadworksManaged.Game.Schema.CAI_BaseNPC();internal int Stops,Moves,ApplyCalls;internal Action? OnStop;internal uint EntityHandle=10;
+  internal void Stop(){OnStop?.Invoke();Stops++;if(Throws)throw new InvalidOperationException("scripted refusal");}
+  internal void MoveTo(){Moves++;}
+  internal void MoveTo(Vector3 goal,bool run,float tolerance){Moves++;}
+  internal void ApplyMovement(CCitadelUserCmdPB command,Vector3? lookAt){ApplyCalls++;}
+  internal bool SetSchedule(string name)=>true;
  }
  internal sealed class Body {internal object? SceneNode=new();}
- internal sealed class CCitadelPlayerPawn {internal bool IsValid=true,IsAlive=true,IsOnGround=true;internal Brain? BotBrain=new();internal Body? BodyComponent=new();internal Vector3 Position,EyeAngles,AbsVelocity;}
+ internal sealed class CCitadelPlayerPawn {internal bool IsValid=true,IsAlive=true,IsOnGround=true;internal Brain? BotBrain=new();internal Body? BodyComponent=new();internal Vector3 Position,EyeAngles,AbsVelocity;internal Vector3 EyePosition=>Position+new Vector3(0,0,64);}
 }
 namespace MetaBot.Decision
 {
@@ -86,6 +89,8 @@ internal static partial class LeashingNativeController
  internal static bool Run(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,LeashCommand intent)
  {a.Port.Command=intent;return ApplyNativeAim(a,pawn,cmd);}
 
+ internal static bool DelegatedForTest(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent)
+ {a.Port.Command=intent;return ApplyDelegatedMovement(a,pawn,new(),intent,false);}
  internal static bool CancelForTest(Actor a,CCitadelPlayerPawn pawn)=>CancelNativeOrder(a,pawn);
  internal static readonly Dictionary<uint,Actor> Actors=new();
  internal static void CloseForTest(Actor a){Actors.Clear();Actors[a.Handle]=a;FinishBoundary();}

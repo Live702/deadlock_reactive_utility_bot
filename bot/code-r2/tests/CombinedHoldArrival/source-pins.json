@@ -1,5 +1,5 @@
 {
-  "reason": "n9 cancellation repair with explicit deferred/drained/dropped receipts",
+  "reason": "n9 per-site pin tests: exact legacy Apply movement branch and delegated cancel-before-move",
   "sources": {
     "FirstBot/LeashingNativeController.NativeAim.cs": "7096e4af9d19fa9196f0cc2d22370e89435f3d4aa8f9acfc9a57b1b51dbc034b",
     "FirstBot/LeashingNativeController.Delegation.cs": "c937144f9693b20e424bae97e41c9b9d58d12b5d3048927283a12c21af2ccf77",

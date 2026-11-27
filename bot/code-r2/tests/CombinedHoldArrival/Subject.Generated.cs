@@ -125,6 +125,33 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
     }
 internal static void FinishBoundary(){if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);}
 
+internal static void ExecuteLegacyMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent) {
+ a.Port.Command=intent;
+        bool holdDelivered=ApplyHoldFrame(a,pawn,cmd,intent,false);
+        Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
+ var motor=new MotorOutput(0,0);
+        var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
+        var brain=pawn.BotBrain;
+        if(!holdDelivered&&brain is{IsValid:true}&&!LeashAiGuard.Stopped&&PositionEstimate.Finite(pawn.Position)&&PositionEstimate.Finite(pawn.EyePosition)&&PositionEstimate.Finite(move))
+        {
+            if(intent.MoveRequested&&intent.Stand.HasValue)
+            {
+                var reason=a.NativeOrder.Update(a.Life,brain.EntityHandle,pawn.Position,move,GlobalVars.CurTime);
+                if(reason!=MoveOrderReason.None)
+                {
+                    long at=Stopwatch.GetTimestamp();brain.MoveTo(move,run:true,tolerance:40);
+                    Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,move),motor.Pitch,motor.Yaw,(float)Stopwatch.GetElapsedTime(at).TotalMilliseconds};
+                    Emit(a,TraceRowType.Parameter,values,(ushort)reason);
+                }
+            }
+            else if(a.NativeOrder.Active){CancelNativeOrder(a,pawn);a.NativeOrder.Clear();}
+            brain.ApplyMovement(cmd,lookAt:LeashExecutionRules.LookPoint(pawn.EyePosition,motor));
+            if(!intent.MoveRequested){b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;}
+        }
+        else a.NativeOrder.Clear();
+
+}
+
 private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
     {
         if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;
