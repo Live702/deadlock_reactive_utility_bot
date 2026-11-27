@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "n1 preflight reviewed L2 c0d61dd L3 L4 598009f; exact movement route capture included in pins",
+  "reviewReason": "n2 21.53.58 reselect for actual rebased0677dfa L2-compatible native focus reader",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
@@ -88,9 +88,9 @@
     "FirstBot/Model/WaveRetreatPolicy.cs": "641ec837e0e9d2f45fb916e2d78800125023c2a1f889bd611e61e626c76270d7",
     "FirstBot/Model/WorldSnapshotPacket.cs": "ad61809f2e3a7c864a1d25848a922376ee8b9d712fcc534ddbe20ffece347a00",
     "FirstBot/Movement/Legacy/LegacyMovementRouteReporter.cs": "47c52f51c905fccc210dcefe8d733158eeff7f3627a99e3f28e40985d8b4500d",
-    "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs": "f211576090897a91a15f4e92f358d85936073895fa4e024870a1c8171c9f91ca",
+    "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs": "a5976ab8f1b3eb48f7d6f0ab8890bbd5ed95ab4f05cad66cccabb4f97a1708a1",
     "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs": "a4ae3a4bc96f1bbe8c1199edffb0de31106b8181e81a4d358a462619e1076c45",
-    "FirstBot/PerceptionRange.cs": "b79985bf4f38fc6c7d98a572c473c4d8ef0353c43b4f1525ff86a459747d07fb",
+    "FirstBot/PerceptionRange.cs": "8539d1c1fa39df0505f7492aa0b46465ed4ded27fa143f6a0f2c7ffa311c05e2",
     "src/Contracts/PerceptionQueries.cs": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e",
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
@@ -107,7 +107,7 @@
     "tests/Replay/Production/CoverageState.cs": "5adadfdda38fb87f49b567c95c47125c3dc5cc2c25760475f7463562b288c39c",
     "tests/Replay/Production/GoldenSuite.cs": "fa1ddba2fa275dbe599b3fb2a597e00c74a794bbc21d6ac51929884a9a027314",
     "tests/Replay/Production/HookSubject.Generated.cs": "8608563b643b79892df661df29fbfb5d14479e669207021b07c50fc4acbb70a1",
-    "tests/Replay/Production/LegacyTargetCompatibility.cs": "4ae30bb7243af3c00401be526dabfc25e0bb1118d64c70053881d00147b9fe07",
+    "tests/Replay/Production/LegacyTargetCompatibility.cs": "bec21fee660dd0a66dc3cb9ac8226bb88cf51302f5d8ecef74228531666a1d17",
     "tests/Replay/Production/PerceptionGateScenarios.cs": "8589b70bf26aef898b8abc91921ef8a58060faaa37df4ffd74f2b306607a4ac8",
     "tests/Replay/Production/Providers.cs": "d286880024aec46efa426d79a95a0b2bf7218a69efa5e73b31db8c22b8498519",
     "tests/Replay/Production/ReadVocabulary.cs": "407c83039c94c9e78aa26c0094ccbf0824662de6aeba63f15ab039b88de4a762",
