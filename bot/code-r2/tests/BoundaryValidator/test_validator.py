@@ -113,7 +113,10 @@ class ValidatorTests(unittest.TestCase):
         rows=self.rows('worker');rows[-1]['summary']['auxiliarySkipped']=1;self.write('worker',rows);self.rejected('auxiliarySkipped')
 
     def test_explicit_worker_skip_record(self):
-        rows=self.rows('worker');rows[0]['kind']='skip';self.write('worker',rows);self.rejected('explicit auxiliary skip')
+        rows=self.rows('worker');rows[0].update(kind='skip',originalUtf8Bytes=1049000,reason='AuxiliaryPayloadTooLarge');self.write('worker',rows)
+        result=self.result();self.assertEqual('FAIL',result['verdict']);message=' '.join(result['errors'])
+        for part in ('explicit auxiliary skip',rows[0]['journal'],rows[0]['marker'],'1049000','AuxiliaryPayloadTooLarge','\"bytes\":240'):
+            self.assertIn(part,message)
 
     def test_explicit_journal_skip_record(self):
         rows=self.rows('profiles');rows[0]={'schema':'utility-boundary-auxiliary-skip-v1','reason':'AuxiliaryPayloadTooLarge'};self.write('profiles',rows);self.rejected('explicit auxiliary skip')

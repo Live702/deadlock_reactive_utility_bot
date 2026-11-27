@@ -92,7 +92,8 @@ class Validation:
                     raise ValueError(f'{path.name}: empty record')
                 row = decode(raw.decode('utf-8', errors='strict'))
                 if isinstance(row, dict) and (row.get('kind') == 'skip' or row.get('schema') == 'utility-boundary-auxiliary-skip-v1'):
-                    raise ValueError(f'{path.name}: explicit auxiliary skip record')
+                    details = {key: row.get(key) for key in ('schema', 'kind', 'journal', 'marker', 'bytes', 'originalUtf8Bytes', 'reason')}
+                    raise ValueError(f'{path.name}: explicit auxiliary skip record ' + json.dumps(details, ensure_ascii=True, separators=(',', ':')))
                 if not isinstance(row, dict):
                     raise ValueError(f'{path.name}: record must be object')
                 count += 1
