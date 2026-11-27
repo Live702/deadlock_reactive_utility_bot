@@ -74,4 +74,61 @@ public class PolicyTests
   var input=F(cs:[C(),Hero()]);Assert.Equal(P().Choose(input),P().Choose(input));
   Assert.DoesNotContain(typeof(TargetChoiceObservation).GetProperties(),x=>x.Name.Contains("Executor")||x.Name.Contains("Backend"));
  }
+ static TargetChoiceCandidate At(TargetChoiceCandidate c,double at)=>c with
+ {
+  Kind=K(c.Kind.Value.Value,at),Admitted=K(true,at),Enemy=K(true,at),Alive=K(true,at),InRange=K(true,at),
+  OrdinaryValue=K(c.OrdinaryValue.Value.Value,at),
+  DamageToUs=c.DamageToUs.Value.HasValue?K(c.DamageToUs.Value.Value,at):U<HpPerSecond>(),
+  WaveValue=c.WaveValue.Value.HasValue?K(c.WaveValue.Value.Value,at):U<Fraction>()
+ };
+ [Fact] public void UnboundedEstimatedThreatAndWaveCannotPromote()
+ {
+  var a=C(1,score:10);var b=C(2,score:5);
+  foreach(bool threat in new[]{true,false})
+  {
+   var c=threat?b with{DamageToUs=K(new HpPerSecond(20)) with{State=KnowledgeState.Estimated}}:
+       b with{WaveValue=K(new Fraction(.8f)) with{State=KnowledgeState.Estimated}};
+   var d=P().Choose(F(cs:[a,c]));Assert.Equal(1ul,Id(d));Assert.Equal(TargetChoiceTier.Ordinary,d.Tier);
+  }
+ }
+ [Fact] public void BoundedLowerThreatAndWaveCanPromote()
+ {
+  var a=C(1,score:10);var b=C(2,score:5);
+  Assert.Equal(2ul,Id(P().Choose(F(cs:[a,b with{DamageToUs=K(new HpPerSecond(20)) with{State=KnowledgeState.Estimated,AbsoluteError=new(true,5)}}]))));
+  Assert.Equal(2ul,Id(P().Choose(F(cs:[a,b with{WaveValue=K(new Fraction(.8f)) with{State=KnowledgeState.Estimated,AbsoluteError=new(true,.2)}}]))));
+  Assert.Equal(1ul,Id(P().Choose(F(cs:[a,b with{DamageToUs=K(new HpPerSecond(20)) with{State=KnowledgeState.Estimated,AbsoluteError=new(true,25)}}]))));
+ }
+ [Theory][InlineData(true)][InlineData(false)] public void IntermittentPromotionDoesNotPingPongAndAbsenceCannotRenewHold(bool threat)
+ {
+  var p=P();ulong previous=0;int switches=0;
+  for(int tick=0;tick<128;tick++)
+  {
+   double now=1+tick/64d;var a=At(C(1,score:10),now);var b=At(C(2,score:5),now);
+   if(tick/8%2==1)b=threat?b with{DamageToUs=K(new HpPerSecond(20),now)}:b with{WaveValue=K(new Fraction(.8f),now)};
+   var d=p.Choose(F(now:now,cs:[a,b]));ulong id=Id(d);if(previous!=0&&id!=previous)switches++;previous=id;
+   if(tick/8%2==0&&id==2)Assert.Equal(TargetChoiceTier.Ordinary,d.Tier); // no stale promotion claim
+  }
+  Assert.Equal(1,switches);
+  // Last genuine promotion was before3s; repeated absence must not lock the target.
+  for(int tick=0;tick<50;tick++)
+  {double now=3+tick/64d;var d=p.Choose(F(now:now,cs:[At(C(1,score:10),now),At(C(2,score:5),now)]));if(tick==49)Assert.Equal(1ul,Id(d));}
+ }
+ [Fact] public void DemotionHoldReleasesOnLostEligibilityAndFreshFinisher()
+ {
+  foreach(string loss in new[]{"dead","range","admission","stale"})
+  {
+   var p=P();var b=C(2,score:5) with{DamageToUs=K(new HpPerSecond(20))};p.Choose(F(cs:[C(1,score:10),b]));
+   b=C(2,score:5);b=loss switch{"dead"=>b with{Alive=K(false)},"range"=>b with{InRange=K(false)},"admission"=>b with{Admitted=K(false)},_=>b with{OrdinaryValue=K(5f,0)}};
+   Assert.Equal(1ul,Id(p.Choose(F(now:1.05,cs:[C(1,score:10),b]))));
+  }
+  var q=P();q.Choose(F(cs:[C(1) with{DamageToUs=K(new HpPerSecond(20))}]));
+  Assert.Equal(2ul,Id(q.Choose(F(now:1.05,cs:[C(1),Hero()]))));
+ }
+ [Fact] public void DemotionHoldIsPerLifeAndDoesNotLatchFinisherEvidence()
+ {
+  var p=P();p.Choose(F(cs:[Hero()]));var d=p.Choose(F(now:1.05,cs:[C(1,score:10),C(2,EntityKind.Hero)]));
+  Assert.Equal(2ul,Id(d));Assert.Equal(TargetChoiceTier.Ordinary,d.Tier);
+  Assert.Equal(1ul,Id(p.Choose(F(now:1.06,life:2,cs:[C(1,score:10),C(2,EntityKind.Hero)]))));
+ }
+
 }

@@ -132,6 +132,36 @@
       "anchor": "incumbent=null;return None(\"AmbiguousDuplicateIdentity\");",
       "replace": "continue;",
       "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M23-unbounded-threat",
+      "anchor": "Bounded(c.DamageToUs)&&",
+      "replace": "",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M24-unbounded-wave",
+      "anchor": "Bounded(c.WaveValue)&&",
+      "replace": "",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M25-no-demotion-hold",
+      "anchor": "now<promotionUntil",
+      "replace": "now<0",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M26-absence-renews-promotion",
+      "anchor": "lastTier=best.Tier;",
+      "replace": "promotionUntil=now+p.PromotionHoldSeconds;lastTier=best.Tier;",
+      "file": "src/Utility/TargetChoicePolicy.cs"
+    },
+    {
+      "id": "M27-stale-tier-report",
+      "anchor": "best=ranked[old];\n        if(incumbent",
+      "replace": "best=(ranked[old].Id,protectedTier,ranked[old].Value);\n        if(incumbent",
+      "file": "src/Utility/TargetChoicePolicy.cs"
     }
   ]
 }

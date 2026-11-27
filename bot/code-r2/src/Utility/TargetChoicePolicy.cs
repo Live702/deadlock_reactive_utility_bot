@@ -2,17 +2,19 @@ using Bot.Contracts;
 namespace Bot.Utility;
 
 public sealed record TargetChoiceProfile(bool Enabled=false, double MaximumAge=.25,
-    double DwellSeconds=.20, float SwitchMargin=.15f, double FinisherHorizon=.25);
+    double DwellSeconds=.20, float SwitchMargin=.15f, double FinisherHorizon=.25, double PromotionHoldSeconds=.5);
 
 // No backend, native enemy, movement or aim implementation participates in the decision.
 public sealed class TargetChoicePolicy
 {
     private readonly TargetChoiceProfile p;
     private BotSession owner;private bool begun;private EntityRef? incumbent;
-    private double adopted,last=double.NegativeInfinity;
+    private double adopted,last=double.NegativeInfinity,promotionUntil;
+    private TargetChoiceTier protectedTier,lastTier;
     public TargetChoicePolicy(TargetChoiceProfile profile)
     {
-        if(!double.IsFinite(profile.MaximumAge)||profile.MaximumAge<=0||profile.MaximumAge>.25||
+        if(!double.IsFinite(profile.PromotionHoldSeconds)||profile.PromotionHoldSeconds<.5||profile.PromotionHoldSeconds>1||
+            !double.IsFinite(profile.MaximumAge)||profile.MaximumAge<=0||profile.MaximumAge>.25||
             !double.IsFinite(profile.DwellSeconds)||profile.DwellSeconds<0||profile.DwellSeconds>.5||
             !float.IsFinite(profile.SwitchMargin)||profile.SwitchMargin<0||
             !double.IsFinite(profile.FinisherHorizon)||profile.FinisherHorizon<=0||profile.FinisherHorizon>.25)
@@ -49,9 +51,9 @@ public sealed class TargetChoicePolicy
                 !Fresh(c.InRange,f,out bool range,true)||!range||!Fresh(c.Kind,f,out var kind,true)||kind is not(EntityKind.Hero or EntityKind.Trooper)||
                 !Fresh(c.OrdinaryValue,f,out float value)||!float.IsFinite(value))continue;
             var tier=TargetChoiceTier.Ordinary;
-            if(kind==EntityKind.Trooper&&Fresh(c.WaveValue,f,out var wave)&&float.IsFinite(wave.Value)&&wave.Value-Error(c.WaveValue)>0)
+            if(kind==EntityKind.Trooper&&Bounded(c.WaveValue)&&Fresh(c.WaveValue,f,out var wave)&&float.IsFinite(wave.Value)&&wave.Value-Error(c.WaveValue)>0)
             {tier=TargetChoiceTier.Wave;value=Math.Clamp(wave.Value-(float)Error(c.WaveValue),0,1);}
-            if(Fresh(c.DamageToUs,f,out var threat)&&float.IsFinite(threat.Value)&&threat.Value-Error(c.DamageToUs)>0)
+            if(Bounded(c.DamageToUs)&&Fresh(c.DamageToUs,f,out var threat)&&float.IsFinite(threat.Value)&&threat.Value-Error(c.DamageToUs)>0)
             {tier=TargetChoiceTier.Threat;value=(float)Math.Clamp((threat.Value-Error(c.DamageToUs))/100,0,1);}
             if(kind==EntityKind.Hero&&ready&&Bounded(c.EffectiveHpUpper)&&Bounded(c.EffectiveDpsLower)&&Bounded(c.AttackLatency)&&Bounded(c.OpportunityWindow)&&Fresh(c.EffectiveHpUpper,f,out var hp)&&Fresh(c.EffectiveDpsLower,f,out var dps)&&
                 Fresh(c.AttackLatency,f,out var delay)&&Fresh(c.OpportunityWindow,f,out var window))
@@ -69,7 +71,15 @@ public sealed class TargetChoicePolicy
         var old=ranked.FindIndex(x=>x.Id==incumbent);
         if(old>=0&&ranked[old].Id!=best.Id&&ranked[old].Tier==best.Tier&&
             (now-adopted<p.DwellSeconds||best.Value-ranked[old].Value<=p.SwitchMargin))best=ranked[old];
-        if(incumbent!=best.Id){incumbent=best.Id;adopted=now;}
+        // Protect only focus continuity; return CURRENT tier/value, never retained evidence.
+        // A fresh finisher can supersede this memory; eligibility was checked above.
+        if(old>=0&&ranked[old].Tier<protectedTier&&now<promotionUntil&&best.Tier<=protectedTier&&best.Tier!=TargetChoiceTier.ProjectedHeroFinisher)
+            best=ranked[old];
+        if(incumbent!=best.Id)
+        {incumbent=best.Id;adopted=now;protectedTier=best.Tier;promotionUntil=now+p.PromotionHoldSeconds;}
+        else if(best.Tier>lastTier)
+        {protectedTier=best.Tier;promotionUntil=now+p.PromotionHoldSeconds;}
+        lastTier=best.Tier;
         return new(true,new(FocusMode.ExplicitTarget,new(true,best.Id),f.Envelope.Observation,OwnedValues<EntityRef>.Empty),
             ready?FireDisposition.Request:FireDisposition.None,best.Tier,best.Value,"UtilityNamedFocus_NotKillOrFireProof");
     }
