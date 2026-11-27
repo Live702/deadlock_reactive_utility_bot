@@ -3,7 +3,7 @@ Build failure, missing anchors, and replay crashes are ERROR, never mutation kil
 """
 import argparse, hashlib, json, shutil, subprocess, tempfile
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--dotnet',default='dotnet');p.add_argument('--ids',default='');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--dotnet',default='dotnet');p.add_argument('--ids',default='');p.add_argument('--recorded-packet');p.add_argument('--recorded-profiles');a=p.parse_args()
 root=Path(__file__).resolve().parents[2]
 def clean_source():
  r=subprocess.run(['git','-C',str(root),'status','--porcelain'],capture_output=True,text=True)
@@ -41,6 +41,15 @@ def check():
  if report.get('Verdict') not in ('PASS','DIVERGED','UNCOVERED'):raise RuntimeError(r.stdout+r.stderr)
  return r.returncode,report
 build();code,control=check();assert code==0 and control['Verdict']=='PASS',control
+recorded_args=None
+if a.recorded_packet or a.recorded_profiles:
+ if not(a.recorded_packet and a.recorded_profiles) or [r['id'] for r in rows]!=['R08']:
+  raise SystemExit('Recorded mutation check requires both input files and --ids R08')
+ packet=out/'recorded-input.jsonl';profile=out/'recorded-profiles.jsonl'
+ shutil.copyfile(a.recorded_packet,packet);shutil.copyfile(a.recorded_profiles,profile)
+ recorded_args=['boundary-replay',str(packet),str(profile)]
+ r=subprocess.run(exe+recorded_args+[str(out/'recorded-control.jsonl')],capture_output=True,text=True)
+ if r.returncode!=0:raise RuntimeError('Recorded control must PASS: '+r.stdout+r.stderr)
 results=[]
 for row in rows:
  if row.get('status')=='OPEN':
@@ -78,6 +87,11 @@ for row in rows:
    verdict='KILLED' if code==1 and report['Verdict']=='DIVERGED' else 'SURVIVED' if code==0 else 'UNCOVERED'
    if row['verdict']=='EQUIV':verdict='EQUIV' if verdict=='SURVIVED' else 'SENTINEL_CHANGED'
    result.update(verdict=verdict,report=report)
+   if recorded_args is not None:
+    r=subprocess.run(exe+recorded_args+[str(out/(row['id']+'-recorded.jsonl'))],capture_output=True,text=True)
+    recorded=json.loads(r.stdout) if r.stdout else {}
+    result['recordedMutation']=recorded
+    if r.returncode!=1 or recorded.get('verdict')!='DIVERGED':result['verdict']='ERROR';result['error']='Recorded mutation did not DIVERGE: '+r.stdout+r.stderr
  except Exception as error:result['error']=str(error)
  finally:
   target.write_text(original);pins.write_text(originalpins)
