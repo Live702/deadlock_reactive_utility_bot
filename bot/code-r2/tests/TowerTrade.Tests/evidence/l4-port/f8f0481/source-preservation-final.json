@@ -1,0 +1,59 @@
+{
+  "head": "f8f048125c70f32c0c0e8593233970f6bfafd29d",
+  "base": "e613ce1",
+  "featureSource": "4396e32",
+  "preserved": [
+    {
+      "path": "FirstBot/LeashFiringAuthority.cs",
+      "sha256": "0bab6f1e90c765f7aacdcde2d3d6b811deb66e2bde3cef0629597c9e732c60a6",
+      "exactSignedL4": true
+    },
+    {
+      "path": "FirstBot/PerceptionRange.cs",
+      "sha256": "8539d1c1fa39df0505f7492aa0b46465ed4ded27fa143f6a0f2c7ffa311c05e2",
+      "exactSignedL4": true
+    },
+    {
+      "path": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
+      "sha256": "a4ae3a4bc96f1bbe8c1199edffb0de31106b8181e81a4d358a462619e1076c45",
+      "exactSignedL4": true
+    },
+    {
+      "path": "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs",
+      "sha256": "a5976ab8f1b3eb48f7d6f0ab8890bbd5ed95ab4f05cad66cccabb4f97a1708a1",
+      "exactSignedL4": true
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.MovementReports.cs",
+      "sha256": "bc846fd3f22bb126b367baaf7f9be2cdf69467b92f80d76f454038cb2371c7ad",
+      "exactSignedL4": true
+    },
+    {
+      "path": "src/Perception/SynchronousFireRay.cs",
+      "sha256": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
+      "exactSignedL4": true
+    },
+    {
+      "path": "src/Perception/PointRangeAssessment.cs",
+      "sha256": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
+      "exactSignedL4": true
+    },
+    {
+      "path": "src/Contracts/PerceptionQueries.cs",
+      "sha256": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e",
+      "exactSignedL4": true
+    },
+    {
+      "path": "DecisionChecks/DecisionChecks.csproj",
+      "sha256": "e4252bf1fdde4b6faea15bda3bd1ca49467477cd02616742cd28678ab06427d1",
+      "exactSignedL4": true
+    }
+  ],
+  "nativeAim": "only guarded GunFired observation; removing it restores signed bytes",
+  "productionSince4396": "IDENTICAL",
+  "goldensSinceSignedL4": "IDENTICAL",
+  "utilityProjectReferences": [
+    "Bot.Contracts"
+  ],
+  "oldStep5AncestryImported": false
+}

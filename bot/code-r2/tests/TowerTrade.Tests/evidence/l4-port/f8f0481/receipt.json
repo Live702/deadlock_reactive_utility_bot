@@ -1,0 +1,100 @@
+{
+  "head": "16b7b812cca1774d1119d69c766fd82ea4338adb",
+  "status": "PASS_FLAGS_OFF",
+  "scope": "actual flags-OFF G2-G5 only; not enabled-feature/live proof",
+  "flags": {
+    "N5_TOWER_TRADE_FIX": null,
+    "N5_PROJECTED_TOWER_KILL": null,
+    "N5_TOWER_TRADE_GAME_BUILD": null
+  },
+  "checks": {
+    "ReplayBuild": {
+      "exit": 0,
+      "seconds": 5.593053302989574,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "build",
+        "tests/Replay/Replay.csproj",
+        "-c",
+        "Release",
+        "--nologo"
+      ]
+    },
+    "G2": {
+      "exit": 0,
+      "seconds": 1.637440478982171,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "tests/Replay/bin/Release/net10.0/Replay.dll",
+        "golden-check"
+      ]
+    },
+    "G3": {
+      "exit": 0,
+      "seconds": 360.9695837509935,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "tests/Replay/bin/Release/net10.0/Replay.dll",
+        "boundary-replay",
+        "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6871/logs/run51-6871-2026.11.26-20.40.48-all-plan-packets.jsonl",
+        "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.profiles.jsonl",
+        "/var/tmp/deadlock-scratch/n4/off-gates-16b7b81/original-586-replayed.jsonl"
+      ],
+      "outputSHA256": "34768cfe18fa324d362c46c30b29b87f50fe733cf0e8bacadc8671e8279f7d5d"
+    },
+    "G4": {
+      "exit": 0,
+      "seconds": 166.29025837700465,
+      "command": [
+        "python3",
+        "tests/Replay/matrix-check.py",
+        "--dotnet",
+        "/home/{username}/.local/bin/dotnet"
+      ]
+    },
+    "EIBuild": {
+      "exit": 0,
+      "seconds": 3.697233259008499,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "build",
+        "tests/ExecutorIndependence/ExecutorIndependence.csproj",
+        "-c",
+        "Release",
+        "--nologo"
+      ]
+    },
+    "G5-legacy": {
+      "exit": 0,
+      "seconds": 0.36811833499814384,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "tests/ExecutorIndependence/bin/Release/net10.0/ExecutorIndependence.dll",
+        "--expect-legacy-divergence",
+        "--migration-step",
+        "4",
+        "--output",
+        "/var/tmp/deadlock-scratch/n4/off-gates-16b7b81/ei-legacy.json"
+      ]
+    },
+    "G5-strict": {
+      "exit": 1,
+      "seconds": 0.3728336729982402,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "tests/ExecutorIndependence/bin/Release/net10.0/ExecutorIndependence.dll",
+        "--output",
+        "/var/tmp/deadlock-scratch/n4/off-gates-16b7b81/ei-strict.json"
+      ]
+    },
+    "ReplaySelfTests": {
+      "exit": 0,
+      "seconds": 2.734466419002274,
+      "command": [
+        "/home/{username}/.local/bin/dotnet",
+        "tests/Replay/bin/Release/net10.0/Replay.dll",
+        "self-test"
+      ]
+    }
+  }
+}

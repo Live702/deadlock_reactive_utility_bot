@@ -1,0 +1,11 @@
+{
+  "source": "f8f0481",
+  "checks": [
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-fix1-on-l4",
+    "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-fix1-proof-f8f0481/repro/independent-source"
+  ],
+  "missingProjectRefused": true,
+  "policyOracleProductDiffVsTested16b7b81": "EMPTY",
+  "scope": "exact routing block only; no new matrix necessary for path-only change"
+}

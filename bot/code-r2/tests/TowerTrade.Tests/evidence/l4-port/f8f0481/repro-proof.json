@@ -1,0 +1,59 @@
+{
+  "sourceRevision": "f8f048125c70f32c0c0e8593233970f6bfafd29d",
+  "primary": {
+    "workingDirectory": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-fix1-on-l4",
+    "command": [
+      "/home/{username}/.local/bin/dotnet",
+      "build",
+      "FirstBot/FirstBot.csproj",
+      "-t:Rebuild",
+      "-c",
+      "Release",
+      "--nologo",
+      "-p:DeadworksManagedDir=/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6871/server/game/bin/win64/managed",
+      "-p:ContinuousIntegrationBuild=true",
+      "-p:Deterministic=true",
+      "-p:PathMap=/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-fix1-on-l4=/_/",
+      "-p:SourceRevisionId=f8f048125c70f32c0c0e8593233970f6bfafd29d",
+      "-p:EnableSourceControlManagerQueries=false"
+    ],
+    "dlls": {
+      "Bot.Contracts.dll": "2113bdc13f08b9e2508efc81abde48b74a4e4f49b947f06ee1c4912a58f28227",
+      "Bot.Host.dll": "b5684d9af34f16f1d1988525c0c374a327d7e89c32c4c48632251c8a87bf3eec",
+      "Bot.Perception.dll": "77d3cd2037b19fdccdcc0bb176210341284cf6f3ab5553179c7f09a22cc7b3e9",
+      "Bot.Utility.dll": "8fda1c2513099cacf04ac04b751dfd6aa22bc37ffe80099fa33d6089a801e77c",
+      "FirstBot.dll": "39400ab16ed6065d19797e55fe28d19bcc3a5621ee39518f4535bbe834bea0b4",
+      "Microsoft.Extensions.DependencyInjection.Abstractions.dll": "7c97c4463fe0fc11d1f22f4d160b2bd2288981adf1de2717a6ff3fb993ddf294",
+      "Microsoft.Extensions.DependencyInjection.dll": "d646a5cca5e8116ae46b43715297083fa8a38db636eab60e66eeef350d74cd5d"
+    }
+  },
+  "independent": {
+    "workingDirectory": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-fix1-proof-f8f0481/repro/independent-source",
+    "command": [
+      "/home/{username}/.local/bin/dotnet",
+      "build",
+      "FirstBot/FirstBot.csproj",
+      "-t:Rebuild",
+      "-c",
+      "Release",
+      "--nologo",
+      "-p:DeadworksManagedDir=/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6871/server/game/bin/win64/managed",
+      "-p:ContinuousIntegrationBuild=true",
+      "-p:Deterministic=true",
+      "-p:PathMap=/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-fix1-proof-f8f0481/repro/independent-source=/_/",
+      "-p:SourceRevisionId=f8f048125c70f32c0c0e8593233970f6bfafd29d",
+      "-p:EnableSourceControlManagerQueries=false"
+    ],
+    "dlls": {
+      "Bot.Contracts.dll": "2113bdc13f08b9e2508efc81abde48b74a4e4f49b947f06ee1c4912a58f28227",
+      "Bot.Host.dll": "b5684d9af34f16f1d1988525c0c374a327d7e89c32c4c48632251c8a87bf3eec",
+      "Bot.Perception.dll": "77d3cd2037b19fdccdcc0bb176210341284cf6f3ab5553179c7f09a22cc7b3e9",
+      "Bot.Utility.dll": "8fda1c2513099cacf04ac04b751dfd6aa22bc37ffe80099fa33d6089a801e77c",
+      "FirstBot.dll": "39400ab16ed6065d19797e55fe28d19bcc3a5621ee39518f4535bbe834bea0b4",
+      "Microsoft.Extensions.DependencyInjection.Abstractions.dll": "7c97c4463fe0fc11d1f22f4d160b2bd2288981adf1de2717a6ff3fb993ddf294",
+      "Microsoft.Extensions.DependencyInjection.dll": "d646a5cca5e8116ae46b43715297083fa8a38db636eab60e66eeef350d74cd5d"
+    }
+  },
+  "identicalAllProductDlls": true,
+  "status": "PASS"
+}
