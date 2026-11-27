@@ -1,0 +1,1160 @@
+[
+  {
+    "actor": 3269528269,
+    "scope": "Recorded own pose/shot counter/front lag; useful-target=false is a controlled policy input, NOT inferred from focus0",
+    "frames": [
+      {
+        "actor": 3269528269,
+        "time": 39.40625,
+        "tick": 2602,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 39.609375,
+        "tick": 2615,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 39.8125,
+        "tick": 2628,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 40.015625,
+        "tick": 2641,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 40.21875,
+        "tick": 2654,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 40.421875,
+        "tick": 2667,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 40.625,
+        "tick": 2680,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 40.828125,
+        "tick": 2693,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 41.03125,
+        "tick": 2706,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 41.234375,
+        "tick": 2719,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 41.4375,
+        "tick": 2732,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 41.640625,
+        "tick": 2745,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 41.84375,
+        "tick": 2758,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 42.046875,
+        "tick": 2771,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 42.25,
+        "tick": 2784,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 42.453125,
+        "tick": 2797,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 42.65625,
+        "tick": 2810,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 42.859375,
+        "tick": 2823,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      },
+      {
+        "actor": 3269528269,
+        "time": 43.0625,
+        "tick": 2836,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 760.0,
+        "position": [
+          -7766.65625,
+          -331.75,
+          128.03125
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1513.814453125,
+        "threat": 4.493305206298828,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 29.0
+      }
+    ]
+  },
+  {
+    "actor": 190122704,
+    "scope": "Recorded own pose/shot counter/front lag; useful-target=false is a controlled policy input, NOT inferred from focus0",
+    "frames": [
+      {
+        "actor": 190122704,
+        "time": 69.921875,
+        "tick": 4555,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.0,
+          353.4375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.0478515625,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 70.125,
+        "tick": 4568,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 70.328125,
+        "tick": 4581,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 70.53125,
+        "tick": 4594,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 70.734375,
+        "tick": 4607,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 70.9375,
+        "tick": 4620,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 71.140625,
+        "tick": 4633,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 71.34375,
+        "tick": 4646,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 71.546875,
+        "tick": 4659,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 71.75,
+        "tick": 4672,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 71.953125,
+        "tick": 4685,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 72.15625,
+        "tick": 4698,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 72.359375,
+        "tick": 4711,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 72.5625,
+        "tick": 4724,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 72.765625,
+        "tick": 4737,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 72.96875,
+        "tick": 4750,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 73.171875,
+        "tick": 4763,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 73.375,
+        "tick": 4776,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      },
+      {
+        "actor": 190122704,
+        "time": 73.578125,
+        "tick": 4789,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 842.0,
+        "position": [
+          83.34375,
+          -900.8125,
+          354.15625
+        ],
+        "standDistance": 0.0,
+        "frontLag": 1149.6513671875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 122.0
+      }
+    ]
+  },
+  {
+    "actor": 2998569683,
+    "scope": "Recorded own pose/shot counter/front lag; useful-target=false is a controlled policy input, NOT inferred from focus0",
+    "frames": [
+      {
+        "actor": 2998569683,
+        "time": 62.9375,
+        "tick": 4108,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7690.09375,
+          -1302.78125,
+          266.34375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 63.140625,
+        "tick": 4121,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7707.5625,
+          -1300.03125,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 63.34375,
+        "tick": 4134,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 63.546875,
+        "tick": 4147,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 63.75,
+        "tick": 4160,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 63.953125,
+        "tick": 4173,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 64.15625,
+        "tick": 4186,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 64.359375,
+        "tick": 4199,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 64.5625,
+        "tick": 4212,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 64.765625,
+        "tick": 4225,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 64.96875,
+        "tick": 4238,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 65.171875,
+        "tick": 4251,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 65.375,
+        "tick": 4264,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 65.578125,
+        "tick": 4277,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 65.78125,
+        "tick": 4290,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 65.984375,
+        "tick": 4303,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3755.0029296875,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 66.1875,
+        "tick": 4316,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3575.5771484375,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 66.390625,
+        "tick": 4329,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 0.0,
+        "frontLag": 3575.5771484375,
+        "threat": 0.0,
+        "move": 0.0,
+        "team": 2.0,
+        "shots": 54.0
+      },
+      {
+        "actor": 2998569683,
+        "time": 66.59375,
+        "tick": 4342,
+        "life": 1,
+        "activity": 0,
+        "target": 0,
+        "hp": 801.0,
+        "position": [
+          7710.09375,
+          -1299.65625,
+          266.375
+        ],
+        "standDistance": 863.7052001953125,
+        "frontLag": 1214.7080078125,
+        "threat": 0.0,
+        "move": 1.0,
+        "team": 2.0,
+        "shots": 54.0
+      }
+    ]
+  }
+]
