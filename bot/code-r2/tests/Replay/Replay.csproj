@@ -20,4 +20,4 @@
   <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
   </Target>
-<ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup><Compile Include="../../FirstBot/Movement/Legacy/HoldDeliveryState.cs" Link="Movement/HoldDeliveryState.cs"/></ItemGroup></Project>
+<ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup><Compile Include="../../FirstBot/Movement/Legacy/HoldDeliveryState.cs" Link="Movement/HoldDeliveryState.cs"/></ItemGroup><ItemGroup><Compile Include="../../FirstBot/Movement/Legacy/NoTranslationStopOwner.cs" Link="Movement/NoTranslationStopOwner.cs"/></ItemGroup></Project>

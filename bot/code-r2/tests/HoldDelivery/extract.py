@@ -8,7 +8,7 @@ def block(text,signature):
   elif token.group()=='}':depth-=1
   if depth==0:return text[start:opening+token.end()]
  raise ValueError(signature)
-paths=['FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs','FirstBot/Decision/Motor/GoalDelegationAdapter.cs','FirstBot/Decision/Motor/NativeMovementOrder.cs','FirstBot/ValveAimResearchAdapter.cs']
+paths=['FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs','FirstBot/Movement/Legacy/NoTranslationStopOwner.cs','FirstBot/Decision/Motor/GoalDelegationAdapter.cs','FirstBot/Decision/Motor/NativeMovementOrder.cs','FirstBot/ValveAimResearchAdapter.cs']
 pins={p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in paths}
 native=(root/paths[0]).read_text();delegation=(root/paths[1]).read_text();adapter=(root/paths[-1]).read_text()
 full=block(native,'private static bool ApplyNativeAim(')

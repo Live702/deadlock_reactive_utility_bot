@@ -3,6 +3,7 @@ namespace MetaBot.Movement.Legacy;
 // Adapter lifecycle only: never completes a Utility goal or modifies an intent.
 internal sealed class HoldDeliveryState
 {
+    internal readonly NoTranslationStopOwner StopOwner=new();
     internal bool Requested {get;private set;}
     internal bool Fresh {get;private set;}
     internal bool Active {get;private set;}
@@ -67,6 +68,11 @@ internal sealed class HoldDeliveryState
     }
     internal void CompleteStop(bool returned,bool coalesced)
     {entryReturned=returned;if(returned)StopReturned++;else StopFailures++;if(coalesced)CoalescedStops++;}
+
+    // Combined L4 binding supplies the SAME shared entry result for Hold and arrival.
+    // This grants no permission and performs no native call.
+    internal void ObserveSharedEntry(bool returned,bool coalesced)
+    {entryReturned=returned;if(coalesced)CoalescedStops++;}
 
     // Only the binding classifies native schedules. Unknown or discontinuous
     // readback breaks the transition witness and cannot consume a Stop permit.

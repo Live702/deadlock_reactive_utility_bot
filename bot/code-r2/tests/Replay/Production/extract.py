@@ -5,7 +5,7 @@ HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 parser=argparse.ArgumentParser();parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason');args=parser.parse_args()
 if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
 pins=json.loads((HERE/'source-pins.json').read_text())
-paths=set(pins['files'])|{'FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs'}
+paths=set(pins['files'])|{'FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs','FirstBot/Movement/Legacy/NoTranslationStopOwner.cs'}
 paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name!='Subject.Generated.cs'}
 if args.review_repin:

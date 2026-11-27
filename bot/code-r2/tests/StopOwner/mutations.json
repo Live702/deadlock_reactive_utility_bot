@@ -1,0 +1,50 @@
+{
+  "schema": "shared-stop-owner-mm-v1",
+  "rows": [
+    {
+      "id": "O01",
+      "anchor": "if(claimed){SuppressedClaims++;return false;}",
+      "replace": "if(claimed&&ObservedTick==int.MinValue){SuppressedClaims++;return false;}"
+    },
+    {
+      "id": "O02",
+      "anchor": "ObservedTick=tick;ObservationFresh=true;LastReason=reason;",
+      "replace": "if(LastReason!=reason)claimed=false;ObservedTick=tick;ObservationFresh=true;LastReason=reason;"
+    },
+    {
+      "id": "O03",
+      "anchor": "Actor!=actor||Life!=life||Brain!=brain",
+      "replace": "Actor!=actor||Brain!=brain"
+    },
+    {
+      "id": "O04",
+      "anchor": "Active=false;ObservationFresh=false;claimed=false;completed=false;EntryReturned=false;",
+      "replace": "ObservationFresh=false;"
+    },
+    {
+      "id": "O05",
+      "anchor": "Brain!=brain||tick<ObservedTick",
+      "replace": "(Brain&65535)!=(brain&65535)||tick<ObservedTick"
+    },
+    {
+      "id": "O06",
+      "anchor": "if(!fresh){StaleObservations++;",
+      "replace": "if(!fresh&&tick==int.MinValue){StaleObservations++;"
+    },
+    {
+      "id": "O07",
+      "anchor": "if(Active&&(Actor!=actor||Life!=life))",
+      "replace": "if(Active&&(Actor!=actor||Life!=life)&&tick==int.MinValue)"
+    },
+    {
+      "id": "O08",
+      "anchor": "if(coalesced)Coalesced++;",
+      "replace": "if(coalesced)Coalesced+=0;"
+    },
+    {
+      "id": "O09",
+      "anchor": "if(!Active||!ObservationFresh)",
+      "replace": "if(!Active)"
+    }
+  ]
+}
