@@ -49,7 +49,7 @@ public sealed class PhaseGatePolicy
             if(now-pendingAt>=p.TransitionSeconds){current=pending;changed=true;waiting=false;}
             else reason="Pending:"+reason;
         }
-        ulong unlocked=Bits(PhaseOption.Escape,PhaseOption.CatchOwnWave,PhaseOption.TakeDenySouls,PhaseOption.FightWinnable,PhaseOption.TankSupportedTower,PhaseOption.BuyNextItem);
+        ulong unlocked=Bits(PhaseOption.Escape,PhaseOption.CatchOwnWave,PhaseOption.TakeDenySouls,PhaseOption.FightWinnable,PhaseOption.TankSupportedTower,PhaseOption.BuyNextItem,PhaseOption.DefendOwnStructure);
         if(Read(o.MatchElapsed,o,out var clock)&&double.IsFinite(clock.Value)&&clock.Value>=120)unlocked|=Bits(PhaseOption.SideCamp);
         if(Read(o.MatchElapsed,o,out clock)&&double.IsFinite(clock.Value)&&clock.Value>=300)unlocked|=Bits(PhaseOption.Rune);
         if(current>=GamePhase.ROAMING)unlocked|=Bits(PhaseOption.CatchOtherWave,PhaseOption.OtherSafeCamp,PhaseOption.Sinners,PhaseOption.DefendWalker,PhaseOption.Gank,PhaseOption.JoinFight,PhaseOption.SplitPush);

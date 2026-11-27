@@ -49,7 +49,7 @@ internal static partial class LeashingNativeController
             if(ratio is>.3f&&distance<=a.Range)strong=true;
             if(!fresh&&e.EvidenceAt is{} at&&frame.Time>=at&&distance<=a.Range+(frame.Time-at)*400)unseen=true;
         }
-        var safety=PhaseSafeArea.Assess(new(lag,near,lead,strong,unseen));
+        var safety=PhaseSafeArea.Assess(new(lag,near,lead,strong,unseen,OwnStructureCover:LaningPlayEnabled&&CoveredByOwnStructure(a,frame,pawn.Position)?true:null)); // FIX F: behind our structure is safe
         var now=UtilityNow();var rev=new Revision(checked(++a.UtilityObservation));
         var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),rev,new(1),new(0));
         var stamp=new EvidenceStamp(new(now,envelope.ExpiresAfterTick,rev),EvidenceSource.SharedAssessment,new(new(rev.Value),new(rev.Value),rev));
@@ -62,7 +62,7 @@ internal static partial class LeashingNativeController
             a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>());
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
         a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
-        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
             a.NextPhaseReceipt=clock+1;
@@ -97,6 +97,7 @@ internal static partial class LeashingNativeController
             a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
             a.ActivityApproximate[i]=0;
         }
+        ApplyDefendStructureFloor(a); // FIX F: defence outranks walking away while eligible
     }
     private static PhaseOffer? SelectedPhaseOffer(Actor a,OptionKey key)
     {
