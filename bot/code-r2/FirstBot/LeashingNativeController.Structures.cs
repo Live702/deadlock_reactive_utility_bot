@@ -17,7 +17,7 @@ internal static partial class LeashingNativeController
             bool walker=e.StructureRole=="walker";if(!walker&&e.StructureRole!="guardian")continue;
             if(walker&&e.Fields.HasFlag(PolicyField.StructureWindup))a.VisibleWalkerAt[e.Handle]=frame.Time;
             bool windup=walker&&((e.Fields.HasFlag(PolicyField.StructureWindup)&&e.StructureWindup==true)||a.SeenStompUntil.GetValueOrDefault(e.Handle)>now);
-            bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
+            bool tanked=TowerWavePressure&&WaveSupports(a,e.Handle)||e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
             a.StructureHazards.Add(new(e.Handle,e.Position,walker,tanked,windup,e.StructureRange??1300));
             windupStrength=MathF.Max(windupStrength,StructureDanger.WindupStrength(pawn.Position,a.StructureHazards[^1],a.DangerProfile));
         }

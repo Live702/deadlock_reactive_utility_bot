@@ -63,6 +63,8 @@ internal static partial class LeashingNativeController
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
+        internal readonly Dictionary<uint,(Vector3 Point,float Range,int Count)> WavePressure=new();
+        internal float WavePressureAt=float.NegativeInfinity;internal float GuardianDamageDealt,GuardianDamageWithoutWave,GuardianDamageTaken,GuardianIncomingWithoutWave;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
         internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
@@ -172,6 +174,7 @@ internal static partial class LeashingNativeController
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
+        if(TowerWavePressure)RefreshWavePressure(a,frame,grounded);
         RefreshStructureHazards(a,frame,pawn);
         foreach(ref readonly var fact in facts)
         {
@@ -182,13 +185,15 @@ internal static partial class LeashingNativeController
             float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
-            Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
+            bool waveSupported=TowerWavePressure&&tower&&WaveSupports(a,fact.Handle);
+            Estimate targetProbability=tower?waveSupported?Prior(.1f,.25f):tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
             if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
             {
-                Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
+                Estimate tank=tower?waveSupported?Estimate.From(1,SourceId.Assessment,spread:.25f,estimated:true):tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
+                if(tower&&TowerWavePressure&&!waveSupported)continue;
                 if(LeashTargetProducer.Create(fact,a.Team,pawn.EyePosition,TeamKnowledge.ObserverRange,a.Range,GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
             }
         }
@@ -221,7 +226,7 @@ internal static partial class LeashingNativeController
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
             score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
-            a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
+            a.Options[i]=TowerWavePressure&&i==1&&!a.WavePressure.Keys.Any(g=>WaveSupports(a,g))?new(new(choices[i],0,0),Estimate.Missing(EstimateStatus.Unavailable),UnscoredReason.MechanicallyUnavailable):new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
@@ -281,7 +286,9 @@ internal static partial class LeashingNativeController
             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};
         }
-        var choice=PositionalScorer.Choose(a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
+        Span<PositionCandidate> guarded=stackalloc PositionCandidate[TowerWavePressure?a.Positions.Length:0];
+        if(TowerWavePressure){a.Positions.AsSpan().CopyTo(guarded);for(int i=0;i<guarded.Length;i++)if(guarded[i].Point.HasValue&&!AllowedTowerPoint(a,pawn.Position,guarded[i].Point.Value))guarded[i]=guarded[i] with {Travel=Estimate.Missing(EstimateStatus.Unavailable)};}
+        var choice=PositionalScorer.Choose(TowerWavePressure?guarded:a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
@@ -442,7 +449,7 @@ internal static partial class LeashingNativeController
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our actual native request calls, not private Valve replans or adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){if(TowerWavePressure)foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_TOWER_WAVE_DAMAGE_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,guardianDamageDealt=a.GuardianDamageDealt,guardianDamageWithoutFreshPlanningWave=a.GuardianDamageWithoutWave,guardianDamageTaken=a.GuardianDamageTaken,guardianIncomingWithoutFreshPlanningWave=a.GuardianIncomingWithoutWave,scope="actual own-attributed Guardian damage; support classification uses <=.25s actor-admitted planning snapshot, not proof of aggro or wave presence at impact"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our actual native request calls, not private Valve replans or adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
         ObserveStructureSignal(e);
@@ -452,12 +459,13 @@ internal static partial class LeashingNativeController
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordStructureDamage(own,damage.Attacker);
+            if(TowerWavePressure&&damage.Attacker?.Schema is Schema.CNPC_TrooperBoss){own.GuardianDamageTaken+=damage.HealthLost;if(!WaveSupports(own,attacker)){own.GuardianIncomingWithoutWave+=damage.HealthLost;EvidenceJournalWorker.EnqueueDiagnostic("N5_TOWER_WAVE_VIOLATION",new{actor=own.Handle,life=own.Life,tick=GlobalVars.TickCount,guardian=attacker,amount=damage.HealthLost,reason="Guardian incoming without fresh admitted planning support: hard HOLD; actual wave-at-impact still requires independent evidence"});}}
             if(OwnedDamageVictim.Matches(own.Handle,victimEntity))RecordHotStoveDamage(own,victimEntity!,damage.HealthLost);
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
             Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};
             var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);
         }
         if(Actors.TryGetValue(attacker,out var actor))
-        {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
+        {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;if(tower&&TowerWavePressure){actor.GuardianDamageDealt+=damage.HealthLost;if(TowerWavePressure&&!WaveSupports(actor,victim))actor.GuardianDamageWithoutWave+=damage.HealthLost;}Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
     }
 }
