@@ -24,7 +24,7 @@ internal sealed class LegacyNativeFocusReader:ILegacyFocusReader<NativeFocusCont
         var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         result=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),
             PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?Estimate.From(hp,SourceId.OwnNative):default,
-            context.Tick,LeashExecutionRules.InRange(context.Pawn.EyePosition,seen.Position,context.Range),default,true);
+            context.Tick,LeashExecutionRules.InRange(PerceptionRange.AssessPoint(context.Pawn.EyePosition,seen.Position,context.Range)),default,true);
         return true;
     }
 }

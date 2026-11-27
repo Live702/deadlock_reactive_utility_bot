@@ -158,9 +158,30 @@ public sealed class LegacySensingTests
         Span<LeashTarget> targets=stackalloc LeashTarget[1];
         targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),
             PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?Estimate.From(hp,SourceId.OwnNative):default,
-            tick,LeashExecutionRules.InRange(context.Pawn.EyePosition,seen.Position,context.Range),default,true);
+            tick,LegacyPrimaryRange(context.Pawn.EyePosition,seen.Position,context.Range),default,true);
         scene.SetTargets(targets);
     }
+    // Frozen 76b03da predicate: never replace this oracle with the new service.
+    private static bool LegacyPrimaryRange(Vector3 eye,Vector3 point,float range)=>PositionEstimate.Finite(eye)&&PositionEstimate.Finite(point)&&
+        float.IsFinite(range)&&range>=0&&Vector3.DistanceSquared(eye,point)<=range*range;
+
+    [Fact] public void CurrentFocusReaderPreservesPinnedPrimaryRangeAcrossGeometryBoundaries()
+    {
+        float[] values=[-1,0,1,100,1000,2500,float.NaN,float.NegativeInfinity,float.PositiveInfinity,float.MaxValue,-float.MaxValue];
+        int compared=0;
+        foreach(float eye in values)foreach(float target in values)foreach(float range in values)
+        {
+            var point=new Vector3(target,0,0);var eyes=new Vector3(eye,0,0);
+            PolicyPerception.Reset(Seen() with{Position=point});CBaseEntity.Entities[7]=new();
+            var pawn=new CCitadelPlayerPawn{Eye=eyes};var context=new NativeFocusContext(pawn,new CBaseEntity[1],range,123);
+            var scene=new LeashScene();uint chosen=0;
+            NewFocus(scene,ActivityKind.LanePresence,7,123,in context,ref chosen);
+            Assert.Equal(LegacyPrimaryRange(eyes,point,range),scene.Targets[0].InPrimaryRange);
+            Assert.Equal(7u,chosen);Assert.Equal(1,pawn.EyeReads);Assert.Single(PolicyPerception.Calls);compared++;
+        }
+        Assert.Equal(1331,compared);
+    }
+
     private static void NewFocus(LeashScene scene,ActivityKind activity,uint focus,int tick,
         in NativeFocusContext context,ref uint chosen)
         =>new LegacyPerceptionFacade().RefreshFocus(scene,activity,focus,tick,in context,LegacyNativeFocusReader.Instance,ref chosen);
