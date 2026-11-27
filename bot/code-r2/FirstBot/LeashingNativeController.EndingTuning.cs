@@ -14,7 +14,8 @@ internal static partial class LeashingNativeController
 {
     internal static readonly bool EndingTuningEnabled=Environment.GetEnvironmentVariable("N5_ENDING_TUNING")=="1";
     internal static readonly bool EndingBaseRouteLaneEnabled=Environment.GetEnvironmentVariable("N5_ENDING_BASE_ROUTE_LANE")=="1";
-    private sealed record TunedEndingEntry(EndingCandidate Candidate,EndingTuningObjective Target,int? NativeObjectiveLane);
+    internal static readonly bool EndingSupportEnabled=Environment.GetEnvironmentVariable("N5_ENDING_SUPPORT")=="1";
+    private sealed record TunedEndingEntry(EndingCandidate Candidate,EndingTuningObjective Target,int? NativeObjectiveLane,EndingSupportAssessment Support);
     private static void CollectTunedEndingCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate,EndingState state)
     {
         var phase=a.PhaseObservation!;var self=a.Scene.Self.Value;
@@ -23,6 +24,7 @@ internal static partial class LeashingNativeController
         bool? ownGrounded=pawn.Schema is Schema.CCitadelPlayerPawn physical?physical.m_hGroundEntity is{IsValid:true}:null;
         var grounded=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
         var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
+        var supportAllies=EndingSupportEnabled?allies.Select(e=>new EndingSupportAlly(new(new(e.Handle),new(1),a.UtilityMatch),e.Team,World(e.Position),e.Alive)).ToArray():Array.Empty<EndingSupportAlly>();
         var enemies=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true).ToArray();
         var structures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true
             &&e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole is "guardian" or "walker" or "barrack")
@@ -67,18 +69,19 @@ internal static partial class LeashingNativeController
             var target=new EndingTuningObjective(objective,seen.Lane??a.Lane,tanked);
             var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
             if(!candidate.Available)continue;
-            var entry=new TunedEndingEntry(candidate,target,seen.Lane);
+            var support=EndingSupportPolicy.Assess(EndingSupportEnabled,a.UtilityGoals.ThreatOverride||a.HotCancelNative,situation,candidate,objective,supportAllies);
+            var entry=new TunedEndingEntry(candidate,target,seen.Lane,support);
             if(kind==EndingObjectiveKind.MidBoss)
             {if(mid==null||candidate.Score>mid.Candidate.Score)mid=entry;}
             else bases.Add(entry);
         }
-        bases.Sort((x,y)=>{int c=y.Candidate.Score.CompareTo(x.Candidate.Score);return c!=0?c:x.Candidate.Objective.Id.Value.CompareTo(y.Candidate.Objective.Id.Value);});
+        bases.Sort((x,y)=>{int c=(y.Candidate.Score+y.Support.Bonus).CompareTo(x.Candidate.Score+x.Support.Bonus);return c!=0?c:x.Candidate.Objective.Id.Value.CompareTo(y.Candidate.Objective.Id.Value);});
         if(EndingFinishEnabled&&GlobalVars.TickCount>=state.NextFinishReceipt)
         {
             state.NextFinishReceipt=GlobalVars.TickCount+64;
             var readiness=bases.Select(e=>new{objective=e.Candidate.Objective.Id.Value,kind=e.Candidate.Kind.ToString(),e.Candidate.Score,e.Candidate.Reason,
                 distance=Vector3.Distance(self,Vector(e.Target.Objective.Position)),primaryRange=a.Range,inPrimaryRange=Vector3.Distance(self,Vector(e.Target.Objective.Position))<=a.Range,
-                focus=e.Candidate.Focus.HasValue?e.Candidate.Focus.Value.Id.Value:0,fire=e.Candidate.RequestFire,
+                focus=e.Candidate.Focus.HasValue?e.Candidate.Focus.Value.Id.Value:0,fire=e.Candidate.RequestFire,supportPotential=e.Support,
                 blocker=EndingFinishPolicy.ReadinessBlocker(situation,e.Target),e.Target.Objective.SeenNow,e.Target.Objective.Alive,e.Target.Objective.Damageable,
                 e.Target.Objective.Transitioning,e.Target.Objective.OwnPitEligible,e.Target.Objective.Health,e.Target.GroundedFriendlyWaveTanking}).ToArray();
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_FINISH",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
@@ -161,7 +164,11 @@ internal static partial class LeashingNativeController
             var field=MetaBot.Decision.Assessments.Fields.At(pointGround,a.Team,
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             float exposure=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float damage)?Math.Max(0,damage)/Math.Max(1,hp)*4:.6f;
-            float? score=EndingTuningPolicy.FinalScore(c,exposure,structure,hot);
+            var supported=EndingSupportPolicy.ApplyToPrepared(c,entry.Support,true);
+            var support=new{enabled=EndingSupportEnabled,applied=supported.Score!=c.Score,bonus=supported.Score-c.Score,
+                allyCount=entry.Support.AllyCount,distance=entry.Support.Distance,healthFraction=entry.Support.HealthFraction,
+                radius=EndingSupportPolicy.Radius,maximumBonus=EndingSupportPolicy.MaximumBonus,retreatFloor=SustainedRetreatPolicy.HealthFloor,entry.Support.Reason};
+            float? score=EndingTuningPolicy.FinalScore(supported,exposure,structure,hot);
             if(score is not{} value){attempts.Add(new{objective,route,reason="NonfiniteHazardOrScore"});return false;}
             var choice=new PositionChoice(true,0,PositionEstimate.From(pointGround,stage.RetainOwnStand?SourceId.OwnNative:SourceId.NativeRouteSample,estimated:!stage.RetainOwnStand),
                 Estimate.From(value,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated,HoldOnly:stage.RetainOwnStand);
@@ -177,17 +184,17 @@ internal static partial class LeashingNativeController
                     state.TunedSelectedTarget=objective;state.TunedSelectedFire=c.RequestFire;state.TunedSelectedKind=c.Kind;
                     state.TunedSelectedRetain=stage.RetainOwnStand;state.NextTunedSelectedReceipt=tick+64;
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_SELECTED",new{actor=a.Handle,life=a.Life,tick,decision=a.Decision+1,
-                        objective,route,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
+                        objective,route,support,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
                         scope="winning utility callback; not native adoption, shot, HP loss or victory"});
                 };
             bool registered=isMid&&OfferPhasePlan(a,plan,onSelected);
             if(!isMid)preparedBases[c.Objective]=(plan,onSelected);
-            attempts.Add(new{objective,route,kind=c.Kind.ToString(),action=c.Action.ToString(),reason=stage.Reason,registered,prepared=!isMid,entry.Target.GroundedFriendlyWaveTanking,
+            attempts.Add(new{objective,route,support,kind=c.Kind.ToString(),action=c.Action.ToString(),reason=stage.Reason,registered,prepared=!isMid,entry.Target.GroundedFriendlyWaveTanking,
                 rawTuned=c.Score,structureCost=float.IsFinite(structure)?(float?)structure:null,hotStoveCost=float.IsFinite(hot)?(float?)hot:null,
                 exposureCost=exposure,finalScore=value,proposed=World(proposed),ground=World(pointGround),stage.RetainOwnStand,focus,fire=c.RequestFire});
             return registered||!isMid;
         }
-        var ranked=bases.Select(e=>e.Candidate).ToArray();
+        var ranked=bases.Select(e=>e.Candidate with{Score=e.Candidate.Score+e.Support.Bonus}).ToArray();
         bool hasBase=EndingTuningPolicy.BestBaseAlternatives(ranked,c=>
         {
             if(!TryOffer(bases.First(e=>e.Candidate.Objective==c.Objective),false))return null;
@@ -201,9 +208,10 @@ internal static partial class LeashingNativeController
             state.NextReceipt=GlobalVars.TickCount+64;state.LastObjective=bestRaw;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_OPTIONS",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,
                 phase=gate.Phase.ToString(),considered=bases.Count+(mid==null?0:1),baseOffer=bases.Count>0?bases[0].Candidate:default,
-                midOffer=mid?.Candidate??default,endingTuning=true,scope="pre-route best offers, not registration or selection; see ENDING_TUNING and ENDING_SELECTED"});
+                midOffer=mid?.Candidate??default,baseSupportPotential=bases.Count>0?bases[0].Support:default,
+                baseRankScore=bases.Count>0?(float?)(bases[0].Candidate.Score+bases[0].Support.Bonus):null,endingTuning=true,scope="pre-route best offers, not registration or selection; see ENDING_TUNING and ENDING_SELECTED"});
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_TUNING",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,
-                phase=gate.Phase.ToString(),baseCandidates=bases.Count,baseRegistered,midRegistered,registeredBaseOffer=baseRegistered?(uint?)chosen.Objective.Id.Value:null,
+                phase=gate.Phase.ToString(),endingSupport=EndingSupportEnabled,baseCandidates=bases.Count,baseRegistered,midRegistered,registeredBaseOffer=baseRegistered?(uint?)chosen.Objective.Id.Value:null,
                 snapQueries=budget.Used,maximumSnapQueries=EndingSnapBudget.Maximum,ownGrounded,
                 attempts=attempts.ToArray(),scope="staged/registered offers, not utility selection or physical success; absolute structure/hot-stove/exposure costs preserved; ordinary escape remains"});
         }
