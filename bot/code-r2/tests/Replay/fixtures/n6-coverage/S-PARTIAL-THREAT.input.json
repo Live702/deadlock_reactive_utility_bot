@@ -1,0 +1,401 @@
+{
+  "Id": "S-PARTIAL-THREAT",
+  "Scope": "constructed invalid-range stress: one known trooper plus one admitted guardian with NaN range; unknown is not zero",
+  "Steps": [
+    {
+      "Frame": {
+        "Schema": "production-controller-tape-v2",
+        "Run": "S-PARTIAL-THREAT",
+        "Actor": 1,
+        "Life": 1,
+        "Tick": 64,
+        "Phase": 0,
+        "Ordinal": 0,
+        "CurTime": 50,
+        "FrameTime": 0.017,
+        "Reset": true,
+        "Complete": true,
+        "MissingInputs": [],
+        "ProfileId": "aggressive-v1",
+        "Team": 2,
+        "Lane": 1,
+        "Executor": "Ours",
+        "Home": {
+          "Value": {
+            "X": -1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Known",
+          "Source": "PublicMap",
+          "Age": 0,
+          "Precision": 0,
+          "HasValue": true
+        },
+        "Plan": true,
+        "Apply": true,
+        "Pawn": {
+          "Handle": 1,
+          "Team": 2,
+          "Position": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Eye": {
+            "X": 0,
+            "Y": 0,
+            "Z": 60
+          },
+          "Health": 100,
+          "MaximumHealth": 100,
+          "Alive": true,
+          "PoseKnown": true,
+          "Range": 1100,
+          "BulletDamage": 20,
+          "CycleTime": 0.25,
+          "Bullets": 1
+        },
+        "Inventory": [
+          {
+            "Handle": 2,
+            "Team": 2,
+            "Position": {
+              "X": 700,
+              "Y": 0,
+              "Z": 0
+            },
+            "Kind": "Trooper",
+            "Valid": true
+          },
+          {
+            "Handle": 3,
+            "Team": 3,
+            "Position": {
+              "X": 400,
+              "Y": 0,
+              "Z": 0
+            },
+            "Kind": "Trooper",
+            "Valid": true
+          },
+          {
+            "Handle": 4,
+            "Team": 3,
+            "Position": {
+              "X": 100,
+              "Y": 200,
+              "Z": 0
+            },
+            "Kind": "guardian",
+            "Valid": true
+          }
+        ],
+        "PlanObservation": {
+          "Time": 50,
+          "Self": {
+            "Handle": 1,
+            "Team": 2,
+            "Position": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Kind": "Self",
+            "NativeAttack": null,
+            "Alive": true,
+            "Lane": 1,
+            "Dormant": false,
+            "StructureRange": null,
+            "StructureType": null,
+            "Soul": null,
+            "KnowledgeSource": null,
+            "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, SoulObservation, VisibleResources",
+            "SelfLineOfFire": false,
+            "Observer": 1,
+            "EvidenceAt": 50,
+            "StructureRole": null,
+            "Hero": null,
+            "VisibleHealth": 100,
+            "VisibleMaximumHealth": 100,
+            "VisibleHealthFraction": null,
+            "StructureTargetsSelf": null,
+            "StructureTankedByFriendly": null,
+            "StructureWindup": null,
+            "FieldSources": null,
+            "VisionRange": null,
+            "VisionFov": null
+          },
+          "AdmittedEntities": [
+            {
+              "Handle": 2,
+              "Team": 2,
+              "Position": {
+                "X": 700,
+                "Y": 0,
+                "Z": 0
+              },
+              "Kind": "Trooper",
+              "NativeAttack": null,
+              "Alive": true,
+              "Lane": 1,
+              "Dormant": false,
+              "StructureRange": null,
+              "StructureType": null,
+              "Soul": null,
+              "KnowledgeSource": null,
+              "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, SoulObservation, VisibleResources",
+              "SelfLineOfFire": false,
+              "Observer": 1,
+              "EvidenceAt": 50,
+              "StructureRole": null,
+              "Hero": null,
+              "VisibleHealth": 100,
+              "VisibleMaximumHealth": 100,
+              "VisibleHealthFraction": null,
+              "StructureTargetsSelf": null,
+              "StructureTankedByFriendly": null,
+              "StructureWindup": null,
+              "FieldSources": null,
+              "VisionRange": null,
+              "VisionFov": null
+            },
+            {
+              "Handle": 3,
+              "Team": 3,
+              "Position": {
+                "X": 400,
+                "Y": 0,
+                "Z": 0
+              },
+              "Kind": "Trooper",
+              "NativeAttack": null,
+              "Alive": true,
+              "Lane": 1,
+              "Dormant": false,
+              "StructureRange": null,
+              "StructureType": null,
+              "Soul": null,
+              "KnowledgeSource": null,
+              "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, SoulObservation, SelfLineOfFire, VisibleResources",
+              "SelfLineOfFire": true,
+              "Observer": 1,
+              "EvidenceAt": 50,
+              "StructureRole": null,
+              "Hero": null,
+              "VisibleHealth": 1,
+              "VisibleMaximumHealth": 100,
+              "VisibleHealthFraction": null,
+              "StructureTargetsSelf": null,
+              "StructureTankedByFriendly": null,
+              "StructureWindup": null,
+              "FieldSources": null,
+              "VisionRange": null,
+              "VisionFov": null
+            },
+            {
+              "Handle": 4,
+              "Team": 3,
+              "Position": {
+                "X": 100,
+                "Y": 200,
+                "Z": 0
+              },
+              "Kind": "Structure",
+              "NativeAttack": null,
+              "Alive": true,
+              "Lane": 1,
+              "Dormant": false,
+              "StructureRange": "f32:ffc00000",
+              "StructureType": null,
+              "Soul": null,
+              "KnowledgeSource": null,
+              "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, StructureRange, StructureIdentity, SoulObservation, VisibleResources",
+              "SelfLineOfFire": false,
+              "Observer": 1,
+              "EvidenceAt": 50,
+              "StructureRole": "guardian",
+              "Hero": null,
+              "VisibleHealth": 100,
+              "VisibleMaximumHealth": 100,
+              "VisibleHealthFraction": null,
+              "StructureTargetsSelf": null,
+              "StructureTankedByFriendly": null,
+              "StructureWindup": null,
+              "FieldSources": null,
+              "VisionRange": null,
+              "VisionFov": null
+            }
+          ],
+          "Boundary": "explicit constructed admitted facts",
+          "AuditId": 0,
+          "Sensing": "Ready"
+        },
+        "AimObservation": {
+          "Time": 50,
+          "Self": {
+            "Handle": 1,
+            "Team": 2,
+            "Position": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Kind": "Self",
+            "NativeAttack": null,
+            "Alive": true,
+            "Lane": 1,
+            "Dormant": false,
+            "StructureRange": null,
+            "StructureType": null,
+            "Soul": null,
+            "KnowledgeSource": null,
+            "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, SoulObservation, VisibleResources",
+            "SelfLineOfFire": false,
+            "Observer": 1,
+            "EvidenceAt": 50,
+            "StructureRole": null,
+            "Hero": null,
+            "VisibleHealth": 100,
+            "VisibleMaximumHealth": 100,
+            "VisibleHealthFraction": null,
+            "StructureTargetsSelf": null,
+            "StructureTankedByFriendly": null,
+            "StructureWindup": null,
+            "FieldSources": null,
+            "VisionRange": null,
+            "VisionFov": null
+          },
+          "AdmittedEntities": [
+            {
+              "Handle": 2,
+              "Team": 2,
+              "Position": {
+                "X": 700,
+                "Y": 0,
+                "Z": 0
+              },
+              "Kind": "Trooper",
+              "NativeAttack": null,
+              "Alive": true,
+              "Lane": 1,
+              "Dormant": false,
+              "StructureRange": null,
+              "StructureType": null,
+              "Soul": null,
+              "KnowledgeSource": null,
+              "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, SoulObservation, VisibleResources",
+              "SelfLineOfFire": false,
+              "Observer": 1,
+              "EvidenceAt": 50,
+              "StructureRole": null,
+              "Hero": null,
+              "VisibleHealth": 100,
+              "VisibleMaximumHealth": 100,
+              "VisibleHealthFraction": null,
+              "StructureTargetsSelf": null,
+              "StructureTankedByFriendly": null,
+              "StructureWindup": null,
+              "FieldSources": null,
+              "VisionRange": null,
+              "VisionFov": null
+            },
+            {
+              "Handle": 3,
+              "Team": 3,
+              "Position": {
+                "X": 400,
+                "Y": 0,
+                "Z": 0
+              },
+              "Kind": "Trooper",
+              "NativeAttack": null,
+              "Alive": true,
+              "Lane": 1,
+              "Dormant": false,
+              "StructureRange": null,
+              "StructureType": null,
+              "Soul": null,
+              "KnowledgeSource": null,
+              "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, SoulObservation, SelfLineOfFire, VisibleResources",
+              "SelfLineOfFire": true,
+              "Observer": 1,
+              "EvidenceAt": 50,
+              "StructureRole": null,
+              "Hero": null,
+              "VisibleHealth": 1,
+              "VisibleMaximumHealth": 100,
+              "VisibleHealthFraction": null,
+              "StructureTargetsSelf": null,
+              "StructureTankedByFriendly": null,
+              "StructureWindup": null,
+              "FieldSources": null,
+              "VisionRange": null,
+              "VisionFov": null
+            },
+            {
+              "Handle": 4,
+              "Team": 3,
+              "Position": {
+                "X": 100,
+                "Y": 200,
+                "Z": 0
+              },
+              "Kind": "Structure",
+              "NativeAttack": null,
+              "Alive": true,
+              "Lane": 1,
+              "Dormant": false,
+              "StructureRange": "f32:ffc00000",
+              "StructureType": null,
+              "Soul": null,
+              "KnowledgeSource": null,
+              "Fields": "Position, Team, Kind, Alive, Lane, Dormant, AttackEligibility, StructureRange, StructureIdentity, SoulObservation, VisibleResources",
+              "SelfLineOfFire": false,
+              "Observer": 1,
+              "EvidenceAt": 50,
+              "StructureRole": "guardian",
+              "Hero": null,
+              "VisibleHealth": 100,
+              "VisibleMaximumHealth": 100,
+              "VisibleHealthFraction": null,
+              "StructureTargetsSelf": null,
+              "StructureTankedByFriendly": null,
+              "StructureWindup": null,
+              "FieldSources": null,
+              "VisionRange": null,
+              "VisionFov": null
+            }
+          ],
+          "Boundary": "explicit constructed admitted facts",
+          "AuditId": 0,
+          "Sensing": "Ready"
+        },
+        "LanePoints": [
+          {
+            "X": -2000,
+            "Y": 0,
+            "Z": 0
+          },
+          {
+            "X": 4000,
+            "Y": 0,
+            "Z": 0
+          }
+        ],
+        "Snaps": [],
+        "ConstructedIdentitySnaps": true,
+        "GuardianRange": 1300,
+        "Damage": [],
+        "Velocity": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "NativeSchedule": null,
+        "NativeTaskIndex": null
+      },
+      "Before": null
+    }
+  ]
+}

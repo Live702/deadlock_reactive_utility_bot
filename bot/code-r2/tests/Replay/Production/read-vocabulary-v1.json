@@ -1,0 +1,95 @@
+{
+  "version": "1.0.0",
+  "authority": "n2 2026.11.26-20.25.30",
+  "recorderCommit": "2dd38be7624deaa11e6f0e481fd2999c6d077368",
+  "aliases": {
+    "own-position": "pawn.Position",
+    "hot-max-health": "pawn.GetMaxHealth()"
+  },
+  "opaqueReferences": {
+    "own-ability-component": "ability-component",
+    "own-primary": "primary-ability",
+    "own-vdata": "weapon-vdata"
+  },
+  "certifiedEntryClocks": {
+    "GlobalVars.TickCount": "nativeTickCount",
+    "GlobalVars.CurTime": "curTime"
+  },
+  "unwrappedClockReads": [
+    {
+      "source": "FirstBot/LeashingNativeController.PositionValue.cs",
+      "method": "CurrentPositionShots",
+      "reads": [
+        "GlobalVars.TickCount",
+        "GlobalVars.CurTime"
+      ],
+      "rule": "certified-by-entry-clock"
+    },
+    {
+      "source": "FirstBot/LeashingNativeController.cs",
+      "method": "Context",
+      "reads": [
+        "GlobalVars.TickCount",
+        "GlobalVars.CurTime"
+      ],
+      "rule": "certified-by-entry-clock"
+    },
+    {
+      "source": "FirstBot/LeashingNativeController.HotStove.cs",
+      "method": "ReactHotStoveFromCopiedPoints",
+      "reads": [
+        "GlobalVars.TickCount"
+      ],
+      "rule": "certified-by-entry-clock"
+    }
+  ],
+  "allowedNames": [
+    "GlobalNav.LastStatus",
+    "GlobalVars.CurTime",
+    "GlobalVars.TickCount",
+    "PluginFrameCosts.WindowEnded",
+    "candidate.EntityHandle",
+    "candidate.IsValid",
+    "candidate.Position",
+    "candidate.TeamNum",
+    "candidate.is-structure",
+    "chosen-resolve",
+    "command-pawn.IsAlive",
+    "command-pawn.IsValid",
+    "delegation-state-service",
+    "focus-resolve",
+    "follower-jump",
+    "follower-update",
+    "hot-max-health",
+    "native-command-compose",
+    "native-command-observe",
+    "native-inventory",
+    "native-move-service",
+    "native-target-service",
+    "nav-query",
+    "nav-snap",
+    "own-ability-component",
+    "own-brain",
+    "own-map-entry",
+    "own-map-key",
+    "own-position",
+    "own-primary",
+    "own-primary-valid",
+    "own-scene-node",
+    "own-vdata",
+    "owned-pawn-resolve",
+    "pawn.AbsVelocity",
+    "pawn.EyePosition",
+    "pawn.GetMaxHealth()",
+    "pawn.Health",
+    "pawn.IsAlive",
+    "pawn.IsOnGround",
+    "pawn.Position",
+    "runtime-guardian-range",
+    "target.IsValid",
+    "w.m_flBulletDamage",
+    "w.m_flCycleTime",
+    "w.m_flRange",
+    "w.m_iBullets"
+  ]
+}

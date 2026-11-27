@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "required": [
+    "schema",
+    "actor",
+    "life",
+    "profileId",
+    "profileSHA256",
+    "profileRawUtf8",
+    "profile"
+  ],
+  "properties": {
+    "schema": {
+      "const": "utility-boundary-profile-v1"
+    },
+    "actor": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "life": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profileSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "profileRawUtf8": {
+      "type": "string",
+      "minLength": 2
+    },
+    "profile": {
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:metabot:utility-boundary-profile-v1",
+  "title": "Once-per-actor/life profile shape; hash/reference/duplicate validation belongs to n6"
+}

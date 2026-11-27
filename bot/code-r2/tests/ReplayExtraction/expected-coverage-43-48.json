@@ -1,0 +1,293 @@
+{
+  "43": {
+    "prefix": "bakeoff-a36-6871-retry-2026.11.26-16.18.48",
+    "denominatorObservedEnds": 14124,
+    "decisionPrefixLowerBound": 14167,
+    "actorCount": 6,
+    "observedDecisionIds": 14124,
+    "stats": [
+      {
+        "kind": "trace-stats",
+        "counters": {
+          "Attempted": 455674,
+          "Queued": 454311,
+          "RowCap": 0,
+          "PoolEmpty": 1363,
+          "QueueRejected": 0,
+          "SinkFault": 0
+        },
+        "final": true
+      }
+    ],
+    "markers": {
+      "N5_ADMITTED_BEARING": 14169,
+      "N5_POSITION_VALUE": 4724,
+      "N5_TARGET_UTILITY": 42501
+    },
+    "counts": {
+      "threeScores": 14124,
+      "threeTargetSelections": 14124,
+      "context": 0,
+      "healthPosition": 0,
+      "threatNumeric": 0,
+      "onePurposeNinePositions": 4711,
+      "allThreePurposes": 0,
+      "weaponBoundReceipt": 4711,
+      "frontKnownReceipt": 3759,
+      "structureThreeResponses": 14124,
+      "completeBearingSubset": 14121,
+      "towerWaveReceipt": 0,
+      "healthWitness": 221,
+      "selfPositionWitness": 4857,
+      "weaponCacheAfterBound": 14124,
+      "positionPurpose0": 1577,
+      "positionPurpose1": 1567,
+      "positionPurpose2": 1567,
+      "snapshotOwnHealthPosition": 221,
+      "contextAtMost13TicksOld": 14115,
+      "uniqueMaximumScores": 14124
+    }
+  },
+  "44": {
+    "prefix": "bakeoff-b41-6871-2026.11.26-16.19.36",
+    "denominatorObservedEnds": 14165,
+    "decisionPrefixLowerBound": 14167,
+    "actorCount": 6,
+    "observedDecisionIds": 14165,
+    "stats": [
+      {
+        "kind": "trace-stats",
+        "counters": {
+          "Attempted": 457634,
+          "Queued": 457580,
+          "RowCap": 0,
+          "PoolEmpty": 54,
+          "QueueRejected": 0,
+          "SinkFault": 0
+        },
+        "final": true
+      }
+    ],
+    "markers": {
+      "N5_ADMITTED_BEARING": 14168,
+      "N5_POSITION_VALUE": 4724,
+      "N5_TARGET_UTILITY": 42501
+    },
+    "counts": {
+      "threeScores": 14165,
+      "threeTargetSelections": 14165,
+      "context": 0,
+      "healthPosition": 0,
+      "threatNumeric": 0,
+      "onePurposeNinePositions": 4724,
+      "allThreePurposes": 0,
+      "weaponBoundReceipt": 4724,
+      "frontKnownReceipt": 3818,
+      "structureThreeResponses": 14165,
+      "completeBearingSubset": 14161,
+      "towerWaveReceipt": 0,
+      "healthWitness": 221,
+      "selfPositionWitness": 4872,
+      "weaponCacheAfterBound": 14165,
+      "positionPurpose0": 1578,
+      "positionPurpose1": 1574,
+      "positionPurpose2": 1572,
+      "snapshotOwnHealthPosition": 221,
+      "contextAtMost13TicksOld": 14163,
+      "uniqueMaximumScores": 14165
+    }
+  },
+  "45": {
+    "prefix": "bakeoff-c42-6871-2026.11.26-16.19.36",
+    "denominatorObservedEnds": 13888,
+    "decisionPrefixLowerBound": 14166,
+    "actorCount": 6,
+    "observedDecisionIds": 13888,
+    "stats": [
+      {
+        "kind": "trace-stats",
+        "counters": {
+          "Attempted": 457488,
+          "Queued": 448422,
+          "RowCap": 0,
+          "PoolEmpty": 9066,
+          "QueueRejected": 0,
+          "SinkFault": 0
+        },
+        "final": true
+      }
+    ],
+    "markers": {
+      "N5_ADMITTED_BEARING": 14062,
+      "N5_POSITION_VALUE": 4688,
+      "N5_TARGET_UTILITY": 42175
+    },
+    "counts": {
+      "threeScores": 13888,
+      "threeTargetSelections": 13888,
+      "context": 0,
+      "healthPosition": 0,
+      "threatNumeric": 0,
+      "onePurposeNinePositions": 4631,
+      "allThreePurposes": 0,
+      "weaponBoundReceipt": 4631,
+      "frontKnownReceipt": 3625,
+      "structureThreeResponses": 13888,
+      "completeBearingSubset": 13886,
+      "towerWaveReceipt": 0,
+      "healthWitness": 218,
+      "selfPositionWitness": 4777,
+      "weaponCacheAfterBound": 13888,
+      "positionPurpose0": 1544,
+      "positionPurpose1": 1546,
+      "positionPurpose2": 1541,
+      "snapshotOwnHealthPosition": 218,
+      "contextAtMost13TicksOld": 13862,
+      "uniqueMaximumScores": 13888
+    }
+  },
+  "46": {
+    "prefix": "bakeoff-e-tower-wave-6871-2026.11.26-16.47.03",
+    "denominatorObservedEnds": 14162,
+    "decisionPrefixLowerBound": 14166,
+    "actorCount": 6,
+    "observedDecisionIds": 14162,
+    "stats": [
+      {
+        "kind": "trace-stats",
+        "counters": {
+          "Attempted": 454918,
+          "Queued": 454784,
+          "RowCap": 0,
+          "PoolEmpty": 134,
+          "QueueRejected": 0,
+          "SinkFault": 0
+        },
+        "final": true
+      }
+    ],
+    "markers": {
+      "N5_ADMITTED_BEARING": 14169,
+      "N5_TOWER_WAVE_SUPPORT": 14166,
+      "N5_POSITION_VALUE": 4724,
+      "N5_TARGET_UTILITY": 42498
+    },
+    "counts": {
+      "threeScores": 14162,
+      "threeTargetSelections": 14162,
+      "context": 0,
+      "healthPosition": 0,
+      "threatNumeric": 0,
+      "onePurposeNinePositions": 4723,
+      "allThreePurposes": 0,
+      "weaponBoundReceipt": 4723,
+      "frontKnownReceipt": 3839,
+      "structureThreeResponses": 14162,
+      "completeBearingSubset": 14159,
+      "towerWaveReceipt": 14162,
+      "healthWitness": 222,
+      "selfPositionWitness": 4872,
+      "weaponCacheAfterBound": 14162,
+      "positionPurpose0": 1577,
+      "positionPurpose1": 1574,
+      "positionPurpose2": 1572,
+      "snapshotOwnHealthPosition": 222,
+      "contextAtMost13TicksOld": 14158,
+      "uniqueMaximumScores": 2615
+    }
+  },
+  "47": {
+    "prefix": "run47-6871-2026.11.26-17.03.31",
+    "denominatorObservedEnds": 13995,
+    "decisionPrefixLowerBound": 13995,
+    "actorCount": 6,
+    "observedDecisionIds": 13995,
+    "stats": [
+      {
+        "kind": "trace-stats",
+        "counters": {
+          "Attempted": 289499,
+          "Queued": 289491,
+          "RowCap": 0,
+          "PoolEmpty": 8,
+          "QueueRejected": 0,
+          "SinkFault": 0
+        },
+        "final": true
+      }
+    ],
+    "markers": {},
+    "counts": {
+      "threeScores": 13995,
+      "threeTargetSelections": 0,
+      "context": 414,
+      "healthPosition": 414,
+      "threatNumeric": 414,
+      "onePurposeNinePositions": 0,
+      "allThreePurposes": 0,
+      "weaponBoundReceipt": 0,
+      "frontKnownReceipt": 0,
+      "structureThreeResponses": 0,
+      "completeBearingSubset": 0,
+      "towerWaveReceipt": 0,
+      "healthWitness": 627,
+      "selfPositionWitness": 627,
+      "weaponCacheAfterBound": 0,
+      "positionPurpose0": 0,
+      "positionPurpose1": 0,
+      "positionPurpose2": 0,
+      "snapshotOwnHealthPosition": 218,
+      "contextAtMost13TicksOld": 13995,
+      "uniqueMaximumScores": 13995
+    }
+  },
+  "48": {
+    "prefix": "run48-6871-2026.11.26-17.13.01",
+    "denominatorObservedEnds": 14167,
+    "decisionPrefixLowerBound": 14167,
+    "actorCount": 6,
+    "observedDecisionIds": 14167,
+    "stats": [
+      {
+        "kind": "trace-stats",
+        "counters": {
+          "Attempted": 451582,
+          "Queued": 451582,
+          "RowCap": 0,
+          "PoolEmpty": 0,
+          "QueueRejected": 0,
+          "SinkFault": 0
+        },
+        "final": true
+      }
+    ],
+    "markers": {
+      "N5_ADMITTED_BEARING": 14169,
+      "N5_POSITION_VALUE": 4724,
+      "N5_TARGET_UTILITY": 42501
+    },
+    "counts": {
+      "threeScores": 14167,
+      "threeTargetSelections": 14167,
+      "context": 0,
+      "healthPosition": 0,
+      "threatNumeric": 0,
+      "onePurposeNinePositions": 4724,
+      "allThreePurposes": 0,
+      "weaponBoundReceipt": 4724,
+      "frontKnownReceipt": 3854,
+      "structureThreeResponses": 14167,
+      "completeBearingSubset": 14164,
+      "towerWaveReceipt": 0,
+      "healthWitness": 222,
+      "selfPositionWitness": 4872,
+      "weaponCacheAfterBound": 14167,
+      "positionPurpose0": 1578,
+      "positionPurpose1": 1574,
+      "positionPurpose2": 1572,
+      "snapshotOwnHealthPosition": 222,
+      "contextAtMost13TicksOld": 14167,
+      "uniqueMaximumScores": 14167
+    }
+  }
+}
