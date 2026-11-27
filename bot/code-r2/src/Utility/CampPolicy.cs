@@ -23,11 +23,32 @@ public static class CampPolicy
   return new(c,true,score,c.CampApproach?"PublicCampApproach;OccupancyUnknown;NoFire":c.VisibleCampMemberAttack?"VisibleCampMemberAttack;UnknownOccupantsNotClear":"SharedCampIncomeMinusTravelAndSurvival");
  }
 }
+// FAB: "take my side camp (the camp next to my lane)". A camp on our side of the map that is not
+// next to the lane is not a side camp, so in LANING that lane has none (run 88: Sapphire lane 1
+// was sent to nw_utility_south_neutrals near mid, about 5,400 u from its lane).
+public static class SideCampSelection
+{
+ public const float MaximumLateralDistance=2000;
+ public static int Choose(ReadOnlySpan<(bool OwnSide,float LateralDistance)> camps)
+ {
+  int best=-1;float distance=float.PositiveInfinity;
+  for(int c=0;c<camps.Length;c++)
+  {
+   var (own,lateral)=camps[c];float d=MathF.Abs(lateral);
+   if(!own||!float.IsFinite(d)||d>MaximumLateralDistance)continue;
+   if(d<distance){best=c;distance=d;}
+  }
+  return best;
+ }
+}
 public sealed class CampTripState
 {
  public const float ReturnWaveScore=12;
  public const double MaximumTripSeconds=45,MissingRosterSeconds=2,ReturnTimeoutSeconds=30,RetrySeconds=8;
  public const double InspectionSeconds=8,CommittedMissingRosterSeconds=4;
+ // Approach guard (n2 J14): an approach that gains under 300 u toward its point in 6 s is a route failure.
+ public const double NoProgressSeconds=6;public const float NoProgressDistance=300,ArrivalDistance=150;
+ private double progressAt=double.NaN;private float progressDistance;
  private double inspectionAt=double.NaN;
  private BotSession owner;private bool begun;private CampTripPhase phase;private int camp=-1;private double started,lastFresh,last=double.NegativeInfinity,returnAt,notBefore,lostSince=double.NaN;private string? pendingReturn;
  private void Own(BotSession actor,double now)
@@ -38,7 +59,7 @@ public sealed class CampTripState
  public CampTripPhase Phase=>phase;
  public bool CanStart(BotSession actor,double now){Own(actor,now);return phase==CampTripPhase.Idle&&double.IsFinite(now)&&now>=notBefore;}
  public void SelectedApproach(BotSession actor,int selected,double now)
- {Own(actor,now);if(camp==selected)lostSince=double.NaN;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Approaching;camp=selected;started=lastFresh=now;inspectionAt=double.NaN;}
+ {Own(actor,now);if(camp==selected)lostSince=double.NaN;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Approaching;camp=selected;started=lastFresh=now;inspectionAt=double.NaN;progressAt=double.NaN;}
  public void Selected(BotSession actor,int selected,double now)
  {Own(actor,now);if(camp==selected)lostSince=double.NaN;if(phase==CampTripPhase.Approaching&&camp==selected){phase=CampTripPhase.Farming;lastFresh=now;return;}if(phase==CampTripPhase.Farming&&camp==selected)return;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Farming;camp=selected;started=lastFresh=now;}
  // Selector feedback (anti-oscillation): an active trip that keeps losing the utility selection
@@ -56,8 +77,14 @@ public sealed class CampTripState
   Own(o.Actor,o.Now);string reason="Idle";
   if(phase==CampTripPhase.Approaching)
   {
-   if(o.DistanceToCamp is{} d&&float.IsFinite(d)&&d<=150&&!double.IsFinite(inspectionAt))inspectionAt=o.Now;
-   reason=o.Emergency?"EmergencyReturn":o.UrgentWave?"CatchWaveReturn":o.CampCleared?"ObservedClearReturn":o.Now-started>=MaximumTripSeconds?"ApproachTripBudgetReturn":double.IsFinite(inspectionAt)&&o.Now-inspectionAt>=InspectionSeconds?"InspectionUnknownReturn":"ApproachPublicCamp;OccupancyUnknown";
+   if(o.DistanceToCamp is{} d&&float.IsFinite(d)&&d<=ArrivalDistance&&!double.IsFinite(inspectionAt))inspectionAt=o.Now;
+   bool stalled=false;
+   if(o.ProgressGuard&&!double.IsFinite(inspectionAt)&&o.DistanceToCamp is{} g&&float.IsFinite(g)&&g>ArrivalDistance)
+   {
+    if(double.IsNaN(progressAt)){progressAt=o.Now;progressDistance=g;}
+    else if(o.Now-progressAt>=NoProgressSeconds){stalled=progressDistance-g<NoProgressDistance;progressAt=o.Now;progressDistance=g;}
+   }
+   reason=o.Emergency?"EmergencyReturn":o.UrgentWave?"CatchWaveReturn":o.CampCleared?"ObservedClearReturn":o.Now-started>=MaximumTripSeconds?"ApproachTripBudgetReturn":stalled?"NoProgressReturn":double.IsFinite(inspectionAt)&&o.Now-inspectionAt>=InspectionSeconds?"InspectionUnknownReturn":"ApproachPublicCamp;OccupancyUnknown";
    if(reason!="ApproachPublicCamp;OccupancyUnknown"){phase=CampTripPhase.Returning;returnAt=o.Now;}
   }
   if(phase==CampTripPhase.Farming)
