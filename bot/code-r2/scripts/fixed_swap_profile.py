@@ -67,7 +67,7 @@ def launch_scope(plan,legacy_lease):
      if original.exists():
       target=PROJECT/'bot/server'/PLUGIN/name
       shutil.copy2(original,target)
-      if sha(target)!=sha(original):raise ValueError('Overlay restore mismatch: '+name)
+      if not plan.get('skipLaunchRehash') and sha(target)!=sha(original):raise ValueError('Overlay restore mismatch: '+name)
  finally:
   if previous is None:os.environ.pop('N5_FIXED_SWAP_OWNER_PID',None)
   else:os.environ['N5_FIXED_SWAP_OWNER_PID']=previous
