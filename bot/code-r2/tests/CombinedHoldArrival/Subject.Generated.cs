@@ -142,7 +142,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
     }
-internal static void FinishBoundary(){if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);}
+internal static void FinishBoundary(){FinishTowerTrade();if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);}
 
 internal static void ExecuteLegacyMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent) {
  a.Port.Command=intent;

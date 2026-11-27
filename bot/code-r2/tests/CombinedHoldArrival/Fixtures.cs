@@ -97,6 +97,8 @@ internal static partial class LeashingNativeController
  {a.Port.Command=intent;return ApplyDelegatedMovement(a,pawn,new(),intent,false);}
  internal static bool CancelForTest(Actor a,CCitadelPlayerPawn pawn)=>CancelNativeOrder(a,pawn);
  internal static readonly Dictionary<uint,Actor> Actors=new();
+ // Tower summary is outside this Hold/arrival test boundary; production only emits diagnostics.
+ private static void FinishTowerTrade(){}
  internal static void CloseForTest(Actor a){Actors.Clear();Actors[a.Handle]=a;FinishBoundary();}
  internal static bool Frame(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent,bool alreadyStopped=false)
   =>ApplyHoldFrame(a,pawn,cmd,intent,alreadyStopped);

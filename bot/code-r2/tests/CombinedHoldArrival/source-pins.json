@@ -1,14 +1,14 @@
 {
-  "reason": "USER live phase fix on794: command T uses current joined Hold frame T-1; owner same frame",
+  "reason": "USER W1 phase-fix on P2 tower package; existing Hold/arrival boundary, inert out-of-scope tower diagnostic provider",
   "sources": {
-    "FirstBot/LeashingNativeController.NativeAim.cs": "5ca432244c8a761988895ba60e8df8c77861c83201c8fadbcdefb9219da02b2a",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "d3ca0396bb0689103899dfe9ccd04235f5607333f58acce64d2a16377dab555a",
     "FirstBot/LeashingNativeController.Delegation.cs": "f177da4c934e38a0572ea995b5b40d6bd9ada3ad912a7299e8dc7bad25df3ab0",
     "FirstBot/LeashingNativeController.HoldDelivery.cs": "e1c041da60e3c8b8a30e3bfc0184470471f17319f802f35bf055bbd966a38c7c",
     "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "a776bf724e1e21b16334263636c1c83000631dae9e0cc8faf48b24450d289dac",
     "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
     "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "22546d5f4a9eaefec3c04c5f7b2bea74fe16f678f6a3b4f46005c2bef8d4812e",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
-    "FirstBot/LeashingNativeController.cs": "a2312e3bae7b116e62ac07e0d12b6f4f5926e3c9a700a849686af367b18953db",
+    "FirstBot/LeashingNativeController.cs": "079fa2cfc1c7b5e9a9cc26112de230b5a2ab672a4ee485b7f94573af60a5b039",
     "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
     "FirstBot/LeashingNativeController.StopSeam.cs": "a57d306f0a4d46c8be41a4b303ef62493804d3635112fed5a773f2b2b6118324",
     "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e"
