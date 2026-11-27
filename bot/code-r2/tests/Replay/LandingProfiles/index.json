@@ -1,0 +1,57 @@
+{
+  "schema": "landing-stage-pins-v1",
+  "profiles": {
+    "L2": [
+      {
+        "path": "tests/Replay/Production/source-pins.json",
+        "sha256": "eb3955c44b317e0c6472e55f9d364fefdcf90c1690c4310af93ba4ed33e15237"
+      },
+      {
+        "path": "tests/Replay/Production/Subject.Generated.cs",
+        "sha256": "fcd24a8693c887120337a91fbca1fec28c05c577797bb1a17c688cd9f1079ae0"
+      },
+      {
+        "path": "tests/Replay/Production/extraction-current.json",
+        "sha256": "91957f0b250e85e0ad716cf52ef5cca4853a73a4f40674299800e9c198fd0c15"
+      },
+      {
+        "path": "tests/ExecutorIndependence/source-pins.json",
+        "sha256": "a09728f390bcb73d5c6ccc30b3d36c6f6a7b756bdf0bcd98171470ea41d59be7"
+      },
+      {
+        "path": "tests/ExecutorIndependence/Subject.Generated.cs",
+        "sha256": "1be1b28ffb91be55e23349c7ef8ddea65d5a45e44cc494742970c0d93d3864dc"
+      },
+      {
+        "path": "tests/ExecutorIndependence/source-manifest.json",
+        "sha256": "85840ea6e95cddb4ea540750d2f7eee9b6fdfd599f8d8cd3860fc80f9918a605"
+      }
+    ],
+    "L3L4": [
+      {
+        "path": "tests/Replay/Production/source-pins.json",
+        "sha256": "44a8b5ce3c6e2559d2ac1711da25a0eb5d051ed8fa5a8148f9968401050184b1"
+      },
+      {
+        "path": "tests/Replay/Production/Subject.Generated.cs",
+        "sha256": "432d5df9071efb0b3c06e7fdd4ef256b275c030667cabc8212b4b4215c28b3a4"
+      },
+      {
+        "path": "tests/Replay/Production/extraction-current.json",
+        "sha256": "d3040a43e803ebf6b64de59bc5e0230189d2dc813ff2a48c6bb96d0324ad9a6f"
+      },
+      {
+        "path": "tests/ExecutorIndependence/source-pins.json",
+        "sha256": "f57af25766a8f51c9c46a5b126f4cfc039a4156b74b2fc09b23953de72b23131"
+      },
+      {
+        "path": "tests/ExecutorIndependence/Subject.Generated.cs",
+        "sha256": "1be1b28ffb91be55e23349c7ef8ddea65d5a45e44cc494742970c0d93d3864dc"
+      },
+      {
+        "path": "tests/ExecutorIndependence/source-manifest.json",
+        "sha256": "35c2f68ff21a9e87ccf396d893f177beca43ad43912fd42901fb656b61790dc3"
+      }
+    ]
+  }
+}

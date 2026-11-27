@@ -5,7 +5,9 @@ HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 parser=argparse.ArgumentParser();parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason');args=parser.parse_args()
 if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
 pins=json.loads((HERE/'source-pins.json').read_text())
-paths=(set(pins['files'])-{'tests/Replay/Production/LegacyHelpers.Generated.cs'})|{'FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.MovementReports.cs'}
+paths=set(pins['files'])-{'tests/Replay/Production/LegacyHelpers.Generated.cs'}
+if args.review_repin:paths={p for p in paths if (ROOT/p).exists()}
+paths|={p for p in ['FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.MovementReports.cs'] if (ROOT/p).exists()}
 paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception','FirstBot/Perception','FirstBot/Movement'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name not in ('Subject.Generated.cs','LegacyHelpers.Generated.cs')}
 if args.review_repin:
