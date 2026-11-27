@@ -142,6 +142,7 @@ internal static class UtilityBoundaryCapture
         internal readonly int Ordinal;
         internal Session? Parent=null;
         internal bool Emitted=false;
+        internal bool IsRecording=true;
         internal bool Complete=>missing.Count==0;
         internal bool Contains(string name)=>inputs.ContainsKey(name);
         internal int TapCount=>taps.Count;
@@ -342,7 +343,7 @@ internal static class UtilityBoundaryCapture
                     }
                     else fields.Add(name,Copy(member,depth+1));
                 }
-                string label=type.IsDefined(typeof(CompilerGeneratedAttribute),false)&&type.Name.Contains("AnonymousType",StringComparison.Ordinal)?type.Name:type.FullName!;
+                string label=type.IsDefined(typeof(CompilerGeneratedAttribute),false)&&type.Name.Contains("AnonymousType",StringComparison.Ordinal)?"capture.fields.v1":type.FullName!;
                 return new{type=label,fields};
             }
             finally{if(track)active.Remove(value);}

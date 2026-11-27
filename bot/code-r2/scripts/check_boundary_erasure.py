@@ -30,10 +30,10 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--repo',type=Path,required=True);p.add_argument('--baseline',default='60e202b');p.add_argument('--output',type=Path);a=p.parse_args()
     changes=subprocess.check_output(['git','-C',str(a.repo),'diff','--name-status',a.baseline,'--','FirstBot'],text=True).splitlines()
     modified=[line.split('\t')[1] for line in changes if line.startswith('M\t')]
-    allowed_additions={'FirstBot/LeashingNativeController.Capture.cs','FirstBot/Model/UtilityBoundaryCapture.cs'}
+    allowed_additions={'FirstBot/LeashingNativeController.Capture.cs','FirstBot/Model/UtilityBoundaryCapture.cs','FirstBot/Model/UtilityBoundaryJournal.cs','FirstBot/Model/UtilityBoundaryScope.cs'}
     if any(not line.startswith('M\t') and not (line.startswith('A\t') and line.split('\t')[1] in allowed_additions) for line in changes):
         raise ValueError('Unexpected added/deleted/renamed production file: '+str(changes))
-    expected={'FirstBot/LeashingNativeController.cs','FirstBot/LeashingNativeController.HotStove.cs','FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.Structures.cs','FirstBot/EvidenceJournalWorker.cs','FirstBot/FirstBot.cs'}
+    expected={'FirstBot/LeashingNativeController.cs','FirstBot/LeashingNativeController.HotStove.cs','FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.Structures.cs','FirstBot/FirstBot.cs'}
     if set(modified)!=expected:raise ValueError('Unexpected production diff: '+str(modified))
     rows=[]
     for name in modified:

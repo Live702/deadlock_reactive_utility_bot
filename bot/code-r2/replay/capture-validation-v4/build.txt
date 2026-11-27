@@ -1,0 +1,12 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+/tmp/n8-step0-capture/FirstBot/LeashingNativeController.Capture.cs(102,75): warning CS8602: Dereference of a possibly null reference. [/tmp/n8-step0-capture/FirstBot/FirstBot.csproj]
+  FirstBot -> /tmp/n8-step0-capture/FirstBot/bin/Release/net10.0/FirstBot.dll
+
+Build succeeded.
+
+/tmp/n8-step0-capture/FirstBot/LeashingNativeController.Capture.cs(102,75): warning CS8602: Dereference of a possibly null reference. [/tmp/n8-step0-capture/FirstBot/FirstBot.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.35

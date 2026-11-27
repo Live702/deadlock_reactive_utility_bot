@@ -17,6 +17,19 @@ internal static partial class LeashingNativeController
     private static long BoundaryAttempted,BoundaryAccepted,BoundaryIncomplete;
     private static long BoundarySequence;
     private static bool BoundaryClosed;
+    private static UtilityBoundaryScope BoundaryScope=UtilityBoundaryScope.Parse(null);
+    private static UtilityBoundaryJournal? BoundaryJournal;
+    private sealed class ScopeCounts(Actor actor,bool selected,int tick)
+    {
+        internal readonly uint Actor=actor.Handle,Life=actor.Life;internal readonly int Team=actor.Team,Lane=actor.Lane;
+        internal readonly string Executor=actor.Executor.ToString(),Persona=actor.Profile.RootElement.GetProperty("name").GetString()??"UNKNOWN";
+        internal readonly bool Selected=selected;internal readonly int FirstTick=tick;internal int LastTick=tick;
+        internal readonly Dictionary<string,long> Phases=new(StringComparer.Ordinal);
+        internal object Snapshot()=>new{actor=Actor,life=Life,team=Team,lane=Lane,seat=$"{(Team==2?"Amber":"Sapphire")}-L{Lane}",executor=Executor,persona=Persona,selected=Selected,firstTick=FirstTick,lastTick=LastTick,phases=new Dictionary<string,long>(Phases),
+            fullInputs=Selected?"DECLARED_SCOPE":"EXCLUDED_SUMMARY_ONLY"};
+    }
+    private static readonly Dictionary<(uint Actor,uint Life),ScopeCounts> BoundaryScopeCounts=new();
+    private static long BoundaryScopeOverflow;
     private static readonly Dictionary<string,long> BoundaryPhases=new(StringComparer.Ordinal);
     private static readonly Dictionary<string,long> BoundaryExpectedPhases=new(StringComparer.Ordinal);
     private static readonly Dictionary<(uint Actor,uint Life,string Phase),(int Tick,int Ordinal)> BoundaryOrdinals=new();
@@ -31,12 +44,19 @@ internal static partial class LeashingNativeController
         internal UtilityBoundaryCapture.FrozenValue? Planned;
     }
     private static readonly ConditionalWeakTable<Actor,BoundaryProfile> BoundaryProfiles=new();
-    private static string BoundaryPath=>Environment.GetEnvironmentVariable("N5_UTILITY_BOUNDARY_FILE")??TracePath+".boundary.jsonl";
+    private static string BoundaryPath=>Environment.GetEnvironmentVariable("N5_UTILITY_BOUNDARY_FILE")
+        ??(Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??(TracePath.Length>0?TracePath:throw new InvalidOperationException("Boundary path configuration missing")))+".boundary.jsonl";
+    private static bool EnqueueBoundary(string path,object value,string marker)=>BoundaryJournal?.TryEnqueue(path,value,marker)??false;
+    private static void DiscloseBoundary(string marker,object? value)
+    {try{Console.WriteLine(marker+" "+JsonSerializer.Serialize(value));}catch(Exception){}}
     internal static void WarmupBoundaryCapture()
     {
         if(!UtilityBoundaryCapture.Enabled)return;
         BoundaryAttempted=BoundaryAccepted=BoundaryIncomplete=BoundarySequence=0;BoundaryPhases.Clear();BoundaryExpectedPhases.Clear();BoundaryOrdinals.Clear();
         BoundaryClosed=false;
+        BoundaryScope=UtilityBoundaryScope.Parse(Environment.GetEnvironmentVariable("N5_BOUNDARY_SEATS"));
+        BoundaryScopeCounts.Clear();BoundaryScopeOverflow=0;
+        if(!BoundaryScope.Valid){BoundaryClosed=true;DiscloseBoundary("N5_BOUNDARY_CONFIG_INVALID",BoundaryScope.Error);return;}
         BoundaryLedger.Clear();BoundaryLedgerEntries=BoundaryLedgerAccepted=BoundaryLedgerLost=0;
         try
         {
@@ -53,24 +73,53 @@ internal static partial class LeashingNativeController
         }
         catch(Exception){ /* Actual records still disclose complete/missing; no policy fallback or state write. */ }
         finally{UtilityBoundaryCapture.Current=null;}
+        try
+        {
+            BoundaryJournal=new(BoundaryPath+".worker.jsonl");BoundaryJournal.Start();
+            EnqueueBoundary(BoundaryPath+".scope.jsonl",new{schema="utility-boundary-scope-v1",declaration=BoundaryScope.Declaration,seats=BoundaryScope.Seats,
+                fullPhases=new[]{"Plan.End","Apply.End","ApplyNativeInput.End"},temporalSampling=false,
+                outsideScope="per-actor/life/phase invocation summary only; no full input coverage claimed",
+                certification="pointwise decisions for declared actors only; selected executor set must cover all observed owned executors",
+                exclusions=new[]{"Plan timing","WorkScheduler","event re-dirtying/scheduling","rare-case coverage; use constructed scenarios"},
+                transport="dedicated boundary-only bounded32-record queue and worker; no shared trace/evidence queue"},"N5_UTILITY_BOUNDARY_SCOPE");
+        }
+        catch(Exception error){BoundaryClosed=true;DiscloseBoundary("N5_BOUNDARY_START_FAILED",error.GetType().Name);}
     }
     internal static void FinishBoundaryCapture()
     {
-        if(!UtilityBoundaryCapture.Enabled)return;
+        if(!UtilityBoundaryCapture.Enabled||BoundaryJournal==null)return;
         BoundaryClosed=true;
         FlushBoundaryLedger();
-        EvidenceJournalWorker.EnqueueJson(BoundaryPath+".summary.jsonl",new{
+        EnqueueBoundary(BoundaryPath+".summary.jsonl",new{
             schema="utility-boundary-summary-v1",final=true,attempted=BoundaryAttempted,accepted=BoundaryAccepted,
             producerIncomplete=BoundaryIncomplete,phases=new Dictionary<string,long>(BoundaryPhases),lastCaptureSequence=BoundarySequence,
             entered=BoundarySequence,expectedPhases=new Dictionary<string,long>(BoundaryExpectedPhases),
             ledgerEntries=BoundaryLedgerEntries,ledgerAccepted=BoundaryLedgerAccepted,ledgerLost=BoundaryLedgerLost,
             finalNativeTickCount=GlobalVars.TickCount,finalCurTime=GlobalVars.CurTime,captureClosed=true,
+            declaredScope=BoundaryScope.Declaration,scopeActorSummaries=BoundaryScopeCounts.Values.Select(x=>x.Snapshot()).ToArray(),scopeSummaryOverflow=BoundaryScopeOverflow,
             scope="Plan.End, Apply.End and ApplyNativeInput.End; require actual row/profile counts, complete flags and existing worker drain/loss receipts"},"N5_UTILITY_BOUNDARY_SUMMARY");
+        bool drained=BoundaryJournal?.Drain()??false;
+        DiscloseBoundary("N5_BOUNDARY_DRAIN",new{complete=drained,summary=BoundaryJournal.Summary(),declaredScope=BoundaryScope.Declaration});
     }
     private static UtilityBoundaryCapture.Session? BeginBoundaryCapture(Actor a,bool warmup=false,string phase="Plan.End")
     {
         if(!UtilityBoundaryCapture.Enabled||BoundaryClosed)return null;
         int tick=warmup?0:GlobalVars.TickCount;float now=warmup?0:GlobalVars.CurTime,dt=warmup?0:GlobalVars.FrameTime;
+        if(!warmup)
+        {
+            bool selected=BoundaryScope.Selects(a.Team,a.Lane);var actorKey=(a.Handle,a.Life);
+            if(!BoundaryScopeCounts.TryGetValue(actorKey,out var counts))
+            {
+                if(BoundaryScopeCounts.Count<4096)BoundaryScopeCounts.Add(actorKey,counts=new(a,selected,tick));
+                else BoundaryScopeOverflow++;
+            }
+            if(counts!=null){counts.LastTick=tick;counts.Phases[phase]=counts.Phases.GetValueOrDefault(phase)+1;}
+            if(!selected)
+            {
+                var parent=UtilityBoundaryCapture.Current;UtilityBoundaryCapture.Current=null;
+                return parent==null?null:new(phase){Parent=parent,IsRecording=false};
+            }
+        }
         long sequence=warmup?0:Interlocked.Increment(ref BoundarySequence);int ordinal=0;
         if(!warmup)
         {
@@ -88,7 +137,7 @@ internal static partial class LeashingNativeController
         var profile=BoundaryProfiles.GetValue(a,static actor=>new(actor));
         if(!warmup&&profile.EnqueuedLife!=a.Life)
         {
-            bool queued=EvidenceJournalWorker.EnqueueJson(BoundaryPath+".profiles.jsonl",new{
+            bool queued=EnqueueBoundary(BoundaryPath+".profiles.jsonl",new{
                 schema="utility-boundary-profile-v1",actor=a.Handle,life=a.Life,profileId=profile.Hash,profileSHA256=profile.Hash,
                 profileRawUtf8=profile.Value.GetRawText(),profile=profile.Value},"N5_UTILITY_BOUNDARY_PROFILE");
             if(queued)profile.EnqueuedLife=a.Life;
@@ -132,7 +181,7 @@ internal static partial class LeashingNativeController
     {
         if(BoundaryLedger.Count==0)return;
         var entries=BoundaryLedger.ToArray();BoundaryLedger.Clear();
-        if(EvidenceJournalWorker.EnqueueJson(BoundaryPath+".ledger.jsonl",new{schema="utility-boundary-ledger-v1",entries},"N5_UTILITY_BOUNDARY_LEDGER"))BoundaryLedgerAccepted+=entries.Length;
+        if(EnqueueBoundary(BoundaryPath+".ledger.jsonl",new{schema="utility-boundary-ledger-v1",entries},"N5_UTILITY_BOUNDARY_LEDGER"))BoundaryLedgerAccepted+=entries.Length;
         else BoundaryLedgerLost+=entries.Length;
     }
     private static void InvalidatePlannedBoundary(Actor a)
@@ -164,6 +213,7 @@ internal static partial class LeashingNativeController
     private static void EndBoundaryCapture(Actor a,PolicyFrame frame,UtilityBoundaryCapture.Session? session,SelectionResult selected)
     {
         if(session==null)return;
+        if(!session.IsRecording){UtilityBoundaryCapture.Current=session.Parent;return;}
         try
         {
             session.Add("policyFrame",frame);
@@ -184,7 +234,7 @@ internal static partial class LeashingNativeController
             EmitBoundary(a,session,a.Scene.Tick,frame.Time);
         }
         catch(Exception error)
-        {BoundaryIncomplete++;EvidenceJournalWorker.EnqueueDiagnostic("N5_UTILITY_BOUNDARY_FAULT",new{actor=a.Handle,life=a.Life,decision=a.Decision,complete=false,error=error.GetType().Name});}
+        {BoundaryIncomplete++;EnqueueBoundary(BoundaryPath+".faults.jsonl",new{actor=a.Handle,life=a.Life,decision=a.Decision,complete=false,error=error.GetType().Name},"N5_UTILITY_BOUNDARY_FAULT");}
         finally{UtilityBoundaryCapture.Current=session.Parent;}
     }
     private static void EmitBoundary(Actor a,UtilityBoundaryCapture.Session session,int tick,float time)
@@ -192,11 +242,12 @@ internal static partial class LeashingNativeController
         if(session.Emitted)return;session.Emitted=true;BoundaryAttempted++;
         BoundaryPhases[session.Phase]=BoundaryPhases.GetValueOrDefault(session.Phase)+1;
         if(!session.Complete)BoundaryIncomplete++;
-        if(EvidenceJournalWorker.EnqueueJson(BoundaryPath,session.Finish(a.Handle,a.Life,a.Decision,tick,time),"N5_UTILITY_BOUNDARY"))BoundaryAccepted++;
+        if(EnqueueBoundary(BoundaryPath,session.Finish(a.Handle,a.Life,a.Decision,tick,time),"N5_UTILITY_BOUNDARY"))BoundaryAccepted++;
     }
     private static void ClosePlanBoundary(Actor a,UtilityBoundaryCapture.Session? session)
     {
         if(session==null)return;
+        if(!session.IsRecording){UtilityBoundaryCapture.Current=session.Parent;return;}
         try{if(!session.Emitted){session.Missing("Plan returned or failed before End");EmitBoundary(a,session,GlobalVars.TickCount,GlobalVars.CurTime);}}
         catch(Exception){BoundaryIncomplete++;}
         finally{UtilityBoundaryCapture.Current=session.Parent;}
@@ -241,6 +292,7 @@ internal static partial class LeashingNativeController
     private static void EndTickBoundary(Actor a,UtilityBoundaryCapture.Session? session)
     {
         if(session==null)return;
+        if(!session.IsRecording){UtilityBoundaryCapture.Current=session.Parent;return;}
         try
         {
             session.Add("scene",a.Scene);

@@ -106,22 +106,22 @@ using var profile=JsonDocument.Parse(File.ReadAllText(profilePath));
 string profileHash=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(profile.RootElement.GetRawText())));
 var nets=PositionNetProfile.Read(profile.RootElement.GetProperty("positionNet"));
 UtilityBoundaryCapture.FrozenValue? lastFixturePlanned=null;
-object Make(int count,string phase="Plan.End",long captureSequence=1,UtilityBoundaryCapture.FrozenValue? plannedCache=null)
+object Make(int count,string phase="Plan.End",long captureSequence=1,UtilityBoundaryCapture.FrozenValue? plannedCache=null,uint actor=1,int team=2,int lane=1,string executor="Valve")
 {
-    var session=new UtilityBoundaryCapture.Session(phase,captureSequence);var scene=new LeashScene();scene.Actor=1;scene.Tick=64;scene.Alive=true;scene.Self=PositionEstimate.From(Vector3.One,SourceId.OwnNative);scene.Health=Estimate.From(1000,SourceId.OwnNative);scene.MaximumHealth=scene.Health;
+    var session=new UtilityBoundaryCapture.Session(phase,captureSequence);var scene=new LeashScene();scene.Actor=actor;scene.Tick=64;scene.Alive=true;scene.Self=PositionEstimate.From(Vector3.One,SourceId.OwnNative);scene.Health=Estimate.From(1000,SourceId.OwnNative);scene.MaximumHealth=scene.Health;
     scene.TargetUtility=TargetUtilityProfile.Read(profile.RootElement.GetProperty("targetUtility"));
     var facts=Enumerable.Range(2,count).Select(i=>new ObservedEntity((uint)i,i%2+2,new(i,2,3),"Trooper",Alive:true,Lane:1,Fields:PolicyFields.Seen,EvidenceAt:1){VisibleHealth=200,VisibleMaximumHealth=200}).ToArray();
-    var frame=new PolicyFrame(1,new(1,2,Vector3.One,"Self",Alive:true,Lane:1),facts,"synthetic declared test input, not a historical frame");
+    var frame=new PolicyFrame(1,new(actor,team,Vector3.One,"Self",Alive:true,Lane:lane),facts,"synthetic declared test input, not a historical frame");
     var parameters=new ParameterState();parameters.Enter(1,1,1,new ParameterSeed[]{new(LeashParameterSpecs.DamageBudget(.04f),Estimate.From(100,SourceId.Assessment))});
     var history=new HoldPositionHistory(nets);history.Observe(1,Vector3.One,1);var hs=new HotStoveState(hp);
     session.Add("clocks",new{nativeTickCount=64,curTime=1f,frameTime=.015625f});
-    session.Add("profileRef",new{schema="utility-boundary-profile-v1",profileId=profileHash,sha256=profileHash,actor=1u,life=1u});
+    session.Add("profileRef",new{schema="utility-boundary-profile-v1",profileId=profileHash,sha256=profileHash,actor,life=1u});
     var runner=new ActivityRunner();var delegation=new MetaBot.Decision.Motor.GoalDelegationAdapter();
-    session.Add("preState",new{Handle=1u,Controller=2u,Team=2,Lane=1,Life=1u,Decision=phase=="Plan.End"?0ul:1ul,Activity=ActivityKind.LanePresence,Focus=0u,
+    session.Add("preState",new{Handle=actor,Controller=actor+100u,Team=team,Lane=lane,Life=1u,Decision=phase=="Plan.End"?0ul:1ul,Activity=ActivityKind.LanePresence,Focus=0u,
         LastFace=default(PositionEstimate),TargetAt=0f,EnteredAt=0f,CommittedGoal=default(PositionEstimate),CommittedLife=1u,CommittedAt=1f,
         SelfPoseKnown=true,WasAlive=true,Range=7000f,Dps=52.38f,Bullet=11f,WeaponBound=true,WeaponRangeVerified=true,
         scene,parameters,runner,runnerRunning=false,hold=history,hot=hs,HotView=default(HotStoveView),HotLife=1u,
-        HotPending=false,HotCancelNative=false,HotTriggerTick=-1,HotResponseTick=-1,Executor="Valve",delegation,
+        HotPending=false,HotCancelNative=false,HotTriggerTick=-1,HotResponseTick=-1,Executor=executor,delegation,
         NativeOrder=default(MetaBot.Decision.Motor.NativeMovementOrder),NativeFacingOrder=default(MetaBot.Decision.Motor.NativeMovementOrder),
         NativeAdmissionTick=-1,NativeChosen=0u,NativeInputCalls=0L,nativeAim=true,stopped=false,
         LastStructureDamage=float.NegativeInfinity,SeenStompUntil=new Dictionary<uint,float>(),Home=default(PositionEstimate)});
@@ -130,7 +130,7 @@ object Make(int count,string phase="Plan.End",long captureSequence=1,UtilityBoun
         HotPending=false,HotCancelNative=false,HotTriggerTick=-1,HotResponseTick=-1});
     for(int tap=0;tap<128;tap++)session.AddTap("synthetic existing getter answer",tap%2==0?(object)Vector3.One:1f);
     session.BeginWeaponBinding(true);session.WeaponStep("AbilityComponent",true);session.WeaponStep("Primary",true);session.EndWeaponBinding(true);
-    session.Add("route",null);session.Add("laneGeometry",new LaneGeometry(1,2,new[]{Vector3.Zero,Vector3.One},"explicit synthetic geometry"));
+    session.Add("route",null);session.Add("laneGeometry",new LaneGeometry(lane,2,new[]{Vector3.Zero,Vector3.One},"explicit synthetic geometry"));
     var positions=Enumerable.Range(0,9).Select(i=>new PositionCandidate(i,PositionEstimate.From(new(i,0,0),SourceId.NativeRouteSample),true,default,default,default)).ToArray();
     bool reused=plannedCache!=null;
     lastFixturePlanned=plannedCache??session.FreezeDetached(new{Admitted=facts.ToDictionary(e=>e.Handle,e=>e),Targets=Array.Empty<LeashTarget>(),Combatants=Array.Empty<int>(),
@@ -173,7 +173,7 @@ object Make(int count,string phase="Plan.End",long captureSequence=1,UtilityBoun
         session.Add("scalarCommandIntent",new ScalarCommandIntent(64,66,true,0,0,0,0,0,0,0,0));
     }
     session.Require("profileRef","preState","ownPrepared","route","laneGeometry","policyFrame","belief","scene","targets","combatants","frontBundle","weapon","risk","output","position:0:plan","position:1:plan","position:2:plan");
-    Check(session.Complete,"representative packet incomplete");return session.Finish(1,1,1,64,1);
+    Check(session.Complete,"representative packet incomplete");return session.Finish(actor,1,1,64,1);
 }
 var benchmarks=new List<object>();string? example=null;
 foreach(int entities in new[]{128,256,512})
@@ -205,19 +205,31 @@ foreach(string phase in new[]{"Apply.End","ApplyNativeInput.End"})
         projectedBytesPerSecondAt384Callbacks=bytes.Average()*384,projectedBytesPerSecondAt768Callbacks=bytes.Average()*768,
         scope="synthetic all-root callback fixture, not actual game callback population/rate or runtime frame bars"});
 }
-    if(args.Length>1)
+if(args.Length>1)
 {
-    using(var output=new StreamWriter(new FileStream(args[1],FileMode.CreateNew,FileAccess.Write)))
-    {output.WriteLine(example);output.WriteLine(Json(Make(0,"Apply.End",2)));output.WriteLine(Json(Make(0,"ApplyNativeInput.End",3)));}
-    using(var profiles=new StreamWriter(new FileStream(args[1]+".profiles.jsonl",FileMode.CreateNew,FileAccess.Write)))
-        profiles.WriteLine(Json(new{schema="utility-boundary-profile-v1",actor=1u,life=1u,profileId=profileHash,profileSHA256=profileHash,profileRawUtf8=profile.RootElement.GetRawText(),profile=profile.RootElement}));
-    using(var ledger=new StreamWriter(new FileStream(args[1]+".ledger.jsonl",FileMode.CreateNew,FileAccess.Write)))
-        ledger.WriteLine(Json(new{schema="utility-boundary-ledger-v1",fixture=true,entries=new[]{"Plan.End","Apply.End","ApplyNativeInput.End"}.Select((phase,i)=>new{
-            captureSequence=i+1L,actor=1u,life=1u,phase,ordinal=0,nativeTickCount=64,curTime=1f,frameTime=.015625f,decisionBefore=i==0?0UL:1UL}).ToArray()}));
-    using(var summary=new StreamWriter(new FileStream(args[1]+".summary.jsonl",FileMode.CreateNew,FileAccess.Write)))
-        summary.WriteLine(Json(new{schema="utility-boundary-summary-v1",fixture=true,final=true,attempted=3,accepted=3,producerIncomplete=0,entered=3,lastCaptureSequence=3,
-            phases=new Dictionary<string,long>{{"Plan.End",1},{"Apply.End",1},{"ApplyNativeInput.End",1}},
-            expectedPhases=new Dictionary<string,long>{{"Plan.End",1},{"Apply.End",1},{"ApplyNativeInput.End",1}},ledgerEntries=3,ledgerAccepted=3,ledgerLost=0}));
+    var journal=new UtilityBoundaryJournal(args[1]+".worker.jsonl");journal.Start();
+    var actors=new[]{(Actor:1001u,Team:2,Executor:"Ours"),(Actor:2001u,Team:3,Executor:"Valve")};
+    var phases=new[]{"Plan.End","Apply.End","ApplyNativeInput.End"};
+    var entries=new List<object>();long sequence=0;
+    Check(journal.TryEnqueue(args[1]+".scope.jsonl",new{schema="utility-boundary-scope-v1",fixture=true,declaration="2:6,3:6",temporalSampling=false,
+        certification="explicit constructed pointwise input fixture; NOT native execution/replay proof",outsideScope="EXCLUDED_SUMMARY_ONLY"},"N5_UTILITY_BOUNDARY_SCOPE"),"fixture scope enqueue");
+    foreach(var actor in actors)
+    {
+        Check(journal.TryEnqueue(args[1]+".profiles.jsonl",new{schema="utility-boundary-profile-v1",actor=actor.Actor,life=1u,profileId=profileHash,profileSHA256=profileHash,
+            profileRawUtf8=profile.RootElement.GetRawText(),profile=profile.RootElement},"N5_UTILITY_BOUNDARY_PROFILE"),"fixture profile enqueue");
+        foreach(string phase in phases)
+        {
+            sequence++;var packet=Make(phase=="Plan.End"?128:0,phase,sequence,actor:actor.Actor,team:actor.Team,lane:6,executor:actor.Executor);
+            Check(journal.TryEnqueue(args[1],packet,"N5_UTILITY_BOUNDARY"),"fixture packet enqueue");
+            entries.Add(new{captureSequence=sequence,actor=actor.Actor,life=1u,phase,ordinal=0,nativeTickCount=64,curTime=1f,frameTime=.015625f,decisionBefore=phase=="Plan.End"?0UL:1UL});
+        }
+    }
+    Check(journal.TryEnqueue(args[1]+".ledger.jsonl",new{schema="utility-boundary-ledger-v1",fixture=true,entries=entries.ToArray()},"N5_UTILITY_BOUNDARY_LEDGER"),"fixture ledger enqueue");
+    var totals=phases.ToDictionary(p=>p,p=>2L);
+    Check(journal.TryEnqueue(args[1]+".summary.jsonl",new{schema="utility-boundary-summary-v1",fixture=true,final=true,attempted=6,accepted=6,producerIncomplete=0,entered=6,lastCaptureSequence=6,
+        phases=totals,expectedPhases=totals,ledgerEntries=6,ledgerAccepted=6,ledgerLost=0,declaredScope="2:6,3:6",
+        scopeActorSummaries=actors.Select(a=>new{actor=a.Actor,life=1u,team=a.Team,lane=6,executor=a.Executor,selected=true,phases=phases.ToDictionary(p=>p,p=>1L)}).ToArray(),scopeSummaryOverflow=0},"N5_UTILITY_BOUNDARY_SUMMARY"),"fixture summary enqueue");
+    Check(journal.Drain(),"fixture dedicated worker drain");
 }
 Console.WriteLine(Json(new{verdict="PASS",checks,benchmarks,runtime=System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,platform=System.Runtime.InteropServices.RuntimeInformation.OSDescription,gameLoaded=false}));
 

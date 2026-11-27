@@ -116,7 +116,6 @@ internal static class EvidenceJournalWorker
     {
         if(record.Payload is{} payload)
         {
-            if(payload is UtilityBoundaryCapture.Packet boundary)return new(record.Path,boundary.FormatOnWorker(),record.Marker); // CAPTURE_ONLY
             string json=JsonSerializer.Serialize(payload,record.IncludeFields?DiagnosticJson:null);
             string line=record.PrefixPayload?record.Marker+" "+json:json;
             // Existing readers append durable completion markers to the console stream.
