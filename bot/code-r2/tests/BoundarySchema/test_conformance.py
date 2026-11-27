@@ -1,6 +1,6 @@
-import copy,json,unittest
+import copy,json,unittest,subprocess,sys,tempfile
 from pathlib import Path
-from conformance import errors,pair_shape_errors,structural_level
+from conformance import errors,pair_shape_errors,structural_level,replay_obligations
 HERE=Path(__file__).parent
 class ContractTests(unittest.TestCase):
     def setUp(self):
@@ -122,6 +122,24 @@ class ContractTests(unittest.TestCase):
     def test_target_handle_must_be_admitted(self):
         self.plan["inputs"]["targets"][0]["Handle"]=999
         self.assertTrue(errors(self.plan))
+    def test_retained_bit_tampering_is_explicitly_unproven_until_real_replay(self):
+        p=json.loads((HERE/"fixtures/constructed-plan-retained-bit-mutant.json").read_text())
+        # Structural success MUST NOT mean that a supplied branch bit is faithful.
+        self.assertEqual([],errors(p))
+        self.assertIn("legacy-retained-snap-branch-and-exact-query-consumption",replay_obligations(p))
+        self.assertEqual([],replay_obligations(self.command))
+    def test_cli_structural_pass_keeps_retained_branch_unproven(self):
+        p=json.loads((HERE/"fixtures/constructed-plan-retained-bit-mutant.json").read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            packets=Path(folder)/"packets.jsonl";profiles=Path(folder)/"profiles.jsonl"
+            packets.write_text("".join(json.dumps(row)+"\n" for row in [p,self.tick,self.command]))
+            profiles.write_text(json.dumps(self.profile)+"\n")
+            result=subprocess.run([sys.executable,str(HERE/"conformance.py"),str(packets),"--profiles",str(profiles)],capture_output=True,text=True)
+            self.assertEqual(0,result.returncode,result.stdout+result.stderr)
+            report=json.loads(result.stdout)
+            self.assertEqual("PASS",report["schemaConformance"])
+            self.assertEqual("UNPROVEN_requires_n5_real_PreparePoints_replay",report["retainedBranchCheck"])
+            self.assertIn("legacy-retained-snap-branch-and-exact-query-consumption",report["requiredReplayChecks"])
     def test_tick_not_faked_as_plan(self):
         self.tick["phase"]="Plan.End";self.assertTrue(errors(self.tick))
 if __name__=="__main__":unittest.main()

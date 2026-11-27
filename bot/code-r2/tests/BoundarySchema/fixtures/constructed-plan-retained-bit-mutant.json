@@ -1,0 +1,7190 @@
+{
+  "schema": "utility-boundary-v1",
+  "actor": 1,
+  "life": 1,
+  "decision": 1,
+  "tick": 100,
+  "time": 20.125,
+  "phase": "Plan.End",
+  "ordinal": 0,
+  "complete": true,
+  "missingInputs": [],
+  "inputs": {
+    "profileRef": {
+      "schema": "utility-boundary-profile-v1",
+      "profileId": "3b3387e2586f9f3923a95e1aa50e02f9dd993847621d8aa6a7cca407ac6b92bd",
+      "sha256": "3b3387e2586f9f3923a95e1aa50e02f9dd993847621d8aa6a7cca407ac6b92bd",
+      "actor": 1,
+      "life": 1
+    },
+    "clocks": {
+      "nativeTickCount": 100,
+      "curTime": 20.125,
+      "frameTime": 0.015625
+    },
+    "preState": {
+      "Handle": 0,
+      "Controller": 0,
+      "Team": 0,
+      "Lane": 0,
+      "Life": 0,
+      "Decision": 0,
+      "Activity": "",
+      "Focus": 0,
+      "LastFace": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "TargetAt": 0,
+      "EnteredAt": 0,
+      "CommittedGoal": {
+        "Value": {
+          "X": 12,
+          "Y": 20,
+          "Z": 30
+        },
+        "Status": "Known",
+        "Source": "Admission",
+        "Age": 0,
+        "Precision": 0
+      },
+      "CommittedLife": 0,
+      "CommittedAt": 0,
+      "SelfPoseKnown": false,
+      "WasAlive": false,
+      "Range": 0,
+      "Dps": 0,
+      "Bullet": 0,
+      "WeaponBound": false,
+      "WeaponRangeVerified": false,
+      "scene": {
+        "Actor": 0,
+        "Tick": 0,
+        "Alive": false,
+        "Self": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Health": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "MaximumHealth": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "WeaponDamage": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Aggression": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Threat": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "LanePoint": {
+          "HasChoice": false,
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "KeptIncumbent": false,
+          "Status": "Constructed",
+          "Degraded": false,
+          "HoldOnly": false,
+          "Cause": "Constructed"
+        },
+        "TowerPoint": {
+          "HasChoice": false,
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "KeptIncumbent": false,
+          "Status": "Constructed",
+          "Degraded": false,
+          "HoldOnly": false,
+          "Cause": "Constructed"
+        },
+        "RetreatPoint": {
+          "HasChoice": false,
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "KeptIncumbent": false,
+          "Status": "Constructed",
+          "Degraded": false,
+          "HoldOnly": false,
+          "Cause": "Constructed"
+        },
+        "TargetWeights": {
+          "Minion": 0,
+          "Tower": 0,
+          "Hero": 0,
+          "LastHit": 0,
+          "DistancePenalty": 0
+        },
+        "TargetUtility": {
+          "Epsilon": 0,
+          "HealthCurveScale": 0,
+          "OtherOutcomeWeight": 0,
+          "AggressionWeight": 0,
+          "DamageWeight": 0,
+          "RelativeTtkWeight": 0,
+          "UnknownOutcome": 0,
+          "UnknownAggression": 0,
+          "UnknownDamage": 0,
+          "UnknownTtk": 0,
+          "TowerExposureWeight": 0,
+          "TowerDps": 0,
+          "EngageHorizon": 0,
+          "Policy": "Constructed"
+        },
+        "count": 0,
+        "targets": {
+          "capacity": 0,
+          "activeCount": 0,
+          "activePrefix": [],
+          "tail": ""
+        }
+      },
+      "parameters": {
+        "cells": {
+          "capacity": 0,
+          "activeCount": 0,
+          "activePrefix": [],
+          "tail": ""
+        },
+        "receipts": {
+          "capacity": 0,
+          "activeCount": 0,
+          "activePrefix": [],
+          "tail": ""
+        },
+        "count": 0,
+        "receiptCount": 0,
+        "epoch": 0,
+        "actor": 0,
+        "enteredAt": 0,
+        "spent": 0,
+        "spentKnown": false,
+        "LostReceipts": 0,
+        "AmbiguousReceiptAttempts": 0
+      },
+      "runner": {
+        "claims": {
+          "owners": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "latched": ""
+        },
+        "epoch": 0,
+        "option": {
+          "Kind": "Constructed",
+          "Target": 0,
+          "Goal": 0
+        },
+        "Released": "",
+        "FaultCount": 0,
+        "LostFaultRecords": 0,
+        "LastFault": {
+          "Actor": 0,
+          "Tick": 0,
+          "Epoch": 0,
+          "Kind": "Constructed",
+          "Call": "Constructed",
+          "Exception": "Constructed"
+        }
+      },
+      "hold": {
+        "p": {
+          "HorizonSeconds": 0,
+          "DamageScoreWeight": 0,
+          "MoveSpeed": 0,
+          "RecoveryHpPerSecond": 0,
+          "RecoveryOpportunityFraction": 0,
+          "UnknownIncomingPerThreat": 0,
+          "HoldGraceSeconds": 0,
+          "HoldRampSeconds": 0,
+          "HoldWeight": 0,
+          "ProductiveHoldScale": 0,
+          "HoldRadius": 0,
+          "MovementResetDistance": 0,
+          "RevisitSeconds": 0,
+          "RevisitMinimumCost": 0,
+          "UnknownRetreatSeconds": 0
+        },
+        "known": false,
+        "life": 0,
+        "anchor": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "abandoned": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "began": 0,
+        "lastNow": 0,
+        "abandonedAt": 0,
+        "abandonedWeight": 0
+      },
+      "hot": {
+        "profile": {
+          "WindowSeconds": 0,
+          "TriggerFraction": 0,
+          "ReleaseFraction": 0,
+          "CalmSeconds": 0,
+          "MinimumHoldSeconds": 0,
+          "Radius": 0,
+          "Falloff": 0,
+          "EscapeStep": 0,
+          "PositionWeight": 0,
+          "RetreatWeight": 0,
+          "SafeExposureFraction": 0
+        },
+        "times": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "amounts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "head": 0,
+        "count": 0,
+        "sum": 0,
+        "prior": 0,
+        "active": false,
+        "overflow": false,
+        "zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "triggerAt": 0,
+        "lastDamageAt": 0
+      },
+      "HotView": {
+        "Active": false,
+        "Zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "DamageFractionPerSecond": 0,
+        "TriggerAt": 0,
+        "LastDamageAt": 0,
+        "Overflow": false
+      },
+      "HotLife": 0,
+      "HotPending": false,
+      "HotCancelNative": false,
+      "HotTriggerTick": 0,
+      "HotResponseTick": 0,
+      "Executor": "Delegation",
+      "delegation": {
+        "profile": {
+          "LegLength": 0,
+          "GoalChange": 0,
+          "Arrival": 0,
+          "Tolerance": 40,
+          "RetrySeconds": 0,
+          "Progress": 0,
+          "IdleRefreshSeconds": 0,
+          "HoldLimitSeconds": 0,
+          "ReassertIntervalSeconds": 0,
+          "ReassertLimit": 0,
+          "ReassertWindowSeconds": 0,
+          "StandReacquireDistance": 0
+        },
+        "life": 0,
+        "brain": 0,
+        "epoch": 0,
+        "urgentRevision": 0,
+        "failedReasserts": 0,
+        "Reassertions": 0,
+        "NativeRefusals": 0,
+        "StandReacquisitions": 0,
+        "CompletedGoalSuppressions": 0,
+        "lastTick": 0,
+        "lastTime": 0,
+        "progressAt": 0,
+        "holdAt": 0,
+        "lastIdleAt": 0,
+        "bestLegDistance": 0,
+        "progressDistance": 0,
+        "lastMoveAt": 0,
+        "reassertWindowAt": 0,
+        "requestedUtilityGoal": {
+          "X": 12,
+          "Y": 20,
+          "Z": 30
+        },
+        "leg": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "completedGoal": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "refusedGoal": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "completed": false,
+        "refused": false,
+        "initialized": true,
+        "requestedMove": false,
+        "holdExperiment": false,
+        "holdBlocked": false,
+        "holdExpired": false,
+        "Mode": "Travel"
+      },
+      "NativeOrder": {
+        "Active": false,
+        "life": 0,
+        "brain": 0,
+        "goal": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "progress": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "progressAt": 0
+      },
+      "NativeFacingOrder": {
+        "Active": false,
+        "life": 0,
+        "brain": 0,
+        "goal": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "progress": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "progressAt": 0
+      },
+      "NativeAdmissionTick": 0,
+      "NativeChosen": 0,
+      "NativeInputCalls": 0,
+      "nativeAim": false,
+      "stopped": false,
+      "LastStructureDamage": 0,
+      "SeenStompUntil": [],
+      "Home": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      }
+    },
+    "ownPrepared": {
+      "scene": {
+        "Actor": 0,
+        "Tick": 0,
+        "Alive": false,
+        "Self": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Health": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "MaximumHealth": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "WeaponDamage": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Aggression": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Threat": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "LanePoint": {
+          "HasChoice": false,
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "KeptIncumbent": false,
+          "Status": "Constructed",
+          "Degraded": false,
+          "HoldOnly": false,
+          "Cause": "Constructed"
+        },
+        "TowerPoint": {
+          "HasChoice": false,
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "KeptIncumbent": false,
+          "Status": "Constructed",
+          "Degraded": false,
+          "HoldOnly": false,
+          "Cause": "Constructed"
+        },
+        "RetreatPoint": {
+          "HasChoice": false,
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "KeptIncumbent": false,
+          "Status": "Constructed",
+          "Degraded": false,
+          "HoldOnly": false,
+          "Cause": "Constructed"
+        },
+        "TargetWeights": {
+          "Minion": 0,
+          "Tower": 0,
+          "Hero": 0,
+          "LastHit": 0,
+          "DistancePenalty": 0
+        },
+        "TargetUtility": {
+          "Epsilon": 0,
+          "HealthCurveScale": 0,
+          "OtherOutcomeWeight": 0,
+          "AggressionWeight": 0,
+          "DamageWeight": 0,
+          "RelativeTtkWeight": 0,
+          "UnknownOutcome": 0,
+          "UnknownAggression": 0,
+          "UnknownDamage": 0,
+          "UnknownTtk": 0,
+          "TowerExposureWeight": 0,
+          "TowerDps": 0,
+          "EngageHorizon": 0,
+          "Policy": "Constructed"
+        },
+        "count": 0,
+        "targets": {
+          "capacity": 0,
+          "activeCount": 0,
+          "activePrefix": [],
+          "tail": ""
+        }
+      },
+      "SelfPoseKnown": false,
+      "CommittedGoal": {
+        "Value": {
+          "X": 12,
+          "Y": 20,
+          "Z": 30
+        },
+        "Status": "Known",
+        "Source": "Admission",
+        "Age": 0,
+        "Precision": 0
+      },
+      "CommittedLife": 0,
+      "CommittedAt": 0,
+      "Range": 0,
+      "Dps": 0,
+      "Bullet": 0,
+      "WeaponBound": false,
+      "WeaponRangeVerified": false,
+      "HotLife": 0,
+      "HotView": {
+        "Active": false,
+        "Zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "DamageFractionPerSecond": 0,
+        "TriggerAt": 0,
+        "LastDamageAt": 0,
+        "Overflow": false
+      },
+      "hot": {
+        "profile": {
+          "WindowSeconds": 0,
+          "TriggerFraction": 0,
+          "ReleaseFraction": 0,
+          "CalmSeconds": 0,
+          "MinimumHoldSeconds": 0,
+          "Radius": 0,
+          "Falloff": 0,
+          "EscapeStep": 0,
+          "PositionWeight": 0,
+          "RetreatWeight": 0,
+          "SafeExposureFraction": 0
+        },
+        "times": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "amounts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "head": 0,
+        "count": 0,
+        "sum": 0,
+        "prior": 0,
+        "active": false,
+        "overflow": false,
+        "zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "triggerAt": 0,
+        "lastDamageAt": 0
+      },
+      "hold": {
+        "p": {
+          "HorizonSeconds": 0,
+          "DamageScoreWeight": 0,
+          "MoveSpeed": 0,
+          "RecoveryHpPerSecond": 0,
+          "RecoveryOpportunityFraction": 0,
+          "UnknownIncomingPerThreat": 0,
+          "HoldGraceSeconds": 0,
+          "HoldRampSeconds": 0,
+          "HoldWeight": 0,
+          "ProductiveHoldScale": 0,
+          "HoldRadius": 0,
+          "MovementResetDistance": 0,
+          "RevisitSeconds": 0,
+          "RevisitMinimumCost": 0,
+          "UnknownRetreatSeconds": 0
+        },
+        "known": false,
+        "life": 0,
+        "anchor": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "abandoned": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "began": 0,
+        "lastNow": 0,
+        "abandonedAt": 0,
+        "abandonedWeight": 0
+      },
+      "HotPending": false,
+      "HotCancelNative": false,
+      "HotTriggerTick": 0,
+      "HotResponseTick": 0
+    },
+    "route": {
+      "Index": 0,
+      "IsFinished": false,
+      "ArriveRadius": 0,
+      "Length": 0,
+      "End": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "waypoints": []
+    },
+    "laneGeometry": {
+      "_points": [
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        }
+      ],
+      "_prefix": [
+        0,
+        0
+      ],
+      "_envelopeIndices": [],
+      "Lane": 0,
+      "TeamAtStart": 0,
+      "Provenance": "Constructed"
+    },
+    "policyFrame": {
+      "Time": 0,
+      "Self": {
+        "Handle": 0,
+        "Team": 0,
+        "Position": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Kind": "Constructed",
+        "Fields": "",
+        "EvidenceAt": 0,
+        "Alive": false,
+        "VisibleHealth": 0,
+        "VisibleMaximumHealth": 0,
+        "VisibleHealthFraction": 0,
+        "StructureTargetsSelf": false,
+        "StructureTankedByFriendly": false
+      },
+      "AdmittedEntities": [
+        {
+          "Handle": 2,
+          "Team": 3,
+          "Position": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Kind": "Trooper",
+          "Fields": "Position, Team, Kind, Alive, VisibleResources",
+          "EvidenceAt": 20.125,
+          "Alive": true,
+          "VisibleHealth": 200,
+          "VisibleMaximumHealth": 200,
+          "VisibleHealthFraction": null,
+          "StructureTargetsSelf": null,
+          "StructureTankedByFriendly": null
+        }
+      ],
+      "Boundary": "",
+      "AuditId": 0,
+      "Sensing": "Constructed"
+    },
+    "belief": {
+      "Own": {
+        "Health": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "MaximumHealth": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Ammo": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Reloading": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Souls": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Readiness": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        }
+      },
+      "Self": {
+        "Handle": 0,
+        "Identity": {
+          "Player": 0,
+          "Life": 0,
+          "LifeKnown": false
+        },
+        "Team": 0,
+        "Kind": "Constructed",
+        "Position": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Alive": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Lane": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Health": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "MaximumHealth": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "HealthFraction": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        }
+      },
+      "Sensing": "",
+      "Tick": 0,
+      "Time": 0,
+      "Truncated": false,
+      "count": 1,
+      "revision": 0,
+      "entities": {
+        "capacity": 0,
+        "activeCount": 1,
+        "activePrefix": [
+          {
+            "Handle": 2,
+            "Identity": {
+              "Player": 0,
+              "Life": 0,
+              "LifeKnown": false
+            },
+            "Team": 3,
+            "Kind": "Constructed",
+            "Position": {
+              "Value": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+              },
+              "Status": "Unknown",
+              "Source": "Constructed",
+              "Age": 0,
+              "Precision": 0
+            },
+            "Alive": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Lane": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Health": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "MaximumHealth": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "HealthFraction": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          }
+        ],
+        "tail": ""
+      }
+    },
+    "scene": {
+      "Actor": 0,
+      "Tick": 0,
+      "Alive": false,
+      "Self": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "Health": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      },
+      "MaximumHealth": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      },
+      "WeaponDamage": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      },
+      "Aggression": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      },
+      "Threat": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      },
+      "LanePoint": {
+        "HasChoice": false,
+        "Id": 0,
+        "Point": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Score": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "KeptIncumbent": false,
+        "Status": "Constructed",
+        "Degraded": false,
+        "HoldOnly": false,
+        "Cause": "Constructed"
+      },
+      "TowerPoint": {
+        "HasChoice": false,
+        "Id": 0,
+        "Point": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Score": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "KeptIncumbent": false,
+        "Status": "Constructed",
+        "Degraded": false,
+        "HoldOnly": false,
+        "Cause": "Constructed"
+      },
+      "RetreatPoint": {
+        "HasChoice": false,
+        "Id": 0,
+        "Point": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Score": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "KeptIncumbent": false,
+        "Status": "Constructed",
+        "Degraded": false,
+        "HoldOnly": false,
+        "Cause": "Constructed"
+      },
+      "TargetWeights": {
+        "Minion": 0,
+        "Tower": 0,
+        "Hero": 0,
+        "LastHit": 0,
+        "DistancePenalty": 0
+      },
+      "TargetUtility": {
+        "Epsilon": 0,
+        "HealthCurveScale": 0,
+        "OtherOutcomeWeight": 0,
+        "AggressionWeight": 0,
+        "DamageWeight": 0,
+        "RelativeTtkWeight": 0,
+        "UnknownOutcome": 0,
+        "UnknownAggression": 0,
+        "UnknownDamage": 0,
+        "UnknownTtk": 0,
+        "TowerExposureWeight": 0,
+        "TowerDps": 0,
+        "EngageHorizon": 0,
+        "Policy": "Constructed"
+      },
+      "count": 0,
+      "targets": {
+        "capacity": 0,
+        "activeCount": 0,
+        "activePrefix": [],
+        "tail": ""
+      }
+    },
+    "targets": [
+      {
+        "Handle": 2,
+        "Class": "Constructed",
+        "Position": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Health": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "AdmittedTick": 0,
+        "InPrimaryRange": false,
+        "FriendlyTankProbability": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Alive": false,
+        "EngageDamage": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "RelativeTtk": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        }
+      }
+    ],
+    "combatants": [
+      {
+        "Handle": 2,
+        "Team": 0,
+        "Position": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Health": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Dps": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Range": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "Readiness": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        },
+        "TargetSelfProbability": {
+          "status": "Unknown",
+          "source": "None",
+          "value": null,
+          "spread": 0,
+          "age": 0,
+          "precision": 0
+        }
+      }
+    ],
+    "frontBundle": {
+      "Wave": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "OwnGuardian": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "EnemyGuardian": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "Home": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "Front": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      },
+      "FrontObservedTick": 0,
+      "FrontObservedTime": 0,
+      "FrontAuditId": 0
+    },
+    "weapon": {
+      "Range": 0,
+      "Dps": 0,
+      "Bullet": 0,
+      "WeaponBound": false,
+      "WeaponRangeVerified": false,
+      "damage": {
+        "status": "Unknown",
+        "source": "None",
+        "value": null,
+        "spread": 0,
+        "age": 0,
+        "precision": 0
+      }
+    },
+    "risk": {
+      "StructureHazards": [],
+      "SeenStompUntil": [],
+      "VisibleWalkerAt": [],
+      "LastStructureDamage": 0,
+      "StructureRetreatBonus": 0,
+      "StructureIncomingBonus": 0,
+      "StructureWindupBonus": 0,
+      "StructureRouteCost": 0,
+      "HotView": {
+        "Active": false,
+        "Zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "DamageFractionPerSecond": 0,
+        "TriggerAt": 0,
+        "LastDamageAt": 0,
+        "Overflow": false
+      },
+      "hotCheckpoint": {
+        "profile": {
+          "WindowSeconds": 0,
+          "TriggerFraction": 0,
+          "ReleaseFraction": 0,
+          "CalmSeconds": 0,
+          "MinimumHoldSeconds": 0,
+          "Radius": 0,
+          "Falloff": 0,
+          "EscapeStep": 0,
+          "PositionWeight": 0,
+          "RetreatWeight": 0,
+          "SafeExposureFraction": 0
+        },
+        "times": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "amounts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "head": 0,
+        "count": 0,
+        "sum": 0,
+        "prior": 0,
+        "active": false,
+        "overflow": false,
+        "zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "triggerAt": 0,
+        "lastDamageAt": 0
+      },
+      "holdCheckpoint": {
+        "p": {
+          "HorizonSeconds": 0,
+          "DamageScoreWeight": 0,
+          "MoveSpeed": 0,
+          "RecoveryHpPerSecond": 0,
+          "RecoveryOpportunityFraction": 0,
+          "UnknownIncomingPerThreat": 0,
+          "HoldGraceSeconds": 0,
+          "HoldRampSeconds": 0,
+          "HoldWeight": 0,
+          "ProductiveHoldScale": 0,
+          "HoldRadius": 0,
+          "MovementResetDistance": 0,
+          "RevisitSeconds": 0,
+          "RevisitMinimumCost": 0,
+          "UnknownRetreatSeconds": 0
+        },
+        "known": false,
+        "life": 0,
+        "anchor": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "abandoned": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "began": 0,
+        "lastNow": 0,
+        "abandonedAt": 0,
+        "abandonedWeight": 0
+      }
+    },
+    "output": {
+      "selected": {
+        "HasChoice": false,
+        "Key": {
+          "Kind": "Constructed",
+          "Target": 0,
+          "Goal": 0
+        },
+        "Score": 0,
+        "EstimatedScore": false,
+        "Degraded": false,
+        "KindTieCount": 0,
+        "ScoreKnown": false
+      },
+      "options": [
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Reason": "Constructed"
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Reason": "Constructed"
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Reason": "Constructed"
+        }
+      ],
+      "optionTrace": [
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Scored": false,
+          "Reason": "Constructed",
+          "KindBest": false,
+          "CrossKindTie": false
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Scored": false,
+          "Reason": "Constructed",
+          "KindBest": false,
+          "CrossKindTie": false
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Scored": false,
+          "Reason": "Constructed",
+          "KindBest": false,
+          "CrossKindTie": false
+        }
+      ],
+      "terms": [],
+      "approximate": [
+        0,
+        0,
+        0
+      ],
+      "Activity": "",
+      "Focus": 0,
+      "LastFace": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "TargetAt": 0,
+      "EnteredAt": 0,
+      "CommittedGoal": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "runner": {
+        "claims": {
+          "owners": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "latched": ""
+        },
+        "epoch": 0,
+        "option": {
+          "Kind": "Constructed",
+          "Target": 0,
+          "Goal": 0
+        },
+        "Released": "",
+        "FaultCount": 0,
+        "LostFaultRecords": 0,
+        "LastFault": {
+          "Actor": 0,
+          "Tick": 0,
+          "Epoch": 0,
+          "Kind": "Constructed",
+          "Call": "Constructed",
+          "Exception": "Constructed"
+        }
+      },
+      "parameters": {
+        "cells": {
+          "capacity": 0,
+          "activeCount": 0,
+          "activePrefix": [],
+          "tail": ""
+        },
+        "receipts": {
+          "capacity": 0,
+          "activeCount": 0,
+          "activePrefix": [],
+          "tail": ""
+        },
+        "count": 0,
+        "receiptCount": 0,
+        "epoch": 0,
+        "actor": 0,
+        "enteredAt": 0,
+        "spent": 0,
+        "spentKnown": false,
+        "LostReceipts": 0,
+        "AmbiguousReceiptAttempts": 0
+      },
+      "command": {
+        "Actor": 0,
+        "Tick": 0,
+        "Epoch": 0,
+        "Stand": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Face": {
+          "Value": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Status": "Unknown",
+          "Source": "Constructed",
+          "Age": 0,
+          "Precision": 0
+        },
+        "Target": 0,
+        "TargetClass": "Constructed",
+        "MoveRequested": false,
+        "FireRequested": false,
+        "HoldOnly": false
+      }
+    },
+    "position:0:plan": {
+      "purpose": 0,
+      "evaluation": "plan",
+      "reference": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "attractionWeight": 0,
+      "weights": {
+        "Threat": 0,
+        "Safety": 0,
+        "Travel": 0,
+        "SafetyFloor": 0,
+        "Hysteresis": 0
+      },
+      "enabled": false,
+      "ongoing": false,
+      "self": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "positions": [
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        }
+      ],
+      "proposals": [
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        }
+      ],
+      "shots": [
+        {
+          "Handle": 0,
+          "Position": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Health": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "VisibleCurrent": false
+        }
+      ],
+      "net": [
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        }
+      ],
+      "hold": [
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        }
+      ],
+      "DangerTerms": [
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        }
+      ],
+      "CommitmentCosts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "CommittedGoal": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "StructureRouteCost": 0,
+      "HotView": {
+        "Active": false,
+        "Zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "DamageFractionPerSecond": 0,
+        "TriggerAt": 0,
+        "LastDamageAt": 0,
+        "Overflow": false
+      },
+      "threatPrior": {
+        "Policy": "Constructed",
+        "Pessimistic": 0,
+        "Neutral": 0,
+        "Optimistic": 0,
+        "Spread": 0
+      },
+      "supportPrior": {
+        "Policy": "Constructed",
+        "Pessimistic": 0,
+        "Neutral": 0,
+        "Optimistic": 0,
+        "Spread": 0
+      },
+      "incumbent": 0
+    },
+    "position:1:plan": {
+      "purpose": 1,
+      "evaluation": "plan",
+      "reference": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "attractionWeight": 0,
+      "weights": {
+        "Threat": 0,
+        "Safety": 0,
+        "Travel": 0,
+        "SafetyFloor": 0,
+        "Hysteresis": 0
+      },
+      "enabled": false,
+      "ongoing": false,
+      "self": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "positions": [
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        }
+      ],
+      "proposals": [
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        }
+      ],
+      "shots": [
+        {
+          "Handle": 0,
+          "Position": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Health": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "VisibleCurrent": false
+        }
+      ],
+      "net": [
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        }
+      ],
+      "hold": [
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        }
+      ],
+      "DangerTerms": [
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        }
+      ],
+      "CommitmentCosts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "CommittedGoal": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "StructureRouteCost": 0,
+      "HotView": {
+        "Active": false,
+        "Zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "DamageFractionPerSecond": 0,
+        "TriggerAt": 0,
+        "LastDamageAt": 0,
+        "Overflow": false
+      },
+      "threatPrior": {
+        "Policy": "Constructed",
+        "Pessimistic": 0,
+        "Neutral": 0,
+        "Optimistic": 0,
+        "Spread": 0
+      },
+      "supportPrior": {
+        "Policy": "Constructed",
+        "Pessimistic": 0,
+        "Neutral": 0,
+        "Optimistic": 0,
+        "Spread": 0
+      },
+      "incumbent": 0
+    },
+    "position:2:plan": {
+      "purpose": 2,
+      "evaluation": "plan",
+      "reference": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "attractionWeight": 0,
+      "weights": {
+        "Threat": 0,
+        "Safety": 0,
+        "Travel": 0,
+        "SafetyFloor": 0,
+        "Hysteresis": 0
+      },
+      "enabled": false,
+      "ongoing": false,
+      "self": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "positions": [
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        }
+      ],
+      "proposals": [
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        }
+      ],
+      "shots": [
+        {
+          "Handle": 0,
+          "Position": {
+            "X": 0,
+            "Y": 0,
+            "Z": 0
+          },
+          "Health": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "VisibleCurrent": false
+        }
+      ],
+      "net": [
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        },
+        {
+          "Outgoing": 0,
+          "Incoming": 0,
+          "TravelSeconds": 0,
+          "RetreatSeconds": 0,
+          "RecoverySeconds": 0,
+          "RecoveryOpportunity": 0,
+          "NetDamage": 0,
+          "Score": 0,
+          "ShotAvailable": false,
+          "UsedIncomingPrior": false,
+          "UnknownShotInputs": 0
+        }
+      ],
+      "hold": [
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        },
+        {
+          "Age": 0,
+          "DurationCost": 0,
+          "RevisitCost": 0,
+          "Total": 0
+        }
+      ],
+      "DangerTerms": [
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        }
+      ],
+      "CommitmentCosts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "CommittedGoal": {
+        "Value": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "Status": "Unknown",
+        "Source": "Constructed",
+        "Age": 0,
+        "Precision": 0
+      },
+      "StructureRouteCost": 0,
+      "HotView": {
+        "Active": false,
+        "Zone": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "DamageFractionPerSecond": 0,
+        "TriggerAt": 0,
+        "LastDamageAt": 0,
+        "Overflow": false
+      },
+      "threatPrior": {
+        "Policy": "Constructed",
+        "Pessimistic": 0,
+        "Neutral": 0,
+        "Optimistic": 0,
+        "Spread": 0
+      },
+      "supportPrior": {
+        "Policy": "Constructed",
+        "Pessimistic": 0,
+        "Neutral": 0,
+        "Optimistic": 0,
+        "Spread": 0
+      },
+      "incumbent": 0
+    },
+    "navSnaps": [
+      {
+        "ordinal": 0,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 1,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 2,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 3,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 4,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 5,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 6,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      },
+      {
+        "ordinal": 7,
+        "query": {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        "maxDistance": 250,
+        "hull": 0,
+        "result": null
+      }
+    ],
+    "ownWeaponBind": {
+      "status": "AlreadyBound",
+      "weaponBoundBefore": true,
+      "weaponBoundAfter": true,
+      "executedSteps": [
+        {
+          "key": "AbilityComponent",
+          "value": true
+        },
+        {
+          "key": "Primary",
+          "value": true
+        }
+      ]
+    },
+    "plannedState": {
+      "Admitted": [],
+      "Targets": [],
+      "Combatants": [],
+      "Positions": [
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        },
+        {
+          "Id": 0,
+          "Point": {
+            "Value": {
+              "X": 0,
+              "Y": 0,
+              "Z": 0
+            },
+            "Status": "Unknown",
+            "Source": "Constructed",
+            "Age": 0,
+            "Precision": 0
+          },
+          "NativeSnapConfirmed": false,
+          "Fields": {
+            "ExpectedDamage": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "Safety": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "KnownThreats": 0,
+            "UnknownThreats": 0,
+            "KnownSupports": 0,
+            "UnknownSupports": 0,
+            "NearestUnknownThreatReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            },
+            "NearestUnknownSupportReach": {
+              "status": "Unknown",
+              "source": "None",
+              "value": null,
+              "spread": 0,
+              "age": 0,
+              "precision": 0
+            }
+          },
+          "Attractor": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Travel": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          }
+        }
+      ],
+      "Proposals": [
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        },
+        {
+          "X": 0,
+          "Y": 0,
+          "Z": 0
+        }
+      ],
+      "PositionTrace": [
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        },
+        {
+          "Id": 0,
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "DamageTerm": 0,
+          "SafetyTerm": 0,
+          "AttractorTerm": 0,
+          "TravelTerm": 0,
+          "UsedPrior": false,
+          "Reason": "Constructed"
+        }
+      ],
+      "DangerTerms": [
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        },
+        {
+          "Guardian": 0,
+          "GuardianMargin": 0,
+          "Stomp": 0,
+          "HullMargin": 0,
+          "PositionMargin": 0,
+          "EscapeLatency": 0,
+          "Windup": 0,
+          "Melee": 0,
+          "Laser": 0,
+          "Barrage": 0,
+          "GuardianPath": 0,
+          "StompPath": 0,
+          "MeleePath": 0,
+          "RangedPath": 0,
+          "NativeRoute": 0,
+          "GuardianHullMargin": 0,
+          "GuardianPositionMargin": 0,
+          "GuardianEscapeLatency": 0
+        }
+      ],
+      "CommitmentCosts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "Options": [
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Reason": "Constructed"
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Reason": "Constructed"
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Score": {
+            "status": "Unknown",
+            "source": "None",
+            "value": null,
+            "spread": 0,
+            "age": 0,
+            "precision": 0
+          },
+          "Reason": "Constructed"
+        }
+      ],
+      "ActivityTerms": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ActivityApproximate": [
+        0,
+        0,
+        0
+      ],
+      "OptionTrace": [
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Scored": false,
+          "Reason": "Constructed",
+          "KindBest": false,
+          "CrossKindTie": false
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Scored": false,
+          "Reason": "Constructed",
+          "KindBest": false,
+          "CrossKindTie": false
+        },
+        {
+          "Key": {
+            "Kind": "Constructed",
+            "Target": 0,
+            "Goal": 0
+          },
+          "Scored": false,
+          "Reason": "Constructed",
+          "KindBest": false,
+          "CrossKindTie": false
+        }
+      ]
+    },
+    "utilityTapCount": 1,
+    "navSnapPlan": {
+      "proposalCount": 8,
+      "retainedBranch": false,
+      "committedGoal": {
+        "Value": {
+          "X": 12,
+          "Y": 20,
+          "Z": 30
+        },
+        "Status": "Known",
+        "Source": "Admission",
+        "Age": 0,
+        "Precision": 0
+      }
+    }
+  },
+  "taps": [
+    {
+      "name": "GlobalVars.TickCount",
+      "ordinal": 0,
+      "value": 100
+    }
+  ],
+  "captureSequence": 1,
+  "inputCapture": {
+    "profileRef": {
+      "status": "Captured"
+    },
+    "clocks": {
+      "status": "Captured"
+    },
+    "preState": {
+      "status": "Captured"
+    },
+    "ownPrepared": {
+      "status": "Captured"
+    },
+    "route": {
+      "status": "Captured"
+    },
+    "laneGeometry": {
+      "status": "Captured"
+    },
+    "policyFrame": {
+      "status": "Captured"
+    },
+    "belief": {
+      "status": "Captured"
+    },
+    "scene": {
+      "status": "Captured"
+    },
+    "targets": {
+      "status": "Captured",
+      "count": 1
+    },
+    "combatants": {
+      "status": "Captured",
+      "count": 1
+    },
+    "frontBundle": {
+      "status": "Captured"
+    },
+    "weapon": {
+      "status": "Captured"
+    },
+    "risk": {
+      "status": "Captured"
+    },
+    "output": {
+      "status": "Captured"
+    },
+    "position:0:plan": {
+      "status": "Captured"
+    },
+    "position:1:plan": {
+      "status": "Captured"
+    },
+    "position:2:plan": {
+      "status": "Captured"
+    },
+    "navSnaps": {
+      "status": "Captured",
+      "count": 8
+    },
+    "ownWeaponBind": {
+      "status": "Captured"
+    },
+    "plannedState": {
+      "status": "Captured"
+    },
+    "utilityTapCount": {
+      "status": "Captured"
+    },
+    "navSnapPlan": {
+      "status": "Captured"
+    },
+    "policyFrame.AdmittedEntities": {
+      "status": "Captured",
+      "count": 1
+    },
+    "belief.entities": {
+      "status": "Captured",
+      "count": 1
+    }
+  },
+  "tapCapture": {
+    "status": "Captured",
+    "count": 1
+  }
+}

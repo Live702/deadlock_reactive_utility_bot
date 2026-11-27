@@ -96,6 +96,11 @@ def pair_shape_errors(packets):
         if phase not in phases:result.append("missing required sample phase: "+phase)
     return result
 
+def replay_obligations(packet):
+    # Branch witnesses are captured values, never proof of their own source fidelity.
+    # n5 must run the original PreparePoints/MayRetainIncumbent on restored state.
+    return ["legacy-retained-snap-branch-and-exact-query-consumption"] if packet.get("phase")=="Plan.End" else []
+
 def structural_level(phases,valid):
     if not valid:return "INVALID_SHAPE"
     if {"Plan.End","Apply.End","ApplyNativeInput.End"}<=set(phases):return "FULL_PHASE_SHAPES_ONLY"
@@ -111,10 +116,10 @@ def records(path):
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("packets",type=Path);ap.add_argument("--profiles",type=Path,required=True)
-    args=ap.parse_args();problems=[];phases=set();count=profiles=invalid=0
+    args=ap.parse_args();problems=[];phases=set();required_replay=set();count=profiles=invalid=0
     try:
         for packet in records(args.packets):
-            count+=1;found=errors(packet)
+            count+=1;found=errors(packet);required_replay.update(replay_obligations(packet))
             if packet.get("complete") is not True:found.append("incomplete producer packet")
             if found:invalid+=1
             problems.extend(f"packet {count}: {e}" for e in found[:4] if len(problems)<64)
@@ -130,6 +135,8 @@ def main():
         problems.append(str(ex));invalid+=1
     print(json.dumps(dict(schemaConformance="FAIL" if problems else "PASS",errors=problems,
         schemaLevel=structural_level(phases,invalid==0),fullCoverage="UNPROVEN_requires_n6_ledger_validation",
+        requiredReplayChecks=sorted(required_replay),
+        retainedBranchCheck="UNPROVEN_requires_n5_real_PreparePoints_replay" if required_replay else "NOT_APPLICABLE",
         packets=count,profiles=profiles,scope="STRUCTURE ONLY; no profile joins, loss/coverage or real Plan/Tick replay certification")))
     return 2 if problems else 0
 if __name__=="__main__":sys.exit(main())
