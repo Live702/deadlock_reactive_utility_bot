@@ -16,6 +16,8 @@ internal static partial class LeashingNativeController
     private static readonly HashSet<(int Team,int Lane)> PhaseFallenGuardians=[];
     private static float PhaseLastClock=float.NegativeInfinity;
     static partial void PopulateRoamingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation);
+    static partial void PopulatePurchasePhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation);
+    static partial void CollectPurchasePhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate);
     static partial void PopulateEndingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation);
     static partial void CollectRoamingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate);
     static partial void CollectEndingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate);
@@ -57,9 +59,9 @@ internal static partial class LeashingNativeController
             OwnGuardianDefeated:PhaseFallenGuardians.Contains((a.Team,a.Lane))?true:null);
         var o=new PhaseGateObservation(envelope,K(PhaseFallenWalkers.Count),rules,K(new Seconds(clock)),safety,K(pawn.GetCurrency(ECurrencyType.EGold)),U<int>(),
             a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>());
-        PopulateRoamingPhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
+        PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
         a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true));a.PhaseDecision=a.PhasePolicy.Choose(o);
-        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
             a.NextPhaseReceipt=clock+1;

@@ -4,6 +4,7 @@
     <DeadworksManagedDir Condition="'$(DeadworksManagedDir)' == ''">$(MSBuildThisFileDirectory)../server/game/bin/win64/managed</DeadworksManagedDir>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefineConstants Condition="'$(NativePurchasePatch)' == 'true'">$(DefineConstants);N5_NATIVE_PURCHASE_PATCH</DefineConstants>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>

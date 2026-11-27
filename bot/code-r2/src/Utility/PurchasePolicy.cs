@@ -10,6 +10,7 @@ public sealed class PurchasePolicy
     private (PurchaseInterception Decision,PurchaseSnapshot Before)? pending;private ulong sequence;
     private int attempts;private double retryAt,lastTime=double.NegativeInfinity;
     public int Index {get;private set;}
+    public bool Failed=>attempts>=3;
     public PrescribedItem? Next=>Index<build.Length?build[Index]:null;
     public PurchasePolicy(IEnumerable<PrescribedItem> prescribed)
     {
@@ -20,7 +21,7 @@ public sealed class PurchasePolicy
     public PurchaseIntent? Propose(bool enabled,PurchaseSnapshot own,long tick)
     {
         var next=Next;
-        if(!enabled||next==null||!ValidName(next.NativeName)||own.Pawn==0||own.Controller==0||own.Life==0||!own.Alive||own.Wallet<next.Cost)return null;
+        if(!enabled||Failed||next==null||!ValidName(next.NativeName)||own.Pawn==0||own.Controller==0||own.Life==0||!own.Alive||own.Wallet<next.Cost)return null;
         return new(own.Pawn,own.Controller,own.Life,Index,next.NativeName,next.Cost,tick,tick+128);
     }
     public bool Approve(PurchaseIntent intent)
@@ -48,13 +49,13 @@ public sealed class PurchasePolicy
         var result=new PurchaseInterception(nativeItem==next.NativeName?PurchaseDisposition.AllowOriginal:PurchaseDisposition.Substitute,next.NativeName,Index,"UtilityApprovedNextItem",++sequence);
         pending=(result,current);return result;
     }
-    public PurchaseReceipt Receive(PurchaseInterception decision,PurchaseSnapshot before,PurchaseSnapshot after,bool nativeReturned)
+    public PurchaseReceipt Receive(PurchaseInterception decision,PurchaseSnapshot before,PurchaseSnapshot after,bool nativeReturned,bool dispatched=true)
     {
         var next=Next;bool requested=decision.Disposition is PurchaseDisposition.AllowOriginal or PurchaseDisposition.Substitute;
-        bool acquired=pending is{} attempt&&attempt.Decision==decision&&attempt.Before==before&&requested&&next!=null&&decision.BuildIndex==Index&&decision.Item==next.NativeName&&before.Alive&&after.Alive&&
+        bool acquired=dispatched&&pending is{} attempt&&attempt.Decision==decision&&attempt.Before==before&&requested&&next!=null&&decision.BuildIndex==Index&&decision.Item==next.NativeName&&before.Alive&&after.Alive&&
             before.Pawn==after.Pawn&&before.Controller==after.Controller&&before.Life==after.Life&&
             before.Wallet>=next.Cost&&after.Wallet<before.Wallet&&before.Wallet-after.Wallet<=next.Cost&&after.ItemCount>before.ItemCount;
-        var receipt=new PurchaseReceipt(before.Pawn,before.Controller,before.Life,Index,next?.NativeName??"",next?.Cost??0,before.Wallet,after.Wallet,before.ItemCount,after.ItemCount,nativeReturned,acquired,
+        var receipt=new PurchaseReceipt(before.Pawn,before.Controller,before.Life,Index,next?.NativeName??"",next?.Cost??0,before.Wallet,after.Wallet,before.ItemCount,after.ItemCount,dispatched,nativeReturned,acquired,
             acquired?"NormalNativeInventoryAndWalletReceipt":"NoMatchedAcquisitionNoAdvance");
         pending=null;
         if(acquired){Index++;attempts=0;retryAt=0;approved=null;}

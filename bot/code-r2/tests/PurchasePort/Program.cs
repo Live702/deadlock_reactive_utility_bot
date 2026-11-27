@@ -47,4 +47,7 @@ foreach(var item in PrescribedBuild6875.Items)
  A(ordered.Receive(choice,before,before with{Wallet=0,ItemCount=1},true).Acquired,"all19 acquisition");index++;
 }
 A(ordered.Next==null&&ordered.Propose(true,own,20000)==null,"build complete no invented20th");
+p=P();p.Approve(p.Propose(true,own,1)!);d=p.Intercept(true,true,"random",own,1,0);
+A(!p.Receive(d,own,own with{Wallet=0,ItemCount=1},true,dispatched:false).Acquired,"another plugin blocked original; no false receipt");
+A(p.Index==0,"blocked original never advances");
 Console.WriteLine($"PurchasePort {checks} PASS");
