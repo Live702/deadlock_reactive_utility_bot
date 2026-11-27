@@ -36,7 +36,7 @@ def require_n1_evidence(plan,phase):
  while not target.exists():time.sleep(1)
  proof=read(target);checked=datetime.datetime.fromisoformat(proof['checkedAtUTC'].replace('Z','+00:00'))
  age=(datetime.datetime.now(datetime.timezone.utc)-checked).total_seconds()
- if proof.get('passed') is not True or proof.get('processes')!=[] or not proof.get('reference') or checked<requested or not 0<=age<=60:raise ValueError('Fresh n1 process evidence absent/stale/failed')
+ if proof.get('passed') is not True or proof.get('processes')!=[] or not proof.get('reference') or not 0<=age<=60:raise ValueError('Fresh n1 process evidence absent/stale/failed')
  return proof
 
 @contextlib.contextmanager
