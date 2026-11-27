@@ -5,7 +5,7 @@ public static class RoamingPolicy
 {
     // Developer starting weights, not USER thresholds. Walker defense and catchable
     // other-lane waves have higher base value than optional camp farming.
-    public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c)
+    public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c,bool heroEncounterCost=false,int? admittedHeroCount=null,double? engagementSeconds=null)
     {
         RoamingAssessment No(string reason)=>new(c,false,0,reason);
         if(c.Kind is RoamingOptionKind.SideCamp or RoamingOptionKind.OtherSafeCamp)return CampPolicy.Assess(o,c);
@@ -28,9 +28,16 @@ public static class RoamingPolicy
         float basis=c.Kind switch{RoamingOptionKind.DefendWalker=>16,RoamingOptionKind.OtherWave=>11,
             RoamingOptionKind.JoinFight=>9,RoamingOptionKind.Gank=>8,RoamingOptionKind.SplitPush=>7,
             RoamingOptionKind.Buy=>8,RoamingOptionKind.Rune=>5,RoamingOptionKind.Sinners=>5,_=>4};
+        float? encounter=c.EncounterDamageUpper;bool prior=false;
+        if(heroEncounterCost&&c.Kind is RoamingOptionKind.JoinFight or RoamingOptionKind.Gank)
+        {
+            var assessment=HeroEncounterCost.Assess(o.OwnHealth,o.MaximumHealth,admittedHeroCount,engagementSeconds,encounter);
+            if(!assessment.Eligible)return No(assessment.Reason);
+            encounter=assessment.Damage;prior=assessment.UsedPrior;
+        }
         float health=Math.Clamp(o.OwnHealth/o.MaximumHealth,0,1);
-        float risk=c.EncounterDamageUpper is{} expected?expected/o.OwnHealth:0;
+        float risk=encounter is{} expected?expected/o.OwnHealth:0;
         float score=basis*Math.Clamp(c.Opportunity,0,1)-MathF.Log(1+(float)c.TravelSeconds)*.65f-risk*5-(1-health)*3;
-        return new(c,true,score,"DeclaredOpportunityMinusTravelAndSurvivalCost");
+        return new(c,true,score,prior?"DeclaredOpportunityMinusTravelSurvivalAndHeroIncomingPrior":"DeclaredOpportunityMinusTravelAndSurvivalCost");
     }
 }
