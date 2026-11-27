@@ -291,7 +291,7 @@ def main():
     if PROFILE.get('runNumber') in (62,63,64,65,66,67):env.update(N5_EVIDENCE_PRIORITY='1',N5_OUTCOME_DEMO='1',N5_OUTCOME_DEMO_LABEL=a.label,N5_SUSTAINED_STRUCTURE_FIRE='1',N5_UTILITY_ABILITY_INTENT=PROFILE.get('nativeFlags',{}).get('N5_UTILITY_ABILITY_INTENT','0'))
     if PROFILE.get('runNumber') in (63,64):env.update(N5_PHASE_ROAMING='1',N5_SIDE_CAMP='1',N5_HOT_STOVE_DPS_RELEASE='1',N5_ABILITY_LEVELUP='1',N5_WAVE_REACTIVE=PROFILE.get('nativeFlags',{}).get('N5_WAVE_REACTIVE','0'),N5_BUY='0',N5_BUY_INTERCEPT='0',N5_NATIVE_PURCHASE_HOOK='0')
     if PROFILE.get('runNumber')==64:env.update(N5_PHASE_TRANSITION_FIX='1',N5_SUSTAINED_WORKING_RANGE='1',N5_SIDE_CAMP_WAVE_EXCEPTION='1',N5_PHASE_RUNE='1')
-    if PROFILE.get('experiment')=='j13-jank' or PROFILE.get('runNumber') in (66,67):
+    if PROFILE.get('nativeFlags'):
         env.update({k:str(v) for k,v in PROFILE['nativeFlags'].items()})
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
