@@ -218,7 +218,7 @@ def configure_boundary_capture(env,enabled,mode,boundary_file,seats="2:6,3:6"):
     env.update(N5_BOUNDARY_CAPTURE='1',N5_BOUNDARY_SEATS=seats,N5_UTILITY_BOUNDARY_FILE=boundary_file)
 
 def verify_profile_staging():
-    return stage_guard(PROFILE,installed=PROFILE['role']=='post-landing')
+    return stage_guard(PROFILE,installed=bool(PROFILE.get('bundle')))
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('seconds',type=int);parser.add_argument('label');parser.add_argument('--mode',choices=['startup','movement','snapshot','lane','proto','leash','native-aim','leash-twelve'],default='movement');parser.add_argument('--long',action='store_true');parser.add_argument('--delegation-hold-experiment',action='store_true');parser.add_argument('--twelve-births-approved',action='store_true');parser.add_argument('--twelve-validate-only',action='store_true');parser.add_argument('--headless-isolated-6868',action='store_true');parser.add_argument('--corehost-trace',action='store_true');parser.add_argument('--retreat-leg-snap',action='store_true');parser.add_argument('--trade-exposure-discount',action='store_true');parser.add_argument('--tower-wave-pressure',action='store_true');parser.add_argument('--team2-persona',choices=['leash-aggressive','leash-cautious']);parser.add_argument('--team3-persona',choices=['leash-aggressive','leash-cautious']);parser.add_argument('--capture-utility-boundary',action='store_true');parser.add_argument('--boundary-seats',choices=['2:6,3:6'],default='2:6,3:6');a=parser.parse_args()

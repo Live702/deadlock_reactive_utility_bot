@@ -30,7 +30,7 @@ def make_plans(after,importer,recipe,host=None,stage=None):
  shared=dict(schema='n5-lr-ab-held-v1',role='post-landing',status='HELD_NO_LAUNCH',launchAuthorized=False,durationSeconds=60,mode='native-aim',joinable=True,connect='connect 127.0.0.1:27067',frameEnvelope=FRAME,importer=importer,contractSHA256=CONTRACT,
   configReference=recipe['post-landing']['source']['configSHA256'],personas={'2':'leash-aggressive','3':'leash-cautious'},executors={'2':'ours','3':'valve'},scopeSeats='2:6,3:6',
   gates=dict(streamLoss=0,workerDrainComplete=True,skips=0,minimumFreeBytes=20*1024**3,diskCapBytes=4*1024**3,capHit='BLOCKER; hitting before30s is an immediate abort',reconstruction='sealed sampled ordinal chain Plan/Apply/Command, base hashes, missing command -> UNCOVERED',summaries='never coverage',replay='38dda41; measured phase coverage separately; UNCOVERED is never PASS'),
-  releaseRequirements=['postlanding run52 reviewed','n8 exact host pin and n2 erasure/ABI review','verified settled-version staging','USER exact-path Block rule and n1 read-only PASS','n2 pair-plan GO','JOINABLE announcement and explicit per-run release'],expectedOutputs='pending n8 pinned host-interface receipt; do not assume filenames from WIP')
+  releaseRequirements=['postlanding run53 reviewed','n8 exact host pin and n2 erasure/ABI review','verified settled-version staging','USER exact-path Block rule and n1 read-only PASS','n2 pair-plan GO','JOINABLE announcement and explicit per-run release'],expectedOutputs='pending n8 pinned host-interface receipt; do not assume filenames from WIP')
  blockers=[]
  if host is None:blockers.append('N8_PINNED_HOST_RELEASE_PENDING')
  else:
@@ -54,7 +54,7 @@ def make_plans(after,importer,recipe,host=None,stage=None):
  return plans
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--after',type=int,default=52);p.add_argument('--importer',type=Path,required=True);p.add_argument('--recipe',type=Path,required=True);p.add_argument('--host-pin',type=Path);p.add_argument('--staged-plan',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--after',type=int,default=53);p.add_argument('--importer',type=Path,required=True);p.add_argument('--recipe',type=Path,required=True);p.add_argument('--host-pin',type=Path);p.add_argument('--staged-plan',type=Path);a=p.parse_args()
  out=a.output.resolve()
  if not out.is_relative_to((PROJECT/'_scratch').resolve()):raise ValueError('New preparation outputs must be project-local _scratch')
  importer=importer_guard(a.importer);host=read(a.host_pin) if a.host_pin else None;staged=read(a.staged_plan) if a.staged_plan else None

@@ -4,6 +4,7 @@ from pathlib import Path
 PROJECT=Path('/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1')
 PLUGIN='game/bin/win64/managed/plugins/'
 GENERATED={'game/bin/win64/configs/AdminPlugin/AdminPlugin.jsonc','game/bin/win64/configs/content_hashes.json','game/bin/win64/configs/penalties/penalties.jsonc','game/bin/win64/configs/permissions/generated/AdminPlugin.jsonc','game/bin/win64/configs/permissions/generated/FirstBot.jsonc','game/bin/win64/configs/permissions/generated/deadworks.jsonc','game/bin/win64/configs/permissions/overrides.jsonc','game/bin/win64/configs/permissions/players.jsonc','game/bin/win64/configs/permissions/roles.jsonc','game/citadel/cfg/boot.vcfg'}
+SMOKE_BUNDLE={'FirstBot.dll','FirstBot.deps.json','FirstBot.runtimeconfig.json'}
 BUNDLE={'FirstBot.dll','FirstBot.deps.json','FirstBot.runtimeconfig.json','Bot.Contracts.dll','Bot.Host.dll','Bot.Perception.dll','Microsoft.Extensions.DependencyInjection.dll','Microsoft.Extensions.DependencyInjection.Abstractions.dll'}
 def sha(path):
  with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
@@ -21,14 +22,17 @@ def source_guard(plan):
  if sha(source/'FirstBot/bin/Release/net10.0/FirstBot.dll')!=plan['source']['pluginSHA256']:raise ValueError('Source DLL drift')
  for name,wanted in plan['source']['configSHA256'].items():
   if sha(source/name)!=wanted:raise ValueError('Run48 configuration drift: '+name)
- if plan['role']=='post-landing':
-  if set(plan['bundle']['files'])!=BUNDLE:raise ValueError('Incomplete L4 resolver bundle')
+ if plan.get('bundle'):
+  wanted=SMOKE_BUNDLE if plan['role']=='smoke' else BUNDLE
+  if set(plan['bundle']['files'])!=wanted:raise ValueError('Incomplete L4 resolver bundle')
   for name,fact in plan['bundle']['files'].items():
    file=Path(plan['bundle']['root'])/name
    if sha(file)!=fact['sha256'] or file.stat().st_size!=fact['bytes']:raise ValueError('Frozen bundle drift: '+name)
-  deps=read(Path(plan['bundle']['root'])/'FirstBot.deps.json')['libraries']
-  for name in ('Microsoft.Extensions.DependencyInjection','Microsoft.Extensions.DependencyInjection.Abstractions'):
-   if name+'/10.0.0' not in deps:raise ValueError('DI10.0.0 dependency pin missing')
+  if plan['role']=='post-landing':
+   deps=read(Path(plan['bundle']['root'])/'FirstBot.deps.json')['libraries']
+   for name in ('Microsoft.Extensions.DependencyInjection','Microsoft.Extensions.DependencyInjection.Abstractions'):
+    if name+'/10.0.0' not in deps:raise ValueError('DI10.0.0 dependency pin missing')
+  if plan['bundle']['files']['FirstBot.dll']['sha256']!=plan['source']['pluginSHA256']:raise ValueError('Selected product/source DLL mismatch')
 
 def stage_guard(plan,installed=False,prospective=False):
  root=root_guard(plan);source_guard(plan);stage=plan['staging']
@@ -37,14 +41,15 @@ def stage_guard(plan,installed=False,prospective=False):
  spec=importlib.util.spec_from_file_location('settled_files',stage['filePreflight']);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
  if sha(root/'prep/staging-pins.json')!=stage['pinManifestSHA256']:raise ValueError('Staging pins drift')
  pins=m.read_pins();adjusted=copy.deepcopy(pins)
- if plan['role']=='post-landing' and (installed or prospective):
-  for name,fact in plan['bundle']['files'].items():
+ selected=plan.get('bundle') if installed or prospective else plan.get('priorBundle')
+ if selected:
+  for name,fact in selected['files'].items():
    relative=PLUGIN+name;adjusted['files'][relative]={'bytes':fact['bytes'],'sha256':fact['sha256']}
    if relative not in adjusted['hashOnEveryPreflight']:adjusted['hashOnEveryPreflight'].append(relative)
- observed=m.collect(root,adjusted if installed else pins)
+ observed=m.collect(root,pins if prospective else adjusted)
  # Native-generated stores are presence-only: never open, copy or hash them.
  observed['inventoryErrors']=[e for e in observed['inventoryErrors'] if not(e.startswith('extra:') and e[6:] in GENERATED)]
- if plan['role']=='smoke' and sha(root/'server'/PLUGIN/'FirstBot.dll')!=plan['source']['pluginSHA256']:raise ValueError('Smoke product is not installed')
+ if plan['role']=='smoke' and not plan.get('bundle') and sha(root/'server'/PLUGIN/'FirstBot.dll')!=plan['source']['pluginSHA256']:raise ValueError('Smoke product is not installed')
  if prospective:
   m.validate(observed,pins) # Cannot hide any unrelated drift in the future-state projection.
 
@@ -61,7 +66,7 @@ def stage_guard(plan,installed=False,prospective=False):
 
 def install_bundle(plan,backup):
  """Called ONLY inside the lease after the fresh exact firewall/slot guard."""
- if plan['role']!='post-landing':return
+ if not plan.get('bundle'):return
  stage_guard(plan,installed=False);backup=Path(backup);root=root_guard(plan)
  if all((root/'server'/PLUGIN/name).is_file() and sha(root/'server'/PLUGIN/name)==fact['sha256'] for name,fact in plan['bundle']['files'].items()):
   stage_guard(plan,installed=True);return

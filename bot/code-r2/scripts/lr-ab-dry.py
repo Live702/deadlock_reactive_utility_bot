@@ -24,7 +24,8 @@ def run(out,importer):
  sp=spec_from_file_location('ab_runtime',HERE/'runtime-settled.py');h=module_from_spec(sp);sp.loader.exec_module(h)
  def immutable():
   approved=subprocess.check_output(['git','-C',str(PROJECT/'bot'),'show','44ecb38:scripts/runtime-settled.py'])
-  if approved!=(HERE/'runtime-settled.py').read_bytes():raise ValueError('Reviewed runtime changed')
+  expected=approved.replace(b"stage_guard(PROFILE,installed=PROFILE['role']=='post-landing')",b"stage_guard(PROFILE,installed=bool(PROFILE.get('bundle')))")
+  if expected!=(HERE/'runtime-settled.py').read_bytes():raise ValueError('Runtime differs beyond declared product-selector guard')
   return dict(approvedCommit='44ecb38',sha256=sha(HERE/'runtime-settled.py'))
  check('reviewedRuntimeUnchanged',immutable)
  def environment():

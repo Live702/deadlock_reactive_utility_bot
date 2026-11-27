@@ -5,6 +5,7 @@ from pathlib import Path
 from paired_profile import PROJECT,sha,read,source_guard,stage_guard,install_bundle
 TOOL=Path(__file__).resolve().parents[1]
 BASELINE=PROJECT/'bot-6871/logs/run48-6871-2026.11.26-17.13.01'
+SMOKE_FRAME=dict(authority='n2 2026.11.27-00.07.38',seconds=60,window='tick>=1024',p95Ms=5,maxMs=15.6,startupReportedSeparately=True)
 FRAME=dict(authority='n2 2026.11.26-22.35.12',seconds=480,window='tick>=max(1024,firstPlanTick)',p95Ms=5,p99Ms=7.07,maxMs=55.07,hitchThresholdMs=15.6,hitchAllowance='max(3,floor(3*actualInWindowSeconds/480))',maxConsecutiveHitches=3,startupReportedSeparately=True)
 def write_new(path,value):
  with Path(path).open('x') as f:json.dump(value,f,indent=2);f.write('\n')
@@ -22,23 +23,31 @@ def bind(prep,runtime):
  if any(live.get(k)!=build for k in ('ClientVersion','ServerVersion')):raise ValueError('Settled staging/live parity not ready')
  if Path(stage['runtimeRoot']).resolve()!=runtime.resolve() or not stage['status'].startswith('STAGING_COMPLETE'):raise ValueError('Verified stage receipt absent')
  artifacts={row['path']:row['sha256'] for row in stage['artifacts']};fp=runtime/'prep/file_preflight.py'
+ pins=read(runtime/'prep/staging-pins.json');preflight=read(runtime/'prep/file-preflight-receipt.json')
+ if sha(runtime/'prep/staging-pins.json')!=artifacts['prep/staging-pins.json'] or sha(runtime/'prep/file-preflight-receipt.json')!=artifacts['prep/file-preflight-receipt.json']:raise ValueError('Staging artifact drift')
+ if pins['executableWindows']!=stage['executableWindows'] or preflight['pinManifestSHA256']!=stage['guardPinsSHA256']:raise ValueError('Staging identity/pin mismatch')
  if sha(fp)!=artifacts['prep/file_preflight.py']:raise ValueError('Stage code pin drift')
  out=prep/('bound-'+build+'-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'));out.mkdir(exist_ok=False)
  results=[]
  for role in recipe['activeRuns']:
   number=recipe['runNumbers'][role]
+  seconds=60 if role=='smoke' else 480
   source=recipe[role]['source'];label='run'+str(number)+'-'+build+'-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S')
-  plan=dict(schema='n5-settled-held-run-v1',role=role,runNumber=number,numberProvisional=False,label=label,status='HELD_NO_LAUNCH',launchAuthorized=False,source=source,
-    runtime=dict(root=str(runtime.resolve()),build=int(build),executable=stage['executable'],executableWindows=stage['executableWindows']),
-    staging=dict(receipt=str(stagepath),receiptSHA256=sha(stagepath),filePreflight=str(fp),filePreflightSHA256=sha(fp),pinManifestSHA256=stage['preflight']['pinManifestSHA256']),
-    bundle=recipe[role].get('bundle'),sourceSignature=recipe['post-landing']['sourceSignature'],smokeCriteria=recipe['smokeCriteria'],frameEnvelope=FRAME,durationSeconds=480,mode='native-aim',recorder='OFF',joinable=True,connect='connect 127.0.0.1:27067',
+  plan=dict(schema='n5-settled-held-run-v1',role=role,runNumber=number,numberProvisional=True,label=label,status='HELD_NO_LAUNCH',launchAuthorized=False,source=source,
+    runtime=dict(root=str(runtime.resolve()),build=int(build),executable=pins['executable'],executableWindows=stage['executableWindows']),
+    staging=dict(receipt=str(stagepath),receiptSHA256=sha(stagepath),filePreflight=str(fp),filePreflightSHA256=sha(fp),pinManifestSHA256=preflight['pinManifestSHA256']),
+    bundle=recipe[role].get('bundle'),priorBundle=recipe[role].get('priorBundle'),sourceSignature=recipe['post-landing']['sourceSignature'],smokeCriteria=recipe['smokeCriteria'],frameEnvelope=SMOKE_FRAME if role=='smoke' else FRAME,durationSeconds=seconds,mode='native-aim',recorder='OFF',joinable=True,connect='connect 127.0.0.1:27067',
     personas={'2':'leash-aggressive','3':'leash-cautious'},executors={'2':'ours','3':'valve'},toolingCommit=subprocess.check_output(['git','-C',str(TOOL),'rev-parse','HEAD'],text=True).strip(),
-    announcement='JOINABLE: RUN 52: settled-version smoke, original run48,6bots,recorderOFF; at READY connect127.0.0.1:27067' if role=='smoke' else 'RUN '+str(number)+': modular refactor steps 0-4, should play exactly like run 48',
-    gate=dict(script=str(TOOL/'scripts/compare-postlanding-run.py'),sha256=sha(TOOL/'scripts/compare-postlanding-run.py'),source='9433d44',baseline=str(BASELINE),seconds=480,mode='post-landing',reportOnly=role=='smoke'),
+    announcement='JOINABLE: RUN 52: 6875 smoke, original run48 product60e202b,60s,recorderOFF; at READY connect127.0.0.1:27067' if role=='smoke' else 'RUN '+str(number)+': modular refactor steps 0-4, should play exactly like run 48',
+    gate=dict(script=str(TOOL/'scripts/compare-postlanding-run.py'),sha256=sha(TOOL/'scripts/compare-postlanding-run.py'),source='9433d44',baseline=str(BASELINE),seconds=seconds,mode='post-landing',reportOnly=role=='smoke'),
     releaseRequirements=['n1 current-version exact-path firewall PASS','n1 pre-launch announcement and explicit release','n2 final L4 signature' if role=='post-landing' else 'n2 smoke specification22.28.54'])
-  proof=stage_guard(plan,prospective=role=='post-landing');plan['fileDryRun']=proof
+  plan['smokeCriteria']=json.loads(json.dumps(plan['smokeCriteria']))
+  if role=='smoke':
+   plan['smokeCriteria'][1]['required']='Original60e202b FirstBot.dll054aacec plus exact deps/runtimeconfig; never substitute L4 or claim DI load'
+   plan['smokeCriteria'][5]['required']='60s smoke: tick>=1024,p95<=5ms,max<=15.6ms; all warmup costs retained separately'
+  proof=stage_guard(plan,prospective=bool(plan.get('bundle')));plan['fileDryRun']=proof
   path=out/(role+'.json');write_new(path,plan);(path.with_suffix('.sha256')).write_text(sha(path)+'\n')
-  dry=non_firewall_dry(plan,path,out);write_new(out/(role+'-non-firewall.json'),dry);results.append(str(path))
+  armout=out/role;armout.mkdir();dry=non_firewall_dry(plan,path,armout);write_new(out/(role+'-non-firewall.json'),dry);results.append(str(path))
  if versions('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/steam.inf')!=versions(runtime/'server/game/citadel/steam.inf'):raise ValueError('Live version moved during preparation')
  write_new(out/'READY.json',dict(status='READY_HELD_N1_FIREWALL_AND_RELEASE',plans=results,firewall='PENDING_N1',serverLaunched=False,sourceSignature=recipe['post-landing']['sourceSignature']))
  return out
@@ -56,9 +65,9 @@ def non_firewall_dry(plan,path,out):
   if str(argv[0])=='powershell.exe' and '-File' in argv and any(str(x).endswith('assert-runtime.ps1') for x in argv):raise FirewallDeferred()
   if Path(str(argv[0])).name not in ('git','wslpath'):raise ValueError('Unexpected dry subprocess refused: '+str(argv[0]))
   return original_run(argv,*args,**kwargs)
- label=plan['label']+'-dry';h.verify_profile_staging=lambda:stage_guard(plan,prospective=plan['role']=='post-landing')
+ label=plan['label']+'-dry';h.verify_profile_staging=lambda:stage_guard(plan,prospective=bool(plan.get('bundle')))
  try:
-  subprocess.run=readonly;sys.argv=['runtime-settled.py','480',label,'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  subprocess.run=readonly;sys.argv=['runtime-settled.py',str(plan['durationSeconds']),label,'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
   try:h.main()
   except FirewallDeferred:captured=read(Path(plan['runtime']['root'])/'logs'/(label+'-manifest.json'))
   if captured is None:raise ValueError('Dry run did not reach deferred firewall boundary')
@@ -90,8 +99,8 @@ def non_firewall_dry(plan,path,out):
  return dict(status='PASS_NON_FIREWALL',firewall='NOT_QUERIED',serverLaunched=False,pluginInstalled=False,observer=observation,allServerSlotsFree=True,lease='PASS',tls='PASS',windowsDNS='PASS',AS32590='PASS',subprocessesBeforeFirewall=calls)
 
 def notify_ready(out):
- ready=read(out/'READY.json');body='To n1 cc n2/n3: signed L4 combined RUN52 preparation READY HELD. '+str(out)+'/READY.json. All non-firewall dry guards PASS; no plugin installed/server launched. n2 23.04 consolidation: one480s JOINABLE run includes7smokecriteria, recorderOFF, run48config; gate9433d44 with22.35framebar. Announcement: RUN 52: modular refactor steps 0-4, should play exactly like run 48. USER exact-path firewall rule+n1check/announcement/release still required. Plans: '+str(ready['plans'])
- subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 settled RUN52 READY HELD all nonfirewall guardsPASS'],input=body,text=True,check=True)
+ ready=read(out/'READY.json');body='To n1 cc n2/n3: RUN52 original60e60s and RUN53 signedL4480s preparation READY HELD, bot-6875, recorderOFF, run48config, no installation/launch. All nonfirewall guardsPASS; USER6875Block+n1 exact-pathcheck+announcement/explicit release stillrequired. Number consumed only at launch, abort shifts following numbers. '+str(out)+'/READY.json; plans '+str(ready['plans'])
+ subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 bot6875 RUN52-53 READY HELD nonfirewallPASS'],input=body,text=True,check=True)
 
 def child_env(plan,path):
  env=dict(os.environ);env.update(N5_RUNTIME_PROFILE=str(Path(path).resolve()),N5_RUNTIME_PROFILE_SHA256=sha(path),N5_RUNTIME_ROOT=plan['runtime']['root'],N5_SOURCE_ROOT=plan['source']['root'],N5_CANDIDATE_COMMIT=plan['source']['commit'],N5_LEASH_TEAM2_EXECUTOR='ours',N5_LEASH_TEAM3_EXECUTOR='valve');return env
@@ -123,10 +132,10 @@ def launch(path,firewall,release,announcement,signature):
   checked=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',plan['runtime']['executableWindows'],'-OutputFile',win(output)],capture_output=True,text=True)
   if checked.returncode or read(output).get('passed') is not True:raise ValueError('Fresh firewall/process guard refused; no installation or launch')
   install_bundle(plan,Path(plan['runtime']['root'])/'prep'/(plan['label']+'-bundle-backup'))
-  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),'480',plan['label'],'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
   if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
-  compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds','480','--gate','post-landing','--output',str(prefix)+'-comparison.json'])
+  compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds',str(plan['durationSeconds']),'--gate','post-landing','--output',str(prefix)+'-comparison.json'])
   write_new(Path(str(prefix)+'-comparison-exit.json'),dict(runtimeExit=result.returncode,gateExit=compared.returncode,reportOnly=gate['reportOnly'],rawDifferencesRetained=True))
   return result.returncode or (0 if gate['reportOnly'] else compared.returncode)
 
@@ -137,7 +146,7 @@ def main():
  if a.bind_runtime:print(bind(a.prep,a.bind_runtime));return 0
  if not a.watch:p.error('explicit bind or prepare-only watch required')
  while True:
-  for stage in sorted(PROJECT.glob('bot-*/prep/staging-receipt.json'),reverse=True):
+  for stage in [PROJECT/'bot-6875/prep/staging-receipt.json']:
    eligible=False
    try:
     candidate=read(stage);runtime=stage.parents[1];live=versions('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/steam.inf');isolated=versions(runtime/'server/game/citadel/steam.inf')
