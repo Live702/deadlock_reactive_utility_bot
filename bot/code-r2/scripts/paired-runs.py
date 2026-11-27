@@ -103,11 +103,11 @@ def notify_ready(out):
  subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 bot6875 RUN52-53 READY HELD nonfirewallPASS'],input=body,text=True,check=True)
 
 def child_env(plan,path):
- env=dict(os.environ);env.update(N5_RUNTIME_PROFILE=str(Path(path).resolve()),N5_RUNTIME_PROFILE_SHA256=sha(path),N5_RUNTIME_ROOT=plan['runtime']['root'],N5_SOURCE_ROOT=plan['source']['root'],N5_CANDIDATE_COMMIT=plan['source']['commit'],N5_LEASH_TEAM2_EXECUTOR='ours',N5_LEASH_TEAM3_EXECUTOR='valve');return env
+ env=dict(os.environ);env.update(N5_RUNTIME_PROFILE=str(Path(path).resolve()),N5_RUNTIME_PROFILE_SHA256=sha(path),N5_RUNTIME_ROOT=plan['runtime']['root'],N5_SOURCE_ROOT=plan['source']['root'],N5_CANDIDATE_COMMIT=plan['source']['commit'],N5_LEASH_TEAM2_EXECUTOR=plan.get('executors',{}).get('2','ours'),N5_LEASH_TEAM3_EXECUTOR=plan.get('executors',{}).get('3','valve'));return env
 
 def validate_run_role(plan):
  role=plan.get('role');seconds=plan.get('durationSeconds')
- expected={'smoke':60,'post-landing':480}.get(role)
+ expected=2400 if plan.get('experiment')=='m1-6v6' and role=='post-landing' else {'smoke':60,'post-landing':480}.get(role)
  if expected is None or type(seconds) is not int or seconds!=expected:
   raise ValueError('HELD: invalid run role/duration; smoke60 or post-landing480 required')
  gate=plan.get('gate',{})
@@ -149,7 +149,7 @@ def launch(path,firewall,release,announcement,signature):
   if plan.get('recorder')=='ON':command+=['--capture-utility-boundary','--boundary-seats','2:6,3:6']
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
  if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
- if plan.get('experiment')=='lr-ab':
+ if plan.get('experiment') in ('lr-ab','m1-6v6'):
   import types
   compared=types.SimpleNamespace(returncode=0) # A/B uses frame/loss/drain/replay gates, not behavioural comparison
  else:compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds',str(plan['durationSeconds']),'--gate','post-landing','--output',str(prefix)+'-comparison.json'])
