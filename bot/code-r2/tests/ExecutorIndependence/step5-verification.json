@@ -50,7 +50,12 @@
     "intentFieldDiffs": 51,
     "selectionKeyDiffs": 0,
     "n9": "CONFIRMED 20:17 including clean archive byte-identical reproduction",
-    "n6": "independent agreement pending"
+    "n6": "CONFIRMED20:21: all2501 coverage records classified; independent2983 equation checks,0failures",
+    "n6CoverageDiffs": 2501,
+    "n6EquationChecks": 2983,
+    "n6EquationFailures": 0,
+    "n6Evidence": "2026.11.25-23.37_effort_native-bot-reuse/evidence/step5-coverage-classification-n6/1ec425b",
+    "n6MappedCsvSha256": "4ae05fda482c9c44d18697d933c272440d6d507e885a92abbfcc07d167e543ac"
   },
   "physicalHoldDelivery": "UNPROVEN / step6",
   "firstGameGates": [
