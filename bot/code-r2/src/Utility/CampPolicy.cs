@@ -20,10 +20,12 @@ public static class CampPolicy
 }
 public sealed class CampTripState
 {
+ public const float ReturnWaveScore=12;
  public const double MaximumTripSeconds=45,MissingRosterSeconds=2,ReturnTimeoutSeconds=30,RetrySeconds=8;
  private BotSession owner;private bool begun;private CampTripPhase phase;private int camp=-1;private double started,lastFresh,last=double.NegativeInfinity,returnAt,notBefore;
  private void Own(BotSession actor,double now)
  {if(!begun||owner!=actor||now<last){owner=actor;begun=true;phase=CampTripPhase.Idle;camp=-1;notBefore=0;}last=now;}
+ public static bool CampOffersAllowed(CampTripDecision decision)=>decision.Phase!=CampTripPhase.Returning;
  public int ActiveCamp=>camp;
  public bool CanStart(BotSession actor,double now){Own(actor,now);return phase==CampTripPhase.Idle&&double.IsFinite(now)&&now>=notBefore;}
  public void Selected(BotSession actor,int selected,double now)

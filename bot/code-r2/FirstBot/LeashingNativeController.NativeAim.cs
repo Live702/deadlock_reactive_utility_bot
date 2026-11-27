@@ -50,7 +50,7 @@ internal static partial class LeashingNativeController
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
-        PlanAbility(a,pawn);
+        PlanRuneMelee(a,pawn);PlanAbility(a,pawn);
         PlanLevelUp(a,pawn);
         bool hotOrderCancelled=false;
         bool utilityCancellation=a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;

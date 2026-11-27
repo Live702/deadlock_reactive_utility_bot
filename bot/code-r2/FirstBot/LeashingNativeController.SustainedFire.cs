@@ -25,6 +25,7 @@ internal static partial class LeashingNativeController
         var envelope=DamageEnvelope(a);var targets=new List<SustainedPressureTarget>();var points=new Dictionary<uint,PositionChoice>();var rallies=new HashSet<uint>();
         bool? heroDamage=CurrentSustainedHeroDamage(a,frame);
         float? healthFraction=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float ownFraction)?ownFraction:null;
+        float workingRange=SustainedFireGeometry.WorkingRange(a.Range,Environment.GetEnvironmentVariable("N5_SUSTAINED_WORKING_RANGE")=="1");
         bool slam=a.StructureWindupBonus>0;int snapQueries=0;const int maximumSnapQueries=2;
         foreach(var t in a.Scene.Targets)
         {
@@ -38,11 +39,11 @@ internal static partial class LeashingNativeController
             int allies=frame.AdmittedEntities.Count(ally=>ally.Handle!=a.Handle&&ally.Kind is "AlliedHero" or "AllyHero"&&ally.Team==a.Team&&ally.Alive==true&&Vector3.Distance(ally.Position,e.Position)<=(e.StructureRange??1300));
             bool rally=e.Lane!=a.Lane;
             if(rally&&!SustainedPressurePolicy.CanRally(a.PhaseDecision.CanOffer(PhaseOption.JoinFight),allies,SustainedFireFacts.StructureHealthFraction(e)))continue;
-            var raw=SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),a.Range);if(raw is null)continue;
+            var raw=SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),workingRange);if(raw is null)continue;
             Vector3 proposed=Vector(raw.Value);bool holding=Vector3.Distance(proposed,pawn.Position)<=25;
             if(!holding&&snapQueries>=maximumSnapQueries)continue;
             Vector3? snap=holding?pawn.Position:Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);if(!holding){a.Snaps++;snapQueries++;}
-            if(snap is not{} stand||!PositionEstimate.Finite(stand)||Vector3.Distance(stand,t.Position.Value)>a.Range*.95f)continue;
+            if(snap is not{} stand||!PositionEstimate.Finite(stand)||Vector3.Distance(stand,t.Position.Value)>workingRange*.95f)continue;
             var danger=ScoreStructurePoint(a,pawn.Position,stand);if(!float.IsFinite(danger.Total))continue;
             var id=LegacyTargetChoiceCapture.Identity(t.Handle,a.UtilityMatch);
             targets.Add(new(id,DamageFact(envelope,true),DamageFact(envelope,true),DamageFact(envelope,World(stand)),DamageFact(envelope,true),DamageFact(envelope,new Units(Vector3.Distance(pawn.Position,t.Position.Value)))){NearbyAlliedHeroes=DamageFact(envelope,allies)});
@@ -61,7 +62,7 @@ internal static partial class LeashingNativeController
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }
         EvidenceJournalWorker.EnqueueDiagnostic("N5_SUSTAINED_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision,a.SustainedPressureCommit,
-            ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
+            weaponVDataRange=a.Range,tacticalWorkingRange=workingRange,workingRangeFlag=Environment.GetEnvironmentVariable("N5_SUSTAINED_WORKING_RANGE")=="1",ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
     }
     private static void RecordSustainedHeroDamage(Actor a,uint attacker)
     {

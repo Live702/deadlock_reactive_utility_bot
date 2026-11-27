@@ -21,7 +21,7 @@ internal static class NativeTargetFacts
         var kind=Classify(entity,ownTeam);
         var attack=kind switch {
             TargetKind.HeavyBox=>AttackKind.HeavyMelee,
-            TargetKind.RunePickup=>AttackKind.LightMelee,
+            TargetKind.RunePickup=>LeashingNativeController.RuneOptionEnabled?AttackKind.HeavyMelee:AttackKind.LightMelee,
             TargetKind.EnemyHero or TargetKind.Trooper or TargetKind.NeutralUnit=>AttackKind.Gun,
             TargetKind.Breakable when entity.Schema is Schema.CCitadel_BreakableProp b && b.VData is {} data
                 =>data.m_bDamagedByMelee?AttackKind.LightMelee:data.m_bDamagedByBullets?AttackKind.Gun:AttackKind.None,

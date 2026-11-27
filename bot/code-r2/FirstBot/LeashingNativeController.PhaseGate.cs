@@ -10,6 +10,7 @@ using MetaBot.Decision.Selection;
 using System.Numerics;
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool PhaseTransitionFixEnabled=Environment.GetEnvironmentVariable("N5_PHASE_TRANSITION_FIX")=="1";
     internal static bool PhaseGateEnabled=>Environment.GetEnvironmentVariable("N5_PHASE_GATE")=="1";
     private sealed record PhaseOffer(PhaseActivityPlan Plan,Action? OnSelected);
     private static readonly HashSet<uint> PhaseFallenWalkers=[];
@@ -60,13 +61,13 @@ internal static partial class LeashingNativeController
         var o=new PhaseGateObservation(envelope,K(PhaseFallenWalkers.Count),rules,K(new Seconds(clock)),safety,K(pawn.GetCurrency(ECurrencyType.EGold)),U<int>(),
             a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>());
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
-        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true));a.PhaseDecision=a.PhasePolicy.Choose(o);
-        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);
+        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
             a.NextPhaseReceipt=clock+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GATE",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=now.Tick.Value,clock,
-                phase=a.PhaseDecision.Phase.ToString(),a.PhaseDecision.Reason,a.PhaseDecision.Changed,walkers=PhaseFallenWalkers.Count,
+                phase=a.PhaseDecision.Phase.ToString(),phaseTransitionFix=PhaseTransitionFixEnabled,roamingFacts=o.RoamingRules,a.PhaseDecision.Reason,a.PhaseDecision.Changed,walkers=PhaseFallenWalkers.Count,
                 walkerDefault="two total across both teams",safety,unlocked=Enum.GetValues<PhaseOption>().Where(a.PhaseDecision.IsUnlocked).Select(x=>x.ToString()).ToArray(),
                 eligible=Enum.GetValues<PhaseOption>().Where(a.PhaseDecision.CanOffer).Select(x=>x.ToString()).ToArray(),registered=a.PhaseOffers.Count,
                 defaultOption=a.PhaseDecision.DefaultOption.ToString(),scope="option unlock is not implemented content or physical success; unknown build disables Buy"});
@@ -75,8 +76,8 @@ internal static partial class LeashingNativeController
     // Content supplies detached scored plans, committed through the SAME runner/movement/aim ports.
     private static bool OfferPhasePlan(Actor a,PhaseActivityPlan plan,Action? onSelected=null)
     {
-        if(!PhaseGateEnabled||a.PhaseDecision is null||!a.PhaseDecision.CanOffer(plan.Option)||!float.IsFinite(plan.Score)||a.PhaseOffers.Count>=24)return false;
-        a.PhaseOffers.Add(new(plan,onSelected));return true;
+        if(!PhaseGateEnabled||a.PhaseDecision is null)return false;
+        return a.PhaseOffers.TryAdd(a.PhaseDecision,plan.Option,plan.Score,new(plan,onSelected));
     }
     // Compatibility registration for non-movement actions (e.g. a confirmed shop request).
     private static bool OfferPhaseCandidate(Actor a,PhaseOption option,float score,string reason,Action apply)

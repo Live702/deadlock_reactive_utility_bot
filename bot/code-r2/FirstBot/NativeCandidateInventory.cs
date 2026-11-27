@@ -7,7 +7,7 @@ using MetaBot.Model;
 // Identity-only candidate index. No policy fields or perception leases are retained.
 internal static class NativeCandidateInventory
 {
-    internal const int Trooper=0,Hero=1,Guardian=2,Walker=3,Barrack=4,Building=5,Patron=6,Neutral=7,Punchable=8,Pickup=9,MidBoss=10,Categories=11;
+    internal const int Trooper=0,Hero=1,Guardian=2,Walker=3,Barrack=4,Building=5,Patron=6,Neutral=7,Punchable=8,Pickup=9,MidBoss=10,Rune=11,Categories=12;
     private static CandidateIdentityIndex Index=new(Categories),AuditIndex=new(Categories);
     private static readonly uint[] ActualAudit=new uint[16384],ExpectedAudit=new uint[16384];
     private static readonly List<uint> Missing=new(16384),Extra=new(16384);
@@ -22,6 +22,7 @@ internal static class NativeCandidateInventory
     {
         // The same ordered native class/designer groups as the legacy scan.
         var schema=entity.Schema;
+        if(LeashingNativeController.RuneOptionEnabled&&entity.DesignerName=="citadel_pickup_modifier"&&NativeRuneFacts.Pickups.Contains(entity.SubclassVData?.Name??""))return Rune;
         if((LeashingNativeController.RoamingOptionsEnabled||LeashingNativeController.SideCampsEnabled)&&schema is Schema.CNPC_TrooperNeutral)return Neutral;
         if(NativeEndingObservation.Enabled)
         {
@@ -49,6 +50,7 @@ internal static class NativeCandidateInventory
         void Add(IEnumerable<CBaseEntity> entities,int category)
         {foreach(var entity in entities)if(entity.IsValid)scan.Observe(entity.EntityHandle,category);}
         // Reverse ordered groups preserve the first legacy category when a class overlaps.
+        if(LeashingNativeController.RuneOptionEnabled)Add(Entities.ByDesignerName("citadel_pickup_modifier").Where(e=>NativeRuneFacts.Pickups.Contains(e.SubclassVData?.Name??"")),Rune);
         Add(Entities.ByDesignerName("citadel_pickup_gold"),Pickup);
         Add(Entities.ByDesignerName("citadel_item_punchable_gold"),Punchable);
         Add(GameEntities.OfType<Schema.CNPC_TrooperNeutral>().Select(s=>s.Entity).OfType<CBaseEntity>(),Neutral);

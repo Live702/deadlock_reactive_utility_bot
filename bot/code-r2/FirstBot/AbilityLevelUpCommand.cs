@@ -27,3 +27,24 @@ internal sealed class AbilityLevelUpSubmissionBudget
     internal void Refused(int slot,double now)
     {if(slot is >=1 and <=4&&double.IsFinite(now))refusedUntil[slot-1]=now+10;}
 }
+internal enum AbilityLevelUpRefusal
+{
+    None,ControllerUnavailable,ControllerIdentityMismatch,AbilityPointsUnknown,InsufficientAbilityPoints,
+    SlotBitsUnknown,InvalidSlot,NativeCommandUnregistered,NativeDispatchReturnedFalse,NativeDispatchException,
+    UnconfirmedStateDelta
+}
+internal static class AbilityLevelUpPreflight
+{
+    internal static AbilityLevelUpRefusal Check(bool controllerAvailable,bool controllerMatches,int? points,int cost,
+        int? bits,string? command,bool? registered)
+    {
+        if(!controllerAvailable)return AbilityLevelUpRefusal.ControllerUnavailable;
+        if(!controllerMatches)return AbilityLevelUpRefusal.ControllerIdentityMismatch;
+        if(points is null)return AbilityLevelUpRefusal.AbilityPointsUnknown;
+        if(points<cost)return AbilityLevelUpRefusal.InsufficientAbilityPoints;
+        if(bits is null)return AbilityLevelUpRefusal.SlotBitsUnknown;
+        if(command is null)return AbilityLevelUpRefusal.InvalidSlot;
+        if(registered==false)return AbilityLevelUpRefusal.NativeCommandUnregistered;
+        return AbilityLevelUpRefusal.None;
+    }
+}

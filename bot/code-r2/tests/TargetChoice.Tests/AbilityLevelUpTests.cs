@@ -66,3 +66,18 @@ public class AbilityLevelUpSubmissionTests
   Assert.True(b.TryReserve(3,10));b.Refused(3,10);Assert.True(b.TryReserve(3,1));
  }
 }
+
+public class AbilityLevelUpRefusalTests
+{
+ [Fact] public void EveryPreSubmitRefusalHasDistinctReason()
+ {
+  Assert.Equal(AbilityLevelUpRefusal.ControllerUnavailable,AbilityLevelUpPreflight.Check(false,false,1,1,1,"upgrade_ability 2",true));
+  Assert.Equal(AbilityLevelUpRefusal.ControllerIdentityMismatch,AbilityLevelUpPreflight.Check(true,false,1,1,1,"upgrade_ability 2",true));
+  Assert.Equal(AbilityLevelUpRefusal.AbilityPointsUnknown,AbilityLevelUpPreflight.Check(true,true,null,1,1,"upgrade_ability 2",true));
+  Assert.Equal(AbilityLevelUpRefusal.InsufficientAbilityPoints,AbilityLevelUpPreflight.Check(true,true,0,1,1,"upgrade_ability 2",true));
+  Assert.Equal(AbilityLevelUpRefusal.SlotBitsUnknown,AbilityLevelUpPreflight.Check(true,true,1,1,null,"upgrade_ability 2",true));
+  Assert.Equal(AbilityLevelUpRefusal.InvalidSlot,AbilityLevelUpPreflight.Check(true,true,1,1,1,null,true));
+  Assert.Equal(AbilityLevelUpRefusal.NativeCommandUnregistered,AbilityLevelUpPreflight.Check(true,true,1,1,1,"upgrade_ability 2",false));
+  Assert.Equal(AbilityLevelUpRefusal.None,AbilityLevelUpPreflight.Check(true,true,1,1,1,"upgrade_ability 2",true));
+ }
+}

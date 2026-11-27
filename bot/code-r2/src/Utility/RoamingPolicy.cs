@@ -13,7 +13,7 @@ public static class RoamingPolicy
         if(!float.IsFinite(o.OwnHealth)||!float.IsFinite(o.MaximumHealth)||o.OwnHealth<=0||o.MaximumHealth<o.OwnHealth)return No("OwnHealthUnknown");
         if(c.Safe!=true||c.Useful!=true)return No("SafetyOrUsefulnessUnknownOrFalse");
         if(!double.IsFinite(c.TravelSeconds)||c.TravelSeconds<0||!float.IsFinite(c.Opportunity)||c.Opportunity<=0||!float.IsFinite(c.Destination.X)||!float.IsFinite(c.Destination.Y)||!float.IsFinite(c.Destination.Z))return No("InvalidCandidate");
-        if(c.Kind is not(RoamingOptionKind.SideCamp or RoamingOptionKind.Rune or RoamingOptionKind.Buy)&&!o.RoamingUnlocked)return No("RoamingLocked");
+        if(c.Kind is not(RoamingOptionKind.SideCamp or RoamingOptionKind.Rune or RoamingOptionKind.Buy)&&!o.RoamingUnlocked&&!(c.Kind==RoamingOptionKind.OtherWave&&c.OwnLaneWave==true))return No("RoamingLocked");
         if(c.Kind is RoamingOptionKind.SideCamp or RoamingOptionKind.OtherSafeCamp)
         {
             if(o.MatchElapsed is not{} now||!double.IsFinite(now)||now<120)return No("CampTimeLocked");
