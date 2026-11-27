@@ -1,0 +1,140 @@
+{
+  "status": "READY_FOR_REVIEW_OFFLINE_GATES_PASS_RUNTIME_HELD",
+  "created": "2026.11.27-00.37",
+  "sourceCommit": "28be85b9a5cabbb503d33b4bec04fdf593aaa791",
+  "branch": "n8/lr-host-l4",
+  "originalBranch": "n8/capture-low-allocation",
+  "signedBase": "e613ce1f563602ade0385f8e75644e01241445a3",
+  "firstBotDLLSHA256": "a4659b4b3cdf284b8ad14174e9a371dc29cb2fef156a067acb543da341968799",
+  "bundleSHA256": "26d7590f49e36a5501a54fc4d978813a787ddae0bdeff5087b21b00283566a0b",
+  "bundleZip": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/binary/lr-v1-n8-host-proof/l4-runtime-28be85b.zip",
+  "bundleDirectory": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/binary/lr-v1-n8-host-proof/l4-runtime-28be85b",
+  "unchangedSignedDLLs": 5,
+  "reproducibleTwoDirectories": true,
+  "proof": {
+    "actualHostProducerCycles": 896,
+    "actualHostProducerAllocatedBytes": 0,
+    "offCycles": 10000,
+    "offAllocatedBytes": 0,
+    "workerJsonInitializedOff": false,
+    "recorderConstructedOff": false,
+    "bitExactLogicalPhases": 710,
+    "uncoveredSummaries": 680,
+    "originalExpressionOraclePhases": 15,
+    "actualWorkerThreadAndIdempotentDrain": true,
+    "missingCommandDespiteTwoAppliesRejected": true,
+    "sourceErasureFiles": 7,
+    "readCountChecks": 41,
+    "rawKernelChecks": 10843,
+    "typedCodecChecks": 15,
+    "recordedNativePlans": 586,
+    "recordedNativeByteExact": true
+  },
+  "contractSHA256": "f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890",
+  "envelopeSource": "n4 04207d8",
+  "importerSource": "38dda41b78862b0056edf1cbc953fd2386611666",
+  "selector": {
+    "N": 4,
+    "seed": "0000000000000017",
+    "ordinalZeroAlways": true,
+    "perActorPerLife": true,
+    "summaryUncovered": true
+  },
+  "runtimeEnvironment": {
+    "N5_BOUNDARY_CAPTURE": "exact 1 enables; otherwise OFF",
+    "N5_BOUNDARY_SEATS": "required 1 or 2 comma-separated team:lane seats when ON",
+    "N5_UTILITY_BOUNDARY_FILE": "exact P path; default tracePath + .boundary.lr.jsonl; require fresh path"
+  },
+  "receipts": {
+    "tape": "P: utility-boundary-lr-v1 JSONL",
+    "declaration": "P.declaration.json: initial auxiliary declaration, durable before activation",
+    "profiles": "P.profiles.jsonl: logical-v1 persona JSONL",
+    "manifest": "P.manifest.json: strict sealed utility-boundary-lr-manifest-v1",
+    "drain": "P.worker.json: final auxiliary complete/loss/drain/cap/per-life accounting"
+  },
+  "pool": {
+    "slots": 64,
+    "rawBytesPerSlot": 2097152,
+    "tapsPerSlot": 16384,
+    "dataCapBytes": 4294967296,
+    "lossOnExhaustion": true,
+    "returnOnlyAfterSerialization": true
+  },
+  "runtimeAcceptance": {
+    "status": "HELD_NOT_RUN",
+    "sameBinaryConfigPersonas": true,
+    "durationSeconds": 60,
+    "p95MsMax": 5,
+    "maxMsMax": 15.6,
+    "p99DeltaMsMax": 1,
+    "zeroLossAndCleanDrainBothStreams": true
+  },
+  "evidenceRoot": "/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/2026.11.25-23.37_effort_native-bot-reuse/binary/lr-v1-n8-host-proof",
+  "artifacts": [
+    {
+      "path": "l4-repro-proof.json",
+      "bytes": 2787,
+      "sha256": "f678d956d8152ed14ad5cdc80a71e8e45aacf907afef7c4c9b395b4742b6dc11"
+    },
+    {
+      "path": "l4-repro-build-input.json",
+      "bytes": 607,
+      "sha256": "5a40205288f617cc0727d6e3fceb99d785b9b780ae0ddd1e4d205723ab255f12"
+    },
+    {
+      "path": "l4-runtime-bundle-receipt.json",
+      "bytes": 2557,
+      "sha256": "39edf7e614a54e02d9503b0da54dcf742392f48da368298c8f3b7689cca6c4cb"
+    },
+    {
+      "path": "l4-source-erasure-ready.json",
+      "bytes": 2130,
+      "sha256": "3a714f5a628b27a2031454807a043efd27e417273d0d062ff05031bb4c6c1089"
+    },
+    {
+      "path": "l4-off-kernel-taps-proof.json",
+      "bytes": 2289,
+      "sha256": "22a8a0e095ef0768ae13fbba2a382e01991f96732f1953d6c9195e4bfa8c6dc2"
+    },
+    {
+      "path": "l4-586-native-proof.json",
+      "bytes": 315,
+      "sha256": "1808053851e8a9bc3e4ec8f57efecb3962f0a87fbd44e3cf824eea72f5b6f36e"
+    },
+    {
+      "path": "l4-proof-route-cache/allocation-proof.json",
+      "bytes": 1347,
+      "sha256": "c2c2dadbbe7dc29a9c6f0bb983a43448f552cb05a083d2195369e531b0b4320b"
+    },
+    {
+      "path": "l4-proof-route-cache/schema-conformance.json",
+      "bytes": 797,
+      "sha256": "45aef591180e896b873b277062ea4693c56d2a85da0e3c9c9da7fe17d89e59e1"
+    },
+    {
+      "path": "l4-proof-route-cache/capture.jsonl.manifest.json",
+      "bytes": 8923,
+      "sha256": "d88079c523a69676b725fa689dd456e6255652ab140bc421b385999b2dd43dfb"
+    },
+    {
+      "path": "l4-proof-route-cache/capture.jsonl.worker.json",
+      "bytes": 1108,
+      "sha256": "0b7735517f030c99149a0742dd7413218c3e641939c5d03552311b29fe3d3552"
+    },
+    {
+      "path": "l4-replay-regression-proof.json",
+      "bytes": 3832,
+      "sha256": "56fd131a769ca563585425380814e1520c74aba406ce96ff9d159376030a5c44"
+    }
+  ],
+  "limitations": [
+    "Constructed actual-host fixture measures incremental steady-state capture only; excludes cold construction, producer policy, native engine getters and worker processing.",
+    "Recorded 586 Plans certify pointwise utility prefixes only, not new native coverage or actuation.",
+    "Native getter execution, runtime frame costs and whole-game allocation remain untested.",
+    "Old n6 whole-entry journal validator is not the lr-v1 transport certificate.",
+    "6875 schedule classification repin is separate and pending; re-task schedule witness remains disabled."
+  ],
+  "installed": false,
+  "launched": false,
+  "frameworkRebuilt": false
+}
