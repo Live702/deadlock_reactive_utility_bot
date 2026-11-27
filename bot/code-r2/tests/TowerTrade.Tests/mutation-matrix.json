@@ -85,6 +85,18 @@
       "file": "src/Utility/TowerTradePolicy.cs",
       "anchor": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){reliable=false;faultAt=now;}",
       "replace": "if(!Fresh(observation.DamageFeedComplete,observation,out bool complete)||!complete){}"
+    },
+    {
+      "id": "T15-zero-rejection-opportunity-C2",
+      "file": "FirstBot/TowerTradeCompatibility.cs",
+      "anchor": "MathF.Abs(decision.Score)):-5",
+      "replace": "MathF.Abs(decision.Score)):0"
+    },
+    {
+      "id": "T16-death-before-hit-K3",
+      "file": "src/Perception/TowerKillConfirmation.cs",
+      "anchor": "||elapsed<0||",
+      "replace": "||"
     }
   ]
 }

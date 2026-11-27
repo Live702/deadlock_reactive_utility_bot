@@ -159,6 +159,24 @@ public sealed class TradeTests
         Assert.False(observer.ConfirmPublicDeath(Actor(),victim,now with{Simulation=new(10.1)},now));
         Assert.False(observer.ConfirmPublicDeath(Actor(),victim with{Generation=new(2)},now,now));
     }
+    [Fact] public void RejectedTradeLosesDespiteHigherTowerStandCommonValue()
+    {
+        var rejected=Policy().ChoosePressure(Frame(Target(wave:0),dps:1000));
+        Assert.False(rejected.Target.HasValue);
+        // Tower common4 exceeds Lane2 by2; zero rejection cost would wrongly win.
+        var pressure=TowerTradeCompatibility.PressureScore(true,rejected,E(4));
+        var choice=new UtilitySelector().Select([new(new(ActivityKind.LanePresence,0,0),E(2)),
+            new(new(ActivityKind.PressureStructure,2,0),pressure),new(new(ActivityKind.RetreatHeal,0,0),E(0))],new OptionAssessment[3],null);
+        Assert.Equal(ActivityKind.LanePresence,choice.Key.Kind);
+        Assert.True(pressure.TryValue(out float value));Assert.Equal(-1,value);
+    }
+    [Fact] public void DeathBeforeOurLethalHitCannotConfirm()
+    {
+        var observer=new Bot.Perception.TowerKillConfirmation();var victim=Target().Entity;var death=Frame().Envelope.Issued;
+        var hit=death with{Simulation=new(10.1)};
+        observer.AppliedDamage(Actor(),victim,hit,100,100);
+        Assert.False(observer.ConfirmPublicDeath(Actor(),victim,death,hit));
+    }
     [Theory][InlineData("cautious")][InlineData("aggressive")]
     public void CalibratedReplayUsesCommonTermsAndTankedTradeBeatsLaneButUntankedLoses(string persona)
     {
