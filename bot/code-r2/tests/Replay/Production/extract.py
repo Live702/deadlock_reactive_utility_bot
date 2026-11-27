@@ -1,8 +1,16 @@
 """Compile verbatim production static methods; providers contain no scoring glue."""
 from pathlib import Path
-import re,hashlib,json
+import re,hashlib,json,argparse
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
+parser=argparse.ArgumentParser();parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason');args=parser.parse_args()
+if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
 pins=json.loads((HERE/'source-pins.json').read_text())
+paths=set(pins['files'])|{'FirstBot/PerceptionRange.cs'}
+paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
+paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name!='Subject.Generated.cs'}
+if args.review_repin:
+ pins={'schema':'real-controller-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
+ (HERE/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
 for path,expected in pins['files'].items():
  actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
  if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
@@ -59,6 +67,7 @@ internal static partial class ProductionSubject
 {
 '''
 generated=header+'\n\n'.join(parts)+'\n}\n'
+if args.review_repin:(HERE/'Subject.Generated.cs').write_text(generated)
 if (HERE/'Subject.Generated.cs').exists() and (HERE/'Subject.Generated.cs').read_text()!=generated:
  raise SystemExit('UNREVIEWED GENERATED SUBJECT DRIFT; explicit reviewed re-pin required')
 (HERE/'Subject.Generated.cs').write_text(generated)

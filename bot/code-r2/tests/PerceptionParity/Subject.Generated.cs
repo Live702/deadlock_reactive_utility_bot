@@ -220,3 +220,22 @@ private static void BeginBudget(float now)
 private static bool SpendFiringTraceCore(uint actor)
     {if(LeashAiGuard.NativeAim)return false;BeginBudget(GlobalVars.CurTime);return Budget.Spend(actor,"leash-firing",GlobalVars.CurTime);}
 }
+namespace LegacyDiagnostic {
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Motor;
+using LeashExecutionRules=LegacyStep4.LeashExecutionRules;
+internal static class Subject {internal static bool Proposal(DiagnosticActor a,DeadworksManaged.Api.CCitadelPlayerPawn pawn,FiringLease proof) {
+        bool proposed=false;
+        if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
+            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&LeashExecutionRules.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
+return proposed;
+}}}
+namespace CurrentDiagnostic {
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Motor;
+internal static class Subject {internal static bool Proposal(DiagnosticActor a,DeadworksManaged.Api.CCitadelPlayerPawn pawn,FiringLease proof) {
+        bool proposed=false;
+        if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
+            if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&PerceptionRange.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
+return proposed;
+}}}
