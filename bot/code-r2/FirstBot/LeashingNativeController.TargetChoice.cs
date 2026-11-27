@@ -8,6 +8,7 @@ using MetaBot.Decision.Activities;
 using MetaBot.Decision.Selection;
 internal static partial class LeashingNativeController
 {
+    internal static bool TargetChoiceActive=>TargetChoiceEnabled;
     private static readonly bool TargetChoiceEnabled=Environment.GetEnvironmentVariable("N5_TARGET_CHOICE")=="1";
     private static uint ChooseUtilityTarget(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,uint activityFocus)
     {
