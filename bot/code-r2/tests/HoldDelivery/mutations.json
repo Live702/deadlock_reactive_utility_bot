@@ -188,8 +188,8 @@
       "edits": [
         {
           "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
-          "anchor": "bool newScope=Life!=life||Epoch!=epoch;",
-          "replace": "bool newScope=Life!=life||Epoch!=epoch||fresh&&!hold;"
+          "anchor": "if(lifeChanged){retaskUsed=false;",
+          "replace": "if(lifeChanged||fresh&&!hold){retaskUsed=false;"
         }
       ]
     }

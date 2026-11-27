@@ -1,10 +1,10 @@
 {
-  "reason": "W1 final Hold-end latency censor receipt; all control logic unchanged from c217b4c",
+  "reason": "W1 review F1/F2 and n2 F3 final: additive censor enum, physical episode, actor-wide2s, actual callback tests",
   "sources": {
     "FirstBot/LeashingNativeController.NativeAim.cs": "d32de46496ce7bbf9916ad97f82d136443b8ef03ffcf570ac889ed066c7c6b3a",
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
-    "FirstBot/LeashingNativeController.HoldDelivery.cs": "177ee872a4a8a49f31194d7a08fff1d5ba7ef3f99708702613cf947df24f9d35",
-    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4f91fa296d09d789b52a069d705234677e33115fe8229c76e9a0645a1275297a",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "c5a97f5924cb5905e179296440a7c29e036f21983dcf256d75378e7a949462c7",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4b998f6267aec4fb3cea448b1d4558e8fdcb6ffc1cfce863e1442af2ee97fe72",
     "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
     "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "98c52ffbccd7f4a3c6fa779f8175adb6629de5b5bdeecea5408a58dc2591621e",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
