@@ -9,6 +9,7 @@
     <Compile Include="../../FirstBot/Model/*.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
     <Compile Include="../../FirstBot/ApprovedGroundMovement.cs" Link="Baseline/ApprovedGroundMovement.cs" />
   </ItemGroup>
+<ItemGroup><Compile Include="../../FirstBot/Movement/Legacy/OwnArrivalInhibit.cs" Link="Movement/OwnArrivalInhibit.cs"/></ItemGroup>
 <ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup>
 
   <ItemGroup>

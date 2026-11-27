@@ -59,7 +59,7 @@ internal sealed class CCitadelPlayerPawn:CBaseEntity
     internal Body? BodyComponent;internal AbilityComponent? AbilityComponent;internal Brain? BotBrain;
 }
 internal sealed class Body {internal object? SceneNode=new();}
-internal sealed class Brain {internal bool IsValid;internal uint EntityHandle;internal CBaseEntity? Enemy;internal void Stop(){} }
+internal sealed class Brain {internal bool IsValid;internal uint EntityHandle;internal CBaseEntity? Enemy;internal void Stop(){OwnArrivalActuatorEvidence.Stop();} }
 internal enum EAbilitySlot { WeaponPrimary }
 internal sealed class AbilityComponent(WeaponInfo info)
 {
@@ -113,9 +113,11 @@ internal sealed class Route {internal List<Waypoint> Waypoints=[];}
 internal sealed record Waypoint(Vector3 Position);
 internal sealed class ActivityFaultJournal(string path):IActivityFaultSink
 {public bool TryRecord(in ActivityFault fault)=>path.Length>=0;}
-internal static class LeashAiGuard {internal static bool NativeAim=true;}
+internal static class LeashAiGuard {internal static bool NativeAim=true;internal static bool Stopped=false;}
 internal sealed class ValveAimResearchAdapter
 {
+    internal static string RequestValveMove(CCitadelPlayerPawn pawn,Vector3 goal,bool run,float tolerance)
+    {OwnArrivalActuatorEvidence.Move();return "REQUESTED: inert native MoveTo provider";}
     internal sealed record Receipt(uint Chosen,uint? EnemyBefore,uint? EnemyAfter,string Status,bool? DisagreesBefore,bool? DisagreesAfter,bool? EnemyChangedBetweenSamples);
     internal Receipt TickTarget(CCitadelPlayerPawn pawn,CBaseEntity chosen)=>new(chosen.EntityHandle,null,chosen.EntityHandle,"copied inert actuator",false,false,false);
 }

@@ -64,6 +64,14 @@ internal static partial class LeashingNativeController
         internal readonly Dictionary<uint,(string Name,int Upgrades)> NativeAbilities=new();
         internal double ExecutorMs;internal long ExecutorCalls;internal double ExecutorTotalMs,ExecutorMaxMs;
         internal double LastPlanMs;internal long Snaps;
+        internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new();
+        internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;
+        internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
+        internal float OwnArrivalVerticalOffset;internal float NextOwnArrivalDiagnostic,NextOwnArrivalAttemptDiagnostic;
+        internal bool OwnArrivalLastInhibited,OwnArrivalLastReleased;
+        internal long OwnArrivalAttemptUnknown;
+        internal long OwnArrivalAttemptObservations,OwnArrivalJumpAttempts,OwnArrivalMantleAttempts,OwnArrivalInnate1Attempts;
+        internal ulong OwnArrivalLastAttemptBits;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;

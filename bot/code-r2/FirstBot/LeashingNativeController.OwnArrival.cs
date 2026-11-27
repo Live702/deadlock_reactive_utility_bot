@@ -1,0 +1,66 @@
+using DeadworksManaged.Api;
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Fixtures;
+
+internal static partial class LeashingNativeController
+{
+    internal static bool OwnArrivalDiagnosticsEnabled=>Enabled&&OwnArrivalInhibitEnabled&&!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded;
+
+    private static void RecordOwnArrivalFrame(Actor a)
+    {
+        if(!OwnArrivalDiagnosticsEnabled||a.Executor!=LeashMovementExecutor.Ours)return;
+        var point=a.Activity==ActivityKind.PressureStructure?a.Scene.TowerPoint:a.Activity==ActivityKind.RetreatHeal?a.Scene.RetreatPoint:a.Scene.LanePoint;
+        if(a.Scene.Self.HasValue&&point.Point.HasValue)a.OwnArrivalVerticalOffset=point.Point.Value.Z-a.Scene.Self.Value.Z;
+        bool released=a.OwnArrivalFreshness.Released;
+        bool changed=a.OwnArrivalLastInhibited!=a.OwnArrivalInhibited||a.OwnArrivalLastReleased!=released;
+        a.OwnArrivalLastInhibited=a.OwnArrivalInhibited;a.OwnArrivalLastReleased=released;
+        if(!changed&&GlobalVars.CurTime<a.NextOwnArrivalDiagnostic)return;
+        a.NextOwnArrivalDiagnostic=GlobalVars.CurTime+1;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ARRIVAL_STATE",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
+            tick=GlobalVars.TickCount,time=GlobalVars.CurTime,inhibited=a.OwnArrivalInhibited,released,
+            holdRequested=a.Port.Command.HoldOnly,moveRequested=a.Port.Command.MoveRequested,
+            intentActor=a.Port.Command.Actor,intentTick=a.Port.Command.Tick,intentEpoch=a.Port.Command.Epoch,
+            intentLife=a.OwnArrivalIntentLife,leaseLife=a.OwnArrivalLeaseLife,leaseEpoch=a.OwnArrivalLeaseEpoch,
+            staleCalls=a.OwnArrivalFreshness.StaleCalls,staleSeconds=a.OwnArrivalFreshness.StaleSeconds,
+            staleLimitSeconds=MetaBot.Movement.Legacy.OwnArrivalFreshness.StaleLimitSeconds,
+            releaseTransitions=a.OwnArrivalFreshness.ReleaseTransitions,
+            attemptObservations=a.OwnArrivalAttemptObservations,unknownAttemptPhase=a.OwnArrivalAttemptUnknown,
+            jumpObservations=a.OwnArrivalJumpAttempts,mantleObservations=a.OwnArrivalMantleAttempts,innate1Observations=a.OwnArrivalInnate1Attempts,
+            verticalOffset=a.OwnArrivalVerticalOffset,verticalOffsetOver25=MathF.Abs(a.OwnArrivalVerticalOffset)>25,
+            arrivalScope="mechanical25XYZ or explicit common Hold; common goal50XYZ remains utility-owned",
+            scope="executor state only; stale1s releases OUR axes until fresh; no utility completion or native traversal veto"});
+    }
+
+    // Read-only verification of native Jump, Mantle AND Innate1, independent of PB presence.
+    // n2's veto stays parked. This is PRE AbilityThink service-mask evidence, not a
+    // guarantee that another native consumer or later writer sees the same masks.
+    internal static void ObserveOwnArrivalAttempt(AbilityAttemptEvent e)
+    {
+        if(!OwnArrivalDiagnosticsEnabled)return;
+        var controller=e.Controller;
+        if(controller is not{IsValid:true}||!Controllers.TryGetValue(controller.EntityHandle,out var seat))return;
+        var pawn=controller.GetHeroPawn();
+        if(pawn is not{IsValid:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
+            ||a.Controller!=controller.EntityHandle||a.Life!=seat.Life||a.Executor!=LeashMovementExecutor.Ours)return;
+        bool current=a.OwnArrivalObservedTick==GlobalVars.TickCount;
+        if(!current){a.OwnArrivalAttemptUnknown++;return;}
+        if(!a.OwnArrivalInhibited)return;
+        a.OwnArrivalAttemptObservations++;
+        ulong held=(ulong)e.HeldButtons,changed=(ulong)e.ChangedButtons,scroll=(ulong)e.ScrollButtons;
+        ulong all=held|changed|scroll;
+        ulong monitored=MetaBot.Movement.Legacy.OwnArrivalInhibit.ObservedRecoveryBits(held,changed,scroll);
+        if((all&(ulong)InputButton.Jump)!=0)a.OwnArrivalJumpAttempts++;
+        if((all&(ulong)InputButton.Mantle)!=0)a.OwnArrivalMantleAttempts++;
+        if((all&(ulong)InputButton.Innate1)!=0)a.OwnArrivalInnate1Attempts++;
+        bool transition=monitored!=a.OwnArrivalLastAttemptBits;a.OwnArrivalLastAttemptBits=monitored;
+        if(!transition&&GlobalVars.CurTime<a.NextOwnArrivalAttemptDiagnostic)return;
+        a.NextOwnArrivalAttemptDiagnostic=GlobalVars.CurTime+1;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ARRIVAL_ATTEMPT",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
+            tick=GlobalVars.TickCount,time=GlobalVars.CurTime,inhibited=true,current,
+            holdRequested=a.Port.Command.HoldOnly,intentEpoch=a.Port.Command.Epoch,intentLife=a.OwnArrivalIntentLife,
+            held,changed,scroll,alreadyBlocked=(ulong)e.BlockedButtons,forced=(ulong)e.ForcedButtons,
+            observations=a.OwnArrivalAttemptObservations,unknownPhase=a.OwnArrivalAttemptUnknown,
+            jumpObservations=a.OwnArrivalJumpAttempts,mantleObservations=a.OwnArrivalMantleAttempts,innate1Observations=a.OwnArrivalInnate1Attempts,
+            suppressionRequested=false,scope="pre-AbilityThink raw native masks; Innate1 displacement subtype unproven; any nonzero recovery bit prevents a zero-consumer claim; unknown phase is not zero"});
+    }
+}

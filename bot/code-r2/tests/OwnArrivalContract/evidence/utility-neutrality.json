@@ -1,0 +1,126 @@
+{
+  "schema": "n6-own-arrival-utility-neutrality-v1",
+  "verdict": "PASS",
+  "cases": [
+    {
+      "case": "S-DLG-COMMIT",
+      "rows": 9,
+      "byteEqual": true,
+      "baselineSHA256": "24986e8b651486182393b7efa59278b4324d30350e6625f85eea068c9cdf49b7",
+      "offSHA256": "24986e8b651486182393b7efa59278b4324d30350e6625f85eea068c9cdf49b7",
+      "onSHA256": "24986e8b651486182393b7efa59278b4324d30350e6625f85eea068c9cdf49b7"
+    },
+    {
+      "case": "S-DUAL-ESCAPE",
+      "rows": 3,
+      "byteEqual": true,
+      "baselineSHA256": "d1b46f3ce64e55b2ecb9ba5e30dc0c2920c93d8961d9037754446275bbc5a3fb",
+      "offSHA256": "d1b46f3ce64e55b2ecb9ba5e30dc0c2920c93d8961d9037754446275bbc5a3fb",
+      "onSHA256": "d1b46f3ce64e55b2ecb9ba5e30dc0c2920c93d8961d9037754446275bbc5a3fb"
+    },
+    {
+      "case": "S-OURS-MULTITICK",
+      "rows": 9,
+      "byteEqual": true,
+      "baselineSHA256": "51fbf032c111df9abc5a09ef5e3b789ed97e4277340b60a24d04c537184097ab",
+      "offSHA256": "51fbf032c111df9abc5a09ef5e3b789ed97e4277340b60a24d04c537184097ab",
+      "onSHA256": "51fbf032c111df9abc5a09ef5e3b789ed97e4277340b60a24d04c537184097ab"
+    },
+    {
+      "case": "S-PARTIAL-THREAT",
+      "rows": 1,
+      "byteEqual": true,
+      "baselineSHA256": "f4ad5dff7bdd13d72b958142f873a5c2c347caa3788562796028b03e14af25af",
+      "offSHA256": "f4ad5dff7bdd13d72b958142f873a5c2c347caa3788562796028b03e14af25af",
+      "onSHA256": "f4ad5dff7bdd13d72b958142f873a5c2c347caa3788562796028b03e14af25af"
+    },
+    {
+      "case": "S-STOMP",
+      "rows": 4,
+      "byteEqual": true,
+      "baselineSHA256": "13b9e91fcba5d15e885b76753cd73a9cdfb032f5dcd2b95855221c4f11af2812",
+      "offSHA256": "13b9e91fcba5d15e885b76753cd73a9cdfb032f5dcd2b95855221c4f11af2812",
+      "onSHA256": "13b9e91fcba5d15e885b76753cd73a9cdfb032f5dcd2b95855221c4f11af2812"
+    },
+    {
+      "case": "S-STRUCT-ROUTE",
+      "rows": 3,
+      "byteEqual": true,
+      "baselineSHA256": "d7b0e2e5aa2066b770850dc7541f0fb69619a9554512cb8ce017e9d94a4f0110",
+      "offSHA256": "d7b0e2e5aa2066b770850dc7541f0fb69619a9554512cb8ce017e9d94a4f0110",
+      "onSHA256": "d7b0e2e5aa2066b770850dc7541f0fb69619a9554512cb8ce017e9d94a4f0110"
+    },
+    {
+      "case": "S-TARGET-TIE",
+      "rows": 1,
+      "byteEqual": true,
+      "baselineSHA256": "5337e877ac8e0e92c0426fca127149093482718738509ae402ee39227dd96fbc",
+      "offSHA256": "5337e877ac8e0e92c0426fca127149093482718738509ae402ee39227dd96fbc",
+      "onSHA256": "5337e877ac8e0e92c0426fca127149093482718738509ae402ee39227dd96fbc"
+    },
+    {
+      "case": "S-TARGET-TWO-DIST",
+      "rows": 1,
+      "byteEqual": true,
+      "baselineSHA256": "879fc2ee5635bbd9142d7f370e4309ce9625e76e0cff81a751fa22b9f2b945cb",
+      "offSHA256": "879fc2ee5635bbd9142d7f370e4309ce9625e76e0cff81a751fa22b9f2b945cb",
+      "onSHA256": "879fc2ee5635bbd9142d7f370e4309ce9625e76e0cff81a751fa22b9f2b945cb"
+    },
+    {
+      "case": "S-TOWER-UNTANKED",
+      "rows": 1,
+      "byteEqual": true,
+      "baselineSHA256": "e07b9a0a74a1b726d0e8ba8d52bac8b05c3801f5b52a65e9feace073adae79bf",
+      "offSHA256": "e07b9a0a74a1b726d0e8ba8d52bac8b05c3801f5b52a65e9feace073adae79bf",
+      "onSHA256": "e07b9a0a74a1b726d0e8ba8d52bac8b05c3801f5b52a65e9feace073adae79bf"
+    },
+    {
+      "case": "S-UNPOS-FOCUS-UNIQUE",
+      "rows": 1,
+      "byteEqual": true,
+      "baselineSHA256": "cd90c92708d3cec8f6e18f02a804fb35c1652cef524455b70c93d576b2bd3683",
+      "offSHA256": "cd90c92708d3cec8f6e18f02a804fb35c1652cef524455b70c93d576b2bd3683",
+      "onSHA256": "cd90c92708d3cec8f6e18f02a804fb35c1652cef524455b70c93d576b2bd3683"
+    },
+    {
+      "case": "S-UNPOS-FOCUS",
+      "rows": 1,
+      "byteEqual": true,
+      "baselineSHA256": "c53d491e81fa23cff45dc1dc4719eabde337b5b5fcffca50abb1510c5ab42343",
+      "offSHA256": "c53d491e81fa23cff45dc1dc4719eabde337b5b5fcffca50abb1510c5ab42343",
+      "onSHA256": "c53d491e81fa23cff45dc1dc4719eabde337b5b5fcffca50abb1510c5ab42343"
+    },
+    {
+      "case": "S-VALVE-MULTITICK",
+      "rows": 9,
+      "byteEqual": true,
+      "baselineSHA256": "495a08783c0daebb42cea682df8b5742abc8fa16c8b6302505b910649850b184",
+      "offSHA256": "495a08783c0daebb42cea682df8b5742abc8fa16c8b6302505b910649850b184",
+      "onSHA256": "495a08783c0daebb42cea682df8b5742abc8fa16c8b6302505b910649850b184"
+    }
+  ],
+  "strictEIByteEqual": true,
+  "strictEIChannels": "all17scenarios,all3executors,entire report",
+  "executorSuffixEvidence": {
+    "off": {
+      "rows": 25,
+      "moves": 9,
+      "stops": 1,
+      "walks": 19,
+      "guardValues": [
+        false
+      ]
+    },
+    "on": {
+      "rows": 25,
+      "moves": 0,
+      "stops": 3,
+      "walks": 19,
+      "guardValues": [
+        true
+      ]
+    }
+  },
+  "scope": "43 frozen rows/31Plans on same Actor plus exact actuator suffix; explicit route-unavailable provider. No native physics or closed-loop equivalence implied.",
+  "baselineSelfTest": "pre-existing failure against pre-step5 frozen score; original golden untouched"
+}

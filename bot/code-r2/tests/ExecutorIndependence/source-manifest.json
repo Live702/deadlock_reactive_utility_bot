@@ -4,16 +4,16 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static PositionChoice ChoosePoint(",
-      "sourceSha256": "8b271a45ed38108c50c6bc67db88fa83c3ad5a7389e805a0ce5b170d62481b74",
+      "sourceSha256": "d71ced117f9a21b59e68073a02680509244f93f1f09fb49348bd7b4201a303c3",
       "extractedSha256": "fa15d7e1ac7eedc0bb850fe9162f424a322921d2afb996bd8efaf1ec0e9a1f99",
-      "line": 268
+      "line": 276
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void PreparePoints(",
-      "sourceSha256": "8b271a45ed38108c50c6bc67db88fa83c3ad5a7389e805a0ce5b170d62481b74",
+      "sourceSha256": "d71ced117f9a21b59e68073a02680509244f93f1f09fb49348bd7b4201a303c3",
       "extractedSha256": "5ea65ad071d07273b3491e1c48abdc4b5f77967ea75f9e18ffa74c246cef4b7d",
-      "line": 247
+      "line": 255
     },
     {
       "path": "FirstBot/LeashingNativeController.Structures.cs",

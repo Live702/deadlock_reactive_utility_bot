@@ -1,0 +1,106 @@
+{
+  "schema": "n6-own-arrival-contract-v1",
+  "checks": 4872,
+  "enabled": false,
+  "productionReplay": [
+    {
+      "goal": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "axes": {
+        "X": 0,
+        "Y": 0
+      },
+      "Moves": 1,
+      "Stops": 0,
+      "WalkCalls": 1,
+      "NeedsJump": false
+    },
+    {
+      "goal": {
+        "X": 25,
+        "Y": 0,
+        "Z": 0
+      },
+      "axes": {
+        "X": 0,
+        "Y": 0
+      },
+      "Moves": 1,
+      "Stops": 0,
+      "WalkCalls": 1,
+      "NeedsJump": false
+    },
+    {
+      "goal": {
+        "X": 0,
+        "Y": 0,
+        "Z": 54
+      },
+      "axes": {
+        "X": 0,
+        "Y": 0
+      },
+      "Moves": 1,
+      "Stops": 0,
+      "WalkCalls": 1,
+      "NeedsJump": false
+    }
+  ],
+  "proposedContract": [
+    {
+      "xy": 0,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 0,
+      "z": 5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 0,
+      "z": -5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 1,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 1,
+      "z": 5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 1,
+      "z": -5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 24.999,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 25,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    }
+  ],
+  "verdict": "PASS",
+  "nativePhysicalZeroHop": "UNPROVEN_requires_native_binding_and_takeoff_witness",
+  "scope": "exact-source executor replay plus proposed-consumer contract, no native execution",
+  "deployment": "DEFAULT_OFF_arrival_and_zero_propulsion_guard_only; AbilityAttempt_veto_PARKED"
+}

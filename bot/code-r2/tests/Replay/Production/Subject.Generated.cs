@@ -2,6 +2,7 @@
 #nullable enable
 #pragma warning disable CS0649, CS0169, CS0414
 using System.Numerics;
+using Stopwatch=System.Diagnostics.Stopwatch;
 using System.Text.Json;
 using Bot.Contracts;
 using EntityKind=MetaBot.Decision.EntityKind;
@@ -62,6 +63,14 @@ private sealed class Actor
         internal readonly Dictionary<uint,(string Name,int Upgrades)> NativeAbilities=new();
         internal double ExecutorMs;internal long ExecutorCalls;internal double ExecutorTotalMs,ExecutorMaxMs;
         internal double LastPlanMs;internal long Snaps;
+        internal readonly MetaBot.Movement.Legacy.OwnArrivalFreshness OwnArrivalFreshness=new();
+        internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;
+        internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
+        internal float OwnArrivalVerticalOffset;internal float NextOwnArrivalDiagnostic,NextOwnArrivalAttemptDiagnostic;
+        internal bool OwnArrivalLastInhibited,OwnArrivalLastReleased;
+        internal long OwnArrivalAttemptUnknown;
+        internal long OwnArrivalAttemptObservations,OwnArrivalJumpAttempts,OwnArrivalMantleAttempts,OwnArrivalInnate1Attempts;
+        internal ulong OwnArrivalLastAttemptBits;
         internal uint NavLife;internal int BootstrapAttempts;internal bool BootstrapDone,BootstrapActive,NeedsJump;internal ActivityKind RouteActivity;
         internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
@@ -531,6 +540,83 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        _ = hotOrderCancelled; LastIntent=intent; return true;
+        if(OwnArrivalInhibitEnabled)a.OwnArrivalIntentLife=a.Life;
+        _ = hotOrderCancelled; LastIntent=intent; if(OwnArrivalActuatorEvidence.Enabled&&a.Executor==LeashMovementExecutor.Ours)RunOwnArrivalActuator(a,pawn,intent); return true;
     }
+
+    private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
+
+private static void RunOwnArrivalActuator(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent)
+{
+var before=OwnArrivalActuatorEvidence.Before();
+        Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
+        long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
+        Vector3 executionSelf=move;
+        bool ownArrivalEnabled=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
+        bool ownExecutionFresh=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&a.OwnArrivalIntentLife==a.Life&&a.SelfPoseKnown
+            &&PositionEstimate.Finite(executionSelf)&&(!intent.Stand.HasValue||PositionEstimate.Finite(destination));
+        bool releaseOwnArrival=ownArrivalEnabled&&a.OwnArrivalFreshness.Observe(a.Life,GlobalVars.CurTime,ownExecutionFresh);
+        bool inhibitOwnArrival=ownArrivalEnabled
+            &&MetaBot.Movement.Legacy.OwnArrivalInhibit.MustStop(intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&a.OwnArrivalIntentLife==a.Life,
+                a.SelfPoseKnown,intent.Stand.HasValue,intent.MoveRequested,intent.HoldOnly,executionSelf,destination,
+                MetaBot.Movement.Legacy.OwnArrivalInhibit.MechanicalRadius,Bot.Contracts.DistanceMetric.SpatialXYZ);
+        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped&&!inhibitOwnArrival&&!releaseOwnArrival)
+        {
+            uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
+            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
+                retryOutsideArrivalRadius:a.Executor==LeashMovementExecutor.Ours?a.Follower?.ArriveRadius??25:null);
+            if(a.Executor==LeashMovementExecutor.Ours)
+            {
+                if(reason!=MoveOrderReason.None){a.Follower=null;a.BootstrapActive=false;a.NextPath=0;}
+                move=Walk(a,pawn,destination);
+                // Hint Valve's OWN navigation/facing with our route point. Our final
+                // usercmd axes stay authoritative; this never writes native view.
+                Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
+                bool noOwnPropulsion=OwnArrivalInhibitEnabled
+                    &&!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move);
+                if(noOwnPropulsion)
+                {
+                    // A finished/unavailable route is not a request for Valve to navigate
+                    // to the stand as a facing fallback. Preserve path retry/backoff state.
+                    if(a.NativeFacingOrder.Active&&brain is{IsValid:true})brain.Stop();
+                    a.NativeFacingOrder.Clear();a.NeedsJump=false;
+                }
+                else if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
+                {
+                    var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
+                    if(facingReason!=MoveOrderReason.None)
+                    {
+                        var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,facingGoal,run:true,tolerance:40);
+                        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_FACING_GOAL_RECEIPT",new{actor=a.Handle,team=a.Team,lane=a.Lane,life=a.Life,
+                            command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",reason=facingReason.ToString(),
+                            goal=new{x=facingGoal.X,y=facingGoal.Y,z=facingGoal.Z},source="OUR004 waypoint, or OUR stand while route unavailable",
+                            movementExecutor="ours",viewOwner="native",receipt});
+                    }
+                }
+                else a.NativeFacingOrder.Clear();
+            }
+            else if(reason!=MoveOrderReason.None)
+            {var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
+            if(reason!=MoveOrderReason.None)
+            {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
+        }
+        else
+        {
+            bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
+            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalInhibited
+                ||a.OwnArrivalLeaseLife!=a.Life||a.OwnArrivalLeaseEpoch!=intent.Epoch);
+            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})brain.Stop();
+            a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
+        }
+        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
+            ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
+        a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;
+        a.OwnArrivalObservedTick=GlobalVars.TickCount;
+        a.OwnArrivalVerticalOffset=intent.Stand.HasValue?destination.Z-executionSelf.Z:0;
+        var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
+        a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
+
+OwnArrivalActuatorEvidence.Record(a.Handle,a.Life,GlobalVars.TickCount,a.NativeWorldMove,a.NeedsJump,OwnArrivalInhibitEnabled,before);
+}
 }

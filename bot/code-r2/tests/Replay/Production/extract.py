@@ -54,12 +54,20 @@ body=block(main,'internal static bool Apply(');prefix=body[:body.index('        
 parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')
 manifest.append({'path':main,'signature':'Apply prefix through native-aim dispatch','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(a.Executor==LeashMovementExecutor.Delegation)')]
-parts.append(prefix+'        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
+parts.append(prefix+'        _ = hotOrderCancelled; LastIntent=intent; if(OwnArrivalActuatorEvidence.Enabled&&a.Executor==LeashMovementExecutor.Ours)RunOwnArrivalActuator(a,pawn,intent); return true;\n    }')
 manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
+# Exact actuator suffix on the SAME Actor after the production utility Tick.
+# Its native reads/request services are inert and explicit, never a utility oracle.
+source=(ROOT/native).read_text();start=source.index('        Vector3 destination=intent.Stand.HasValue?');end=source.index('        a.ExecutorMs=',start)
+actuator=source[start:end]
+parts.append(next(line for line in source.splitlines() if 'private static readonly bool OwnArrivalInhibitEnabled=' in line))
+parts.append('private static void RunOwnArrivalActuator(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent)\n{\nvar before=OwnArrivalActuatorEvidence.Before();\n'+actuator+'\nOwnArrivalActuatorEvidence.Record(a.Handle,a.Life,GlobalVars.TickCount,a.NativeWorldMove,a.NeedsJump,OwnArrivalInhibitEnabled,before);\n}')
+manifest.append({'path':native,'signature':'exact own-actuator movement suffix through NativeWorldMove; same Actor, inert route-unavailable and request services','sha256':hashlib.sha256(actuator.encode()).hexdigest()})
 header='''// GENERATED exact production methods/blocks. Provider stubs are separate.
 #nullable enable
 #pragma warning disable CS0649, CS0169, CS0414
 using System.Numerics;
+using Stopwatch=System.Diagnostics.Stopwatch;
 using System.Text.Json;
 using Bot.Contracts;
 using EntityKind=MetaBot.Decision.EntityKind;

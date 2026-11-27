@@ -44,6 +44,8 @@ internal static partial class LeashingNativeController
             var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
         }
     }
+    // Default OFF pending native arrival/jump and fidelity confirmation (n2 20.54.12).
+    private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
@@ -61,10 +63,20 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        if(OwnArrivalInhibitEnabled)a.OwnArrivalIntentLife=a.Life;
         if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
-        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)
+        Vector3 executionSelf=move;
+        bool ownArrivalEnabled=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
+        bool ownExecutionFresh=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&a.OwnArrivalIntentLife==a.Life&&a.SelfPoseKnown
+            &&PositionEstimate.Finite(executionSelf)&&(!intent.Stand.HasValue||PositionEstimate.Finite(destination));
+        bool releaseOwnArrival=ownArrivalEnabled&&a.OwnArrivalFreshness.Observe(a.Life,GlobalVars.CurTime,ownExecutionFresh);
+        bool inhibitOwnArrival=ownArrivalEnabled
+            &&MetaBot.Movement.Legacy.OwnArrivalInhibit.MustStop(intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&a.OwnArrivalIntentLife==a.Life,
+                a.SelfPoseKnown,intent.Stand.HasValue,intent.MoveRequested,intent.HoldOnly,executionSelf,destination,
+                MetaBot.Movement.Legacy.OwnArrivalInhibit.MechanicalRadius,Bot.Contracts.DistanceMetric.SpatialXYZ);
+        if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped&&!inhibitOwnArrival&&!releaseOwnArrival)
         {
             uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
             var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
@@ -76,7 +88,16 @@ internal static partial class LeashingNativeController
                 // Hint Valve's OWN navigation/facing with our route point. Our final
                 // usercmd axes stay authoritative; this never writes native view.
                 Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
-                if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
+                bool noOwnPropulsion=OwnArrivalInhibitEnabled
+                    &&!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move);
+                if(noOwnPropulsion)
+                {
+                    // A finished/unavailable route is not a request for Valve to navigate
+                    // to the stand as a facing fallback. Preserve path retry/backoff state.
+                    if(a.NativeFacingOrder.Active&&brain is{IsValid:true})brain.Stop();
+                    a.NativeFacingOrder.Clear();a.NeedsJump=false;
+                }
+                else if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
                 {
                     var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
                     if(facingReason!=MoveOrderReason.None)
@@ -99,12 +120,20 @@ internal static partial class LeashingNativeController
         else
         {
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
-            if(nativeGoalActive&&brain is{IsValid:true})brain.Stop();
+            bool ownLeaseEntry=ownArrivalEnabled&&inhibitOwnArrival&&!releaseOwnArrival&&(!a.OwnArrivalInhibited
+                ||a.OwnArrivalLeaseLife!=a.Life||a.OwnArrivalLeaseEpoch!=intent.Epoch);
+            if((nativeGoalActive||ownLeaseEntry)&&brain is{IsValid:true})brain.Stop();
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
+        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
+            ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
+        a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;
+        a.OwnArrivalObservedTick=GlobalVars.TickCount;
+        a.OwnArrivalVerticalOffset=intent.Stand.HasValue?destination.Z-executionSelf.Z:0;
         var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
         a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
         a.ExecutorMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;a.ExecutorCalls++;a.ExecutorTotalMs+=a.ExecutorMs;a.ExecutorMaxMs=Math.Max(a.ExecutorMaxMs,a.ExecutorMs);
+        RecordOwnArrivalFrame(a);
         // Cached movement only. In research the actual native command retains view/Attack/Reload.
         scratch.Base!.Forwardmove=a.NativeWorldMove.X;scratch.Base.Leftmove=a.NativeWorldMove.Y;
         if(GlobalVars.CurTime>=a.NextContext)
@@ -123,7 +152,9 @@ internal static partial class LeashingNativeController
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
-            ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+            ?OwnArrivalInhibitEnabled?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,a.OwnArrivalFreshness.Released,
+                intent.Fresh(tick)&&a.OwnArrivalIntentLife==a.Life,new Vector2(intent.Forward,intent.Left))
+                :running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
         if(!running)

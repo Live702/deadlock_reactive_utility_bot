@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "decision-only comparison helper and disposable matrix runner; no policy changes",
+  "reviewReason": "n1 executor-only arrival inhibit; current-life stamp and exact same-Actor suffix; existing frozen goldens retained",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
@@ -30,10 +30,10 @@
     "FirstBot/LeashingNativeController.CommonUtility.cs": "8c7168c3bd8ac0d0fc803f3b780dcb9a0810243d613acfe9ead72fcf0493007a",
     "FirstBot/LeashingNativeController.Delegation.cs": "3909c5c9532883db69600ab0e7b66219e7423612591a9dfa6acc65f7bd67ea0a",
     "FirstBot/LeashingNativeController.HotStove.cs": "e4264b7a8f0fd36f0827d64e8b0fce2780931fc80292d909aaa51be930373da1",
-    "FirstBot/LeashingNativeController.NativeAim.cs": "c08024ed7875ef441535558a1b8550e038c609eab215d32e180b85b97d140fdd",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "1fa5a158bafb3d3247b045eeecd9059587b2a2f80c2ecd45b2d6c0e4ddc4e145",
     "FirstBot/LeashingNativeController.PositionValue.cs": "631bfa3670c5a6cafed5899c838338dc7f518adfa7fd5d63961151480b3a6cfc",
     "FirstBot/LeashingNativeController.Structures.cs": "ee4ef443ef3e09ebe8f7c59f823f50ac8402b1407b703e39e8c04afca6c6ca4a",
-    "FirstBot/LeashingNativeController.cs": "8b271a45ed38108c50c6bc67db88fa83c3ad5a7389e805a0ce5b170d62481b74",
+    "FirstBot/LeashingNativeController.cs": "d71ced117f9a21b59e68073a02680509244f93f1f09fb49348bd7b4201a303c3",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
@@ -101,9 +101,10 @@
     "tests/Replay/Production/ControllerTests.cs": "a451aa94b296e30883649f892006585eb9a7ec752d9d6bb84887feb81c1c7250",
     "tests/Replay/Production/CoverageScenarios.cs": "3d9b33777fb161b60d48ef7dbf7f287e781b488038952a587b9c6f3d8fdb7e78",
     "tests/Replay/Production/CoverageState.cs": "dfdeffb9a60bdcc53703deb71c63b6479e854ec454a0209c856b0f29b6e2f088",
-    "tests/Replay/Production/Providers.cs": "8845b0a83c429c691a919ae9dcfb528a488f41c66808418a9186738646b7cba1",
-    "tests/Replay/Production/extract.py": "b9349a6ebfb04c7c5e2ded0557cb9ea2a35fec0f2b4e5d20514ff50f5410662e",
-    "tests/Replay/Program.cs": "1efd0e45c82d93365f137d557005ee4eb6641aecb731c15c32676cfcad37c197",
+    "tests/Replay/Production/OwnArrivalActuator.cs": "6a0f6b1a80098ddb0df823bd1b0c44c2bfeb42e370272770752e9fe075a2e6d7",
+    "tests/Replay/Production/Providers.cs": "a6316a5a1a76c897b297419999319183301680dc648c6fd364349f7a21b0fe03",
+    "tests/Replay/Production/extract.py": "dbebcfb9124371a4877676d3270d856ada5d9aa2a79724410bd213617523fb9a",
+    "tests/Replay/Program.cs": "9b737ad6068eaf47cede4405e06e325f2bab0f2c169f0017255f5bfa877c64f2",
     "tests/Replay/Tape.cs": "a93abf4b771f80d5101136471a3502513e9c2d638553cfb4474e157b0a9cdf6c"
   }
 }

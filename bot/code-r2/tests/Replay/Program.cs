@@ -8,8 +8,9 @@ try
     {
         Console.WriteLine(TapeJson.Write(ControllerTests.Run())); return 0;
     }
-    if(args.Length==2&&args[0]=="coverage-traces")
+    if(args.Length==2&&args[0] is "coverage-traces" or "coverage-traces-executor")
     {
+        if(args[0]=="coverage-traces-executor")Environment.SetEnvironmentVariable("N6_REPLAY_OWN_EXECUTOR","1");
         Directory.CreateDirectory(args[1]);
         foreach(var scenario in CoverageScenarios.All())
         {
@@ -17,6 +18,11 @@ try
             using var writer=new StreamWriter(new FileStream(Path.Combine(args[1],scenario.Id+".jsonl"),FileMode.CreateNew));
             foreach(var row in rows)writer.WriteLine(TapeJson.Write(row));
             writer.WriteLine(TapeJson.Write(new{kind="replay-complete-v1",rows=rows.Length,uncovered=rows.Count(r=>r.Verdict=="UNCOVERED"),runtime=RuntimeInformation.FrameworkDescription,platform=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString()}));
+        }
+        if(args[0]=="coverage-traces-executor")
+        {
+            using var evidence=new StreamWriter(new FileStream(Path.Combine(args[1],"executor-evidence.json"),FileMode.CreateNew));
+            evidence.Write(TapeJson.Write(OwnArrivalActuatorEvidence.Rows));
         }
         Console.WriteLine(TapeJson.Write(new{verdict="PASS",scope="constructed coverage traces; no golden approval implied",scenarios=CoverageScenarios.All().Length}));return 0;
     }
