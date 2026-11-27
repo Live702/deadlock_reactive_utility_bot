@@ -2,7 +2,8 @@ using Bot.Contracts;
 namespace Bot.Utility;
 
 public sealed record TargetChoiceProfile(bool Enabled=false, double MaximumAge=.25,
-    double DwellSeconds=.20, float SwitchMargin=.15f, double FinisherHorizon=.25, double PromotionHoldSeconds=.5);
+    double DwellSeconds=.20, float SwitchMargin=.15f, double FinisherHorizon=.25, double PromotionHoldSeconds=.5,
+    float KillInProgressBonus=0f);
 
 // No backend, native enemy, movement or aim implementation participates in the decision.
 public sealed class TargetChoicePolicy
@@ -17,7 +18,8 @@ public sealed class TargetChoicePolicy
             !double.IsFinite(profile.MaximumAge)||profile.MaximumAge<=0||profile.MaximumAge>.25||
             !double.IsFinite(profile.DwellSeconds)||profile.DwellSeconds<0||profile.DwellSeconds>.5||
             !float.IsFinite(profile.SwitchMargin)||profile.SwitchMargin<0||
-            !double.IsFinite(profile.FinisherHorizon)||profile.FinisherHorizon<=0||profile.FinisherHorizon>.25)
+            !double.IsFinite(profile.FinisherHorizon)||profile.FinisherHorizon<=0||profile.FinisherHorizon>.25||
+            !float.IsFinite(profile.KillInProgressBonus)||profile.KillInProgressBonus<0||profile.KillInProgressBonus>2)
             throw new ArgumentException("Invalid target-choice profile");
         p=profile;
     }
@@ -64,6 +66,9 @@ public sealed class TargetChoicePolicy
                     double.IsFinite(contact)&&contact>0&&contact<=p.FinisherHorizon&&double.IsFinite(ttk)&&ttk<contact)
                 {tier=TargetChoiceTier.ProjectedHeroFinisher;value=(float)(1/(1+ttk));}
             }
+            // Elimination preference: finish the trooper we are already damaging (within its tier).
+            if(p.KillInProgressBonus>0&&kind==EntityKind.Trooper&&c.KillProgress is{} killProgress&&Fresh(killProgress,f,out var progress)&&float.IsFinite(progress.Value)&&progress.Value>0)
+                value+=p.KillInProgressBonus*Math.Clamp(progress.Value,0,1);
             ranked.Add((c.Entity,tier,value));
         }
         if(ranked.Count==0){incumbent=null;return None("NoEligibleInRangeHeroOrTrooper");}

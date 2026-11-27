@@ -18,7 +18,7 @@ internal static partial class LeashingNativeController
     }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OscillationState> OscillationStates=new();
     private static void RecordChoiceIdentity(Actor a,int index,ChoiceIdentity id)
-    {if(AntiOscillationEnabled&&(uint)index<32)OscillationStates.GetValue(a,_=>new()).Ids[index]=id;}
+    {if((AntiOscillationEnabled||KillPreferenceEnabled)&&(uint)index<32)OscillationStates.GetValue(a,_=>new()).Ids[index]=id;}
     private static string ChoiceLabel(ChoiceIdentity id)=>((ActivityKind)id.Kind)+(id.Option<0?"":"/"+(PhaseOption)id.Option)+(id.Subject==0?"":"#"+id.Subject);
     private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>a.HotView.Active||a.StructureWindupBonus>0||id.Kind==(int)ActivityKind.RetreatHeal;
     // Before Select: commitment bonus for the held choice during its dwell, the switching cost
@@ -36,9 +36,7 @@ internal static partial class LeashingNativeController
             s.Adjustments[i]=adjustment;
             if(adjustment.Delta!=0)a.Options[i]=a.Options[i] with{Score=Estimate.From(value+adjustment.Delta,SourceId.Utility,score.Spread,score.Age,estimated:true)};
         }
-        ApplyKillPreference(a,s.Ids);
     }
-    static partial void ApplyKillPreference(Actor a,ChoiceIdentity[] ids);
     // After Select: record the actual winner, feed it back to an active camp trip, and emit
     // one diagnostic per change of mind (the flip USER counts).
     private static void ObserveAntiOscillation(Actor a,SelectionResult selected)
@@ -69,6 +67,6 @@ internal static partial class LeashingNativeController
         var trip=memory.State;
         if(trip.Phase is not(CampTripPhase.Approaching or CampTripPhase.Farming))return;
         if(winner.Kind==(int)ActivityKind.FarmCamp&&winner.Subject==trip.ActiveCamp+1)return; // OnSelected refreshes the trip
-        trip.NotSelected(a.UtilityGoals.Actor,GlobalVars.CurTime);
+        trip.NotSelected(a.UtilityGoals.Actor,GlobalVars.CurTime,CampCommitted(a)?2*CampTripState.LostSelectionGraceSeconds:CampTripState.LostSelectionGraceSeconds);
     }
 }

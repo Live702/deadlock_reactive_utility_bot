@@ -12,11 +12,11 @@ internal static partial class LeashingNativeController
     private static readonly bool TargetChoiceEnabled=Environment.GetEnvironmentVariable("N5_TARGET_CHOICE")=="1";
     private static uint ChooseUtilityTarget(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,uint activityFocus)
     {
-        a.ChoicePolicy??=new(new(Enabled:true));a.ChoiceThreats??=new();
+        a.ChoicePolicy??=new(new(Enabled:true,KillInProgressBonus:KillPreferenceEnabled?KillInProgressBonus:0));a.ChoiceThreats??=new();
         var now=UtilityNow();var revision=new Revision(checked(++a.UtilityObservation));
         var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),revision,new(1),new(0));
         var snapshot=LegacyTargetChoiceCapture.Capture(envelope,pawn,frame,a.Targets,a.Team,a.Lane,a.Range,a.WeaponRangeVerified,
-            a.Activity==ActivityKind.LanePresence,a.ChoiceThreats);
+            a.Activity==ActivityKind.LanePresence,a.ChoiceThreats,KillPreferenceEnabled?(handle,fraction)=>KillProgress(a,handle,fraction):null);
         var choice=a.ChoicePolicy.Choose(snapshot);
         if(HeroFinisherAdmission.Enabled&&a.Activity==ActivityKind.LanePresence&&a.Trade?.HeroDecision is{} finisher)
             choice=HeroFinisherCompatibility.PromoteCommonFocus(a.Scene,snapshot,choice,finisher);
@@ -28,7 +28,7 @@ internal static partial class LeashingNativeController
         a.Scene.UtilityFocusValue=choice.Value;a.Scene.UtilityFireRequested=choice.Fire==FireDisposition.Request;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_CHOICE",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,decision=a.Decision+1,
             observation=revision.Value,focus,fire=choice.Fire.ToString(),tier=choice.Tier.ToString(),choice.Value,choice.Reason,expires=a.Scene.UtilityFocusExpires,
-            ownsFocus,pressureFocusPreserved=ownsFocus?(uint?)null:activityFocus,eligibleInputs=snapshot.Candidates.Count,finisherFacts=choice.Tier==TargetChoiceTier.ProjectedHeroFinisher?"Qualified current hero policy + native health snapshot; producer age Unknown":"No authorized hero finisher; ordinary choice retained",
+            ownsFocus,pressureFocusPreserved=ownsFocus?(uint?)null:activityFocus,killPreference=KillPreferenceEnabled,focusKillInProgress=KillPreferenceEnabled&&focus!=0?KillProgress(a,focus,null):null,eligibleInputs=snapshot.Candidates.Count,finisherFacts=choice.Tier==TargetChoiceTier.ProjectedHeroFinisher?"Qualified current hero policy + native health snapshot; producer age Unknown":"No authorized hero finisher; ordinary choice retained",
             scope="common Utility focus; SetEnemy submission/readback, shots and kills are separate; native cease/exclusivity unsupported"});
         return ownsFocus?focus:activityFocus;
     }
