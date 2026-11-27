@@ -25,12 +25,13 @@ internal static class LegacyTargetChoiceCapture
             if(admitted is null)continue;
             var id=Identity(t.Handle,envelope.Actor.Match);float distance=Vector3.Distance(eye,t.Position.Value);
             var incoming=threats.ObservedLowerDps(envelope.Actor,id,envelope.Issued.Simulation.Value);
-            bool geometry=verifiedRange&&float.IsFinite(range)&&range>0&&float.IsFinite(distance);
+            bool current=admitted.EvidenceAt is{} seen&&float.IsFinite(seen)&&frame.Time>=seen&&frame.Time-seen<=.25f;
+            bool geometry=current&&verifiedRange&&float.IsFinite(range)&&range>0&&float.IsFinite(distance);
             // Dimensionless observed proximity, not an aim result or an activity score.
             Fact<float> proximity=geometry?K(-distance/range):U<float>();
             var wave=t.Class==LeashTargetClass.Minion&&admitted.Lane==lane&&geometry
                 ?K(new Fraction(Math.Clamp(1-distance/range,.001f,1))):U<Fraction>();
-            values.Add(new(id,K(t.Class==LeashTargetClass.Hero?EntityKind.Hero:EntityKind.Trooper),K(true),K(admitted.Team!=team),K(t.Alive&&admitted.Alive==true),
+            values.Add(new(id,K(t.Class==LeashTargetClass.Hero?EntityKind.Hero:EntityKind.Trooper),K(current),K(admitted.Team!=team),K(t.Alive&&admitted.Alive==true),
                 geometry?K(t.InPrimaryRange):U<bool>(),proximity,U<Hp>(),U<HpPerSecond>(),U<Seconds>(),U<Seconds>(),
                 incoming is{} dps?K(new HpPerSecond(dps)):U<HpPerSecond>(),wave));
         }
