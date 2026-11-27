@@ -94,11 +94,40 @@
     "origin": "n2 17.22 leak 1",
     "file": "FirstBot/LeashingNativeController.PositionValue.cs",
     "line": 10,
-    "anchor": "private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown;",
-    "replace": "private static bool PositionValueEnabled(Actor a)=>a.Life==0&&a.SelfPoseKnown;",
+    "anchor": "=>a.SelfPoseKnown;",
+    "replace": "=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown;",
     "scenario": "S-DLG-COMMIT",
     "gate": "replay",
-    "verdict": "KILL"
+    "verdict": "KILL",
+    "original": {
+      "id": "L1",
+      "origin": "n2 17.22 leak 1",
+      "file": "FirstBot/LeashingNativeController.PositionValue.cs",
+      "line": 10,
+      "anchor": "private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown;",
+      "replace": "private static bool PositionValueEnabled(Actor a)=>a.Life==0&&a.SelfPoseKnown;",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL"
+    },
+    "mappingReason": "Reintroduce backend gate on shared position valuation.",
+    "mappedLine": 10,
+    "mappingStatus": "APPROVED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review"
+    ],
+    "signedL4Predecessor": {
+      "id": "L1",
+      "origin": "n2 17.22 leak 1",
+      "file": "FirstBot/LeashingNativeController.PositionValue.cs",
+      "line": 10,
+      "anchor": "private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown;",
+      "replace": "private static bool PositionValueEnabled(Actor a)=>a.Life==0&&a.SelfPoseKnown;",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL"
+    }
   },
   {
     "id": "L2",
@@ -114,58 +143,204 @@
   {
     "id": "L3",
     "origin": "n2 17.22 leak 3",
-    "file": "FirstBot/LeashingNativeController.cs",
+    "file": "FirstBot/LeashingNativeController.CommonUtility.cs",
     "line": 238,
-    "anchor": "if(a.Executor==LeashMovementExecutor.Delegation){var actual=",
-    "replace": "if(a.Executor==LeashMovementExecutor.Delegation&&a.Life==0){var actual=",
+    "anchor": "=>a.UtilityGoals.Incumbent is{HasValue:true} incumbent?",
+    "replace": "=>a.Executor==LeashMovementExecutor.Delegation&&a.UtilityGoals.Incumbent is{HasValue:true} incumbent?",
     "scenario": "S-DLG-COMMIT",
     "gate": "replay",
-    "verdict": "KILL"
+    "verdict": "KILL",
+    "original": {
+      "id": "L3",
+      "origin": "n2 17.22 leak 3",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 238,
+      "anchor": "if(a.Executor==LeashMovementExecutor.Delegation){var actual=",
+      "replace": "if(a.Executor==LeashMovementExecutor.Delegation&&a.Life==0){var actual=",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL"
+    },
+    "mappingReason": "Committed goal moved to common Utility; reintroduce legacy executor restriction.",
+    "mappedLine": 43,
+    "mappingStatus": "APPROVED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review"
+    ],
+    "signedL4Predecessor": {
+      "id": "L3",
+      "origin": "n2 17.22 leak 3",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 238,
+      "anchor": "if(a.Executor==LeashMovementExecutor.Delegation){var actual=",
+      "replace": "if(a.Executor==LeashMovementExecutor.Delegation&&a.Life==0){var actual=",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL"
+    }
   },
   {
     "id": "L4",
     "origin": "n2 17.22 leak 4",
     "file": "FirstBot/LeashingNativeController.cs",
     "line": 257,
-    "anchor": "var previous=a.Executor==LeashMovementExecutor.Delegation&&",
-    "replace": "var previous=a.Life==0&&",
+    "anchor": "var previous=a.UtilityGoals.MayRetainIncumbent?",
+    "replace": "var previous=a.Executor==LeashMovementExecutor.Delegation&&a.UtilityGoals.MayRetainIncumbent?",
     "scenario": "S-DLG-COMMIT",
     "gate": "replay",
-    "verdict": "KILL"
+    "verdict": "KILL",
+    "original": {
+      "id": "L4",
+      "origin": "n2 17.22 leak 4",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 257,
+      "anchor": "var previous=a.Executor==LeashMovementExecutor.Delegation&&",
+      "replace": "var previous=a.Life==0&&",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL"
+    },
+    "mappingReason": "Retained candidate uses common incumbent; reintroduce backend gate.",
+    "mappedLine": 261,
+    "mappingStatus": "APPROVED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review"
+    ],
+    "signedL4Predecessor": {
+      "id": "L4",
+      "origin": "n2 17.22 leak 4",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 257,
+      "anchor": "var previous=a.Executor==LeashMovementExecutor.Delegation&&",
+      "replace": "var previous=a.Life==0&&",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL"
+    }
   },
   {
     "id": "L5",
     "origin": "n2 17.22 leak 5 / 17.30 B-walker",
     "file": "FirstBot/LeashingNativeController.Structures.cs",
     "line": 34,
-    "anchor": "a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost)",
-    "replace": "(a.Life==0?a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost):0)",
+    "anchor": "return a.Perception.AssessCandidateChord(start,end,\n            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);",
+    "replace": "return a.Executor==LeashMovementExecutor.Delegation?a.Perception.AssessCandidateChord(start,end,\n            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile):default;",
     "scenario": "S-STRUCT-ROUTE",
     "gate": "replay",
-    "verdict": "KILL"
+    "verdict": "KILL",
+    "original": {
+      "id": "L5",
+      "origin": "n2 17.22 leak 5 / 17.30 B-walker",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 34,
+      "anchor": "return terms with {NativeRoute=a.Follower is{IsFinished:false}",
+      "replace": "return terms with {NativeRoute=a.Life==0&&a.Follower is{IsFinished:false}",
+      "scenario": "S-STRUCT-ROUTE",
+      "gate": "replay",
+      "verdict": "KILL"
+    },
+    "mappingReason": "n2 19:21 removed private extra; retarget to backend-gated surviving common hazard assessment.",
+    "mappedLine": 32,
+    "mappingStatus": "APPROVED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review"
+    ],
+    "signedL4Predecessor": {
+      "id": "L5",
+      "origin": "n2 17.22 leak 5 / 17.30 B-walker",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 34,
+      "anchor": "a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost)",
+      "replace": "(a.Life==0?a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost):0)",
+      "scenario": "S-STRUCT-ROUTE",
+      "gate": "replay",
+      "verdict": "KILL"
+    }
   },
   {
     "id": "L6",
     "origin": "n2 17.22 leak 6",
-    "file": "FirstBot/LeashingNativeController.Delegation.cs",
+    "file": "src/Utility/CommonGoalState.cs",
     "line": 133,
-    "anchor": "owned.DelegationUrgentRevision++;}",
-    "replace": "owned.DelegationUrgentRevision+=0;}",
+    "anchor": "UrgentRevision=checked(UrgentRevision+1);",
+    "replace": "UrgentRevision=checked(UrgentRevision+0);",
     "scenario": "S-URGENT-DLG",
     "gate": "EI-boundary",
-    "verdict": "KILL"
+    "verdict": "KILL",
+    "original": {
+      "id": "L6",
+      "origin": "n2 17.22 leak 6",
+      "file": "FirstBot/LeashingNativeController.Delegation.cs",
+      "line": 133,
+      "anchor": "owned.DelegationUrgentRevision++;}",
+      "replace": "owned.DelegationUrgentRevision+=0;}",
+      "scenario": "S-URGENT-DLG",
+      "gate": "EI-boundary",
+      "verdict": "KILL"
+    },
+    "mappingReason": "n2 19:58.07: orphan host wrapper removed; EI-only mutation now zeroes actual common urgency increment (used by SetThreat), matching original no-increment failure.",
+    "mappedLine": 77,
+    "mappingStatus": "APPROVED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review",
+      "n2 2026.11.26-20.00.48; actual core anchor confirmation requested from n9"
+    ],
+    "signedL4Predecessor": {
+      "id": "L6",
+      "origin": "n2 17.22 leak 6",
+      "file": "FirstBot/LeashingNativeController.Delegation.cs",
+      "line": 133,
+      "anchor": "owned.DelegationUrgentRevision++;}",
+      "replace": "owned.DelegationUrgentRevision+=0;}",
+      "scenario": "S-URGENT-DLG",
+      "gate": "EI-boundary",
+      "verdict": "KILL"
+    }
   },
   {
     "id": "L7",
     "origin": "n2 17.22 leak 7",
-    "file": "FirstBot/LeashingNativeController.Delegation.cs",
+    "file": "FirstBot/LeashingNativeController.CommonUtility.cs",
     "line": 27,
-    "anchor": "bool recentStructureDamage=",
-    "replace": "bool recentStructureDamage=a.Life==0&&",
+    "anchor": "bool recent=GlobalVars.CurTime>=owned.LastStructureDamage",
+    "replace": "bool recent=owned.Executor==LeashMovementExecutor.Delegation&&GlobalVars.CurTime>=owned.LastStructureDamage",
     "scenario": "S-STRUCT-DMG-DLG",
     "gate": "EI-boundary",
     "verdict": "KILL",
-    "authority": "n2 2026.11.26-20.37.39; n9 2026.11.26-20.39.43; a0cd9a1 actual recent-structure delegated-execution EI case"
+    "original": {
+      "id": "L7",
+      "origin": "n2 17.22 leak 7",
+      "file": "FirstBot/LeashingNativeController.Delegation.cs",
+      "line": 27,
+      "anchor": "bool recentStructureDamage=",
+      "replace": "bool recentStructureDamage=a.Life==0&&",
+      "scenario": "S-STRUCT-DMG-DLG",
+      "gate": "EI-boundary",
+      "verdict": "KILL"
+    },
+    "mappingReason": "Recent structure damage now common; reintroduce backend restriction.",
+    "mappedLine": 82,
+    "mappingStatus": "APPROVED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review"
+    ],
+    "signedL4Predecessor": {
+      "id": "L7",
+      "origin": "n2 17.22 leak 7",
+      "file": "FirstBot/LeashingNativeController.Delegation.cs",
+      "line": 27,
+      "anchor": "bool recentStructureDamage=",
+      "replace": "bool recentStructureDamage=a.Life==0&&",
+      "scenario": "S-STRUCT-DMG-DLG",
+      "gate": "EI-boundary",
+      "verdict": "KILL",
+      "authority": "n2 2026.11.26-20.37.39; n9 2026.11.26-20.39.43; a0cd9a1 actual recent-structure delegated-execution EI case"
+    }
   },
   {
     "id": "L8",
@@ -181,13 +356,45 @@
   {
     "id": "L9",
     "origin": "n2 17.30 B walker route",
-    "file": "FirstBot/LeashingNativeController.Structures.cs",
+    "file": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
     "line": 28,
-    "anchor": "a.StructureRouteCost=a.Perception.AssessRoute(",
-    "replace": "a.StructureRouteCost=0*a.Perception.AssessRoute(",
+    "anchor": "terms+=StructureDanger.Score(start,end,hazard,profile);",
+    "replace": "terms+=default(StructureDangerTerms);",
     "scenario": "S-STRUCT-ROUTE",
     "gate": "replay",
-    "verdict": "KILL"
+    "verdict": "RETARGETED",
+    "original": {
+      "id": "L9",
+      "origin": "n2 17.30 B walker route",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 28,
+      "anchor": "a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);",
+      "replace": "a.StructureRouteCost=0*ScoreStructureRoute(a,pawn.Position);",
+      "scenario": "S-STRUCT-ROUTE",
+      "gate": "replay",
+      "verdict": "KILL"
+    },
+    "mappingReason": "n2 19:21 removed private executed-route input; zero surviving candidate chord cost instead, pending mapping review.",
+    "mappedLine": 28,
+    "mappingStatus": "RETARGETED",
+    "mappingRulings": [
+      "n2 2026.11.26-19.53.15",
+      "n9 2026.11.26-19.59 review"
+    ],
+    "mappingClassification": "RETARGETED: original subject removed by n2 19:21.25 ruling",
+    "requiredCandidateVerdict": "DIVERGED",
+    "retargetedBy": "n2 19:21.25 removal; n9 19:59 and n1 20:07 label ruling",
+    "signedL4Predecessor": {
+      "id": "L9",
+      "origin": "n2 17.30 B walker route",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 28,
+      "anchor": "a.StructureRouteCost=a.Perception.AssessRoute(",
+      "replace": "a.StructureRouteCost=0*a.Perception.AssessRoute(",
+      "scenario": "S-STRUCT-ROUTE",
+      "gate": "replay",
+      "verdict": "KILL"
+    }
   },
   {
     "id": "T01",
