@@ -1,0 +1,67 @@
+"""Compile verbatim production static methods; providers contain no scoring glue."""
+from pathlib import Path
+import re,hashlib,json
+HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
+pins=json.loads((HERE/'source-pins.json').read_text())
+for path,expected in pins['files'].items():
+ actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
+ if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
+parts=[];manifest=[]
+def block(path,signature):
+ text=(ROOT/path).read_text();start=text.index(signature);opening=text.index('{',start);depth=0
+ for m in re.finditer(r'//[^\n]*|/\*[\s\S]*?\*/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|[{}]',text[opening:]):
+  if m.group()=='{':depth+=1
+  elif m.group()=='}':depth-=1
+  if depth==0:return text[start:opening+m.end()]
+ raise ValueError(signature)
+def add(path,signature):
+ body=block(path,signature);parts.append(body);manifest.append({'path':path,'signature':signature,'sha256':hashlib.sha256(body.encode()).hexdigest()})
+main='FirstBot/LeashingNativeController.cs'
+add(main,'private sealed class Actor')
+for sig in ['private static void Own(','private static void Plan(','private static void PreparePoints(','private static PositionChoice ChoosePoint(']:add(main,sig)
+for line in (ROOT/main).read_text().splitlines():
+ if any(sig in line for sig in ['private static Estimate K(','private static Estimate Prior(','private static PositionEstimate OwnPosition(','private static ActivityContext Context(']):parts.append(line.strip())
+structure='FirstBot/LeashingNativeController.Structures.cs'
+for sig in ['private static void RefreshStructureHazards(','private static StructureDangerTerms ScoreStructurePoint(','private static float ScoreStructureRoute(','private static void AddStructureEscapeProposals(','private static Estimate ScoreStructureResponse(','private static void RecordStructureDamage(']:add(structure,sig)
+hot='FirstBot/LeashingNativeController.HotStove.cs'
+for sig in ['private static void RefreshHotStove(','private static void AddHotStoveEscapeProposals(','private static void ReactHotStoveFromCopiedPoints(','private static Estimate ScoreHotStoveResponse(','private static void RecordHotStoveDamage(']:add(hot,sig)
+position='FirstBot/LeashingNativeController.PositionValue.cs'
+add(position,'private static PositionShot[] CurrentPositionShots(')
+parts.append(next(l.strip() for l in (ROOT/position).read_text().splitlines() if 'private static bool PositionValueEnabled(' in l))
+for sig in ['internal static void InvalidateDelegatedGoal(','internal static void SetDelegatedThreatOverride(']:add('FirstBot/LeashingNativeController.Delegation.cs',sig)
+native='FirstBot/LeashingNativeController.NativeAim.cs'
+for sig in ['private static void RefreshNativeTarget(','private static void SetNativeEnemy(']:add(native,sig)
+# Exact utility prefix of Apply. Stop only at the movement/aim actuator boundary.
+body=block(main,'internal static bool Apply(');prefix=body[:body.index('        FiringLease proof=')]
+parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')
+manifest.append({'path':main,'signature':'Apply prefix through native-aim dispatch','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
+body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(a.Executor==LeashMovementExecutor.Delegation)')]
+parts.append(prefix+'        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
+manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
+header='''// GENERATED exact production methods/blocks. Provider stubs are separate.
+#nullable enable
+#pragma warning disable CS0649, CS0169, CS0414
+using System.Numerics;
+using System.Text.Json;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Assessments;
+using MetaBot.Decision.Motor;
+using MetaBot.Decision.Parameters;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Scheduling;
+using MetaBot.Decision.Trace;
+using MetaBot.Decision.Fixtures;
+namespace Bot.Replay.Production;
+internal static partial class ProductionSubject
+{
+'''
+generated=header+'\n\n'.join(parts)+'\n}\n'
+if (HERE/'Subject.Generated.cs').exists() and (HERE/'Subject.Generated.cs').read_text()!=generated:
+ raise SystemExit('UNREVIEWED GENERATED SUBJECT DRIFT; explicit reviewed re-pin required')
+(HERE/'Subject.Generated.cs').write_text(generated)
+# This is an audit of exact methods actually compiled, not authorization to change them.
+(HERE/'extraction-current.json').write_text(json.dumps({'schema':'real-controller-extraction-v1','methods':manifest},indent=2)+'\n')
+print('Real controller extraction:',len(manifest),'methods/blocks')
