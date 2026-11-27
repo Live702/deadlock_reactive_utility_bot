@@ -103,7 +103,9 @@ public sealed class TowerTradePolicy
         float defenders=Fresh(t.DefenderDps,f,out var dd)&&dd.Value>=0?dd.Value+Error(t.DefenderDps):p.UnknownDefenderDps;
         float projectedDps=Math.Max(exposure+defenders,CurrentDps()); // one incoming forecast, not additive duplicate costs
         float hit=Fresh(t.HitProbability,f,out var chance)?Math.Clamp(chance.Value-Error(t.HitProbability),0,1):p.OrdinaryHitPrior;
-        float effectiveDps=Math.Max(0,dps.Value-Error(f.WeaponDps))*hit;
+        bool forecastProvided=t.EffectiveDpsLower is not null;
+        bool empirical=t.EffectiveDpsLower is{} effective&&Fresh(effective,f,out var _);
+        float effectiveDps=forecastProvided?(empirical?Math.Max(0,t.EffectiveDpsLower!.Value.Value.Value-Error(t.EffectiveDpsLower)):0):Math.Max(0,dps.Value-Error(f.WeaponDps))*hit;
         float outcome=p.UnknownHpOutcome;
         if(healthKnown&&Fresh(f.ShotDamage,f,out var shot)&&shot.Value>0)
             outcome=1/(1+Math.Max(0,health.Value/shot.Value-1)*p.HealthCurveScale);
@@ -117,7 +119,9 @@ public sealed class TowerTradePolicy
         float targetHp=healthKnown?health.Value+Math.Max(0,hpUncertainty):float.PositiveInfinity;
         float ttk=effectiveDps>0?targetHp/effectiveDps:float.PositiveInfinity;
         bool safeExit=Fresh(t.SafeExit,f,out bool safe)&&safe&&t.SafeExit.State==KnowledgeState.Known;
-        bool confidence=Fresh(t.HitProbability,f,out var probability)&&probability.Value-(t.HitProbability.AbsoluteError.HasValue?(float)t.HitProbability.AbsoluteError.Value:0)>=p.MinimumKillConfidence;
+        bool confidence=forecastProvided
+            ?empirical&&t.DamageModelConfidence is{} modelConfidence&&Fresh(modelConfidence,f,out var modelLevel)&&modelLevel.Value-Error(modelConfidence)>=p.MinimumKillConfidence
+            :Fresh(t.HitProbability,f,out var probability)&&probability.Value-(t.HitProbability.AbsoluteError.HasValue?(float)t.HitProbability.AbsoluteError.Value:0)>=p.MinimumKillConfidence;
         bool survivalKnown=Fresh(t.TargetAvailableFor,f,out var available)&&available.Value>0;
         bool modelComplete=Fresh(t.KillModelComplete,f,out bool completeKill)&&completeKill&&t.KillModelComplete.State==KnowledgeState.Known;
         bool projectedKill=healthKnown&&confidence&&survivalKnown&&modelComplete&&entry+ttk<available.Value-Error(t.TargetAvailableFor);

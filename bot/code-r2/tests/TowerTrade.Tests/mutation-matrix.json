@@ -97,6 +97,36 @@
       "file": "src/Perception/TowerKillConfirmation.cs",
       "anchor": "||elapsed<0||",
       "replace": "||"
+    },
+    {
+      "id": "T17-accept-partial-escape",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "!route.Complete",
+      "replace": "false"
+    },
+    {
+      "id": "T18-ignore-covered-exit",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "<=c.Range+64",
+      "replace": "<=0"
+    },
+    {
+      "id": "T19-overstate-measured-speed",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Min()*.65f",
+      "replace": "speeds.Min()*10"
+    },
+    {
+      "id": "T20-credit-unattributed-loss",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "Math.Min(w.Damage,Math.Max(0,w.Hp-hp))",
+      "replace": "Math.Max(0,w.Hp-hp)"
+    },
+    {
+      "id": "T21-ignore-effective-dps-lower",
+      "file": "src/Utility/TowerTradePolicy.cs",
+      "anchor": "Math.Max(0,t.EffectiveDpsLower!.Value.Value.Value-Error(t.EffectiveDpsLower))",
+      "replace": "dps.Value"
     }
   ]
 }

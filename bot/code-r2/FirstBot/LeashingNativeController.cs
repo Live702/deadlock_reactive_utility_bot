@@ -35,7 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly uint[] ActivityApproximate=new uint[3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
-        internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
+        internal uint TradePrimaryWeapon;internal float TradeNominalShot;internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
         internal PositionEstimate CommittedGoal=>CommonCommittedGoal(this);internal bool WeaponRangeVerified;internal ulong AppliedUtilityUrgency;
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
@@ -154,7 +154,7 @@ internal static partial class LeashingNativeController
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
-            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TowerTradeEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TowerTradeEnabled)a.TradeDpsVerified=true;}a.WeaponBound=true;break;}
+            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TowerTradeEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TowerTradeEnabled)a.TradeDpsVerified=true;}if(ProjectedTowerKillEnabled){a.TradePrimaryWeapon=primary.EntityHandle;a.TradeNominalShot=a.Bullet*Math.Max(1,w.m_iBullets);}a.WeaponBound=true;break;}
         ObserveCommonGoalCompletion(a);
         a.Scene.WeaponDamage=Prior(a.Bullet);
     }
@@ -482,6 +482,7 @@ internal static partial class LeashingNativeController
         {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;
             if(tower||actor.Admitted.TryGetValue(victim,out var hit)&&hit.Kind=="EnemyHero")RecordTradeObservation(actor,0,damage.HealthLost,tower?damage.HealthLost:0);
             if(TowerTradeEnabled)ObserveTradeLethal(actor,victim,tower,damage.HealthBefore,damage.HealthLost);
+            if(ProjectedTowerKillEnabled)ObservePrimaryTowerDamage(actor,victim,tower,damage);
             Span<float> values=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};var h=Header(actor,TraceRowType.Damage,flags:tower?2u:0) with {Target=victim,Valid=3};Trace?.Append(in h,values);}
     }
 }

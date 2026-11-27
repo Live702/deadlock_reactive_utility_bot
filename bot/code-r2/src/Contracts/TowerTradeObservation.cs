@@ -6,7 +6,12 @@ public sealed record TradeTargetObservation(EntityRef Entity, Fact<EntityKind> K
     Fact<bool> InWeaponRange, Fact<int> FriendlyWaveCount, Fact<Fraction> FriendlyTankProbability,
     Fact<HpPerSecond> StructureDps, Fact<HpPerSecond> DefenderDps,
     Fact<Seconds> ApproachTime, Fact<Seconds> EscapeTime, Fact<bool> SafeExit,
-    Fact<Seconds> TargetAvailableFor, Fact<Fraction> HitProbability, Fact<bool> KillModelComplete);
+    Fact<Seconds> TargetAvailableFor, Fact<Fraction> HitProbability, Fact<bool> KillModelComplete)
+{
+    // Optional post-mitigation damage-rate forecast; separate from shot accuracy.
+    public Fact<HpPerSecond>? EffectiveDpsLower {get;init;}
+    public Fact<Fraction>? DamageModelConfidence {get;init;}
+}
 public sealed record TradeDamageObservation(BotSession Actor, EventId Event, TimePoint At,
     Hp Incoming, Hp Outgoing, Hp TowerOutgoing, bool ConfirmedOwnKill);
 public sealed record TowerTradeObservation(MessageEnvelope Envelope, Fact<Hp> OwnHealth,

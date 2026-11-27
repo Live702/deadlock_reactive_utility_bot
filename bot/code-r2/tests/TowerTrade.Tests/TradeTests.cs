@@ -227,6 +227,65 @@ public sealed class TradeTests
             Assert.Equal(PinnedLegacyTargetSelection.Choose(scene,ActivityKind.RetreatHeal),LeashTargetSelection.Choose(scene,ActivityKind.RetreatHeal));
         }
     }
+    private static Bot.Perception.StaticTowerKillPerception TrainedTower()
+    {
+        var sensor=new Bot.Perception.StaticTowerKillPerception();var target=Target().Entity;float hp=5000;
+        for(int i=0;i<=80;i++)
+        {
+            double time=2+i*.1;
+            sensor.Pose(Actor(),time,new Vector3(150+(i-80)*20,0,0));
+            if(i>0){sensor.AppliedPrimaryDamage(Actor(),target,18);hp-=18;}
+            sensor.ObserveTarget(Actor(),target,time,hp,200,0,true);
+        }
+        return sensor;
+    }
+    private static Bot.Perception.TowerKillForecast ForecastTower(Bot.Perception.StaticTowerKillPerception sensor,
+        Func<Vector3,Vector3,Bot.Perception.EscapeRoute?>? query=null)
+        =>sensor.Forecast(Actor(),Target().Entity,10,new(150,0,0),Vector3.Zero,200,
+            new[]{new Bot.Perception.TowerCover(Vector3.Zero,200,100)},query??((from,to)=>new(new[]{from,to},Vector3.Distance(from,to),true)));
+    [Fact] public void PerceptionRouteAndMeasuredDamageMakeProjectedTowerKillLiveBeforeDeath()
+    {
+        var forecast=ForecastTower(TrainedTower());Assert.True(forecast.Complete);Assert.True(forecast.EscapeSeconds>0);Assert.True(forecast.EffectiveDpsLower>0);
+        var target=Bot.Perception.StaticTowerKillPerception.Apply(Target(hp:120,wave:0,tank:0),forecast,Known(0).Evidence);
+        var good=Policy().ChoosePressure(Frame(target,hp:700));
+        Assert.True(good.KillProjected);Assert.True(good.DiveAuthorized);Assert.True(good.ProjectedExitHp>=100);
+        Assert.Equal(120/forecast.EffectiveDpsLower,good.TimeToKill!.Value,5);
+        Assert.Equal(0,good.AggregateOutgoing); // no post-hoc credit needed
+        var alternatives=Frame(target,hp:700) with{Targets=new(new[]{Target(3),target})};
+        Assert.Equal(2ul,Policy().ChoosePressure(alternatives).Target.Value.Id.Value);
+        var low=Policy().ChoosePressure(Frame(target,hp:500));Assert.False(low.Target.HasValue);
+        Assert.True(target.EffectiveDpsLower!.Value.HasValue);Assert.Equal(KnowledgeState.Unknown,(target with{HitProbability=Missing<Fraction>()}).HitProbability.State);
+        var unknownHit=target with{HitProbability=Missing<Fraction>()};Assert.True(Policy().ChoosePressure(Frame(unknownHit,hp:700)).KillProjected);
+        var stale=target with{EffectiveDpsLower=Known(new HpPerSecond(100),9),HitProbability=Known(new Fraction(1))};
+        Assert.False(Policy().ChoosePressure(Frame(stale,hp:700)).KillProjected);
+    }
+    [Fact] public void ForecastRequiresCompletePublicRouteAndOutsideExit()
+    {
+        Assert.False(ForecastTower(TrainedTower(),(a,b)=>null).Complete);
+        Assert.False(ForecastTower(TrainedTower(),(a,b)=>new(new[]{a,b},Vector3.Distance(a,b),false)).Complete);
+        Assert.False(ForecastTower(TrainedTower(),(a,b)=>new(new[]{a,Vector3.Zero},100,true)).Complete);
+        var shifted=TrainedTower().Forecast(Actor(),Target().Entity,10,new(121,0,0),Vector3.Zero,200,
+            new[]{new Bot.Perception.TowerCover(Vector3.Zero,200,100)},(a,b)=>new(new[]{a,b-new Vector3(40,0,0)},Vector3.Distance(a,b),true));
+        Assert.False(shifted.Complete);Assert.Equal("ExitStillCovered",shifted.Reason);
+        var sensor=TrainedTower();var multi=sensor.Forecast(Actor(),Target().Entity,10,new(150,0,0),Vector3.Zero,200,
+            new[]{new Bot.Perception.TowerCover(Vector3.Zero,200,100),new Bot.Perception.TowerCover(new(1000,0,0),200,100)},(a,b)=>new(new[]{a,b},Vector3.Distance(a,b),true));
+        Assert.True(multi.Complete);Assert.True(Vector3.Distance(multi.Exit,new(1000,0,0))>264);
+    }
+    [Fact] public void DamageBoundDoesNotBecomeAccuracyOrCreditUnattributedTargetLoss()
+    {
+        var sensor=new Bot.Perception.StaticTowerKillPerception();float hp=5000;
+        for(int i=0;i<=80;i++)
+        {
+            double time=2+i*.1;sensor.Pose(Actor(),time,new(150+(i-80)*20,0,0));hp-=18;
+            // Ally/proc/unattributed target loss, no primary receipt: never credit it.
+            sensor.ObserveTarget(Actor(),Target().Entity,time,hp,200,0,true);
+        }
+        Assert.False(ForecastTower(sensor).Complete);
+        var trained=TrainedTower();trained.ObserveTarget(Actor(),Target().Entity,10,100,200,0,false);
+        Assert.False(ForecastTower(trained).Complete);
+        Assert.False(trained.Forecast(Actor(2),Target().Entity,10,new(150,0,0),Vector3.Zero,200,
+            new[]{new Bot.Perception.TowerCover(Vector3.Zero,200,100)},(a,b)=>new(new[]{a,b},Vector3.Distance(a,b),true)).Complete);
+    }
     [Fact] public void ModuleHasNoGameFrameworkOrPerceptionImplementationReference()
     {
         Assert.DoesNotContain(typeof(TowerTradePolicy).Assembly.GetReferencedAssemblies(),a=>a.Name!.Contains("Deadworks")||a.Name.Contains("Bot.Perception")||a.Name.Contains("Bot.Host"));

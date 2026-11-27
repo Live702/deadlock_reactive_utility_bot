@@ -25,6 +25,10 @@ internal static partial class LeashingNativeController
         internal readonly List<TradeDamageObservation> Events=[];
         internal readonly List<Combatant> Defenders=[];internal readonly List<TradeTargetObservation> Targets=[];
         internal readonly Bot.Perception.TowerKillConfirmation Kills=new();
+        internal readonly Bot.Perception.StaticTowerKillPerception Forecast=new();
+        internal readonly List<Bot.Perception.TowerCover> Covers=[];
+        internal long PrimaryTowerDamageAccepted,PrimaryTowerDamageRejected,TowerShotEvents;
+        internal double LastForecastQuery=double.NegativeInfinity;
         internal long Frames,IncompleteInputs,IncompleteDecisions,Recoveries,ConfirmedKills;internal bool WasIncomplete;
         internal ulong NextId,NextEvent;internal bool Complete=true;internal float? PreviousHealth;internal uint HealthLife;
         internal TradeState(Actor actor)
@@ -75,7 +79,7 @@ internal static partial class LeashingNativeController
         if(!TowerTradeEnabled)return;
         foreach(var a in Actors.Values)if(a.Trade is{} s)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TOWER_TRADE_FEED_SUMMARY",new{actor=a.Handle,life=a.Life,
-                s.Frames,s.IncompleteInputs,s.IncompleteDecisions,s.Recoveries,s.ConfirmedKills,
+                s.Frames,s.IncompleteInputs,s.IncompleteDecisions,s.Recoveries,s.ConfirmedKills,s.PrimaryTowerDamageAccepted,s.PrimaryTowerDamageRejected,s.TowerShotEvents,
                 incompleteInputRate=s.Frames==0?0:(double)s.IncompleteInputs/s.Frames,
                 scope="incomplete input and suppressed decision counts; no silent promotion to complete"});
     }
@@ -83,6 +87,7 @@ internal static partial class LeashingNativeController
     {
         if(TradeGameBuild==0)return new(true,default,-5,0,0,0,0,0,0,0,null,false,false,"PinnedGameBuildRequired");
         a.Trade??=new(a);var state=a.Trade;var now=UtilityNow();ConfirmTradeKills(a);state.Frames++;
+        if(ProjectedTowerKillEnabled&&a.Scene.Self.HasValue)state.Forecast.Pose(TradeActor(a),now.Simulation.Value,a.Scene.Self.Value);
         var stamp=new EvidenceStamp(new(now,now.Tick,new(++a.UtilityObservation)),EvidenceSource.SharedAssessment,
             new(new(a.UtilityObservation),new((ulong)Math.Max(0,frame.AuditId)),new(a.UtilityObservation)));
         Fact<T> Known<T>(T value)=>new(KnowledgeState.Known,new(true,value),default,stamp);
@@ -107,12 +112,19 @@ internal static partial class LeashingNativeController
             var risk=Fields.At(stand,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.Defenders),1,500);
             var defenderDps=risk.UnknownThreats==0&&risk.ExpectedDamage.TryValue(out var loss)?Estimated(new HpPerSecond(loss),risk.ExpectedDamage.Spread):Unknown<HpPerSecond>();
             float distance=Vector3.Distance(eye,e.Position);
-            targets.Add(new(state.Identify(a,e.Handle),Known(Kind.Guardian),Known(true),e.Alive is{} alive?Known(alive):Unknown<bool>(),health,
+            var projected=new TradeTargetObservation(state.Identify(a,e.Handle),Known(Kind.Guardian),Known(true),e.Alive is{} alive?Known(alive):Unknown<bool>(),health,
                 Known(new Units(distance)),Known(PerceptionRange.InRange(eye,e.Position,a.Range)),Known(wave),tank,
                 Estimated(new HpPerSecond(116)),defenderDps,Estimated(new Seconds(Math.Max(0,distance-a.Range)/320)),
-                Unknown<Seconds>(),Unknown<bool>(),Unknown<Seconds>(),Unknown<Fraction>(),Unknown<bool>()));
-            // No certified exit, effective-HP/mitigation model, hit confidence or target-survival observation:
-            // all dives remain REFUSED. Do not turn a public home point into a safe-exit certificate.
+                Unknown<Seconds>(),Unknown<bool>(),Unknown<Seconds>(),Unknown<Fraction>(),Unknown<bool>());
+            if(ProjectedTowerKillEnabled&&current&&health.Value.HasValue)
+            {
+                var forecast=ProjectTowerKill(a,frame,e,health.Value.Value.Value);
+                projected=Bot.Perception.StaticTowerKillPerception.Apply(projected,forecast,stamp);
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_PROJECTED_TOWER_FORECAST",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,target=e.Handle,forecast,
+                    scope="perception public-nav/owned-damage forecast; conditional nominal confidence, not shot accuracy or immunity"});
+            }
+            targets.Add(projected);
+            // Only the separate default-off projected-tower slice may fill these facts; heroes remain unchanged.
         }
         float ownHp=Read(a.Scene.Health);
         if(state.HealthLife!=a.Life){state.HealthLife=a.Life;state.PreviousHealth=null;}
