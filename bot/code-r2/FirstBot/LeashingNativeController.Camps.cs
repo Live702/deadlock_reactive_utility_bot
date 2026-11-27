@@ -124,7 +124,7 @@ internal static partial class LeashingNativeController
             {
                 float returnScore=CampTripState.ReturnWaveScore-ScoreStructurePoint(a,frame.Self.Position,point).Total;
                 var choice=new PositionChoice(true,900,PositionEstimate.From(point,SourceId.NativeRouteSample),K(returnScore),false,EstimateStatus.Estimated);
-                OfferPhasePlan(a,new(PhaseOption.CatchOwnWave,ActivityKind.CatchWave,choice,focus,focus!=0,returnScore,state.Reason,900));
+                OfferPhasePlan(a,new(PhaseOption.CatchOwnWave,ActivityKind.CatchWave,choice,focus,focus!=0,returnScore,state.Reason,900),winnerLabel:UtilityWinnerLabel.Phase(PhaseOption.CatchOwnWave,"CampReturn"));
             }
         }
         int sideCamp=-1;float sideDistance=float.PositiveInfinity;

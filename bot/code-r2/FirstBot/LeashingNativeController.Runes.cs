@@ -165,7 +165,7 @@ internal static partial class LeashingNativeController
                     if(RuneApproachEnabled)s.Visits[s.Site].Selected(a.UtilityGoals.Actor,window,frame.Time);
                     if(RuneCollectionFixEnabled)s.Climbs[s.Site].Selected(a.UtilityGoals.Actor,frame.Time,frame.Self.Position.Z);
                     if(s.Pickup.Id.Value!=0)s.Sites[s.Site].Selected(a.UtilityGoals.Actor,s.Pickup,frame.Time);
-                });
+                },UtilityWinnerLabel.Roam(RoamingOptionKind.Rune,"Rune"));
                 routeReason=offered?"Registered;SelectionStillCompetes":"SharedOfferCapacityOrPhaseRefused";
             }
             else if(!RunePlatformAccessEnabled)routeReason=RuneCollectionFixEnabled?"UnreachableElevation":"NativeGroundSnapRefused";

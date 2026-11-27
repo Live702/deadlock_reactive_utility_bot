@@ -133,6 +133,7 @@ internal static partial class LeashingNativeController
             Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
         OfferPhasePlan(a,new(option,kind,point,focus,candidate.RequestFire,score,candidate.Reason,(int)candidate.Kind),
-            candidate.Kind==EndingObjectiveKind.MidBoss?()=>SelectMidBoss(a,(uint)candidate.Objective.Id.Value):null);
+            candidate.Kind==EndingObjectiveKind.MidBoss?()=>SelectMidBoss(a,(uint)candidate.Objective.Id.Value):null,
+            UtilityWinnerLabel.End(candidate.Action,candidate.Kind));
     }
 }

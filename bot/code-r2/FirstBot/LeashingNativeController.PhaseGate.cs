@@ -12,7 +12,7 @@ internal static partial class LeashingNativeController
 {
     internal static readonly bool PhaseTransitionFixEnabled=Environment.GetEnvironmentVariable("N5_PHASE_TRANSITION_FIX")=="1";
     internal static bool PhaseGateEnabled=>Environment.GetEnvironmentVariable("N5_PHASE_GATE")=="1";
-    private sealed record PhaseOffer(PhaseActivityPlan Plan,Action? OnSelected);
+    private sealed record PhaseOffer(PhaseActivityPlan Plan,Action? OnSelected,UtilityWinnerLabel WinnerLabel);
     private static readonly HashSet<uint> PhaseFallenWalkers=[];
     private static readonly HashSet<(int Team,int Lane)> PhaseFallenGuardians=[];
     private static float PhaseLastClock=float.NegativeInfinity;
@@ -74,10 +74,10 @@ internal static partial class LeashingNativeController
         }
     }
     // Content supplies detached scored plans, committed through the SAME runner/movement/aim ports.
-    private static bool OfferPhasePlan(Actor a,PhaseActivityPlan plan,Action? onSelected=null)
+    private static bool OfferPhasePlan(Actor a,PhaseActivityPlan plan,Action? onSelected=null,UtilityWinnerLabel winnerLabel=default)
     {
         if(!PhaseGateEnabled||a.PhaseDecision is null)return false;
-        return a.PhaseOffers.TryAdd(a.PhaseDecision,plan.Option,plan.Score,new(plan,onSelected));
+        return a.PhaseOffers.TryAdd(a.PhaseDecision,plan.Option,plan.Score,new(plan,onSelected,winnerLabel.Family==UtilityWinnerFamily.Unlabelled?UtilityWinnerLabel.Phase(plan.Option):winnerLabel));
     }
     // Compatibility registration for non-movement actions (e.g. a confirmed shop request).
     private static bool OfferPhaseCandidate(Actor a,PhaseOption option,float score,string reason,Action apply)
@@ -93,6 +93,7 @@ internal static partial class LeashingNativeController
         {
             int i=a.PhaseOptionCount++;var p=offer.Plan;
             a.Options[i]=new(new(p.Kind,p.Focus,(int)p.Option*1000+p.CandidateId),Estimate.From(p.Score,SourceId.Utility));
+            a.WinnerLabels[i]=new(offer.WinnerLabel,p.Option,p.Point.HoldOnly,p.Fire);
             a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
             a.ActivityApproximate[i]=0;
         }

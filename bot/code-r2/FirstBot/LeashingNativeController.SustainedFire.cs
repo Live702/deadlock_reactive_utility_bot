@@ -80,7 +80,7 @@ internal static partial class LeashingNativeController
         {
             uint target=(uint)decision.Target.Value.Id.Value;bool rally=rallies.Contains(target);
             bool offered=OfferPhasePlan(a,new(rally?PhaseOption.JoinFight:PhaseOption.TankSupportedTower,ActivityKind.PressureStructure,point,target,true,
-                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91));
+                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91),winnerLabel:UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"));
             a.SustainedPressureCommit=offered&&!rally;
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }

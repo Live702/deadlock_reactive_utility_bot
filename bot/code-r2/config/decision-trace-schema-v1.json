@@ -185,6 +185,7 @@
     "executorMs"
   ],
   "researchReceiptLogs": {
+    "N5_UTILITY_WINNER": "schemaVersion 1; once immediately after each final utility Select returns, before activation; actor full handle/life/team/lane/tick/decision; exact registered RoamingOptionKind or EndingAction/objective or explicit always-open compatibility alias, producer, actual PhaseOption gate, raw activity/key, score/status, candidate index, hold/fire intent. Unknown and duplicate identity remain explicit. TakeDenySouls reports unlocked/eligible/registered/selected separately: this product has no selector producer for it. Critical detached payload, not routine trace thinning; existing loss accounting applies. Selection intent only, not execution/hit/deny/collection/win proof. See docs/2026.11.27-13.20_spec_utility-winner-diagnostic.md",
     "N5_NATIVE_TARGET_RECEIPT": "shared adapter before/after Enemy, chosen, SetEnemy-on-change, enemy-change time, actor/command/tick/phase; UNKNOWN retained",
     "N5_NATIVE_COMMAND_RECEIPT": "shared adapter before/after native masks and native yaw, final axes, actor/command/tick/phase; native view preserved",
     "N5_NATIVE_MOVE_RECEIPT": "shared adapter MoveTo request only; not adherence proof",

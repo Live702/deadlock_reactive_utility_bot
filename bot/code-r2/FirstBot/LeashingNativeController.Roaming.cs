@@ -197,7 +197,7 @@ internal static partial class LeashingNativeController
             var assessed=option.Assessment;var c=assessed.Candidate;
             if(Nav.GetNearestPoint(Vector(c.Destination),maxDistance:250,hull:0) is not{} point){refusals.Add(new(c.Kind.ToString(),c.Lane,c.Target,null,"Snap","NoPointWithin250"));continue;}
             var choice=new PositionChoice(true,(int)c.Id,PositionEstimate.From(point,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
-            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id),option.Selected))offered++;
+            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id),option.Selected,UtilityWinnerLabel.Roam(c.Kind)))offered++;
         }
         if(frame.Time>=memory.NextReceipt)
         {

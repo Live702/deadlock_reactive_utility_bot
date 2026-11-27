@@ -56,6 +56,7 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[9];
         internal float LastStructureDamage=float.NegativeInfinity,StructureRetreatBonus,StructureIncomingBonus,StructureWindupBonus;
 
+        internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
@@ -288,9 +289,11 @@ internal static partial class LeashingNativeController
                 a.ActivityTerms[i*ActivityTraceTermCount+2]+=bonus;
             }
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
+            a.WinnerLabels[i]=new(UtilityWinnerLabel.Legacy(choices[i]),HoldOnly:point.HasChoice?point.HoldOnly:null);
         }
         AppendPhaseOptions(a);
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
+        EmitUtilityWinner(a,selected);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
         if(SelectedPhaseOffer(a,selected.Key) is{} phaseOffer)
         {

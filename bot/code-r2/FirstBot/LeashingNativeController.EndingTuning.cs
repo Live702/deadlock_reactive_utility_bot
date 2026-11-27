@@ -187,7 +187,7 @@ internal static partial class LeashingNativeController
                         objective,route,support,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
                         scope="winning utility callback; not native adoption, shot, HP loss or victory"});
                 };
-            bool registered=isMid&&OfferPhasePlan(a,plan,onSelected);
+            bool registered=isMid&&OfferPhasePlan(a,plan,onSelected,UtilityWinnerLabel.End(c.Action,c.Kind));
             if(!isMid)preparedBases[c.Objective]=(plan,onSelected);
             attempts.Add(new{objective,route,support,kind=c.Kind.ToString(),action=c.Action.ToString(),reason=stage.Reason,registered,prepared=!isMid,entry.Target.GroundedFriendlyWaveTanking,
                 rawTuned=c.Score,structureCost=float.IsFinite(structure)?(float?)structure:null,hotStoveCost=float.IsFinite(hot)?(float?)hot:null,
@@ -200,7 +200,7 @@ internal static partial class LeashingNativeController
             if(!TryOffer(bases.First(e=>e.Candidate.Objective==c.Objective),false))return null;
             return preparedBases[c.Objective].Plan.Score;
         },out var chosen);
-        bool baseRegistered=hasBase&&OfferPhasePlan(a,preparedBases[chosen.Objective].Plan,preparedBases[chosen.Objective].Selected);
+        bool baseRegistered=hasBase&&OfferPhasePlan(a,preparedBases[chosen.Objective].Plan,preparedBases[chosen.Objective].Selected,UtilityWinnerLabel.End(chosen.Action,chosen.Kind));
         bool midRegistered=reserveMid&&TryOffer(mid!,true);
         uint bestRaw=bases.Count>0?(uint)bases[0].Candidate.Objective.Id.Value:0;
         if(GlobalVars.TickCount>=state.NextReceipt||state.LastObjective!=bestRaw)
