@@ -27,7 +27,7 @@ public sealed class CampTripState
 {
  public const float ReturnWaveScore=12;
  public const double MaximumTripSeconds=45,MissingRosterSeconds=2,ReturnTimeoutSeconds=30,RetrySeconds=8;
- public const double InspectionSeconds=8;
+ public const double InspectionSeconds=8,CommittedMissingRosterSeconds=4;
  private double inspectionAt=double.NaN;
  private BotSession owner;private bool begun;private CampTripPhase phase;private int camp=-1;private double started,lastFresh,last=double.NegativeInfinity,returnAt,notBefore,lostSince=double.NaN;private string? pendingReturn;
  private void Own(BotSession actor,double now)
@@ -63,8 +63,9 @@ public sealed class CampTripState
   if(phase==CampTripPhase.Farming)
   {
    if(o.RosterFresh)lastFresh=o.Now;
-   reason=o.Emergency?"EmergencyReturn":o.CampCleared?"ObservedClearReturn":o.UrgentWave?"CatchWaveReturn":o.Now-started>=MaximumTripSeconds?"TripBudgetReturn":o.Now-lastFresh>MissingRosterSeconds?"LostRosterReturn":"ContinueCamp";
-   if(reason!="ContinueCamp"){phase=CampTripPhase.Returning;returnAt=o.Now;}
+   // A committed camp resists the wave pull and short sight gaps; emergencies, clear and budget still end it.
+   reason=o.Emergency?"EmergencyReturn":o.CampCleared?"ObservedClearReturn":o.UrgentWave&&!o.Committed?"CatchWaveReturn":o.Now-started>=MaximumTripSeconds?"TripBudgetReturn":o.Now-lastFresh>(o.Committed?CommittedMissingRosterSeconds:MissingRosterSeconds)?"LostRosterReturn":o.Committed?"ContinueCommittedCamp":"ContinueCamp";
+   if(reason is not("ContinueCamp" or "ContinueCommittedCamp")){phase=CampTripPhase.Returning;returnAt=o.Now;}
   }
   if(phase==CampTripPhase.Returning)
   {
