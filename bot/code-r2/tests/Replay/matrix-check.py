@@ -1,7 +1,7 @@
 """Behavioral mutation runner: immutable goldens, scratch-only source changes.
 Build failure, missing anchors, and replay crashes are ERROR, never mutation kills.
 """
-import argparse, hashlib, json, shutil, subprocess, tempfile
+import argparse, hashlib, json, os, shutil, subprocess, tempfile
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--dotnet',default='dotnet');p.add_argument('--ids',default='');p.add_argument('--recorded-packet');p.add_argument('--recorded-profiles');a=p.parse_args()
 root=Path(__file__).resolve().parents[2]
@@ -19,7 +19,10 @@ def source_hash():
     h.update(str(file.relative_to(root)).encode());h.update(file.read_bytes())
  return h.hexdigest()
 source_before=source_hash()
-scratch=Path('/var/tmp/deadlock-scratch');scratch.mkdir(parents=True,exist_ok=True)
+project=next((p for p in (root,*root.parents) if (p/'command/global/CLAUDE.md').is_file() and (p/'bot').is_dir()),None)
+if project is None:raise SystemExit('REFUSED: project-local scratch root not found')
+scratch=project/'_scratch'/'n5-standing-matrix';scratch.mkdir(parents=True,exist_ok=True)
+os.environ['TMPDIR']=str(scratch)
 out=Path(tempfile.mkdtemp(prefix='n5-standing-matrix-',dir=scratch));tree=out/'subject'
 for part in ('FirstBot','config','src','tests/Replay','tests/ExecutorIndependence'):
  shutil.copytree(root/part,tree/part,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
