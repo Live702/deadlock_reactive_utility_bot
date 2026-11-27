@@ -4,6 +4,27 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==1&&args[0]=="checkpoint-self-test")
+    {Console.WriteLine(TapeJson.Write(CheckpointTests.Run()));return 0;}
+    if(args.Length==4&&args[0]=="boundary-replay")
+    {
+        var importer=new BoundaryImporter();importer.ReadProfiles(args[2]);
+        long rows=0,uncovered=0,diverged=0;
+        using(var output=new StreamWriter(new FileStream(args[3],FileMode.CreateNew,FileAccess.Write)))
+        {
+            foreach(string line in File.ReadLines(args[1]))
+            {
+                if(string.IsNullOrWhiteSpace(line))continue;
+                using var packet=System.Text.Json.JsonDocument.Parse(line);
+                var row=importer.Replay(packet.RootElement,Path.GetFileName(args[1]));
+                rows++;if(row.Verdict=="UNCOVERED")uncovered++;if(row.Verdict=="DIVERGED")diverged++;
+                output.WriteLine(TapeJson.Write(row));
+            }
+        }
+        Console.WriteLine(TapeJson.Write(new{verdict=diverged>0?"DIVERGED":rows==0||uncovered>0?"UNCOVERED":"PASS",rows,uncovered,diverged,
+            goldenVersion=GoldenSuite.Version,scope="pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}));
+        return diverged>0?1:rows==0||uncovered>0?2:0;
+    }
     if (args.Length == 1 && args[0] == "golden-check")
     { var report=GoldenSuite.CompareCases(); Console.WriteLine(TapeJson.Write(report)); return report.Verdict=="PASS"?0:report.Verdict=="DIVERGED"?1:2; }
     if (args.Length == 2 && args[0] == "freeze-goldens")
@@ -14,7 +35,7 @@ try
     }
     if (args.Length == 1 && args[0] == "self-test")
     {
-        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks() })); return 0;
+        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks() })); return 0;
     }
     if (args.Length == 4 && args[0] == "replay")
     {
