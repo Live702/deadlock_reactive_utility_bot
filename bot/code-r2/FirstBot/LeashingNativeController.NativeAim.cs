@@ -1,3 +1,4 @@
+using MetaBot.Perception.Legacy;
 using System.Diagnostics;
 using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
 using System.Numerics;
@@ -15,18 +16,8 @@ internal static partial class LeashingNativeController
     private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
     {
         if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
-        a.Scene.Tick=tick;a.Scene.SetTargets([]);
-        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
-        a.NativeCandidate[0]=target;
-        var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
-        var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
-        if(seen==null)return;
-        a.NativeChosen=seen.Handle;
-        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
-        Span<LeashTarget> targets=stackalloc LeashTarget[1];
-        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
-            tick,PerceptionRange.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
-        a.Scene.SetTargets(targets);
+        var context=new NativeFocusContext(pawn,a.NativeCandidate,a.Range,tick);
+        a.Perception.RefreshFocus(a.Scene,a.Activity,a.Focus,tick,in context,LegacyNativeFocusReader.Instance,ref a.NativeChosen);
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
@@ -56,15 +47,9 @@ internal static partial class LeashingNativeController
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
-        if(a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision)
-        {
-            if(pawn.BotBrain is{IsValid:true} urgentBrain){urgentBrain.Stop();hotOrderCancelled=true;}
-            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;a.NextPath=GlobalVars.CurTime;
-            a.AppliedUtilityUrgency=a.UtilityGoals.UrgentRevision;
-        }
         if(a.HotCancelNative)
         {
-            if(!hotOrderCancelled&&pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }
