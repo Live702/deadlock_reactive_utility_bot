@@ -456,6 +456,9 @@ def main():
         if PROFILE.get('fixedSwap'):
             from fixed_swap_profile import require_n1_evidence
             require_n1_evidence(PROFILE,'launch')
+        from launch_hold import HoldActive,require_no_hold
+        try:require_no_hold(PROFILE_PATH,CONTROL_ROOT.parent,'immediately before server process creation')
+        except HoldActive:manifest['heldBeforeLaunch']=True;raise
         process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
         leash_guard_at=time.monotonic()
         def capture_output():
