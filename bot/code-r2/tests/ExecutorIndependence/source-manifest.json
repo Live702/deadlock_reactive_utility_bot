@@ -1,27 +1,26 @@
 {
-  "schema": "executor-source-manifest-v1",
-  "head": "60e202b4b50530f11f8c5b5b2752ce10ac657417",
+  "schema": "exact-controller-method-extraction-v1",
   "methods": [
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static PositionChoice ChoosePoint(",
-      "sourceSha256": "94b37c90d28719287d6106fbc92448765ac6aeb15f2cd79c8c60bccd0a45d715",
+      "sourceSha256": "b9dcb593bb57af96e76c48d6252f8f22ce842767c863d420c23548955a0e8301",
       "extractedSha256": "935d793b42f58f134c47683298e9a527e00a6f0067c793391b2c787d30b5a25a",
-      "line": 264
+      "line": 267
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void PreparePoints(",
-      "sourceSha256": "94b37c90d28719287d6106fbc92448765ac6aeb15f2cd79c8c60bccd0a45d715",
+      "sourceSha256": "b9dcb593bb57af96e76c48d6252f8f22ce842767c863d420c23548955a0e8301",
       "extractedSha256": "263473d3d99b74c86032a8862ea9fd0f30a84e15ef24c24ed1a965d08193b463",
-      "line": 243
+      "line": 246
     },
     {
       "path": "FirstBot/LeashingNativeController.Structures.cs",
       "signature": "private static StructureDangerTerms ScoreStructurePoint(",
-      "sourceSha256": "a3c181f6613f33ad5373bd1fc05195ba243fc176bb512c1b8b7b3059b5a22b67",
-      "extractedSha256": "bc574dfe1dfb9e95158616441c285709f72d51af10192993bf459c71b31de409",
-      "line": 30
+      "sourceSha256": "437981456415ab493249142ed2b32d8838ab0b9117cb6fbf3b267f3cf4fe0985",
+      "extractedSha256": "7c1bb4d6046413d52756974da2d080951ca6a7405da397208bf027fcab5df153",
+      "line": 34
     },
     {
       "path": "FirstBot/LeashingNativeController.Delegation.cs",

@@ -86,6 +86,9 @@ internal static class Program
             // Route ownership is an explicit fixture premise, not a claimed native integration run.
             a.PathGoal=Vector3.Zero;a.StructureRouteCost=100;
             a.Follower=executor==LeashMovementExecutor.Ours?new():null;
+#pragma warning disable CS0618
+            a.Perception.AssessRoute(new(new(a.Handle),new(a.Life),new(a.Scene.Tick),a.Follower!=null,new(0,0,0),Bot.Contracts.OwnedValues<Bot.Contracts.WorldPoint>.Empty),new(a.Handle),new(a.Life),new(a.Scene.Tick),Vector3.Zero,[],a.DangerProfile);
+#pragma warning restore CS0618
             a.DangerTerms[0]=Subject.Structure(a,Vector3.Zero);
             scope="production private-route read -> position score -> utility intent; adapter-private route availability is a fixture premise";
         }

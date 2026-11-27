@@ -9,4 +9,7 @@
 <Target Name="ExtractPinnedControllerMethods" BeforeTargets="BeforeCompile">
   <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/extract.py&quot;" />
 </Target>
-</Project>
+<ItemGroup>
+<Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="HostBinding/LegacyPerceptionFacade.cs" />
+<ProjectReference Include="../../src/Contracts/Contracts.csproj" />
+</ItemGroup><ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup></Project>
