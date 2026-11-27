@@ -181,8 +181,9 @@ internal static partial class LeashingNativeController
     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
     {
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
-        foreach(int category in (EndingContentEnabled?new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Barrack,NativeCandidateInventory.Building,NativeCandidateInventory.Patron,NativeCandidateInventory.MidBoss}:new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker}))
-            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||EndingContentEnabled&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        bool endingCandidatesOpen=EndingCandidateScope.Open(EndingContentEnabled,a.PhaseDecision);
+        foreach(int category in EndingCandidateScope.Select<int>(EndingContentEnabled,a.PhaseDecision,OrdinarySensingCategories,EndingSensingCategories))
+            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||endingCandidatesOpen&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
@@ -205,8 +206,8 @@ internal static partial class LeashingNativeController
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
-            bool tower=fact.Kind==EntityKind.Structure||EndingContentEnabled&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
-            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker")&&!(EndingContentEnabled&&a.PhaseDecision?.IsUnlocked(Bot.Contracts.PhaseOption.BaseAssault)==true&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
+            bool tower=fact.Kind==EntityKind.Structure||endingCandidatesOpen&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker")&&!(endingCandidatesOpen&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
             float dps=tower?(EndingContentEnabled&&original.StructureRole=="shrine"?0:116):hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;

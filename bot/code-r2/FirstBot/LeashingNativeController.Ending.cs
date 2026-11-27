@@ -11,6 +11,8 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     private static readonly bool EndingContentEnabled=Environment.GetEnvironmentVariable("N5_ENDING_CONTENT")=="1";
+    private static readonly int[] OrdinarySensingCategories=[NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker];
+    private static readonly int[] EndingSensingCategories=[..OrdinarySensingCategories,NativeCandidateInventory.Barrack,NativeCandidateInventory.Building,NativeCandidateInventory.Patron,NativeCandidateInventory.MidBoss];
     private sealed class EndingState
     {
         internal uint Life;
@@ -22,7 +24,7 @@ internal static partial class LeashingNativeController
 
     static partial void CollectEndingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
-        if(!EndingContentEnabled||!a.Scene.Self.HasValue||!a.SelfPoseKnown||!gate.IsUnlocked(PhaseOption.BaseAssault)||a.PhaseObservation is not{} phase)return;
+        if(!EndingCandidateScope.Open(EndingContentEnabled,gate)||!a.Scene.Self.HasValue||!a.SelfPoseKnown||!gate.IsUnlocked(PhaseOption.BaseAssault)||a.PhaseObservation is not{} phase)return;
         var state=a.Ending;
         if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.NextReceipt=0;}
         var sit=new EndingSituation(phase.Envelope,true,a.Team,World(a.Scene.Self.Value),
