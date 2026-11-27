@@ -124,6 +124,7 @@ internal static partial class LeashingNativeController
         if(name!="leash-"+loadedPersona)throw new InvalidOperationException("Loaded persona does not match selected resource");
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
+        ArmWalkerDamageEvidence(actor);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_PERSONA_LOADED",new{actor=actor.Handle,life=actor.Life,team=actor.Team,lane,resource=name,loadedPersona,executor=actor.Executor.ToString(),source="actual parsed embedded profile; Register uses fixture resolver"});
         FixtureBotDisplayNames.Apply(pawn,new(actor.Team,lane),actor.Executor,loadedPersona);
         EmitStructureProfile(actor);
@@ -136,7 +137,7 @@ internal static partial class LeashingNativeController
     {if(Controllers.TryGetValue(controller,out var known)){lane=known.Lane;return true;}lane=0;return false;}
     internal static void Deleted(uint handle)
     {
-        if(Actors.Remove(handle,out var actor)){actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
+        if(Actors.Remove(handle,out var actor)){CloseWalkerDamageEvidence(actor,"removed");actor.Runner.Yield(Context(actor));Scheduler.Remove(handle);actor.Profile.Dispose();}
         Controllers.Remove(handle);
     }
     internal static void Reset()
@@ -195,6 +196,7 @@ internal static partial class LeashingNativeController
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
         PrioritizeCampSensing(a);
         PrioritizeSustainedStructureSensing(a,self);
+        PrioritizeEndingSensing(a,self);
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
@@ -523,9 +525,11 @@ internal static partial class LeashingNativeController
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){FlushNativeAbilityCounts(true);FinishTowerTrade();if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our MoveTo calls and delegated cancellation intents; common owner may coalesce Stops; not private Valve replans or physical adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){FinishWalkerDamageEvidence();FlushNativeAbilityCounts(true);FinishTowerTrade();if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our MoveTo calls and delegated cancellation intents; common owner may coalesce Stops; not private Valve replans or physical adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
+        ObserveWalkerStompCastEvidence(e);
+        ObserveWalkerDamageEvidence(e);
         ObserveStructureSignal(e);
         ObserveHeroFinisherShot(e);
         if(LeashAiGuard.NativeAim)ObserveNativeEvent(e);

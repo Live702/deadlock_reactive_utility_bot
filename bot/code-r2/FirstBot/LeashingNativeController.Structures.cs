@@ -87,6 +87,7 @@ internal static partial class LeashingNativeController
             // Typed event data is projected only for this actor's current visible structure capability.
             if(!a.VisibleWalkerAt.TryGetValue(handle,out var at)||now<at||now-at>TeamKnowledge.MaximumNativeAge)continue;
             if(cast.Ability?.AbilityName!="citadel_ability_tier2boss_stomp")continue;
+            RecordAdmittedWalkerStomp(a,handle,now);
             a.SeenStompUntil[handle]=now+StructureDanger.NominalWindup;a.NextPlan=now;
             if(WalkerSlamAvoidanceEnabled)
             {
