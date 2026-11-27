@@ -31,6 +31,7 @@ for signature in ['private static TimePoint UtilityNow(', 'private static WorldP
     else:add(path,signature)
 line=next(s.strip() for s in src.splitlines() if 'private static readonly ArrivalTolerance CommonArrival=' in s)
 parts.append(line)
+parts.append(next(s.strip() for s in src.splitlines() if 'private const float CommonReacquireDistance=' in s))
 source=(ROOT/'FirstBot/LeashingNativeController.PositionValue.cs').read_text()
 line=next(s.strip() for s in source.splitlines() if 'private static bool PositionValueEnabled(' in s)
 parts.append(line);manifest.append({'path':'FirstBot/LeashingNativeController.PositionValue.cs','extractedSha256':hashlib.sha256(line.encode()).hexdigest(),'kind':'exact source line'})

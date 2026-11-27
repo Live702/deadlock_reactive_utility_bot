@@ -100,7 +100,7 @@ public static class PositionalScorer
                 age:MathF.Max(c.Point.Age,MathF.Max(c.Fields.ExpectedDamage.Age,MathF.Max(c.Fields.Safety.Age,MathF.Max(c.Attractor.Age,c.Travel.Age)))),estimated:true):default;
             if(reason==PositionReason.Scored&&!score.HasValue){reason=PositionReason.InvalidConfiguration;d=s=attractor=t=0;}
             if(reason==PositionReason.InvalidConfiguration)aggregate=reason;
-            else if(reason is PositionReason.MechanicallyUnavailable or PositionReason.RetiredUtilityGoal&&aggregate==PositionReason.SnapUnready)aggregate=reason;
+            else if((reason is PositionReason.MechanicallyUnavailable or PositionReason.RetiredUtilityGoal)&&aggregate==PositionReason.SnapUnready)aggregate=reason;
             else if(aggregate!=PositionReason.InvalidConfiguration&&reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel)aggregate=reason;
             deferred|=reason==PositionReason.SnapUnready&&c.Point.Status==EstimateStatus.Deferred;
             knowledgeMissing|=reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel||reason==PositionReason.SnapUnready&&c.Point.Status!=EstimateStatus.Deferred;

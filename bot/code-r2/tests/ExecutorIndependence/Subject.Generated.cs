@@ -104,7 +104,7 @@ private static PositionEstimate CommonCommittedGoal(Actor a)
 
 private static bool CommonReacquire(Actor a,Vector3 point)
         =>a.SelfPoseKnown&&a.Scene.Self.HasValue&&Vector3.Distance(a.Scene.Self.Value,point)>CommonArrival.Position.Value
-            &&(a.UtilityGoals.ThreatOverride||Vector3.Distance(a.Scene.Self.Value,point)>GoalDelegationProfile.Default.StandReacquireDistance);
+            &&(a.UtilityGoals.ThreatOverride||Vector3.Distance(a.Scene.Self.Value,point)>CommonReacquireDistance);
 
 private static bool ProductiveCurrentHold(Actor a,int purpose,Vector3 point)
     {
@@ -145,7 +145,9 @@ internal static void SetDelegatedThreatOverride(uint actor,bool active)
         owned.UtilityGoals.SetThreat(active||recent);
     }
 
-private static readonly ArrivalTolerance CommonArrival=new(new(GoalDelegationProfile.Default.Arrival),default,DistanceMetric.SpatialXYZ,new(0));
+private static readonly ArrivalTolerance CommonArrival=new(new(50),default,DistanceMetric.SpatialXYZ,new(0));
+
+private const float CommonReacquireDistance=600;
 
 private static bool PositionValueEnabled(Actor a)=>a.SelfPoseKnown; // Common utility equations for every execution adapter.
 

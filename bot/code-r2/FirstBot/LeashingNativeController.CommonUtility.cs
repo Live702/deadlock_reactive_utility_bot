@@ -11,7 +11,9 @@ internal static partial class LeashingNativeController
     // Legacy-host identity mapping; these owned IDs are not native handles.
     private static ulong nextUtilityBotId;
     private static ulong utilityMatchGeneration=1;
-    private static readonly ArrivalTolerance CommonArrival=new(new(GoalDelegationProfile.Default.Arrival),default,DistanceMetric.SpatialXYZ,new(0));
+    // Shared policy configuration copied from legacy declared priors; never read an adapter profile.
+    private static readonly ArrivalTolerance CommonArrival=new(new(50),default,DistanceMetric.SpatialXYZ,new(0));
+    private const float CommonReacquireDistance=600;
     private static TimePoint UtilityNow()=>new(new(GlobalVars.TickCount),new(GlobalVars.CurTime),default);
     private static WorldPoint World(Vector3 value)=>new(value.X,value.Y,value.Z);
     private static Vector3 Vector(WorldPoint value)=>new(value.X,value.Y,value.Z);
@@ -40,7 +42,7 @@ internal static partial class LeashingNativeController
         =>a.UtilityGoals.Incumbent is{HasValue:true} incumbent?PositionEstimate.From(Vector(incumbent.Value),SourceId.Utility,estimated:true):default;
     private static bool CommonReacquire(Actor a,Vector3 point)
         =>a.SelfPoseKnown&&a.Scene.Self.HasValue&&Vector3.Distance(a.Scene.Self.Value,point)>CommonArrival.Position.Value
-            &&(a.UtilityGoals.ThreatOverride||Vector3.Distance(a.Scene.Self.Value,point)>GoalDelegationProfile.Default.StandReacquireDistance);
+            &&(a.UtilityGoals.ThreatOverride||Vector3.Distance(a.Scene.Self.Value,point)>CommonReacquireDistance);
     private static bool ProductiveCurrentHold(Actor a,int purpose,Vector3 point)
     {
         if(purpose==2||a.UtilityGoals.ThreatOverride||!a.SelfPoseKnown||!a.Scene.Self.HasValue||a.Dps<=0

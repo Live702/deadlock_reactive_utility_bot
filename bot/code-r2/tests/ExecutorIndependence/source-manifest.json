@@ -5,14 +5,14 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static PositionChoice ChoosePoint(",
-      "sourceSha256": "64216fa55e6b6cc710e679516d3b078e990ea404703cd51b5836d18f28de6442",
+      "sourceSha256": "7b0f4d9ffbac35e778ae3d536131c0ff0356b6f1f2bc090efceb17fa231b02a0",
       "extractedSha256": "fa15d7e1ac7eedc0bb850fe9162f424a322921d2afb996bd8efaf1ec0e9a1f99",
       "line": 265
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void PreparePoints(",
-      "sourceSha256": "64216fa55e6b6cc710e679516d3b078e990ea404703cd51b5836d18f28de6442",
+      "sourceSha256": "7b0f4d9ffbac35e778ae3d536131c0ff0356b6f1f2bc090efceb17fa231b02a0",
       "extractedSha256": "5ea65ad071d07273b3491e1c48abdc4b5f77967ea75f9e18ffa74c246cef4b7d",
       "line": 244
     },
@@ -46,23 +46,23 @@
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "private static void BeginCommonUtility(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "f60de8474698c6acf665e554f9b4d979da80705886a6a7abe6baebe979defb22",
-      "line": 19
+      "line": 21
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "private static Fact<T> CurrentOwnFact<T>(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "b358302b5466047b8ef4073c70896edf3b4c430811bd959e704a8180a6005013",
-      "line": 23
+      "line": 25
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "private static void ObserveCommonGoalCompletion(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "b43bb7fa37a0b023368af4a09b421198a811ee1f27751e487b8d8629a4d1c874",
-      "line": 31
+      "line": 33
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
@@ -72,14 +72,14 @@
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "private static bool CommonReacquire(",
-      "extractedSha256": "fb065b8676c3171888498c3ca4d41c323a95ad6ae25d0b5a4834cdb3485af8d2"
+      "extractedSha256": "fdc4417451410279d473a1203802c032f41416d4e6f0e1e0b41cb55c42d3467e"
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "private static bool ProductiveCurrentHold(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "a70e4f9dfca270ea7ae41c696996e664c4beef94b9f0065522e378141a01db6f",
-      "line": 44
+      "line": 46
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
@@ -89,23 +89,23 @@
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "private static void ApplyCommonSelectedGoal(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "b8b1142b1403e6bb177a6a7a96c99728211a5f3b3efb6ab3232dcadc60c62574",
-      "line": 55
+      "line": 57
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "internal static void InvalidateDelegatedGoal(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "9ce450f141b2a8aa7fd4cc0b1a24e2904eda5a496eb3263b960d2d526ad84258",
-      "line": 69
+      "line": 71
     },
     {
       "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
       "signature": "internal static void SetDelegatedThreatOverride(",
-      "sourceSha256": "26697ddbd21757f73497c75615575514dd96f9f57afc751c60bab1c1c6b94085",
+      "sourceSha256": "d620c427f000c24e4f5787349e08023a7a8dd359c258c8635d41b52f9cd40cef",
       "extractedSha256": "6bbd43835402e205c416c28e2d7bf2e8baf3e847d81a29ff7de551f5804d7be7",
-      "line": 71
+      "line": 73
     },
     {
       "path": "FirstBot/LeashingNativeController.PositionValue.cs",

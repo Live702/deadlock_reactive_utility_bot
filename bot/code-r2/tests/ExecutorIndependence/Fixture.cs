@@ -9,7 +9,7 @@ using MetaBot.Decision.Positioning;
 namespace Bot.Replay.ExecutorIndependence;
 // Inert engine read providers only: no game assembly, plugin, native call or process is loaded.
 internal sealed class CCitadelPlayerPawn { public Vector3 Position=Vector3.Zero; }
-internal static class GlobalVars { public static float CurTime; public static int TickCount=1; }
+internal static class GlobalVars { public static float CurTime; public static int TickCount=640; }
 internal static class Nav
 {
     public static readonly List<Vector3> Queries=[];
@@ -41,7 +41,7 @@ internal static partial class Subject
         internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[9];
         internal readonly float[] CommitmentCosts=new float[9];
         internal PositionNetTerms[] LastNet=[];internal HoldPositionTerms[] LastHold=[];
-        internal Actor(){HoldHistory=new(NetProfile);Scene.Actor=Handle;Scene.Alive=true;Scene.Tick=1;Scene.Self=P(Vector3.Zero,SourceId.OwnNative);}
+        internal Actor(){HoldHistory=new(NetProfile);Scene.Actor=Handle;Scene.Alive=true;Scene.Tick=640;Scene.Self=P(Vector3.Zero,SourceId.OwnNative);}
     }
     internal static readonly Dictionary<uint,Actor> Actors=[];
     private static PositionShot[] CurrentPositionShots(Actor a)=>a.Shots.ToArray();

@@ -83,8 +83,8 @@ public sealed class CommonGoalState
     private bool CurrentFact<T>(Fact<T>? fact)=>fact is{State:KnowledgeState.Known,Value.HasValue:true}
         &&fact.Value.Value is not null&&fact.Evidence.Source==EvidenceSource.OwnObservable&&fact.Evidence.Validity.Captured.Tick==now.Tick
         &&fact.Evidence.Validity.Captured.Simulation==now.Simulation&&fact.Evidence.Validity.ExpiresAfterTick.Value>=now.Tick.Value
-        &&fact.Evidence.Evidence.Id.Value!=0;
-    private static bool Valid(ArrivalTolerance value)=>value.Metric is DistanceMetric.PlanarXY or DistanceMetric.SpatialXYZ&&!value.Orientation.HasValue&&float.IsFinite(value.Position.Value)&&value.Position.Value>=0
+        &&fact.Evidence.Evidence.Id.Value!=0&&fact.Evidence.Evidence.Audit.Value!=0&&fact.Evidence.Evidence.Observation.Value!=0;
+    private static bool Valid(ArrivalTolerance value)=>(value.Metric is DistanceMetric.PlanarXY or DistanceMetric.SpatialXYZ)&&!value.Orientation.HasValue&&float.IsFinite(value.Position.Value)&&value.Position.Value>=0
         &&double.IsFinite(value.StableFor.Value)&&value.StableFor.Value>=0;
     public static bool Finite(WorldPoint point)=>float.IsFinite(point.X)&&float.IsFinite(point.Y)&&float.IsFinite(point.Z);
     public static bool Equivalent(WorldPoint a,WorldPoint b,ArrivalTolerance value)

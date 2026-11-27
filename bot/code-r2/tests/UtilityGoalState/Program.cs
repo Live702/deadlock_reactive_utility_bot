@@ -29,6 +29,8 @@ static class Tests
         Check(!Complete(s,time:Now(11,1.1)),"future observation rejected");
         Check(!Complete(s,time:Now(9,.9)),"stale observation rejected");
         Check(!Complete(s,state:KnowledgeState.Estimated),"estimated completion not arrival");
+        var validPose=Known(new WorldPose(Goal,default));var noEvidence=validPose with{Evidence=validPose.Evidence with{Evidence=default}};
+        Check(!s.Complete(s.Actor,Known(new MovementGoalResult(first,MovementGoalResultKind.GoalCompletedChooseNext,new(true,new EventId(1)))),noEvidence,Known(new Seconds(0))),"missing evidence cannot certify arrival");
         Check(!Complete(s,at:new(0,0,0)),"distant pose not arrival");
         Check(Complete(s,at:new(1000,0,100)),"planar goal arrival ignores Z by declared metric");
         Check(!s.Current.HasValue&&!s.MayRetainIncumbent&&s.RetirementCount==1,"completed goal retired before retention");
