@@ -225,6 +225,17 @@
           "replace": "if(lifeChanged){LastRetaskAttemptGameTime=null;retaskUsed=false;"
         }
       ]
+    },
+    {
+      "id": "C7-capture-end-not-wired",
+      "reason": "actual Finish prefix must close unresolved W1 latency",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.cs",
+          "anchor": "foreach(var held in Actors.Values)CloseHoldTelemetry(held);",
+          "replace": "foreach(var held in Actors.Values){_ = held;}"
+        }
+      ]
     }
   ]
 }

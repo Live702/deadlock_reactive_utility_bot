@@ -8,10 +8,13 @@ def block(text,signature):
   elif token.group()=='}':depth-=1
   if depth==0:return text[start:opening+token.end()]
  raise ValueError(signature)
-paths=['FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs','FirstBot/Movement/Legacy/NoTranslationStopOwner.cs','FirstBot/Decision/Motor/GoalDelegationAdapter.cs','FirstBot/Decision/Motor/NativeMovementOrder.cs','FirstBot/LeashingNativeController.cs','FirstBot/ValveAimResearchAdapter.cs','FirstBot/LeashingNativeController.StopSeam.cs','FirstBot/Movement/Legacy/OwnArrivalInhibit.cs']
+paths=['FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.HoldDelivery.cs','FirstBot/Movement/Legacy/HoldDeliveryState.cs','FirstBot/Movement/Legacy/NoTranslationStopOwner.cs','FirstBot/Decision/Motor/GoalDelegationAdapter.cs','FirstBot/Decision/Motor/NativeMovementOrder.cs','FirstBot/LeashingNativeController.cs','FirstBot/ValveAimResearchAdapter.cs','FirstBot/LeashingNativeController.StopSeam.cs','FirstBot/Movement/Legacy/OwnArrivalInhibit.cs','FirstBot/LeashingNativeController.cs']
 pins={p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in paths}
 native=(root/paths[0]).read_text();delegation=(root/paths[1]).read_text();adapter=(root/'FirstBot/ValveAimResearchAdapter.cs').read_text()
 full=block(native,'private static bool ApplyNativeAim(')
+finish=block((root/'FirstBot/LeashingNativeController.cs').read_text(),'internal static void Finish(')
+finishPrefix=finish[finish.index('{')+1:finish.index('foreach(var a in Actors.Values)EvidenceJournalWorker')]
+finishBoundary='internal static void FinishBoundary(){'+finishPrefix+'}\n'
 delmethod=block(delegation,'private static bool ApplyDelegatedMovement(')
 delmethod=delmethod[:delmethod.index('        if(order.Action!=DelegationAction.None')]+ '\n_=cancelledBeforeMove;return true;\n}'
 start=native.index('        bool ownCommandGuard=');end=native.index('        if(CommandReceiptSampler.ShouldEmit',start)
@@ -21,7 +24,7 @@ arrivalFlag=next(line for line in native.splitlines() if 'private static readonl
 text='''// Exact production NativeAim frame method, delegated actuator prefix and final command composition slice.
 // SDK/perception/aim value providers are inert; diagnostics beyond delegated request prefix excluded.
 using System.Numerics;using System.Diagnostics;using DeadworksManaged.Api;using MetaBot.Decision;using MetaBot.Decision.Motor;using MetaBot.Decision.Activities;
-internal static partial class LeashingNativeController {\n'''+flag+'\n'+arrivalFlag+'\n'+full+'\n'+delmethod+'\n'+command+'\n}\n'
+internal static partial class LeashingNativeController {\n'''+flag+'\n'+arrivalFlag+'\n'+full+'\n'+finishBoundary+'\n'+delmethod+'\n'+command+'\n}\n'
 receipt=adapter[adapter.index('    public sealed record CommandReceipt('):adapter.index('\n\n',adapter.index('    public sealed record CommandReceipt('))]
 text+='internal static class ValveAimResearchAdapter {\n'+receipt+'\n'+'\n'.join(block(adapter,sig) for sig in ['public static CommandReceipt ComposeNative(','public static CommandReceipt ObserveCommand(','public static bool TryProjectAxes('])+'\npublic static ulong MaskButtons(ulong nativeButtons)=>nativeButtons & (ulong)(InputButton.Attack|InputButton.Reload);\ninternal static string RequestValveMove(CCitadelPlayerPawn pawn,Vector3 goal,bool run,float tolerance){pawn.BotBrain!.MoveTo();return "REQUESTED: inert native port";}\n}\n'
 if '--review-repin' in sys.argv:

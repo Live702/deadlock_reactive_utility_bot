@@ -1,5 +1,5 @@
 {
-  "reason": "cleared W1 and actual final-flush lifecycle, common arrival handoff tests",
+  "reason": "compile actual Finish prefix, kill missing capture-end binding",
   "sources": {
     "FirstBot/LeashingNativeController.NativeAim.cs": "bc73a41a87836d8dc9f84a9e0f6a725796d6d8960590e165c854315c6c8f32b6",
     "FirstBot/LeashingNativeController.Delegation.cs": "05442b047bb454b497350d03ee9e6b06217bfcccd575297fc12cefb3b1fcbc03",
