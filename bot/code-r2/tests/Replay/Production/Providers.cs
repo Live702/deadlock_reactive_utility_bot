@@ -13,6 +13,7 @@ using MetaBot.Decision.Selection;
 using MetaBot.Decision.Trace;
 namespace Bot.Replay.Production;
 
+public sealed record ResolverAnswer(string Name,uint RequestedHandle,bool Resolved,int Reference,bool? Valid=null,bool? Alive=null);
 public sealed record EntityValue(uint Handle,int Team,Vector3 Position,string Kind,bool Valid=true,int? Category=null,
     bool HandleCaptured=true,bool TeamCaptured=true,bool PositionCaptured=true,bool ValidCaptured=true,bool? StructureCaptured=null,int Reference=0);
 public sealed record PawnValue(uint Handle,int Team,Vector3 Position,Vector3 Eye,int Health,int MaximumHealth,bool Alive,
@@ -25,7 +26,7 @@ public sealed record ControllerFrame(string Schema,string Run,uint Actor,uint Li
     float CurTime,float FrameTime,bool Reset,bool Complete,string[] MissingInputs,string ProfileId,int Team,int Lane,
     LeashMovementExecutor Executor,PositionEstimate Home,bool Plan,bool Apply,PawnValue Pawn,EntityValue[] Inventory,
     PolicyFrame PlanObservation,PolicyFrame? AimObservation,Vector3[] LanePoints,SnapAnswer[] Snaps,
-    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? GuardianRangeCaptured=null)
+    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? GuardianRangeCaptured=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ResolverAnswer[]? Resolvers=null)
 {
     public const string Version="production-controller-tape-v2";
 }
@@ -33,7 +34,7 @@ internal sealed class MissingAnswer(string message):Exception(message);
 internal static class Input
 {
     internal static ControllerFrame Current=null!;
-    internal static int SnapIndex;
+    internal static int SnapIndex,ResolverIndex;
     internal static bool UtilityReads=true,WeaponBoundBefore;
     internal static T Answer<T>(string name,T value)=>UtilityReads?UtilityBoundaryCapture.Tap(name,value):value;
     internal static T EntityAnswer<T>(CBaseEntity entity,string name,T value)=>!UtilityReads?value:entity is CCitadelPlayerPawn?Answer("pawn."+name,value):UtilityBoundaryCapture.TapEntity("candidate."+name,entity,value);
@@ -41,7 +42,7 @@ internal static class Input
     internal static readonly List<(int Category,CBaseEntity Entity)> Candidates=[];
     internal static void Set(ControllerFrame frame)
     {
-        UtilityReads=true;Current=frame;SnapIndex=SnapCalls=PlanCaptures=AimCaptures=0;
+        UtilityReads=true;Current=frame;ResolverIndex=0;SnapIndex=SnapCalls=PlanCaptures=AimCaptures=0;
         CBaseEntity.Entities.Clear();Candidates.Clear();
         foreach(var e in frame.Inventory)
         {
@@ -61,17 +62,37 @@ internal static class Input
 internal class CBaseEntity
 {
     internal static readonly Dictionary<uint,CBaseEntity> Entities=[];
-    internal EntityValue? Recorded;internal bool WeaponPrimary;
+    internal EntityValue? Recorded;internal bool WeaponPrimary,ResolvedTarget;
+    internal uint RawHandle=>handle;
     private uint handle;private int team;private bool valid=true;private Vector3 position;private object schema=new();
     internal uint EntityHandle {get=>Recorded is{HandleCaptured:false}?throw new MissingAnswer("unrecorded candidate.EntityHandle"):Input.EntityAnswer(this,"EntityHandle",handle);set=>handle=value;}
     internal int TeamNum {get=>Recorded is{TeamCaptured:false}?throw new MissingAnswer("unrecorded candidate.TeamNum"):Input.EntityAnswer(this,"TeamNum",team);set=>team=value;}
-    internal bool IsValid {get=>Recorded is{ValidCaptured:false}?throw new MissingAnswer("unrecorded candidate.IsValid"):WeaponPrimary?Input.Answer("own-primary-valid",valid):Input.EntityAnswer(this,"IsValid",valid);set=>valid=value;}
+    internal bool IsValid {get=>Recorded is{ValidCaptured:false}?throw new MissingAnswer("unrecorded candidate.IsValid"):WeaponPrimary?Input.Answer("own-primary-valid",valid):ResolvedTarget?UtilityBoundaryCapture.TapEntity("target.IsValid",this,valid):this is CCitadelPlayerPawn&&Input.Current.Phase==2?UtilityBoundaryCapture.TapEntity("command-pawn.IsValid",this,valid):Input.EntityAnswer(this,"IsValid",valid);set=>valid=value;}
     internal Vector3 Position {get=>Recorded is{PositionCaptured:false}?throw new MissingAnswer("unrecorded candidate.Position"):Input.EntityAnswer(this,"Position",position);set=>position=value;}
     internal object Schema {get=>Recorded is{Category:not null,StructureCaptured:null}?throw new MissingAnswer("unrecorded candidate schema-group answer"):CaptureSchema();set=>schema=value;}
     private object CaptureSchema(){if(WeaponPrimary){UtilityBoundaryCapture.Current?.WeaponStep("PrimarySchema",schema is global::Bot.Replay.Production.Schema.CCitadel_Ability_PrimaryWeapon);return schema;}if(Input.UtilityReads&&this is not CCitadelPlayerPawn)UtilityBoundaryCapture.TapEntity("candidate.is-structure",this,schema is global::Bot.Replay.Production.Schema.CNPC_TrooperBoss or global::Bot.Replay.Production.Schema.CNPC_Boss_Tier2);return schema;}
     internal int MaximumHealth=100;
     internal int GetMaxHealth()=>Input.Answer("pawn.GetMaxHealth()",MaximumHealth);
-    internal static CBaseEntity? FromHandle(uint h)=>Entities.GetValueOrDefault(h);
+    internal static CBaseEntity? FromHandle(uint h)
+    {
+        if(Input.Current.Resolvers is not{} answers)return Entities.GetValueOrDefault(h);
+        if(Input.ResolverIndex>=answers.Length)throw new MissingAnswer("unrecorded native resolver call");
+        var answer=answers[Input.ResolverIndex++];
+        if(answer.RequestedHandle!=h)throw new MissingAnswer("native resolver handle/order mismatch");
+        CBaseEntity? value=null;
+        if(answer.Resolved)
+        {
+            if(answer.Name=="owned-pawn-resolve")
+            {
+                value=Entities.GetValueOrDefault(h)??throw new MissingAnswer("owned resolved pawn provider");
+                value.IsValid=answer.Valid??false;((CCitadelPlayerPawn)value).IsAlive=answer.Alive??false;
+            }
+            else value=new(){EntityHandle=h,IsValid=answer.Valid??false,ResolvedTarget=true,
+                Recorded=new(h,0,default,"opaque-resolved",answer.Valid??false,-1,true,false,false,answer.Valid.HasValue,null,answer.Reference)};
+        }
+        if(Input.UtilityReads)UtilityBoundaryCapture.TapResolved(answer.Name,h,value);
+        return value;
+    }
     internal static T? FromHandle<T>(uint h) where T:CBaseEntity=>FromHandle(h) as T;
 }
 internal sealed class CCitadelPlayerPawn:CBaseEntity
@@ -80,7 +101,7 @@ internal sealed class CCitadelPlayerPawn:CBaseEntity
     internal Vector3 EyePosition {get=>Input.Current.Pawn.EyeCaptured?Input.Answer("pawn.EyePosition",eyePosition):throw new MissingAnswer("unrecorded own EyePosition read");set=>eyePosition=value;}
     private int health;private bool alive=true;
     internal int Health{get=>Input.Answer("pawn.Health",health);set=>health=value;}
-    internal bool IsAlive{get=>Input.Answer("pawn.IsAlive",alive);set=>alive=value;}
+    internal bool IsAlive{get=>Input.Current.Phase==2&&Input.UtilityReads?UtilityBoundaryCapture.TapEntity("command-pawn.IsAlive",this,alive):Input.Answer("pawn.IsAlive",alive);set=>alive=value;}
     internal Vector3 AbsVelocity=>Input.Current.Velocity??throw new MissingAnswer("own native velocity");
     private Body? body;
     internal Body? BodyComponent{get{Input.Answer("own-scene-node",body?.SceneNode!=null);return body;}set=>body=value;}
@@ -201,7 +222,7 @@ internal static class PluginFrameCosts {internal static bool WindowEnded=false;}
 internal sealed class ValveAimResearchAdapter
 {
     internal sealed record Receipt(uint Chosen,uint? EnemyBefore,uint? EnemyAfter,string Status,bool? DisagreesBefore,bool? DisagreesAfter,bool? EnemyChangedBetweenSamples);
-    internal Receipt TickTarget(CCitadelPlayerPawn pawn,CBaseEntity chosen)=>new(chosen.EntityHandle,null,chosen.EntityHandle,"copied inert actuator",false,false,false);
+    internal Receipt TickTarget(CCitadelPlayerPawn pawn,CBaseEntity chosen)=>new(chosen.RawHandle,null,chosen.RawHandle,"copied inert actuator",false,false,false);
 }
 internal static class EvidenceJournalWorker {internal static void EnqueueDiagnostic(string marker,object value){} }
 internal static partial class ProductionSubject
@@ -244,7 +265,7 @@ internal static partial class ProductionSubject
             if(seed.SeenStompUntil!=null)foreach(var entry in seed.SeenStompUntil)a.SeenStompUntil[entry.Key]=entry.Value;
             if(seed.InvalidateDelegatedGoal)InvalidateDelegatedGoal(a.Handle);
         }
-        var pawn=(CCitadelPlayerPawn)CBaseEntity.FromHandle(f.Actor)!;
+        var pawn=(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor];
         foreach(var damage in f.Damage)
         {
             RecordHotStoveDamage(a,pawn,(int)damage.Applied);
@@ -253,6 +274,7 @@ internal static partial class ProductionSubject
         if(f.Plan){LastSelection=null;Plan(a,pawn);}
         if(f.Apply)Apply(pawn,new());
         beforeSnapshot?.Invoke();
+        if(f.Resolvers is{} resolverAnswers&&Input.ResolverIndex!=resolverAnswers.Length)throw new MissingAnswer("unconsumed native resolver answers");
         if(!f.ConstructedIdentitySnaps&&Input.SnapIndex!=f.Snaps.Length)throw new MissingAnswer("unconsumed native snap answers");
         if(a.Runner.FaultCount!=0)throw new InvalidDataException("Production activity fault");
         var state=JsonSerializer.SerializeToElement(new {curTime=f.CurTime,frameTime=f.FrameTime,context=Context(a),a.Focus,a.Activity,a.LastFace,a.TargetAt,a.EnteredAt,a.CommittedGoal,a.Front,a.Wave,a.OwnGuardian,a.EnemyGuardian,

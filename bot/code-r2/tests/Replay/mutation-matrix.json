@@ -165,8 +165,7 @@
     "scenario": "S-STRUCT-DMG-DLG",
     "gate": "EI-boundary",
     "verdict": "KILL",
-    "status": "OPEN",
-    "authority": "n2 2026.11.26-20.06.02; awaiting n6 recent-structure Delegation case"
+    "authority": "n2 2026.11.26-20.37.39; n9 2026.11.26-20.39.43; a0cd9a1 actual recent-structure delegated-execution EI case"
   },
   {
     "id": "L8",
