@@ -5,7 +5,7 @@ using MetaBot.Model;
 namespace Bot.Replay.Production;
 internal static partial class ProductionSubject
 {
-    internal static (JsonElement Packet,string ProfileLine) RecordConstructedPlan(bool retained=false)
+    internal static (JsonElement Packet,string ProfileLine) RecordConstructedPlan(bool retained=false,string bindStatus="AlreadyBound",bool actualHooks=false)
     {
         var f=ControllerTests.ExampleFrames()[0] with{Apply=false};var profile=ControllerTests.Profile();
         var tower=new ObservedEntity(4,3,new(1800,0,0),"Structure",Alive:true,Lane:1,StructureRange:1300,
@@ -14,16 +14,17 @@ internal static partial class ProductionSubject
         var observation=f.PlanObservation with{AdmittedEntities=f.PlanObservation.AdmittedEntities.Append(tower).ToArray()};
         f=f with{PlanObservation=observation,Inventory=[..f.Inventory,new(4,3,tower.Position,"guardian")],
             Executor=retained?MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation:f.Executor};
+        f=f with{Pawn=f.Pawn with{PrimaryStatus=bindStatus,WeaponMapKeys=bindStatus=="Bound"?["secondary","primary"]:bindStatus=="MapEntryMissing"?["secondary","utility"]:null}};
         ResetPass();Input.Set(f);
         var a=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io")
-        {Team=f.Team,Lane=f.Lane,Life=f.Life,Executor=f.Executor,Home=f.Home,WeaponBound=true,
+        {Team=f.Team,Lane=f.Lane,Life=f.Life,Executor=f.Executor,Home=f.Home,WeaponBound=bindStatus=="AlreadyBound",
             Range=f.Pawn.Range,Bullet=f.Pawn.BulletDamage,Dps=f.Pawn.BulletDamage*Math.Max(1,f.Pawn.Bullets)/f.Pawn.CycleTime};
         if(retained)
         {
             a.CommittedLife=f.Life;a.CommittedAt=f.CurTime;a.CommittedGoal=MetaBot.Decision.PositionEstimate.From(new(600,0,0),MetaBot.Decision.SourceId.Admission);
             a.Delegation.Update(f.Life,9999,1,f.Tick,f.CurTime,MetaBot.Decision.PositionEstimate.From(f.Pawn.Position,MetaBot.Decision.SourceId.OwnNative),a.CommittedGoal,true,false);
         }
-        Actors[f.Actor]=a;
+        Actors[f.Actor]=a;Input.WeaponBoundBefore=a.WeaponBound;
         string raw=profile.GetRawText(),id=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
         string sidecar=TapeJson.Write(new{schema="utility-boundary-profile-v1",actor=f.Actor,life=f.Life,profileId=id,profileSHA256=id,profileRawUtf8=raw,profile});
         var session=new UtilityBoundaryCapture.Session("Plan.End",1,0);UtilityBoundaryCapture.Current=session;
@@ -49,14 +50,15 @@ internal static partial class ProductionSubject
                 a.CommitmentCosts,a.Options,a.ActivityTerms,a.ActivityApproximate,a.OptionTrace});
             session.Add("route",null);session.Add("laneGeometry",LaneGeometryCatalog.Current[f.Lane]);
             session.BeginWeaponBinding(a.WeaponBound);
-            Plan(a,(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor]);
+            Input.UtilityReads=!actualHooks;
+            if(actualHooks)HookPlan(a,(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor]);else Plan(a,(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor]);
             session.EndWeaponBinding(a.WeaponBound);
             session.Add("output",new{command=a.Port.Command,selected=LastSelection,options=a.Options,a.Focus});
             var packet=session.Finish(a.Handle,a.Life,a.Decision,f.Tick,f.CurTime);
             using var document=JsonDocument.Parse(packet.FormatOnWorker());
             return(document.RootElement.Clone(),sidecar);
         }
-        finally{UtilityBoundaryCapture.Current=null;}
+        finally{UtilityBoundaryCapture.Current=null;Input.UtilityReads=true;}
     }
 }
 internal static class RecordedFixtureTests
@@ -96,6 +98,19 @@ internal static class RecordedFixtureTests
         var retained=ProductionSubject.RecordConstructedPlan(true);
         Verdict(retained.Packet,"PASS","retained ninth candidate recorded Plan");
         if(retained.Packet.GetProperty("inputs").GetProperty("navSnaps").GetArrayLength()!=9)throw new InvalidDataException("retained fixture did not exercise ninth snap");checks++;
-        return new{verdict="PASS",checks,evidence=directory,scope="provider-backed real Plan recording and pointwise replay; not native/game/perception coverage"};
+        foreach(string status in new[]{"Bound","AbilityComponentUnavailable","PrimaryUnavailable","PrimaryInvalid","PrimarySchemaMismatch","VDataUnavailable","MapEntryMissing"})
+        {
+            var binding=ProductionSubject.RecordConstructedPlan(bindStatus:status);
+            Verdict(binding.Packet,"PASS","weapon bind "+status);
+        }
+        var hooked=ProductionSubject.RecordConstructedPlan(actualHooks:true);
+        File.WriteAllText(Path.Combine(directory,"actual-hook-packet.jsonl"),hooked.Packet.GetRawText()+"\n");
+        Verdict(hooked.Packet,"PASS","actual n8 hook producer Plan");
+        foreach(string status in new[]{"Bound","AbilityComponentUnavailable","PrimaryUnavailable","PrimaryInvalid","PrimarySchemaMismatch","VDataUnavailable","MapEntryMissing"})
+            Verdict(ProductionSubject.RecordConstructedPlan(bindStatus:status,actualHooks:true).Packet,"PASS","actual n8 hook bind "+status);
+        Verdict(ProductionSubject.RecordConstructedPlan(retained:true,actualHooks:true).Packet,"PASS","actual n8 hook ninth snap");
+        Verdict(Changed(node=>{var tap=node["taps"]!.AsArray().First(t=>t!["name"]!.GetValue<string>()=="GlobalVars.CurTime")!;tap["value"]=1;}),"UNCOVERED","clock answer disagrees with entry");
+        Verdict(Changed(node=>node["taps"]![0]!["name"]="unknown-native-read"),"UNCOVERED","unknown tap vocabulary");
+        return new{verdict="PASS",checks,evidence=directory,readVocabulary=ReadVocabulary.Version,scope="provider-backed real Plan recording and pointwise replay; not native/game/perception coverage"};
     }
 }

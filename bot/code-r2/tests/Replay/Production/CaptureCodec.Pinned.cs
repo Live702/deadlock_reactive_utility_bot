@@ -79,7 +79,7 @@ internal static class UtilityBoundaryCapture
     }
     internal static T Tap<T>(string name,T value)
     {
-        if(Current is{} session)
+        if(Current is{TapsActive:true} session)
         {
             session.AddTap(name,value);
             if(name=="own-primary-valid"&&value is bool valid)session.WeaponStep("PrimaryValid",valid);
@@ -90,12 +90,12 @@ internal static class UtilityBoundaryCapture
     }
     internal static System.Numerics.Vector3 TapNavQuery(float maxDistance,int hull,System.Numerics.Vector3 query)
     {
-        if(Current is{} session){session.AddTap("nav-query",query);session.StartNavQuery(maxDistance,hull,query);}
+        if(Current is{TapsActive:true} session){session.AddTap("nav-query",query);session.StartNavQuery(maxDistance,hull,query);}
         return query;
     }
     internal static T? TapReference<T>(string name,T? value) where T:class
     {
-        if(Current is{} session)
+        if(Current is{TapsActive:true} session)
         {
             session.AddTap(name,new{resolved=value!=null,type=typeof(T).FullName,runtimeType=value?.GetType().FullName,reference=value==null?(int?)null:session.ReferenceId(value)});
             if(name=="own-ability-component")session.WeaponStep("AbilityComponent",value!=null);
@@ -106,17 +106,23 @@ internal static class UtilityBoundaryCapture
     }
     internal static T TapEntity<T>(string name,object entity,T value)
     {
-        if(Current is{} session)session.AddEntityTap(name,session.ReferenceId(entity),value);
+        if(Current is{TapsActive:true} session)session.AddEntityTap(name,session.ReferenceId(entity),value);
         return value;
     }
     internal static IReadOnlyList<T> TapInventory<T>(int category,IReadOnlyList<T> values) where T:class
     {
-        if(Current is{} session)
+        if(Current is{TapsActive:true} session)
         {
             if(values.Count>Session.ElementLimit)session.Missing("native inventory identity bound");
             else session.AddTap("native-inventory",new{category,references=values.Select(session.ReferenceId).ToArray(),producerOnly=true,policyInput=false});
         }
         return values;
+    }
+    internal static T? TapResolved<T>(string name,uint requestedHandle,T? value) where T:class
+    {
+        if(Current is{TapsActive:true} session)session.AddTap(name,new{requestedHandle,resolverInvoked=true,resolved=value!=null,
+            status=value==null?"Null":"Resolved",reference=value==null?(int?)null:session.ReferenceId(value),runtimeType=value?.GetType().FullName});
+        return value;
     }
 
     internal sealed class Session
@@ -143,6 +149,9 @@ internal static class UtilityBoundaryCapture
         internal Session? Parent=null;
         internal bool Emitted=false;
         internal bool IsRecording=true;
+        internal bool TapsClosed=false;
+        internal int TapPause=0;
+        internal bool TapsActive=>IsRecording&&!TapsClosed&&TapPause==0;
         internal bool Complete=>missing.Count==0;
         internal bool Contains(string name)=>inputs.ContainsKey(name);
         internal int TapCount=>taps.Count;

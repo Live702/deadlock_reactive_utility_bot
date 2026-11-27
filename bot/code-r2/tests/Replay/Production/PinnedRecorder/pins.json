@@ -1,0 +1,17 @@
+{
+  "commit": "2dd38be7624deaa11e6f0e481fd2999c6d077368",
+  "files": {
+    "LeashingNativeController.cs": "4191883b03a0f501a4b29d30774b1139ca0ae08405de3a4fc2a985c7cd112513",
+    "LeashingNativeController.Structures.cs": "8f7db7ad0d1b7274ce12528b339a52686a6ffd9aefca76a224df9ba0ae59da6a",
+    "LeashingNativeController.HotStove.cs": "55f85f3dbe9d76c4335b55192dc987561fda8437350becd2b961ce869b5ba7fc",
+    "LeashingNativeController.Capture.cs": "16f005c3c7c587352de1d8a75584ee662ab4f5584d427b4819767d346ad52049",
+    "LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173"
+  },
+  "erasureScriptSHA256": "5520b672c88f55713c72ea94e527fde48465791d58c66732d9624f1226ba2e6c",
+  "erasedBaselineSHA256": {
+    "LeashingNativeController.cs": "94b37c90d28719287d6106fbc92448765ac6aeb15f2cd79c8c60bccd0a45d715",
+    "LeashingNativeController.Structures.cs": "a3c181f6613f33ad5373bd1fc05195ba243fc176bb512c1b8b7b3059b5a22b67",
+    "LeashingNativeController.HotStove.cs": "e4264b7a8f0fd36f0827d64e8b0fce2780931fc80292d909aaa51be930373da1",
+    "LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173"
+  }
+}

@@ -113,7 +113,8 @@ public sealed class BoundaryImporter
             float range=boundNow?Checkpoint.Read<float>(StableTap(packet,"w.m_flRange")):Value<float>(state,"Range");
             float bullet=boundNow?Checkpoint.Read<float>(StableTap(packet,"w.m_flBulletDamage")):Value<float>(state,"Bullet");
             float cycle=boundNow?Checkpoint.Read<float>(StableTap(packet,"w.m_flCycleTime")):0;
-            int bullets=boundNow?Checkpoint.Read<int>(StableTap(packet,"w.m_iBullets")):0;
+            var bulletsTap=StableTap(packet,"w.m_iBullets",required:false);int bullets=boundNow&&bulletsTap.ValueKind!=JsonValueKind.Undefined?Checkpoint.Read<int>(bulletsTap):0;
+            var mapKeys=packet.GetProperty("taps").EnumerateArray().Take(Value<int>(inputs,"utilityTapCount")).Where(t=>t.GetProperty("name").GetString()=="own-map-key").Select(t=>t.GetProperty("value").GetString()!).ToArray();
             var policy=isPlan?Checkpoint.Read<PolicyFrame>(Get(inputs,"policyFrame")):new PolicyFrame(time,new(actor,Value<int>(state,"Team"),pawn,"Self"),[],"no Plan capture in this phase");
             PolicyFrame? aim=null;
             if(Checkpoint.Fields(inputs).TryGetProperty("admission:native-aim-utility-target",out var admitted))aim=Checkpoint.Read<PolicyFrame>(admitted);
@@ -125,7 +126,7 @@ public sealed class BoundaryImporter
             float? guardianRange=guardian.ValueKind==JsonValueKind.Undefined?null:Checkpoint.Read<float?>(guardian);
             var frame=new ControllerFrame(ControllerFrame.Version,run,actor,life,tick,isPlan?0:1,packet.GetProperty("ordinal").GetInt32(),time,dt,true,true,[],id,
                 Value<int>(state,"Team"),Value<int>(state,"Lane"),Value<LeashMovementExecutor>(state,"Executor"),Checkpoint.Read<PositionEstimate>(Get(state,"Home")),isPlan,isApply,
-                new(actor,Value<int>(state,"Team"),pawn,eye,hp,maximum,alive,pose,range,bullet,cycle,bullets,bind,eyeCaptured),inventory,policy,aim,lanePoints,snaps,false,guardianRange,[]);
+                new(actor,Value<int>(state,"Team"),pawn,eye,hp,maximum,alive,pose,range,bullet,cycle,bullets,bind,eyeCaptured,mapKeys),inventory,policy,aim,lanePoints,snaps,false,guardianRange,[]);
             frame=frame with{GuardianRangeCaptured=guardian.ValueKind!=JsonValueKind.Undefined};
             var readSession=new UtilityBoundaryCapture.Session("Plan.End");
             var previousSession=UtilityBoundaryCapture.Current;ReplayRow actual;
@@ -140,7 +141,12 @@ public sealed class BoundaryImporter
                 using var observed=JsonDocument.Parse(readSession.Finish(actor,life,0,tick,time).FormatOnWorker());
                 var expectedReads=packet.GetProperty("taps").EnumerateArray().Take(Value<int>(inputs,"utilityTapCount")).ToArray();
                 var actualReads=observed.RootElement.GetProperty("taps").EnumerateArray().ToArray();
-                if(TapeJson.Write(expectedReads)!=TapeJson.Write(actualReads))throw new MissingAnswer("utility read-set/order differs or has unconsumed taps");
+                var expectedCanonical=ReadVocabulary.Canonical(expectedReads,clocks);var actualCanonical=ReadVocabulary.Canonical(actualReads,clocks);
+                if(TapeJson.Write(expectedCanonical)!=TapeJson.Write(actualCanonical))
+                {
+                    int first=Enumerable.Range(0,Math.Min(expectedCanonical.Length,actualCanonical.Length)).FirstOrDefault(i=>TapeJson.Write(expectedCanonical[i])!=TapeJson.Write(actualCanonical[i]),Math.Min(expectedCanonical.Length,actualCanonical.Length));
+                    throw new MissingAnswer("utility read-set/order differs or has unconsumed taps at "+first+" expected="+(first<expectedCanonical.Length?expectedCanonical[first].GetRawText():"END")+" actual="+(first<actualCanonical.Length?actualCanonical[first].GetRawText():"END"));
+                }
             }
             var expected=Checkpoint.Fields(Get(inputs,"output"));
             var command=Checkpoint.Read<LeashCommand>(Get(expected,"command"));

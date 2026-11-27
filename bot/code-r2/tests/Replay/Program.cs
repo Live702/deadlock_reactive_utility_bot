@@ -24,7 +24,7 @@ try
             }
         }
         Console.WriteLine(TapeJson.Write(new{verdict=diverged>0?"DIVERGED":rows==0||uncovered>0?"UNCOVERED":"PASS",rows,uncovered,diverged,
-            goldenVersion=GoldenSuite.Version,scope="pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}));
+            goldenVersion=GoldenSuite.Version,readVocabularyVersion=ReadVocabulary.Version,scope="pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}));
         return diverged>0?1:rows==0||uncovered>0?2:0;
     }
     if (args.Length == 1 && args[0] == "golden-check")
