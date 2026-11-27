@@ -20,6 +20,25 @@ public class PhaseGateTests
    new(BothOtherLanesRoaming:true),new(OtherWalkerThreatened:true,FewerThanTwoDefenders:true,NoWaveNearOwnWalker:true,NoHeroAdvancingOwnWalker:true)})
     Assert.Equal(GamePhase.ROAMING,P().Choose(O(rules:r)).Phase);
  }
+ // USER 14.42 (FIX G): any T3 base guardian fallen opens ENDING, as well as two Walkers.
+ [Fact] public void AnyT3FallenOpensEnding()
+ {
+  var d=P().Choose(O(fallen:0) with{FallenBaseGuardians=K(1,1)});Assert.Equal(GamePhase.ENDING,d.Phase);Assert.Equal("AnyT3BaseGuardianFallen",d.Reason);
+  Assert.Equal(GamePhase.ENDING,P().Choose(O(fallen:1) with{FallenBaseGuardians=K(1,1)}).Phase);
+ }
+ [Fact] public void NoT3OrUnknownT3KeepsWalkerRule()
+ {
+  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1) with{FallenBaseGuardians=K(0,1)}).Phase);
+  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1)).Phase);
+  Assert.Equal(GamePhase.LANING,P().Choose(O(fallen:1) with{FallenBaseGuardians=K(1,1) with{State=KnowledgeState.Unknown}}).Phase);
+ }
+ [Fact] public void T3EndingRespectsTransitionAndStaysSticky()
+ {
+  var p=new PhaseGatePolicy(new(true));
+  Assert.Equal(GamePhase.LANING,p.Choose(O(1) with{FallenBaseGuardians=K(1,1)}).Phase);
+  Assert.Equal(GamePhase.ENDING,p.Choose(O(4) with{FallenBaseGuardians=K(1,4)}).Phase);
+  Assert.Equal(GamePhase.ENDING,p.Choose(O(5)).Phase);
+ }
  [Fact] public void WalkerDefenseNeedsOwnLaneQualifiers()=>Assert.NotEqual(true,PhaseGatePolicy.Roaming(new(OtherWalkerThreatened:true,FewerThanTwoDefenders:true)).Open);
  [Fact] public void TimeAloneDoesNotRoam()=>Assert.Equal(GamePhase.LANING,P().Choose(O(1000)).Phase);
  [Fact] public void SustainedTransitionThenUnknownKeepsPhase()
