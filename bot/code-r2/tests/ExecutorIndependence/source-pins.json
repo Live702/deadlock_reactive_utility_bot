@@ -6,7 +6,7 @@
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
     "FirstBot/Decision/Activities/LeashTargetProducer.cs": "56fd9b7d6929dbea7336b5023b409c6202b6f7f6da3b03ba397d5c1b3336e746",
-    "FirstBot/Decision/Activities/LeashingActivities.cs": "c2ad1653fca5cec9c79d3256d1bd55be3886a4a83bc6d60ba8ec9d3a95f38008",
+    "FirstBot/Decision/Activities/LeashingActivities.cs": "c412c8ac0ebd0cb1b858f9a7e8d881b668f69a1e28c19eab019d275f7d36356d",
     "FirstBot/Decision/Assessments/Fields.cs": "452cf84f12e3371b2a0ade10b33812b0002b31dcdd3ff074f709ecc26c3bfc20",
     "FirstBot/Decision/Belief.cs": "fb84471eb4fc731911d6fd9a908dda23046b9ac5a9f7b2c6beee0bdce28e22af",
     "FirstBot/Decision/Estimate.cs": "a36aa75b814268a3f9fa4b6e16c072f84fbc59cff771f15bcee90cc642aced7c",
@@ -31,7 +31,7 @@
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
     "FirstBot/LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173",
     "FirstBot/LeashingNativeController.Structures.cs": "437981456415ab493249142ed2b32d8838ab0b9117cb6fbf3b267f3cf4fe0985",
-    "FirstBot/LeashingNativeController.cs": "b9dcb593bb57af96e76c48d6252f8f22ce842767c863d420c23548955a0e8301",
+    "FirstBot/LeashingNativeController.cs": "f9546849570a55df772af6b8e58fc6fe75a896b1fd2d6ad1cef6d8766ba36493",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
@@ -88,9 +88,13 @@
     "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs": "a4ae3a4bc96f1bbe8c1199edffb0de31106b8181e81a4d358a462619e1076c45",
     "FirstBot/PerceptionRange.cs": "8539d1c1fa39df0505f7492aa0b46465ed4ded27fa143f6a0f2c7ffa311c05e2",
     "src/Contracts/PerceptionQueries.cs": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e",
+    "src/Contracts/TowerTradeObservation.cs": "17eb17ac87153276ff98d7712f03e07e81ac19ef5589cb57322624339bbdd41a",
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
-    "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355"
+    "src/Perception/StaticTowerKillPerception.cs": "afc5b8767222dc8840d174631b64defeef07e90180af97564a086332c91b698d",
+    "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
+    "src/Perception/TowerKillConfirmation.cs": "84aa99b9d6420f325f5c8b8683b6c2b08dacf6edc614d78caf9abd3e47330a53",
+    "src/Utility/TowerTradePolicy.cs": "533b3a4604daab8926f93ded2eafdeabdff8da199eb0b54f617d475172d1d3bf"
   },
-  "reviewReason": "n2 actual0677dfa reselect"
+  "reviewReason": "n4 tower port 9b4600b flags-OFF exact-source adaptation; frozen oracle unchanged"
 }

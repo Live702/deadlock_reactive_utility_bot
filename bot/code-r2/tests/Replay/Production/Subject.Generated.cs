@@ -4,6 +4,7 @@
 using System.Numerics;
 using MetaBot.Perception.Legacy;
 using Bot.Contracts;
+using Bot.Utility;
 using EntityKind=MetaBot.Decision.EntityKind;
 using NavPath=Bot.Replay.Production.Route;
 using System.Diagnostics;
@@ -27,6 +28,7 @@ internal static partial class ProductionSubject
 private sealed class Actor
     {
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
+        internal uint TradePrimaryWeapon;internal float TradeNominalShot;internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
         internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
@@ -85,6 +87,71 @@ private sealed class Actor
         }
     }
 
+private sealed class TradeState
+    {
+        internal readonly MatchId Match=new(tradeMatchGeneration);internal readonly BotId Identity=new(++nextTradeIdentity);internal ulong Observation;
+        internal readonly TowerTradePolicy Policy;
+        internal readonly Dictionary<uint,EntityRef> Ids=[];
+        internal readonly List<TradeDamageObservation> Events=[];
+        internal readonly List<Combatant> Defenders=[];internal readonly List<TradeTargetObservation> Targets=[];
+        internal readonly Bot.Perception.TowerKillConfirmation Kills=new();
+        internal readonly Bot.Perception.StaticTowerKillPerception Forecast=new();
+        internal readonly List<Bot.Perception.TowerCover> Covers=[];
+        internal long PrimaryTowerDamageAccepted,PrimaryTowerDamageRejected,TowerShotEvents;
+        internal double LastForecastQuery=double.NegativeInfinity;
+        internal long Frames,IncompleteInputs,IncompleteDecisions,Recoveries,ConfirmedKills;internal bool WasIncomplete;
+        internal ulong NextId,NextEvent;internal bool Complete=true;internal float? PreviousHealth;internal uint HealthLife;
+        internal TradeState(Actor actor)
+        {
+            var p=actor.Scene.TargetUtility!;
+            Policy=new(new(Enabled:true,UnknownHpOutcome:p.UnknownOutcome,UnknownTankDps:p.UnknownDamage,
+                HealthCurveScale:p.HealthCurveScale,TowerBias:actor.Scene.TargetWeights.Tower,
+                DistancePenalty:actor.Scene.TargetWeights.DistancePenalty,TowerExposureWeight:p.TowerExposureWeight));
+        }
+        internal EntityRef Identify(Actor a,uint handle)
+        {
+            if(Ids.TryGetValue(handle,out var id))return id;
+            if(Ids.Count>=512){Complete=false;return default;}
+            id=new(new(++NextId),new(1),a.Trade!.Match);Ids.Add(handle,id);return id;
+        }
+    }
+
+private static int ReadTradeBuild()
+    {
+        if(Environment.GetEnvironmentVariable("N5_TOWER_TRADE_FIX")!="1")return 0;
+        if(!int.TryParse(Environment.GetEnvironmentVariable("N5_TOWER_TRADE_GAME_BUILD"),out int build)||build<=0)
+            throw new InvalidOperationException("Tower trade requires explicit N5_TOWER_TRADE_GAME_BUILD provenance pin");
+        return build;
+    }
+
+private static TowerTradeDecision PrepareTowerTrade(Actor a,PolicyFrame frame,Vector3 eye,IReadOnlySet<uint> grounded)
+    {
+        if(TradeGameBuild==0)return new(true,default,-5,0,0,0,0,0,0,0,null,false,false,"PinnedGameBuildRequired");
+        var observation=CaptureTowerTrade(a,frame,eye,grounded);var state=a.Trade!;var now=TradeNow();
+        var decision=state.Policy.ChoosePressure(observation);
+        bool incomplete=decision.Reason=="IncompleteDamageEvidence";
+        if(incomplete)state.IncompleteDecisions++;else if(state.WasIncomplete)state.Recoveries++;
+        state.WasIncomplete=incomplete;state.Events.Clear();state.Complete=true;
+        a.Scene.PressureOverrideEnabled=true;a.Scene.PressureOverrideTarget=0;a.Scene.PressureOverrideRank=decision.Rank;
+        if(decision.Target.HasValue)
+            foreach(var pair in state.Ids)if(pair.Value==decision.Target.Value){a.Scene.PressureOverrideTarget=pair.Key;break;}
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_TOWER_TRADE_DECISION",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,
+            decision,feedComplete=observation.DamageFeedComplete.Value.Value,state.IncompleteInputs,state.IncompleteDecisions,state.Recoveries,state.ConfirmedKills,selectedLegacyTarget=a.Scene.PressureOverrideTarget,scope="flagged Utility trade projection; not shot, kill, safe-exit or native-adherence proof"});
+        return decision;
+    }
+
+private static ulong nextTradeIdentity,tradeMatchGeneration=1;
+
+private static TimePoint TradeNow()=>new(new(DeadworksManaged.Api.GlobalVars.TickCount),new(DeadworksManaged.Api.GlobalVars.CurTime),default);
+
+private static readonly bool TowerTradeEnabled=Environment.GetEnvironmentVariable("N5_TOWER_TRADE_FIX")=="1";
+
+private static readonly int TradeGameBuild=ReadTradeBuild();
+
+private static BotSession TradeActor(Actor a)=>new(a.Trade!.Match,a.Trade!.Identity,new(1),new(a.Life));
+
+private static readonly bool ProjectedTowerKillEnabled=TowerTradeEnabled&&Environment.GetEnvironmentVariable("N5_PROJECTED_TOWER_KILL")=="1";
+
 private static LegacyRouteContribution CaptureMovementRoute(Actor a)
     {
         // Capture is an argument of the assessment call, never a separate publish.
@@ -105,7 +172,7 @@ private static void Own(Actor a,CCitadelPlayerPawn pawn)
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
-            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
+            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TowerTradeEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TowerTradeEnabled)a.TradeDpsVerified=true;}if(ProjectedTowerKillEnabled){a.TradePrimaryWeapon=primary.EntityHandle;a.TradeNominalShot=a.Bullet*Math.Max(1,w.m_iBullets);}a.WeaponBound=true;break;}
         a.Scene.WeaponDamage=Prior(a.Bullet);
     }
 
@@ -166,6 +233,7 @@ private static void Plan(Actor a,CCitadelPlayerPawn pawn)
         PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
+        Bot.Contracts.TowerTradeDecision? trade=TowerTradeEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -175,11 +243,19 @@ private static void Plan(Actor a,CCitadelPlayerPawn pawn)
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
-            float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
+            float opportunity=i==1&&trade is null&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
-            score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
+            if(i==1&&trade is not null)
+            {
+                float before=score.TryValue(out float commonValue)?commonValue:0;
+                score=TowerTradeCompatibility.PressureScore(true,trade,score);
+                if(score.TryValue(out float calibrated))a.ActivityTerms[i*ActivityTraceTermCount+2]=calibrated-before;
+                a.ActivityApproximate[i]|=1u<<2;
+                score=ScoreHotStoveResponse(a,i,score);
+            }
+            else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);

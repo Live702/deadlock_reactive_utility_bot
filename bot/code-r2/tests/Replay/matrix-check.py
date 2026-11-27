@@ -19,7 +19,8 @@ def source_hash():
     h.update(str(file.relative_to(root)).encode());h.update(file.read_bytes())
  return h.hexdigest()
 source_before=source_hash()
-out=Path(tempfile.mkdtemp(prefix='n5-standing-matrix-'));tree=out/'subject'
+scratch=Path('/var/tmp/deadlock-scratch');scratch.mkdir(parents=True,exist_ok=True)
+out=Path(tempfile.mkdtemp(prefix='n5-standing-matrix-',dir=scratch));tree=out/'subject'
 for part in ('FirstBot','config','src','tests/Replay','tests/ExecutorIndependence'):
  shutil.copytree(root/part,tree/part,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
 def assert_disposable():

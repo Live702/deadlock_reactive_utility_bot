@@ -8,7 +8,8 @@ pins=json.loads((HERE/'source-pins.json').read_text())
 paths=set(pins['files'])-{'tests/Replay/Production/LegacyHelpers.Generated.cs'}
 if args.review_repin:paths={p for p in paths if (ROOT/p).exists()}
 paths|={p for p in ['FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.MovementReports.cs'] if (ROOT/p).exists()}
-paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception','FirstBot/Perception','FirstBot/Movement'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
+paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception','src/Utility','FirstBot/Perception','FirstBot/Movement'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
+paths|={p for p in ['FirstBot/LeashingNativeController.TowerTrade.cs','FirstBot/TowerTradeCompatibility.cs'] if (ROOT/p).exists()}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name not in ('Subject.Generated.cs','LegacyHelpers.Generated.cs')}
 if args.review_repin:
  pins={'schema':'real-controller-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
@@ -31,6 +32,12 @@ def add(path,signature):
  body=block(path,signature);parts.append(body);manifest.append({'path':path,'signature':signature,'sha256':hashlib.sha256(body.encode()).hexdigest()})
 main='FirstBot/LeashingNativeController.cs'
 add(main,'private sealed class Actor')
+trade='FirstBot/LeashingNativeController.TowerTrade.cs'
+for sig in ['private sealed class TradeState','private static int ReadTradeBuild(','private static TowerTradeDecision PrepareTowerTrade(']:add(trade,sig)
+for line in (ROOT/trade).read_text().splitlines():
+ if any(sig in line for sig in ['private static ulong nextTradeIdentity','private static TimePoint TradeNow()', 'private static readonly bool TowerTradeEnabled=', 'private static readonly int TradeGameBuild=', 'private static BotSession TradeActor(']):parts.append(line.strip())
+projected='FirstBot/Perception/Legacy/LegacyProjectedTowerKill.cs'
+parts.append(next(line.strip() for line in (ROOT/projected).read_text().splitlines() if 'private static readonly bool ProjectedTowerKillEnabled=' in line))
 add('FirstBot/LeashingNativeController.MovementReports.cs','private static LegacyRouteContribution CaptureMovementRoute(')
 for sig in ['private static void Own(','private static void Plan(','private static void PreparePoints(','private static PositionChoice ChoosePoint(']:add(main,sig)
 for line in (ROOT/main).read_text().splitlines():
@@ -67,6 +74,7 @@ header='''// GENERATED exact production methods/blocks. Provider stubs are separ
 using System.Numerics;
 using MetaBot.Perception.Legacy;
 using Bot.Contracts;
+using Bot.Utility;
 using EntityKind=MetaBot.Decision.EntityKind;
 using NavPath=Bot.Replay.Production.Route;
 using System.Diagnostics;
