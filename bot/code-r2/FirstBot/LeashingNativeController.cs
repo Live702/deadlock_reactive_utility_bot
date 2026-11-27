@@ -95,8 +95,12 @@ internal static partial class LeashingNativeController
         var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,
             Executor=executor,
             Home=PositionEstimate.From(new LeashingSeat(pawn.TeamNum,lane).BirthPoint,SourceId.PublicMap)};actor.Controller=pawn.Controller?.EntityHandle??0;
+        string loadedPersona=actor.Profile.RootElement.GetProperty("name").GetString()??throw new InvalidOperationException("Missing embedded persona name");
+        if(name!="leash-"+loadedPersona)throw new InvalidOperationException("Loaded persona does not match selected resource");
         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_PERSONA_LOADED",new{actor=actor.Handle,life=actor.Life,team=actor.Team,lane,resource=name,loadedPersona,executor=actor.Executor.ToString(),source="actual parsed embedded profile; Register uses fixture resolver"});
+        FixtureBotDisplayNames.Apply(pawn,new(actor.Team,lane),actor.Executor,loadedPersona);
         EmitStructureProfile(actor);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_PROFILE",new{actor=actor.Handle,life=actor.Life,executor=actor.Executor.ToString(),appliesTo="delegation only; comparator unchanged",profile=actor.Profile.RootElement.GetProperty("positionNet").Clone()});
         Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,

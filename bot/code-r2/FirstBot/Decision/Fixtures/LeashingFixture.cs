@@ -29,8 +29,13 @@ public static class LeashingFixture
         =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
     public static ReadOnlySpan<LeashingSeat> Seats=>seats;
-    public static string PersonaForTeam(int team)=>team switch
-    {2=>"leash-cautious",3=>"leash-aggressive",_=>throw new ArgumentOutOfRangeException(nameof(team))};
+    public static string PersonaForTeam(int team)=>ResolvePersona(team,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_PERSONA"),Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_PERSONA"));
+    public static string ResolvePersona(int team,string? team2,string? team3)
+    {
+        if(team is not(2 or 3))throw new ArgumentOutOfRangeException(nameof(team));
+        if(team2 is not("leash-aggressive" or "leash-cautious")||team3 is not("leash-aggressive" or "leash-cautious"))throw new ArgumentException("Both N5_LEASH_TEAM2_PERSONA and N5_LEASH_TEAM3_PERSONA are REQUIRED: leash-aggressive or leash-cautious");
+        return team==2?team2:team3;
+    }
 
     // Match the existing fixture's roughly 550-unit guardian approach. A WALK goal only;
     // this distance is neither a policy preference nor an acceptance threshold.
