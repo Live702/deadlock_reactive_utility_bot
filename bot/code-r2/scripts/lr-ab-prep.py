@@ -5,6 +5,7 @@ from pathlib import Path
 from paired_profile import PROJECT,read,sha,source_guard,stage_guard
 HERE=Path(__file__).resolve().parent
 IMPORTER='38dda41'
+SIGNED_BASE='e613ce1f563602ade0385f8e75644e01241445a3'
 CONTRACT='f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890'
 FRAME=dict(authority='n2 20.03.34/20.34.56; n1 lighter A/B',seconds=60,window='tick>=1024',p95Ms=5,maxMs=15.6,p99OnMinusOffMs=1,report=['p50','p95','p99','maximum'],not480SecondEnvelope=True)
 def write_new(path,data):
@@ -34,7 +35,8 @@ def make_plans(after,importer,recipe,host=None,stage=None):
  if host is None:blockers.append('N8_PINNED_HOST_RELEASE_PENDING')
  else:
   if host.get('contractSHA256')!=CONTRACT:raise ValueError('Host codec contract mismatch')
-  for name in ['n8Ready','n2Review']:
+  if host.get('signedBaseCommit')!=SIGNED_BASE:raise ValueError('Host must be signed e613ce1 plus recorder-only delta')
+  for name in ['n8Ready','n2Review','erasure']:
    ref=host[name]
    if sha(ref['path'])!=ref['sha256']:raise ValueError('Host release reference drift: '+name)
   if host['source']['configSHA256']!=shared['configReference']:raise ValueError('Host differs from run48 config')

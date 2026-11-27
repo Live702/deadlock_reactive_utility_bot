@@ -15,6 +15,9 @@ class Tests(unittest.TestCase):
   self.assertEqual([x['runNumber'] for x in arms],[53,54]);self.assertEqual([x['recorder'] for x in arms],['ON','OFF'])
   self.assertIn('--capture-utility-boundary',arms[0]['command']);self.assertNotIn('--capture-utility-boundary',arms[1]['command'])
   for arm in arms:self.assertFalse(arm['launchAuthorized']);self.assertEqual(len(arm['blockedOn']),2);self.assertEqual(arm['durationSeconds'],60)
+ def test_unsigned_base_refused(self):
+  with self.assertRaisesRegex(ValueError,'signed e613ce1'):
+   prep.make_plans(52,{},dict({'post-landing':{'source':{'configSHA256':{}}}}),host=dict(contractSHA256=prep.CONTRACT,signedBaseCommit='60e202b'))
  def test_contract_pin(self):self.assertEqual(prep.CONTRACT,'f75179fe903e31fa1ee14998afb3ca6404dc37112d88883b1527bcfac77ee890')
  def test_missing_host_never_ready(self):
   arms=prep.make_plans(70,{},dict({'post-landing':{'source':{'configSHA256':{}}}}));self.assertIn('N8_PINNED_HOST_RELEASE_PENDING',arms[0]['blockedOn'])
