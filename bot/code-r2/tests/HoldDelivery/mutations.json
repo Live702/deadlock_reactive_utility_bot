@@ -57,7 +57,7 @@
         {
           "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
           "anchor": "if(!Fresh||stopClaimed)return false;",
-          "replace": "if(!Fresh)return false;"
+          "replace": "if(!Fresh||stopClaimed&&FrameTick==int.MinValue)return false;"
         }
       ]
     },
@@ -157,6 +157,28 @@
           "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
           "anchor": "MotionGaps+=(long)tick-motionTick-1;",
           "replace": "MotionGaps+=0;"
+        }
+      ]
+    },
+    {
+      "id": "H15",
+      "reason": "remove extra-Stop quota",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "if(!transition||retaskUsed)",
+          "replace": "if(!transition||retaskUsed&&FrameTick==int.MinValue)"
+        }
+      ]
+    },
+    {
+      "id": "H16",
+      "reason": "re-Stop without observed idle-to-movement transition",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "bool transition=continuous&&lastNativeIdle&&moving;",
+          "replace": "bool transition=continuous&&(lastNativeIdle||!lastNativeIdle)&&moving;"
         }
       ]
     }

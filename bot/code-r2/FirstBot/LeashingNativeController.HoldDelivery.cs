@@ -1,5 +1,6 @@
 using System.Numerics;
 using DeadworksManaged.Api;
+using DeadworksManaged.Game;
 using MetaBot.Decision.Activities;
 using MetaBot.Decision.Motor;
 using MetaBot.Movement.Legacy;
@@ -27,6 +28,19 @@ internal static partial class LeashingNativeController
             try{if(!alreadyStopped)brain.Stop();a.HoldDelivery.CompleteStop(true,alreadyStopped);}
             catch(Exception){a.HoldDelivery.CompleteStop(false,false);}
         }
+        if(a.HoldDelivery.Fresh)
+        {
+            var native=ReadHoldNativeState(pawn);
+            bool idle=native.Schedule=="SCHED_BOT_IDLE";
+            bool moving=native.Schedule is "SCHED_FORCED_GO" or "SCHED_BOT_PUSH_LANE" or "SCHED_MOVE_WITHOUT_GOAL";
+            if(a.HoldDelivery.ObserveNative(native.Known&&(idle||moving),idle,moving,
+                native.Schedule,native.Task,native.Status,GlobalVars.TickCount)&&pawn.BotBrain is{IsValid:true} retaskBrain)
+            {
+                try{retaskBrain.Stop();a.HoldDelivery.CompleteRetaskStop(true);}
+                catch(Exception){a.HoldDelivery.CompleteRetaskStop(false);}
+                var after=ReadHoldNativeState(pawn);a.HoldDelivery.RecordAfterRetask(after.Schedule,after.Task,after.Status);
+            }
+        }
         a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;
         a.BootstrapActive=false;a.NeedsJump=false;a.NativeWorldMove=Vector2.Zero;
         if(scratch.Base is{} b){b.Forwardmove=0;b.Leftmove=0;}
@@ -40,6 +54,22 @@ internal static partial class LeashingNativeController
         }
         RecordHoldDelivery(a,pawn,"frame",false,null,null);
         return true;
+    }
+
+    // Current OWN scheduler fields only. Task indices are schedule-local; they
+    // never establish movement capability without an explicitly known schedule.
+    private static (bool Known,string? Schedule,int? Task,int? Status) ReadHoldNativeState(CCitadelPlayerPawn pawn)
+    {
+        try
+        {
+            if(pawn.BotBrain is{IsValid:true} brain&&brain.Schema is Schema.CAI_BaseNPC schema)
+            {
+                var state=schema.m_Scheduler.m_ScheduleState;
+                return(true,brain.Schedule,state.m_nCurTask,(int)state.m_nTaskStatus);
+            }
+        }
+        catch(Exception){}
+        return(false,null,null,null);
     }
 
     // The exact scalar lease produced by this frame is required, including its
@@ -65,7 +95,7 @@ internal static partial class LeashingNativeController
         bool changed=a.HoldLastEdge!=state.Edge||a.HoldLastRequested!=state.Requested;
         if(!changed&&!gap&&GlobalVars.TickCount-a.HoldReceiptTick<64)return;
         a.HoldLastEdge=state.Edge;a.HoldLastRequested=state.Requested;a.HoldReceiptTick=GlobalVars.TickCount;
-        var native=ReadDelegationState(pawn?.BotBrain);
+
         EvidenceJournalWorker.EnqueueDiagnostic("N5_HOLD_DELIVERY",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
             tick=GlobalVars.TickCount,phase,executor=a.Executor.ToString(),state.Edge,state.Requested,state.Fresh,
             intentTick=state.FrameTick,intentEpoch=state.Epoch,intentLife=state.Life,gap,forward,left,
@@ -76,7 +106,10 @@ internal static partial class LeashingNativeController
             position=a.SelfPoseKnown?new{x=a.Scene.Self.Value.X,y=a.Scene.Self.Value.Y,z=a.Scene.Self.Value.Z}:null,
             finalButtons1=command?.Base?.ButtonsPb?.Buttonstate1,finalButtons2=command?.Base?.ButtonsPb?.Buttonstate2,
             finalButtons3=command?.Base?.ButtonsPb?.Buttonstate3,
-            native.Schedule,native.TaskIndex,native.TaskStatus,
-            scope="request/command joins only; native schedule is diagnostic; persistent Hold/traversal/physical adherence UNSUPPORTED"});
+            state.NativeSchedule,state.NativeTask,state.NativeStatus,state.NativeReadbackGaps,state.UnsupportedContinuation,
+            state.RetaskStopAttempts,state.RetaskStopReturned,state.RetaskStopFailures,
+            state.RetaskBeforeSchedule,state.RetaskBeforeTask,state.RetaskBeforeStatus,
+            state.RetaskAfterSchedule,state.RetaskAfterTask,state.RetaskAfterStatus,
+            scope="request/command joins only; native whitelist observes current idle-to-movement transitions; max1extraStop per life/epoch; persistent Hold/traversal/physical adherence UNSUPPORTED"});
     }
 }

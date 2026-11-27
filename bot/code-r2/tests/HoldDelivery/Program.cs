@@ -67,7 +67,7 @@ foreach(var executor in Enum.GetValues<LeashMovementExecutor>())
   // Repeated hot cancellation must coalesce with the common edge, not add Stops.
   a.HotCancelNative=true;
   Subject.Run(a,pawn,cmd,new(1,tick,1,true,true,new(true,new(60,0,0)),FireRequested:true));
-  if(enabled)Check(pawn.BotBrain.Stops==1&&pawn.BotBrain.Moves==1&&a.WalkCalls==(executor==LeashMovementExecutor.Ours?1:0),$"{executor} actual actuator held: no route, MoveTo, repeated Stop");
+  if(enabled)Check(!a.Delegation.HasActiveRequest&&pawn.BotBrain.Stops==1&&pawn.BotBrain.Moves==1&&a.WalkCalls==(executor==LeashMovementExecutor.Ours?1:0),$"{executor} actual actuator held: no route, MoveTo, repeated Stop");
   var native=new CCitadelUserCmdPB();native.Base!.Forwardmove=500;native.Base.Leftmove=-300;
   native.Base.ButtonsPb!.Buttonstate1=(ulong)(InputButton.Attack|InputButton.Reload|InputButton.Forward);
   native.Base.Viewangles!.Y=35;
@@ -96,6 +96,34 @@ if(enabled)
  Check(a.HoldDelivery.MotionGaps==3&&a.HoldDelivery.VerticalTakeoffs==1,"motion trace gaps cannot manufacture zero or a new cycle");
  GlobalVars.TickCount=8;a.SelfPoseKnown=false;Subject.Frame(a,pawn,cmd,new(1,8,1,true,false));
  Check(a.HoldDelivery.MotionGaps==4,"unknown own pose counted instead of grounded zero");
+}
+if(enabled)
+{
+ foreach(var executor in Enum.GetValues<LeashMovementExecutor>())
+ {
+  var a=new Subject.Actor{Executor=executor};var pawn=new CCitadelPlayerPawn();var cmd=new CCitadelUserCmdPB();
+  GlobalVars.TickCount=0;pawn.BotBrain!.Schedule="SCHED_BOT_IDLE";Subject.Run(a,pawn,cmd,new(1,0,1,true,true));
+  Check(pawn.BotBrain.Stops==1,"retask baseline one entry Stop");
+  GlobalVars.TickCount=1;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,1,1,true,true));
+  Check(pawn.BotBrain.Stops==2&&a.HoldDelivery.RetaskStopAttempts==1,"observed idle->movement yields exactly one extra Stop");
+  Check(a.HoldDelivery.RetaskBeforeSchedule=="SCHED_BOT_PUSH_LANE"&&a.HoldDelivery.RetaskAfterSchedule=="SCHED_BOT_PUSH_LANE","native Stop readback never fabricates idle or adherence");
+  for(int i=2;i<30;i++){GlobalVars.TickCount=i;pawn.BotBrain.Schedule=i%2==0?"SCHED_BOT_IDLE":"SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,i,1,true,true));}
+  Check(pawn.BotBrain.Stops==2&&a.HoldDelivery.UnsupportedContinuation>0,"repeated observed retask cannot spam Stops; continuation counted");
+  Check(pawn.BotBrain.Moves==0&&a.AimCalls==30,"retask handling never injects MoveTo or skips independent aim");
+  var expired=new ScalarCommandIntent(29,31,true,0,0,0,0,0,0,0,0);Subject.Command(a,expired,32,true,cmd);
+  Check(!a.HoldDelivery.Fresh&&!a.HoldDelivery.Active,"expiry immediately relinquishes active Hold");
+  GlobalVars.TickCount=33;pawn.BotBrain.Schedule="SCHED_BOT_IDLE";Subject.Run(a,pawn,cmd,new(1,33,1,true,true));
+  GlobalVars.TickCount=34;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,34,1,true,true));
+  Check(a.HoldDelivery.RetaskStopAttempts==1,"stale Release cannot replenish life/epoch extra-Stop quota");
+  a.Life=2;GlobalVars.TickCount=35;pawn.BotBrain.Schedule="SCHED_BOT_IDLE";Subject.Run(a,pawn,cmd,new(1,35,1,true,true));
+  GlobalVars.TickCount=36;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,36,1,true,true));
+  Check(a.HoldDelivery.RetaskStopAttempts==2,"new life starts its own bounded retask permit");
+ }
+ var gap=new Subject.Actor();var bp=new CCitadelPlayerPawn();var cp=new CCitadelUserCmdPB();GlobalVars.TickCount=0;
+ bp.BotBrain!.Schedule="SCHED_BOT_IDLE";Subject.Run(gap,bp,cp,new(1,0,1,true,true));
+ GlobalVars.TickCount=1;bp.BotBrain.Schema=null;Subject.Run(gap,bp,cp,new(1,1,1,true,true));
+ GlobalVars.TickCount=2;bp.BotBrain.Schema=new DeadworksManaged.Game.Schema.CAI_BaseNPC();bp.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(gap,bp,cp,new(1,2,1,true,true));
+ Check(bp.BotBrain.Stops==1&&gap.HoldDelivery.NativeReadbackGaps==1,"missing readback cannot infer idle-to-movement transition");
 }
 var report=new{schema="hold-delivery-tests-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,scope="actual production Hold frame/Stop and command-filter methods plus lifecycle; actual native frame dispatch, delegated request prefix and final command composition executed"};
 int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true})+"\n");

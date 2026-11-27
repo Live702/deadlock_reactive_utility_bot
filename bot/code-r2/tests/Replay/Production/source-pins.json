@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "Default-off Hold Actor state dependency and actuator-prefix boundary; original golden untouched",
+  "reviewReason": "n2 21.43 private Hold state; featureOFF utility golden",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
@@ -28,7 +28,7 @@
     "FirstBot/Decision/Travel/TravelCatalogue.cs": "50e26817820c8b070ea77fca76eb5374046f2df764e7b8cdd88da7ac9c2c7ee4",
     "FirstBot/Decision/Travel/TravelGraph.cs": "11b53e1828c39a7ca6ea8a8eff871cf9f9f3681d21cd9fe85f68e502655723bd",
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
-    "FirstBot/LeashingNativeController.HoldDelivery.cs": "74e840d9c62ab19ba45643abe5b7159c494453581eb8a78a6802218400431ccc",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "ac52e50e3020b70fc4d5b440dd287e5e707e99429468fc1f9130d21bf5207f5a",
     "FirstBot/LeashingNativeController.HotStove.cs": "e4264b7a8f0fd36f0827d64e8b0fce2780931fc80292d909aaa51be930373da1",
     "FirstBot/LeashingNativeController.NativeAim.cs": "51f6844f33fb2f871f40d2bf23b38f99fad83b02a5097bb43b1db58036ef6059",
     "FirstBot/LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173",
@@ -87,7 +87,7 @@
     "FirstBot/Model/WaveFrontDefinition.cs": "1e4cf3cdf0bc6ebea236156b0482bb0ad4d891f9c0f7e380f834b5eb9bc29fce",
     "FirstBot/Model/WaveRetreatPolicy.cs": "641ec837e0e9d2f45fb916e2d78800125023c2a1f889bd611e61e626c76270d7",
     "FirstBot/Model/WorldSnapshotPacket.cs": "ad61809f2e3a7c864a1d25848a922376ee8b9d712fcc534ddbe20ffece347a00",
-    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "72166362c3702847fe40d12174419c088606c53e48093477cc2670d88575aa67",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "c91aba0a10243a6abbccff0534fe7818eb494848a2d26b82b2fa012e714bc3f0",
     "FirstBot/PerceptionRange.cs": "b79985bf4f38fc6c7d98a572c473c4d8ef0353c43b4f1525ff86a459747d07fb",
     "src/Contracts/PerceptionQueries.cs": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e",
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",

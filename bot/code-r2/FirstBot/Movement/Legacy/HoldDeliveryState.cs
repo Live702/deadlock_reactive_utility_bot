@@ -15,6 +15,11 @@ internal sealed class HoldDeliveryState
     internal long MotionSamples,MotionGaps,VerticalTakeoffs,VerticalLandings;
     private bool? grounded;
     private int motionTick=-1;private uint motionLife;
+    internal long RetaskStopAttempts,RetaskStopReturned,RetaskStopFailures,NativeReadbackGaps,UnsupportedContinuation;
+    internal string? NativeSchedule,RetaskBeforeSchedule,RetaskAfterSchedule;
+    internal int? NativeTask,NativeStatus,RetaskBeforeTask,RetaskBeforeStatus,RetaskAfterTask,RetaskAfterStatus;
+    private bool entryReturned,retaskUsed,lastNativeIdle;
+    private int nativeTick=-1;
     private bool stopClaimed,frameJoined;
     internal bool PendingCommandFrame=>Fresh&&!frameJoined;
 
@@ -30,10 +35,12 @@ internal sealed class HoldDeliveryState
         }
         bool fresh=running&&intentActor==actor&&intentTick==tick&&intentEpoch==epoch;
         bool edge=hold&&fresh&&(!Active||Life!=life||Epoch!=epoch||tick<FrameTick);
-        if(edge){Edge++;stopClaimed=false;}
+        bool newScope=Life!=life||Epoch!=epoch||fresh&&!hold;
+        if(newScope)retaskUsed=false;
+        if(edge){Edge++;stopClaimed=false;entryReturned=false;lastNativeIdle=false;nativeTick=-1;grounded=null;}
         Life=life;Epoch=epoch;FrameTick=tick;Requested=hold;Fresh=hold&&fresh;Active=Fresh;
         if(hold&&newFrame){RequestedFrames++;if(fresh)ExpectedCommandFrames++;else InvalidFrames++;}
-        if(!hold||!fresh){stopClaimed=false;grounded=null;}
+        if(!hold||!fresh){stopClaimed=false;grounded=null;lastNativeIdle=false;}
         return hold;
     }
 
@@ -58,7 +65,29 @@ internal sealed class HoldDeliveryState
         stopClaimed=true;StopAttempts++;return true;
     }
     internal void CompleteStop(bool returned,bool coalesced)
-    {if(returned)StopReturned++;else StopFailures++;if(coalesced)CoalescedStops++;}
+    {entryReturned=returned;if(returned)StopReturned++;else StopFailures++;if(coalesced)CoalescedStops++;}
+
+    // Only the binding classifies native schedules. Unknown or discontinuous
+    // readback breaks the transition witness and cannot consume a Stop permit.
+    internal bool ObserveNative(bool known,bool idle,bool moving,string? schedule,int? task,int? status,int tick)
+    {
+        NativeSchedule=schedule;NativeTask=task;NativeStatus=status;
+        if(!Fresh||!entryReturned){lastNativeIdle=false;return false;}
+        if(!known){NativeReadbackGaps++;lastNativeIdle=false;nativeTick=tick;return false;}
+        bool continuous=nativeTick>=0&&tick==nativeTick+1;
+        if(nativeTick>=0&&tick>nativeTick+1)NativeReadbackGaps+=(long)tick-nativeTick-1;
+        bool transition=continuous&&lastNativeIdle&&moving;
+        lastNativeIdle=idle;nativeTick=tick;
+        if(!transition||retaskUsed)
+        {if(moving)UnsupportedContinuation++;return false;}
+        retaskUsed=true;RetaskStopAttempts++;StopAttempts++;
+        RetaskBeforeSchedule=schedule;RetaskBeforeTask=task;RetaskBeforeStatus=status;
+        return true;
+    }
+    internal void CompleteRetaskStop(bool returned)
+    {if(returned){RetaskStopReturned++;StopReturned++;}else{RetaskStopFailures++;StopFailures++;}}
+    internal void RecordAfterRetask(string? schedule,int? task,int? status)
+    {RetaskAfterSchedule=schedule;RetaskAfterTask=task;RetaskAfterStatus=status;}
 
     internal bool JoinCommand(uint life,ulong epoch,int decisionTick,int tick,bool scalarFresh,bool running)
     {
@@ -66,7 +95,7 @@ internal sealed class HoldDeliveryState
         bool joined=Fresh&&Life==life&&Epoch==epoch&&decisionTick==FrameTick&&tick>=FrameTick&&scalarFresh&&running;
         if(joined)
         {JoinedCommands++;if(!frameJoined){frameJoined=true;JoinedCommandFrames++;}}
-        else GapCommands++;
+        else {GapCommands++;Active=false;Fresh=false;grounded=null;lastNativeIdle=false;}
         return joined;
     }
 }

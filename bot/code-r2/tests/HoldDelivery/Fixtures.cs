@@ -12,7 +12,7 @@ namespace DeadworksManaged.Api
  public sealed class CCitadelUserCmdPB {internal BaseCommand? Base=new();}
  internal sealed class Brain
  {
-  internal bool IsValid=true,Throws;internal int Stops,Moves;internal uint EntityHandle=10;
+  internal bool IsValid=true,Throws;internal string Schedule="SCHED_FORCED_GO";internal object? Schema=new DeadworksManaged.Game.Schema.CAI_BaseNPC();internal int Stops,Moves;internal uint EntityHandle=10;
   internal void Stop(){Stops++;if(Throws)throw new InvalidOperationException("scripted refusal");}
   internal void MoveTo(){Moves++;}internal bool SetSchedule(string name)=>true;
  }
@@ -62,7 +62,7 @@ internal static partial class LeashingNativeController
  internal sealed class PortState {internal readonly ParameterState Parameters=new();internal LeashCommand Command;}
  internal sealed class ParameterState {internal ulong Epoch=1;}
  private sealed record Readback(string? Schedule,int? TaskIndex,int? TaskStatus);
- private static Readback ReadDelegationState(Brain? brain)=>new("SCRIPTED",0,0);
+ private static Readback ReadDelegationState(Brain? brain)=>new(brain?.Schedule,0,0);
  internal sealed class Follower {internal float ArriveRadius=25;}
  internal sealed class DangerProfile {internal float IncomingMemorySeconds=5;}
  internal sealed class Runner {internal void Tick(object context,Channel channel){}}
@@ -89,3 +89,13 @@ internal static partial class LeashingNativeController
  }
 }
 internal sealed class ContractDifference(string message):Exception(message);
+
+namespace DeadworksManaged.Game
+{
+ internal static class Schema
+ {
+  internal sealed class CAI_BaseNPC {internal Scheduler m_Scheduler=new();}
+  internal sealed class Scheduler {internal State m_ScheduleState=new();}
+  internal sealed class State {internal int m_nCurTask=0,m_nTaskStatus=0;}
+ }
+}
