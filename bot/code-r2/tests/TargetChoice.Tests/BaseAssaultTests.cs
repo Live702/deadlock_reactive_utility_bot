@@ -1,0 +1,45 @@
+using Bot.Contracts;
+using Bot.Utility;
+using Xunit;
+public class BaseAssaultTests
+{
+ static readonly MatchId M=new(1);
+ static EntityRef E(ulong id)=>new(new(id),new(1),M);
+ static EndingObjective O(EndingObjectiveKind kind,float x=0,bool? damageable=true)=>new(E(9),3,kind,new(x,0,0),true,true,true,damageable,false,true,1000);
+ static EndingCandidate C(EndingObjectiveKind kind)=>new(true,kind,EndingAction.Attack,E(9),new(0,0,0),new(true,E(9)),true,7,"attack",false,0,0,0);
+ static BaseAssaultFacts F(int alive=0,int destroyed=2,bool curse=false,int defenders=0)=>new(alive,destroyed,curse,defenders,defenders>0?new(true,E(77)):default,true);
+ static readonly WorldPoint Near=new(100,0,0),Far=new(900,0,0);
+ [Theory][InlineData(EndingObjectiveKind.Patron)][InlineData(EndingObjectiveKind.PatronPit)]
+ public void PatronWaitsForBothShrines(EndingObjectiveKind kind)
+ {
+  Assert.False(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(alive:1,destroyed:1)).Available);
+  Assert.False(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(alive:0,destroyed:1)).Available);
+  Assert.Equal(BaseAssaultPolicy.ShrinesFirst,BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(alive:0,destroyed:0)).Reason);
+  Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).Available);
+ }
+ [Fact] public void ProtectedPatronSwitchesFocusToPitDefenders()
+ {
+  var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:false),Near,F(defenders:2));
+  Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);Assert.Equal(77ul,c.Focus.Value.Id.Value);Assert.True(c.RequestFire);
+  Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:false),Near,F(defenders:1)).Focus.Value);
+  Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:true),Near,F(defenders:2)).Focus.Value);
+ }
+ [Fact] public void ShrineAttackRequiresStandingOnThePlinth()
+ {
+  var off=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F());
+  Assert.Equal(BaseAssaultPolicy.OntoPlinth,off.Reason);Assert.False(off.RequestFire);Assert.True(BaseAssaultPolicy.DirectDestination(off));
+  Assert.True(BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F()).RequestFire);
+ }
+ [Theory][InlineData(EndingObjectiveKind.Shrine,BaseAssaultPolicy.StepOff)][InlineData(EndingObjectiveKind.PatronPit,BaseAssaultPolicy.ExitPit)]
+ public void CurseWaveStepsOffThenReturnWhenItEnds(EndingObjectiveKind kind,string reason)
+ {
+  var dodge=BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(curse:true));
+  Assert.Equal(reason,dodge.Reason);Assert.False(dodge.RequestFire);Assert.Equal(BaseAssaultPolicy.CurseExitDistance,dodge.Destination.X,1);
+  Assert.True(dodge.Score>C(kind).Score);
+  Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).RequestFire);
+ }
+ [Fact] public void NonBaseObjectivesUnchanged()
+ {var c=C(EndingObjectiveKind.BaseGuardian);Assert.Equal(c,BaseAssaultPolicy.Apply(c,O(EndingObjectiveKind.BaseGuardian),Far,F(alive:2,destroyed:0,curse:true)));}
+ [Theory][InlineData(0,false,0,true)][InlineData(0,false,1,true)][InlineData(0,false,2,false)][InlineData(1,false,0,true)][InlineData(1,false,1,false)][InlineData(2,true,-1,true)][InlineData(3,true,-1,false)][InlineData(2,false,0,false)]
+ public void TwoBotsHoldOurPit(int inPit,bool selfIn,int rank,bool expected)=>Assert.Equal(expected,BaseAssaultPolicy.ShouldDefendPit(inPit,selfIn,rank));
+}

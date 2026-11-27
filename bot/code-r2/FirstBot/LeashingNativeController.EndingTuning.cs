@@ -16,7 +16,7 @@ internal static partial class LeashingNativeController
     internal static readonly bool EndingBaseRouteLaneEnabled=Environment.GetEnvironmentVariable("N5_ENDING_BASE_ROUTE_LANE")=="1";
     internal static readonly bool EndingSupportEnabled=Environment.GetEnvironmentVariable("N5_ENDING_SUPPORT")=="1";
     private sealed record TunedEndingEntry(EndingCandidate Candidate,EndingTuningObjective Target,int? NativeObjectiveLane,EndingSupportAssessment Support);
-    private static void CollectTunedEndingCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate,EndingState state)
+    private static void CollectTunedEndingCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate,EndingState state,BaseAssaultFacts assault=default)
     {
         var phase=a.PhaseObservation!;var self=a.Scene.Self.Value;
         if(!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float maximum)||maximum<=0)return;
@@ -31,7 +31,7 @@ internal static partial class LeashingNativeController
             .Select(e=>new LaneStructure(e.Handle,e.Position,e.Fields.HasFlag(PolicyField.StructureRange)?e.StructureRange:null,e.Lane,e.StructureType,e.StructureRole)).ToArray();
         var situation=new EndingSituation(phase.Envelope,true,a.Team,World(self),hp,maximum,a.Range,a.Dps,
             a.Scene.Threat.TryValue(out float incoming)?incoming:null,allies.Count(e=>Vector3.DistanceSquared(e.Position,self)<=1200*1200));
-        var bases=new List<TunedEndingEntry>(16);TunedEndingEntry? mid=null;
+        var bases=new List<TunedEndingEntry>(16);TunedEndingEntry? mid=null;EndingCandidate direct=default;
         foreach(var seen in frame.AdmittedEntities)
         {
             if(!seen.Fields.HasFlag(PolicyField.StructureIdentity)||seen.Kind!="Structure"&&seen.Kind!="NeutralUnit"||seen.Team==a.Team
@@ -68,7 +68,9 @@ internal static partial class LeashingNativeController
             if(tanked==true)tanked=grounded.Count(t=>t.Team==a.Team&&t.Alive&&!t.Dormant&&Vector3.Distance(t.Position,seen.Position)<=Math.Max(1300,range))>=3;
             var target=new EndingTuningObjective(objective,seen.Lane??a.Lane,tanked);
             var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
+            candidate=ApplyBaseAssault(a,assault,candidate,objective);
             if(!candidate.Available)continue;
+            if(BaseAssaultPolicy.DirectDestination(candidate)){if(!direct.Available||candidate.Score>direct.Score)direct=candidate;continue;}
             var support=EndingSupportPolicy.Assess(EndingSupportEnabled,a.UtilityGoals.ThreatOverride||a.HotCancelNative,situation,candidate,objective,supportAllies);
             var entry=new TunedEndingEntry(candidate,target,seen.Lane,support);
             if(kind==EndingObjectiveKind.MidBoss)
@@ -194,6 +196,8 @@ internal static partial class LeashingNativeController
                 exposureCost=exposure,finalScore=value,proposed=World(proposed),ground=World(pointGround),stage.RetainOwnStand,focus,fire=c.RequestFire});
             return registered||!isMid;
         }
+        // Fix H: a plinth/curse-wave destination outranking every staged base offer replaces them.
+        if(direct.Available&&(bases.Count==0||direct.Score>=bases[0].Candidate.Score+bases[0].Support.Bonus)&&OfferBaseAssaultDirect(a,direct))bases.Clear();
         var ranked=bases.Select(e=>e.Candidate with{Score=e.Candidate.Score+e.Support.Bonus}).ToArray();
         bool hasBase=EndingTuningPolicy.BestBaseAlternatives(ranked,c=>
         {
