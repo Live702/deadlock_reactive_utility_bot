@@ -74,7 +74,7 @@ internal static partial class LeashingNativeController
             tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft);
         if(trigger&&brain is{IsValid:true})
         {
-            bool returned=false;try{brain.Stop();returned=true;}catch(Exception){}
+            bool returned=state.StopOwner.DeliverGrantedRetask(trigger,()=>brain.Stop())==true;
             state.CompleteRetaskStop(returned);
             if(returned)state.RecordSharedStopReturned(tick,retask:true);
         }
@@ -138,10 +138,12 @@ internal static partial class LeashingNativeController
             state.RetaskBeforeSchedule,state.RetaskBeforeTask,state.RetaskBeforeStatus,
             state.RetaskAfterSchedule,state.RetaskAfterTask,state.RetaskAfterStatus,
             w1Enabled=HoldRetaskW1Enabled,w1Threshold=HoldDeliveryState.NativeIntentPersistenceTicks,
+            state.NativeIntentWindowStarts,state.NativeIntentWindowResets,state.NativeIntentWindowStartedTick,state.NativeIntentWindowResetTick,state.NativeIntentWindowResetReason,
+            state.StopOwner.RetaskPortCalls,state.StopOwner.RetaskPortReturned,state.StopOwner.RetaskPortFailures,state.StopOwner.RetaskPortRejected,
             state.NativeIntentStreak,state.NativeIntentTick,state.NativeIntentSamples,state.NativeIntentGaps,state.NativeIntentDuplicates,state.OwnedAxesNonzeroFrames,
             state.NativeBeforeForward,state.NativeBeforeLeft,state.OwnedAfterForward,state.OwnedAfterLeft,
-            state.EntryStopIntentTick,state.EntryIntentZeroLatencyTicks,state.EntryFirstNonzeroLatencyTicks,state.EntryIntentLatencyCensored,
-            state.RetaskStopIntentTick,state.RetaskIntentZeroLatencyTicks,state.RetaskFirstNonzeroLatencyTicks,state.RetaskIntentLatencyCensored,
+            state.EntryStopIntentTick,state.EntryIntentZeroLatencyTicks,state.EntryFirstObservedNonzeroTicks,state.EntryIntentLatencyCensored,
+            state.RetaskStopIntentTick,state.RetaskIntentZeroLatencyTicks,state.RetaskFirstObservedNonzeroTicks,state.RetaskIntentLatencyCensored,
             entryStopReturned=state.StopOwner.EntryReturned,stopInterval=state.StopOwner.Interval,
             scope="request/command joins only; W1 sees same-callback before native axes and final owned-zero axes, K8 after shared entry RETURNED; max1extraStop per Hold scope; schedule-idle UNKNOWN; persistent Hold/traversal/physical adherence UNSUPPORTED"});
     }

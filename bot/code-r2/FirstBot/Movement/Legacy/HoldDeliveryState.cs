@@ -30,8 +30,17 @@ internal sealed class HoldDeliveryState
     internal int NativeIntentTick {get;private set;}=-1;
     internal long NativeIntentSamples,NativeIntentGaps,NativeIntentDuplicates,OwnedAxesNonzeroFrames;
     internal ulong IntentReceiptRevision {get;private set;}
-    internal int? EntryStopIntentTick,EntryIntentZeroLatencyTicks,EntryFirstNonzeroLatencyTicks;
-    internal int? RetaskStopIntentTick,RetaskIntentZeroLatencyTicks,RetaskFirstNonzeroLatencyTicks;
+    internal long NativeIntentWindowStarts,NativeIntentWindowResets;
+    internal int? NativeIntentWindowStartedTick,NativeIntentWindowResetTick;
+    internal string? NativeIntentWindowResetReason;
+    private void ResetNativeIntentWindow(int tick,string reason)
+    {
+        if(NativeIntentStreak>0){NativeIntentWindowResets++;NativeIntentWindowResetTick=tick;NativeIntentWindowResetReason=reason;}
+        NativeIntentStreak=0;
+    }
+
+    internal int? EntryStopIntentTick,EntryIntentZeroLatencyTicks,EntryFirstObservedNonzeroTicks;
+    internal int? RetaskStopIntentTick,RetaskIntentZeroLatencyTicks,RetaskFirstObservedNonzeroTicks;
     internal bool EntryIntentLatencyCensored,RetaskIntentLatencyCensored;
     internal float? NativeBeforeForward,NativeBeforeLeft,OwnedAfterForward,OwnedAfterLeft;
     private bool entryLatencyPending,retaskLatencyPending;
@@ -40,9 +49,9 @@ internal sealed class HoldDeliveryState
     // Only a RETURNED shared-owner entry starts latency and persistence evidence.
     internal void RecordSharedStopReturned(int tick,bool retask=false)
     {
-        if(retask){RetaskStopIntentTick=tick;RetaskIntentZeroLatencyTicks=null;RetaskFirstNonzeroLatencyTicks=null;RetaskIntentLatencyCensored=false;retaskLatencyPending=true;}
-        else{EntryStopIntentTick=tick;EntryIntentZeroLatencyTicks=null;EntryFirstNonzeroLatencyTicks=null;EntryIntentLatencyCensored=false;entryLatencyPending=true;}
-        NativeIntentStreak=0;IntentReceiptRevision++;
+        if(retask){RetaskStopIntentTick=tick;RetaskIntentZeroLatencyTicks=null;RetaskFirstObservedNonzeroTicks=null;RetaskIntentLatencyCensored=false;retaskLatencyPending=true;}
+        else{EntryStopIntentTick=tick;EntryIntentZeroLatencyTicks=null;EntryFirstObservedNonzeroTicks=null;EntryIntentLatencyCensored=false;entryLatencyPending=true;}
+        ResetNativeIntentWindow(tick,retask?"re-stop-returned":"entry-stop-returned");IntentReceiptRevision++;
     }
 
     // Same callback's pre-composition native axes and final OWNED axes. No pose,
@@ -52,24 +61,28 @@ internal sealed class HoldDeliveryState
     {
         if(tick==NativeIntentTick&&life==Life&&brain==intentBrain){NativeIntentDuplicates++;return false;}
         bool consecutive=NativeIntentTick>=0&&tick==NativeIntentTick+1&&intentBrain==brain;
-        if(NativeIntentTick>=0&&!consecutive){NativeIntentGaps++;CensorIntentLatency();}
+        if(NativeIntentTick>=0&&!consecutive){NativeIntentGaps++;ResetNativeIntentWindow(tick,"callback-gap");CensorIntentLatency();}
         NativeIntentTick=tick;intentBrain=brain;
         NativeBeforeForward=float.IsFinite(nativeForward)?nativeForward:null;NativeBeforeLeft=float.IsFinite(nativeLeft)?nativeLeft:null;
         OwnedAfterForward=float.IsFinite(ownedForward)?ownedForward:null;OwnedAfterLeft=float.IsFinite(ownedLeft)?ownedLeft:null;
         bool fresh=Fresh&&joined&&FrameTick==tick&&Life==life&&StopOwner.Active&&StopOwner.ObservationFresh&&
             StopOwner.Actor==actor&&StopOwner.Life==life&&StopOwner.Brain==brain&&StopOwner.ObservedTick==tick&&StopOwner.EntryReturned;
         bool finite=NativeBeforeForward.HasValue&&NativeBeforeLeft.HasValue&&OwnedAfterForward.HasValue&&OwnedAfterLeft.HasValue;
-        if(!fresh||!finite){NativeIntentGaps++;NativeIntentStreak=0;CensorIntentLatency();return false;}
+        if(!fresh||!finite){NativeIntentGaps++;ResetNativeIntentWindow(tick,!fresh?"unjoined-or-owner-gap":"nonfinite-axes");CensorIntentLatency();return false;}
         NativeIntentSamples++;
         bool nativeNonzero=nativeForward!=0||nativeLeft!=0;
         ObserveIntentLatency(tick,nativeNonzero);
         bool ourAxesZero=ownedForward==0&&ownedLeft==0;
-        if(!ourAxesZero){OwnedAxesNonzeroFrames++;NativeIntentStreak=0;return false;}
-        if(!EntryStopIntentTick.HasValue||tick<=EntryStopIntentTick.Value){NativeIntentStreak=0;return false;}
-        if(!nativeNonzero){NativeIntentStreak=0;return false;}
+        if(!ourAxesZero){OwnedAxesNonzeroFrames++;ResetNativeIntentWindow(tick,"owned-axes-nonzero");return false;}
+        if(!EntryStopIntentTick.HasValue||tick<=EntryStopIntentTick.Value){ResetNativeIntentWindow(tick,"not-after-return");return false;}
+        if(!nativeNonzero){ResetNativeIntentWindow(tick,"native-intent-zero");return false;}
+        if(NativeIntentStreak==0){NativeIntentWindowStarts++;NativeIntentWindowStartedTick=tick;}
         NativeIntentStreak=consecutive?Math.Min(NativeIntentStreak+1,NativeIntentPersistenceTicks):1;
         if(retaskUsed){UnsupportedContinuation++;return false;}
         if(NativeIntentStreak<NativeIntentPersistenceTicks)return false;
+        // A second Stop intervenes in the first Stop's observation window.
+        // Do not attribute a later zero to the entry Stop alone.
+        if(entryLatencyPending){EntryIntentLatencyCensored=true;IntentReceiptRevision++;}
         retaskUsed=true;RetaskStopAttempts++;StopAttempts++;RetaskTriggerTick=tick;IntentReceiptRevision++;
         return true;
     }
@@ -77,12 +90,12 @@ internal sealed class HoldDeliveryState
     {
         if(EntryStopIntentTick is{} entry&&tick>entry)
         {
-            if(nonzero&&EntryFirstNonzeroLatencyTicks is null){EntryFirstNonzeroLatencyTicks=tick-entry;IntentReceiptRevision++;}
+            if(nonzero&&EntryFirstObservedNonzeroTicks is null){EntryFirstObservedNonzeroTicks=tick-entry;IntentReceiptRevision++;}
             if(!nonzero&&entryLatencyPending){if(!EntryIntentLatencyCensored)EntryIntentZeroLatencyTicks=tick-entry;entryLatencyPending=false;IntentReceiptRevision++;}
         }
         if(RetaskStopIntentTick is{} retask&&tick>retask)
         {
-            if(nonzero&&RetaskFirstNonzeroLatencyTicks is null){RetaskFirstNonzeroLatencyTicks=tick-retask;IntentReceiptRevision++;}
+            if(nonzero&&RetaskFirstObservedNonzeroTicks is null){RetaskFirstObservedNonzeroTicks=tick-retask;IntentReceiptRevision++;}
             if(!nonzero&&retaskLatencyPending){if(!RetaskIntentLatencyCensored)RetaskIntentZeroLatencyTicks=tick-retask;retaskLatencyPending=false;IntentReceiptRevision++;}
         }
     }
@@ -107,11 +120,11 @@ internal sealed class HoldDeliveryState
         bool fresh=running&&intentActor==actor&&intentTick==tick&&intentEpoch==epoch;
         bool edge=hold&&fresh&&(!Active||Life!=life||Epoch!=epoch||tick<FrameTick);
         bool newScope=Life!=life||Epoch!=epoch;
-        if(newScope){retaskUsed=false;NativeIntentStreak=0;NativeIntentTick=-1;CensorIntentLatency();}
+        if(newScope){retaskUsed=false;ResetNativeIntentWindow(tick,"scope-change");NativeIntentTick=-1;CensorIntentLatency();}
         if(edge){Edge++;stopClaimed=false;entryReturned=false;lastNativeIdle=false;nativeTick=-1;grounded=null;}
         Life=life;Epoch=epoch;FrameTick=tick;Requested=hold;Fresh=hold&&fresh;Active=Fresh;
         if(hold&&newFrame){RequestedFrames++;if(fresh)ExpectedCommandFrames++;else InvalidFrames++;}
-        if(!hold||!fresh){stopClaimed=false;grounded=null;lastNativeIdle=false;NativeIntentStreak=0;CensorIntentLatency();}
+        if(!hold||!fresh){stopClaimed=false;grounded=null;lastNativeIdle=false;ResetNativeIntentWindow(tick,"stale-or-nonhold");CensorIntentLatency();}
         return hold;
     }
 
@@ -150,7 +163,7 @@ internal sealed class HoldDeliveryState
         if(reason is not (StopIntervalRelease.Translation or StopIntervalRelease.OutsideArrivalHandoff))
             throw new ArgumentOutOfRangeException(nameof(reason));
         StopOwner.Release(actor,life,tick,reason);retaskUsed=false;
-        Active=false;Fresh=false;lastNativeIdle=false;entryReturned=false;NativeIntentStreak=0;CensorIntentLatency();
+        Active=false;Fresh=false;lastNativeIdle=false;entryReturned=false;ResetNativeIntentWindow(tick,"mechanical-handoff");CensorIntentLatency();
     }
 
     // Only the binding classifies native schedules. Unknown or discontinuous
@@ -183,7 +196,7 @@ internal sealed class HoldDeliveryState
         bool joined=Fresh&&Life==life&&Epoch==epoch&&decisionTick==FrameTick&&tick>=FrameTick&&scalarFresh&&running;
         if(joined)
         {JoinedCommands++;if(!frameJoined){frameJoined=true;JoinedCommandFrames++;}}
-        else {GapCommands++;Active=false;Fresh=false;grounded=null;lastNativeIdle=false;NativeIntentStreak=0;CensorIntentLatency();}
+        else {GapCommands++;Active=false;Fresh=false;grounded=null;lastNativeIdle=false;ResetNativeIntentWindow(tick,"stale-or-nonhold");CensorIntentLatency();}
         return joined;
     }
 }

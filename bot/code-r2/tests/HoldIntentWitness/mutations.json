@@ -128,7 +128,7 @@
       "edits": [
         {
           "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
-          "anchor": "if(!nativeNonzero){NativeIntentStreak=0;return false;}",
+          "anchor": "if(!nativeNonzero){ResetNativeIntentWindow(tick,\"native-intent-zero\");return false;}",
           "replace": "if(!nativeNonzero){return false;}"
         }
       ]
@@ -141,6 +141,17 @@
           "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
           "anchor": "if(!EntryIntentLatencyCensored)EntryIntentZeroLatencyTicks=tick-entry;",
           "replace": "EntryIntentZeroLatencyTicks=tick-entry;"
+        }
+      ]
+    },
+    {
+      "id": "W14",
+      "reason": "shared Stop port ignores caller quota grant",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs",
+          "anchor": "if(!granted||!Active||!ObservationFresh||!EntryReturned)",
+          "replace": "if(!Active||!ObservationFresh||!EntryReturned)"
         }
       ]
     }

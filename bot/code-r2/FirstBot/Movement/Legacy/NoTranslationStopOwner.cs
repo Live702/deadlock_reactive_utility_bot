@@ -43,6 +43,16 @@ internal sealed class NoTranslationStopOwner
         if(!Active||!claimed||completed)throw new InvalidOperationException("No unique Stop permit to complete");
         completed=true;EntryReturned=returned;if(returned)Returned++;else Failures++;if(coalesced)Coalesced++;
     }
+    internal long RetaskPortCalls,RetaskPortReturned,RetaskPortFailures,RetaskPortRejected;
+    // The Hold state has ALREADY consumed the one life/epoch quota. This port
+    // adds no permit; it delivers that grant through the same current owner.
+    internal bool? DeliverGrantedRetask(bool granted,Action stop)
+    {
+        if(!granted||!Active||!ObservationFresh||!EntryReturned){RetaskPortRejected++;return null;}
+        RetaskPortCalls++;
+        try{stop();RetaskPortReturned++;return true;}
+        catch(Exception){RetaskPortFailures++;return false;}
+    }
     internal void Release(uint actor,uint life,int tick,StopIntervalRelease reason)
     {
         if(Active&&(Actor!=actor||Life!=life)){InvalidReleases++;return;}

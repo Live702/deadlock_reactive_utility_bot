@@ -28,6 +28,8 @@ bool Step(HoldDeliveryState s,int tick,float nf=1,float nl=0,float of=0,float ol
  for(int t=1;t<8;t++)Check(!Step(s,t),$"never before K: {t}");
  Check(Step(s,8)&&s.RetaskStopAttempts==1&&s.RetaskTriggerTick==8,"eighth fresh post-return tick grants one re-Stop");
  for(int t=9;t<=160;t++)Check(!Step(s,t,t%17==0?0:1),"persistence after quota is count-only");
+ Check(s.EntryIntentLatencyCensored&&s.EntryIntentZeroLatencyTicks is null,"re-Stop intervention censors entry attribution");
+ Check(s.NativeIntentWindowStarts>1&&s.NativeIntentWindowResets>1,"K-window starts and resets are counted");
  Check(s.RetaskStopAttempts==1&&s.UnsupportedContinuation>100,"quota cannot refill on a new persistence or zero crossing");
  Check(s.RetaskIntentZeroLatencyTicks==9,"returned re-Stop to first observed native zero measured in engine ticks");
 }
@@ -81,6 +83,12 @@ foreach(var axes in new[]{new Vector2(1,0),new Vector2(0,1)})
  s.Begin(1,1,1,31,1,31,1,true,true);s.StopOwner.ObserveNoTranslation(1,1,10,31,true,NoTranslationReason.Hold);
  Check(s.StopOwner.TryClaimEntry(),"actual handoff permits a new shared entry");s.StopOwner.CompleteEntry(true,false);s.RecordSharedStopReturned(31);
  for(int t=32;t<39;t++)Check(!Step(s,t),"new scope still waits K");Check(Step(s,39)&&s.RetaskStopAttempts==2,"actual movement handoff permits one new re-Stop");
+}
+{
+ var s=Core();int calls=0;
+ Check(s.StopOwner.DeliverGrantedRetask(false,()=>calls++) is null&&calls==0,"shared port refuses an ungranted extra Stop");
+ var denied=new NoTranslationStopOwner();
+ Check(denied.DeliverGrantedRetask(true,()=>calls++) is null&&calls==0,"shared port refuses missing current entry acknowledgement");
 }
 // Actual production NativeAim dispatcher + before/after command callback, native-free.
 foreach(var executor in Enum.GetValues<LeashMovementExecutor>())
@@ -143,6 +151,19 @@ if(enabled)
 {
  var s=Core();Step(s,1);s.CloseIntentTelemetry();
  Check(s.EntryIntentLatencyCensored&&s.EntryIntentZeroLatencyTicks is null,"finish marks an unresolved Stop-to-zero latency censored");
+}
+if(enabled)
+{
+ var a=new Subject.Actor();var pawn=new CCitadelPlayerPawn();
+ for(int t=0;t<30;t++)
+ {
+  GlobalVars.TickCount=t;pawn.BotBrain!.Throws=t>0;
+  Subject.Run(a,pawn,new(),new(1,t,1,true,true));var cmd=new CCitadelUserCmdPB();cmd.Base!.Forwardmove=1;
+  Subject.ExecuteCommandNative(a,pawn,new ScalarCommandIntent(t,t+2,true,0,0,0,0,0,0,0,0),t,true,cmd);
+ }
+ Check(pawn.BotBrain!.Stops==2&&a.HoldDelivery.RetaskStopFailures==1&&a.HoldDelivery.RetaskStopReturned==0,"throwing re-Stop consumes quota without retry or fabricated return");
+ Check(a.HoldDelivery.StopOwner.RetaskPortCalls==1&&a.HoldDelivery.StopOwner.RetaskPortFailures==1,"extra Stop passes through shared owner port once");
+ Check(a.HoldDelivery.RetaskStopIntentTick is null,"failed re-Stop has no returned latency origin");
 }
 var report=new{schema="hold-native-intent-witness-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,
  scope="exact production Hold frame and command composition plus shared-owner W1 state; native Stop effect remains unmeasured"};

@@ -1,11 +1,11 @@
 {
-  "reason": "W1 held implementation; actual command/finish source pinned; shared owner unchanged",
+  "reason": "W1 shared-owner delivery, window counters and conservative first-zero/observed-nonzero receipts",
   "sources": {
     "FirstBot/LeashingNativeController.NativeAim.cs": "d32de46496ce7bbf9916ad97f82d136443b8ef03ffcf570ac889ed066c7c6b3a",
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
-    "FirstBot/LeashingNativeController.HoldDelivery.cs": "08bbc85b5290a70d4c0da6f8359b39faf722e15620fe419843b0499bc60b4edb",
-    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "c10561c38c36889a2505aa06611051630da2004d737b40b2407deb053e4572b9",
-    "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "c259c1980c37400d0094a9f64befb5095fa4604dae2686d75558ccf4f93b540c",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "0b2e00c1124929b60d39f9bbda965c67c0ec77b1c95ee919ecd41430abe4ae08",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4f91fa296d09d789b52a069d705234677e33115fe8229c76e9a0645a1275297a",
+    "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
     "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "98c52ffbccd7f4a3c6fa779f8175adb6629de5b5bdeecea5408a58dc2591621e",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
     "FirstBot/LeashingNativeController.cs": "d43aac1a25becda4c2d10b8030ca7edf6fe9858769e1fcd7b7a0b8ef1b5069b2",
