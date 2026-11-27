@@ -268,5 +268,25 @@
         "replace": "bool sameOwner=true;"
       }
     ]
+  },
+  {
+    "id": "C16-old-life-same-brain-drains",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;",
+        "replace": "bool sameOwner=a.PendingCancellationBrain==brain.EntityHandle;"
+      }
+    ]
+  },
+  {
+    "id": "C17-new-brain-same-life-drains",
+    "edits": [
+      {
+        "path": "FirstBot/LeashingNativeController.StopSeam.cs",
+        "anchor": "bool sameOwner=a.PendingCancellationLife==a.Life&&a.PendingCancellationBrain==brain.EntityHandle;",
+        "replace": "bool sameOwner=a.PendingCancellationLife==a.Life;"
+      }
+    ]
   }
 ]

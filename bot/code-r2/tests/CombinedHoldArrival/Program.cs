@@ -93,11 +93,14 @@ if(hold&&arrival)
  Frame(delegateArrived,delegatePawn,91,false,new(40,0,0));
  Check(delegatePawn.BotBrain!.Stops==1&&delegatePawn.BotBrain.Moves==0&&delegateArrived.HoldDelivery.StopOwner.Active,"delegate arrived40 order cannot fabricate a handoff or bypass owner");
  // Deferred requests are bound to the requesting life and brain, never a respawn.
- var oldCancel=new Actor();var oldCancelPawn=new CCitadelPlayerPawn();Frame(oldCancel,oldCancelPawn,92,false,Vector3.Zero);
- oldCancel.HotCancelNative=true;Frame(oldCancel,oldCancelPawn,93,false,Vector3.Zero);
- oldCancel.Life=2;oldCancelPawn.BotBrain!.EntityHandle=20;Frame(oldCancel,oldCancelPawn,94,true,Vector3.Zero);
- Frame(oldCancel,oldCancelPawn,95,false,new(1000,0,0));
- Check(oldCancelPawn.BotBrain.Stops==2&&!oldCancel.PendingIntervalCancellation&&oldCancel.CommonCancellationDropped==1,"old-life deferred cancellation cannot drain onto a respawned brain");
+ foreach(bool changeLife in new[]{true,false})
+ {
+  var oldCancel=new Actor();var oldCancelPawn=new CCitadelPlayerPawn();Frame(oldCancel,oldCancelPawn,92,false,Vector3.Zero);
+  oldCancel.HotCancelNative=true;Frame(oldCancel,oldCancelPawn,93,false,Vector3.Zero);
+  if(changeLife)oldCancel.Life=2;else oldCancelPawn.BotBrain!.EntityHandle=20;
+  Frame(oldCancel,oldCancelPawn,94,true,Vector3.Zero);Frame(oldCancel,oldCancelPawn,95,false,new(1000,0,0));
+  Check(oldCancelPawn.BotBrain!.Stops==2&&!oldCancel.PendingIntervalCancellation&&oldCancel.CommonCancellationDropped==1,"life and brain independently reject a deferred cancellation from the previous owner");
+ }
  // Zero-propulsion after Hold is not a real movement release.
  var noRoute=new Actor{RouteUnavailable=true};var noRoutePawn=new CCitadelPlayerPawn();
  Frame(noRoute,noRoutePawn,0,true,Vector3.Zero);
