@@ -1,0 +1,11 @@
+{
+  "schema": "n6-route-revalidation-evidence-v1",
+  "validatorCommit": "102f9e5bb9f007a7c4d0be454c8b1e979e8896d1",
+  "schemaCommit": "03bcd5e38fcd1c62c6803824fad78501155508d1",
+  "scope": "original run51 unchanged; selected actor/life callback-entry structural completeness only",
+  "files": {
+    "2026.11.26-21.37_report.json": "2b4c3adb9c66a47467acbc5f2ab82eaa38facec2686ca8e628c4ffae71002d31",
+    "comparison.json": "4a927ed0b85b00fe85ce35d1ef1c38dcf6127144a327ade0eb538ba60e5b58c9",
+    "route-only-report.json": "684422c229396f4bdba1ade3d62af9f21ef6de5c3b141dbba1ebc2899914b05a"
+  }
+}

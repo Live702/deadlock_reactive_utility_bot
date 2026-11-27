@@ -1,0 +1,53 @@
+{
+  "schema": "n6-original-run51-route-only-v1",
+  "vendorCommit": "102f9e5",
+  "schemaCommit": "03bcd5e",
+  "tape": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl",
+  "tapeSHA256": "2651d77d7930356b620550864cf9b86300b2418a5de2c05d5df2493f3da565aa",
+  "packets": 15813,
+  "nonNullRoutes": 1492,
+  "oldRouteFailures": 1492,
+  "newRouteFailures": 0,
+  "errors": [],
+  "malformedNegatives": [
+    {
+      "name": "missing Index",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "active Index equals count",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "Index above count",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "negative Index",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "malformed waypoint",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "waypoint X string",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "negative radius",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "End missing Z",
+      "verdict": "REJECTED"
+    },
+    {
+      "name": "finite bits mislabelled nonfinite",
+      "verdict": "REJECTED"
+    }
+  ],
+  "elapsedSeconds": 96.38714426098159,
+  "verdict": "PASS_ROUTE_ONLY",
+  "scope": "Every original tape packet scanned, only Route schema and route helper assessed; full validator remains separate. Original bytes unchanged."
+}

@@ -1,0 +1,210 @@
+{
+  "verdict": "PASS",
+  "coverage": "COMPLETE_FOR_DECLARED_CALLBACK_ENTRIES",
+  "claim": "selected actor/life callback-entry structural completeness only",
+  "replay": "UNPROVEN: requires original Plan/Tick execution and exact query consumption",
+  "scheduling": "EXCLUDED: Plan timing, WorkScheduler and event re-dirtying",
+  "excludedActors": "SUMMARY_ONLY",
+  "schemaPin": {
+    "commit": "03bcd5e38fcd1c62c6803824fad78501155508d1",
+    "sha256": {
+      "vendor/conformance.py": "6c95adb3544af5ec353f56199bcb404e71ec4c5760c4884d7d027478a739ef8e",
+      "schemas/utility-boundary-controller-v1.json": "5d07f934cc6ed5a441a6a0a7a6b9ebe3ce4b70dff5b79fd8dcaa175fb27ca6dd",
+      "schemas/utility-boundary-profile-v1.json": "080d4257a3a307cfa468ddad17bfb410d524dc8fe2ac5d6c7a59f1c082a6c12e"
+    }
+  },
+  "worker": {
+    "schema": "utility-boundary-worker-v1",
+    "attempted": 15941,
+    "accepted": 15941,
+    "written": 15941,
+    "rejected": 0,
+    "auxiliarySkipped": 0,
+    "queueFull": 0,
+    "closing": 0,
+    "workerFailed": 0,
+    "lostAccepted": 0,
+    "queueDepth": 0,
+    "queueMaximum": 30,
+    "capacity": 128,
+    "bytesWritten": 2606687589,
+    "formatWallMs": 9312.126800000071,
+    "flushWallMs": 41240.2637,
+    "error": null,
+    "drainComplete": true,
+    "maximumDataBytes": 4294967296,
+    "diskCapHit": false,
+    "capPacketTime": null,
+    "firstPacketTime": 1.46875,
+    "capWallSecondsSinceWorkerStart": null,
+    "capSecondsSinceFirstPacket": null,
+    "scope": "boundary-only queue/worker; no trace/evidence queue mutation; CPU,GC,disk isolation is NOT claimed"
+  },
+  "declaredScope": "2:6,3:6",
+  "fixture": false,
+  "packets": 15813,
+  "independentEntries": 15813,
+  "coveredEntries": 15813,
+  "uncoveredEntries": 0,
+  "phases": {
+    "Apply.End": 7600,
+    "ApplyNativeInput.End": 7627,
+    "Plan.End": 586
+  },
+  "scopeActorSummaries": [
+    {
+      "actor": 3261663947,
+      "life": 1,
+      "team": 2,
+      "lane": 1,
+      "seat": "Amber-L1",
+      "executor": "Ours",
+      "persona": "aggressive",
+      "selected": false,
+      "firstTick": 87,
+      "lastTick": 3914,
+      "phases": {
+        "Apply.End": 3827,
+        "ApplyNativeInput.End": 3827,
+        "Plan.End": 295
+      },
+      "fullInputs": "EXCLUDED_SUMMARY_ONLY"
+    },
+    {
+      "actor": 1538067150,
+      "life": 1,
+      "team": 2,
+      "lane": 4,
+      "seat": "Amber-L4",
+      "executor": "Ours",
+      "persona": "aggressive",
+      "selected": false,
+      "firstTick": 89,
+      "lastTick": 3914,
+      "phases": {
+        "Apply.End": 3824,
+        "ApplyNativeInput.End": 3825,
+        "Plan.End": 295
+      },
+      "fullInputs": "EXCLUDED_SUMMARY_ONLY"
+    },
+    {
+      "actor": 15698641,
+      "life": 1,
+      "team": 2,
+      "lane": 6,
+      "seat": "Amber-L6",
+      "executor": "Ours",
+      "persona": "aggressive",
+      "selected": true,
+      "firstTick": 94,
+      "lastTick": 3914,
+      "phases": {
+        "Apply.End": 3819,
+        "ApplyNativeInput.End": 3820,
+        "Plan.End": 294
+      },
+      "fullInputs": "DECLARED_SCOPE"
+    },
+    {
+      "actor": 4216589012,
+      "life": 1,
+      "team": 3,
+      "lane": 1,
+      "seat": "Sapphire-L1",
+      "executor": "Valve",
+      "persona": "cautious",
+      "selected": false,
+      "firstTick": 101,
+      "lastTick": 3914,
+      "phases": {
+        "Apply.End": 3786,
+        "ApplyNativeInput.End": 3813,
+        "Plan.End": 293
+      },
+      "fullInputs": "EXCLUDED_SUMMARY_ONLY"
+    },
+    {
+      "actor": 2390952663,
+      "life": 1,
+      "team": 3,
+      "lane": 4,
+      "seat": "Sapphire-L4",
+      "executor": "Valve",
+      "persona": "cautious",
+      "selected": false,
+      "firstTick": 104,
+      "lastTick": 3914,
+      "phases": {
+        "Apply.End": 3783,
+        "ApplyNativeInput.End": 3810,
+        "Plan.End": 293
+      },
+      "fullInputs": "EXCLUDED_SUMMARY_ONLY"
+    },
+    {
+      "actor": 579865306,
+      "life": 1,
+      "team": 3,
+      "lane": 6,
+      "seat": "Sapphire-L6",
+      "executor": "Valve",
+      "persona": "cautious",
+      "selected": true,
+      "firstTick": 107,
+      "lastTick": 3914,
+      "phases": {
+        "Apply.End": 3781,
+        "ApplyNativeInput.End": 3807,
+        "Plan.End": 292
+      },
+      "fullInputs": "DECLARED_SCOPE"
+    }
+  ],
+  "nativeTimeBounds": {
+    "first": 1.46875,
+    "last": 61.15625,
+    "intervalClaim": "observed callback bounds; no tick-rate inference or whole-run coverage claim"
+  },
+  "errors": [],
+  "errorCount": 0,
+  "sources": {
+    "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.scope.jsonl": {
+      "records": 1,
+      "bytes": 648,
+      "sha256": "3d57486e5634212339fbac08b9e9e67be9369855db840af00d3d5f8bc3d9ba3f",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.summary.jsonl": {
+      "records": 1,
+      "bytes": 2229,
+      "sha256": "ce499ee7266cbe10e2dc92427ec7ddf229dbdbf9cb27bd2672078e31539600d4",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.profiles.jsonl": {
+      "records": 2,
+      "bytes": 17129,
+      "sha256": "029ed9c1bbbb9491747d5f7097234a3d00034920a20906d36e5054962acf2531",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.ledger.jsonl": {
+      "records": 124,
+      "bytes": 2731363,
+      "sha256": "6ceb15d2baae600336282a95975d36566fb0a8fdf74b344b693ed022f243fef7",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl": {
+      "records": 15813,
+      "bytes": 2603952161,
+      "sha256": "2651d77d7930356b620550864cf9b86300b2418a5de2c05d5df2493f3da565aa",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    },
+    "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.worker.jsonl": {
+      "records": 16003,
+      "bytes": 3176438,
+      "sha256": "950c9d44e85e09e6b71cca44cc1d20dce4aba32f3d5f8176f125a956d66a229a",
+      "hashOf": "uncompressed exact UTF-8 JSONL"
+    }
+  },
+  "completeness": "COMPLETE"
+}

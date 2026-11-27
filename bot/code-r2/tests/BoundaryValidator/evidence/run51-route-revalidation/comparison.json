@@ -1,0 +1,68 @@
+{
+  "schema": "n6-original-run51-route-revalidation-v1",
+  "verdict": "PASS_STRUCTURAL_ONLY",
+  "validatorCommit": "102f9e5",
+  "schemaCommit": "03bcd5e",
+  "oldErrorCount": 1492,
+  "newErrorCount": 0,
+  "oldRouteFailures": 1492,
+  "newRouteFailures": 0,
+  "allSixSourcesByteIdenticalToOriginalReport": true,
+  "sourceComparison": [
+    {
+      "path": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl",
+      "exactSourceMetadataEqual": true,
+      "sha256": "2651d77d7930356b620550864cf9b86300b2418a5de2c05d5df2493f3da565aa",
+      "records": 15813,
+      "bytes": 2603952161
+    },
+    {
+      "path": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.ledger.jsonl",
+      "exactSourceMetadataEqual": true,
+      "sha256": "6ceb15d2baae600336282a95975d36566fb0a8fdf74b344b693ed022f243fef7",
+      "records": 124,
+      "bytes": 2731363
+    },
+    {
+      "path": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.profiles.jsonl",
+      "exactSourceMetadataEqual": true,
+      "sha256": "029ed9c1bbbb9491747d5f7097234a3d00034920a20906d36e5054962acf2531",
+      "records": 2,
+      "bytes": 17129
+    },
+    {
+      "path": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.scope.jsonl",
+      "exactSourceMetadataEqual": true,
+      "sha256": "3d57486e5634212339fbac08b9e9e67be9369855db840af00d3d5f8bc3d9ba3f",
+      "records": 1,
+      "bytes": 648
+    },
+    {
+      "path": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.summary.jsonl",
+      "exactSourceMetadataEqual": true,
+      "sha256": "ce499ee7266cbe10e2dc92427ec7ddf229dbdbf9cb27bd2672078e31539600d4",
+      "records": 1,
+      "bytes": 2229
+    },
+    {
+      "path": "bot-6871/logs/run51-6871-2026.11.26-20.40.48-utility-boundary.jsonl.worker.jsonl",
+      "exactSourceMetadataEqual": true,
+      "sha256": "950c9d44e85e09e6b71cca44cc1d20dce4aba32f3d5f8176f125a956d66a229a",
+      "records": 16003,
+      "bytes": 3176438
+    }
+  ],
+  "coveredEntries": 15813,
+  "uncoveredEntries": 0,
+  "phases": {
+    "Apply.End": 7600,
+    "ApplyNativeInput.End": 7627,
+    "Plan.End": 586
+  },
+  "workerDrainComplete": true,
+  "reportSHA256": "2b4c3adb9c66a47467acbc5f2ab82eaa38facec2686ca8e628c4ffae71002d31",
+  "originalReportSHA256": "90106768811ae2b300cc5c79cb1a0ffda687d4a5a6310ce8c359f5c01316ca2b",
+  "scope": "selected actor/life callback-entry structural completeness only",
+  "replay": "UNPROVEN: requires original Plan/Tick execution and exact query consumption",
+  "scheduling": "EXCLUDED: Plan timing, WorkScheduler and event re-dirtying"
+}
