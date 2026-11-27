@@ -70,7 +70,8 @@ public sealed class RuneObserver : N5PluginBase
             if(pawn.Controller==null) continue;
             int lane=(int)pawn.Controller.AssignedLane;
             if(!NativeLanes.EnumNames.ContainsKey(lane)) continue;
-            var admitted=PolicyPerception.Capture(pawn,pickups,"rune-observation");
+            var consumer=RuneSightConsumer.For(LeashingNativeController.RuneCollectionFixEnabled);
+            var admitted=PolicyPerception.Capture(pawn,pickups,consumer);
             foreach(var site in NativeRuneFacts.Sites)
             {
                 var observed=admitted.AdmittedEntities.Where(e=>Vector3.Distance(e.Position,site.Position)<=200).Select(e=>e.Handle).ToArray();

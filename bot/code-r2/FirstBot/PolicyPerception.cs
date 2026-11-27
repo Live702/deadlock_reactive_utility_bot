@@ -45,8 +45,30 @@ public sealed class PolicyPerception : N5PluginBase
     }
     internal static void ReadObjective(uint actor,GuardianDeath death)=>Console.WriteLine("N5_PERCEPTION_PUBLIC_EVENT_READ "+JsonSerializer.Serialize(new{
         actor,death.Handle,death.Time,fields=new[]{"team","assigned lane","guardian destroyed"},source=death.Evidence}));
+    private static void ValidateConsumerName(string consumer)
+    {
+        if(!LeashingNativeController.RuneCollectionFixEnabled)return;
+        try{SharedTraceBudget.RequireRegisteredConsumer(consumer);}
+        catch(Exception error)
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_STARTUP_FAULT",new{plugin="PolicyPerception",stage="ConsumerRegistration",consumer,error.Message,
+                scope="unregistered effective source consumer; no quiet zero-quota feature"});
+            throw;
+        }
+    }
+    private static void ReportConsumerRegistration()
+    {
+        bool enabled=LeashingNativeController.RuneCollectionFixEnabled;
+        var consumers=PerceptionConsumerRegistry.Effective(enabled);
+        if(enabled)PerceptionConsumerRegistry.Validate(consumers); // N5PluginBase emits STARTUP_FAULT and rethrows.
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_PERCEPTION_CONSUMER_REGISTRY",new{enabled,
+            status=enabled?"ValidatedEffectiveConsumers":"SkippedLegacyOffCompatibility",consumers,
+            runeConsumer=RuneSightConsumer.For(enabled),selfOnly="phase-state",weightedConsumers=SharedTraceBudget.RegisteredConsumers.ToArray(),
+            globalCap=SharedTraceBudget.GlobalLimit,scope="one startup receipt; no new ray quota; OFF preserves legacy arm"});
+    }
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> entities,string consumer,bool requireSelfShot=false)
     {
+        ValidateConsumerName(consumer);
         if(!GlobalVars.IsValid || !BotOwnership.IsInitialized(pawn.EntityHandle)) throw new InvalidOperationException("Owned initialized policy actor required.");
         var timer=Stopwatch.StartNew();
         var facts=new List<ObservedEntity>{new(pawn.EntityHandle,pawn.TeamNum,pawn.Position,"Self",Alive:pawn.IsAlive,
@@ -57,6 +79,12 @@ public sealed class PolicyPerception : N5PluginBase
         var visibility=new Dictionary<uint,VisibilityEvidence>();
         foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
         {
+            if(LeashingNativeController.RuneCollectionFixEnabled&&SharedTraceBudget.IsNoRayConsumer(consumer))
+            {
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_STARTUP_FAULT",new{plugin="PolicyPerception",stage="NoRayConsumer",consumer,
+                    reason="self-only producer supplied a remote target; no trace quota granted"});
+                throw new InvalidOperationException("Self-only consumer cannot sense remote targets: "+consumer);
+            }
             try
             {
                 candidateCount++;long stage=Stopwatch.GetTimestamp();
@@ -166,6 +194,6 @@ public sealed class PolicyPerception : N5PluginBase
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
-    protected override void OnStartupServerCore(){Audit=NewAudit();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
+    protected override void OnStartupServerCore(){ReportConsumerRegistration();Audit=NewAudit();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }
