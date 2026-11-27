@@ -148,6 +148,9 @@ def launch(path,firewall,release,announcement,signature):
   command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
   if plan.get('recorder')=='ON':command+=['--capture-utility-boundary','--boundary-seats','2:6,3:6']
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
+  if plan.get('runNumber')==67:
+   evidenceResult=subprocess.run([sys.executable,str(TOOL/'scripts/native-farming-evidence.py'),'--prefix',str(prefix),'--output',str(prefix)+'-native-farming-evidence.json'])
+   print('NATIVE_FARMING_READER_EXIT',evidenceResult.returncode,flush=True) # disclosure only; never a new launch/outcome gate
   if plan.get('outcomeDemo'):
    import outcome_recording
    saved=outcome_recording.preserve_outcome(plan['runtime']['root'],plan['label'],prefix)
