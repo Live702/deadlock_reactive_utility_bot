@@ -25,7 +25,7 @@ internal static partial class LeashingNativeController
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
     {
-        internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus;
+        internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus,ChoiceLife;
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
         internal uint TradePrimaryWeapon;internal float TradeNominalShot;internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
@@ -239,7 +239,7 @@ internal static partial class LeashingNativeController
             var point=i==0?a.Scene.LanePoint:i==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
             float value=point.Score.TryValue(out float v)?v:0;
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope=TargetChoiceEnabled?"legacy activity-scoring target only; executed focus in N5_TARGET_CHOICE and Context":"planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
             float opportunity=i==1&&trade is null&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
@@ -259,7 +259,7 @@ internal static partial class LeashingNativeController
         var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
         var executionKey=selected.Key;
-        if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame)};}
+        if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame,selected.Key.Target)};}
         // LOOK may follow a planning-admitted/last-seen point before self FOV is
         // acquired. It is never firing authority. Refresh from this actor's frame.
         if(executionKey.Target!=0&&a.Admitted.TryGetValue(executionKey.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
@@ -269,6 +269,7 @@ internal static partial class LeashingNativeController
         ApplyCommonSelectedGoal(a,index);
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],executionKey,Context(a),Channel.None);a.Decision++;
+        // Preserve activity-candidate trace membership; N5_TARGET_CHOICE/Context carry executed focus.
         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
