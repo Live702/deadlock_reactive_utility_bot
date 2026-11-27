@@ -103,14 +103,20 @@ public sealed partial class TradeTests
     }
     [Fact] public void HeroExactHpGrantNeverRelaxesTheDefaultBinnedPolicy()
     {
-        var raw=new MetaBot.Model.ObservedEntity(7,3,Vector3.Zero,"EnemyHero") with{VisibleHealth=7,VisibleMaximumHealth=1000};
+        var sample=new MetaBot.Model.HeroHealthSample(7,1000,10,640,7,19,2);
+        var raw=new MetaBot.Model.ObservedEntity(7,3,Vector3.Zero,"EnemyHero") with{VisibleHealth=7,VisibleMaximumHealth=1000,HeroHealthSample=sample};
         var sight=new MetaBot.Model.VisibilityEvidence(MetaBot.Model.Visibility.Visible,10,"constructed current self sight",MetaBot.Model.PolicyFields.Seen,1,true);
         Assert.Null(MetaBot.Model.PolicyFields.Scope(raw,sight).VisibleHealth);
+        Assert.Null(MetaBot.Model.PolicyFields.Scope(raw,sight).HeroHealthSample);
         var granted=sight with{Fields=sight.Fields|MetaBot.Model.PolicyField.ExactHeroResources};
         Assert.Equal(7,MetaBot.Model.PolicyFields.Scope(raw,granted).VisibleHealth);
         Assert.Equal(1000,MetaBot.Model.PolicyFields.Scope(raw,granted).VisibleMaximumHealth);
+        Assert.Equal(sample,MetaBot.Model.PolicyFields.Scope(raw,granted).HeroHealthSample);
+        Assert.Null(sample.ProducerAgeSeconds);
         Assert.Null(MetaBot.Model.PolicyFields.Scope(raw,granted with{SelfLineOfFire=false}).VisibleHealth);
+        Assert.Null(MetaBot.Model.PolicyFields.Scope(raw,granted with{SelfLineOfFire=false}).HeroHealthSample);
         Assert.Null(MetaBot.Model.PolicyFields.Scope(raw,granted with{State=MetaBot.Model.Visibility.Hidden}).VisibleHealth);
+        Assert.Null(MetaBot.Model.PolicyFields.Scope(raw,granted with{State=MetaBot.Model.Visibility.Hidden}).HeroHealthSample);
     }
     [Fact] public void HeroFinisherBridgeUsesCurrentPoseAndPreservesAtomicTargetFireAdmission()
     {
