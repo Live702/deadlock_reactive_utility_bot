@@ -60,6 +60,7 @@ public sealed partial class FirstBot
                 BestDistance=Vector3.Distance(plan.Spawn,plan.WalkGoal),LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
             BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
             bool assigned=pawn.SetBotLane((LaneColor)seat.Lane);
+            FixtureBotDisplayNames.Apply(pawn,seat); // n7-display-name-only
             Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Faction,
                 persona=seat.Persona,personaResource="MetaBot.Persona."+seat.Persona,hero="Infernus",assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
