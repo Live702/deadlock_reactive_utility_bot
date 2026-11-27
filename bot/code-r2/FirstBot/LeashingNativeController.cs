@@ -37,7 +37,7 @@ internal static partial class LeashingNativeController
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
-        internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
+        internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;internal ulong HotReleaseReported;
         internal long HotDamageRecordCalls;
         internal bool HotPending,HotCancelNative;internal uint HotLife=1;internal int HotTriggerTick=-1,HotResponseTick=-1;
         internal readonly List<StructureHazard> StructureHazards=new(32);
@@ -74,7 +74,7 @@ internal static partial class LeashingNativeController
             HealthProfile=LeashHealthProfile.Read(root.GetProperty("activityHealth"));
             DangerProfile=StructureDangerProfile.Read(root.GetProperty("structureDanger"));
             NetProfile=PositionNetProfile.Read(root.GetProperty("positionNet"));HoldHistory=new(NetProfile);
-            HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile);
+            HotProfile=HotStoveProfile.Read(root.GetProperty("hotStove"));HotStove=new(HotProfile,LeashHotStovePolicy.Enabled?new BoundedHotStovePolicy():null);
             LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
             Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
@@ -103,7 +103,7 @@ internal static partial class LeashingNativeController
         FixtureBotDisplayNames.Apply(pawn,new(actor.Team,lane),actor.Executor,loadedPersona);
         EmitStructureProfile(actor);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_PROFILE",new{actor=actor.Handle,life=actor.Life,executor=actor.Executor.ToString(),appliesTo="delegation only; comparator unchanged",profile=actor.Profile.RootElement.GetProperty("positionNet").Clone()});
-        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
+        Console.WriteLine("N5_LEASH_REGISTER "+JsonSerializer.Serialize(new{actor.Handle,actor.Team,actor.Lane,persona=name,executor=actor.Executor.ToString(),boundedHotStove=LeashHotStovePolicy.Enabled,hero="existing Infernus fixture",nativeAI=Bots.AiEnabled,
             movementMechanism=actor.Executor==LeashMovementExecutor.Delegation?"delegation adapter: Valve movement executor driven by our goals":"existing comparator",
             scope=LeashAiGuard.NativeAim?"USER-approved native-perception research/F17 exception; native aim/fire; utility goals; native actions observed":"USER leashing; custom aim/fire"}));
     }
@@ -142,8 +142,9 @@ internal static partial class LeashingNativeController
     {
         if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
         a.CommittedAt=GlobalVars.CurTime;
-        if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
+        if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotReleaseReported=0;a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
         a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
+        if(LeashHotStovePolicy.Enabled&&!a.HotView.Active)a.HotPending=a.HotCancelNative=false;
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
         if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,pawn.Position,GlobalVars.CurTime);

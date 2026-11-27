@@ -1,0 +1,286 @@
+{
+  "source": "n8 run48-timeline-receipts.json",
+  "sha256": "b3b2cedfe95a863732eeff9f59fc61ce6fa7fe89b684a681cbe609f9b7c5557a",
+  "events": [
+    {
+      "id": 1,
+      "time": 40.75,
+      "applied": 9.0,
+      "maxHealth": 760.0,
+      "tick": 2689
+    },
+    {
+      "id": 2,
+      "time": 41.0625,
+      "applied": 9.0,
+      "maxHealth": 760.0,
+      "tick": 2709
+    },
+    {
+      "id": 3,
+      "time": 41.765625,
+      "applied": 18.0,
+      "maxHealth": 760.0,
+      "tick": 2754
+    },
+    {
+      "id": 4,
+      "time": 45.875,
+      "applied": 19.0,
+      "maxHealth": 760.0,
+      "tick": 3017
+    },
+    {
+      "id": 5,
+      "time": 54.953125,
+      "applied": 5.0,
+      "maxHealth": 1083.0,
+      "tick": 3598
+    },
+    {
+      "id": 6,
+      "time": 59.484375,
+      "applied": 5.0,
+      "maxHealth": 1083.0,
+      "tick": 3888
+    },
+    {
+      "id": 7,
+      "time": 60.734375,
+      "applied": 6.0,
+      "maxHealth": 1083.0,
+      "tick": 3968
+    },
+    {
+      "id": 8,
+      "time": 111.359375,
+      "applied": 6.0,
+      "maxHealth": 1128.0,
+      "tick": 7208
+    },
+    {
+      "id": 9,
+      "time": 123.59375,
+      "applied": 19.0,
+      "maxHealth": 1172.0,
+      "tick": 7991
+    },
+    {
+      "id": 10,
+      "time": 165.484375,
+      "applied": 6.0,
+      "maxHealth": 1245.0,
+      "tick": 10672
+    },
+    {
+      "id": 11,
+      "time": 169.046875,
+      "applied": 7.0,
+      "maxHealth": 1245.0,
+      "tick": 10900
+    },
+    {
+      "id": 12,
+      "time": 169.15625,
+      "applied": 7.0,
+      "maxHealth": 1245.0,
+      "tick": 10907
+    },
+    {
+      "id": 13,
+      "time": 172.96875,
+      "applied": 6.0,
+      "maxHealth": 1245.0,
+      "tick": 11151
+    },
+    {
+      "id": 14,
+      "time": 173.609375,
+      "applied": 6.0,
+      "maxHealth": 1245.0,
+      "tick": 11192
+    },
+    {
+      "id": 15,
+      "time": 173.984375,
+      "applied": 16.0,
+      "maxHealth": 1245.0,
+      "tick": 11216
+    },
+    {
+      "id": 16,
+      "time": 193.75,
+      "applied": 48.0,
+      "maxHealth": 1273.0,
+      "tick": 12481
+    },
+    {
+      "id": 17,
+      "time": 202.953125,
+      "applied": 19.0,
+      "maxHealth": 1320.0,
+      "tick": 13070
+    },
+    {
+      "id": 18,
+      "time": 203.84375,
+      "applied": 47.0,
+      "maxHealth": 1320.0,
+      "tick": 13127
+    },
+    {
+      "id": 19,
+      "time": 204.546875,
+      "applied": 9.0,
+      "maxHealth": 1320.0,
+      "tick": 13172
+    },
+    {
+      "id": 20,
+      "time": 204.640625,
+      "applied": 8.0,
+      "maxHealth": 1320.0,
+      "tick": 13178
+    },
+    {
+      "id": 21,
+      "time": 228.1875,
+      "applied": 7.0,
+      "maxHealth": 1320.0,
+      "tick": 14685
+    },
+    {
+      "id": 22,
+      "time": 228.296875,
+      "applied": 11.0,
+      "maxHealth": 1320.0,
+      "tick": 14692
+    },
+    {
+      "id": 23,
+      "time": 228.5,
+      "applied": 7.0,
+      "maxHealth": 1320.0,
+      "tick": 14705
+    },
+    {
+      "id": 24,
+      "time": 249.640625,
+      "applied": 49.0,
+      "maxHealth": 1367.0,
+      "tick": 16058
+    },
+    {
+      "id": 25,
+      "time": 256.125,
+      "applied": 8.0,
+      "maxHealth": 1367.0,
+      "tick": 16473
+    },
+    {
+      "id": 26,
+      "time": 280.859375,
+      "applied": 24.0,
+      "maxHealth": 1367.0,
+      "tick": 18056
+    },
+    {
+      "id": 27,
+      "time": 280.875,
+      "applied": 7.0,
+      "maxHealth": 1367.0,
+      "tick": 18057
+    },
+    {
+      "id": 28,
+      "time": 309.265625,
+      "applied": 18.0,
+      "maxHealth": 1466.0,
+      "tick": 19874
+    },
+    {
+      "id": 29,
+      "time": 310.84375,
+      "applied": 27.0,
+      "maxHealth": 1466.0,
+      "tick": 19975
+    },
+    {
+      "id": 30,
+      "time": 314.90625,
+      "applied": 239.0,
+      "maxHealth": 1466.0,
+      "tick": 20235
+    },
+    {
+      "id": 31,
+      "time": 314.96875,
+      "applied": 19.0,
+      "maxHealth": 1466.0,
+      "tick": 20239
+    },
+    {
+      "id": 32,
+      "time": 316.375,
+      "applied": 8.0,
+      "maxHealth": 1466.0,
+      "tick": 20329
+    },
+    {
+      "id": 33,
+      "time": 318.046875,
+      "applied": 7.0,
+      "maxHealth": 1466.0,
+      "tick": 20436
+    },
+    {
+      "id": 34,
+      "time": 318.0625,
+      "applied": 19.0,
+      "maxHealth": 1466.0,
+      "tick": 20437
+    },
+    {
+      "id": 35,
+      "time": 318.34375,
+      "applied": 8.0,
+      "maxHealth": 1466.0,
+      "tick": 20455
+    },
+    {
+      "id": 36,
+      "time": 318.546875,
+      "applied": 7.0,
+      "maxHealth": 1466.0,
+      "tick": 20468
+    },
+    {
+      "id": 37,
+      "time": 318.640625,
+      "applied": 8.0,
+      "maxHealth": 1466.0,
+      "tick": 20474
+    },
+    {
+      "id": 38,
+      "time": 350.890625,
+      "applied": 7.0,
+      "maxHealth": 1466.0,
+      "tick": 22538
+    },
+    {
+      "id": 39,
+      "time": 350.984375,
+      "applied": 8.0,
+      "maxHealth": 1466.0,
+      "tick": 22544
+    },
+    {
+      "id": 40,
+      "time": 352.28125,
+      "applied": 7.0,
+      "maxHealth": 1466.0,
+      "tick": 22627
+    }
+  ]
+}

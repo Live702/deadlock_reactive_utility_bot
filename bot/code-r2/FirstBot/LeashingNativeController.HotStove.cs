@@ -13,8 +13,9 @@ internal static partial class LeashingNativeController
     {
         ulong count=(ulong)++a.HotDamageRecordCalls;
         float now=GlobalVars.CurTime;int maximum=pawn.GetMaxHealth();
-        bool edge=a.HotStove.Record(now,applied,maximum,pawn.Position);
+        bool edge=LeashHotStovePolicy.Enabled?a.HotStove.RecordObserved(count,now,now,applied,maximum,pawn.Position):a.HotStove.Record(now,applied,maximum,pawn.Position);
         a.HotView=a.HotStove.Read(now,maximum);
+        if(LeashHotStovePolicy.Enabled&&!a.HotView.Active)a.HotPending=a.HotCancelNative=false;
         // Full-rate batched evidence, not another per-event JSON submission.
         Emit(a,TraceRowType.Parameter,stackalloc float[9]{applied,maximum,a.HotView.DamageFractionPerSecond,count&65535,(count>>16)&65535,(count>>32)&65535,(count>>48)&65535,edge?1:0,a.HotView.Active?1:0},1426);
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
@@ -30,14 +31,33 @@ internal static partial class LeashingNativeController
         bool active=a.HotView.Active;bool safe=false;
         if(active)
         {
-            var field=Fields.At(a.HotView.Zone,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
-            safe=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/pawn.GetMaxHealth()<a.HotProfile.SafeExposureFraction;
-            // Public Guardian/Walker geometry remains a cost even if its current aggro is unavailable.
-            foreach(var hazard in a.StructureHazards)if(StructureDanger.Score(a.HotView.Zone,a.HotView.Zone,hazard,a.DangerProfile).Total>1)safe=false;
+            var safetyPoint=HotStoveSafety.AssessmentPoint(pawn.Position,a.HotView,LeashHotStovePolicy.Enabled);
+            var field=Fields.At(safetyPoint,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+            safe=(!LeashHotStovePolicy.Enabled||PositionEstimate.Finite(safetyPoint))&&field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/pawn.GetMaxHealth()<a.HotProfile.SafeExposureFraction;
+            // Legacy saved-zone veto only. Enabled authority uses current-pose safety;
+            // ordinary Guardian/Walker position and retreat costs elsewhere remain intact.
+            if(!LeashHotStovePolicy.Enabled)foreach(var hazard in a.StructureHazards)if(StructureDanger.Score(a.HotView.Zone,a.HotView.Zone,hazard,a.DangerProfile).Total>1)safe=false;
         }
         a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth(),safe);
+        if(LeashHotStovePolicy.Enabled&&!a.HotView.Active)a.HotPending=a.HotCancelNative=false;
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
-        if(active&&!a.HotView.Active)Emit(a,TraceRowType.Parameter,stackalloc float[3]{a.HotView.DamageFractionPerSecond,a.HotView.LastDamageAt,safe?1:0},1422);
+        if(LeashHotStovePolicy.Enabled&&a.HotView.ReleaseSequence<a.HotReleaseReported)a.HotReleaseReported=0; // clock reset
+        if(LeashHotStovePolicy.Enabled?a.HotView.ReleaseSequence>a.HotReleaseReported:active&&!a.HotView.Active)
+        {
+            Emit(a,TraceRowType.Parameter,stackalloc float[3]{a.HotView.DamageFractionPerSecond,a.HotView.LastDamageAt,safe?1:0},1422);
+            if(LeashHotStovePolicy.Enabled)
+            {
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_RELEASE",new{actor=a.Handle,life=a.Life,
+                    tick=GlobalVars.TickCount,observedAt=GlobalVars.CurTime,releasedAt=a.HotView.LastReleaseAt,
+                    reason=a.HotView.LastReleaseReason.ToString(),releaseSequence=a.HotView.ReleaseSequence,
+                    releasesSinceReport=a.HotView.ReleaseSequence-a.HotReleaseReported,authorityExpiresAt=a.HotView.AuthorityExpiresAt,
+                    currentPosition=new{x=pawn.Position.X,y=pawn.Position.Y,z=pawn.Position.Z},
+                    savedZone=new{x=a.HotView.Zone.X,y=a.HotView.Zone.Y,z=a.HotView.Zone.Z},
+                    currentSafetyConfirmedAtReport=safe,overflow=a.HotView.Overflow,lastDamageAt=a.HotView.LastDamageAt,
+                    spatialMemoryActive=a.HotView.SpatialMemoryActive,ordinaryRiskUnchanged=true});
+                a.HotReleaseReported=a.HotView.ReleaseSequence;
+            }
+        }
     }
     private static void AddHotStoveEscapeProposals(Actor a,Vector3 self)
     {
