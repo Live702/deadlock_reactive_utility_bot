@@ -31,6 +31,9 @@
   </ItemGroup>
   <ItemGroup><None Update="Production/Goldens-v0.3.0/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens/%(Filename)%(Extension)" /></ItemGroup>
   <ItemGroup><None Update="fixtures/native-command-run51/*.json*" CopyToOutputDirectory="PreserveNewest" TargetPath="native-command-run51/%(Filename)%(Extension)" /></ItemGroup>
+  <Target Name="VerifyLightRecorderPins" BeforeTargets="BeforeCompile">
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/LightRecorder/verify-pins.py&quot;" />
+  </Target>
   <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />

@@ -13,14 +13,14 @@ def clean_source():
 source_mode=clean_source()
 def source_hash():
  h=hashlib.sha256()
- for part in ('FirstBot','config','tests/Replay','tests/ExecutorIndependence'):
+ for part in ('FirstBot','config','schemas','tests/Replay','tests/ExecutorIndependence'):
   for file in sorted((root/part).rglob('*')):
    if file.is_file() and not any(x in ('bin','obj','__pycache__','.git') for x in file.relative_to(root).parts):
     h.update(str(file.relative_to(root)).encode());h.update(file.read_bytes())
  return h.hexdigest()
 source_before=source_hash()
 out=Path(tempfile.mkdtemp(prefix='n5-standing-matrix-'));tree=out/'subject'
-for part in ('FirstBot','config','tests/Replay','tests/ExecutorIndependence'):
+for part in ('FirstBot','config','schemas','tests/Replay','tests/ExecutorIndependence'):
  shutil.copytree(root/part,tree/part,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
 def assert_disposable():
  if not tree.resolve().is_relative_to(out.resolve()) or tree.resolve()==root.resolve():raise RuntimeError('REFUSED: mutation outside disposable copy')

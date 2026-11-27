@@ -74,7 +74,7 @@ public static class LrPatch
         // Also checks duplicates/unicode BEFORE JsonNode could silently coalesce them.
         _=LrCanonical.Hash(before);_=LrCanonical.Hash(operations);
         if(operations.ValueKind!=JsonValueKind.Array||operations.GetArrayLength()>4096)throw new InvalidDataException("patch operation bound");
-        var root=JsonNode.Parse(before.GetRawText())??throw new InvalidDataException("logical packet root");
+        var root=JsonNode.Parse(before.GetRawText(),documentOptions:new(){MaxDepth=128})??throw new InvalidDataException("logical packet root");
         var paths=new List<string[]>();
         string? priorPath=null;
         foreach(var operation in operations.EnumerateArray())
@@ -94,7 +94,7 @@ public static class LrPatch
             if(op=="set")
             {
                 var value=operation.GetProperty("value");string kind=operation.GetProperty("valueType").GetString()!;if(LrCanonical.Kind(value)!=kind)throw new InvalidDataException("typed set mismatch");
-                var node=JsonNode.Parse(value.GetRawText());
+                var node=JsonNode.Parse(value.GetRawText(),documentOptions:new(){MaxDepth=128});
                 if(parent is JsonObject obj)obj[leaf]=node;
                 else throw new InvalidDataException("scalar set parent");
             }
@@ -104,6 +104,6 @@ public static class LrPatch
                 obj.Remove(leaf);
             }
         }
-        using var result=JsonDocument.Parse(root.ToJsonString());return result.RootElement.Clone();
+        using var result=JsonDocument.Parse(root.ToJsonString(new(){MaxDepth=128}),new(){MaxDepth=128});return result.RootElement.Clone();
     }
 }

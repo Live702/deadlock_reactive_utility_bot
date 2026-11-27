@@ -4,6 +4,13 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==2&&args[0]=="lr-importer-self-test")
+    {Console.WriteLine(TapeJson.Write(Bot.Replay.LightRecorder.LrImporterTests.Run(args[1])));return 0;}
+    if(args.Length==6&&args[0]=="lr-replay")
+    {
+        var result=Bot.Replay.LightRecorder.LrRunner.Run(args[1],args[2],args[3],args[4],args[5]);
+        Console.WriteLine(TapeJson.Write(result.Report));return result.Exit;
+    }
     if(args.Length==2&&args[0]=="lr-primitives-self-test")
     {Console.WriteLine(TapeJson.Write(Bot.Replay.LightRecorder.LrPrimitiveTests.Run(args[1])));return 0;}
     if(args.Length==1&&args[0]=="recorded-fixture-self-test")
