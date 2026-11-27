@@ -36,12 +36,20 @@ body=block(main,'internal static bool Apply(');prefix=body[:body.index('        
 parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')
 manifest.append({'path':main,'signature':'Apply prefix through native-aim dispatch','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 body=block(native,'private static bool ApplyNativeAim(');prefix=body[:body.index('        if(a.Executor==LeashMovementExecutor.Delegation)')]
-parts.append(prefix+'        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
+parts.append(prefix+'        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);\n        _ = hotOrderCancelled; LastIntent=intent; return true;\n    }')
 manifest.append({'path':native,'signature':'ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
+delegation='FirstBot/LeashingNativeController.Delegation.cs'
+body=block(delegation,'private static bool ApplyDelegatedMovement(')
+prefix=body[:body.index('        string request="NONE";')]
+parts.append(prefix+'        _ = started; _ = activeRequestBefore; _ = sinceMoveBefore; _ = hotOrderCancelled; _ = scratch; LastDelegationBoundary=new{recentStructureDamage,threatOverride,order,cancelBeforeMove=order.CancelBeforeMove(threatOverride)}; LastIntent=intent; return true;\n    }')
+manifest.append({'path':delegation,'signature':'ApplyDelegatedMovement managed goal-state prefix; native actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 header='''// GENERATED exact production methods/blocks. Provider stubs are separate.
 #nullable enable
 #pragma warning disable CS0649, CS0169, CS0414
 using System.Numerics;
+using System.Diagnostics;
+using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
+using ActivityContext=MetaBot.Decision.Activities.ActivityContext;
 using System.Text.Json;
 using MetaBot.Model;
 using MetaBot.Decision;

@@ -2,6 +2,9 @@
 #nullable enable
 #pragma warning disable CS0649, CS0169, CS0414
 using System.Numerics;
+using System.Diagnostics;
+using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
+using ActivityContext=MetaBot.Decision.Activities.ActivityContext;
 using System.Text.Json;
 using MetaBot.Model;
 using MetaBot.Decision;
@@ -454,6 +457,33 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         _ = hotOrderCancelled; LastIntent=intent; return true;
+    }
+
+private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
+    {
+        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;
+        long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
+        bool valid=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&brain is{IsValid:true}
+            &&intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&(intent.MoveRequested||intent.HoldOnly);
+        // Native Position returns0 when its scene node is absent. That fallback
+        // is not a physical pose we may use as a goal.
+        bool poseKnown=pawn.BodyComponent?.SceneNode!=null;
+        var self=poseKnown?OwnPosition(pawn):default;
+        bool recentStructureDamage=GlobalVars.CurTime>=a.LastStructureDamage&&GlobalVars.CurTime-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
+        bool threatOverride=a.DelegationThreatOverride||recentStructureDamage;
+        // Current own-brain readback only. Cached/relative navigator coordinates
+        // are UNKNOWN and cannot become a mismatched world-goal trigger.
+        var ownership=ReadDelegationState(brain);
+        var ownedVelocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
+        PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
+        var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
+            ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
+        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
+        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
+            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
+        if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
+        _ = started; _ = activeRequestBefore; _ = sinceMoveBefore; _ = hotOrderCancelled; _ = scratch; LastDelegationBoundary=new{recentStructureDamage,threatOverride,order,cancelBeforeMove=order.CancelBeforeMove(threatOverride)}; LastIntent=intent; return true;
     }
 }

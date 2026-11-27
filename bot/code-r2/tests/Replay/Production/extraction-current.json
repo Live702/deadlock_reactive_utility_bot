@@ -115,6 +115,11 @@
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
       "signature": "ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded",
       "sha256": "ec30cae58613c4238d193150ad43dec5dffb4ef708c8dcea9ae1d13e1497a49c"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Delegation.cs",
+      "signature": "ApplyDelegatedMovement managed goal-state prefix; native actuator tail excluded",
+      "sha256": "6bb45531f516d3e711454adf815a643cfd540652a1dab8d4fc03c4e540e99c62"
     }
   ]
 }

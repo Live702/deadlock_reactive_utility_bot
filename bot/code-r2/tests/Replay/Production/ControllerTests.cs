@@ -24,7 +24,7 @@ public static class ControllerTests
             LeashMovementExecutor.Ours,PositionEstimate.From(new(-1000,0,0),SourceId.PublicMap),true,true,
             new(1,2,Vector3.Zero,new(0,0,60),100,100,true,true,1100,20,.25f,1),
             [new(2,2,new(700,0,0),"Trooper"),new(3,3,new(1000,0,0),"Trooper")],observation,observation,
-            [new(-2000,0,0),new(4000,0,0)],[],true,1300,[]);
+            [new(-2000,0,0),new(4000,0,0)],[],true,1300,[],Vector3.Zero);
     }
     public static ControllerFrame[] ExampleFrames()=>[Frame(64,123.25f,true),Frame(65,123.267f) with {Plan=false,Phase=1},
         Frame(80,123.54f) with {Damage=[new(40,true)]},Frame(81,123.557f) with {Plan=false,Phase=1},
@@ -45,8 +45,6 @@ public static class ControllerTests
         int checks=0;void Require(bool value,string name){checks++;if(!value)throw new InvalidOperationException(name);}
         var frames=ExampleFrames();var baseline=Execute(frames);var again=Execute(frames);
         Require(Comparison.Compare(baseline,again).Verdict=="PASS","real production Plan/Apply determinism");
-        var golden=Comparison.Compare(Comparison.Read(Path.Combine(AppContext.BaseDirectory,"real-plan-golden.jsonl")),baseline);
-        Require(golden.Verdict=="PASS","Frozen production Plan/Tick golden differs: "+golden.Difference);
         Require(baseline.All(x=>x.Verdict=="COVERED"),"six real controller callbacks covered");
         Require(baseline[0].Controller!.Value.GetProperty("curTime").GetSingle()==123.25f,"explicit CurTime is not tick/64");
         Require(baseline[0].Controller!.Value.GetProperty("SnapCalls").GetInt32()==8,"real PreparePoints executes native snap requests");

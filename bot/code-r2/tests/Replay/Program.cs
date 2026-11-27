@@ -4,9 +4,17 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if (args.Length == 1 && args[0] == "golden-check")
+    { var report=GoldenSuite.CompareCases(); Console.WriteLine(TapeJson.Write(report)); return report.Verdict=="PASS"?0:report.Verdict=="DIVERGED"?1:2; }
+    if (args.Length == 2 && args[0] == "freeze-goldens")
+    { GoldenSuite.Freeze(args[1]); return 0; }
+    if (args.Length == 1 && args[0] == "coverage-self-test")
+    {
+        Console.WriteLine(TapeJson.Write(CoverageScenarios.RunChecks())); return 0;
+    }
     if (args.Length == 1 && args[0] == "self-test")
     {
-        Console.WriteLine(TapeJson.Write(ControllerTests.Run())); return 0;
+        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks() })); return 0;
     }
     if (args.Length == 4 && args[0] == "replay")
     {
@@ -25,7 +33,7 @@ try
                 architecture = RuntimeInformation.ProcessArchitecture.ToString() }));
         }
         Console.WriteLine(TapeJson.Write(new { verdict = rows == 0 || uncovered > 0 ? "UNCOVERED" : "PASS", backendHostLabel = args[3],
-            schema = ControllerFrame.Version, rows, uncovered, elapsedMs = watch.Elapsed.TotalMilliseconds,
+            schema = ControllerFrame.Version, goldenVersion = GoldenSuite.Version, rows, uncovered, elapsedMs = watch.Elapsed.TotalMilliseconds,
             cpuMs = (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds,
             peakWorkingSetBytes = Process.GetCurrentProcess().PeakWorkingSet64, traceBytes = new FileInfo(args[2]).Length,
             runtime = RuntimeInformation.FrameworkDescription, platform = RuntimeInformation.OSDescription,

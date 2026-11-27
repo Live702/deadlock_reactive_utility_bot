@@ -13,16 +13,19 @@ using MetaBot.Decision.Selection;
 using MetaBot.Decision.Trace;
 namespace Bot.Replay.Production;
 
-public sealed record EntityValue(uint Handle,int Team,Vector3 Position,string Kind,bool Valid=true);
+public sealed record EntityValue(uint Handle,int Team,Vector3 Position,string Kind,bool Valid=true,int? Category=null,
+    bool HandleCaptured=true,bool TeamCaptured=true,bool PositionCaptured=true,bool ValidCaptured=true,bool? StructureCaptured=null,int Reference=0);
 public sealed record PawnValue(uint Handle,int Team,Vector3 Position,Vector3 Eye,int Health,int MaximumHealth,bool Alive,
-    bool PoseKnown,float Range,float BulletDamage,float CycleTime,int Bullets);
+    bool PoseKnown,float Range,float BulletDamage,float CycleTime,int Bullets,string PrimaryStatus="Bound",bool EyeCaptured=true);
 public sealed record SnapAnswer(Vector3 Query,float MaximumDistance,int Hull,Vector3? Result);
 public sealed record DamageValue(float Applied, bool Structure);
+public sealed record ConstructedSeed(Vector3[]? RoutePoints=null,Vector3? RouteGoal=null,int RouteIndex=0,
+    KeyValuePair<uint,float>[]? SeenStompUntil=null,bool InvalidateDelegatedGoal=false);
 public sealed record ControllerFrame(string Schema,string Run,uint Actor,uint Life,int Tick,int Phase,int Ordinal,
     float CurTime,float FrameTime,bool Reset,bool Complete,string[] MissingInputs,string ProfileId,int Team,int Lane,
     LeashMovementExecutor Executor,PositionEstimate Home,bool Plan,bool Apply,PawnValue Pawn,EntityValue[] Inventory,
     PolicyFrame PlanObservation,PolicyFrame? AimObservation,Vector3[] LanePoints,SnapAnswer[] Snaps,
-    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage)
+    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null)
 {
     public const string Version="production-controller-tape-v2";
 }
@@ -32,14 +35,21 @@ internal static class Input
     internal static ControllerFrame Current=null!;
     internal static int SnapIndex;
     internal static int SnapCalls,PlanCaptures,AimCaptures;
+    internal static readonly List<(int Category,CBaseEntity Entity)> Candidates=[];
     internal static void Set(ControllerFrame frame)
     {
         Current=frame;SnapIndex=SnapCalls=PlanCaptures=AimCaptures=0;
-        CBaseEntity.Entities.Clear();
-        foreach(var e in frame.Inventory)CBaseEntity.Entities[e.Handle]=new(){EntityHandle=e.Handle,TeamNum=e.Team,Position=e.Position,IsValid=e.Valid,Schema=Schema.For(e.Kind)};
+        CBaseEntity.Entities.Clear();Candidates.Clear();
+        foreach(var e in frame.Inventory)
+        {
+            var entity=new CBaseEntity{Recorded=e,EntityHandle=e.Handle,TeamNum=e.Team,Position=e.Position,IsValid=e.Valid,Schema=Schema.For(e.Kind)};
+            if(e.HandleCaptured)CBaseEntity.Entities[e.Handle]=entity;
+            int category=e.Category??(e.Kind switch {"Hero"=>NativeCandidateInventory.Hero,"Trooper"=>NativeCandidateInventory.Trooper,"guardian"=>NativeCandidateInventory.Guardian,"walker"=>NativeCandidateInventory.Walker,_=>-1});
+            Candidates.Add((category,entity));
+        }
         var p=frame.Pawn;
         CBaseEntity.Entities[p.Handle]=new CCitadelPlayerPawn{EntityHandle=p.Handle,TeamNum=p.Team,Position=p.Position,EyePosition=p.Eye,Health=p.Health,MaximumHealth=p.MaximumHealth,IsAlive=p.Alive,
-            BodyComponent=p.PoseKnown?new():null,AbilityComponent=new(new(){m_flRange=p.Range,m_flBulletDamage=p.BulletDamage,m_flCycleTime=p.CycleTime,m_iBullets=p.Bullets}),BotBrain=new(){EntityHandle=9999,IsValid=true}};
+            BodyComponent=p.PoseKnown?new():null,AbilityComponent=p.PrimaryStatus=="AbilityComponentUnavailable"?null:new(new(){m_flRange=p.Range,m_flBulletDamage=p.BulletDamage,m_flCycleTime=p.CycleTime,m_iBullets=p.Bullets},p.PrimaryStatus),BotBrain=new(){EntityHandle=9999,IsValid=true}};
         GlobalVars.TickCount=frame.Tick;GlobalVars.CurTime=frame.CurTime;GlobalVars.FrameTime=frame.FrameTime;
         LaneGeometryCatalog.Current=new Dictionary<int,LaneGeometry>{{frame.Lane,new(frame.Lane,2,frame.LanePoints,"explicit offline tape geometry")}};
     }
@@ -48,22 +58,40 @@ internal static class Input
 internal class CBaseEntity
 {
     internal static readonly Dictionary<uint,CBaseEntity> Entities=[];
-    internal uint EntityHandle;internal int TeamNum;internal bool IsValid=true;internal Vector3 Position;
-    internal object Schema=new();internal int MaximumHealth=100;
+    internal EntityValue? Recorded;
+    private uint handle;private int team;private bool valid=true;private Vector3 position;private object schema=new();
+    internal uint EntityHandle {get=>Recorded is{HandleCaptured:false}?throw new MissingAnswer("unrecorded candidate.EntityHandle"):handle;set=>handle=value;}
+    internal int TeamNum {get=>Recorded is{TeamCaptured:false}?throw new MissingAnswer("unrecorded candidate.TeamNum"):team;set=>team=value;}
+    internal bool IsValid {get=>Recorded is{ValidCaptured:false}?throw new MissingAnswer("unrecorded candidate.IsValid"):valid;set=>valid=value;}
+    internal Vector3 Position {get=>Recorded is{PositionCaptured:false}?throw new MissingAnswer("unrecorded candidate.Position"):position;set=>position=value;}
+    internal object Schema {get=>Recorded is{Category:not null,StructureCaptured:null}?throw new MissingAnswer("unrecorded candidate schema-group answer"):schema;set=>schema=value;}
+    internal int MaximumHealth=100;
     internal int GetMaxHealth()=>MaximumHealth;
     internal static CBaseEntity? FromHandle(uint h)=>Entities.GetValueOrDefault(h);
 }
 internal sealed class CCitadelPlayerPawn:CBaseEntity
 {
-    internal Vector3 EyePosition;internal int Health;internal bool IsAlive=true;
+    private Vector3 eyePosition;
+    internal Vector3 EyePosition {get=>Input.Current.Pawn.EyeCaptured?eyePosition:throw new MissingAnswer("unrecorded own EyePosition read");set=>eyePosition=value;}
+    internal int Health;internal bool IsAlive=true;
+    internal Vector3 AbsVelocity=>Input.Current.Velocity??throw new MissingAnswer("own native velocity");
     internal Body? BodyComponent;internal AbilityComponent? AbilityComponent;internal Brain? BotBrain;
 }
 internal sealed class Body {internal object? SceneNode=new();}
 internal sealed class Brain {internal bool IsValid;internal uint EntityHandle;internal CBaseEntity? Enemy;internal void Stop(){} }
 internal enum EAbilitySlot { WeaponPrimary }
-internal sealed class AbilityComponent(WeaponInfo info)
+internal sealed class AbilityComponent(WeaponInfo info,string status)
 {
-    internal CBaseEntity GetAbilityBySlot(EAbilitySlot slot)=>new(){Schema=new Schema.CCitadel_Ability_PrimaryWeapon{VData=new(){m_mapWeaponInfos=new(){{"primary",info}}}}};
+    internal CBaseEntity? GetAbilityBySlot(EAbilitySlot slot)=>status switch
+    {
+        "PrimaryUnavailable"=>null,
+        "PrimaryInvalid"=>new(){IsValid=false},
+        "PrimarySchemaMismatch"=>new(){Schema=new object()},
+        "VDataUnavailable"=>new(){Schema=new Schema.CCitadel_Ability_PrimaryWeapon{VData=null}},
+        "MapEntryMissing"=>new(){Schema=new Schema.CCitadel_Ability_PrimaryWeapon{VData=new()}},
+        "Bound" or "AlreadyBound"=>new(){Schema=new Schema.CCitadel_Ability_PrimaryWeapon{VData=new(){m_mapWeaponInfos=new(){{"primary",info}}}}},
+        _=>throw new MissingAnswer("unsupported native weapon bind status "+status)
+    };
 }
 internal sealed class WeaponInfo {internal float m_flRange,m_flBulletDamage,m_flCycleTime;internal int m_iBullets;}
 internal sealed class WeaponData {internal Dictionary<string,WeaponInfo> m_mapWeaponInfos=[];}
@@ -86,8 +114,8 @@ internal static class PolicyPerception
 }
 internal static class NativeCandidateInventory
 {
-    internal const int Hero=1,Trooper=2,Guardian=3,Walker=4;
-    internal static IEnumerable<CBaseEntity> For(int category)=>Input.Current.Inventory.Where(v=>v.Kind switch {"Hero"=>category==Hero,"Trooper"=>category==Trooper,"guardian"=>category==Guardian,"walker"=>category==Walker,_=>false}).Select(v=>CBaseEntity.Entities[v.Handle]);
+    internal const int Hero=1,Trooper=0,Guardian=2,Walker=3;
+    internal static IEnumerable<CBaseEntity> For(int category)=>Input.Candidates.Where(v=>v.Category==category).Select(v=>v.Entity);
 }
 internal static class Nav
 {
@@ -113,7 +141,8 @@ internal sealed class Route {internal List<Waypoint> Waypoints=[];}
 internal sealed record Waypoint(Vector3 Position);
 internal sealed class ActivityFaultJournal(string path):IActivityFaultSink
 {public bool TryRecord(in ActivityFault fault)=>path.Length>=0;}
-internal static class LeashAiGuard {internal static bool NativeAim=true;}
+internal static class LeashAiGuard {internal static bool NativeAim=true;internal static bool Stopped=false;}
+internal static class PluginFrameCosts {internal static bool WindowEnded=false;}
 internal sealed class ValveAimResearchAdapter
 {
     internal sealed record Receipt(uint Chosen,uint? EnemyBefore,uint? EnemyAfter,string Status,bool? DisagreesBefore,bool? DisagreesAfter,bool? EnemyChangedBetweenSamples);
@@ -128,25 +157,37 @@ internal static partial class ProductionSubject
     private static readonly WorkScheduler Scheduler=new(12);
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
+    private static readonly bool DelegationHoldExperiment=false;
+    private sealed record DelegationNativeState(string? Schedule,int? TaskIndex);
+    private static DelegationNativeState ReadDelegationState(Brain? brain)=>new(Input.Current.NativeSchedule,Input.Current.NativeTaskIndex);
+    private static readonly List<object> PositionEvaluations=[];
     private static SelectionResult? LastSelection;
     private static LeashCommand LastIntent;
+    private static object? LastDelegationBoundary;
     private static void Emit(Actor a,TraceRowType type,ReadOnlySpan<float> values,ushort reason=0,uint flags=0){}
     private static TraceHeader Header(Actor a,TraceRowType type,ushort reason=0,uint flags=0)=>default;
     private static DecisionTraceWriter? Trace=null;
     private static void EmitStructurePoint(Actor a,int candidate,Vector3 point){}
-    private static void EmitPositionChoice(Actor a,int purpose,string evaluation,in PositionChoice choice,ReadOnlySpan<PositionNetTerms> net,ReadOnlySpan<HoldPositionTerms> hold){}
+    private static void EmitPositionChoice(Actor a,int purpose,string evaluation,in PositionChoice choice,ReadOnlySpan<PositionNetTerms> net,ReadOnlySpan<HoldPositionTerms> hold)=>PositionEvaluations.Add(new{purpose,evaluation,choice});
     private static void EmitDecision(Actor a,SelectionResult selected,bool changed)=>LastSelection=selected;
     private static void CaptureBearing(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame){}
     internal static void ResetPass(){foreach(var a in Actors.Values)a.Profile.Dispose();Actors.Clear();LastSelection=null;}
     internal static ReplayRow Execute(ControllerFrame f,JsonElement profile)
     {
-        Input.Set(f);
+        Input.Set(f);PositionEvaluations.Clear();LastDelegationBoundary=null;
         if(f.Reset)
         {
             if(Actors.Remove(f.Actor,out var prior))prior.Profile.Dispose();
             Actors[f.Actor]=new(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io"){Team=f.Team,Lane=f.Lane,Life=f.Life,Executor=f.Executor,Home=f.Home};
         }
         if(!Actors.TryGetValue(f.Actor,out var a)||a.Life!=f.Life)throw new MissingAnswer("initial controller state/life");
+        if(f.Seed is{} seed)
+        {
+            if(!f.ConstructedIdentitySnaps)throw new MissingAnswer("constructed seed is not a recorded checkpoint");
+            if(seed.RoutePoints!=null){a.Follower=new(){Index=seed.RouteIndex};foreach(var point in seed.RoutePoints)a.Follower.Path.Waypoints.Add(new(point));a.PathGoal=seed.RouteGoal??throw new MissingAnswer("constructed route goal");}
+            if(seed.SeenStompUntil!=null)foreach(var entry in seed.SeenStompUntil)a.SeenStompUntil[entry.Key]=entry.Value;
+            if(seed.InvalidateDelegatedGoal)InvalidateDelegatedGoal(a.Handle);
+        }
         var pawn=(CCitadelPlayerPawn)CBaseEntity.FromHandle(f.Actor)!;
         foreach(var damage in f.Damage)
         {
@@ -157,7 +198,7 @@ internal static partial class ProductionSubject
         if(f.Apply)Apply(pawn,new());
         if(a.Runner.FaultCount!=0)throw new InvalidDataException("Production activity fault");
         var state=JsonSerializer.SerializeToElement(new {curTime=f.CurTime,frameTime=f.FrameTime,context=Context(a),a.Focus,a.Activity,a.LastFace,a.TargetAt,a.EnteredAt,a.CommittedGoal,a.Front,a.Wave,a.OwnGuardian,a.EnemyGuardian,
-            targets=a.Scene.Targets.ToArray(),positions=a.Positions,scores=a.PositionTrace,terms=a.ActivityTerms,a.HotView,a.StructureRetreatBonus,
+            delegationBoundary=LastDelegationBoundary,a.DelegationUrgentRevision,a.DelegationThreatOverride,lane=a.Scene.LanePoint,tower=a.Scene.TowerPoint,retreat=a.Scene.RetreatPoint,threat=a.Scene.Threat,commitmentCosts=a.CommitmentCosts,netEnabled=PositionValueEnabled(a),holdAtSelf=a.HoldHistory.Cost(f.Pawn.Position,f.CurTime,false),positionEvaluations=PositionEvaluations.ToArray(),targets=a.Scene.Targets.ToArray(),positions=a.Positions,scores=a.PositionTrace,terms=a.ActivityTerms,a.HotView,a.StructureRetreatBonus,
             Input.SnapCalls,Input.PlanCaptures,Input.AimCaptures},TapeJson.Options);
         return new("leash-slice-trace-v1",f.Run,f.Actor,f.Life,f.Tick,f.Phase,f.Ordinal,"COVERED",[],LastSelection,a.Port.Command,a.Options.ToArray(),null,a.Runner.Released,a.Runner.FaultCount,state);
     }
