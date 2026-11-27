@@ -46,6 +46,10 @@ def launch_scope(plan,legacy_lease):
   return
  primitive=load_swap(plan)
  class ReviewedSwap(primitive.Swap):
+  def check_tree(self,which,path,*,strict=False):
+   # USER 01:30: critical pins only; no whole-server hashing/inventory.
+   if self.p.get('verificationScope')!='USER-critical-only':raise ValueError('USER critical-only scope required')
+   return super().check_tree(which,path,strict=False)
   def perform_rename(self,source,destination,before,after):
    if before=='PARKING_ORIGINAL':require_n1_evidence(plan,'rename')
    return super().perform_rename(source,destination,before,after)

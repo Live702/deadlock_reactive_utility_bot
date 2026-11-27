@@ -31,13 +31,15 @@ class Tests(unittest.TestCase):
    target=root/'bot/server'/pp.PLUGIN/'FirstBot.dll';target.parent.mkdir(parents=True);target.write_bytes(b'run52')
    events=[]
    class FakeSwap:
-    def __init__(self,*a):pass
-    def __enter__(self):events.append('exclusive');return self
+    def __init__(self,*a):self.p={'verificationScope':'USER-critical-only'}
+    def check_tree(self,which,path,*,strict=False):events.append(('critical-only',strict))
+    def __enter__(self):
+     events.append('exclusive');self.check_tree('incoming','fixed',strict=True);return self
     def __exit__(self,*a):events.append('restore');assert target.read_bytes()==b'staging'
    module=type('Module',(),{'Swap':FakeSwap})
    legacy=mock.Mock();p={'fixedSwap':{'profile':'p','profileSHA256':'h'},'label':'test','bundle':{'files':{'FirstBot.dll':{}}}}
    with mock.patch.object(f,'PROJECT',root),mock.patch.object(f,'load_swap',return_value=module),mock.patch.object(f,'validate_active_swap'):
     with self.assertRaisesRegex(ValueError,'abort'):
      with f.launch_scope(p,legacy):raise ValueError('abort')
-   legacy.lease.assert_not_called();self.assertEqual(events,['exclusive','restore']);self.assertNotIn('N5_FIXED_SWAP_OWNER_PID',os.environ)
+   legacy.lease.assert_not_called();self.assertEqual(events,['exclusive',('critical-only',False),'restore']);self.assertNotIn('N5_FIXED_SWAP_OWNER_PID',os.environ)
 if __name__=='__main__':unittest.main()
