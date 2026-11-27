@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using MetaBot.Decision;
 using MetaBot.Decision.Fixtures;
 using MetaBot.Model;
@@ -11,7 +12,11 @@ namespace Bot.Replay.Production;
 public sealed record CoverageFeedback(uint Brain,ulong Epoch,int Tick,float Time,
     PositionEstimate Self,PositionEstimate Goal,bool MoveRequested=true,bool Hold=false,
     ulong UrgentRevision=0,bool ThreatOverride=false);
-public sealed record CoverageStep(ControllerFrame Frame,CoverageFeedback? Before=null);
+public sealed record CoverageRoute(Vector3 Goal,int Index,float Arrival,Vector3[] Waypoints);
+public sealed record CoverageStomp(uint Handle,float Until);
+public sealed record CoverageStateSeed(CoverageRoute? Route=null,CoverageStomp[]? Stomps=null);
+public sealed record CoverageStep(ControllerFrame Frame,CoverageFeedback? Before=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] CoverageStateSeed? State=null);
 public sealed record CoverageScenario(string Id,string Scope,CoverageStep[] Steps);
 
 public static class CoverageScenarios
@@ -93,7 +98,50 @@ public static class CoverageScenarios
             new(unpos,"adversarial duplicate-handle admitted input exercises the defensive selected-focus Position guard",[new(uf)]),
             new("S-UNPOS-FOCUS-UNIQUE","ordinary unique unpositioned entity must not become a target",[new(unique)]),
             new(dual,"constructed active structure hazard plus applied-damage hot-stove edge in the same Plan",[
-                new(Dual(64,123.25f,true,true)),new(Dual(80,123.5f)),new(Dual(256,126.25f))])];
+                new(Dual(64,123.25f,true,true)),new(Dual(80,123.5f)),new(Dual(256,126.25f))]),..Additional()];
+    }
+    private static CoverageScenario[] Additional()
+    {
+        ObservedEntity Tower(uint handle,Vector3 at,float time,bool tanked=false)=>Fact(handle,3,at,"Structure",time) with
+        {VisibleHealth=1,StructureRole="guardian",StructureRange=1300,StructureTargetsSelf=false,StructureTankedByFriendly=tanked,
+            Fields=PolicyFields.Seen|PolicyField.StructureRange|PolicyField.StructureIdentity|PolicyField.VisibleStructureTarget};
+        ControllerFrame RouteFrame(int tick,float time,bool reset=false)
+            =>WithFacts(Frame("S-STRUCT-ROUTE",LeashMovementExecutor.Ours,tick,time,reset),
+                Fact(2,2,new(700,0,0),"Trooper",time),Fact(3,3,new(1000,0,0),"Trooper",time,true),Tower(4,new(1800,0,0),time));
+        // Explicit cached movement outcome: active path detours near the Guardian,
+        // then ends at the requested candidate, rather than inventing a native query.
+        var route=new CoverageRoute(new(600.00006f,0,0),1,25,[default,new(1800,300,0),new(600.00006f,0,0)]);
+        ControllerFrame StompFrame(int tick,float time,bool reset=false,bool currentWindup=false)
+        {
+            var walker=Fact(6,3,new(900,0,0),"Structure",time) with
+            {StructureRole="walker",StructureWindup=currentWindup,
+                Fields=PolicyFields.Seen|PolicyField.StructureIdentity|PolicyField.StructureWindup};
+            return WithFacts(Frame("S-STOMP",LeashMovementExecutor.Ours,tick,time,reset),
+                Fact(2,2,new(700,0,0),"Trooper",time),Fact(3,3,new(1000,0,0),"Trooper",time,true),walker);
+        }
+        var tower=WithFacts(Frame("S-TOWER-UNTANKED",LeashMovementExecutor.Ours,64,150,true),
+            Fact(2,2,new(700,0,0),"Trooper",150),Tower(4,new(2100,0,0),150) with{StructureTargetsSelf=true});
+        // Counterfactual own VData range isolates gun reach from tower reach: the
+        // exposure term alone must keep this untanked shot unattractive.
+        tower=tower with{Pawn=tower.Pawn with{Range=2500}};
+        var tie=WithFacts(Frame("S-TARGET-TIE",LeashMovementExecutor.Ours,64,175,true),
+            Fact(2,2,new(700,0,0),"Trooper",175),
+            Fact(5,3,new(1080,-150,0),"Trooper",175,true) with{VisibleHealth=1},
+            Fact(3,3,new(1080,150,0),"Trooper",175,true));
+        var distance=WithFacts(Frame("S-TARGET-TWO-DIST",LeashMovementExecutor.Ours,64,200,true),
+            Fact(2,2,new(700,0,0),"Trooper",200),
+            Fact(3,3,new(1450,0,0),"Trooper",200,true),
+            Fact(5,3,new(1300,0,0),"Trooper",200,true) with{VisibleHealth=1});
+        distance=distance with{Pawn=distance.Pawn with{Range=1500}};
+        return [
+            new("S-STRUCT-ROUTE","constructed owned follower outcome: detour near Guardian, cached goal matches candidate1",[
+                new(RouteFrame(64,100,true)),new(RouteFrame(80,100.25f),State:new(Route:route)),new(RouteFrame(96,100.5f))]),
+            new("S-STOMP","constructed admitted windup memory checkpoint; two Plans before expiry, one after",[
+                new(StompFrame(64,100,true,true)),new(StompFrame(96,100.5f),State:new(Stomps:[new(6,101.43f)])),
+                new(StompFrame(112,100.75f)),new(StompFrame(192,102))]),
+            new("S-TOWER-UNTANKED","constructed own range2500 and untanked tower2100u: physical incoming0, explicit exposure nonzero",[new(tower)]),
+            new("S-TARGET-TIE","two positive equal-score in-range minions; lower handle must win even when enumerated second",[new(tie)]),
+            new("S-TARGET-TWO-DIST","constructed own range1500, equal-HP minions1300/1450u; nearer high handle must win",[new(distance)])];
     }
     public static ReplayRow[] Execute(CoverageScenario scenario)
     {
@@ -102,11 +150,12 @@ public static class CoverageScenarios
         var rows=new List<ReplayRow>();
         foreach(var step in scenario.Steps)
         {
+            if(step.State is{} seed)ProductionSubject.ApplyCoverageState(step.Frame.Actor,step.Frame.Life,seed);
             JsonElement? feedback=step.Before is{} before?ProductionSubject.ApplyCoverageFeedback(step.Frame.Actor,step.Frame.Life,before):null;
             var row=driver.Step(step.Frame);
             if(row.Verdict!="COVERED")throw new InvalidOperationException(scenario.Id+": "+string.Join(",",row.MissingInputs));
             var state=JsonNode.Parse(row.Controller!.Value.GetRawText())!.AsObject();
-            state["coverageWitness"]=JsonNode.Parse(ProductionSubject.CoverageWitness(step.Frame.Actor,feedback).GetRawText());
+            state["coverageWitness"]=JsonNode.Parse(ProductionSubject.CoverageWitness(step.Frame.Actor,feedback,scenario.Id is "S-STRUCT-ROUTE" or "S-STOMP" or "S-TOWER-UNTANKED" or "S-TARGET-TIE" or "S-TARGET-TWO-DIST").GetRawText());
             rows.Add(row with{Controller=JsonSerializer.SerializeToElement(state,TapeJson.Options)});
         }
         return rows.ToArray();
@@ -140,6 +189,27 @@ public static class CoverageScenarios
                 Require(rows[0].Controller!.Value.GetProperty("Focus").GetUInt32()==0,"latest unpositioned admitted focus rejected");
             }
             if(scenario.Id=="S-UNPOS-FOCUS-UNIQUE")Require(rows[0].Controller!.Value.GetProperty("Focus").GetUInt32()==0,"unique unpositioned entity rejected");
+            if(scenario.Id=="S-STRUCT-ROUTE")
+            {
+                Require(witnesses[1].GetProperty("routeCost").GetSingle()>0,"active route has nonzero danger");
+                Require(witnesses[1].GetProperty("nativeRouteTerms").EnumerateArray().Any(x=>x.GetSingle()>0),"matched candidate pays private route contribution");
+            }
+            if(scenario.Id=="S-STOMP")
+            {
+                bool Windup(int index)=>witnesses[index].GetProperty("windups").EnumerateArray().Any(h=>h.GetProperty("Handle").GetUInt32()==6&&h.GetProperty("Windup").GetBoolean());
+                Require(Windup(0),"current visible stomp windup");
+                Require(Windup(1)&&Windup(2),"stomp memory survives consecutive Plans before expiry");
+                Require(!Windup(3),"stomp memory expires after deadline");
+            }
+            if(scenario.Id=="S-TOWER-UNTANKED")
+            {
+                var target=witnesses[0].GetProperty("plannedTargets")[0];
+                Require(target.GetProperty("InPrimaryRange").GetBoolean(),"untanked tower inside explicit own range");
+                Require(target.GetProperty("FriendlyTankProbability").GetProperty("value").GetSingle()==0,"known zero friendly tank probability");
+                Require(rows[0].Selection!.Value.Key.Target==0,"exposure keeps unprofitable untanked tower native-free");
+            }
+            if(scenario.Id=="S-TARGET-TIE")Require(rows[0].Selection!.Value.Key.Target==3,"positive target tie picks lower handle");
+            if(scenario.Id=="S-TARGET-TWO-DIST")Require(rows[0].Selection!.Value.Key.Target==5,"distance cost beats lower-handle tie preference");
             if(scenario.Id=="S-DUAL-ESCAPE")
             {
                 Require(witnesses[0].GetProperty("hazards").GetInt32()>0&&rows[0].Controller!.Value.GetProperty("HotView").GetProperty("Active").GetBoolean(),"both escape sources active");
