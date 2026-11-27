@@ -277,7 +277,7 @@ def main():
     if proto:
         manifest.update(acceptanceProfile=acceptance_profile,prototype=True,
             configSHA256={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()},
-            profiles=[dict(path=str(p.relative_to(SOURCE_ROOT)),sha256=digest(p)) for p in sorted((SOURCE_ROOT/'config').rglob('*leash*.json'))] if leash else [dict(path='config/proto-profile-default.json',sha256=digest(SOURCE_ROOT/'config/proto-profile-default.json'))],
+            profiles=[] if native_baseline else [dict(path=str(p.relative_to(SOURCE_ROOT)),sha256=digest(p)) for p in sorted((SOURCE_ROOT/'config').rglob('*leash*.json'))] if leash else [dict(path='config/proto-profile-default.json',sha256=digest(SOURCE_ROOT/'config/proto-profile-default.json'))],
             fixture=dict(actors=12 if twelve else 6,hero='Infernus',teams=[2,3],lanes=[1,4,6],source='FirstBot/Decision/Fixtures/LeashingFixture.cs',spawn='USER-approved lane placement; base exit deferred',executors={'2':env['N5_LEASH_TEAM2_EXECUTOR'],'3':env['N5_LEASH_TEAM3_EXECUTOR']}) if leash else None,
             leashTraceJournal=str(prefix)+'-leash-trace.jsonl' if leash else None,
             effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},effectiveWSLENV=env['WSLENV'],
