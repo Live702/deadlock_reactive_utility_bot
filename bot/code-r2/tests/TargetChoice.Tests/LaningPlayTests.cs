@@ -159,4 +159,30 @@ public class LaningPlayTests
   Assert.False(LaningPlayPolicy.Fight(F(.02f,.01f)).Eligible);
   Assert.False(LaningPlayPolicy.Fight(F(.9f,.2f,h:new(.9f,3,0,false))).Eligible);
  }
+
+ // ---- F: base and Walker defence (behaviour 7) ----
+ [Fact] public void ShrineThenBaseThenWalkerThenGuardian()
+ {
+  Assert.True(LaningPlayPolicy.DefendBasisFor(SafePositionKind.BaseStructure,true)>LaningPlayPolicy.DefendBasisFor(SafePositionKind.BaseStructure,false));
+  Assert.True(LaningPlayPolicy.DefendBasisFor(SafePositionKind.BaseStructure,false)>LaningPlayPolicy.DefendBasisFor(SafePositionKind.Walker,false));
+  Assert.True(LaningPlayPolicy.DefendBasisFor(SafePositionKind.Walker,false)>LaningPlayPolicy.DefendBasisFor(SafePositionKind.Guardian,false));
+ }
+ [Fact] public void BaseDefenceCallsEveryoneWalkerCallsNearbyLanes()
+ {
+  Assert.True(LaningPlayPolicy.Answers(SafePositionKind.BaseStructure,12000,1300));
+  Assert.True(LaningPlayPolicy.Answers(SafePositionKind.Walker,3500,1300));
+  Assert.False(LaningPlayPolicy.Answers(SafePositionKind.Walker,6000,1300));
+  Assert.True(LaningPlayPolicy.Answers(SafePositionKind.Guardian,2500,1300));
+  Assert.False(LaningPlayPolicy.Answers(SafePositionKind.Guardian,3000,1300));
+ }
+ // Run 88 behaviour 7 (19:30-20:40): two Amber heroes at full HP on the Sapphire yellow shrine (8,237 -> 3,890 HP);
+ // a respawned Sapphire bot at full HP chose LanePresence (scores near 10 to 16) and walked out of base.
+ [Fact] public void Run88ShrineDefenceBeatsWalkingOut()
+ {
+  var heroes=new[]{new StructureAttacker(2153,true,50,1864),new StructureAttacker(716,true,50,1764)};
+  var r=LaningPlayPolicy.DefendStructure(new(1,new(1,2,0,false),.39f,heroes,50,SafePositionKind.BaseStructure,true));
+  Assert.True(r.Eligible);Assert.Equal("DefendShrineAbsolute",r.Reason);Assert.Equal(716u,r.Focus); // lower health, faster kill
+  Assert.True(r.Score>16);
+  Assert.True(LaningPlayPolicy.DefendFloor(r.Score,30)>30);
+ }
 }
