@@ -36,7 +36,7 @@ internal static partial class LeashingNativeController
         bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
-        if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
+        if(!UseDestinationMomentum(a)&&a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         if(brain is{IsValid:true})
         {
@@ -48,6 +48,7 @@ internal static partial class LeashingNativeController
                 if(order.CancelBeforeMove(threatOverride))
                 {if(!hotOrderCancelled)brain.Stop();cancelledBeforeMove=true;}
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
+                if(request.StartsWith("REQUESTED",StringComparison.Ordinal)&&a.Delegation.RequestedUtilityGoal is{} fullGoal)RememberIssuedDestination(a,fullGoal);
             }
             else if(order.Action==DelegationAction.Stop)
             {a.DelegationStopRequests++;if(!hotOrderCancelled)brain.Stop();request="REQUESTED: cancel our move order; native AI may select another; not persistent hold";}

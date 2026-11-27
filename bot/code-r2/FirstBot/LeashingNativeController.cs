@@ -33,6 +33,7 @@ internal static partial class LeashingNativeController
         internal readonly uint[] ActivityApproximate=new uint[3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
+        internal float DestinationAdoptedAt=float.NegativeInfinity,MomentumBypassUntil;internal ActivityKind DestinationActivity;
         internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
@@ -85,6 +86,7 @@ internal static partial class LeashingNativeController
     private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
     {
+        if(DestinationMomentumEnabled&&!LeashAiGuard.NativeAim)throw new InvalidOperationException("Destination momentum requires labelled native-aim research");
         if(Actors.ContainsKey(pawn.EntityHandle))return;
         string name=LeashingFixture.PersonaForTeam(pawn.TeamNum);
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
@@ -136,14 +138,16 @@ internal static partial class LeashingNativeController
     }
     private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {
-        if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
+        if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;a.DestinationAdoptedAt=float.NegativeInfinity;a.MomentumBypassUntil=0;}
         a.CommittedAt=GlobalVars.CurTime;
         if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
         a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
         a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
         if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,pawn.Position,GlobalVars.CurTime);
+        float previousHp=a.Scene.Health.TryValue(out float oldHp)?oldHp:float.NaN;
         a.Scene.Tick=GlobalVars.TickCount;a.Scene.Alive=pawn.IsAlive;a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(pawn.Health);a.Scene.MaximumHealth=K(pawn.GetMaxHealth());
+        if(UseDestinationMomentum(a)&&a.Scene.Health.TryValue(out float ownHp)&&ownHp<previousHp)a.MomentumBypassUntil=GlobalVars.CurTime+GoalDelegationProfile.Default.ReassertIntervalSeconds;
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
@@ -231,7 +235,7 @@ internal static partial class LeashingNativeController
         {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
         else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
-        if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
+        if(a.Executor==LeashMovementExecutor.Delegation&&!UseDestinationMomentum(a)){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
@@ -250,7 +254,7 @@ internal static partial class LeashingNativeController
             EmitStructurePoint(a,i,at);
         }
         // Extra candidate preserves all8 proposals including safety/escape points.
-        var previous=a.Executor==LeashMovementExecutor.Delegation&&a.Delegation.MayRetainIncumbent(a.CommittedGoal)?a.CommittedGoal:default;
+        var previous=UseDestinationMomentum(a)?a.CommittedGoal:a.Executor==LeashMovementExecutor.Delegation&&a.Delegation.MayRetainIncumbent(a.CommittedGoal)?a.CommittedGoal:default;
         Vector3? retained=previous.HasValue?Nav.GetNearestPoint(previous.Value,maxDistance:40,hull:0):null;
         var retainedPoint=retained is{} rp?PositionEstimate.From(rp,SourceId.NativeRouteSample,estimated:true):default;
         var atOld=retainedPoint.HasValue?retainedPoint.Value:pawn.Position;
@@ -260,7 +264,7 @@ internal static partial class LeashingNativeController
     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
         var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
-        bool enabled=PositionValueEnabled(a);bool ongoing=enabled&&a.Delegation.MayRetainIncumbent(a.CommittedGoal);var shots=enabled?CurrentPositionShots(a):[];
+        bool enabled=PositionValueEnabled(a);bool momentum=UseDestinationMomentum(a);bool ongoing=momentum?MomentumForPurpose(a,purpose)&&a.CommittedGoal.HasValue&&a.Positions[8].NativeSnapConfirmed&&a.Positions[8].Point.HasValue:enabled&&a.Delegation.MayRetainIncumbent(a.CommittedGoal);var shots=enabled?CurrentPositionShots(a):[];
         Span<PositionNetTerms> net=stackalloc PositionNetTerms[a.Positions.Length];Span<HoldPositionTerms> hold=stackalloc HoldPositionTerms[a.Positions.Length];net.Clear();hold.Clear();
         // Net damage replaces this profile's old one-second threat cost, avoiding a duplicate ordinary incoming-damage tax.
         if(enabled)weights=weights with{Threat=0};
@@ -277,7 +281,9 @@ internal static partial class LeashingNativeController
                 float adjustment=net[i].Score-hold[i].Total;
                 attractor=Estimate.From((attractor.TryValue(out float baseAttraction)?baseAttraction:0)+adjustment,SourceId.Utility,estimated:true);
             }
-            a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
+            float recency=momentum?Math.Clamp(1-(GlobalVars.CurTime-a.DestinationAdoptedAt)/GoalDelegationProfile.Default.ReassertIntervalSeconds,0,1):0;
+            a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps,
+                includeArrival:momentum,switchingSeconds:momentum?GoalDelegationProfile.Default.ReassertIntervalSeconds*(1+recency):.35f):0;
             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};
         }

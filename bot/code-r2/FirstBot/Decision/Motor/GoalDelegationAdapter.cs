@@ -43,6 +43,7 @@ public sealed class GoalDelegationAdapter
     public long Reassertions {get;private set;}
     public long NativeRefusals {get;private set;}
     public bool HasActiveRequest=>requestedMove;
+    public Vector3? RequestedUtilityGoal=>requestedMove?requestedUtilityGoal:null; // own request bookkeeping, not native state
     public long StandReacquisitions {get;private set;}
     public float SecondsSinceMove(float now)=>initialized?MathF.Max(0,now-lastMoveAt):float.PositiveInfinity;
     public long CompletedGoalSuppressions {get;private set;}
