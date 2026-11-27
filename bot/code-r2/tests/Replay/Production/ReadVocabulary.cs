@@ -7,7 +7,8 @@ internal static class ReadVocabulary
     private static readonly JsonElement Table=Load();
     private static JsonElement Load()
     {
-        var bytes=File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"read-vocabulary-v1.json"));
+        var file=Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>().Single(a=>a.Key=="ReadVocabularyFile").Value!;
+        var bytes=File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,file));
         var expected=System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>().Single(a=>a.Key=="ReadVocabularySHA256").Value;
         if(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes))!=expected)throw new InvalidDataException("read vocabulary hash drift");
         return JsonDocument.Parse(bytes).RootElement.Clone();

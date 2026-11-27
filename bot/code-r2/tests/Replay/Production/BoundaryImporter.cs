@@ -81,11 +81,44 @@ public sealed class BoundaryImporter
         }
         return result.ToArray();
     }
+    private static JsonElement[] Prefix(JsonElement packet)
+    {
+        int count=Value<int>(packet.GetProperty("inputs"),"utilityTapCount");var taps=packet.GetProperty("taps");
+        if(count<0||count>taps.GetArrayLength())throw new MissingAnswer("invalid utility tap prefix count");
+        return taps.EnumerateArray().Take(count).ToArray();
+    }
+    private static ResolverAnswer[] Resolvers(JsonElement packet)
+    {
+        var taps=Prefix(packet);var result=new List<ResolverAnswer>();
+        foreach(var tap in taps.Where(t=>t.GetProperty("name").GetString() is "owned-pawn-resolve" or "focus-resolve" or "chosen-resolve"))
+        {
+            string name=tap.GetProperty("name").GetString()!;var value=Checkpoint.Fields(tap.GetProperty("value"));
+            uint requested=Value<uint>(value,"requestedHandle");bool invoked=Value<bool>(value,"resolverInvoked"),resolved=Value<bool>(value,"resolved");
+            string status=Value<string>(value,"status");var reference=Get(value,"reference");
+            if(!invoked)
+            {
+                if(name!="chosen-resolve"||requested!=0||resolved||status!="NotInvoked.NoChoice"||reference.ValueKind!=JsonValueKind.Null)throw new MissingAnswer("invalid not-invoked resolver answer");
+                continue;
+            }
+            if(status!=(resolved?"Resolved":"Null")||resolved==(reference.ValueKind==JsonValueKind.Null))throw new MissingAnswer("resolver status/reference mismatch");
+            int id=resolved?reference.GetInt32():0;
+            bool? Field(string field)
+            {
+                var answers=taps.Where(t=>t.GetProperty("name").GetString()==field).Select(t=>Checkpoint.Fields(t.GetProperty("value")))
+                    .Where(v=>Value<int>(v,"reference")==id).Select(v=>Value<bool>(v,"value")).Distinct().ToArray();
+                if(answers.Length>1)throw new MissingAnswer("unstable resolver field "+field);
+                return answers.Length==0?null:answers[0];
+            }
+            result.Add(new(name,requested,resolved,id,Field(name=="owned-pawn-resolve"?"command-pawn.IsValid":"target.IsValid"),
+                name=="owned-pawn-resolve"?Field("command-pawn.IsAlive"):null));
+        }
+        return result.ToArray();
+    }
     public ImportedBoundary Replay(JsonElement packet,string run)
     {
         uint actor=packet.GetProperty("actor").GetUInt32(),life=packet.GetProperty("life").GetUInt32();
         int tick=packet.GetProperty("tick").GetInt32();string phase=packet.GetProperty("phase").GetString()!;
-        ImportedBoundary Missing(string why)=>new("UNCOVERED",actor,life,tick,phase,[why],null,null);
+        ImportedBoundary Missing(params string[] why)=>new("UNCOVERED",actor,life,tick,phase,why,null,null);
         try
         {
             if(packet.GetProperty("schema").GetString()!="utility-boundary-v1")throw new InvalidDataException("Boundary packet schema");
@@ -100,18 +133,33 @@ public sealed class BoundaryImporter
             var reference=Get(inputs,"profileRef");string id=Value<string>(reference,"profileId");
             if(!profiles.TryGetValue((actor,life,id),out var profile))throw new MissingAnswer("profile reference");
             var state=Get(inputs,"preState");var planned=Get(inputs,"plannedState");
-            bool isPlan=phase=="Plan.End",isApply=phase=="Apply.End";
-            if(!isPlan&&!isApply)return Missing("command-phase real-source provider not yet implemented");
-            var pawn=Checkpoint.Read<Vector3>(StableTap(packet,"pawn.Position",required:false).ValueKind==JsonValueKind.Undefined?StableTap(packet,"own-position"):StableTap(packet,"pawn.Position"));
+            bool isPlan=phase=="Plan.End",isApply=phase=="Apply.End",isCommand=phase=="ApplyNativeInput.End";
+            if(!isPlan&&!isApply&&!isCommand)return Missing("unsupported boundary phase");
+            var prefix=Prefix(packet);
+            if(isApply)
+            {
+                var missing=new List<string>();
+                if(!prefix.Any(t=>t.GetProperty("name").GetString()=="pawn.EntityHandle"))missing.Add("pawn.EntityHandle: Apply actor lookup");
+                if(prefix.Count(t=>t.GetProperty("name").GetString()=="pawn.IsAlive")<2)missing.Add("pawn.IsAlive: second read at Apply post-Own guard");
+                if(missing.Count>0)return Missing(missing.ToArray());
+            }
+            if(!isPlan&&!Value<bool>(state,"nativeAim"))return Missing("non-native-aim Apply/command outside extracted scope");
+            var available=prefix.Select(t=>t.GetProperty("name").GetString()!).ToHashSet();
+            if(available.Contains("own-position"))available.Add("pawn.Position");
+            if(available.Contains("hot-max-health"))available.Add("pawn.GetMaxHealth()");
+            var positionTap=StableTap(packet,"pawn.Position",required:false);
+            if(positionTap.ValueKind==JsonValueKind.Undefined)positionTap=StableTap(packet,"own-position",required:!isCommand);
+            var pawn=positionTap.ValueKind==JsonValueKind.Undefined?default:Checkpoint.Read<Vector3>(positionTap);
             var eyeTap=StableTap(packet,"pawn.EyePosition",required:false);
             // A missing eye value cannot be filled from Self.Position+an assumed hull offset.
             bool eyeCaptured=eyeTap.ValueKind!=JsonValueKind.Undefined;
             var eye=eyeCaptured?Checkpoint.Read<Vector3>(eyeTap):default;
-            int hp=Checkpoint.Read<int>(StableTap(packet,"pawn.Health")),maximum=Checkpoint.Read<int>(StableTap(packet,"pawn.GetMaxHealth()"));
-            bool alive=Checkpoint.Read<bool>(StableTap(packet,"pawn.IsAlive"));
-            bool pose=Checkpoint.Read<bool>(StableTap(packet,"own-scene-node"));
-            var binding=Get(inputs,"ownWeaponBind");string bind=Value<string>(binding,"status");
-            bool already=Value<bool>(binding,"weaponBoundBefore");
+            var hpTap=StableTap(packet,"pawn.Health",required:!isCommand);var maxTap=StableTap(packet,"pawn.GetMaxHealth()",required:false);
+            if(maxTap.ValueKind==JsonValueKind.Undefined)maxTap=StableTap(packet,"hot-max-health",required:!isCommand);
+            int hp=hpTap.ValueKind==JsonValueKind.Undefined?0:Checkpoint.Read<int>(hpTap),maximum=maxTap.ValueKind==JsonValueKind.Undefined?0:Checkpoint.Read<int>(maxTap);
+            var aliveTap=StableTap(packet,"pawn.IsAlive",required:!isCommand);bool alive=aliveTap.ValueKind!=JsonValueKind.Undefined&&Checkpoint.Read<bool>(aliveTap);
+            var poseTap=StableTap(packet,"own-scene-node",required:!isCommand);bool pose=poseTap.ValueKind!=JsonValueKind.Undefined&&Checkpoint.Read<bool>(poseTap);
+            string bind=isCommand?"AlreadyBound":Value<string>(Get(inputs,"ownWeaponBind"),"status");
             if(!Enum.GetNames<WeaponBind>().Contains(bind))throw new MissingAnswer("first-bind unavailable native provider: "+bind);
             bool boundNow=bind=="Bound";
             float range=boundNow?Checkpoint.Read<float>(StableTap(packet,"w.m_flRange")):Value<float>(state,"Range");
@@ -128,24 +176,35 @@ public sealed class BoundaryImporter
             var inventory=ReadProducerInventory(packet,isPlan);
             var guardian=StableTap(packet,"runtime-guardian-range",required:false);
             float? guardianRange=guardian.ValueKind==JsonValueKind.Undefined?null:Checkpoint.Read<float?>(guardian);
-            var frame=new ControllerFrame(ControllerFrame.Version,run,actor,life,tick,isPlan?0:1,packet.GetProperty("ordinal").GetInt32(),time,dt,true,true,[],id,
+            var frame=new ControllerFrame(ControllerFrame.Version,run,actor,life,tick,isPlan?0:isApply?1:2,packet.GetProperty("ordinal").GetInt32(),time,dt,true,true,[],id,
                 Value<int>(state,"Team"),Value<int>(state,"Lane"),Value<LeashMovementExecutor>(state,"Executor"),Checkpoint.Read<PositionEstimate>(Get(state,"Home")),isPlan,isApply,
-                new(actor,Value<int>(state,"Team"),pawn,eye,hp,maximum,alive,pose,range,bullet,cycle,bullets,bind,eyeCaptured,mapKeys),inventory,policy,aim,lanePoints,snaps,false,guardianRange,[]);
-            frame=frame with{GuardianRangeCaptured=guardian.ValueKind!=JsonValueKind.Undefined};
-            var readSession=new UtilityBoundaryCapture.Session("Plan.End");
+                new(actor,Value<int>(state,"Team"),pawn,eye,hp,maximum,alive,pose,range,bullet,cycle,bullets,bind,eyeCaptured,mapKeys,available.ToArray()),inventory,policy,aim,lanePoints,snaps,false,guardianRange,[]);
+            frame=frame with{GuardianRangeCaptured=guardian.ValueKind!=JsonValueKind.Undefined,Resolvers=isPlan?null:Resolvers(packet)};
+            var windowTap=StableTap(packet,"PluginFrameCosts.WindowEnded",required:false);
+            frame=frame with{WindowEndedCaptured=isCommand?windowTap.ValueKind!=JsonValueKind.Undefined:null};
+            var readSession=new UtilityBoundaryCapture.Session(phase);
             var previousSession=UtilityBoundaryCapture.Current;ReplayRow actual;
             try
             {
                 UtilityBoundaryCapture.Current=readSession;
-                actual=ProductionSubject.ExecuteRecorded(frame,profile,state,planned,Get(inputs,"route"));
+                actual=isCommand?ProductionSubject.ExecuteRecordedCommand(frame,profile,state,planned,Get(inputs,"route"),
+                    Checkpoint.Read<ScalarCommandIntent>(Get(inputs,"scalarCommandIntent")),Value<bool>(Get(inputs,"usercmd:before"),"basePresent"),
+                    Value<bool>(state,"stopped"),windowTap.ValueKind!=JsonValueKind.Undefined&&Checkpoint.Read<bool>(windowTap)):
+                    ProductionSubject.ExecuteRecorded(frame,profile,state,planned,Get(inputs,"route"));
             }
             finally{UtilityBoundaryCapture.Current=previousSession;}
-            if(isPlan)
             {
                 using var observed=JsonDocument.Parse(readSession.Finish(actor,life,0,tick,time).FormatOnWorker());
                 var expectedReads=packet.GetProperty("taps").EnumerateArray().Take(Value<int>(inputs,"utilityTapCount")).ToArray();
                 var actualReads=observed.RootElement.GetProperty("taps").EnumerateArray().ToArray();
                 var expectedCanonical=ReadVocabulary.Canonical(expectedReads,clocks);var actualCanonical=ReadVocabulary.Canonical(actualReads,clocks);
+                if(!isPlan)
+                {
+                    var recordedOutput=Checkpoint.Fields(Get(inputs,"output"));var replayOutput=observed.RootElement.GetProperty("inputs");
+                    foreach(var pair in new[]{("replay-output-scene",Get(inputs,"scene")),("replay-output-runner",Get(recordedOutput,"runner")),
+                        ("replay-output-parameters",Get(recordedOutput,"parameters")),("replay-output-running",Get(recordedOutput,"runnerRunning"))})
+                        if(TapeJson.Write(replayOutput.GetProperty(pair.Item1))!=TapeJson.Write(pair.Item2))return new("DIVERGED",actor,life,tick,phase,[],actual,pair.Item1);
+                }
                 if(TapeJson.Write(expectedCanonical)!=TapeJson.Write(actualCanonical))
                 {
                     int first=Enumerable.Range(0,Math.Min(expectedCanonical.Length,actualCanonical.Length)).FirstOrDefault(i=>TapeJson.Write(expectedCanonical[i])!=TapeJson.Write(actualCanonical[i]),Math.Min(expectedCanonical.Length,actualCanonical.Length));
@@ -162,6 +221,9 @@ public sealed class BoundaryImporter
                 var options=Checkpoint.Read<ScoredOption[]>(Get(expected,"options"));
                 if(TapeJson.Write(actual.Scores)!=TapeJson.Write(options))return new("DIVERGED",actor,life,tick,phase,[],actual,"activity options");
             }
+            if(!isPlan)
+                foreach(string name in new[]{"NativeChosen","NativeAdmissionTick"})
+                    if(TapeJson.Write(actual.Controller!.Value.GetProperty(name))!=TapeJson.Write(Get(expected,name)))return new("DIVERGED",actor,life,tick,phase,[],actual,name);
             if(actual.Controller!.Value.GetProperty("Focus").GetUInt32()!=Value<uint>(expected,"Focus"))return new("DIVERGED",actor,life,tick,phase,[],actual,"Focus");
             return new("PASS",actor,life,tick,phase,[],actual,null);
         }

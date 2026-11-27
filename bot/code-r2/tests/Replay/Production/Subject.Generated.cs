@@ -419,6 +419,7 @@ private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,stri
     {
         RefreshNativeTarget(a,pawn,tick);
         var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
+        Input.NoChoice(a.NativeChosen);
         if(chosen==null)
         {
             a.NativeChosen=0;

@@ -1,0 +1,9 @@
+{
+  "sourceRun": "run51-6871-2026.11.26-20.40.48",
+  "recorder": "5599b5dd62ad7f77d5621b60f8f64f62c2530222",
+  "scope": "one actual native command utility-prefix packet; no physical PB/actuation certificate",
+  "files": {
+    "packet.jsonl": "c02794f79f177e8a438bb59550258d6c3c82570c5a389da4a3abfca3543ee233",
+    "profiles.jsonl": "029ed9c1bbbb9491747d5f7097234a3d00034920a20906d36e5054962acf2531"
+  }
+}

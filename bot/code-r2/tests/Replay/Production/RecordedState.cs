@@ -1,4 +1,5 @@
 using System.Reflection;
+using MetaBot.Model;
 using System.Text.Json;
 using MetaBot.Decision;
 using MetaBot.Decision.Activities;
@@ -59,39 +60,52 @@ internal static partial class ProductionSubject
             foreach(var point in path.EnumerateArray())a.Follower.Path.Waypoints.Add(new(Checkpoint.Read<System.Numerics.Vector3>(Checkpoint.Fields(point).GetProperty("Position"))));
         }
     }
+    private static void RecordedOutputState(Actor actor)
+    {
+        if(UtilityBoundaryCapture.Current is not{} session)return;
+        session.Add("replay-output-scene",actor.Scene);session.Add("replay-output-runner",actor.Runner);
+        session.Add("replay-output-parameters",actor.Port.Parameters);session.Add("replay-output-running",actor.Runner.Running);
+    }
     internal static ReplayRow ExecuteRecorded(ControllerFrame f,JsonElement profile,JsonElement state,JsonElement planned,JsonElement route)
     {
         ResetPass();Input.Set(f);
         var a=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io");Actors[f.Actor]=a;
         RestoreRecorded(a,state,planned,route);
         // Execute must retain the explicitly restored state, not reinitialise it from scenario defaults.
-        try{return Execute(f with{Reset=false},profile);}
+        try
+        {
+            var row=Execute(f with{Reset=false},profile);
+            if(!f.Plan)
+            {
+                RecordedOutputState(a);
+                var node=System.Text.Json.Nodes.JsonNode.Parse(row.Controller!.Value.GetRawText())!.AsObject();
+                node["NativeChosen"]=a.NativeChosen;node["NativeAdmissionTick"]=a.NativeAdmissionTick;
+                row=row with{Controller=JsonSerializer.SerializeToElement(node,TapeJson.Options)};
+            }
+            return row;
+        }
         catch(Exception error) when(error is not MissingAnswer){throw new ProductionExecutionException(error);}
     }
     internal static ReplayRow ExecuteRecordedCommand(ControllerFrame f,JsonElement profile,JsonElement state,JsonElement planned,JsonElement route,
-        bool basePresent,bool guardStopped,bool windowEnded,bool pawnResolved,bool pawnValid,bool pawnAlive)
+        ScalarCommandIntent scalar,bool basePresent,bool guardStopped,bool windowEnded)
     {
         ResetPass();Input.Set(f);
         var actor=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io");Actors[f.Actor]=actor;
         RestoreRecorded(actor,state,planned,route);
-        bool previousStopped=LeashAiGuard.Stopped,previousWindow=PluginFrameCosts.WindowEnded;
+        bool previousStopped=LeashAiGuard.Stopped,previousWindow=PluginFrameCosts.RawWindowEnded;
         try
         {
-            var row=Execute(f with{Reset=false,Plan=false,Apply=false},profile,()=>
-            {
-                LeashAiGuard.Stopped=guardStopped;PluginFrameCosts.WindowEnded=windowEnded;
-                if(!pawnResolved)CBaseEntity.Entities.Remove(f.Actor);
-                else
-                {
-                    var pawn=(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor];pawn.IsValid=pawnValid;pawn.IsAlive=pawnAlive;
-                }
-                ApplyNativeInput(f.Actor,default,new(){Base=basePresent?new object():null},f.Tick);
-            });
-            var node=System.Text.Json.Nodes.JsonNode.Parse(row.Controller!.Value.GetRawText())!.AsObject();
-            node["NativeChosen"]=actor.NativeChosen;node["NativeAdmissionTick"]=actor.NativeAdmissionTick;
-            return row with{Controller=JsonSerializer.SerializeToElement(node,TapeJson.Options)};
+            LeashAiGuard.Stopped=guardStopped;PluginFrameCosts.RawWindowEnded=windowEnded;
+            try{ApplyNativeInput(f.Actor,scalar,new(){Base=basePresent?new object():null},f.Tick);}
+            catch(Exception error) when(error is not MissingAnswer){throw new ProductionExecutionException(error);}
+            if(f.Resolvers is{} answers&&Input.ResolverIndex!=answers.Length)throw new MissingAnswer("unconsumed native resolver answers");
+            if(Input.SnapIndex!=f.Snaps.Length)throw new MissingAnswer("unconsumed native snap answers");
+            RecordedOutputState(actor);
+            var controller=JsonSerializer.SerializeToElement(new{actor.Focus,actor.Activity,actor.NativeChosen,actor.NativeAdmissionTick,actor.LastFace,actor.TargetAt},TapeJson.Options);
+            return new("leash-slice-trace-v1",f.Run,f.Actor,f.Life,f.Tick,f.Phase,f.Ordinal,"COVERED",[],null,actor.Port.Command,
+                actor.Options.ToArray(),null,actor.Runner.Released,actor.Runner.FaultCount,controller);
         }
-        finally{LeashAiGuard.Stopped=previousStopped;PluginFrameCosts.WindowEnded=previousWindow;}
+        finally{LeashAiGuard.Stopped=previousStopped;PluginFrameCosts.RawWindowEnded=previousWindow;}
     }
 
     internal static (uint Chosen,int AdmissionTick,int Captures) ProbeCommandPrefix(bool basePresent,bool stopped,bool ended,bool resolved,bool valid,bool alive)

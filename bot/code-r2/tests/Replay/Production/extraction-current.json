@@ -103,7 +103,7 @@
     },
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
-      "signature": "private static void SetNativeEnemy(",
+      "signature": "SetNativeEnemy exact source plus no-choice capture observer",
       "sha256": "5a10ca23a6bc377b5d2a979fdd255ccad325c6455f6cce64f9ebe4c76d453ab9"
     },
     {

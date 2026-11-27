@@ -33,7 +33,13 @@ add(position,'private static PositionShot[] CurrentPositionShots(')
 parts.append(next(l.strip() for l in (ROOT/position).read_text().splitlines() if 'private static bool PositionValueEnabled(' in l))
 for sig in ['internal static void InvalidateDelegatedGoal(','internal static void SetDelegatedThreatOverride(']:add('FirstBot/LeashingNativeController.Delegation.cs',sig)
 native='FirstBot/LeashingNativeController.NativeAim.cs'
-for sig in ['private static void RefreshNativeTarget(','private static void SetNativeEnemy(']:add(native,sig)
+add(native,'private static void RefreshNativeTarget(')
+body=block(native,'private static void SetNativeEnemy(')
+# Capture-only no-choice marker mirrors n8; the original conditional and policy are unchanged.
+anchor='        if(chosen==null)'
+assert body.count(anchor)==1
+parts.append(body.replace(anchor,'        Input.NoChoice(a.NativeChosen);\n'+anchor,1))
+manifest.append({'path':native,'signature':'SetNativeEnemy exact source plus no-choice capture observer','sha256':hashlib.sha256(body.encode()).hexdigest()})
 # Exact utility prefix of Apply. Stop only at the movement/aim actuator boundary.
 body=block(main,'internal static bool Apply(');prefix=body[:body.index('        FiringLease proof=')]
 parts.append(prefix+'        throw new InvalidOperationException("Only native-aim utility prefix is supported by this tape");\n    }')

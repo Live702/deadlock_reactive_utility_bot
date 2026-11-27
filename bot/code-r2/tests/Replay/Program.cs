@@ -6,25 +6,34 @@ try
 {
     if(args.Length==1&&args[0]=="recorded-fixture-self-test")
     {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 0;}
+    if(args.Length==1&&args[0]=="command-replay-self-test")
+    {Console.WriteLine(TapeJson.Write(CommandReplayTests.Run()));return 0;}
     if(args.Length==1&&args[0]=="checkpoint-self-test")
     {Console.WriteLine(TapeJson.Write(CheckpointTests.Run()));return 0;}
-    if(args.Length==4&&args[0]=="boundary-replay")
+    if(args.Length==4&&args[0]=="boundary-replay"||args.Length==5&&args[0]=="boundary-phase-replay")
     {
         var importer=new BoundaryImporter();importer.ReadProfiles(args[2]);
         long rows=0,uncovered=0,diverged=0;
+        var phases=args.Length==5?args[4].Split(',').ToHashSet():null;
+        if(phases is not null&&phases.Any(p=>p is not("Plan.End" or "Apply.End" or "ApplyNativeInput.End")))throw new ArgumentException("unknown phase filter");
+        var perPhase=new Dictionary<string,Dictionary<string,long>>();var missing=new Dictionary<string,long>();var excluded=new Dictionary<string,long>();
         using(var output=new StreamWriter(new FileStream(args[3],FileMode.CreateNew,FileAccess.Write)))
         {
             foreach(string line in File.ReadLines(args[1]))
             {
                 if(string.IsNullOrWhiteSpace(line))continue;
                 using var packet=System.Text.Json.JsonDocument.Parse(line);
+                string phase=packet.RootElement.GetProperty("phase").GetString()!;
+                if(phases is not null&&!phases.Contains(phase)){excluded[phase]=excluded.GetValueOrDefault(phase)+1;continue;}
                 var row=importer.Replay(packet.RootElement,Path.GetFileName(args[1]));
+                if(!perPhase.TryGetValue(phase,out var tally))perPhase[phase]=tally=new();tally[row.Verdict]=tally.GetValueOrDefault(row.Verdict)+1;
+                foreach(string reason in row.MissingInputs){string key=phase+": "+reason;missing[key]=missing.GetValueOrDefault(key)+1;}
                 rows++;if(row.Verdict=="UNCOVERED")uncovered++;if(row.Verdict=="DIVERGED")diverged++;
                 output.WriteLine(TapeJson.Write(row));
             }
         }
         Console.WriteLine(TapeJson.Write(new{verdict=diverged>0?"DIVERGED":rows==0||uncovered>0?"UNCOVERED":"PASS",rows,uncovered,diverged,
-            goldenVersion=GoldenSuite.Version,readVocabularyVersion=ReadVocabulary.Version,scope="pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}));
+            goldenVersion=GoldenSuite.Version,readVocabularyVersion=ReadVocabulary.Version,perPhase,missingInputs=missing,excludedPhases=excluded,scope="pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}));
         return diverged>0?1:rows==0||uncovered>0?2:0;
     }
     if (args.Length == 1 && args[0] == "golden-check")
@@ -37,7 +46,7 @@ try
     }
     if (args.Length == 1 && args[0] == "self-test")
     {
-        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks(), recorded=RecordedFixtureTests.Run() })); return 0;
+        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks(), recorded=RecordedFixtureTests.Run(), command=CommandReplayTests.Run() })); return 0;
     }
     if (args.Length == 4 && args[0] == "replay")
     {

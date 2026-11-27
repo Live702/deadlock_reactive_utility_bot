@@ -17,7 +17,7 @@ public sealed record ResolverAnswer(string Name,uint RequestedHandle,bool Resolv
 public sealed record EntityValue(uint Handle,int Team,Vector3 Position,string Kind,bool Valid=true,int? Category=null,
     bool HandleCaptured=true,bool TeamCaptured=true,bool PositionCaptured=true,bool ValidCaptured=true,bool? StructureCaptured=null,int Reference=0);
 public sealed record PawnValue(uint Handle,int Team,Vector3 Position,Vector3 Eye,int Health,int MaximumHealth,bool Alive,
-    bool PoseKnown,float Range,float BulletDamage,float CycleTime,int Bullets,string PrimaryStatus="Bound",bool EyeCaptured=true,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[]? WeaponMapKeys=null);
+    bool PoseKnown,float Range,float BulletDamage,float CycleTime,int Bullets,string PrimaryStatus="Bound",bool EyeCaptured=true,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[]? WeaponMapKeys=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string[]? AvailableReads=null);
 public sealed record SnapAnswer(Vector3 Query,float MaximumDistance,int Hull,Vector3? Result);
 public sealed record DamageValue(float Applied, bool Structure);
 public sealed record ConstructedSeed(Vector3[]? RoutePoints=null,Vector3? RouteGoal=null,int RouteIndex=0,
@@ -26,7 +26,7 @@ public sealed record ControllerFrame(string Schema,string Run,uint Actor,uint Li
     float CurTime,float FrameTime,bool Reset,bool Complete,string[] MissingInputs,string ProfileId,int Team,int Lane,
     LeashMovementExecutor Executor,PositionEstimate Home,bool Plan,bool Apply,PawnValue Pawn,EntityValue[] Inventory,
     PolicyFrame PlanObservation,PolicyFrame? AimObservation,Vector3[] LanePoints,SnapAnswer[] Snaps,
-    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? GuardianRangeCaptured=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ResolverAnswer[]? Resolvers=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ConstructedSnapOracle=null)
+    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? GuardianRangeCaptured=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ResolverAnswer[]? Resolvers=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ConstructedSnapOracle=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? WindowEndedCaptured=null)
 {
     public const string Version="production-controller-tape-v2";
 }
@@ -35,6 +35,11 @@ internal static class Input
 {
     internal static ControllerFrame Current=null!;
     internal static int SnapIndex,ResolverIndex;
+    internal static readonly Dictionary<int,CBaseEntity> ResolvedReferences=[];
+    internal static void NeedOwn(string name)
+    {if(Current.Pawn.AvailableReads is{} allowed&&!allowed.Contains(name))throw new MissingAnswer("unrecorded own "+name);}
+    internal static void NoChoice(uint chosen)
+    {if(UtilityReads&&chosen==0)UtilityBoundaryCapture.Current?.AddTap("chosen-resolve",new{requestedHandle=0u,resolverInvoked=false,resolved=false,status="NotInvoked.NoChoice",reference=(int?)null});}
     internal static bool UtilityReads=true,WeaponBoundBefore;
     internal static T Answer<T>(string name,T value)=>UtilityReads?UtilityBoundaryCapture.Tap(name,value):value;
     internal static T EntityAnswer<T>(CBaseEntity entity,string name,T value)=>!UtilityReads?value:entity is CCitadelPlayerPawn?Answer("pawn."+name,value):UtilityBoundaryCapture.TapEntity("candidate."+name,entity,value);
@@ -43,7 +48,7 @@ internal static class Input
     internal static void Set(ControllerFrame frame)
     {
         UtilityReads=true;Current=frame;ResolverIndex=0;SnapIndex=SnapCalls=PlanCaptures=AimCaptures=0;
-        CBaseEntity.Entities.Clear();Candidates.Clear();
+        CBaseEntity.Entities.Clear();Candidates.Clear();ResolvedReferences.Clear();
         foreach(var e in frame.Inventory)
         {
             var entity=new CBaseEntity{Recorded=e,EntityHandle=e.Handle,TeamNum=e.Team,Position=e.Position,IsValid=e.Valid,Schema=Schema.For(e.Kind)};
@@ -65,14 +70,14 @@ internal class CBaseEntity
     internal EntityValue? Recorded;internal bool WeaponPrimary,ResolvedTarget;
     internal uint RawHandle=>handle;
     private uint handle;private int team;private bool valid=true;private Vector3 position;private object schema=new();
-    internal uint EntityHandle {get=>Recorded is{HandleCaptured:false}?throw new MissingAnswer("unrecorded candidate.EntityHandle"):Input.EntityAnswer(this,"EntityHandle",handle);set=>handle=value;}
+    internal uint EntityHandle {get{if(this is CCitadelPlayerPawn)Input.NeedOwn("pawn.EntityHandle");return Recorded is{HandleCaptured:false}?throw new MissingAnswer("unrecorded candidate.EntityHandle"):Input.EntityAnswer(this,"EntityHandle",handle);}set=>handle=value;}
     internal int TeamNum {get=>Recorded is{TeamCaptured:false}?throw new MissingAnswer("unrecorded candidate.TeamNum"):Input.EntityAnswer(this,"TeamNum",team);set=>team=value;}
-    internal bool IsValid {get=>Recorded is{ValidCaptured:false}?throw new MissingAnswer("unrecorded candidate.IsValid"):WeaponPrimary?Input.Answer("own-primary-valid",valid):ResolvedTarget?UtilityBoundaryCapture.TapEntity("target.IsValid",this,valid):this is CCitadelPlayerPawn&&Input.Current.Phase==2?UtilityBoundaryCapture.TapEntity("command-pawn.IsValid",this,valid):Input.EntityAnswer(this,"IsValid",valid);set=>valid=value;}
-    internal Vector3 Position {get=>Recorded is{PositionCaptured:false}?throw new MissingAnswer("unrecorded candidate.Position"):Input.EntityAnswer(this,"Position",position);set=>position=value;}
+    internal bool IsValid {get{if(this is CCitadelPlayerPawn)Input.NeedOwn(Input.Current.Phase==2?"command-pawn.IsValid":"pawn.IsValid");return Recorded is{ValidCaptured:false}?throw new MissingAnswer("unrecorded candidate.IsValid"):WeaponPrimary?Input.Answer("own-primary-valid",valid):ResolvedTarget?UtilityBoundaryCapture.TapEntity("target.IsValid",this,valid):this is CCitadelPlayerPawn&&Input.Current.Phase==2?UtilityBoundaryCapture.TapEntity("command-pawn.IsValid",this,valid):Input.EntityAnswer(this,"IsValid",valid);}set=>valid=value;}
+    internal Vector3 Position {get{if(this is CCitadelPlayerPawn)Input.NeedOwn("pawn.Position");return Recorded is{PositionCaptured:false}?throw new MissingAnswer("unrecorded candidate.Position"):Input.EntityAnswer(this,"Position",position);}set=>position=value;}
     internal object Schema {get=>Recorded is{Category:not null,StructureCaptured:null}?throw new MissingAnswer("unrecorded candidate schema-group answer"):CaptureSchema();set=>schema=value;}
     private object CaptureSchema(){if(WeaponPrimary){UtilityBoundaryCapture.Current?.WeaponStep("PrimarySchema",schema is global::Bot.Replay.Production.Schema.CCitadel_Ability_PrimaryWeapon);return schema;}if(Input.UtilityReads&&this is not CCitadelPlayerPawn)UtilityBoundaryCapture.TapEntity("candidate.is-structure",this,schema is global::Bot.Replay.Production.Schema.CNPC_TrooperBoss or global::Bot.Replay.Production.Schema.CNPC_Boss_Tier2);return schema;}
     internal int MaximumHealth=100;
-    internal int GetMaxHealth()=>Input.Answer("pawn.GetMaxHealth()",MaximumHealth);
+    internal int GetMaxHealth(){Input.NeedOwn("pawn.GetMaxHealth()");return Input.Answer("pawn.GetMaxHealth()",MaximumHealth);}
     internal static CBaseEntity? FromHandle(uint h)
     {
         if(Input.Current.Resolvers is not{} answers)return Entities.GetValueOrDefault(h);
@@ -82,7 +87,8 @@ internal class CBaseEntity
         CBaseEntity? value=null;
         if(answer.Resolved)
         {
-            if(answer.Name=="owned-pawn-resolve")
+            if(Input.ResolvedReferences.TryGetValue(answer.Reference,out var cached))value=cached;
+            else if(answer.Name=="owned-pawn-resolve")
             {
                 value=Entities.GetValueOrDefault(h)??throw new MissingAnswer("owned resolved pawn provider");
                 value.IsValid=answer.Valid??false;((CCitadelPlayerPawn)value).IsAlive=answer.Alive??false;
@@ -90,6 +96,7 @@ internal class CBaseEntity
             else value=new(){EntityHandle=h,IsValid=answer.Valid??false,ResolvedTarget=true,
                 Recorded=new(h,0,default,"opaque-resolved",answer.Valid??false,-1,true,false,false,answer.Valid.HasValue,null,answer.Reference)};
         }
+        if(value!=null)Input.ResolvedReferences[answer.Reference]=value;
         if(Input.UtilityReads)UtilityBoundaryCapture.TapResolved(answer.Name,h,value);
         return value;
     }
@@ -100,11 +107,11 @@ internal sealed class CCitadelPlayerPawn:CBaseEntity
     private Vector3 eyePosition;
     internal Vector3 EyePosition {get=>Input.Current.Pawn.EyeCaptured?Input.Answer("pawn.EyePosition",eyePosition):throw new MissingAnswer("unrecorded own EyePosition read");set=>eyePosition=value;}
     private int health;private bool alive=true;
-    internal int Health{get=>Input.Answer("pawn.Health",health);set=>health=value;}
-    internal bool IsAlive{get=>Input.Current.Phase==2&&Input.UtilityReads?UtilityBoundaryCapture.TapEntity("command-pawn.IsAlive",this,alive):Input.Answer("pawn.IsAlive",alive);set=>alive=value;}
+    internal int Health{get{Input.NeedOwn("pawn.Health");return Input.Answer("pawn.Health",health);}set=>health=value;}
+    internal bool IsAlive{get{Input.NeedOwn(Input.Current.Phase==2?"command-pawn.IsAlive":"pawn.IsAlive");return Input.Current.Phase==2&&Input.UtilityReads?UtilityBoundaryCapture.TapEntity("command-pawn.IsAlive",this,alive):Input.Answer("pawn.IsAlive",alive);}set=>alive=value;}
     internal Vector3 AbsVelocity=>Input.Current.Velocity??throw new MissingAnswer("own native velocity");
     private Body? body;
-    internal Body? BodyComponent{get{Input.Answer("own-scene-node",body?.SceneNode!=null);return body;}set=>body=value;}
+    internal Body? BodyComponent{get{Input.NeedOwn("own-scene-node");Input.Answer("own-scene-node",body?.SceneNode!=null);return body;}set=>body=value;}
     private AbilityComponent? ability;
     internal AbilityComponent? AbilityComponent
     {
@@ -224,7 +231,11 @@ internal sealed record Waypoint(Vector3 Position);
 internal sealed class ActivityFaultJournal(string path):IActivityFaultSink
 {public bool TryRecord(in ActivityFault fault)=>path.Length>=0;}
 internal static class LeashAiGuard {internal static bool NativeAim=true;internal static bool Stopped=false;}
-internal static class PluginFrameCosts {internal static bool WindowEnded=false;}
+internal static class PluginFrameCosts
+{
+    internal static bool RawWindowEnded;
+    internal static bool WindowEnded{get{if(Input.Current.WindowEndedCaptured==false)throw new MissingAnswer("unrecorded PluginFrameCosts.WindowEnded");return Input.Answer("PluginFrameCosts.WindowEnded",RawWindowEnded);}set=>RawWindowEnded=value;}
+}
 internal sealed class ValveAimResearchAdapter
 {
     internal sealed record Receipt(uint Chosen,uint? EnemyBefore,uint? EnemyAfter,string Status,bool? DisagreesBefore,bool? DisagreesAfter,bool? EnemyChangedBetweenSamples);
