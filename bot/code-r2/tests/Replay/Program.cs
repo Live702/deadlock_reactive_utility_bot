@@ -4,6 +4,8 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==2&&args[0]=="lr-primitives-self-test")
+    {Console.WriteLine(TapeJson.Write(Bot.Replay.LightRecorder.LrPrimitiveTests.Run(args[1])));return 0;}
     if(args.Length==1&&args[0]=="recorded-fixture-self-test")
     {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 0;}
     if(args.Length==1&&args[0]=="command-replay-self-test")
