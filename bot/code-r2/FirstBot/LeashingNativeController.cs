@@ -309,6 +309,7 @@ internal static partial class LeashingNativeController
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {
+        ObserveHoldProgress(a,pawn);
         for(int i=0;i<a.Proposals.Length;i++)
         {
             var proposed=a.Proposals[i];
