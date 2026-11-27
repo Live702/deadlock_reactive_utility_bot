@@ -10,10 +10,13 @@ internal static partial class LeashingNativeController
 {
     private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn)
     {
-        a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
+        a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();a.RetreatStructures.Clear();a.RetreatSelfAggro.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
         foreach(var e in frame.AdmittedEntities)
         {
             if(e.Kind!="Structure"||e.Team==a.Team||e.Alive==false||!PositionEstimate.Finite(e.Position))continue;
+            if(RetreatStructureSafeEnabled&&e.Fields.HasFlag(PolicyField.StructureRange)&&e.StructureRange is>0&&float.IsFinite(e.StructureRange.Value)&&e.StructureRole is "guardian" or "barrack" or "walker" or "patron")
+                {a.RetreatStructures.Add(new(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole));
+                 if(e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTargetsSelf==true)a.RetreatSelfAggro.Add(e.Handle);}
             bool walker=e.StructureRole=="walker";if(!walker&&e.StructureRole!="guardian"&&!(EndingContentEnabled&&e.StructureRole=="barrack"))continue;
             if(walker&&e.Fields.HasFlag(PolicyField.StructureWindup))a.VisibleWalkerAt[e.Handle]=frame.Time;
             bool windup=walker&&((e.Fields.HasFlag(PolicyField.StructureWindup)&&e.StructureWindup==true)||a.SeenStompUntil.GetValueOrDefault(e.Handle)>now);
