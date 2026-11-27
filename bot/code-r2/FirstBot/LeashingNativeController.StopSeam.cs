@@ -6,6 +6,8 @@ using MetaBot.Movement.Legacy;
 
 internal static partial class LeashingNativeController
 {
+    internal static object SeamConfiguration=>new{holdDelivery=HoldDeliveryEnabled,ownArrival=OwnArrivalInhibitEnabled,
+        w1=HoldRetaskW1Enabled,binding="w1-command-before-frame-lag1",maximumFrameLagTicks=1};
     private static bool StopSeamEnabled=>HoldDeliveryEnabled||OwnArrivalInhibitEnabled;
 
     // The only native Stop port used by the combined binding. Entry permission

@@ -63,12 +63,15 @@ public sealed partial class FirstBot : N5PluginBase
         else Console.WriteLine("N5_PROBE " + JsonSerializer.Serialize(copied));
     }
 
-    protected override void OnLoadCore(bool isReload) =>
+    protected override void OnLoadCore(bool isReload)
+    {
+        Console.WriteLine("N5_SEAM_CONFIG "+JsonSerializer.Serialize(LeashingNativeController.SeamConfiguration));
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
             autostart = Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1",
             thresholds = new { WaypointRadius, ArrivalRadius3D, MinimumTravel3D, BrakeDistance3D,
                 StallSeconds, ProgressStep3D, ArrivalHoldSeconds, MinimumStartSeparation },
             arrivalDomain = "3D", followerDomain = "XY", braking = "axis-scaling-unverified-hypothesis" });
+    }
 
     [Command("probe_bots", Description = "Headless movement probe: both|path|brain")]
     public void Add(Caller caller, string mode = "both")
