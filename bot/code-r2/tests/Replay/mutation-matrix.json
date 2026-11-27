@@ -52,7 +52,9 @@
     "replace": "a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);",
     "scenario": "S-DLG-COMMIT",
     "gate": "replay",
-    "verdict": "EQUIV-PROVEN (or KILL)"
+    "verdict": "EQUIV",
+    "expected": "SURVIVED",
+    "authority": "n2 2026.11.26-20.03.34; n9 2026.11.26-19.52 decision-scope equivalence proof"
   },
   {
     "id": "R06",
@@ -162,7 +164,9 @@
     "replace": "bool recentStructureDamage=a.Life==0&&",
     "scenario": "S-STRUCT-DMG-DLG",
     "gate": "EI-boundary",
-    "verdict": "KILL"
+    "verdict": "KILL",
+    "status": "OPEN",
+    "authority": "n2 2026.11.26-20.06.02; awaiting n6 recent-structure Delegation case"
   },
   {
     "id": "L8",

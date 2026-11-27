@@ -22,6 +22,7 @@
   <ItemGroup><None Update="Production/real-plan-golden.jsonl" CopyToOutputDirectory="PreserveNewest" TargetPath="real-plan-golden.jsonl" /></ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="GoldenCaseVersion" Value="$(GoldenCaseVersion)" />
+    <AssemblyMetadata Include="GoldenIndexSHA256" Value="$(GoldenIndexSHA256)" />
     <None Update="Production/Goldens/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens/%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">

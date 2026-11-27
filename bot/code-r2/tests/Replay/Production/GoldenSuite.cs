@@ -54,7 +54,10 @@ public static class GoldenSuite
     public static GoldenReport CompareCases(bool behavioral=true)
     {
         string directory=Path.Combine(AppContext.BaseDirectory,"Goldens");
-        var index=TapeJson.Read<GoldenIndex>(File.ReadAllText(Path.Combine(directory,"index.json")));
+        var indexBytes=File.ReadAllBytes(Path.Combine(directory,"index.json"));
+        var pin=Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>().Single(a=>a.Key=="GoldenIndexSHA256").Value;
+        if(Hash(indexBytes)!=pin)throw new InvalidDataException("Golden case-set index hash drift");
+        var index=TapeJson.Read<GoldenIndex>(Encoding.UTF8.GetString(indexBytes));
         if(index.Schema!="legacy-controller-golden-index-v1"||index.Version!=Version||index.Files.Length<9)throw new InvalidDataException("Golden index/version/coverage mismatch");
         if(index.Files.Select(f=>f.Path).Distinct(StringComparer.Ordinal).Count()!=index.Files.Length)
             throw new InvalidDataException("Duplicate golden index path");
