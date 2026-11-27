@@ -18,7 +18,7 @@ internal static partial class LeashingNativeController
         internal uint LastResolvedController;internal int? LastControllerSlot;
         internal int NextReceipt;internal uint Life;internal long Requests,Submitted,SubmitRefused,Confirmed,Unconfirmed;
         internal AbilityLevelUpIntent? Pending;internal int PendingPointsBefore,PendingBitsBefore;
-        internal int ArmTick=-1,ArmSlot;internal long CursorCommands,ForcedPresses;
+        internal int ArmTick=-1,ArmSlot;internal long CursorCommands,ForcedPresses,DeferredUnsafe;internal string? LastDeferral;
     }
     private static readonly Dictionary<uint,LevelUpState> LevelUps=new();
     private static readonly EAbilitySlot[] LevelUpSlots=[EAbilitySlot.Signature1,EAbilitySlot.Signature2,EAbilitySlot.Signature3,EAbilitySlot.Signature4];
@@ -40,6 +40,10 @@ internal static partial class LeashingNativeController
             else if(tick-p.IssuedTick>=32){s.Unconfirmed++;s.LastRefusal=AbilityLevelUpRefusal.UnconfirmedStateDelta;s.SubmissionBudget.Refused(p.Slot,GlobalVars.CurTime);s.Pending=null;} // Confirmation timeout is separate from the 2s submit floor and 10s refusal cooldown.
             else return;
         }
+        bool heroFight=false;foreach(var t in a.Scene.Targets)if(t.Handle==a.Focus&&t.Alive&&t.Class==MetaBot.Decision.Activities.LeashTargetClass.Hero){heroFight=true;break;}
+        bool retreating=a.Activity==MetaBot.Decision.Selection.ActivityKind.RetreatHeal;
+        if(!AbilityLevelUpInputRoute.CanArm(a.HotView.Active,retreating,heroFight))
+        {s.DeferredUnsafe++;s.LastDeferral=a.HotView.Active?"HotStove":retreating?"Retreat":"HeroFight";return;}
         var intent=s.Policy.Choose(facts);
         if(intent is null)return;
         s.Requests++;
@@ -67,7 +71,7 @@ internal static partial class LeashingNativeController
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_ABILITY_LEVELUP",new{actor=a.Handle,life=a.Life,tick,enabled=AbilityLevelUpEnabled,
                     s.Requests,s.Submitted,s.SubmitRefused,s.Confirmed,s.Unconfirmed,refusalReason=s.LastRefusal.ToString(),
                     s.LastException,s.LastCommand,expectedController=a.Controller,resolvedController=s.LastResolvedController,controllerSlot=s.LastControllerSlot,
-                    route="input: UsingFreeCursor + forced ability press",armTick=s.ArmTick,armSlot=s.ArmSlot,s.CursorCommands,s.ForcedPresses,pending=s.Pending,unspentAP=facts.UnspentPoints,
+                    route="input: UsingFreeCursor + forced ability press",armTick=s.ArmTick,armSlot=s.ArmSlot,s.CursorCommands,s.ForcedPresses,s.DeferredUnsafe,s.LastDeferral,order="3(Afterburn),1,2,4",pending=s.Pending,unspentAP=facts.UnspentPoints,
                     source="native AP1 and raw UpgradeBits: trained1, tiers2/4/8",confirmation="AP debit + slot tier increase within 32 ticks; native autonomous leveling remains a possible cause; input route static-supported, live unproven; a submission is not an upgrade"});
             }
         }

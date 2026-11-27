@@ -28,4 +28,6 @@ public class AbilityLevelUpInputRouteTests
   Assert.True(R.PressOffset>=1,"mode must be carried at least one command before the press");
  }
  [Fact] public void UnarmedIsInert(){Assert.Null(R.FreeCursor(-1,5));Assert.Equal((0UL,0UL),R.Buttons(3,-1,5));Assert.Equal((0UL,0UL),R.Buttons(9,100,102));}
+ [Theory][InlineData(false,false,false,true)][InlineData(true,false,false,false)][InlineData(false,true,false,false)][InlineData(false,false,true,false)][InlineData(true,true,true,false)]
+ public void ArmsOnlyOutsideHotStoveRetreatAndHeroFight(bool hot,bool retreat,bool fight,bool arm)=>Assert.Equal(arm,R.CanArm(hot,retreat,fight));
 }

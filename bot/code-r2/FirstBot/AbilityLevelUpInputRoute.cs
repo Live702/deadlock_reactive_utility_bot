@@ -25,4 +25,6 @@ internal static class AbilityLevelUpInputRoute
         if(chosen==0||!InWindow(armTick,tick))return (0,0);
         return tick-armTick==PressOffset?(AllSignature&~chosen,chosen):(AllSignature,0);
     }
+    // n2 05.47 condition (a): a free cursor may suppress firing, so never arm in hot stove, retreat or an active hero fight.
+    internal static bool CanArm(bool hotStove,bool retreating,bool heroFight)=>!hotStove&&!retreating&&!heroFight;
 }
