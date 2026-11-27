@@ -22,7 +22,7 @@ internal static class NativeLeashObservation
                 fact=exact is{} values?fact with {VisibleHealth=values.Hp,VisibleMaximumHealth=values.Max,VisibleHealthFraction=fraction,HeroHealthSample=values}
                     :fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction,HeroHealthSample=null}; // shared sight grants only the existing 10% bin
             }
-            else if(fact.Kind is "Trooper" or "Structure" || LeashingNativeController.RoamingOptionsEnabled&&fact.Kind=="NeutralUnit")fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
+            else if(fact.Kind is "Trooper" or "Structure" || fact.Kind=="NeutralUnit"&&(LeashingNativeController.RoamingOptionsEnabled||NativeEndingObservation.Enabled&&fact.StructureRole=="mid-boss"))fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
         }
         if(evidence.Fields.HasFlag(PolicyField.StructureWindup)&&entity.Schema is Schema.CNPC_Boss_Tier2)
         {
@@ -42,6 +42,6 @@ internal static class NativeLeashObservation
             fact=fact with {StructureTargetsSelf=self?true:null,StructureTankedByFriendly=friendly?true:self?false:null};
             // No unadmitted target handle/kind is forwarded; only self/explicitly team-known trooper comparisons.
         }
-        return fact;
+        return NativeEndingObservation.Enrich(observer,entity,fact,evidence);
     }
 }

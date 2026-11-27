@@ -14,7 +14,7 @@ internal static partial class LeashingNativeController
         foreach(var e in frame.AdmittedEntities)
         {
             if(e.Kind!="Structure"||e.Team==a.Team||e.Alive==false||!PositionEstimate.Finite(e.Position))continue;
-            bool walker=e.StructureRole=="walker";if(!walker&&e.StructureRole!="guardian")continue;
+            bool walker=e.StructureRole=="walker";if(!walker&&e.StructureRole!="guardian"&&!(EndingContentEnabled&&e.StructureRole=="barrack"))continue;
             if(walker&&e.Fields.HasFlag(PolicyField.StructureWindup))a.VisibleWalkerAt[e.Handle]=frame.Time;
             bool windup=walker&&((e.Fields.HasFlag(PolicyField.StructureWindup)&&e.StructureWindup==true)||a.SeenStompUntil.GetValueOrDefault(e.Handle)>now);
             bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
@@ -72,7 +72,7 @@ internal static partial class LeashingNativeController
     }
     private static void RecordStructureDamage(Actor a,CBaseEntity? attacker)
     {
-        if(attacker?.Schema is not(Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2))return;
+        if(attacker?.Schema is not(Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2)&&!(EndingContentEnabled&&attacker?.Schema is Schema.CNPC_BarrackBoss or Schema.CNPC_Boss_Tier3))return;
         a.LastStructureDamage=GlobalVars.CurTime;a.NextPlan=GlobalVars.CurTime;
         Scheduler.MarkDirty(a.Handle,DirtyReason.Damage,GlobalVars.TickCount);
         Span<float> value=stackalloc float[1]{a.LastStructureDamage};var h=Header(a,TraceRowType.Terms,1411) with {Target=attacker.EntityHandle,Valid=1};Trace?.Append(in h,value);

@@ -16,6 +16,8 @@ internal static class NativeTargetFacts
     }
     internal static ObservedEntity Observe(CBaseEntity entity,int ownTeam)
     {
+        if(NativeEndingObservation.Enabled&&entity.Schema is Schema.CNPC_MidBoss)
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"NeutralUnit",AttackKind.Gun,entity.IsAlive,StructureType:entity.SubclassVData?.Name){StructureRole="mid-boss"};
         var kind=Classify(entity,ownTeam);
         var attack=kind switch {
             TargetKind.HeavyBox=>AttackKind.HeavyMelee,

@@ -54,6 +54,7 @@ public sealed class WorldSnapshot : N5PluginBase
             LaneGeometryCatalog.Update();
             catalogMs=Stopwatch.GetElapsedTime(section).TotalMilliseconds;
             section=Stopwatch.GetTimestamp();
+            if(Environment.GetEnvironmentVariable("N5_RUN60_OBSERVATIONS")=="1")EvidenceJournalWorker.EnqueueDiagnostic("N5_CLOCK_READBACK",new{tick=GlobalVars.TickCount,time,gameTime=GameRules.GameClock,wallUTC=DateTime.UtcNow,hostTimescale=ConVar.Find("host_timescale")?.GetFloat(),policyInput=false});
             var heroes=buffer.Heroes;var trooperEntities=buffer.Troopers;var structures=buffer.Structures;
             LiveTroopers.Clear();ClassifiedTroops.Clear();
             foreach(var identity in NativeCandidateInventory.For(NativeCandidateInventory.Hero))
@@ -78,12 +79,15 @@ public sealed class WorldSnapshot : N5PluginBase
             }
             // The same structure classes/designer as before, with fresh fields and no policy lease.
             foreach(int category in StructureCategories)
-            foreach(var entity in NativeCandidateInventory.For(category))
+            foreach(var entity in category==NativeCandidateInventory.Guardian
+                ? NativeCandidateInventory.For(category).Concat(NativeCandidateInventory.For(NativeCandidateInventory.Trooper).Where(e=>e.Schema is DeadworksManaged.Game.Schema.CNPC_TrooperBoss)).DistinctBy(e=>e.EntityHandle)
+                : NativeCandidateInventory.For(category))
             {
                 if(!entity.IsValid || entity.TeamNum is not(2 or 3))continue;
                 if(structures.Count==structures.Capacity)throw new InvalidOperationException("Snapshot structure capture overflow");
                 var fact=NativeTargetFacts.Observe(entity,2);float? convar=fact.StructureRole=="guardian"?StructureSafetyObserver.RuntimeGuardianRange():null;
                 float range=fact.StructureRole=="guardian"?MathF.Max(1300,MathF.Max(convar??0,fact.StructureRange??0)):fact.StructureRange??1300;
+                if(Environment.GetEnvironmentVariable("N5_RUN60_OBSERVATIONS")=="1")EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_STATE",new{tick=GlobalVars.TickCount,time,gameTime=GameRules.GameClock,wallUTC=DateTime.UtcNow,handle=entity.EntityHandle,team=entity.TeamNum,lane=fact.Lane,role=fact.StructureRole,type=fact.StructureType,alive=entity.IsAlive,health=entity.Health,policyInput=false});
                 structures.Add(new(entity.EntityHandle,entity.TeamNum,entity.IsAlive,entity.Health,new(entity.Position),fact.StructureRole,fact.StructureType,fact.StructureRange,convar,range,
                     NativeTargetFacts.Source+"; guardian=max(runtime ConVar/entity,1300), others=sourced else1300",false));
             }

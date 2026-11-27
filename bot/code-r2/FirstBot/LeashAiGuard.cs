@@ -1,18 +1,20 @@
 using System.Text.Json;
+using System.Diagnostics;
 using DeadworksManaged.Api;
 using MetaBot.Decision.Motor;
 
 internal static class LeashAiGuard
 {
     internal static readonly bool NativeAim=Environment.GetEnvironmentVariable("N5_LEASH_NATIVE_AIM")=="1";
-    private static float Next;private static bool Checked,NativeStarted,Restored;
+    private static double Next;private static bool Checked,NativeStarted,Restored;
     private static bool PreviousAi,PreviousSolo;private static float PreviousLos;
     internal static bool Stopped {get;private set;}
     internal static void Reset(){Next=0;Checked=false;Stopped=false;NativeStarted=false;Restored=false;}
     internal static bool Verify(bool force=false)
     {
         if(Stopped)return false;
-        float now=GlobalVars.CurTime;if(!force&&Checked&&now<Next)return true;
+        float now=GlobalVars.CurTime;double wall=Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency;
+        if(!force&&Checked&&wall<Next)return true;
         bool? aiByte=null,soloBotMatch=null,disableMovement=null;float? losGrace=null;bool? disableAttacks=null;int? disableGun=null,forceSchedule=null,puppet=null;string? error=null;
         try
         {
@@ -38,9 +40,9 @@ internal static class LeashAiGuard
         }
         catch(Exception e){error=e.GetType().Name+": "+e.Message;}
         bool passed=error==null&&(NativeAim?NativeAimChannels.Guard(aiByte,soloBotMatch,disableMovement,losGrace)&&disableAttacks==false&&disableGun==0&&forceSchedule== -1&&puppet==0:LeashExecutionRules.AiOff(aiByte,soloBotMatch));
-        Console.WriteLine("N5_LEASH_AI_GUARD "+JsonSerializer.Serialize(new{time=now,stage=Checked?"periodic":"launch",aiByte,soloBotMatch,disableMovement,losGrace,disableAttacks,disableGun,forceSchedule,puppet,expectedAiByte=NativeAim,passed,error,intervalSeconds=30,
+        Console.WriteLine("N5_LEASH_AI_GUARD "+JsonSerializer.Serialize(new{time=now,stage=Checked?"periodic":"launch",aiByte,soloBotMatch,disableMovement,losGrace,disableAttacks,disableGun,forceSchedule,puppet,expectedAiByte=NativeAim,passed,error,intervalSeconds=5,intervalClock="monotonic-wall",wallSeconds=wall,
             scope=NativeAim?"native-perception research run (F17 exception, USER-approved quick experiment)":"leash AI-off guard"}));
-        Checked=true;Next=now+30;
+        Checked=true;Next=wall+5;
         if(!passed){Stopped=true;try{EvidenceJournalWorker.Invalidate("leash AI guard refused");}finally{Restore();Server.ExecuteCommand("quit");}}
         return passed;
     }
