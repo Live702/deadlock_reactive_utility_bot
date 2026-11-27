@@ -21,6 +21,7 @@ internal static partial class LeashingNativeController
         internal int NextReceipt;
         internal readonly Dictionary<uint,(int? Phase,int? State,bool? Damageable,bool? Pit,bool? Alive)> NativeStates=new();
         internal uint LastObjective;
+        internal uint TunedSelectedTarget;internal bool TunedSelectedFire,TunedSelectedRetain;internal EndingObjectiveKind TunedSelectedKind;internal int NextTunedSelectedReceipt;
         internal readonly Dictionary<uint,(int Until,string Reason)> RouteRefusals=new();
     }
 
@@ -28,7 +29,8 @@ internal static partial class LeashingNativeController
     {
         if(!EndingCandidateScope.Open(EndingContentEnabled,gate)||!a.Scene.Self.HasValue||!a.SelfPoseKnown||!gate.IsUnlocked(PhaseOption.BaseAssault)||a.PhaseObservation is not{} phase)return;
         var state=a.Ending;
-        if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.NextReceipt=0;}
+        if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.NextReceipt=0;state.TunedSelectedTarget=0;state.NextTunedSelectedReceipt=0;}
+        if(EndingTuningEnabled){CollectTunedEndingCandidates(a,frame,gate,state);return;}
         var sit=new EndingSituation(phase.Envelope,true,a.Team,World(a.Scene.Self.Value),
             a.Scene.Health.TryValue(out float hp)?hp:float.NaN,
             a.Scene.MaximumHealth.TryValue(out float maximum)?maximum:float.NaN,a.Range,a.Dps,

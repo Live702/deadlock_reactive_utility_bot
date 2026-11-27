@@ -1,0 +1,185 @@
+using Bot.Contracts;
+using Bot.Utility;
+using Bot.Perception;
+using DeadworksManaged.Api;
+using DeadworksManaged.Game;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+using System.Numerics;
+
+internal static partial class LeashingNativeController
+{
+    internal static readonly bool EndingTuningEnabled=Environment.GetEnvironmentVariable("N5_ENDING_TUNING")=="1";
+    private sealed record TunedEndingEntry(EndingCandidate Candidate,EndingTuningObjective Target);
+    private static void CollectTunedEndingCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate,EndingState state)
+    {
+        var phase=a.PhaseObservation!;var self=a.Scene.Self.Value;
+        if(!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float maximum)||maximum<=0)return;
+        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true})return;
+        bool? ownGrounded=pawn.Schema is Schema.CCitadelPlayerPawn physical?physical.m_hGroundEntity is{IsValid:true}:null;
+        var grounded=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
+        var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
+        var enemies=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true).ToArray();
+        var structures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true
+            &&e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole is "guardian" or "walker" or "barrack")
+            .Select(e=>new LaneStructure(e.Handle,e.Position,e.Fields.HasFlag(PolicyField.StructureRange)?e.StructureRange:null,e.Lane,e.StructureType,e.StructureRole)).ToArray();
+        var situation=new EndingSituation(phase.Envelope,true,a.Team,World(self),hp,maximum,a.Range,a.Dps,
+            a.Scene.Threat.TryValue(out float incoming)?incoming:null,allies.Count(e=>Vector3.DistanceSquared(e.Position,self)<=1200*1200));
+        var bases=new List<TunedEndingEntry>(16);TunedEndingEntry? mid=null;
+        foreach(var seen in frame.AdmittedEntities)
+        {
+            if(!seen.Fields.HasFlag(PolicyField.StructureIdentity)||seen.Kind!="Structure"&&seen.Kind!="NeutralUnit"||seen.Team==a.Team
+                ||seen.StructureRole is not("barrack" or "shrine" or "patron" or "mid-boss"))continue;
+            if(state.RouteRefusals.TryGetValue(seen.Handle,out var refusal)&&GlobalVars.TickCount<refusal.Until)continue;
+            if(seen.StructureRole=="mid-boss"&&!MidBossOptionEnabled)continue;
+            var raw=seen.Fields.HasFlag(PolicyField.EndingObjective)?seen.EndingObjective:null;
+            if(raw!=null)
+            {
+                var observed=(raw.Phase,raw.AliveState,raw.Damageable,raw.OwnPitEligible,seen.Alive);
+                if(!state.NativeStates.TryGetValue(seen.Handle,out var prior)||prior!=observed)
+                {
+                    state.NativeStates[seen.Handle]=observed;
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_NATIVE_OBSERVATION",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
+                        target=seen.Handle,role=seen.StructureRole,raw.Phase,raw.AliveState,raw.Damageable,raw.Transitioning,raw.OwnPitEligible,raw.MidBossDamageWindow,seen.Alive,
+                        source="current field-scoped own sight; no inferred phase/kill/claim"});
+                }
+            }
+            var kind=seen.StructureRole switch{"barrack"=>EndingObjectiveKind.BaseGuardian,"shrine"=>EndingObjectiveKind.Shrine,
+                "mid-boss"=>EndingObjectiveKind.MidBoss,_=>raw?.Phase==1?EndingObjectiveKind.PatronPit:EndingObjectiveKind.Patron};
+            bool ownSeen=seen.Fields.HasFlag(PolicyField.EndingObjective)&&seen.Fields.HasFlag(PolicyField.SelfLineOfFire)&&seen.SelfLineOfFire&&seen.Observer==a.Handle;
+            var objective=new EndingObjective(new(new(seen.Handle),new(1),a.UtilityMatch),seen.Team,kind,World(seen.Position),
+                seen.Fields.HasFlag(PolicyField.Position),seen.Alive,ownSeen,raw?.Damageable,raw?.Transitioning??false,raw?.OwnPitEligible,
+                seen.Fields.HasFlag(PolicyField.VisibleResources)?seen.VisibleHealth:null,raw?.MidBossDamageWindow);
+            float range=seen.Fields.HasFlag(PolicyField.StructureRange)?seen.StructureRange??1300:1300;
+            bool? tanked=ownSeen&&seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly:null;
+            if(tanked==true)tanked=grounded.Count(t=>t.Team==a.Team&&t.Alive&&!t.Dormant&&Vector3.Distance(t.Position,seen.Position)<=Math.Max(1300,range))>=3;
+            var target=new EndingTuningObjective(objective,seen.Lane??a.Lane,tanked);
+            var candidate=EndingTuningPolicy.Evaluate(true,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
+            if(!candidate.Available)continue;
+            var entry=new TunedEndingEntry(candidate,target);
+            if(kind==EndingObjectiveKind.MidBoss)
+            {if(mid==null||candidate.Score>mid.Candidate.Score)mid=entry;}
+            else bases.Add(entry);
+        }
+        bases.Sort((x,y)=>{int c=y.Candidate.Score.CompareTo(x.Candidate.Score);return c!=0?c:x.Candidate.Objective.Id.Value.CompareTo(y.Candidate.Objective.Id.Value);});
+        var budget=new EndingSnapBudget();var attempts=new List<object>(3);
+        var preparedBases=new Dictionary<EntityRef,(PhaseActivityPlan Plan,Action Selected)>();
+        bool reserveMid=mid!=null&&gate.CanOffer(PhaseOption.MidBoss);
+        bool Safe(Vector3 point,int lane)
+        {
+            float? lag=null;
+            if(LaneGeometryCatalog.Current.TryGetValue(lane,out var path))
+            {
+                var wave=grounded.Where(t=>t.Team==a.Team&&t.Lane==lane).Select(t=>path.ProjectXY(t.Position,a.Team).Progress).ToArray();
+                if(wave.Length>0)lag=wave.Max()-path.ProjectXY(point,a.Team).Progress;
+            }
+            float? near=allies.Length==0?null:allies.Min(e=>Vector3.Distance(e.Position,point));
+            var assessment=PhaseSafeArea.Assess(new(lag,near,null,enemies.Any(e=>Vector3.Distance(e.Position,point)<=1200),null));
+            return assessment.State==PhaseSafetyState.Safe&&StructureSafetyRules.MayOccupy(point,hp/maximum,a.Team,grounded,structures)
+                &&StructureSafetyRules.MayTraverse(self,point,hp/maximum,a.Team,grounded,structures);
+        }
+        bool TryOffer(TunedEndingEntry entry,bool isMid)
+        {
+            var c=entry.Candidate;uint objective=(uint)c.Objective.Id.Value;int lane=entry.Target.Lane;
+            Optional<WorldPoint> wavePoint=default;bool? safe=null;
+            if(LaneGeometryCatalog.Current.TryGetValue(lane,out var path))
+            {
+                var front=grounded.Where(t=>t.Team==a.Team&&t.Lane==lane&&t.Alive&&!t.Dormant)
+                    .OrderByDescending(t=>path.ProjectXY(t.Position,a.Team).Progress).FirstOrDefault();
+                if(front!=null)
+                {
+                    float progress=Math.Max(0,Math.Min(path.ProjectXY(front.Position,a.Team).Progress-300,path.ProjectXY(Vector(c.Destination),a.Team).Progress-300));
+                    var point=path.AtProgress(progress,a.Team);point.Z=front.Position.Z;
+                    wavePoint=new(true,World(point));
+                    var shortStep=EndingTuningPolicy.BoundWaveStep(World(self),World(point),c.Destination);
+                    safe=shortStep.HasValue?Safe(Vector(shortStep.Value),lane):null;
+                }
+            }
+            var stage=EndingTuningPolicy.Stage(new(c,World(self),ownGrounded,wavePoint,safe));
+            // Mid Boss's existing actual-pit approach is essential to wake it; do
+            // not replace that mechanic with a remote lane-wave stand.
+            if(isMid&&!stage.RetainOwnStand)
+            {
+                if(!budget.Spend()){attempts.Add(new{objective,reason="MidBossSnapBudget"});return false;}
+                int before=a.PhaseOffers.Count;OfferEnding(a,frame,state,c,PhaseOption.MidBoss,ActivityKind.MidBoss);
+                bool offered=a.PhaseOffers.Count>before;attempts.Add(new{objective,reason="ExistingMidBossPitApproach",offered});return offered;
+            }
+            if(!stage.Offer){attempts.Add(new{objective,kind=c.Kind.ToString(),reason=stage.Reason});return false;}
+            Vector3 proposed=Vector(stage.Point),pointGround;
+            if(stage.RetainOwnStand)pointGround=self;
+            else
+            {
+                var approved=ApprovedGroundMovement.Resolve(lane,proposed);
+                if(approved.PinnedRetreat){attempts.Add(new{objective,reason="StageGroundLevelUnknown"});return false;}
+                if(!budget.Spend(!isMid&&reserveMid)){attempts.Add(new{objective,reason="SharedTwoSnapBudgetOrMidReservation"});return false;}
+                proposed=approved.Point;a.Snaps++;
+                var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
+                if(snap is not{} point||!PositionEstimate.Finite(point)||Vector3.Distance(point,proposed)>250)
+                {
+                    state.RouteRefusals[objective]=(GlobalVars.TickCount+128,"staged ground snap unavailable");
+                    attempts.Add(new{objective,reason="StageSnapRefused",proposed=World(proposed)});return false;
+                }
+                pointGround=point;
+                if(Vector3.Distance(self,pointGround)>EndingTuningPolicy.MaximumStage+250)
+                {attempts.Add(new{objective,reason="SnappedStageDisplacementBound"});return false;}
+                if(!Safe(pointGround,lane)||ApprovedGroundMovement.RailDistance(lane,pointGround)<=100)
+                {attempts.Add(new{objective,reason="SnappedStageSafetyOrRailRefused",point=World(pointGround)});return false;}
+            }
+            if(!StructureSafetyRules.MayOccupy(pointGround,hp/maximum,a.Team,grounded,structures))
+            {attempts.Add(new{objective,reason="StandStructureSafetyRefused"});return false;}
+            var structure=ScoreStructurePoint(a,self,pointGround).Total;
+            var hot=HotStoveCost.At(self,pointGround,a.HotView,a.HotProfile);
+            var field=MetaBot.Decision.Assessments.Fields.At(pointGround,a.Team,
+                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+            float exposure=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float damage)?Math.Max(0,damage)/Math.Max(1,hp)*4:.6f;
+            float? score=EndingTuningPolicy.FinalScore(c,exposure,structure,hot);
+            if(score is not{} value){attempts.Add(new{objective,reason="NonfiniteHazardOrScore"});return false;}
+            var choice=new PositionChoice(true,0,PositionEstimate.From(pointGround,stage.RetainOwnStand?SourceId.OwnNative:SourceId.NativeRouteSample,estimated:!stage.RetainOwnStand),
+                Estimate.From(value,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated,HoldOnly:stage.RetainOwnStand);
+            uint focus=c.Focus.HasValue?(uint)c.Focus.Value.Id.Value:0;
+            var plan=new PhaseActivityPlan(isMid?PhaseOption.MidBoss:PhaseOption.BaseAssault,isMid?ActivityKind.MidBoss:ActivityKind.BaseAttack,
+                choice,focus,c.RequestFire,value,c.Reason,(int)c.Kind);
+            Action onSelected=()=>
+                {
+                    if(isMid)SelectMidBoss(a,objective);
+                    int tick=GlobalVars.TickCount;
+                    if(state.TunedSelectedTarget==objective&&state.TunedSelectedFire==c.RequestFire&&state.TunedSelectedKind==c.Kind
+                        &&state.TunedSelectedRetain==stage.RetainOwnStand&&tick<state.NextTunedSelectedReceipt)return;
+                    state.TunedSelectedTarget=objective;state.TunedSelectedFire=c.RequestFire;state.TunedSelectedKind=c.Kind;
+                    state.TunedSelectedRetain=stage.RetainOwnStand;state.NextTunedSelectedReceipt=tick+64;
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_SELECTED",new{actor=a.Handle,life=a.Life,tick,decision=a.Decision+1,
+                        objective,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
+                        scope="winning utility callback; not native adoption, shot, HP loss or victory"});
+                };
+            bool registered=isMid&&OfferPhasePlan(a,plan,onSelected);
+            if(!isMid)preparedBases[c.Objective]=(plan,onSelected);
+            attempts.Add(new{objective,kind=c.Kind.ToString(),action=c.Action.ToString(),reason=stage.Reason,registered,prepared=!isMid,entry.Target.GroundedFriendlyWaveTanking,
+                rawTuned=c.Score,structureCost=float.IsFinite(structure)?(float?)structure:null,hotStoveCost=float.IsFinite(hot)?(float?)hot:null,
+                exposureCost=exposure,finalScore=value,proposed=World(proposed),ground=World(pointGround),stage.RetainOwnStand,focus,fire=c.RequestFire});
+            return registered||!isMid;
+        }
+        var ranked=bases.Select(e=>e.Candidate).ToArray();
+        bool hasBase=EndingTuningPolicy.BestBaseAlternatives(ranked,c=>
+        {
+            if(!TryOffer(bases.First(e=>e.Candidate.Objective==c.Objective),false))return null;
+            return preparedBases[c.Objective].Plan.Score;
+        },out var chosen);
+        bool baseRegistered=hasBase&&OfferPhasePlan(a,preparedBases[chosen.Objective].Plan,preparedBases[chosen.Objective].Selected);
+        bool midRegistered=reserveMid&&TryOffer(mid!,true);
+        uint bestRaw=bases.Count>0?(uint)bases[0].Candidate.Objective.Id.Value:0;
+        if(GlobalVars.TickCount>=state.NextReceipt||state.LastObjective!=bestRaw)
+        {
+            state.NextReceipt=GlobalVars.TickCount+64;state.LastObjective=bestRaw;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_OPTIONS",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,
+                phase=gate.Phase.ToString(),considered=bases.Count+(mid==null?0:1),baseOffer=bases.Count>0?bases[0].Candidate:default,
+                midOffer=mid?.Candidate??default,endingTuning=true,scope="pre-route best offers, not registration or selection; see ENDING_TUNING and ENDING_SELECTED"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_TUNING",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,
+                phase=gate.Phase.ToString(),baseCandidates=bases.Count,baseRegistered,midRegistered,registeredBaseOffer=baseRegistered?(uint?)chosen.Objective.Id.Value:null,
+                snapQueries=budget.Used,maximumSnapQueries=EndingSnapBudget.Maximum,ownGrounded,
+                attempts=attempts.ToArray(),scope="staged/registered offers, not utility selection or physical success; absolute structure/hot-stove/exposure costs preserved; ordinary escape remains"});
+        }
+    }
+}
