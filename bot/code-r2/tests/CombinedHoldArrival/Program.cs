@@ -195,6 +195,13 @@ if(hold&&!arrival)
 }
 if(arrival)
 {
+ Check(OwnArrivalInhibit.AttemptFrameIsFresh(263,264,1,1,7,7),"arrival attempt command T accepts current frame T-1");
+ Check(OwnArrivalInhibit.AttemptFrameIsFresh(264,264,1,1,7,7),"arrival attempt same-tick phase remains valid");
+ Check(!OwnArrivalInhibit.AttemptFrameIsFresh(262,264,1,1,7,7),"arrival attempt T-2 frame remains unknown");
+ Check(!OwnArrivalInhibit.AttemptFrameIsFresh(265,264,1,1,7,7),"arrival attempt future frame remains unknown");
+ Check(!OwnArrivalInhibit.AttemptFrameIsFresh(263,264,1,2,7,7),"arrival attempt old life remains unknown");
+ Check(!OwnArrivalInhibit.AttemptFrameIsFresh(263,264,1,1,6,7),"arrival attempt old epoch remains unknown");
+
  var unknownPose=new Actor{SelfPoseKnown=false};var unknownPawn=new CCitadelPlayerPawn();Frame(unknownPose,unknownPawn,59,false,Vector3.Zero);
  Check(unknownPose.OwnArrivalFreshness.Released&&unknownPawn.BotBrain!.Stops==0,"unknown own pose releases without a Stop");
  // Isolate command freshness and release helpers from the independent frame guards.

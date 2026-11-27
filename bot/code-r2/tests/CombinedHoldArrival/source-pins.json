@@ -1,5 +1,5 @@
 {
-  "reason": "USER live phase fix on794: command T uses current joined Hold frame T-1; owner same frame",
+  "reason": "n2 authorized diagnostic-only arrival-attempt T-1 life/epoch join; no veto",
   "sources": {
     "FirstBot/LeashingNativeController.NativeAim.cs": "5ca432244c8a761988895ba60e8df8c77861c83201c8fadbcdefb9219da02b2a",
     "FirstBot/LeashingNativeController.Delegation.cs": "f177da4c934e38a0572ea995b5b40d6bd9ada3ad912a7299e8dc7bad25df3ab0",
@@ -11,6 +11,6 @@
     "FirstBot/LeashingNativeController.cs": "a2312e3bae7b116e62ac07e0d12b6f4f5926e3c9a700a849686af367b18953db",
     "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
     "FirstBot/LeashingNativeController.StopSeam.cs": "a57d306f0a4d46c8be41a4b303ef62493804d3635112fed5a773f2b2b6118324",
-    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e"
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "7537dd604fc0e6f44d819f9163129d5d608fb5cd20883a3a0cd11858e2548c21"
   }
 }
