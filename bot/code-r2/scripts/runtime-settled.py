@@ -288,6 +288,9 @@ def main():
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
         '+tv_citadel_auto_record','0','+spec_replay_enable','0','+tv_enable','0','+tv_broadcast','0','+tv_broadcast1','0',
         '+citadel_upload_replay_enabled','0','+citadel_upload_metadata_enabled','0','+citadel_send_gc_match_info_s','0','+map','dl_midtown']
+    # USER03:37: unattended2x then4x; watched runs always1x. Process-only cvar.
+    timescale=1 if PROFILE.get('watched',True) else PROFILE.get('hostTimescale',1)
+    flags[-2:-2]=['+host_timescale',str(timescale)]
     candidate=os.environ.get('N5_CANDIDATE_COMMIT',source_git('rev-parse','HEAD'))
     acceptance_profile='leash-twelve' if twelve else 'leashing-slice' if leash else 'proto-1' if proto else os.environ.get('N5_004_PROFILE')
     from series_004 import preflight
@@ -295,7 +298,7 @@ def main():
     if not proto:preflight(ROOT/'logs',git('rev-parse',candidate),acceptance_profile)
     for tree in ('FirstBot','config'):
         if source_git('rev-parse',candidate+':'+tree)!=source_git('rev-parse','HEAD:'+tree):raise RuntimeError('Candidate plugin/config trees differ from current source')
-    manifest=dict(boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
+    manifest=dict(hostTimescaleRequested=timescale,hostTimescaleScope='requested native cvar; achieved speed requires game-time/wall-time observation',boundaryCapturePreflight=boundary_disk,corehostTrace=corehost_trace,utc=utc(),candidateCommit=git('rev-parse',candidate),sourceCommit=native_source['commit'],sourceRoot=str(SOURCE_ROOT),runtimeRoot=str(ROOT),sourceRepositoryCommit=git('rev-parse','HEAD'),sourceClean=True,expectedUntrackedAdditions=expected_additions,evidenceTransport='bounded-worker-v1',mode=a.mode,seconds=a.seconds,
         executable=str(exe),pluginSHA256=digest(SOURCE_ROOT/'FirstBot/bin/Release/net10.0/FirstBot.dll'),hostSHA256=digest(exe),
         env={k:env.get(k) for k in ENV_KEYS},argv=[str(exe),*flags],configuredEndpoint='127.0.0.1:27067',
         frameCostJournal=str(prefix)+'-frame-costs.jsonl',snapshotJournal=str(prefix)+'-snapshots.jsonl',snapshotProtocol='UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker',
