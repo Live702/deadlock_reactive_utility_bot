@@ -6,6 +6,8 @@ internal static partial class LeashingNativeController {
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
 private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
+        PlanRuneMelee(a,pawn);PlanMidBossFire(a,pawn);PlanAbility(a,pawn);
+        PlanLevelUp(a,pawn);
         bool hotOrderCancelled=false;
         bool utilityCancellation=a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;
         if(utilityCancellation)
@@ -24,11 +26,14 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(StopSeamEnabled)
+        if(StopSeamEnabled||OwnNullLegDelegationEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;
             a.OwnArrivalIntentLife=a.Life;
         }
+        if(OwnNullLegDelegationEnabled&&(intent.HoldOnly||!intent.MoveRequested||intent.Actor!=a.Handle||intent.Tick!=GlobalVars.TickCount
+            ||intent.Epoch!=a.Port.Parameters.Epoch||LeashAiGuard.Stopped||PluginFrameCosts.WindowEnded))
+            EndNullLegDelegation(a,"HoldArrivalOrStale");
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {
             if(a.HoldDelivery.StopOwner.EntryReturned)
@@ -56,6 +61,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         if(a.Executor==LeashMovementExecutor.Delegation)
         {
+            EndNullLegDelegation(a,"ExecutorChanged");
             return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         }
         Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
@@ -81,9 +87,11 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
                 // Hint Valve's OWN navigation/facing with our route point. Our final
                 // usercmd axes stay authoritative; this never writes native view.
                 Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
+                bool nullLegDelegated=DelegateNullLeg(a,pawn,intent,ownExecutionFresh,ref hotOrderCancelled);
                 bool noOwnPropulsion=OwnArrivalInhibitEnabled
                     &&!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move);
-                if(noOwnPropulsion)
+                if(nullLegDelegated) { /* Valve owns locomotion for this fresh missing-leg request. */ }
+                else if(noOwnPropulsion)
                 {
                     // A finished/unavailable route is not a request for Valve to navigate
                     // to the stand as a facing fallback. Preserve path retry/backoff state.
@@ -114,6 +122,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         else
         {
+            EndNullLegDelegation(a,"HoldArrivalOrStale");
             bool nativeGoalActive=a.Executor==LeashMovementExecutor.Valve?a.NativeOrder.Active:a.NativeFacingOrder.Active;
             if(!releaseOwnArrival&&(nativeGoalActive||ownArrivalEnabled&&inhibitOwnArrival)&&brain is{IsValid:true})
             {
@@ -124,7 +133,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
         }
         if(ownArrivalEnabled&&releaseOwnArrival)ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Stale);
-        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&(inhibitOwnArrival
+        a.OwnArrivalInhibited=ownArrivalEnabled&&!releaseOwnArrival&&!a.OwnNullLegDelegated&&(inhibitOwnArrival
             ||!MetaBot.Movement.Legacy.OwnArrivalInhibit.HasHorizontalMove(executionSelf,move));
         a.OwnArrivalLeaseLife=a.Life;a.OwnArrivalLeaseEpoch=intent.Epoch;
         a.OwnArrivalObservedTick=GlobalVars.TickCount;
@@ -142,7 +151,7 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
     }
-internal static void FinishBoundary(){if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);}
+internal static void FinishBoundary(){FlushNativeAbilityCounts(true);FinishTowerTrade();foreach(var a in Actors.Values)EndNullLegDelegation(a,"RunEnd");if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);}
 
 internal static void ExecuteLegacyMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,in LeashCommand intent) {
  a.Port.Command=intent;
@@ -241,6 +250,8 @@ internal static void ExecuteCommandNative(Actor a,CCitadelPlayerPawn pawn,MetaBo
             ?ownCommandGuard?MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandOverride(running,frameReleased||commandReleased,
                 ownCommandFresh,new Vector2(intent.Forward,intent.Left))
                 :running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
+        bool nullLegDelegated=NullLegCommandCurrent(a,intent,tick,running);
+        if(nullLegDelegated)world=null; // Same native-axis ownership as the Valve executor.
         if(holdObserved&&a.Executor==LeashMovementExecutor.Ours)world=holdJoined?Vector2.Zero:null;
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);

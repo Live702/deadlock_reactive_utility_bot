@@ -55,6 +55,7 @@ internal static partial class LeashingNativeController
         internal int CommonStopReturnedTick=-1;internal ulong CommonStopReturnedInterval;
   internal readonly OwnArrivalFreshness OwnArrivalFreshness=new(),OwnArrivalCommandFreshness=new();
   internal int OwnArrivalLifeStartedTick;internal uint OwnArrivalIntentLife,OwnArrivalLeaseLife;internal ulong OwnArrivalLeaseEpoch;
+  internal bool OwnRouteNullShortLeg,OwnNullLegDelegated;internal uint OwnNullLegLife;internal ulong OwnNullLegEpoch;internal int OwnNullLegFrame=-1;
   internal bool OwnArrivalInhibited;internal int OwnArrivalObservedTick=-1;internal float OwnArrivalVerticalOffset;internal bool SelfPoseKnown=true;internal readonly SceneState Scene=new();internal readonly PortState Port=new();
   internal MetaBot.Decision.Motor.NativeMovementOrder NativeOrder,NativeFacingOrder;
   internal readonly MetaBot.Decision.Motor.GoalDelegationAdapter Delegation=new();
@@ -81,6 +82,12 @@ internal static partial class LeashingNativeController
  internal sealed class Runner {internal void Tick(object context,Channel channel){}}
  private static object Context(Actor a)=>a;
  private static void ReactHotStoveFromCopiedPoints(Actor a,CCitadelPlayerPawn pawn){}
+ private static void PlanRuneMelee(Actor a,CCitadelPlayerPawn p){}
+ private static void PlanMidBossFire(Actor a,CCitadelPlayerPawn p){}
+ private static void PlanAbility(Actor a,CCitadelPlayerPawn p){}
+ private static void PlanLevelUp(Actor a,CCitadelPlayerPawn p){}
+ private static void FlushNativeAbilityCounts(bool final){}
+ private static void FinishTowerTrade(){}
  private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)=>a.AimCalls++;
  private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn){}
  private static void ConfirmNativeKills(){}
@@ -89,7 +96,7 @@ internal static partial class LeashingNativeController
  private readonly record struct Motor(float A,float B,float C,float D,bool E,bool F,string G);
  private static void EmitContext(Actor a,CCitadelPlayerPawn pawn,Motor motor,LeashCommand command){}
  private static MetaBot.Decision.PositionEstimate OwnPosition(CCitadelPlayerPawn pawn)=>new(true,pawn.Position);
- private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination){a.WalkCalls++;return a.RouteUnavailable?pawn.Position:destination;}
+ private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination){a.WalkCalls++;a.OwnRouteNullShortLeg=a.RouteUnavailable;return a.RouteUnavailable?pawn.Position:destination;}
  internal static bool Run(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd,LeashCommand intent)
  {a.Port.Command=intent;return ApplyNativeAim(a,pawn,cmd);}
 

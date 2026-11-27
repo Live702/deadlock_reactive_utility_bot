@@ -1,16 +1,17 @@
 {
-  "reason": "n2 authorized diagnostic-only arrival-attempt T-1 life/epoch join; no veto",
+  "reason": "run74 native-motor fallback startup echo and terminal receipt, no utility changes",
   "sources": {
-    "FirstBot/LeashingNativeController.NativeAim.cs": "5ca432244c8a761988895ba60e8df8c77861c83201c8fadbcdefb9219da02b2a",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "8363fe96b506bb9502a1c047b355496b4b02352a31bef1e3c63f498cb54c1e53",
     "FirstBot/LeashingNativeController.Delegation.cs": "f177da4c934e38a0572ea995b5b40d6bd9ada3ad912a7299e8dc7bad25df3ab0",
     "FirstBot/LeashingNativeController.HoldDelivery.cs": "e1c041da60e3c8b8a30e3bfc0184470471f17319f802f35bf055bbd966a38c7c",
     "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "a776bf724e1e21b16334263636c1c83000631dae9e0cc8faf48b24450d289dac",
     "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
     "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "22546d5f4a9eaefec3c04c5f7b2bea74fe16f678f6a3b4f46005c2bef8d4812e",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
-    "FirstBot/LeashingNativeController.cs": "a2312e3bae7b116e62ac07e0d12b6f4f5926e3c9a700a849686af367b18953db",
+    "FirstBot/LeashingNativeController.cs": "a20298ed440cecfe54765b35aeda8e561d3d2e4078e797607015cdd4f2ae42c8",
     "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
-    "FirstBot/LeashingNativeController.StopSeam.cs": "a57d306f0a4d46c8be41a4b303ef62493804d3635112fed5a773f2b2b6118324",
-    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "7537dd604fc0e6f44d819f9163129d5d608fb5cd20883a3a0cd11858e2548c21"
+    "FirstBot/LeashingNativeController.StopSeam.cs": "9a7e59df8fc18c2567befff3338cc18487ffd732d4e14903a8244706cf06a09c",
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "7537dd604fc0e6f44d819f9163129d5d608fb5cd20883a3a0cd11858e2548c21",
+    "FirstBot/LeashingNativeController.NullLegDelegation.cs": "878bf60f2f4dae37b3f85211558576fd1400482e9fadabc78f970b613a94140a"
   }
 }
