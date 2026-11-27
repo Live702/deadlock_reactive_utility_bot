@@ -21,7 +21,7 @@ ENV_KEYS=['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE','
 
 def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 def digest(p):
-    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55):
+    if PROFILE.get('skipLaunchRehash') and PROFILE.get('runNumber') in (53,54,55,56):
         p=Path(p).resolve()
         if p.name=='FirstBot.dll':return PROFILE['source']['pluginSHA256']
         if p==ROOT/'server/game/bin/win64/deadworks.exe':return PROFILE['stagedHostSHA256']
@@ -277,6 +277,7 @@ def main():
     configure_bakeoff_flags(env,a.retreat_leg_snap,a.trade_exposure_discount,research,leash)
     configure_twelve(env,twelve,a.twelve_births_approved,a.twelve_validate_only,a.label,os.environ)
     configure_boundary_capture(env,a.capture_utility_boundary,a.mode,win(Path(str(prefix)+'-utility-boundary.jsonl')) if a.capture_utility_boundary else None,a.boundary_seats)
+    if PROFILE.get('runNumber')==56:env.update(N5_HOLD_DELIVERY='1',N5_OWN_ARRIVAL_INHIBIT='1',N5_HOLD_RETASK_W1='1')
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
