@@ -10,7 +10,8 @@ internal static partial class LeashingNativeController
     {
         if(!OwnArrivalDiagnosticsEnabled||a.Executor!=LeashMovementExecutor.Ours)return;
         var point=a.Activity==ActivityKind.PressureStructure?a.Scene.TowerPoint:a.Activity==ActivityKind.RetreatHeal?a.Scene.RetreatPoint:a.Scene.LanePoint;
-        if(a.Scene.Self.HasValue&&point.Point.HasValue)a.OwnArrivalVerticalOffset=point.Point.Value.Z-a.Scene.Self.Value.Z;
+        float? verticalOffset=a.SelfPoseKnown&&a.Scene.Self.HasValue&&point.Point.HasValue
+            ?point.Point.Value.Z-a.Scene.Self.Value.Z:null;
         bool commandReleased=a.OwnArrivalCommandFreshness.CurrentLife==a.Life&&a.OwnArrivalCommandFreshness.Released;
         bool released=a.OwnArrivalFreshness.Released||commandReleased;
         bool changed=a.OwnArrivalLastInhibited!=a.OwnArrivalInhibited||a.OwnArrivalLastReleased!=released;
@@ -29,7 +30,7 @@ internal static partial class LeashingNativeController
             releaseTransitions=a.OwnArrivalFreshness.ReleaseTransitions,
             attemptObservations=a.OwnArrivalAttemptObservations,unknownAttemptPhase=a.OwnArrivalAttemptUnknown,
             jumpObservations=a.OwnArrivalJumpAttempts,mantleObservations=a.OwnArrivalMantleAttempts,innate1Observations=a.OwnArrivalInnate1Attempts,
-            verticalOffset=a.OwnArrivalVerticalOffset,verticalOffsetOver25=MathF.Abs(a.OwnArrivalVerticalOffset)>25,
+            verticalOffset,verticalOffsetOver25=verticalOffset.HasValue?(bool?)(MathF.Abs(verticalOffset.Value)>25):null,
             arrivalScope="mechanical25XYZ or explicit common Hold; common goal50XYZ remains utility-owned",
             scope="executor state only; stale1s releases OUR axes until fresh; no utility completion or native traversal veto"});
     }

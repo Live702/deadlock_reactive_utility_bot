@@ -1,0 +1,42 @@
+{
+  "schema": "n6-own-arrival-evidence-manifest-v1",
+  "testCodePin": "3fde177",
+  "sourcePin": "see handoff commit; inhibition/life/freshness code identical to testCodePin; only nullable unknown vertical diagnostic refined afterwards",
+  "activation": "HELD defaultOFF; no launch",
+  "productionHashes": {
+    "FirstBot/LeashingNativeController.NativeAim.cs": "04628f3872df2be51c2841c34279f5af7de73a478f304dbe15f31b0abcf63152",
+    "FirstBot/LeashingNativeController.cs": "e26c3c3cc8ee839fe8bd5f1b25f27d0f066b8b692291a5b6efd8b1facdf0811c",
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "f550a85364fb082811d8b37b326ac88fa9277bf6791c9fb2cdd33acce0b5a6cf",
+    "FirstBot/LeashingNativeController.OwnArrival.cs": "c24d2e9425d9667188e24d153de09d1325d55e4bbc1a1ccad7f84963377a87ec",
+    "FirstBot/FirstBot.cs": "16916e9e8fe6f2b119fd1ce089cb23c22982ea982daa226d1a23bb8b03599f06"
+  },
+  "artifacts": {
+    "native-final-build.log": "cebb608257339903ab5f808ffeceba6e6db8e184ecb84bb10253b68476e0f89b",
+    "scope.json": "1ea0141be69214dc172b6ef40ca2df66bf9df900c7507ececbe7f08e15678d8f",
+    "ei-build.log": "c297547546a948e8a28d1fa8c76815e8bf5e5622e070a026a1f5cbf2c7d5de5d",
+    "replay-build.log": "20c1a606178449b031b61baaffd6b71f71d47e60a20eb5ee79f5d1e0cf25d274",
+    "contract-build.log": "f8d959219a7973d896f2801ccada3a2681b26a216522a85faa28243dc5177485",
+    "native-build.log": "99eec972723ab4e15eb942ff0c0a519f0ee1069d5cfc1687bda9a8ceb15baa0c",
+    "mutations.json": "21629d3596d8d9225894e07a042fb9ea70f2769ad5aefcedf1ce43ba70ef7f59",
+    "executor-on.json": "5edb17af969bfc43f2c963f2c7b9af0c4cf0303016deef1f4996ad2025ba3415",
+    "executor-off.json": "79a2f794202ca24ea72fe029a40c7b974ddf6844f777b8e640b392bdb3726b5b",
+    "utility-neutrality.json": "b30b653b82a5bc8cf7c9af7ec2295c6d7c006329fdf7e210e36df07c54e1f4ef",
+    "implementation-on.json": "c3a1fab9566e3c4eb4e22f0ffadad788307955da3b4f0b75ebfc5c457da1882f",
+    "implementation-off.json": "5ee3439b0dc11fc8132b451ad7a709e9e54161ee8e8b1a8bd94e9456d26cc563",
+    "frozen-traces/ei-on.json.gz": "d9cd578ec3898a21a436d095ecee5bd5b92331546014163f2ccc90748bde16dd",
+    "frozen-traces/ei-off.json.gz": "93edcc42d1e609afc9e500e136d75edf1e974076bab1e3b5dccc9a6405b91184",
+    "frozen-traces/ei-baseline.json.gz": "68227e22fd609b025dd5a8ce84c2bfbf20e56fb2e848db83dbe69826a45278f7",
+    "frozen-traces/S-DLG-COMMIT.jsonl.gz": "50d4641c116119fd89efe275d86c07c89e10e32759cc776210dc95e09497ce70",
+    "frozen-traces/S-VALVE-MULTITICK.jsonl.gz": "80a57a3d44a54d2901c33d220fcb4af0916f3a6885d01e81932d089c9be12c78",
+    "frozen-traces/S-OURS-MULTITICK.jsonl.gz": "8a9d88d9a9a2e7947cfbc99810e8b372e3f014764fd9645918e36246af561120",
+    "frozen-traces/S-PARTIAL-THREAT.jsonl.gz": "63a1d58b400cfef06b1d236dda839a7241c1632d5f9606c7e2dcebf7008adbb1",
+    "frozen-traces/S-UNPOS-FOCUS.jsonl.gz": "fc585a576f7aa14932129a23a7686d4949f11c61fb46ae062ff8955a3d356c3e",
+    "frozen-traces/S-UNPOS-FOCUS-UNIQUE.jsonl.gz": "e41b843e72077897f6a92e5cb28130d0a096813336834653ef2faadeef844aa9",
+    "frozen-traces/S-DUAL-ESCAPE.jsonl.gz": "fe9e3c0448144db2297b634058248dc64f1e491f4e225f47873371a51dc36a2e",
+    "frozen-traces/S-STRUCT-ROUTE.jsonl.gz": "10f2c4f426039a6950325666f5e9a0faad176bd6ec03ac8219e0da1201e92023",
+    "frozen-traces/S-STOMP.jsonl.gz": "de311f8dbf66fd7a7e6d8ffddcbc58a0d220bb4a1af1b3d7f647c930c928cefa",
+    "frozen-traces/S-TOWER-UNTANKED.jsonl.gz": "c854efc76661e0f99f3b7a1c075185c44d9f4ede6fbde180bd5efe869ca0261e",
+    "frozen-traces/S-TARGET-TIE.jsonl.gz": "bbe427b161f11142a963737621347eec56a6c00286f4aad53a67a66e80bd5ae9",
+    "frozen-traces/S-TARGET-TWO-DIST.jsonl.gz": "baf70f2ceac5ad96a061714d3ccfc4923bbd271c0b51477434327861130a6f78"
+  }
+}

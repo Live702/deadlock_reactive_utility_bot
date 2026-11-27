@@ -1,0 +1,12 @@
+{
+  "testCodePin": "3fde177",
+  "postTestProductionDelta": "OwnArrival diagnostics: nullable unknown vertical offset only; inhibition, leases, freshness, movement and policy code unchanged",
+  "activation": "HELD, flag defaultOFF",
+  "staleLimitSeconds": 1,
+  "localArrival": "25 XYZ",
+  "sdkWaypointArrival": "25 XY",
+  "commonGoalArrival": "50 XYZ",
+  "nativeTraversal": "Observed Jump/Mantle/Innate1 PRE AbilityThink; veto PARKED; final consumer/takeoffs UNSUPPORTED",
+  "nativeReplay": "No physical simulation or native launch",
+  "utilityBaselineGolden": "Pre-step5 self-test is already red at5c9e5fe; old golden is not changed or waived"
+}

@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /tmp/n6-own-arrival-hop-design/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Utility -> /tmp/n6-own-arrival-hop-design/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  Perception -> /tmp/n6-own-arrival-hop-design/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Verified pinned exact-source extraction: 17 methods/blocks
+  ExecutorIndependence -> /tmp/n6-own-arrival-hop-design/tests/ExecutorIndependence/bin/Release/net10.0/ExecutorIndependence.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.97

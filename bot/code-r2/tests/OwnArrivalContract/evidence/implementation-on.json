@@ -1,6 +1,6 @@
 {
   "schema": "n6-own-arrival-contract-v1",
-  "checks": 5490,
+  "checks": 5503,
   "enabled": true,
   "productionReplay": [
     {

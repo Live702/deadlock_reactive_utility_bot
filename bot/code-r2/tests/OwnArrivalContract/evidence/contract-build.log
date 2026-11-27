@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /tmp/n6-own-arrival-hop-design/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Verified source/extraction: exact native-aim movement prefix, NativeMovementOrder and pinned SDK follower
+  OwnArrivalContract -> /tmp/n6-own-arrival-hop-design/tests/OwnArrivalContract/bin/Release/net10.0/OwnArrivalContract.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.19
