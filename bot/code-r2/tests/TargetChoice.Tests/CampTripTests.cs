@@ -7,6 +7,15 @@ public class CampTripTests
  static CampTripObservation O(double now,bool clear=false,bool wave=false,bool emergency=false,bool fresh=true,float? distance=1000,uint life=1)=>new(A(life),now,clear,wave,emergency,fresh,distance);
  static RoamingCandidate C(RoamingOptionKind kind=RoamingOptionKind.SideCamp)=>new(1,kind,new(0,0,0),9,1,true,true,2,1,100,true);
  static RoamingObservation F(double now=120,bool roaming=false)=>new(true,roaming,now,1000,1000,[]);
+ [Fact] public void VisibleNeutralDoesNotEnterOrdinaryFocusUnlessCampWins()
+ {
+  var scene=new MetaBot.Decision.Activities.LeashScene(){Actor=1,Tick=64,Alive=true};
+  MetaBot.Decision.Activities.LeashTarget[] neutral=[new(9,MetaBot.Decision.Activities.LeashTargetClass.Objective,MetaBot.Decision.PositionEstimate.From(new(0,0,0),MetaBot.Decision.SourceId.Admission),default,64,true,default,true)];
+  MetaBot.Decision.Activities.CampTargetDelivery.Apply(false,scene,neutral);
+  Assert.Empty(scene.Targets.ToArray());
+  Assert.False(MetaBot.Decision.Activities.LeashTargetSelection.Choose(scene,MetaBot.Decision.Selection.ActivityKind.LanePresence).HasTarget);
+  MetaBot.Decision.Activities.CampTargetDelivery.Apply(true,scene,neutral);Assert.Single(scene.Targets.ToArray());
+ }
  [Fact] public void TwoMinutesUnlocksSideCampWithoutRoaming()
  {Assert.False(CampPolicy.Assess(F(119),C()).Eligible);Assert.True(CampPolicy.Assess(F(),C()).Eligible);Assert.False(CampPolicy.Assess(F(),C(RoamingOptionKind.OtherSafeCamp)).Eligible);Assert.True(CampPolicy.Assess(F(roaming:true),C(RoamingOptionKind.OtherSafeCamp)).Eligible);}
  [Fact] public void CommonRoamingEntryUsesSameCampPolicy()=>Assert.Equal(CampPolicy.Assess(F(),C()),RoamingPolicy.Assess(F(),C()));

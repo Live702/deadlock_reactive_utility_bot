@@ -19,7 +19,7 @@ internal static partial class LeashingNativeController
     {
         if(!PhaseGateEnabled||!(SideCampsEnabled||RoamingOptionsEnabled)||GameRules.GameClock<120||a.Targets.Any(t=>t.Class==LeashTargetClass.Minion&&t.InPrimaryRange))return;
         var neutrals=a.Candidates.Where(e=>e.Schema is Schema.CNPC_TrooperNeutral).ToArray();if(neutrals.Length==0)return;
-        var selected=neutrals[(int)((uint)a.CampSensingCursor++%(uint)neutrals.Length)];a.Candidates.Remove(selected);a.Candidates.Insert(0,selected);
+        var selected=neutrals[0];a.Candidates.Remove(selected);a.Candidates.Insert(0,selected);
         // ONE rotating identity gets first admission slot; unchanged actor/global trace caps.
     }
     internal static HookResult CampPublicDeath(GameEvent e)
@@ -45,12 +45,6 @@ internal static partial class LeashingNativeController
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true}||!a.Scene.MaximumHealth.TryValue(out float max))return 0;
         int directSnaps=0;var paths=LaneGeometryCatalog.Current;
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
-        foreach(var e in frame.AdmittedEntities)
-            if(e.Kind=="NeutralUnit"&&e.Observer==a.Handle&&e.SelfLineOfFire&&e.EvidenceAt==frame.Time&&e.Alive==true&&
-               e.Fields.HasFlag(PolicyField.AttackEligibility|PolicyField.VisibleResources)&&e.NativeAttack==AttackKind.Gun&&a.Targets.Count<64)
-                a.Targets.Add(new(e.Handle,LeashTargetClass.Objective,PositionEstimate.From(e.Position,SourceId.Admission),e.VisibleHealth is{} hp?K(hp):default,GlobalVars.TickCount,
-                    PerceptionRange.InRange(pawn.EyePosition,e.Position,a.Range),default,true));
-        a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
         var memory=CampMemories.GetValue(a,_=>new());PhaseCampProducer.Observe(memory,a.Life,frame);
         var trip=CampTrips.GetValue(a,_=>new()).State;
         var campActor=a.UtilityGoals.Actor;double campNow=GlobalVars.CurTime;
@@ -109,7 +103,16 @@ internal static partial class LeashingNativeController
             var option=kind==RoamingOptionKind.SideCamp?PhaseOption.SideCamp:PhaseOption.OtherSafeCamp;
             if(kind==RoamingOptionKind.OtherSafeCamp&&!allowOtherCamps)continue;
             int selectedCamp=camp;
-            offer(kind,option,ActivityKind.FarmCamp,stand,nearestLane,first.Handle,1,encounter,true,()=>trip.Selected(campActor,selectedCamp,campNow));
+            var handles=live.Select(m=>m.Handle).ToHashSet();
+            var winningMembers=frame.AdmittedEntities.Where(e=>handles.Contains(e.Handle)&&e.Observer==a.Handle&&e.SelfLineOfFire&&e.EvidenceAt==frame.Time&&e.Alive==true&&
+                e.Fields.HasFlag(PolicyField.AttackEligibility|PolicyField.VisibleResources)&&e.NativeAttack==AttackKind.Gun)
+                .Select(e=>new LeashTarget(e.Handle,LeashTargetClass.Objective,PositionEstimate.From(e.Position,SourceId.Admission),e.VisibleHealth is{} hp?K(hp):default,GlobalVars.TickCount,
+                    PerceptionRange.InRange(pawn.EyePosition,e.Position,a.Range),default,true)).ToArray();
+            offer(kind,option,ActivityKind.FarmCamp,stand,nearestLane,first.Handle,1,encounter,true,()=>
+            {
+                trip.Selected(campActor,selectedCamp,campNow);
+                CampTargetDelivery.Apply(true,a.Scene,winningMembers);
+            });
         }
         if(frame.Time>=memory.NextReceipt)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,scope="complete own-sight roster; empty is unknown; clear requires witnessed deaths; 45s trip/30s return/8s retry development budgets"});
