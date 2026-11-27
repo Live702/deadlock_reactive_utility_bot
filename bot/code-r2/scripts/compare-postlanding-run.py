@@ -24,9 +24,10 @@ DEFINITIONS = {
     'frontJoin': 'Fresh front receipt and exact actor/life/decision/tick selection End. Pre-selection activity label ignored.',
     'frontTime': 'Left sample-and-hold only between two fresh joined receipts, same actor/life, gap <= twice recorded periodTicks/64. No extrapolation.',
     'frontShare': 'Within600u / LanePresence seconds with fresh joined front. Unknown-front LanePresence seconds separately disclosed, not assumed outside.',
+    'frontBounds': 'Over ALL observed LanePresence time: lower assigns unknown outside600; upper assigns unknown inside600. Lower and conditional shares gate step5.',
     'advance': 'Signed own lane-progress change / minutes in paired fresh-front intervals where front progress increases. No respawn bridging.',
     'switches': 'Actual consecutive decision End transitions, same actor/life. Lane/Retreat direct switches separately counted.',
-    'rules': 'n2 20.18 lane blockers; n2 22.12 post-landing automatic/review rules. No fitted tolerance.',
+    'rules': 'n2 20.18/22.12 plus22.25 amendments: tick window, baseline hitch review, delta-only self-check, front bounds. No fitted tolerance.',
 }
 
 
@@ -209,14 +210,56 @@ def seat_metrics(samples, decisions, fronts, jank, kinematics, start, stop):
     evidence.update(activityObservedSeconds=observed, lanePresenceSeconds=activity[LANE], retreatSeconds=activity[RETREAT],
                     unknownFrontLaneSeconds=max(0, activity[LANE] - evidence['knownFrontLaneSeconds']),
                     activitySequenceStartsOrGaps=breaks, positionSamples=analysed['positionKnownSamples'])
+    lane_seconds = activity[LANE]
+    within = min(lane_seconds, evidence['within600Seconds'])
+    unknown_front = evidence['unknownFrontLaneSeconds']
     reversals = analysed['fidelity']['directionReversals']
     return dict(stationarySeconds=analysed['stationarySeconds'], verticalCycles=len(cycles) if analysed['positionKnownSamples'] else None,
                 reversalsPerMinute=len(reversals) / minutes if reversals is not None else None,
                 activitySwitchesPerMinute=switches / minutes, laneRetreatSwitchesPerMinute=lane_retreat / minutes,
                 retreatEntriesPerMinute=entries / minutes, retreatShare=activity[RETREAT] / observed if observed else None,
+                within600LowerBoundShare=within / lane_seconds if lane_seconds else None,
+                within600UpperBoundShare=min(lane_seconds, within + unknown_front) / lane_seconds if lane_seconds else None,
+                unknownFrontLaneShare=unknown_front / lane_seconds if lane_seconds else None,
                 stationaryFarGoalSeconds=analysed['stationaryFarGoalSeconds'], **front,
                 evidence=evidence, events=dict(stationary=analysed['stationaryWindows'], verticalCycles=cycles,
                                              farGoalStationary=analysed['stationaryFarGoal'], reversalTimes=reversals))
+
+
+def frame_metrics(packets, clocks, first_plan_tick, start, stop):
+    lower_tick = max(1024, first_plan_tick) if first_plan_tick is not None else None
+    totals = collections.defaultdict(float)
+    native_times = {}
+    ticks = sorted(clocks)
+    unmapped = 0
+    mapped = {}
+    for packet in packets:
+        for frame in packet.get('frames', []):
+            if lower_tick is None or frame['tick'] < lower_tick:
+                continue
+            index = bisect.bisect_right(ticks, frame['tick']) - 1
+            if index < 0 or frame['tick'] - ticks[index] > 32:
+                unmapped += 1
+                continue
+            game_time = clocks[ticks[index]] + (frame['tick'] - ticks[index]) / 64
+            if start <= game_time <= stop:
+                totals[frame['tick']] += frame['totalMs']
+                native_times[frame['tick']] = frame['time']
+                mapped[frame['tick']] = game_time
+    costs = sorted(totals.values())
+    hitches = [dict(tick=tick, nativeTime=native_times[tick], gameClock=mapped[tick], totalMs=cost)
+               for tick, cost in sorted(totals.items()) if cost > 15.6]
+    runs = []
+    for hitch in hitches:
+        if not runs or hitch['tick'] != runs[-1][-1]['tick'] + 1:
+            runs.append([])
+        runs[-1].append(hitch)
+    return dict(ticks=len(costs), firstPlanTick=first_plan_tick, lowerTick=lower_tick,
+                p95=costs[math.ceil(.95 * len(costs)) - 1] if costs else None,
+                p99=costs[math.ceil(.99 * len(costs)) - 1] if costs else None,
+                maximum=max(costs, default=None), over15_6=len(hitches), hitches=hitches,
+                longestHitchRun=max(map(len, runs), default=0), unmappedFrames=unmapped,
+                scope='tick>=max(1024,firstPlanTick), matched GameClock window; aggregate measured deltas, no wall-clock filtering')
 
 
 def read_run(prefix, start, stop, jank, kinematics):
@@ -307,24 +350,8 @@ def read_run(prefix, start, stop, jank, kinematics):
                 seconds=sum(e.get('duration', 0) for e in events) if supported else None,
                 witnessExamples=events[:3], scope='pinned standing detector; candidates retain original witness limits')
         seats[f'{seat[0]}:{seat[1]}']['detectors'] = detector_panel
-    totals = collections.defaultdict(float)
-    ticks = sorted(clocks)
-    unmapped_frames = 0
-    for packet in wrapped(paths['frames']):
-        for frame in packet.get('frames', []):
-            if frame['time'] < 20:
-                continue
-            index = bisect.bisect_right(ticks, frame['tick']) - 1
-            if index < 0 or frame['tick'] - ticks[index] > 32:
-                unmapped_frames += 1
-                continue
-            game_time = clocks[ticks[index]] + (frame['tick'] - ticks[index]) / 64
-            if start <= game_time <= stop:
-                totals[frame['tick']] += frame['totalMs']
-    costs = sorted(totals.values())
-    frame = dict(ticks=len(costs), p95=costs[math.ceil(.95 * len(costs)) - 1] if costs else None,
-                 maximum=max(costs, default=None), over15_6=sum(c > 15.6 for c in costs), unmappedFrames=unmapped_frames,
-                 scope='measured tick deltas, native time>=20; matched GameClock window joined by recorded tick/clock')
+    first_plan_tick = min((e['tick'] for values in ends.values() for e in values), default=None)
+    frame = frame_metrics(wrapped(paths['frames']), clocks, first_plan_tick, start, stop)
     after = {name: sha(path) for name, path in paths.items()}
     if before != after:
         raise ValueError('input changed while reading')
@@ -347,13 +374,14 @@ def read_run(prefix, start, stop, jank, kinematics):
 
 
 PRIMARY = {'frontMedianDistance': 'no_increase', 'frontP90Distance': 'no_increase', 'within600Share': 'no_decrease',
+           'within600LowerBoundShare': 'no_decrease',
            'advancePerMinute': 'no_decrease', 'retreatEntriesPerMinute': 'no_increase', 'retreatShare': 'no_increase',
            'laneRetreatSwitchesPerMinute': 'no_increase'}
 METRICS = ['stationarySeconds', 'verticalCycles', 'reversalsPerMinute', 'activitySwitchesPerMinute',
-           'stationaryFarGoalSeconds', *PRIMARY]
+           'stationaryFarGoalSeconds', 'within600UpperBoundShare', 'unknownFrontLaneShare', *PRIMARY]
 
 
-def compare(baseline, candidate, mode):
+def compare(baseline, candidate, mode, self_check=False):
     blockers, review, incomplete = [], [], []
     seats = {}
     if baseline['configuration'] != candidate['configuration']:
@@ -411,6 +439,9 @@ def compare(baseline, candidate, mode):
             blockers.append(seat + ': ' + flag)
         if mode == 'step5':
             blockers.extend(seat + ': lane-advance ' + metric for metric in regressions)
+        unknown_delta = deltas.get('unknownFrontLaneShare')
+        if finite(unknown_delta) and abs(unknown_delta) > .10:
+            review.append(seat + ': unknown-front LanePresence share differs by >10points; cohort comparability')
         for field in ('stationarySeconds', 'stationaryFarGoalSeconds', 'reversalsPerMinute', 'activitySwitchesPerMinute'):
             if finite(deltas.get(field)) and deltas[field] > 0:
                 review.append(seat + ': increased ' + field)
@@ -420,20 +451,44 @@ def compare(baseline, candidate, mode):
                            detectorDeltas=detector_deltas,
                            unknown=unknown, baselineEvidence=before['evidence'], candidateEvidence=after['evidence'])
     frame = candidate['frame']
-    if frame['ticks'] < 1024 or not finite(frame['p95']) or not finite(frame['maximum']):
-        incomplete.append('frame window has fewer than1024 mapped ticks or missing cost')
-    elif frame['p95'] > 5 or frame['maximum'] > 15.6:
-        blockers.append('absolute frame gate p95<=5/max<=15.6 failed')
-    if candidate['failures']:
-        blockers.append('explicit native/plugin error or exception lines; inspect retained witnesses')
+    base_frame = baseline['frame']
+    if not self_check:
+        if frame.get('unmappedFrames', 0):
+            incomplete.append('unmapped frame clocks; declared window not certified')
+        if frame['ticks'] == 0 or not finite(frame['p95']) or not finite(frame['maximum']):
+            incomplete.append('empty declared frame window or missing cost')
+        else:
+            if frame['p95'] > 5:
+                blockers.append('in-window p95>5ms')
+            if finite(base_frame.get('p95')) and frame['p95'] - base_frame['p95'] > 1:
+                blockers.append('in-window p95 increased by >1ms vs48')
+            if frame['over15_6'] > base_frame['over15_6']:
+                blockers.append('more in-window hitch ticks than48')
+            if frame['maximum'] > 15.6:
+                # Conservative pre-existing magnitude envelope: no larger than
+                # the recorded baseline, and only isolated <=3-tick clusters.
+                preexisting = (finite(base_frame.get('maximum')) and base_frame['maximum'] > 15.6
+                    and frame['maximum'] <= base_frame['maximum']
+                    and 0 < frame.get('longestHitchRun', 0) <= 3
+                    and 0 < base_frame.get('longestHitchRun', 0) <= 3
+                    and frame['over15_6'] <= base_frame['over15_6'])
+                if preexisting:
+                    review.append('pre-existing isolated hitch class; magnitude <=48; inspect both timestamp lists')
+                else:
+                    blockers.append('in-window max>15.6ms without supported pre-existing isolated class')
+        if candidate['failures']:
+            blockers.append('explicit native/plugin error or exception lines; inspect retained witnesses')
     frame_deltas = {field: candidate['frame'].get(field) - baseline['frame'].get(field)
                     if finite(candidate['frame'].get(field)) and finite(baseline['frame'].get(field)) else None
-                    for field in ('ticks', 'p95', 'maximum', 'over15_6')}
+                    for field in ('ticks', 'p95', 'p99', 'maximum', 'over15_6')}
     any_difference = (any(row['differences'] or any(finite(value.get(field)) and value[field] != 0
                       for value in row['detectorDeltas'].values() for field in ('count', 'seconds')) for row in seats.values())
                       or any(finite(delta) and delta != 0 for delta in frame_deltas.values()))
-    status = 'BLOCKER' if blockers else 'INCOMPLETE' if incomplete else 'REVIEW_REQUIRED' if review else 'NO_AUTOMATIC_BLOCKER'
-    return dict(schema='n6-postlanding-comparison-v1', mode=mode, status=status,
+    if self_check and any_difference:
+        blockers.append('self-check observed a difference')
+    status = ('BLOCKER' if blockers else 'INCOMPLETE' if incomplete else 'REVIEW_REQUIRED' if review
+              else 'SELF_CHECK_PASS' if self_check else 'NO_AUTOMATIC_BLOCKER')
+    return dict(schema='n6-postlanding-comparison-v1', mode=mode, status=status, selfCheck=self_check,
                 comparison='DIFFERENT' if any_difference else 'NO_MEASURED_DIFFERENCE', seats=seats,
                 blockers=blockers, reviewRequired=review, incomplete=incomplete,
                 baselineFrame=baseline['frame'], candidateFrame=candidate['frame'], frameDeltas=frame_deltas,
@@ -450,21 +505,22 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
-        if not finite(args.start) or not finite(args.seconds) or args.start < 0 or args.seconds <= 0:
-            raise ValueError('finite nonnegative start and positive duration required')
+        if args.start != 0 or not finite(args.seconds) or args.seconds <= 0:
+            raise ValueError('start=0 and finite positive duration required')
         if args.output.exists():
             raise ValueError('output exists; exclusive new artifact required')
         jank, kinematics = vendor_modules()
         before = read_run(args.baseline, args.start, args.start + args.seconds, jank, kinematics)
-        after = before if args.baseline.resolve() == args.candidate.resolve() else read_run(args.candidate, args.start, args.start + args.seconds, jank, kinematics)
-        result = compare(before, after, args.gate)
+        self_check = args.baseline.resolve() == args.candidate.resolve()
+        after = before if self_check else read_run(args.candidate, args.start, args.start + args.seconds, jank, kinematics)
+        result = compare(before, after, args.gate, self_check=self_check)
         result.update(window=dict(start=args.start, end=args.start + args.seconds, seconds=args.seconds), definitions=DEFINITIONS,
                       baselineRun=before, candidateRun=after, vendorPin=json.loads((VENDOR / 'pin.json').read_text()))
         with args.output.open('x', encoding='utf-8') as stream:
             json.dump(result, stream, indent=2, allow_nan=False)
             stream.write('\n')
         print(json.dumps({k: result[k] for k in ('status', 'comparison', 'blockers', 'reviewRequired', 'incomplete')}))
-        return {'NO_AUTOMATIC_BLOCKER': 0, 'BLOCKER': 2, 'INCOMPLETE': 3, 'REVIEW_REQUIRED': 4}[result['status']]
+        return {'SELF_CHECK_PASS': 0, 'NO_AUTOMATIC_BLOCKER': 0, 'BLOCKER': 2, 'INCOMPLETE': 3, 'REVIEW_REQUIRED': 4}[result['status']]
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps(dict(status='ERROR', message=str(error))))
         return 1

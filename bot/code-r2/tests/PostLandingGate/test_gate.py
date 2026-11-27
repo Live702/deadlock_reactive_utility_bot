@@ -21,7 +21,8 @@ def run():
                            'B1': dict(count=1, seconds=0, classification='BLATANT JANK', status='source-class witness')})
         seats[f'{team}:{lane}'] = metrics
     return dict(configuration={}, captureIssues=[], failures=[], seats=seats,
-                frame=dict(ticks=2000, p95=2.0, maximum=8.0))
+                frame=dict(ticks=2000, p95=2.0, p99=3.0, maximum=8.0, over15_6=0,
+                           longestHitchRun=0, hitches=[], firstPlanTick=100, lowerTick=1024))
 
 
 class GateTests(unittest.TestCase):
@@ -35,12 +36,14 @@ class GateTests(unittest.TestCase):
             self.assertFalse(seat['blatantDifferenceFlags'])
             self.assertFalse(seat['differences'])
 
-    def test_absolute_bad_baseline_not_erased_by_self_comparison(self):
+    def test_self_check_is_delta_only_with_bad_baseline_recorded(self):
         before = run()
         before['frame']['maximum'] = 55
-        report = g.compare(before, copy.deepcopy(before), 'post-landing')
+        report = g.compare(before, copy.deepcopy(before), 'post-landing', self_check=True)
         self.assertEqual(report['comparison'], 'NO_MEASURED_DIFFERENCE')
-        self.assertEqual(report['status'], 'BLOCKER')
+        self.assertEqual(report['status'], 'SELF_CHECK_PASS')
+        self.assertEqual(report['baselineFrame']['maximum'], 55)
+        self.assertFalse(report['blockers'])
 
     def test_every_lane_rule(self):
         for name, rule in g.PRIMARY.items():
@@ -102,9 +105,54 @@ class GateTests(unittest.TestCase):
 
     def test_frame_bars_and_count(self):
         before, after = run(), run()
-        after['frame'] = dict(ticks=1024, p95=5, maximum=15.6)
+        before['frame']['p95'] = 4.5
+        after['frame'].update(ticks=1024, p95=5, maximum=15.6)
         self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'NO_AUTOMATIC_BLOCKER')
-        after['frame']['ticks'] = 1023
+        after['frame']['ticks'] = 0
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'INCOMPLETE')
+
+    def test_frame_window_tick_boundary_and_aggregation(self):
+        packet = dict(frames=[dict(tick=tick, time=tick / 64, totalMs=cost)
+            for tick, cost in [(1023, 500), (1024, 3), (1024, 4), (1025, 20), (1026, 5)]])
+        clocks = {tick: tick / 64 for tick in range(1023, 1027)}
+        result = g.frame_metrics([packet], clocks, 100, 0, 60)
+        self.assertEqual(result['lowerTick'], 1024)
+        self.assertEqual(result['ticks'], 3)
+        self.assertEqual(result['maximum'], 20)
+        self.assertEqual(result['hitches'][0]['tick'], 1025)
+        self.assertEqual(result['hitches'][0]['gameClock'], 1025 / 64)
+        self.assertEqual(g.frame_metrics([packet], clocks, 1026, 0, 60)['ticks'], 1)
+
+    def test_preexisting_hitch_requires_supported_envelope(self):
+        before, after = run(), run()
+        before['frame'].update(maximum=55, over15_6=3, longestHitchRun=1)
+        after['frame'].update(maximum=50, over15_6=2, longestHitchRun=1)
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'REVIEW_REQUIRED')
+        after['frame']['maximum'] = 56
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
+        after['frame'].update(maximum=50, over15_6=4)
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
+        after['frame'].update(over15_6=3, longestHitchRun=4)
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
+
+    def test_p95_regression_over_one_ms_blocks_under_absolute_bar(self):
+        before, after = run(), run()
+        after['frame']['p95'] = 3.001
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
+        after['frame']['p95'] = 3
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'NO_AUTOMATIC_BLOCKER')
+
+    def test_unknown_share_ten_point_boundary(self):
+        before, after = run(), run()
+        before['seats']['2:1']['unknownFrontLaneShare'] = 0
+        after['seats']['2:1']['unknownFrontLaneShare'] = .1
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'NO_AUTOMATIC_BLOCKER')
+        after['seats']['2:1']['unknownFrontLaneShare'] = .100001
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'REVIEW_REQUIRED')
+
+    def test_unmapped_frame_clocks_are_not_silently_dropped(self):
+        before, after = run(), run()
+        after['frame']['unmappedFrames'] = 1
         self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'INCOMPLETE')
 
     def test_error_witness_blocks(self):
@@ -143,6 +191,25 @@ class GateTests(unittest.TestCase):
         report = g.front_metrics(receipts, ends, 0, 2)
         self.assertIsNone(report['frontMedianDistance'])
         self.assertIsNone(report['advancePerMinute'])
+
+    def test_front_bounds_cover_all_lane_time_without_hiding_unknown(self):
+        jank, kinematics = g.vendor_modules()
+        samples = [dict(actor=7, life=1, decision=1, time=i * .5, tick=100 + i * 32,
+            position=[0, 0, 0], yaw=0, hp=100, maxHp=100, stand=[0, 0, 0], standKnown=1,
+            target=0, facingError=None, activity=g.LANE) for i in range(5)]
+        ends, fronts = [], []
+        for i in range(3):
+            ends.append(dict(actor=7, life=1, decision=i + 1, time=i * .5, tick=100 + i * 32,
+                             sequence=i + 1, kind=g.LANE))
+            fronts.append(dict(actor=7, life=1, decision=i + 1, tick=100 + i * 32, sampling={'periodTicks': 32},
+                personaMetric=dict(frontKnown=True, frontFresh=True, frontCaptureTick=100 + i * 32,
+                                   frontProgress=1000, ownPoseProgress=500)))
+        result = g.seat_metrics(samples, ends, fronts, jank, kinematics, 0, 2)
+        self.assertEqual(result['within600Share'], 1)
+        self.assertEqual(result['within600LowerBoundShare'], .5)
+        self.assertEqual(result['within600UpperBoundShare'], 1)
+        self.assertEqual(result['unknownFrontLaneShare'], .5)
+        self.assertEqual(result['evidence']['unknownFrontLaneSeconds'], 1)
 
     def test_vendored_readers_match_original_definitions(self):
         jank, kinematics = g.vendor_modules()
