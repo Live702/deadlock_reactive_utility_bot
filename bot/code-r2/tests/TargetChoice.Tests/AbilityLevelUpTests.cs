@@ -26,3 +26,19 @@ public class AbilityLevelUpTests
  [Fact] public void RetrySpacingWaitsForReadback(){var p=P();Assert.NotNull(p.Choose(O(5,100,Fresh)));Assert.Null(p.Choose(O(5,101,Fresh)));Assert.NotNull(p.Choose(O(5,132,Fresh)));}
  [Fact] public void InvalidProfileRejected()=>Assert.Throws<ArgumentException>(()=>new AbilityLevelUpPolicy(new(Enabled:true,Order:[3,3])));
 }
+public class AbilityLevelUpBindingTests
+{
+ [Fact] public void UpgradeBitsCountTiers()
+ {
+  Assert.Equal(0,AbilityLevelUpPolicy.UpgradesFromBits(0));Assert.Equal(1,AbilityLevelUpPolicy.UpgradesFromBits(0b001));
+  Assert.Equal(2,AbilityLevelUpPolicy.UpgradesFromBits(0b011));Assert.Equal(3,AbilityLevelUpPolicy.UpgradesFromBits(0b111));
+  Assert.Equal(3,AbilityLevelUpPolicy.UpgradesFromBits(0b1111)); // bits above tier 3 ignored
+ }
+ [Fact] public void LockedAfterburnStopsSpendingElsewhere()=>Assert.Null(new AbilityLevelUpPolicy(new(Enabled:true)).Choose(new(1,5,
+  [new(1,0,3),new(2,0,3),new(3,null,null),new(4,0,3)])));
+ [Fact] public void BindingShapeAfterburnFirstFromRealAp()
+ {
+  var i=new AbilityLevelUpPolicy(new(Enabled:true)).Choose(new(1,1,[new(1,0,3),new(2,0,3),new(3,AbilityLevelUpPolicy.UpgradesFromBits(0),3),new(4,0,3)]));
+  Assert.Equal(3,i!.Slot);Assert.Equal(1,i.Cost); // command: upgrade_ability 2
+ }
+}

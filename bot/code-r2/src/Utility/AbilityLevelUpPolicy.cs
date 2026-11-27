@@ -13,6 +13,9 @@ public sealed record AbilityLevelUpProfile(bool Enabled=false, int[]? Order=null
 
 public sealed class AbilityLevelUpPolicy
 {
+    // Purchased upgrade tiers from the native UpgradeBits field (bits 0..2 = tiers 1..3).
+    public static int UpgradesFromBits(int bits)=>System.Numerics.BitOperations.PopCount((uint)(bits&0b111));
+    public const int MaximumUpgrades=3;
     private readonly AbilityLevelUpProfile p;private int lastIssued=int.MinValue;
     public AbilityLevelUpPolicy(AbilityLevelUpProfile profile)
     {
