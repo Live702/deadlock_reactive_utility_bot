@@ -218,7 +218,8 @@ internal static partial class LeashingNativeController
             var original=a.Admitted[fact.Handle];
             bool tower=fact.Kind==EntityKind.Structure||endingCandidatesOpen&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
             if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker")&&!(endingCandidatesOpen&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
-            float dps=tower?(EndingContentEnabled&&original.StructureRole=="shrine"?0:116):hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
+            float dps=tower?(EndingContentEnabled&&original.StructureRole=="shrine"?0:116):hero?a.Dps:25*(fact.Team!=a.Team?Bot.Utility.LaningPlayPolicy.TrooperDpsScale(DangerOptionSpecificEnabled,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float trooperHp)?trooperHp:float.NaN):1), // FIX E: trooper danger barely counts above ~3% HP
+                  range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
             Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
@@ -280,6 +281,13 @@ internal static partial class LeashingNativeController
                 score=ScoreHotStoveResponse(a,i,score);
             }
             else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
+            if(i==2&&DangerOptionSpecificEnabled&&point.Point.HasValue&&score.TryValue(out float retreatScore))
+            {
+                // FIX E: retreat escapes the shared destination penalty and is credited with the danger it leaves.
+                float escape=Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,self).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
+                score=Estimate.From(retreatScore+escape,SourceId.Utility,score.Spread,score.Age,estimated:true);
+                a.ActivityTerms[i*ActivityTraceTermCount+7]+=escape;
+            }
             if(i==1&&a.WavePush&&trade is{Target.HasValue:true}&&a.Scene.PressureOverrideTarget!=0&&
                 a.Admitted.TryGetValue(a.Scene.PressureOverrideTarget,out var pressureTarget)&&
                 pressureTarget.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&pressureTarget.StructureTankedByFriendly==true&&score.TryValue(out float pressureScore))
@@ -356,7 +364,7 @@ internal static partial class LeashingNativeController
                 float bonus=Bot.Utility.LanePushPolicy.PositionBonus(true,LaneGeometryCatalog.Current[a.Lane].ProjectXY(at,a.Team).Progress,pushFront);
                 attractor=Estimate.From((attractor.TryValue(out float ordinary)?ordinary:0)+bonus,SourceId.Utility,estimated:true);
             }
-            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile);
+            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile)-LaningPositionBonus(a,at); // FIX F: own safe positions are SAFER, never a cost
             attractor=attractor.TryValue(out float attraction)?Estimate.From(attraction-structureCost,SourceId.DeveloperPrior,estimated:true):Estimate.From(-structureCost,SourceId.DeveloperPrior,estimated:true);
             if(enabled)
             {

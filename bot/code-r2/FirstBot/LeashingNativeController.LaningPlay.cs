@@ -1,0 +1,143 @@
+using Bot.Contracts;
+using Bot.Perception;
+using Bot.Utility;
+using DeadworksManaged.Api;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+using MetaBot.Decision.Scheduling;
+using System.Numerics;
+// FIX E (N5_DANGER_OPTION_SPECIFIC) and FIX F (N5_LANING_PLAY), both default OFF.
+// Reads only the existing admitted frame; the only native call added is the existing nav snap.
+internal static partial class LeashingNativeController
+{
+    internal static readonly bool DangerOptionSpecificEnabled=Environment.GetEnvironmentVariable("N5_DANGER_OPTION_SPECIFIC")=="1";
+    internal static readonly bool LaningPlayEnabled=Environment.GetEnvironmentVariable("N5_LANING_PLAY")=="1";
+    private const float LaningHeroRadius=1300f,TrooperAttackReach=700f,HeroAttackReach=1300f,WaveSafeRadius=600f;
+    private sealed class LaningPlayState{public PolicyFrame? Frame;public bool Contested;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,LaningPlayState> LaningStates=new();
+
+    private static SafePositionKind? OwnKind(string? role)=>role switch
+    {
+        "walker"=>SafePositionKind.Walker,"guardian"=>SafePositionKind.Guardian,
+        "barrack" or "shrine" or "patron"=>SafePositionKind.BaseStructure,_=>null
+    };
+    private static IEnumerable<ObservedEntity> OwnStructures(Actor a,PolicyFrame frame)
+        =>frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team==a.Team&&e.Alive==true&&OwnKind(e.StructureRole)!=null);
+    private static float RangeOf(ObservedEntity e)=>e.StructureRange is{} r&&float.IsFinite(r)&&r>0?r:1300;
+    private static bool BehindAlong(Actor a,int? lane,Vector3 point,Vector3 anchor)
+        =>lane is not{} l||!LaneGeometryCatalog.Current.TryGetValue(l,out var path)||path.ProjectXY(point,a.Team).Progress<=path.ProjectXY(anchor,a.Team).Progress+100;
+
+    // USER: model safety as safe positions. Our wave is one; a fairly healthy own structure is safer.
+    private static SafePosition[] SafePositions(Actor a,PolicyFrame frame,Vector3 point)
+    {
+        var list=new List<SafePosition>(6);
+        foreach(var e in OwnStructures(a,frame))
+        {
+            var kind=OwnKind(e.StructureRole)!.Value;
+            list.Add(new(kind,Vector3.Distance(point,e.Position),RangeOf(e),kind==SafePositionKind.BaseStructure||BehindAlong(a,e.Lane,point,e.Position),e.VisibleHealthFraction));
+        }
+        if(a.Wave.HasValue)list.Add(new(SafePositionKind.Wave,Vector3.Distance(point,a.Wave.Value),WaveSafeRadius,BehindAlong(a,a.Lane,point,a.Wave.Value),null));
+        return list.ToArray();
+    }
+    private static bool CoveredByOwnStructure(Actor a,PolicyFrame frame,Vector3 point)
+    {
+        foreach(var p in SafePositions(a,frame,point))if(p.Kind!=SafePositionKind.Wave&&LaningPlayPolicy.Covers(p)&&LaningPlayPolicy.HealthScale(p.HealthFraction)>0)return true;
+        return false;
+    }
+
+    // Enemy units estimated to be hitting one of our structures. Native attack targets are not admitted,
+    // so an enemy within its attack reach of the structure is ESTIMATED to hit it, using the host's
+    // existing DPS priors (trooper 25; hero HeroEncounterCost.DpsPerEnemy).
+    private static List<StructureAttacker> Attackers(Actor a,PolicyFrame frame,ObservedEntity structure)
+    {
+        var list=new List<StructureAttacker>();
+        foreach(var x in frame.AdmittedEntities)
+        {
+            if(x.Alive!=true||x.Team==a.Team)continue;
+            bool hero=x.Kind=="EnemyHero";if(!hero&&x.Kind!="Trooper")continue;
+            if(Vector3.Distance(x.Position,structure.Position)>(hero?HeroAttackReach:TrooperAttackReach))continue;
+            list.Add(new(x.Handle,hero,hero?HeroEncounterCost.DpsPerEnemy:25,x.VisibleHealth is{} h?h:null));
+        }
+        return list;
+    }
+    private static LaningThreatPicture HeroPicture(Actor a,PolicyFrame frame,Vector3 point,float hpFraction)
+    {
+        int? ownFarm=frame.Self.Hero?.Farm.NetWorth;int enemies=0,allies=0;bool stronger=false;
+        foreach(var e in frame.AdmittedEntities)
+        {
+            if(e.Alive!=true||Vector3.Distance(e.Position,point)>LaningHeroRadius)continue;
+            if(e.Kind=="EnemyHero"){enemies++;if(ownFarm is>0&&e.Hero?.Farm.NetWorth is{} farm&&farm>ownFarm.Value*1.3f)stronger=true;}
+            else if(e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Handle!=a.Handle)allies++;
+        }
+        return new(hpFraction,enemies,allies,stronger);
+    }
+    private static bool Near(Actor a,Vector3 self,ObservedEntity s)=>Vector3.Distance(self,s.Position)<=RangeOf(s)+LaningPlayPolicy.JustBehindRadius*2;
+
+    // Safe-position bonus for a candidate point (used by ChoosePoint). Zero when the flag is off.
+    private static float LaningPositionBonus(Actor a,Vector3 point)
+    {
+        if(!LaningPlayEnabled||!LaningStates.TryGetValue(a,out var state)||state.Frame is not{} frame)return 0;
+        return LaningPlayPolicy.PositionBonus(SafePositions(a,frame,point),state.Contested);
+    }
+
+    static void CollectLaningPlayCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
+    {
+        if(!LaningPlayEnabled)return;
+        var state=LaningStates.GetValue(a,_=>new());var self=frame.Self.Position;state.Frame=frame;state.Contested=false;
+        if(!PhaseGateEnabled||a.PhaseDecision is null||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max)||max<=0)return;
+        float fraction=hp/max;int id=900;
+        // Structure defence is an objective like any other: reduce the DPS our structure takes.
+        foreach(var s in OwnStructures(a,frame).Where(s=>Near(a,self,s)).OrderBy(s=>Vector3.DistanceSquared(s.Position,self)))
+        {
+            var attackers=Attackers(a,frame,s);if(attackers.Count==0)continue;state.Contested=true;
+            var assessed=LaningPlayPolicy.DefendStructure(new(fraction,HeroPicture(a,frame,s.Position,fraction),s.VisibleHealthFraction,attackers,a.Dps));
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_LANING_DEFEND",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,structure=s.Handle,role=s.StructureRole,structureHealth=s.VisibleHealthFraction,
+                attackers=attackers.Select(t=>new{t.Handle,t.Hero,t.DpsOnStructure,t.Health,priority=LaningPlayPolicy.Priority(t,a.Dps)}),assessed.Eligible,assessed.Score,assessed.Focus,assessed.IncomingDps,assessed.Reason,
+                scope="attackers ESTIMATED by reach and declared DPS priors; native attack target not admitted"});
+            if(!assessed.Eligible)break;
+            var anchor=frame.AdmittedEntities.FirstOrDefault(x=>x.Handle==assessed.Focus)?.Position??s.Position;
+            Vector3 stand=s.Position;
+            if(s.Lane is{} lane&&LaneGeometryCatalog.Current.TryGetValue(lane,out var path))
+            {stand=path.AtProgress(MathF.Max(0,path.ProjectXY(s.Position,a.Team).Progress-300),a.Team);stand.Z=s.Position.Z;}
+            if(Vector3.Distance(stand,anchor)>a.Range*.9f)stand=anchor+Vector3.Normalize(stand-anchor)*a.Range*.9f;
+            a.Snaps++;if(Nav.GetNearestPoint(stand,maxDistance:250,hull:0) is not{} snapped)break;
+            var choice=new PositionChoice(true,++id,PositionEstimate.From(snapped,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
+            OfferPhasePlan(a,new(PhaseOption.DefendOwnStructure,ActivityKind.DefendStructure,choice,assessed.Focus,true,assessed.Score,assessed.Reason,id),null,UtilityWinnerLabel.Phase(PhaseOption.DefendOwnStructure));
+            break;
+        }
+        // FAB ALWAYS: fight an enemy I can beat, including a diver inside our structure range.
+        foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true).OrderBy(x=>Vector3.DistanceSquared(x.Position,self)).Take(3))
+        {
+            bool diver=OwnStructures(a,frame).Any(s=>Vector3.Distance(enemy.Position,s.Position)<=RangeOf(s));
+            var offset=self-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700);
+            var point=enemy.Position+offset;
+            bool enemyTower=frame.AdmittedEntities.Any(x=>x.Kind=="Structure"&&x.Team!=a.Team&&x.Alive==true&&Vector3.Distance(x.Position,point)<=RangeOf(x));
+            var assessed=LaningPlayPolicy.Fight(new(fraction,enemy.VisibleHealthFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior));
+            if(!assessed.Eligible)continue;
+            if(diver){state.Contested=true;Scheduler.MarkDirty(a.Handle,DirtyReason.Admission,GlobalVars.TickCount);} // punish a diver promptly
+            a.Snaps++;if(Nav.GetNearestPoint(point,maxDistance:250,hull:0) is not{} snapped)continue;
+            var choice=new PositionChoice(true,++id,PositionEstimate.From(snapped,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
+            OfferPhasePlan(a,new(PhaseOption.FightWinnable,ActivityKind.FightHero,choice,enemy.Handle,true,assessed.Score,assessed.Reason,id),null,UtilityWinnerLabel.Phase(PhaseOption.FightWinnable));
+            break;
+        }
+    }
+
+    // USER: while defence is eligible, never walk away. Applied after all options are scored this tick.
+    private static void ApplyDefendStructureFloor(Actor a)
+    {
+        if(!LaningPlayEnabled)return;
+        int defend=-1;float walkAway=float.NegativeInfinity;
+        for(int i=0;i<a.PhaseOptionCount;i++)
+        {
+            var o=a.Options[i];if(!o.Score.TryValue(out float s))continue;
+            if(o.Key.Kind==ActivityKind.DefendStructure&&o.Key.Goal/1000==(int)PhaseOption.DefendOwnStructure)defend=i;
+            else if(o.Key.Kind is not(ActivityKind.DefendStructure or ActivityKind.FightHero))walkAway=MathF.Max(walkAway,s);
+        }
+        if(defend<0||!a.Options[defend].Score.TryValue(out float d))return;
+        float floor=LaningPlayPolicy.DefendFloor(d,walkAway);
+        if(floor!=d)a.Options[defend]=a.Options[defend] with{Score=Estimate.From(floor,SourceId.Utility,estimated:true)};
+    }
+}
