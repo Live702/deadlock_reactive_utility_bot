@@ -90,6 +90,7 @@ public sealed class RuneObserver : N5PluginBase
         string item=e.GetString("item","");
         if(!NativeRuneFacts.Pickups.Contains(item)) return HookResult.Continue;
         var pawn=e.GetPlayerController("userid")?.As<CCitadelPlayerController>()?.GetHeroPawn();
+        if(pawn is{IsValid:true}&&BotOwnership.Contains(pawn.EntityHandle))LeashingNativeController.ObserveRunePickupEvent(pawn,item);
         if(pawn==null || !BotOwnership.Contains(pawn.EntityHandle) || !_plans.TryGetValue(pawn.EntityHandle,out var plan)) return HookResult.Continue;
         bool close=Vector3.Distance(pawn.Position,plan.Site.Position)<=RuneRotation.ArrivalRadius;
         Log("native-pickup-event-candidate",new {actor=pawn.EntityHandle,item,close,

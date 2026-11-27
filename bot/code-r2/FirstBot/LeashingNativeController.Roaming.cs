@@ -158,7 +158,7 @@ internal static partial class LeashingNativeController
             memory.NextReceipt=frame.Time+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ROAMING_OPTIONS",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,phase=gate.Phase.ToString(),clock=GameRules.GameClock,
                 scored=assessedOptions.Select(x=>new{kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,snapBudget=3,
-                campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune="Unavailable: punch consumer not yet validated",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
+                campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune=RuneOptionEnabled?"Separate flagged own-sight heavy-melee option; collection requires native evidence":"Disabled: N5_PHASE_RUNE=0",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
         }
     }
 }

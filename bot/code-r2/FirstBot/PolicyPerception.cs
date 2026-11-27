@@ -63,6 +63,12 @@ public sealed class PolicyPerception : N5PluginBase
                 var observed=SharedWorldFact(entity,pawn.TeamNum);
                 observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
+                if(LeashingNativeController.RuneOptionEnabled&&observed.Kind=="RunePickup"&&visibility[entity.EntityHandle] is{State:Visibility.Visible,SelfLineOfFire:true} runeSight&&runeSight.Observer==pawn.EntityHandle)
+                {
+                    visibility[entity.EntityHandle]=runeSight with{Fields=runeSight.Fields|PolicyField.RuneAvailability};
+                    if(entity.Schema is DeadworksManaged.Game.Schema.CCitadel_Pickup pickup)
+                        observed=observed with{Rune=new(pickup.m_bActive,pickup.m_bInteractive)};
+                }
                 if(consumer=="leash-plan"&&(observed.Kind=="Structure"||NativeEndingObservation.Enabled&&observed.Kind=="NeutralUnit"&&observed.StructureRole=="mid-boss")&&entity.TeamNum!=pawn.TeamNum)
                 {
                     var seenStructure=TeamKnowledge.ObserveAction(pawn,entity,consumer);

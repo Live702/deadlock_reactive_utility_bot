@@ -11,6 +11,7 @@ public sealed record HeroHealthSample(int Hp,int Max,float ReadAt,int ReadTick,u
     public string Source=>"native snapshot: controller.PlayerDataGlobal.HealthMax; current pawn HP; producer age Unknown";
 }
 public sealed record EndingObjectiveObservation(int? Phase,int? AliveState,bool? Damageable,bool Transitioning,bool? OwnPitEligible);
+public sealed record RuneAvailability(bool? Active,bool? Interactive);
 public sealed record ObservedEntity
 {
     internal Action<PolicyField>? ReadSink {get;init;}
@@ -57,6 +58,8 @@ public sealed record ObservedEntity
     public bool? StructureWindup {get{ReadSink?.Invoke(PolicyField.StructureWindup);return _structureWindup;}init=>_structureWindup=value;}
     private EndingObjectiveObservation? _endingObjective;
     public EndingObjectiveObservation? EndingObjective {get{ReadSink?.Invoke(PolicyField.EndingObjective);return _endingObjective;}init=>_endingObjective=value;}
+    private RuneAvailability? _rune;
+    public RuneAvailability? Rune {get{ReadSink?.Invoke(PolicyField.RuneAvailability);return _rune;}init=>_rune=value;}
     public IReadOnlyDictionary<PolicyField,string>? FieldSources {get;init;}
     public float? VisionRange {get;init;}
     public float? VisionFov {get;init;}

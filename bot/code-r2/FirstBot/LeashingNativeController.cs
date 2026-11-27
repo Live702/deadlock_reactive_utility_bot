@@ -185,7 +185,7 @@ internal static partial class LeashingNativeController
         bool endingCandidatesOpen=EndingCandidateScope.Open(EndingContentEnabled,a.PhaseDecision);
         foreach(int category in EndingCandidateScope.Select<int>(EndingContentEnabled,a.PhaseDecision,OrdinarySensingCategories,EndingSensingCategories))
             foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||endingCandidatesOpen&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
-        AddRoamingProducerCandidates(a,self);
+        AddRoamingProducerCandidates(a,self);AddRuneProducerCandidates(a,self);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
