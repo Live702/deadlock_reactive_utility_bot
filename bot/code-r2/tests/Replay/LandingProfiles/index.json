@@ -52,6 +52,32 @@
         "path": "tests/ExecutorIndependence/source-manifest.json",
         "sha256": "35c2f68ff21a9e87ccf396d893f177beca43ad43912fd42901fb656b61790dc3"
       }
+    ],
+    "L3L4-0677dfa": [
+      {
+        "path": "tests/Replay/Production/source-pins.json",
+        "sha256": "01c158346945be77db79a4123bef76de17ef63d9f579eba06e3d1337e0e17836"
+      },
+      {
+        "path": "tests/Replay/Production/extraction-current.json",
+        "sha256": "72190e117dfcac576b55f428e9595b7a04be8a0c7c792b3879d4d07a3e91c119"
+      },
+      {
+        "path": "tests/Replay/Production/Subject.Generated.cs",
+        "sha256": "432d5df9071efb0b3c06e7fdd4ef256b275c030667cabc8212b4b4215c28b3a4"
+      },
+      {
+        "path": "tests/ExecutorIndependence/source-pins.json",
+        "sha256": "406aac9a828c24fa76a5a1029cf920443197cd1a420383188c362f93dd070ee5"
+      },
+      {
+        "path": "tests/ExecutorIndependence/source-manifest.json",
+        "sha256": "35c2f68ff21a9e87ccf396d893f177beca43ad43912fd42901fb656b61790dc3"
+      },
+      {
+        "path": "tests/ExecutorIndependence/Subject.Generated.cs",
+        "sha256": "1be1b28ffb91be55e23349c7ef8ddea65d5a45e44cc494742970c0d93d3864dc"
+      }
     ]
   }
 }

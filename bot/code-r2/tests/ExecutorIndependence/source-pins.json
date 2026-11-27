@@ -86,11 +86,11 @@
     "FirstBot/Model/WaveRetreatPolicy.cs": "641ec837e0e9d2f45fb916e2d78800125023c2a1f889bd611e61e626c76270d7",
     "FirstBot/Model/WorldSnapshotPacket.cs": "ad61809f2e3a7c864a1d25848a922376ee8b9d712fcc534ddbe20ffece347a00",
     "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs": "a4ae3a4bc96f1bbe8c1199edffb0de31106b8181e81a4d358a462619e1076c45",
-    "FirstBot/PerceptionRange.cs": "b79985bf4f38fc6c7d98a572c473c4d8ef0353c43b4f1525ff86a459747d07fb",
+    "FirstBot/PerceptionRange.cs": "8539d1c1fa39df0505f7492aa0b46465ed4ded27fa143f6a0f2c7ffa311c05e2",
     "src/Contracts/PerceptionQueries.cs": "54f87d5cb64a00964837285625ce140dda6f011fda6ded3bc5407bbba2514a5e",
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
     "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355"
   },
-  "reviewReason": "n1 landing preflight c0d61dd + 598009f exact facade and Contracts dependencies"
+  "reviewReason": "n2 actual0677dfa reselect"
 }

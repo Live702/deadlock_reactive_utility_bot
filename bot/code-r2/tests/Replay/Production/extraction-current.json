@@ -134,7 +134,7 @@
     {
       "path": "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs",
       "signature": "exact helper declarations; namespace rebound to inert SDK providers",
-      "sha256": "a7772283baef8a7c23ed6b63bcda5e95c6ed7fb22479306c7c5f202e5fbbfe87"
+      "sha256": "ca5f1f8cae2a1273cf393825868ba208fbd0859ed00b37273790457933ee451b"
     }
   ]
 }
