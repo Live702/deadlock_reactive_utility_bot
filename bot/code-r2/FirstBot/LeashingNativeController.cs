@@ -88,7 +88,7 @@ internal static partial class LeashingNativeController
         internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
-        internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
+        internal bool WavePush;internal float NextPushReceipt;internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
         {
             Profile=profile;Handle=handle;Scene.Actor=handle;var root=profile.RootElement;
@@ -227,6 +227,10 @@ internal static partial class LeashingNativeController
         var p=a.Profile.RootElement;float standoff=p.GetProperty("standoff").GetSingle();
         var behind=PositionAttractors.BehindFront(lane,a.Team,a.Front,K(standoff));
         if(behind.HasValue&&a.Wave.HasValue)behind=behind with {Value=new Vector3(behind.Value.X,behind.Value.Y,a.Wave.Value.Z)}; // admitted ground-wave level, not fitted transport height
+        bool push=LanePushEligible(a,frame,pawn);
+        if(push)behind=PositionAttractors.BehindFront(lane,a.Team,a.Front,K(Bot.Utility.LanePushPolicy.WaveStandoff));
+        if(push&&behind.HasValue&&a.Wave.HasValue)behind=behind with{Value=new Vector3(behind.Value.X,behind.Value.Y,a.Wave.Value.Z)};
+        a.WavePush=push;
         PositionEstimate reference=behind.HasValue?behind:PositionAttractors.BehindGuardian(lane,a.Team,a.OwnGuardian,K(standoff));
         if(!reference.HasValue)reference=a.Scene.Self;
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
@@ -264,6 +268,14 @@ internal static partial class LeashingNativeController
                 score=ScoreHotStoveResponse(a,i,score);
             }
             else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
+            if(i==1&&a.WavePush&&trade is{Target.HasValue:true}&&a.Scene.PressureOverrideTarget!=0&&
+                a.Admitted.TryGetValue(a.Scene.PressureOverrideTarget,out var pressureTarget)&&
+                pressureTarget.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&pressureTarget.StructureTankedByFriendly==true&&score.TryValue(out float pressureScore))
+            {
+                float bonus=Bot.Utility.LanePushPolicy.PressureBonus(true,true,true);
+                score=Estimate.From(pressureScore+bonus,SourceId.Utility,score.Spread,score.Age,estimated:true);
+                a.ActivityTerms[i*ActivityTraceTermCount+2]+=bonus;
+            }
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
         AppendPhaseOptions(a);
@@ -321,6 +333,11 @@ internal static partial class LeashingNativeController
         {
             var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:i<a.Proposals.Length?a.Proposals[i]:pawn.Position;
             Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
+            if(purpose==0&&a.WavePush&&a.Front.TryValue(out float pushFront))
+            {
+                float bonus=Bot.Utility.LanePushPolicy.PositionBonus(true,LaneGeometryCatalog.Current[a.Lane].ProjectXY(at,a.Team).Progress,pushFront);
+                attractor=Estimate.From((attractor.TryValue(out float ordinary)?ordinary:0)+bonus,SourceId.Utility,estimated:true);
+            }
             float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile);
             attractor=attractor.TryValue(out float attraction)?Estimate.From(attraction-structureCost,SourceId.DeveloperPrior,estimated:true):Estimate.From(-structureCost,SourceId.DeveloperPrior,estimated:true);
             if(enabled)
