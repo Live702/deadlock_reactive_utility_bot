@@ -1,0 +1,16 @@
+{
+  "reason": "Feature-only combined seam on step5 e451; preserve common urgency and goal lifecycle",
+  "sources": {
+    "FirstBot/LeashingNativeController.NativeAim.cs": "5ca432244c8a761988895ba60e8df8c77861c83201c8fadbcdefb9219da02b2a",
+    "FirstBot/LeashingNativeController.Delegation.cs": "f177da4c934e38a0572ea995b5b40d6bd9ada3ad912a7299e8dc7bad25df3ab0",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "e1c041da60e3c8b8a30e3bfc0184470471f17319f802f35bf055bbd966a38c7c",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "4b998f6267aec4fb3cea448b1d4558e8fdcb6ffc1cfce863e1442af2ee97fe72",
+    "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs": "4659dfe9cd97aa44d750a3dad1d15ce3c790ec4d81f010b75a48c4fdce9ba1e4",
+    "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "22546d5f4a9eaefec3c04c5f7b2bea74fe16f678f6a3b4f46005c2bef8d4812e",
+    "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
+    "FirstBot/LeashingNativeController.cs": "a2312e3bae7b116e62ac07e0d12b6f4f5926e3c9a700a849686af367b18953db",
+    "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
+    "FirstBot/LeashingNativeController.StopSeam.cs": "e7c60de2614242e5cdba14026dd8ab1cb40ec9da0e84a534cd171db8f6421efc",
+    "FirstBot/Movement/Legacy/OwnArrivalInhibit.cs": "ccbc1cc5a76f6badc2431358e887abab8332ba5c31b319bf2c3b5032a2f5de8e"
+  }
+}
