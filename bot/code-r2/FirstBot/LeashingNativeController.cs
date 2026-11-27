@@ -49,7 +49,7 @@ internal static partial class LeashingNativeController
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
-        internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
+        internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;
         internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
         internal bool DelegationThreatOverride;

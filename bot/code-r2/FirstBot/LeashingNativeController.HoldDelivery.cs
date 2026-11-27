@@ -38,7 +38,7 @@ internal static partial class LeashingNativeController
             {
                 try{retaskBrain.Stop();a.HoldDelivery.CompleteRetaskStop(true);}
                 catch(Exception){a.HoldDelivery.CompleteRetaskStop(false);}
-                var after=ReadHoldNativeState(pawn);a.HoldDelivery.RecordAfterRetask(after.Schedule,after.Task,after.Status);
+                var after=ReadHoldNativeState(pawn);a.HoldDelivery.RecordAfterRetask(after.Known,after.Schedule,after.Task,after.Status);
             }
         }
         a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;
@@ -92,9 +92,9 @@ internal static partial class LeashingNativeController
     {
         if(!HoldDeliveryEnabled)return;
         var state=a.HoldDelivery;
-        bool changed=a.HoldLastEdge!=state.Edge||a.HoldLastRequested!=state.Requested;
+        bool changed=a.HoldLastEdge!=state.Edge||a.HoldLastRequested!=state.Requested||a.HoldLastRetaskAttempts!=state.RetaskStopAttempts;
         if(!changed&&!gap&&GlobalVars.TickCount-a.HoldReceiptTick<64)return;
-        a.HoldLastEdge=state.Edge;a.HoldLastRequested=state.Requested;a.HoldReceiptTick=GlobalVars.TickCount;
+        a.HoldLastRetaskAttempts=state.RetaskStopAttempts;a.HoldLastEdge=state.Edge;a.HoldLastRequested=state.Requested;a.HoldReceiptTick=GlobalVars.TickCount;
 
         EvidenceJournalWorker.EnqueueDiagnostic("N5_HOLD_DELIVERY",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
             tick=GlobalVars.TickCount,phase,executor=a.Executor.ToString(),state.Edge,state.Requested,state.Fresh,
@@ -108,6 +108,7 @@ internal static partial class LeashingNativeController
             finalButtons3=command?.Base?.ButtonsPb?.Buttonstate3,
             state.NativeSchedule,state.NativeTask,state.NativeStatus,state.NativeReadbackGaps,state.UnsupportedContinuation,
             state.RetaskStopAttempts,state.RetaskStopReturned,state.RetaskStopFailures,
+            state.RetaskFromSchedule,state.RetaskFromTask,state.RetaskFromStatus,state.RetaskFromTick,state.RetaskTriggerTick,
             state.RetaskBeforeSchedule,state.RetaskBeforeTask,state.RetaskBeforeStatus,
             state.RetaskAfterSchedule,state.RetaskAfterTask,state.RetaskAfterStatus,
             scope="request/command joins only; native whitelist observes current idle-to-movement transitions; max1extraStop per life/epoch; persistent Hold/traversal/physical adherence UNSUPPORTED"});

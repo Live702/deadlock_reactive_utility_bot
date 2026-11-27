@@ -1,10 +1,10 @@
 {
-  "reason": "n2 21.43 immediate Release and common max1 observed native retask permit; accepted native ownership release fixture",
+  "reason": "Independent pre-expiry life-mismatch case kills H06; exact retask witness and immediate receipt",
   "sources": {
     "FirstBot/LeashingNativeController.NativeAim.cs": "51f6844f33fb2f871f40d2bf23b38f99fad83b02a5097bb43b1db58036ef6059",
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
-    "FirstBot/LeashingNativeController.HoldDelivery.cs": "ac52e50e3020b70fc4d5b440dd287e5e707e99429468fc1f9130d21bf5207f5a",
-    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "c91aba0a10243a6abbccff0534fe7818eb494848a2d26b82b2fa012e714bc3f0",
+    "FirstBot/LeashingNativeController.HoldDelivery.cs": "dfe760231ae955f79eedae0bec7e17dc2d492fae6457f4ee3d56ea137b3ae918",
+    "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "e1845c7cb72416e5e6a0e87360bf4df485a9a722206c04c3412ec7a243fb5ef8",
     "FirstBot/Decision/Motor/GoalDelegationAdapter.cs": "98c52ffbccd7f4a3c6fa779f8175adb6629de5b5bdeecea5408a58dc2591621e",
     "FirstBot/Decision/Motor/NativeMovementOrder.cs": "259eb0d84c6f7698cfe2e5ab95aac8e55a0fc36e25942e4120593fee3b04b752",
     "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794"

@@ -125,6 +125,13 @@ if(enabled)
  GlobalVars.TickCount=2;bp.BotBrain.Schema=new DeadworksManaged.Game.Schema.CAI_BaseNPC();bp.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(gap,bp,cp,new(1,2,1,true,true));
  Check(bp.BotBrain.Stops==1&&gap.HoldDelivery.NativeReadbackGaps==1,"missing readback cannot infer idle-to-movement transition");
 }
+if(enabled)
+{
+ var a=new Subject.Actor();var pawn=new CCitadelPlayerPawn();var cmd=new CCitadelUserCmdPB();GlobalVars.TickCount=100;
+ Subject.Frame(a,pawn,cmd,new(1,100,1,true,false));a.Life=2;
+ var scalar=new ScalarCommandIntent(100,102,true,0,0,0,0,0,0,0,0);
+ Check(!Subject.Command(a,scalar,100,true,cmd)&&a.HoldDelivery.GapCommands==1,"old life independently rejected before any expiry can mask the gate");
+}
 var report=new{schema="hold-delivery-tests-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,scope="actual production Hold frame/Stop and command-filter methods plus lifecycle; actual native frame dispatch, delegated request prefix and final command composition executed"};
 int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true})+"\n");
 Console.WriteLine(JsonSerializer.Serialize(new{report.verdict,enabled,checks,failures=failures.Count}));

@@ -16,7 +16,8 @@ internal sealed class HoldDeliveryState
     private bool? grounded;
     private int motionTick=-1;private uint motionLife;
     internal long RetaskStopAttempts,RetaskStopReturned,RetaskStopFailures,NativeReadbackGaps,UnsupportedContinuation;
-    internal string? NativeSchedule,RetaskBeforeSchedule,RetaskAfterSchedule;
+    internal string? NativeSchedule,RetaskBeforeSchedule,RetaskAfterSchedule,RetaskFromSchedule;
+    internal int? RetaskFromTask,RetaskFromStatus;internal int RetaskFromTick,RetaskTriggerTick;
     internal int? NativeTask,NativeStatus,RetaskBeforeTask,RetaskBeforeStatus,RetaskAfterTask,RetaskAfterStatus;
     private bool entryReturned,retaskUsed,lastNativeIdle;
     private int nativeTick=-1;
@@ -71,6 +72,7 @@ internal sealed class HoldDeliveryState
     // readback breaks the transition witness and cannot consume a Stop permit.
     internal bool ObserveNative(bool known,bool idle,bool moving,string? schedule,int? task,int? status,int tick)
     {
+        var fromSchedule=NativeSchedule;var fromTask=NativeTask;var fromStatus=NativeStatus;int fromTick=nativeTick;
         NativeSchedule=schedule;NativeTask=task;NativeStatus=status;
         if(!Fresh||!entryReturned){lastNativeIdle=false;return false;}
         if(!known){NativeReadbackGaps++;lastNativeIdle=false;nativeTick=tick;return false;}
@@ -81,13 +83,14 @@ internal sealed class HoldDeliveryState
         if(!transition||retaskUsed)
         {if(moving)UnsupportedContinuation++;return false;}
         retaskUsed=true;RetaskStopAttempts++;StopAttempts++;
+        RetaskFromSchedule=fromSchedule;RetaskFromTask=fromTask;RetaskFromStatus=fromStatus;RetaskFromTick=fromTick;RetaskTriggerTick=tick;
         RetaskBeforeSchedule=schedule;RetaskBeforeTask=task;RetaskBeforeStatus=status;
         return true;
     }
     internal void CompleteRetaskStop(bool returned)
     {if(returned){RetaskStopReturned++;StopReturned++;}else{RetaskStopFailures++;StopFailures++;}}
-    internal void RecordAfterRetask(string? schedule,int? task,int? status)
-    {RetaskAfterSchedule=schedule;RetaskAfterTask=task;RetaskAfterStatus=status;}
+    internal void RecordAfterRetask(bool known,string? schedule,int? task,int? status)
+    {if(!known)NativeReadbackGaps++;RetaskAfterSchedule=schedule;RetaskAfterTask=task;RetaskAfterStatus=status;}
 
     internal bool JoinCommand(uint life,ulong epoch,int decisionTick,int tick,bool scalarFresh,bool running)
     {

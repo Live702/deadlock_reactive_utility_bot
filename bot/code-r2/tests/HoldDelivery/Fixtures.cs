@@ -56,7 +56,7 @@ internal static partial class LeashingNativeController
   internal MetaBot.Decision.PositionEstimate CommittedGoal;internal long DelegationMoveRequests,DelegationStopRequests,NativeGunFired;
   internal readonly Runner Runner=new();internal double ExecutorMs,ExecutorTotalMs,ExecutorMaxMs;internal long ExecutorCalls;
   internal int WalkCalls,AimCalls;internal long NativeInputCalls;
-  internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
+  internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
  }
  internal sealed class SceneState {internal MetaBot.Decision.PositionEstimate Self=new(true,Vector3.Zero);}
  internal sealed class PortState {internal readonly ParameterState Parameters=new();internal LeashCommand Command;}
