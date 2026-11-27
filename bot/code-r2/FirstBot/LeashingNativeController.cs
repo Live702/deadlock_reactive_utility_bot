@@ -27,7 +27,7 @@ internal static partial class LeashingNativeController
     {
         internal readonly EndingState Ending=new();
         internal Bot.Utility.PhaseGatePolicy? PhasePolicy;internal Bot.Contracts.PhaseGateObservation? PhaseObservation;
-        internal Bot.Contracts.PhaseGateDecision? PhaseDecision;internal readonly List<PhaseOffer> PhaseOffers=[];
+        internal Bot.Contracts.PhaseGateDecision? PhaseDecision;internal readonly Bot.Utility.PhaseOfferSet<PhaseOffer> PhaseOffers=new();
         internal readonly Dictionary<ActivityKind,IActivity> PhaseActivities=[];internal int PhaseOptionCount=3;internal float NextPhaseReceipt;
         internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus,ChoiceLife;
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;

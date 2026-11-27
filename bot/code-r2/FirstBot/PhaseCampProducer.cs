@@ -22,16 +22,10 @@ public sealed class PhaseCampProducer : N5PluginBase
     protected override void OnStartupServerCore()
     {
         Camps=[];if(!(LeashingNativeController.RoamingOptionsEnabled||LeashingNativeController.SideCampsEnabled))return;
-        using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.PhaseWeakCamps");if(input==null)return;
-        using var doc=JsonDocument.Parse(input);
-        Vector3 Read(string text)
-        {
-            var n=text.Trim('[',']',' ').Split(' ',StringSplitOptions.RemoveEmptyEntries);
-            return new(float.Parse(n[0],System.Globalization.CultureInfo.InvariantCulture),float.Parse(n[1],System.Globalization.CultureInfo.InvariantCulture),float.Parse(n[2],System.Globalization.CultureInfo.InvariantCulture));
-        }
-        Camps=doc.RootElement.GetProperty("weakCamps").EnumerateArray().Select(c=>new Camp(c.GetProperty("camp").GetProperty("targetname").GetString()!,Read(c.GetProperty("camp").GetProperty("origin").GetString()!),
-            c.GetProperty("authoredSpawnSlots").EnumerateArray().Select(s=>Read(s.GetProperty("origin").GetString()!)).ToArray(),
-            c.GetProperty("authoredSpawnSlots").EnumerateArray().Select(s=>s.GetProperty("neutralsubclass").GetString()!).ToArray())).ToArray();
+        using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.PhaseWeakCamps")??throw new InvalidDataException("Missing MetaBot.PhaseWeakCamps");
+        Camps=Bot.Perception.WeakCampCatalogue.Load(input).Select(c=>new Camp(c.Name,new(c.Centre.X,c.Centre.Y,c.Centre.Z),
+            c.Slots.AsSpan().ToArray().Select(p=>new Vector3(p.X,p.Y,p.Z)).ToArray(),c.Subclasses.AsSpan().ToArray())).ToArray();
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_CAMP_CATALOGUE",new{camps=Camps.Length,slots=Camps.Sum(c=>c.Slots.Length),source="MetaBot.PhaseWeakCamps through production WeakCampCatalogue.Load; public static anchors, not live occupancy"});
     }
     internal static void Observe(Memory m,uint life,PolicyFrame frame)
     {

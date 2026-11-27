@@ -57,7 +57,13 @@ public abstract class N5PluginBase : DeadworksPluginBase
     public sealed override void OnStartupServer()
     {
         using var cost=PluginFrameCosts.Measure(Name,"OnStartupServer");
-        OnStartupServerCore();
+        try{OnStartupServerCore();}
+        catch(Exception error)
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_STARTUP_FAULT",new{plugin=Name,stage="OnStartupServer",error=error.GetType().Name,error.Message,error.StackTrace,
+                scope="producer startup failed; no empty catalogue or missing phase facts may be credited as success"});
+            throw;
+        }
     }
     protected virtual HookResult OnTakeDamageCore(TakeDamageEvent e) =>HookResult.Continue;
     public sealed override HookResult OnTakeDamage(TakeDamageEvent e)

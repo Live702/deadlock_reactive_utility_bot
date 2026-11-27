@@ -1,6 +1,6 @@
 using Bot.Contracts;
 namespace Bot.Utility;
-public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2);
+public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2,bool RetainQualifiedRoaming=false);
 public sealed class PhaseGatePolicy
 {
     private readonly PhaseGateProfile p;private BotSession owner;private bool begun;
@@ -38,6 +38,7 @@ public sealed class PhaseGatePolicy
         int fallen=0;bool walkers=o.FallenWalkers.State==KnowledgeState.Known&&Read(o.FallenWalkers,o,out fallen)&&fallen>=0;
         if(current==GamePhase.ENDING)reason="EndingSticky";
         else if(walkers&&fallen>=p.EndingWalkerCount){desired=GamePhase.ENDING;reason="TwoWalkersTotal_DefaultBothTeams";}
+        else if(current==GamePhase.ROAMING&&p.RetainQualifiedRoaming)reason="QualifiedRoamingSticky;ReturnWaveIsActivity";
         else if(roam.Open==true){desired=GamePhase.ROAMING;reason=roam.Rule;}
         else if(walkers&&roam.Open==false){desired=GamePhase.LANING;reason="NoRoamingCondition";}
         else reason="UnknownKeepPhase";

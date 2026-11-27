@@ -36,7 +36,7 @@ internal static partial class LeashingNativeController
     }
     static partial void PopulateRoamingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation)
     {
-        if(!RoamingOptionsEnabled)return;
+        if(!PhaseGateEnabled||!PhaseTransitionFixEnabled&&!RoamingOptionsEnabled)return;
         var paths=LaneGeometryCatalog.Current;
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
         var guardians=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="guardian"&&e.Lane==a.Lane).ToArray();
@@ -58,16 +58,18 @@ internal static partial class LeashingNativeController
         var otherLanes=new[]{1,4,6}.Where(l=>l!=a.Lane).ToArray();
         if(otherLanes.All(l=>Actors.Values.Any(x=>x.Team==a.Team&&x.Lane==l&&x.PhaseDecision!=null)))
             otherRoaming=otherLanes.All(l=>Actors.Values.Where(x=>x.Team==a.Team&&x.Lane==l).All(x=>x.PhaseDecision?.Phase>=GamePhase.ROAMING));
-        bool? nearTower=null,pastRiver=null;
+        bool? nearTower=null,pastRiver=null;float? nextTowerProgress=null;
         if(a.Front.TryValue(out float front)&&paths.TryGetValue(a.Lane,out var path))
         {
             pastRiver=front>=path.ProjectXY(new(0,0,0),a.Team).Progress;
-            var next=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==a.Lane&&e.Alive==true&&e.StructureRole is "guardian" or "walker")
+            var next=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==a.Lane&&e.Alive==true&&e.StructureRole is "guardian" or "walker"&&(!PhaseTransitionFixEnabled||e.StructureRole!="guardian"||!PhaseFallenGuardians.Contains((e.Team,a.Lane))))
                 .OrderBy(e=>path.ProjectXY(e.Position,a.Team).Progress).FirstOrDefault();
-            nearTower=next==null?null:MathF.Abs(path.ProjectXY(next.Position,a.Team).Progress-front)<=30*RoamingUnitsPerMetre;
+            nextTowerProgress=next==null?null:path.ProjectXY(next.Position,a.Team).Progress;
+            nearTower=nextTowerProgress is{} tower?MathF.Abs(tower-front)<=30*RoamingUnitsPerMetre:null;
             // Concern is an assessed danger, not merely a time trigger.
             if(observation.Safety.State==PhaseSafetyState.Dangerous)nearTower=true;
         }
+        if(PhaseTransitionFixEnabled)nearTower=RoamingLaneAssessment.NearTowerOrConcern(a.Front.TryValue(out float knownFront)?knownFront:null,nextTowerProgress,observation.Safety.State);
         observation=observation with{RoamingRules=new(Fallen(a.Team==2?3:2),nearTower,Fallen(a.Team),ownSafe,pastRiver,
             observation.Safety.State==PhaseSafetyState.Dangerous?true:null,otherRoaming,threatened!=null,threatened==null?null:defenders<2,noWave,noHero)};
     }
