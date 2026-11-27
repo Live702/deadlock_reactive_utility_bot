@@ -1,0 +1,8 @@
+{
+  "analyse.py": "ac11b7faa7e9bee449ca6a3189b4f88fd37e2f3061bf7a2cb3a07d3ef2a2c6f7",
+  "mutate.py": "eae56237470dbdf7364bf9779ea2088293296622a67f53547a8d3bee88e50eda",
+  "mutations.json": "dbc97a350f26e66ca85e2a5db5ae218b625d59852cb9d048749b902a712ad382",
+  "mutations.log": "f74175e5d58de20be6a11b813dc25b1d6b77caf1030815fcd672e71870537d41",
+  "reproduced-baseline.json": "c5b84c8a06e97217351c0fc040a28f0182ce14fbc7b079c12efd056c74d623d1",
+  "tests.log": "bed4dd3ea93fecbcc4fce13cef62bfa58d3d2cfbe9097eb25b4ea2b555cbdd97"
+}

@@ -1,0 +1,9 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-policy/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Utility -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-policy/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  TargetChoice.Tests -> /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-policy/tests/TargetChoice.Tests/bin/Release/net10.0/TargetChoice.Tests.dll
+Test run for /mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n4-target-choice-policy/tests/TargetChoice.Tests/bin/Release/net10.0/TargetChoice.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 125 ms - TargetChoice.Tests.dll (net10.0)

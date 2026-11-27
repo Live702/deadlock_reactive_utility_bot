@@ -1,0 +1,318 @@
+{
+  "47": {
+    "inputHashes": {
+      "bot-6871/logs/run47-6871-2026.11.26-17.03.31-leash-trace.jsonl": "baaed194a74e74b107f40a7225ea567469a7662586ab435ddb7aaf1e22c7a093"
+    },
+    "unchangedAfterRead": true,
+    "actors": {
+      "2652867275": {
+        "contexts": 2270,
+        "namedContexts": 1051
+      },
+      "2706606798": {
+        "contexts": 2362,
+        "namedContexts": 999
+      },
+      "2977041105": {
+        "contexts": 2322,
+        "namedContexts": 962
+      },
+      "2372864724": {
+        "contexts": 2361,
+        "namedContexts": 967
+      },
+      "2304379607": {
+        "contexts": 2321,
+        "namedContexts": 979
+      },
+      "3409611482": {
+        "contexts": 2360,
+        "namedContexts": 1030
+      }
+    },
+    "targetArgmax": {},
+    "clips": [],
+    "sequenceGaps": 1,
+    "scope": "Context samples and per-activity argmax only; NOT GunFired, directed-shot, projectile recipient or secured-kill denominators"
+  },
+  "48": {
+    "inputHashes": {
+      "bot-6871/logs/run48-6871-2026.11.26-17.13.01-leash-trace.jsonl": "42a2ae5c7121b63566c01caab4ce2d4d8cd84ff35cfd0894f0ca25f04208585d",
+      "bot-6871/logs/run48-6871-2026.11.26-17.13.01-evidence-completions.jsonl.diagnostics.log": "e8ec9b9ceb7cd25c71ad9f13a0862f7a3e8698ef614e16ecb28f22c4fab7bca5"
+    },
+    "unchangedAfterRead": true,
+    "actors": {
+      "3779857099": {
+        "contexts": 2362,
+        "namedContexts": 0
+      },
+      "226953934": {
+        "contexts": 2362,
+        "namedContexts": 0
+      },
+      "2571307729": {
+        "contexts": 2362,
+        "namedContexts": 1
+      },
+      "2875230932": {
+        "contexts": 2361,
+        "namedContexts": 0
+      },
+      "3314879191": {
+        "contexts": 2361,
+        "namedContexts": 1
+      },
+      "611551962": {
+        "contexts": 2361,
+        "namedContexts": 0
+      }
+    },
+    "targetArgmax": {
+      "rows": 42501,
+      "eligible": 16464,
+      "noneEligible": 16449
+    },
+    "clips": [
+      {
+        "actor": 226953934,
+        "life": 1,
+        "tick": 1826,
+        "decision": 134,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 1438223248,
+        "runnerUpUtility": -4.5481334,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      },
+      {
+        "actor": 3314879191,
+        "life": 1,
+        "tick": 1834,
+        "decision": 133,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 1211992975,
+        "runnerUpUtility": -5.5686927,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      }
+    ],
+    "sequenceGaps": 0,
+    "scope": "Context samples and per-activity argmax only; NOT GunFired, directed-shot, projectile recipient or secured-kill denominators"
+  },
+  "49": {
+    "inputHashes": {
+      "bot-6871/logs/run49-6871-2026.11.26-20.37.13-leash-trace.jsonl": "ea08d5d4883067ca36a41861f49015786a8af1f269cf9a070e72925fe64004ff",
+      "bot-6871/logs/run49-6871-2026.11.26-20.37.13-evidence-completions.jsonl.diagnostics.log": "08abc870a8237f2008cdf29a98a396f1b3bb28dad7ef4d99f48f841c52a2d54a"
+    },
+    "unchangedAfterRead": true,
+    "actors": {
+      "6752971": {
+        "contexts": 201,
+        "namedContexts": 0
+      },
+      "3329100494": {
+        "contexts": 201,
+        "namedContexts": 0
+      },
+      "635931345": {
+        "contexts": 200,
+        "namedContexts": 0
+      },
+      "1494584020": {
+        "contexts": 200,
+        "namedContexts": 0
+      },
+      "1313901271": {
+        "contexts": 199,
+        "namedContexts": 0
+      },
+      "1548716762": {
+        "contexts": 199,
+        "namedContexts": 0
+      }
+    },
+    "targetArgmax": {
+      "rows": 3597,
+      "eligible": 433,
+      "noneEligible": 433
+    },
+    "clips": [
+      {
+        "actor": 3329100494,
+        "life": 1,
+        "tick": 1822,
+        "decision": 134,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 1582369680,
+        "runnerUpUtility": -4.5591245,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      },
+      {
+        "actor": 3329100494,
+        "life": 1,
+        "tick": 1835,
+        "decision": 135,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 1582369680,
+        "runnerUpUtility": -4.5210824,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      }
+    ],
+    "sequenceGaps": 0,
+    "scope": "Context samples and per-activity argmax only; NOT GunFired, directed-shot, projectile recipient or secured-kill denominators"
+  },
+  "50": {
+    "inputHashes": {
+      "bot-6871/logs/run50-6871-2026.11.26-20.37.13-leash-trace.jsonl": "1404e897869e04e45f93ec24c2facf08d8bf840828f522e668e19c4557d7916e",
+      "bot-6871/logs/run50-6871-2026.11.26-20.37.13-evidence-completions.jsonl.diagnostics.log": "267b92ed8f358fb7178b0c59d35fa7e75e495c9ec52eeda3c6c6ac7fef047459"
+    },
+    "unchangedAfterRead": true,
+    "actors": {
+      "3023375051": {
+        "contexts": 295,
+        "namedContexts": 0
+      },
+      "2116553422": {
+        "contexts": 295,
+        "namedContexts": 0
+      },
+      "288197329": {
+        "contexts": 294,
+        "namedContexts": 0
+      },
+      "1411189460": {
+        "contexts": 294,
+        "namedContexts": 0
+      },
+      "651987671": {
+        "contexts": 294,
+        "namedContexts": 0
+      },
+      "2290879194": {
+        "contexts": 293,
+        "namedContexts": 0
+      }
+    },
+    "targetArgmax": {
+      "rows": 5286,
+      "eligible": 1224,
+      "noneEligible": 1224
+    },
+    "clips": [
+      {
+        "actor": 2116553422,
+        "life": 1,
+        "tick": 1822,
+        "decision": 134,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 2283801488,
+        "runnerUpUtility": -4.55763,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      },
+      {
+        "actor": 2116553422,
+        "life": 1,
+        "tick": 1835,
+        "decision": 135,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 2283801488,
+        "runnerUpUtility": -4.519524,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      }
+    ],
+    "sequenceGaps": 0,
+    "scope": "Context samples and per-activity argmax only; NOT GunFired, directed-shot, projectile recipient or secured-kill denominators"
+  },
+  "51": {
+    "inputHashes": {
+      "bot-6871/logs/run51-6871-2026.11.26-20.40.48-leash-trace.jsonl": "310ca67ffc1e6dccdab4e8826d5b92c6629d962ff3aec9696556b1f98af6c2bb",
+      "bot-6871/logs/run51-6871-2026.11.26-20.40.48-evidence-completions.jsonl.diagnostics.log": "7f86800cfeb24f43c358876ffdcf91ee57c4dc6ae728286c6af37e10fde60c06"
+    },
+    "unchangedAfterRead": true,
+    "actors": {
+      "3261663947": {
+        "contexts": 295,
+        "namedContexts": 0
+      },
+      "1538067150": {
+        "contexts": 295,
+        "namedContexts": 0
+      },
+      "15698641": {
+        "contexts": 294,
+        "namedContexts": 2
+      },
+      "4216589012": {
+        "contexts": 294,
+        "namedContexts": 0
+      },
+      "2390952663": {
+        "contexts": 294,
+        "namedContexts": 0
+      },
+      "579865306": {
+        "contexts": 293,
+        "namedContexts": 0
+      }
+    },
+    "targetArgmax": {
+      "rows": 5286,
+      "eligible": 1147,
+      "noneEligible": 1143
+    },
+    "clips": [
+      {
+        "actor": 2390952663,
+        "life": 1,
+        "tick": 1789,
+        "decision": 130,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 2040990607,
+        "runnerUpUtility": -5.61449,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      },
+      {
+        "actor": 2390952663,
+        "life": 1,
+        "tick": 1802,
+        "decision": 131,
+        "activity": "LanePresence",
+        "option": "NoOverride",
+        "chosen": 0,
+        "utility": 0,
+        "runnerUp": 2040990607,
+        "runnerUpUtility": -5.609672,
+        "eligible": 1,
+        "scope": "planning-admitted target argmax including neutral native-free0; not fire or hit proof"
+      }
+    ],
+    "sequenceGaps": 0,
+    "scope": "Context samples and per-activity argmax only; NOT GunFired, directed-shot, projectile recipient or secured-kill denominators"
+  }
+}
