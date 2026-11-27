@@ -6,4 +6,4 @@ public sealed record PurchaseIntent(uint Pawn,uint Controller,uint Life,int Buil
 public enum PurchaseDisposition { PassUnowned,Suppress,AllowOriginal,Substitute }
 public sealed record PurchaseInterception(PurchaseDisposition Disposition,string? Item,int BuildIndex,string Reason,ulong Attempt=0);
 public sealed record PurchaseReceipt(uint Pawn,uint Controller,uint Life,int BuildIndex,string Item,int AuthoredCost,
-    int WalletBefore,int WalletAfter,int InventoryBefore,int InventoryAfter,bool NativeReturned,bool Acquired,string Reason);
+    int WalletBefore,int WalletAfter,int InventoryBefore,int InventoryAfter,bool Dispatched,bool NativeReturned,bool Acquired,string Reason);
