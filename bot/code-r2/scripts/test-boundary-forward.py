@@ -9,12 +9,18 @@ SCOPE={};exec(compile(ast.Module(body=NODES,type_ignores=[]),'<capture-forward>'
 configure=SCOPE['configure_boundary_capture']
 class Tests(unittest.TestCase):
  def test_off_overrides_inherited_optin(self):
-  e={'N5_BOUNDARY_CAPTURE':'1','N5_UTILITY_BOUNDARY_FILE':'old-file','OTHER':'keep'}
+  e={'N5_BOUNDARY_CAPTURE':'1','N5_UTILITY_BOUNDARY_FILE':'old-file','N5_BOUNDARY_SEATS':'9:9','OTHER':'keep'}
   configure(e,False,'native-aim',None)
   self.assertEqual(e,{'N5_BOUNDARY_CAPTURE':'0','OTHER':'keep'})
  def test_optin_sets_exact_new_path(self):
   e={};configure(e,True,'native-aim',r'C:\run49-utility-boundary.jsonl')
-  self.assertEqual(e,{'N5_BOUNDARY_CAPTURE':'1','N5_UTILITY_BOUNDARY_FILE':r'C:\run49-utility-boundary.jsonl'})
+  self.assertEqual(e,{'N5_BOUNDARY_CAPTURE':'1','N5_BOUNDARY_SEATS':'2:6,3:6','N5_UTILITY_BOUNDARY_FILE':r'C:\run49-utility-boundary.jsonl'})
+ def test_unreviewed_scope_refused(self):
+  for seats in ['','2:1','2:6','2:6,3:6,2:1','*']:
+   with self.assertRaises(RuntimeError):configure({},True,'native-aim','new-file',seats)
+ def test_scope_pinned_over_inherited(self):
+  e={'N5_BOUNDARY_SEATS':'*'};configure(e,True,'native-aim','new-file')
+  self.assertEqual(e['N5_BOUNDARY_SEATS'],'2:6,3:6')
  def test_other_modes_refused(self):
   for mode in ['startup','movement','snapshot','lane','proto','leash','leash-twelve']:
    with self.assertRaises(RuntimeError):configure({},True,mode,'new-file')
@@ -23,7 +29,7 @@ class Tests(unittest.TestCase):
  def test_both_keys_forwarded(self):
   node=next(n for n in TREE.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='ENV_KEYS' for t in n.targets))
   keys=ast.literal_eval(node.value)
-  for k in ['N5_BOUNDARY_CAPTURE','N5_UTILITY_BOUNDARY_FILE']:self.assertEqual(keys.count(k),1)
+  for k in ['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE']:self.assertEqual(keys.count(k),1)
  def test_clear_then_pin_then_wslenv_then_manifest(self):
   main=SOURCE.split('def main():',1)[1]
   a=main.index("not k.upper().startswith('N5_')")
