@@ -293,7 +293,7 @@ internal static partial class LeashingNativeController
             RecordChoiceIdentity(a,i,new((int)choices[i],-1,0));
         }
         AppendPhaseOptions(a);
-        ApplyAntiOscillation(a);
+        ApplyAntiOscillation(a);ApplyKillPreference(a);
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         EmitUtilityWinner(a,selected);
         ObserveAntiOscillation(a,selected);
