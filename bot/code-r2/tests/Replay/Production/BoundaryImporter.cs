@@ -126,7 +126,22 @@ public sealed class BoundaryImporter
             var frame=new ControllerFrame(ControllerFrame.Version,run,actor,life,tick,isPlan?0:1,packet.GetProperty("ordinal").GetInt32(),time,dt,true,true,[],id,
                 Value<int>(state,"Team"),Value<int>(state,"Lane"),Value<LeashMovementExecutor>(state,"Executor"),Checkpoint.Read<PositionEstimate>(Get(state,"Home")),isPlan,isApply,
                 new(actor,Value<int>(state,"Team"),pawn,eye,hp,maximum,alive,pose,range,bullet,cycle,bullets,bind,eyeCaptured),inventory,policy,aim,lanePoints,snaps,false,guardianRange,[]);
-            var actual=ProductionSubject.ExecuteRecorded(frame,profile,state,planned,Get(inputs,"route"));
+            frame=frame with{GuardianRangeCaptured=guardian.ValueKind!=JsonValueKind.Undefined};
+            var readSession=new UtilityBoundaryCapture.Session("Plan.End");
+            var previousSession=UtilityBoundaryCapture.Current;ReplayRow actual;
+            try
+            {
+                UtilityBoundaryCapture.Current=readSession;
+                actual=ProductionSubject.ExecuteRecorded(frame,profile,state,planned,Get(inputs,"route"));
+            }
+            finally{UtilityBoundaryCapture.Current=previousSession;}
+            if(isPlan)
+            {
+                using var observed=JsonDocument.Parse(readSession.Finish(actor,life,0,tick,time).FormatOnWorker());
+                var expectedReads=packet.GetProperty("taps").EnumerateArray().Take(Value<int>(inputs,"utilityTapCount")).ToArray();
+                var actualReads=observed.RootElement.GetProperty("taps").EnumerateArray().ToArray();
+                if(TapeJson.Write(expectedReads)!=TapeJson.Write(actualReads))throw new MissingAnswer("utility read-set/order differs or has unconsumed taps");
+            }
             var expected=Checkpoint.Fields(Get(inputs,"output"));
             var command=Checkpoint.Read<LeashCommand>(Get(expected,"command"));
             if(TapeJson.Write(actual.Intent)!=TapeJson.Write((LeashCommand?)command))return new("DIVERGED",actor,life,tick,phase,[],actual,"Port.Command");
@@ -141,6 +156,8 @@ public sealed class BoundaryImporter
             return new("PASS",actor,life,tick,phase,[],actual,null);
         }
         catch(MissingAnswer error){return Missing(error.Message);}
+        catch(ProductionExecutionException error)
+        {return new("DIVERGED",actor,life,tick,phase,[],null,"production execution threw "+error.GetType().Name+": "+error.Message);}
         catch(Exception error) when(error is KeyNotFoundException or JsonException or InvalidOperationException or ArgumentException)
         {return Missing("unsupported/missing checkpoint shape: "+error.Message);}
     }

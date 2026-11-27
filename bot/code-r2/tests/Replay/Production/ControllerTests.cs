@@ -65,6 +65,13 @@ public static class ControllerTests
         Require(Comparison.Compare(result,result).Verdict=="UNCOVERED","matching missing native answers do not pass");
         var changed=frames.ToArray();changed[0]=changed[0] with {CurTime=456.25f};
         Require(Comparison.Compare(baseline,Execute(changed)).Verdict=="DIVERGED","real source clock change detected");
+        var towerFrame=CoverageScenarios.All().Single(s=>s.Id=="S-TOWER-UNTANKED").Steps[0].Frame with{GuardianRangeCaptured=false};
+        Require(Execute([towerFrame]).Single().Verdict=="UNCOVERED","missing guardian tap is not recorded null");
+        var explicitSnaps=AdditionalScenarios.All().Single().Steps[0].Frame;
+        var phantom=explicitSnaps with{Snaps=[..explicitSnaps.Snaps,explicitSnaps.Snaps[0]]};
+        Require(Execute([phantom]).Single().Verdict=="UNCOVERED","phantom snap answer rejected");
+        var reordered=explicitSnaps with{Snaps=explicitSnaps.Snaps.Reverse().ToArray()};
+        Require(Execute([reordered]).Single().Verdict=="UNCOVERED","reordered snap answers rejected");
         return new{verdict="PASS",checks,rows=baseline.Length,scope="exact extracted production Plan and native-aim Apply utility prefix, actuator tail excluded"};
     }
 }

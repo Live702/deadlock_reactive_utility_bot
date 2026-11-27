@@ -4,6 +4,8 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==1&&args[0]=="recorded-fixture-self-test")
+    {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 0;}
     if(args.Length==1&&args[0]=="checkpoint-self-test")
     {Console.WriteLine(TapeJson.Write(CheckpointTests.Run()));return 0;}
     if(args.Length==4&&args[0]=="boundary-replay")
@@ -35,7 +37,7 @@ try
     }
     if (args.Length == 1 && args[0] == "self-test")
     {
-        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks() })); return 0;
+        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks(), recorded=RecordedFixtureTests.Run() })); return 0;
     }
     if (args.Length == 4 && args[0] == "replay")
     {

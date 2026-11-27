@@ -6,6 +6,9 @@ pins=json.loads((HERE/'source-pins.json').read_text())
 for path,expected in pins['files'].items():
  actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
  if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
+codec=json.loads((HERE/'capture-codec-pin.json').read_text())
+if hashlib.sha256((HERE/'CaptureCodec.Pinned.cs').read_bytes()).hexdigest()!=codec['sha256']:
+ raise SystemExit('UNREVIEWED CAPTURE CODEC HASH DRIFT')
 parts=[];manifest=[]
 def block(path,signature):
  text=(ROOT/path).read_text();start=text.index(signature);opening=text.index('{',start);depth=0

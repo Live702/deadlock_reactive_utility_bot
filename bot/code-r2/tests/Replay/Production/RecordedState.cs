@@ -4,6 +4,7 @@ using MetaBot.Decision;
 using MetaBot.Decision.Activities;
 using MetaBot.Decision.Selection;
 namespace Bot.Replay.Production;
+internal sealed class ProductionExecutionException(Exception error):Exception(error.GetType().Name+": "+error.Message,error);
 internal static partial class ProductionSubject
 {
     private static void RestoreRecorded(Actor a,JsonElement state,JsonElement planned,JsonElement route)
@@ -64,7 +65,8 @@ internal static partial class ProductionSubject
         var a=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io");Actors[f.Actor]=a;
         RestoreRecorded(a,state,planned,route);
         // Execute must retain the explicitly restored state, not reinitialise it from scenario defaults.
-        return Execute(f with{Reset=false},profile);
+        try{return Execute(f with{Reset=false},profile);}
+        catch(Exception error) when(error is not MissingAnswer){throw new ProductionExecutionException(error);}
     }
     internal static ReplayRow ExecuteRecordedCommand(ControllerFrame f,JsonElement profile,JsonElement state,JsonElement planned,JsonElement route,
         bool basePresent,bool guardStopped,bool windowEnded,bool pawnResolved,bool pawnValid,bool pawnAlive)
