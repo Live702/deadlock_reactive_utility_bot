@@ -1,0 +1,90 @@
+{
+  "source": "7636517",
+  "goldenSHA256": "a19780c3c334b6020ba38e8ca6d3171e6b29797497ec94b771eb32bcc49d0508",
+  "rows": 43,
+  "results": [
+    {
+      "id": "L5",
+      "exit": 1,
+      "verdict": "KILLED",
+      "differences": [
+        {
+          "scenario": "S-STRUCT-ROUTE",
+          "Verdict": "DIVERGED",
+          "Difference": "$trace.Controller.positions[1].Attractor.value"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "L9",
+      "exit": 1,
+      "verdict": "KILLED",
+      "differences": [
+        {
+          "scenario": "S-STRUCT-ROUTE",
+          "Verdict": "DIVERGED",
+          "Difference": "$trace.Controller.positions[1].Attractor.value"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "T14",
+      "exit": 1,
+      "verdict": "KILLED",
+      "differences": [
+        {
+          "scenario": "S-STOMP",
+          "Verdict": "DIVERGED",
+          "Difference": "$trace.Selection.Score"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "T06",
+      "exit": 1,
+      "verdict": "KILLED",
+      "differences": [
+        {
+          "scenario": "S-TOWER-UNTANKED",
+          "Verdict": "DIVERGED",
+          "Difference": "$trace.Selection.Key.Target"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "T07",
+      "exit": 1,
+      "verdict": "KILLED",
+      "differences": [
+        {
+          "scenario": "S-TARGET-TIE",
+          "Verdict": "DIVERGED",
+          "Difference": "$trace.Selection.Key.Target"
+        }
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "T08",
+      "exit": 1,
+      "verdict": "KILLED",
+      "differences": [
+        {
+          "scenario": "S-TARGET-TWO-DIST",
+          "Verdict": "DIVERGED",
+          "Difference": "$trace.Selection.Key.Target"
+        }
+      ],
+      "stderr": ""
+    }
+  ],
+  "scope": "constructed original-source control; coverageWitness stripped; not recorded runtime proof",
+  "sourceFiles": {
+    "CoverageScenarios.cs": "e265d4b0c1c288c823310b68604a19837ed2432d7a09588771349a08cfef68dd",
+    "CoverageState.cs": "5adadfdda38fb87f49b567c95c47125c3dc5cc2c25760475f7463562b288c39c"
+  }
+}
