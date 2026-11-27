@@ -1,0 +1,31 @@
+test_hitch_allowance_scales_by_actual_window_with_floor_and_minimum (test_gate.AmendedFrameTests.test_hitch_allowance_scales_by_actual_window_with_floor_and_minimum) ... ok
+test_smoke_does_not_inherit480s_hitch_allowance (test_gate.AmendedFrameTests.test_smoke_does_not_inherit480s_hitch_allowance) ... ok
+test_actor_generation_change_cannot_bridge_stationary_window (test_gate.GateTests.test_actor_generation_change_cannot_bridge_stationary_window) ... ok
+test_configuration_or_capture_gap_incomplete (test_gate.GateTests.test_configuration_or_capture_gap_incomplete) ... ok
+test_error_witness_blocks (test_gate.GateTests.test_error_witness_blocks) ... ok
+test_every_lane_rule (test_gate.GateTests.test_every_lane_rule) ... ok
+test_existing_count_increase_only_review (test_gate.GateTests.test_existing_count_increase_only_review) ... ok
+test_existing_output_is_refused_without_touching_it (test_gate.GateTests.test_existing_output_is_refused_without_touching_it) ... ok
+test_far_goal_30_boundary (test_gate.GateTests.test_far_goal_30_boundary) ... ok
+test_frame_bars_and_count (test_gate.GateTests.test_frame_bars_and_count) ... ok
+test_frame_window_tick_boundary_and_aggregation (test_gate.GateTests.test_frame_window_tick_boundary_and_aggregation) ... ok
+test_front_bounds_cover_all_lane_time_without_hiding_unknown (test_gate.GateTests.test_front_bounds_cover_all_lane_time_without_hiding_unknown) ... ok
+test_front_exact_selection_join_and_advancing_rate (test_gate.GateTests.test_front_exact_selection_join_and_advancing_rate) ... ok
+test_front_regression_is_step5_not_automatic_post_landing_rule (test_gate.GateTests.test_front_regression_is_step5_not_automatic_post_landing_rule) ... ok
+test_hops_increase_blocks_existing_kind (test_gate.GateTests.test_hops_increase_blocks_existing_kind) ... ok
+test_new_detector_kind_blocks (test_gate.GateTests.test_new_detector_kind_blocks) ... ok
+test_preexisting_hitch_requires_supported_envelope (test_gate.GateTests.test_preexisting_hitch_requires_supported_envelope) ... ok
+test_removed_p95_relative_rule_and_new_p99_bar (test_gate.GateTests.test_removed_p95_relative_rule_and_new_p99_bar) ... ok
+test_self_check_is_delta_only_with_bad_baseline_recorded (test_gate.GateTests.test_self_check_is_delta_only_with_bad_baseline_recorded) ... ok
+test_self_zero (test_gate.GateTests.test_self_zero) ... ok
+test_stale_front_and_respawn_break_intervals (test_gate.GateTests.test_stale_front_and_respawn_break_intervals) ... ok
+test_unknown_not_zero_or_pass (test_gate.GateTests.test_unknown_not_zero_or_pass) ... ok
+test_unknown_share_ten_point_boundary (test_gate.GateTests.test_unknown_share_ten_point_boundary) ... ok
+test_unmapped_frame_clocks_are_not_silently_dropped (test_gate.GateTests.test_unmapped_frame_clocks_are_not_silently_dropped) ... ok
+test_vendored_readers_match_original_definitions (test_gate.GateTests.test_vendored_readers_match_original_definitions) ... ok
+test_weighted_quantile_is_time_not_sample_count (test_gate.GateTests.test_weighted_quantile_is_time_not_sample_count) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.067s
+
+OK

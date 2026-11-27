@@ -1,0 +1,67 @@
+{
+  "run48Full480": {
+    "ticks": 29774,
+    "firstPlanTick": 94,
+    "lowerTick": 1024,
+    "p95": 4.347200000000001,
+    "p99": 6.073499999999986,
+    "maximum": 55.068100000000044,
+    "over15_6": 3,
+    "hitches": [
+      {
+        "tick": 1794,
+        "nativeTime": 28.03125,
+        "gameClock": 26.765625,
+        "totalMs": 16.1491
+      },
+      {
+        "tick": 9867,
+        "nativeTime": 154.17188,
+        "gameClock": 152.90625,
+        "totalMs": 55.068100000000044
+      },
+      {
+        "tick": 17524,
+        "nativeTime": 273.8125,
+        "gameClock": 272.546875,
+        "totalMs": 39.51730000000001
+      }
+    ],
+    "longestHitchRun": 1,
+    "unmappedFrames": 0,
+    "scope": "tick>=max(1024,firstPlanTick), matched GameClock window; aggregate measured deltas, no wall-clock filtering"
+  },
+  "run48First60": {
+    "ticks": 2898,
+    "firstPlanTick": 94,
+    "lowerTick": 1024,
+    "p95": 3.5596,
+    "p99": 5.2537,
+    "maximum": 16.1491,
+    "over15_6": 1,
+    "hitches": [
+      {
+        "tick": 1794,
+        "nativeTime": 28.03125,
+        "gameClock": 26.765625,
+        "totalMs": 16.1491
+      }
+    ],
+    "longestHitchRun": 1,
+    "unmappedFrames": 0,
+    "scope": "tick>=max(1024,firstPlanTick), matched GameClock window; aggregate measured deltas, no wall-clock filtering"
+  },
+  "run50First60": {
+    "ticks": 2892,
+    "firstPlanTick": 90,
+    "lowerTick": 1024,
+    "p95": 2.4783,
+    "p99": 3.5192000000000014,
+    "maximum": 11.7319,
+    "over15_6": 0,
+    "hitches": [],
+    "longestHitchRun": 0,
+    "unmappedFrames": 0,
+    "scope": "tick>=max(1024,firstPlanTick), matched GameClock window; aggregate measured deltas, no wall-clock filtering"
+  }
+}

@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Bind held plans to verified staging. No prepare/watch path can launch a game."""
+import argparse,datetime,hashlib,importlib.util,json,os,subprocess,sys,time
+from pathlib import Path
+from paired_profile import PROJECT,sha,read,source_guard,stage_guard,install_bundle
+TOOL=Path(__file__).resolve().parents[1]
+BASELINE=PROJECT/'bot-6871/logs/run48-6871-2026.11.26-17.13.01'
+FRAME=dict(authority='n2 2026.11.26-22.35.12',seconds=480,window='tick>=max(1024,firstPlanTick)',p95Ms=5,p99Ms=7.07,maxMs=55.07,hitchThresholdMs=15.6,hitchAllowance='max(3,floor(3*actualInWindowSeconds/480))',maxConsecutiveHitches=3,startupReportedSeparately=True)
+def write_new(path,value):
+ with Path(path).open('x') as f:json.dump(value,f,indent=2);f.write('\n')
+def versions(path):
+ import re
+ return dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',Path(path).read_text(),re.M))
+def bind(prep,runtime):
+ prep=Path(prep);runtime=Path(runtime);recipe=read(prep/'recipes.json')
+ if subprocess.check_output(['git','-C',str(TOOL),'rev-parse','HEAD'],text=True).strip()!=recipe['toolingCommit']:raise ValueError('Preparation tooling commit drift')
+ for path,wanted in recipe['toolingPins'].items():
+  if sha(path)!=wanted:raise ValueError('Preparation code pin drift')
+ stagepath=runtime/'prep/staging-receipt.json';stage=read(stagepath)
+ build=versions(runtime/'server/game/citadel/steam.inf')['ServerVersion']
+ live=versions('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/steam.inf')
+ if any(live.get(k)!=build for k in ('ClientVersion','ServerVersion')):raise ValueError('Settled staging/live parity not ready')
+ if Path(stage['runtimeRoot']).resolve()!=runtime.resolve() or not stage['status'].startswith('STAGING_COMPLETE'):raise ValueError('Verified stage receipt absent')
+ artifacts={row['path']:row['sha256'] for row in stage['artifacts']};fp=runtime/'prep/file_preflight.py'
+ if sha(fp)!=artifacts['prep/file_preflight.py']:raise ValueError('Stage code pin drift')
+ out=prep/('bound-'+build+'-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S'));out.mkdir(exist_ok=False)
+ results=[]
+ for role in recipe['activeRuns']:
+  number=recipe['runNumbers'][role]
+  source=recipe[role]['source'];label='run'+str(number)+'-'+build+'-'+datetime.datetime.now().strftime('%Y.%m.%d-%H.%M.%S')
+  plan=dict(schema='n5-settled-held-run-v1',role=role,runNumber=number,numberProvisional=False,label=label,status='HELD_NO_LAUNCH',launchAuthorized=False,source=source,
+    runtime=dict(root=str(runtime.resolve()),build=int(build),executable=stage['executable'],executableWindows=stage['executableWindows']),
+    staging=dict(receipt=str(stagepath),receiptSHA256=sha(stagepath),filePreflight=str(fp),filePreflightSHA256=sha(fp),pinManifestSHA256=stage['preflight']['pinManifestSHA256']),
+    bundle=recipe[role].get('bundle'),sourceSignature=recipe['post-landing']['sourceSignature'],smokeCriteria=recipe['smokeCriteria'],frameEnvelope=FRAME,durationSeconds=480,mode='native-aim',recorder='OFF',joinable=True,connect='connect 127.0.0.1:27067',
+    personas={'2':'leash-aggressive','3':'leash-cautious'},executors={'2':'ours','3':'valve'},toolingCommit=subprocess.check_output(['git','-C',str(TOOL),'rev-parse','HEAD'],text=True).strip(),
+    announcement='JOINABLE: RUN 52: settled-version smoke, original run48,6bots,recorderOFF; at READY connect127.0.0.1:27067' if role=='smoke' else 'RUN '+str(number)+': modular refactor steps 0-4, should play exactly like run 48',
+    gate=dict(script=str(TOOL/'scripts/compare-postlanding-run.py'),sha256=sha(TOOL/'scripts/compare-postlanding-run.py'),source='9433d44',baseline=str(BASELINE),seconds=480,mode='post-landing',reportOnly=role=='smoke'),
+    releaseRequirements=['n1 current-version exact-path firewall PASS','n1 pre-launch announcement and explicit release','n2 final L4 signature' if role=='post-landing' else 'n2 smoke specification22.28.54'])
+  proof=stage_guard(plan,prospective=role=='post-landing');plan['fileDryRun']=proof
+  path=out/(role+'.json');write_new(path,plan);(path.with_suffix('.sha256')).write_text(sha(path)+'\n')
+  dry=non_firewall_dry(plan,path,out);write_new(out/(role+'-non-firewall.json'),dry);results.append(str(path))
+ write_new(out/'READY.json',dict(status='READY_HELD_N1_FIREWALL_AND_RELEASE',plans=results,firewall='PENDING_N1',serverLaunched=False,sourceSignature=recipe['post-landing']['sourceSignature']))
+ return out
+
+class FirewallDeferred(Exception):pass
+
+def non_firewall_dry(plan,path,out):
+ import fcntl
+ # Source/file/prospective bundle validation already ran in bind.
+ previous=dict(os.environ);os.environ.update(child_env(plan,path))
+ spec=importlib.util.spec_from_file_location('dry_settled_runtime',TOOL/'scripts/runtime-settled.py');h=importlib.util.module_from_spec(spec);spec.loader.exec_module(h)
+ original_run=subprocess.run;original_argv=sys.argv;calls=[];captured=None
+ def readonly(argv,*args,**kwargs):
+  calls.append(list(map(str,argv)))
+  if str(argv[0])=='powershell.exe' and '-File' in argv and any(str(x).endswith('assert-runtime.ps1') for x in argv):raise FirewallDeferred()
+  if Path(str(argv[0])).name not in ('git','wslpath'):raise ValueError('Unexpected dry subprocess refused: '+str(argv[0]))
+  return original_run(argv,*args,**kwargs)
+ label=plan['label']+'-dry';h.verify_profile_staging=lambda:stage_guard(plan,prospective=plan['role']=='post-landing')
+ try:
+  subprocess.run=readonly;sys.argv=['runtime-settled.py','480',label,'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  try:h.main()
+  except FirewallDeferred:captured=read(Path(plan['runtime']['root'])/'logs'/(label+'-manifest.json'))
+  if captured is None:raise ValueError('Dry run did not reach deferred firewall boundary')
+ finally:subprocess.run=original_run;sys.argv=original_argv;os.environ.clear();os.environ.update(previous)
+ if captured['effectiveN5'].get('N5_BOUNDARY_CAPTURE')!='0' or captured['effectiveN5'].get('N5_NATIVE_MOVEMENT_CAPTURE')!='0':raise ValueError('Recorder not OFF')
+ gate=PROJECT/'bot-swap.gate'
+ if (PROJECT/'bot-swap.lock').exists():raise ValueError('Swap/recovery hold')
+ with gate.open('r') as stream:fcntl.flock(stream,fcntl.LOCK_SH|fcntl.LOCK_NB);fcntl.flock(stream,fcntl.LOCK_UN)
+ exe=plan['runtime']['executableWindows'];quote=lambda x:"'"+x.replace("'","''")+"'"
+ observer=Path(plan['runtime']['root'])/'prep'/('guards-'+str(plan['runtime']['build']))/'observe-runtime.ps1'
+ observed=subprocess.run(['powershell.exe','-NoProfile','-Command','& {\n'+observer.read_text()+'\n} -ExpectedExecutable '+quote(exe)],capture_output=True,text=True,timeout=30)
+ if observed.returncode:raise ValueError('Read-only observer failed: '+observed.stderr)
+ observation=json.loads(observed.stdout.lstrip('\ufeff'))
+ if observation['owned'] or observation['clients']:raise ValueError('Isolated process slot busy')
+ slots=subprocess.run(['powershell.exe','-NoProfile','-Command',"$p=@(Get-CimInstance Win32_Process | Where-Object {$_.Name -eq 'deadworks.exe'} | Select-Object ProcessId,ExecutablePath); ConvertTo-Json -InputObject $p -Compress"],capture_output=True,text=True,timeout=30)
+ if slots.returncode or json.loads(slots.stdout.lstrip('\ufeff')):raise ValueError('Server slot busy or unknown')
+ chain=h.certificate_hosts();names=sorted(set(['api.steampowered.com',*chain['hosts']]));namesfile=out/'dns-names.json';write_new(namesfile,names)
+ resolverfile=Path(plan['runtime']['root'])/'prep'/('guards-'+str(plan['runtime']['build']))/'steam-reresolution.py';rs=importlib.util.spec_from_file_location('settled_dns',resolverfile);rm=importlib.util.module_from_spec(rs);rs.loader.exec_module(rm)
+ win=lambda p:subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
+ resolver=rm.WindowsDnsResolver(win(resolverfile.with_name('resolve-allowed-dns.ps1')),win(namesfile),names);dns={}
+ for host in ['api.steampowered.com','api.deadworks.net',*chain['hosts']]:
+  answer=resolver.launch(host)
+  if not any(row['addresses'] for row in answer['answers']):raise ValueError('Windows DNS empty: '+host)
+  dns[host]=answer
+ oldroot=h.ROOT;h.ROOT=Path(plan['runtime']['root'])
+ prefixes=h.valve_prefixes(out/'network');h.ROOT=oldroot
+ write_new(out/'tls-dns-prefixes.json',dict(tls=chain,dns=dns,prefixes=prefixes))
+ write_new(out/'harness-dry.json',captured)
+ return dict(status='PASS_NON_FIREWALL',firewall='NOT_QUERIED',serverLaunched=False,pluginInstalled=False,observer=observation,allServerSlotsFree=True,lease='PASS',tls='PASS',windowsDNS='PASS',AS32590='PASS',subprocessesBeforeFirewall=calls)
+
+def notify_ready(out):
+ ready=read(out/'READY.json');body='To n1 cc n2/n3: signed L4 combined RUN52 preparation READY HELD. '+str(out)+'/READY.json. All non-firewall dry guards PASS; no plugin installed/server launched. n2 23.04 consolidation: one480s JOINABLE run includes7smokecriteria, recorderOFF, run48config; gate9433d44 with22.35framebar. Announcement: RUN 52: modular refactor steps 0-4, should play exactly like run 48. USER exact-path firewall rule+n1check/announcement/release still required. Plans: '+str(ready['plans'])
+ subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 settled RUN52 READY HELD all nonfirewall guardsPASS'],input=body,text=True,check=True)
+
+def child_env(plan,path):
+ env=dict(os.environ);env.update(N5_RUNTIME_PROFILE=str(Path(path).resolve()),N5_RUNTIME_PROFILE_SHA256=sha(path),N5_RUNTIME_ROOT=plan['runtime']['root'],N5_SOURCE_ROOT=plan['source']['root'],N5_CANDIDATE_COMMIT=plan['source']['commit'],N5_LEASH_TEAM2_EXECUTOR='ours',N5_LEASH_TEAM3_EXECUTOR='valve');return env
+
+def launch(path,firewall,release,announcement,signature):
+ plan=read(path)
+ if not firewall or not release or not announcement or plan['role']=='post-landing' and not signature:raise ValueError('HELD: required operator/firewall/signature references absent')
+ for p in [firewall,release,announcement,*([signature] if signature else [])]:
+  if not Path(p).is_file():raise ValueError('Operator reference missing')
+ proof=read(firewall)
+ if proof.get('passed') is not True or proof.get('expectedExecutable','').casefold()!=plan['runtime']['executableWindows'].casefold() or not any(r.get('qualifyingBlock') for r in proof.get('rules',[])):raise ValueError('Exact-path n1 firewall proof absent')
+ if subprocess.check_output(['git','-C',str(TOOL),'rev-parse','HEAD'],text=True).strip()!=plan['toolingCommit'] or subprocess.check_output(['git','-C',str(TOOL),'status','--porcelain'],text=True).strip():raise ValueError('Tooling pin/cleanliness drift')
+ if plan['role']=='post-landing' and (Path(signature).resolve()!=Path(plan['sourceSignature']['path']).resolve() or sha(signature)!=plan['sourceSignature']['sha256']):raise ValueError('Wrong signed L4 reference')
+ if sha(path)!=Path(path).with_suffix('.sha256').read_text().strip():raise ValueError('Held plan hash drift')
+ sys.path.insert(0,str(Path('/tmp/n5-6871-swap/scripts')))
+ import importlib.util
+ leasefile=Path('/tmp/n5-6871-swap/scripts/lock-aware-launch.py')
+ if sha(leasefile)!='65fac11121fdb423dcbe13b91063d0134f32430a6f81532237573cd6d50c2c4f':raise ValueError('Shared lease drift')
+ spec=importlib.util.spec_from_file_location('lease',leasefile);lease=importlib.util.module_from_spec(spec);spec.loader.exec_module(lease)
+ with lease.lease(PROJECT):
+  # Fresh unchanged firewall/process guard BEFORE any scoped plugin installation.
+  guard=Path(plan['runtime']['root'])/'prep'/('guards-'+str(plan['runtime']['build']))/'assert-runtime.ps1'
+  output=Path(plan['runtime']['root'])/'prep'/(plan['label']+'-install-guard.json')
+  win=lambda p:subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
+  checked=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',plan['runtime']['executableWindows'],'-OutputFile',win(output)],capture_output=True,text=True)
+  if checked.returncode or read(output).get('passed') is not True:raise ValueError('Fresh firewall/process guard refused; no installation or launch')
+  install_bundle(plan,Path(plan['runtime']['root'])/'prep'/(plan['label']+'-bundle-backup'))
+  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),'480',plan['label'],'--mode','native-aim','--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
+  if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
+  compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds','480','--gate','post-landing','--output',str(prefix)+'-comparison.json'])
+  write_new(Path(str(prefix)+'-comparison-exit.json'),dict(runtimeExit=result.returncode,gateExit=compared.returncode,reportOnly=gate['reportOnly'],rawDifferencesRetained=True))
+  return result.returncode or (0 if gate['reportOnly'] else compared.returncode)
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--prep',type=Path);p.add_argument('--bind-runtime',type=Path);p.add_argument('--watch',action='store_true');p.add_argument('--launch-plan',type=Path);p.add_argument('--firewall-evidence');p.add_argument('--n1-release');p.add_argument('--announcement');p.add_argument('--l4-signature');a=p.parse_args()
+ if a.launch_plan:return launch(a.launch_plan,a.firewall_evidence,a.n1_release,a.announcement,a.l4_signature)
+ if not a.prep:p.error('prep required')
+ if a.bind_runtime:print(bind(a.prep,a.bind_runtime));return 0
+ if not a.watch:p.error('explicit bind or prepare-only watch required')
+ while True:
+  for stage in sorted(PROJECT.glob('bot-*/prep/staging-receipt.json'),reverse=True):
+   try:
+    out=bind(a.prep,stage.parents[1]);notify_ready(out);print('PREPARED_NO_LAUNCH',out,flush=True);return 0
+   except Exception as e:
+    status=a.prep/'WATCH_STATUS.json';temporary=status.with_suffix('.partial');temporary.write_text(json.dumps(dict(status='WAITING_VERIFIED_SETTLED_STAGING',lastStage=str(stage),reason=str(e),serverLaunched=False,utc=datetime.datetime.now(datetime.timezone.utc).isoformat())));temporary.replace(status)
+  time.sleep(30)
+if __name__=='__main__':raise SystemExit(main())

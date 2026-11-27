@@ -1,0 +1,39 @@
+{
+  "schema": "n6-postlanding-gate-artifacts-v1",
+  "testedCommit": "3cdba2791f5a8d0c7145b561bd9ecf3ae3486ffc",
+  "scriptSHA256": "21066500321822bd05350a74d96337039d2b1fc2e7489a32c4cf6bffb0d99087",
+  "files": {
+    "frame-windows.json": {
+      "bytes": 1699,
+      "sha256": "acbc7b340e5d44a90217fcd31b5ae607a606d556805171682050da1e3fcb8bf4"
+    },
+    "front-evidence-coverage.csv": {
+      "bytes": 1447,
+      "sha256": "0cdca661847141ba8ca98f767bb1761f6d91a5a6ad772a7b3de3be671ba87e10"
+    },
+    "per-seat.csv": {
+      "bytes": 6817,
+      "sha256": "fc51d78b9c7757dd26bb216b395c2c4f9ee0a93cc6876c37e93b9f0f755a29b7"
+    },
+    "run50-postlanding-classification.json": {
+      "bytes": 52906,
+      "sha256": "eaf5043b9bd201bd0e96d831fd27ba81f0d8e066a0f8b8570685a0f684ae2586"
+    },
+    "run50-vs48-60s.json.gz": {
+      "bytes": 17853,
+      "sha256": "2465a094f7682e3bd88cd3a7eb5aed7d8e235d35f585e7ae20f55f6d41877df7"
+    },
+    "self48-480s.json.gz": {
+      "bytes": 46591,
+      "sha256": "ea6b015d1c188813cca76055972a4768dd80eb4eac5819db5672878c514d60c2"
+    },
+    "unit-tests.log": {
+      "bytes": 2863,
+      "sha256": "e3581c9333b12f49c2a58dc45e87a052c36a7d215218e6a0d0011216da91b033"
+    },
+    "validation.json": {
+      "bytes": 1081,
+      "sha256": "6d6c5c0e48dc01b703070303831f260d13a41cc118d0ad5e7f6da4ac37d34eb3"
+    }
+  }
+}

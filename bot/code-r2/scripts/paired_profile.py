@@ -1,0 +1,80 @@
+"""Read-only profile verification plus explicitly released isolated bundle install."""
+import copy,hashlib,importlib.util,json,re,shutil,subprocess
+from pathlib import Path
+PROJECT=Path('/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1')
+PLUGIN='game/bin/win64/managed/plugins/'
+GENERATED={'game/bin/win64/configs/AdminPlugin/AdminPlugin.jsonc','game/bin/win64/configs/content_hashes.json','game/bin/win64/configs/penalties/penalties.jsonc','game/bin/win64/configs/permissions/generated/AdminPlugin.jsonc','game/bin/win64/configs/permissions/generated/FirstBot.jsonc','game/bin/win64/configs/permissions/generated/deadworks.jsonc','game/bin/win64/configs/permissions/overrides.jsonc','game/bin/win64/configs/permissions/players.jsonc','game/bin/win64/configs/permissions/roles.jsonc','game/citadel/cfg/boot.vcfg'}
+BUNDLE={'FirstBot.dll','FirstBot.deps.json','FirstBot.runtimeconfig.json','Bot.Contracts.dll','Bot.Host.dll','Bot.Perception.dll','Microsoft.Extensions.DependencyInjection.dll','Microsoft.Extensions.DependencyInjection.Abstractions.dll'}
+def sha(path):
+ with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def read(path):return json.loads(Path(path).read_text(encoding='utf-8-sig'))
+def root_guard(plan):
+ version=str(plan['runtime']['build']);root=Path(plan['runtime']['root']).resolve()
+ if not re.fullmatch('[0-9]+',version) or root!=PROJECT/('bot-'+version):raise ValueError('Wrong settled runtime root')
+ if Path(plan['runtime']['executable']).resolve()!=root/'server/game/bin/win64/deadworks.exe':raise ValueError('Wrong exact executable')
+ return root
+
+def source_guard(plan):
+ source=Path(plan['source']['root'])
+ if subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()!=plan['source']['commit']:raise ValueError('Source commit drift')
+ if subprocess.check_output(['git','-C',str(source),'status','--porcelain'],text=True).strip():raise ValueError('Source worktree dirty')
+ if sha(source/'FirstBot/bin/Release/net10.0/FirstBot.dll')!=plan['source']['pluginSHA256']:raise ValueError('Source DLL drift')
+ for name,wanted in plan['source']['configSHA256'].items():
+  if sha(source/name)!=wanted:raise ValueError('Run48 configuration drift: '+name)
+ if plan['role']=='post-landing':
+  if set(plan['bundle']['files'])!=BUNDLE:raise ValueError('Incomplete L4 resolver bundle')
+  for name,fact in plan['bundle']['files'].items():
+   file=Path(plan['bundle']['root'])/name
+   if sha(file)!=fact['sha256'] or file.stat().st_size!=fact['bytes']:raise ValueError('Frozen bundle drift: '+name)
+  deps=read(Path(plan['bundle']['root'])/'FirstBot.deps.json')['libraries']
+  for name in ('Microsoft.Extensions.DependencyInjection','Microsoft.Extensions.DependencyInjection.Abstractions'):
+   if name+'/10.0.0' not in deps:raise ValueError('DI10.0.0 dependency pin missing')
+
+def stage_guard(plan,installed=False,prospective=False):
+ root=root_guard(plan);source_guard(plan);stage=plan['staging']
+ if sha(stage['receipt'])!=stage['receiptSHA256']:raise ValueError('Staging receipt drift')
+ if sha(stage['filePreflight'])!=stage['filePreflightSHA256']:raise ValueError('Staging verifier drift')
+ spec=importlib.util.spec_from_file_location('settled_files',stage['filePreflight']);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+ if sha(root/'prep/staging-pins.json')!=stage['pinManifestSHA256']:raise ValueError('Staging pins drift')
+ pins=m.read_pins();adjusted=copy.deepcopy(pins)
+ if plan['role']=='post-landing' and (installed or prospective):
+  for name,fact in plan['bundle']['files'].items():
+   relative=PLUGIN+name;adjusted['files'][relative]={'bytes':fact['bytes'],'sha256':fact['sha256']}
+   if relative not in adjusted['hashOnEveryPreflight']:adjusted['hashOnEveryPreflight'].append(relative)
+ observed=m.collect(root,adjusted if installed else pins)
+ # Native-generated stores are presence-only: never open, copy or hash them.
+ observed['inventoryErrors']=[e for e in observed['inventoryErrors'] if not(e.startswith('extra:') and e[6:] in GENERATED)]
+ if prospective:
+  m.validate(observed,pins) # Cannot hide any unrelated drift in the future-state projection.
+
+  # Dry-run only: validate the exact reviewed future plugin state without
+  # replacing the smoke DLL or creating any file in the server copy.
+  observed=copy.deepcopy(observed)
+  for name,fact in plan['bundle']['files'].items():observed['files'][PLUGIN+name]={'bytes':fact['bytes'],'sha256':fact['sha256']}
+  observed['inventoryErrors']=[]
+  m.validate(observed,adjusted)
+ else:m.validate(observed,adjusted)
+ versions=observed['versions'];expected=str(plan['runtime']['build'])
+ if any(versions[s].get(k)!=expected for s in ('live','isolated') for k in ('ClientVersion','ServerVersion')):raise ValueError('Live/isolated settled version mismatch')
+ return dict(status='PROSPECTIVE_BUNDLE_GUARD_PASS_NOT_INSTALLED' if prospective else 'ACTUAL_FILE_GUARD_PASS',versions=versions,files=len(observed['files']),serverWrites=False)
+
+def install_bundle(plan,backup):
+ """Called ONLY inside the lease after the fresh exact firewall/slot guard."""
+ if plan['role']!='post-landing':return
+ stage_guard(plan,installed=False);backup=Path(backup);root=root_guard(plan)
+ if not backup.resolve().is_relative_to((root/'prep').resolve()):raise ValueError('Backup outside isolated prep')
+ backup.mkdir(exist_ok=False);installed=[]
+ try:
+  for name,fact in plan['bundle']['files'].items():
+   target=root/'server'/PLUGIN/name;source=Path(plan['bundle']['root'])/name
+   existed=target.exists()
+   if existed:shutil.copy2(target,backup/name)
+   incoming=backup/(name+'.incoming');shutil.copyfile(source,incoming)
+   if sha(incoming)!=fact['sha256']:raise ValueError('Incoming bundle hash mismatch')
+   target.parent.mkdir(parents=True,exist_ok=True);incoming.replace(target);installed.append((target,existed))
+  stage_guard(plan,installed=True)
+ except BaseException:
+  for target,existed in reversed(installed):
+   if existed:shutil.copy2(backup/target.name,target)
+   else:target.unlink()
+  raise
