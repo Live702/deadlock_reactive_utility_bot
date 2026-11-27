@@ -111,6 +111,7 @@ internal static class RecordedFixtureTests
         Verdict(ProductionSubject.RecordConstructedPlan(retained:true,actualHooks:true).Packet,"PASS","actual n8 hook ninth snap");
         Verdict(Changed(node=>{var tap=node["taps"]!.AsArray().First(t=>t!["name"]!.GetValue<string>()=="GlobalVars.CurTime")!;tap["value"]=1;}),"UNCOVERED","clock answer disagrees with entry");
         Verdict(Changed(node=>node["taps"]![0]!["name"]="unknown-native-read"),"UNCOVERED","unknown tap vocabulary");
+        Verdict(Changed(node=>node["inputs"]!["ConstructedSnapOracle"]="first-null-then-query-plus12"),"UNCOVERED","recorded packet cannot enable constructed oracle");
         return new{verdict="PASS",checks,evidence=directory,readVocabulary=ReadVocabulary.Version,scope="provider-backed real Plan recording and pointwise replay; not native/game/perception coverage"};
     }
 }

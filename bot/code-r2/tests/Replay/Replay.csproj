@@ -25,8 +25,9 @@
     <AssemblyMetadata Include="GoldenIndexSHA256" Value="$(GoldenIndexSHA256)" />
     <AssemblyMetadata Include="ReadVocabularySHA256" Value="$(ReadVocabularySHA256)" />
     <None Update="Production/read-vocabulary-v1.json" CopyToOutputDirectory="PreserveNewest" TargetPath="read-vocabulary-v1.json" />
-    <None Update="Production/Goldens/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens/%(Filename)%(Extension)" />
+    <None Update="Production/Goldens/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens-0.2.0/%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup><None Update="Production/Goldens-v0.3.0/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens/%(Filename)%(Extension)" /></ItemGroup>
   <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />

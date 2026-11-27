@@ -67,7 +67,13 @@ public static class ControllerTests
         Require(Comparison.Compare(baseline,Execute(changed)).Verdict=="DIVERGED","real source clock change detected");
         var towerFrame=CoverageScenarios.All().Single(s=>s.Id=="S-TOWER-UNTANKED").Steps[0].Frame with{GuardianRangeCaptured=false};
         Require(Execute([towerFrame]).Single().Verdict=="UNCOVERED","missing guardian tap is not recorded null");
-        var explicitSnaps=AdditionalScenarios.All().Single().Steps[0].Frame;
+        var oracle=AdditionalScenarios.All().Single().Steps[0].Frame;
+        var lane=new LaneGeometry(1,2,oracle.LanePoints,"constructed query fixture");
+        var front=Estimate.From(lane.ProjectXY(new(700,0,0),2).Progress,SourceId.Admission);
+        var behind=MetaBot.Decision.Positioning.PositionAttractors.BehindFront(lane,2,front,Estimate.From(100,SourceId.OwnNative));
+        var progress=Estimate.From(lane.ProjectXY(behind.Value,2).Progress,SourceId.Assessment);
+        Vector3[] proposals=new Vector3[8];MetaBot.Decision.Positioning.PositionAttractors.LaneCandidates(lane,2,progress,Vector3.Zero,200,proposals);
+        var explicitSnaps=oracle with{ConstructedSnapOracle=null,Snaps=proposals.Select((point,i)=>new SnapAnswer(point,250,0,i==0?null:point+new Vector3(12,0,0))).ToArray()};
         var phantom=explicitSnaps with{Snaps=[..explicitSnaps.Snaps,explicitSnaps.Snaps[0]]};
         Require(Execute([phantom]).Single().Verdict=="UNCOVERED","phantom snap answer rejected");
         var reordered=explicitSnaps with{Snaps=explicitSnaps.Snaps.Reverse().ToArray()};

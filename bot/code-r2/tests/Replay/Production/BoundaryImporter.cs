@@ -90,7 +90,11 @@ public sealed class BoundaryImporter
         {
             if(packet.GetProperty("schema").GetString()!="utility-boundary-v1")throw new InvalidDataException("Boundary packet schema");
             if(!packet.GetProperty("complete").GetBoolean()||packet.GetProperty("missingInputs").GetArrayLength()!=0)return Missing("producer incomplete");
-            var inputs=packet.GetProperty("inputs");var clocks=Get(inputs,"clocks");
+            var inputs=packet.GetProperty("inputs");
+            if(packet.EnumerateObject().Any(p=>p.Name.Equals("ConstructedSnapOracle",StringComparison.OrdinalIgnoreCase))||
+                Checkpoint.Fields(inputs).EnumerateObject().Any(p=>p.Name.Equals("ConstructedSnapOracle",StringComparison.OrdinalIgnoreCase)))
+                return Missing("constructed SDK oracle forbidden in recorded packet");
+            var clocks=Get(inputs,"clocks");
             if(Value<int>(clocks,"nativeTickCount")!=tick)throw new MissingAnswer("native tick/header mismatch");
             float time=Value<float>(clocks,"curTime"),dt=Value<float>(clocks,"frameTime");
             var reference=Get(inputs,"profileRef");string id=Value<string>(reference,"profileId");

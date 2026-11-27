@@ -26,7 +26,7 @@ public sealed record ControllerFrame(string Schema,string Run,uint Actor,uint Li
     float CurTime,float FrameTime,bool Reset,bool Complete,string[] MissingInputs,string ProfileId,int Team,int Lane,
     LeashMovementExecutor Executor,PositionEstimate Home,bool Plan,bool Apply,PawnValue Pawn,EntityValue[] Inventory,
     PolicyFrame PlanObservation,PolicyFrame? AimObservation,Vector3[] LanePoints,SnapAnswer[] Snaps,
-    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? GuardianRangeCaptured=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ResolverAnswer[]? Resolvers=null)
+    bool ConstructedIdentitySnaps,float? GuardianRange,DamageValue[] Damage,Vector3? Velocity=null,string? NativeSchedule=null,int? NativeTaskIndex=null,ConstructedSeed? Seed=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? GuardianRangeCaptured=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ResolverAnswer[]? Resolvers=null,[property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ConstructedSnapOracle=null)
 {
     public const string Version="production-controller-tape-v2";
 }
@@ -198,6 +198,12 @@ internal static class Nav
     internal static Vector3? GetNearestPoint(Vector3 point,float maxDistance,int hull)
     {
         Input.SnapCalls++;if(Input.UtilityReads)UtilityBoundaryCapture.TapNavQuery(maxDistance,hull,point);
+        if(Input.Current.ConstructedSnapOracle is{} oracle)
+        {
+            if(oracle!="first-null-then-query-plus12")throw new MissingAnswer("unknown constructed SDK oracle");
+            Vector3? result=Input.SnapCalls==1?null:point+new Vector3(12,0,0);
+            return Input.UtilityReads?UtilityBoundaryCapture.Tap("nav-snap",result):result;
+        }
         if(Input.Current.ConstructedIdentitySnaps)return Input.UtilityReads?UtilityBoundaryCapture.Tap<Vector3?>("nav-snap",point):point; // counterfactual fixture only, never recorded input
         if(Input.SnapIndex>=Input.Current.Snaps.Length)throw new MissingAnswer("native snap answer exhausted");
         var answer=Input.Current.Snaps[Input.SnapIndex++];
@@ -275,7 +281,7 @@ internal static partial class ProductionSubject
         if(f.Apply)Apply(pawn,new());
         beforeSnapshot?.Invoke();
         if(f.Resolvers is{} resolverAnswers&&Input.ResolverIndex!=resolverAnswers.Length)throw new MissingAnswer("unconsumed native resolver answers");
-        if(!f.ConstructedIdentitySnaps&&Input.SnapIndex!=f.Snaps.Length)throw new MissingAnswer("unconsumed native snap answers");
+        if(f.ConstructedSnapOracle is null&&!f.ConstructedIdentitySnaps&&Input.SnapIndex!=f.Snaps.Length)throw new MissingAnswer("unconsumed native snap answers");
         if(a.Runner.FaultCount!=0)throw new InvalidDataException("Production activity fault");
         var state=JsonSerializer.SerializeToElement(new {curTime=f.CurTime,frameTime=f.FrameTime,context=Context(a),a.Focus,a.Activity,a.LastFace,a.TargetAt,a.EnteredAt,a.CommittedGoal,a.Front,a.Wave,a.OwnGuardian,a.EnemyGuardian,
             delegationBoundary=LastDelegationBoundary,a.DelegationUrgentRevision,a.DelegationThreatOverride,lane=a.Scene.LanePoint,tower=a.Scene.TowerPoint,retreat=a.Scene.RetreatPoint,threat=a.Scene.Threat,commitmentCosts=a.CommitmentCosts,netEnabled=PositionValueEnabled(a),holdAtSelf=a.HoldHistory.Cost(f.Pawn.Position,f.CurTime,false),positionEvaluations=PositionEvaluations.ToArray(),targets=a.Scene.Targets.ToArray(),positions=a.Positions,scores=a.PositionTrace,terms=a.ActivityTerms,a.HotView,a.StructureRetreatBonus,
