@@ -8,6 +8,26 @@ class ContractTests(unittest.TestCase):
         self.tick=json.loads((HERE/"fixtures/constructed-tick.json").read_text())
         self.command=json.loads((HERE/"fixtures/constructed-command.json").read_text())
         self.profile=json.loads((HERE/"fixtures/constructed-profile.json").read_text())
+    def active_route(self):return json.loads((HERE/"fixtures/constructed-command-active-route.json").read_text())
+    def test_active_route_actual_wrapped_shape(self):self.assertEqual([],errors(self.active_route()))
+    def test_route_required_fields_and_waypoint_shape(self):
+        for key in ("ArriveRadius","End","Index","IsFinished","Length","waypoints"):
+            p=self.active_route();del p["inputs"]["route"]["fields"][key];self.assertTrue(errors(p),key)
+        p=self.active_route();p["inputs"]["route"]["fields"]["waypoints"][0]["fields"]={};self.assertTrue(errors(p))
+        p=self.active_route();p["inputs"]["route"]["fields"]["waypoints"][0]["fields"]["Traverse"]="UnknownKind";self.assertTrue(errors(p))
+    def test_route_index_bounds_and_empty_finished(self):
+        p=self.active_route();r=p["inputs"]["route"]["fields"];r["Index"]=3;self.assertTrue(errors(p))
+        r["Index"]=2;self.assertTrue(errors(p));r["IsFinished"]=True;self.assertEqual([],errors(p))
+        r.update(Index=0,waypoints=[],Length=0);self.assertEqual([],errors(p));r["IsFinished"]=False;self.assertTrue(errors(p))
+    def test_route_float_lossless_typed_nonfinite_and_numeric_bounds(self):
+        for key in ("Length","ArriveRadius"):
+            p=self.active_route();r=p["inputs"]["route"]["fields"];r[key]=-1;self.assertTrue(errors(p))
+            r[key]=float("nan");self.assertTrue(errors(p));r[key]={"nonFiniteFloat32Bits":"7fc00000"};self.assertEqual([],errors(p))
+            r[key]={"nonFiniteFloat32Bits":"3f800000"};self.assertTrue(errors(p))
+        p=self.active_route();p["inputs"]["route"]["fields"]["End"]["X"]={"nonFiniteFloat32Bits":"7f800000"};self.assertEqual([],errors(p))
+    def test_direct_waypoints_preserved_and_absence_distinct(self):
+        p=self.active_route();r=p["inputs"]["route"]["fields"];r["waypoints"]=[w["fields"] for w in r["waypoints"]];p["inputs"]["route"]=r;self.assertEqual([],errors(p))
+        p["inputs"]["route"]=None;self.assertEqual([],errors(p));p["inputs"]["route"]={};self.assertTrue(errors(p))
     def test_constructed_phase_shapes_only(self):
         self.assertEqual([],pair_shape_errors([self.plan,self.tick,self.command]));self.assertEqual([],errors(self.profile,True))
     def test_plan_only_is_not_full_sample(self):self.assertTrue(pair_shape_errors([self.plan]))

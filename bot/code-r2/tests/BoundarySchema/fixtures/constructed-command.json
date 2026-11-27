@@ -743,7 +743,7 @@
     },
     "route": {
       "Index": 0,
-      "IsFinished": false,
+      "IsFinished": true,
       "ArriveRadius": 0,
       "Length": 0,
       "End": {
