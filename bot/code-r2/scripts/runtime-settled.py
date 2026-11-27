@@ -129,6 +129,12 @@ def certificate_hosts():
     if not certificates:raise RuntimeError('No verified Steam certificates obtained')
     return dict(invocation=command,certificates=certificates,hosts=sorted(hosts))
 
+def loopback_address(address):
+    try:
+        value=ipaddress.ip_address(address)
+        return value.is_loopback or bool(getattr(value,'ipv4_mapped',None) and value.ipv4_mapped.is_loopback)
+    except ValueError:return False
+
 def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unknown_http=None, sdr_window=False, listener_ports=(), http_first_seen=None, observed_monotonic=None, valve_networks=(), re_resolution=None,allow_local_demo=False,allow_outcome_recording=False):
     errors=[];labels=[]
     for row in sample['udp']:
@@ -144,14 +150,14 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
     for row in sample['tcp']:
         state=row['StateCode'];local=row['LocalAddress'];port=row['LocalPort'];remote=row['RemoteAddress'];remoteport=row['RemotePort']
         if state==2:
-            if local=='127.0.0.1':continue
+            if loopback_address(local):continue
             if local=='0.0.0.0' and port==29000:continue
             errors.append(dict(reason='unexpected listener',socket=row));continue
         if state==100:continue
         if state in (3,4,5,6,7,8,9,10,11,12):
             if remote in forbidden:
                 errors.append(dict(reason='forbidden Deadworks API endpoint',socket=row));continue
-            if allow_local_demo and port==27067 and local in ('127.0.0.1','::1') and remote in ('127.0.0.1','::1'):
+            if allow_local_demo and port==27067 and loopback_address(local) and loopback_address(remote):
                 labels.append(dict(label='USER loopback live demo connection to27067',socket=row));continue
             if port in set(listener_ports)|{27067,29000}:
                 errors.append(dict(reason='inbound or ambiguous listener connection',socket=row));continue
@@ -503,7 +509,9 @@ def main():
             snapshot['dnsReResolution']=fresh_dns.events[event_start:]
             samples.append(snapshot)
             with Path(str(prefix)+'-sockets.jsonl').open('a') as f:f.write(json.dumps(snapshot)+'\n')
-            if snapshot['clients'] or snapshot['unexpected'] or len(snapshot['owned'])>1:raise RuntimeError('Client, unexpected endpoint or ambiguous server ownership; STOP.')
+            if snapshot['clients']:raise RuntimeError('Unexpected client executable inside isolated server tree; STOP: '+json.dumps(snapshot['clients']))
+            if snapshot['unexpected']:raise RuntimeError('Unexpected server endpoint; STOP: '+json.dumps(snapshot['unexpected']))
+            if len(snapshot['owned'])>1:raise RuntimeError('Ambiguous server ownership; STOP: '+json.dumps(snapshot['owned']))
             saw_socket|=bool(snapshot['udp'] or snapshot['tcp'])
             time.sleep(1)
         reader.join(timeout=5)
