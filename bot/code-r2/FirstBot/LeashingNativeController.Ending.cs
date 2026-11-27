@@ -12,7 +12,9 @@ internal static partial class LeashingNativeController
 {
     private static readonly bool EndingContentEnabled=Environment.GetEnvironmentVariable("N5_ENDING_CONTENT")=="1";
     private static readonly int[] OrdinarySensingCategories=[NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker];
-    private static readonly int[] EndingSensingCategories=[..OrdinarySensingCategories,NativeCandidateInventory.Barrack,NativeCandidateInventory.Building,NativeCandidateInventory.Patron,NativeCandidateInventory.MidBoss];
+    private static readonly int[] BaseEndingSensingCategories=[..OrdinarySensingCategories,NativeCandidateInventory.Barrack,NativeCandidateInventory.Building,NativeCandidateInventory.Patron];
+    private static readonly int[] MidBossEndingSensingCategories=[..BaseEndingSensingCategories,NativeCandidateInventory.MidBoss];
+    private static int[] EndingSensingCategories=>MidBossOptionEnabled?MidBossEndingSensingCategories:BaseEndingSensingCategories;
     private sealed class EndingState
     {
         internal uint Life;
@@ -54,19 +56,20 @@ internal static partial class LeashingNativeController
                         source="current field-scoped own sight; body retained; no inferred core binding or final victory"});
                 }
             }
+            if(seen.StructureRole=="mid-boss"&&!MidBossOptionEnabled)continue;
             var kind=seen.StructureRole switch{"barrack"=>EndingObjectiveKind.BaseGuardian,"shrine"=>EndingObjectiveKind.Shrine,
                 "mid-boss"=>EndingObjectiveKind.MidBoss,_=>raw?.Phase==1?EndingObjectiveKind.PatronPit:EndingObjectiveKind.Patron};
             bool ownSeen=seen.Fields.HasFlag(PolicyField.EndingObjective)&&seen.Fields.HasFlag(PolicyField.SelfLineOfFire)&&seen.SelfLineOfFire;
             var objective=new EndingObjective(new(new(seen.Handle),new(1),a.UtilityMatch),seen.Team,kind,World(seen.Position),
                 seen.Fields.HasFlag(PolicyField.Position),seen.Alive,ownSeen,raw?.Damageable,raw?.Transitioning??false,raw?.OwnPitEligible,
-                seen.Fields.HasFlag(PolicyField.VisibleResources)?seen.VisibleHealth:null);
-            var option=EndingPolicy.Evaluate(sit,objective);if(!option.Available)continue;considered++;
+                seen.Fields.HasFlag(PolicyField.VisibleResources)?seen.VisibleHealth:null,raw?.MidBossDamageWindow);
+            var option=EndingPolicy.Evaluate(kind==EndingObjectiveKind.MidBoss?sit with{WeaponRange=Math.Min(sit.WeaponRange,MidBossFireRules.WorkingRange)}:sit,objective);if(!option.Available)continue;considered++;
             if(kind==EndingObjectiveKind.MidBoss)
             {if(!bestMid.Available||option.Score>bestMid.Score||option.Score==bestMid.Score&&option.Objective.Id.Value<bestMid.Objective.Id.Value)bestMid=option;}
             else if(!bestBase.Available||option.Score>bestBase.Score||option.Score==bestBase.Score&&option.Objective.Id.Value<bestBase.Objective.Id.Value)bestBase=option;
         }
         OfferEnding(a,frame,state,bestBase,PhaseOption.BaseAssault,ActivityKind.BaseAttack);
-        if(gate.CanOffer(PhaseOption.MidBoss))OfferEnding(a,frame,state,bestMid,PhaseOption.MidBoss,ActivityKind.MidBoss);
+        if(MidBossOptionEnabled&&gate.CanOffer(PhaseOption.MidBoss))OfferEnding(a,frame,state,bestMid,PhaseOption.MidBoss,ActivityKind.MidBoss);
         if(GlobalVars.TickCount>=state.NextReceipt||bestBase.Available&&state.LastObjective!=(uint)bestBase.Objective.Id.Value)
         {
             state.NextReceipt=GlobalVars.TickCount+64;state.LastObjective=bestBase.Available?(uint)bestBase.Objective.Id.Value:0;
@@ -105,8 +108,8 @@ internal static partial class LeashingNativeController
         // Phase2 needs actual pit entry; an outside gun-range ring would
         // never acquire the own-pit marker. Use snapped centre approach, then
         // the current marker + shield facts decide whether to request fire.
-        float standOff=candidate.Kind==EndingObjectiveKind.PatronPit?0:Math.Min(a.Range*.8f,900);
-        var proposed=new Vector3(destination.X+direction.X*standOff,destination.Y+direction.Y*standOff,self.Z);
+        float standOff=candidate.Kind is EndingObjectiveKind.PatronPit or EndingObjectiveKind.MidBoss?0:Math.Min(a.Range*.8f,900);
+        var proposed=new Vector3(destination.X+direction.X*standOff,destination.Y+direction.Y*standOff,candidate.Kind==EndingObjectiveKind.MidBoss?destination.Z:self.Z);
         a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
         if(snap is not{} ground||!PositionEstimate.Finite(ground))
         {
@@ -126,6 +129,7 @@ internal static partial class LeashingNativeController
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),
             Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
-        OfferPhasePlan(a,new(option,kind,point,focus,candidate.RequestFire,score,candidate.Reason,(int)candidate.Kind));
+        OfferPhasePlan(a,new(option,kind,point,focus,candidate.RequestFire,score,candidate.Reason,(int)candidate.Kind),
+            candidate.Kind==EndingObjectiveKind.MidBoss?()=>SelectMidBoss(a,(uint)candidate.Objective.Id.Value):null);
     }
 }

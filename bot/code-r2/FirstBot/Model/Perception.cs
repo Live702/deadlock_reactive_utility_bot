@@ -10,7 +10,7 @@ public sealed record HeroHealthSample(int Hp,int Max,float ReadAt,int ReadTick,u
     public float? ProducerAgeSeconds=>null;
     public string Source=>"native snapshot: controller.PlayerDataGlobal.HealthMax; current pawn HP; producer age Unknown";
 }
-public sealed record EndingObjectiveObservation(int? Phase,int? AliveState,bool? Damageable,bool Transitioning,bool? OwnPitEligible);
+public sealed record EndingObjectiveObservation(int? Phase,int? AliveState,bool? Damageable,bool Transitioning,bool? OwnPitEligible,bool? MidBossDamageWindow=null);
 public sealed record ObservedEntity
 {
     internal Action<PolicyField>? ReadSink {get;init;}

@@ -14,7 +14,7 @@ public enum EndingAction { Approach, Attack, ObserveTransition }
 public readonly record struct EndingObjective(
     EntityRef Entity, int Team, EndingObjectiveKind Kind, WorldPoint Position,
     bool PositionKnown, bool? Alive, bool SeenNow, bool? Damageable,
-    bool Transitioning, bool? OwnPitEligible, float? Health);
+    bool Transitioning, bool? OwnPitEligible, float? Health, bool? MidBossDamageWindow=null);
 
 public readonly record struct EndingSituation(
     MessageEnvelope Envelope, bool Unlocked, int Team, WorldPoint Self, float Health, float MaximumHealth,

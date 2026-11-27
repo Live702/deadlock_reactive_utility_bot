@@ -30,7 +30,7 @@ Check(!EndingPolicy.Evaluate(own,pit with{OwnPitEligible=false}).RequestFire,"ou
 Check(EndingPolicy.Evaluate(own,pit with{OwnPitEligible=true}).RequestFire,"pit still needs all ordinary attack facts");
 Check(!EndingPolicy.Evaluate(own,pit with{OwnPitEligible=true,Damageable=false}).RequestFire,"pit marker never overrides shield");
 Check(!EndingPolicy.Evaluate(own with{WeaponRange=500},shrine).RequestFire,"range not bypassed");
-var mid=shrine with{Entity=Id(8),Team=0,Kind=EndingObjectiveKind.MidBoss};
+var mid=shrine with{Entity=Id(8),Team=0,Kind=EndingObjectiveKind.MidBoss,OwnPitEligible=true,MidBossDamageWindow=true};
 Check(EndingPolicy.Evaluate(own,mid).RequestFire,"qualified neutral midboss can use ordinary gun");
 Check(!EndingPolicy.Evaluate(own,shrine with{Team=0}).Available,"neutral is not mislabeled enemy base");
 Check(EndingPolicy.Evaluate(own with{Health=100},shrine).Score<attack.Score,"low health reduces desirability without fake mechanical gate");
