@@ -8,6 +8,7 @@ using MetaBot.Decision.Motor;
 using MetaBot.Decision.Positioning;
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool WalkerSlamAvoidanceEnabled=Environment.GetEnvironmentVariable("N5_WALKER_SLAM_AVOIDANCE")=="1";
     // Legacy-host identity mapping; these owned IDs are not native handles.
     private static ulong nextUtilityBotId;
     private static ulong utilityMatchGeneration=1;
@@ -76,6 +77,16 @@ internal static partial class LeashingNativeController
         if(!Actors.TryGetValue(actor,out var owned))return;
         BeginCommonUtility(owned);
         bool recent=GlobalVars.CurTime>=owned.LastStructureDamage&&GlobalVars.CurTime-owned.LastStructureDamage<=owned.DangerProfile.IncomingMemorySeconds;
-        owned.UtilityGoals.SetThreat(active||recent);
+        bool slam=WalkerSlamAvoidanceEnabled&&owned.SelfPoseKnown&&owned.Scene.Self.HasValue&&owned.StructureHazards.Any(h=>h.Walker&&
+            Bot.Perception.WalkerSlamAssessment.Threatens(World(owned.Scene.Self.Value),World(h.Position),
+                Bot.Perception.WalkerSlamAssessment.CurrentTelegraph(GlobalVars.CurTime,owned.VisibleWalkerAt.TryGetValue(h.Handle,out var seen)?seen:null,h.Windup,
+                    owned.SeenStompUntil.TryGetValue(h.Handle,out var until)?until:null),new(StructureDanger.StompRadius),
+                new(owned.DangerProfile.HullMargin+owned.DangerProfile.PositionMargin+owned.DangerProfile.EscapeSpeed*owned.DangerProfile.EscapeLatency)));
+        owned.UtilityGoals.SetThreat(active||recent||slam);
+        if(WalkerSlamAvoidanceEnabled&&slam!=owned.SlamZoneThreat)
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_WALKER_SLAM_SAFETY",new{actor=owned.Handle,life=owned.Life,tick=GlobalVars.TickCount,threat=slam,
+                radius=StructureDanger.StompRadius,margin=owned.DangerProfile.HullMargin+owned.DangerProfile.PositionMargin+owned.DangerProfile.EscapeSpeed*owned.DangerProfile.EscapeLatency,
+                urgency=owned.UtilityGoals.UrgentRevision,scope="current admitted windup inside horizontal slam envelope; shared utility goal safety/reacquire, not native movement or immunity proof"});
+        owned.SlamZoneThreat=slam;
     }
 }
