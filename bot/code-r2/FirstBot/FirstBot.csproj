@@ -29,4 +29,4 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-</Project>
+<ItemGroup><ProjectReference Include="../src/Host/Host.csproj"/></ItemGroup></Project>
