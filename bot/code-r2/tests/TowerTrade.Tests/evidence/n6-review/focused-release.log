@@ -1,0 +1,12 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Contracts -> /tmp/n6-fix1-tower-kill/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Utility -> /tmp/n6-fix1-tower-kill/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  Perception -> /tmp/n6-fix1-tower-kill/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  DecisionChecks -> /tmp/n6-fix1-tower-kill/DecisionChecks/bin/Release/net10.0/DecisionChecks.dll
+  TowerTrade.Tests -> /tmp/n6-fix1-tower-kill/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll
+Test run for /tmp/n6-fix1-tower-kill/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: /tmp/n6-tower-final-release.trx
+
+Passed!  - Failed:     0, Passed:    33, Skipped:     0, Total:    33, Duration: 231 ms - TowerTrade.Tests.dll (net10.0)

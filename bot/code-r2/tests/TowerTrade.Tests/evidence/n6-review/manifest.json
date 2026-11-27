@@ -1,0 +1,54 @@
+{
+  "schema": "n6-projected-tower-artifacts-v1",
+  "testedCommit": "ffdd34d281432cb049335f629d69621c19da43ba",
+  "artifacts": {
+    "cancelled-slow-run.log": {
+      "bytes": 160,
+      "sha256": "705329fa6a24271c5a2cdc3f79af7bd3e24c75890d7675eb90a691d09a490c80"
+    },
+    "decision-checks.log": {
+      "bytes": 336,
+      "sha256": "58aa5e88dda3716ec93fc5bdc4ecbe2facc8347f31fcf4add1d0807af94a0039"
+    },
+    "fixture-rate.json": {
+      "bytes": 1406,
+      "sha256": "d3f3b9ce24f46a8e511a50d436c25d08e8bbf7d1272bc02329269d7da7770323"
+    },
+    "focused-release.log": {
+      "bytes": 910,
+      "sha256": "9720c69ea24e1f0fee197153119dc1ac545a7ca6cc00ebb0bac4907c469de3ce"
+    },
+    "mutations-earlier27.json": {
+      "bytes": 19405,
+      "sha256": "a1a02bdcc46929b1cb67ff077c5531dc308a244ddbdcc82662fab1f8a4752449"
+    },
+    "mutations-final28.json": {
+      "bytes": 19973,
+      "sha256": "a45439f9c18cf7e283366da8bbdfa3ea7ee40e908a0d1625228115400b95104c"
+    },
+    "native-build.log": {
+      "bytes": 582,
+      "sha256": "72c85a59c033e97598c7251a64d2958d44c6c1c42fe4eff9916185c63abb411d"
+    },
+    "observed-plan-cadence.json": {
+      "bytes": 1894,
+      "sha256": "2e52165d401d889868a1aef7e7a1bf55213209465a222880eae6aa71f9b5b93b"
+    },
+    "ready.json": {
+      "bytes": 1373,
+      "sha256": "96bd37b72f46eed87d5ebecbe4f18991141356d1418b2f818878605e462f1c2f"
+    },
+    "scoring-checks.log": {
+      "bytes": 274,
+      "sha256": "dd8f5fa72f115e1f4bd4675db0c31fb35df3df317f11cca19af47c29745ac26b"
+    }
+  },
+  "buildOnlyDLLs": {
+    "FirstBot.dll": "18289c27eb436e0f0591e3a5633b992ccb81a54f57dca2763752b5fee72138db",
+    "Bot.Perception.dll": "5f34db8a0ff575b315dbdf5028057893cdce63512bfc9ad94ef8cb0261693c3c",
+    "Bot.Utility.dll": "e2320fbe9cd687996e2ccf73930b240ef1e3ed166d1fd8975a90f37c4e0ba662",
+    "Bot.Contracts.dll": "900b436b75738aec138de614bed757d343a4bb068946a8fe1f382d0e89d5e6a9",
+    "Bot.Host.dll": "0796a40dccd45d41127419bd91f8e189a3ab6e01fa0be6b3151731d4e7a20adf"
+  },
+  "scope": "review compilation only, none deployed; no runtime/game launch"
+}

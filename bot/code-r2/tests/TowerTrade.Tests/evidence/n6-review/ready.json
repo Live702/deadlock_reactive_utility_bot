@@ -1,0 +1,38 @@
+{
+  "schema": "n6-projected-tower-review-v1",
+  "base": "0e18e648a12242931141996ddae64c4613c2f795",
+  "testedCommit": "ffdd34d281432cb049335f629d69621c19da43ba",
+  "status": "READY_HELD_DEFAULT_OFF",
+  "nativeBuild": {
+    "warnings": 0,
+    "errors": 0
+  },
+  "focusedTests": 33,
+  "decisionChecks": 152,
+  "scoringChecks": 340,
+  "mutations": {
+    "total": 28,
+    "killed": 28,
+    "invalidBuilds": 0,
+    "invalidExecutions": 0,
+    "survivors": 0,
+    "sourceStayedClean": true,
+    "revisionUnchanged": true,
+    "archiveSHA256": "8d15ec6391b3dcd2fd93857d3fbb8927d22d7ada929087e8ef1e03012646f5f3"
+  },
+  "reviewMapping": {
+    "DefenderDps": "preserve computed value/error/stamp; conservative50floor only below50",
+    "E2": "R_E2-max-speed-without-discount KILLED",
+    "E3": "R_E3-drop-ten-second-exit-cap KILLED",
+    "X4": "old movement expiry intentionally replaced; R_X4-accept-stale-own-pose and R_X4b-single-pose-revives-old-speed KILLED",
+    "X5": "R_X5-drop-Hoeffding-lower-bound KILLED",
+    "X6": "R_X6-one-damage-window KILLED"
+  },
+  "cancelledAttempt": {
+    "exit": 130,
+    "reason": "slow workspace-drive run intentionally cancelled; NOT final verification"
+  },
+  "nativeActualFire": "UNMEASURED",
+  "nativePhysicalExit": "UNMEASURED",
+  "nominalConfidence": "conditional uncalibrated IID/stationarity bound, not a true95% runtime certificate"
+}

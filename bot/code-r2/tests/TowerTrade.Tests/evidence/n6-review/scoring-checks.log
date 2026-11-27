@@ -1,0 +1,3 @@
+cautious: captured Lane=1.7052, Retreat=-0.5177; replay Retreat=18.0495, HP=16/869; expectedDamage=Unknown/persona prior
+aggressive: captured Lane=1.7052, Retreat=-0.5177; replay Retreat=14.3360, HP=16/869; expectedDamage=Unknown/persona prior
+PASS 340 leash scoring checks
