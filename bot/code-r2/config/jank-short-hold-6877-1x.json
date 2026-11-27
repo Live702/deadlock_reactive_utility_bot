@@ -1,0 +1,136 @@
+{
+  "schema": "n6-held-learning-jank-package-v1",
+  "status": "HELD_LATER_SLOT_NO_LAUNCH",
+  "launchAuthorized": false,
+  "runNumber": null,
+  "labelStem": "short-hold-jank-6877-1x",
+  "scope": "learning only; not an outcome/demo candidate",
+  "product": {
+    "featureCommit": "883339c2f289ad96e14b671ec2b07236338ae03b",
+    "nullLegAncestor": "f5defde546538be5a9d9c785da23acec72617eed",
+    "runtimeCodeSameAsFeature": true
+  },
+  "role": "post-landing",
+  "durationSeconds": 480,
+  "hostTimescale": 1,
+  "watched": true,
+  "mode": "native-aim",
+  "recorder": "OFF",
+  "joinable": true,
+  "connect": "connect 127.0.0.1:27067",
+  "runtime": {
+    "root": "bot",
+    "build": 6877,
+    "executable": "bot/server/game/bin/win64/deadworks.exe",
+    "swapTool": "bot-6877/prep/fixed-server-swap-6877.py",
+    "swapProfile": "bot-6877/prep/swap-no-rehash-6877.json"
+  },
+  "fixture": {
+    "actors": 6,
+    "teams": [
+      2,
+      3
+    ],
+    "lanes": [
+      1,
+      4,
+      6
+    ],
+    "perTeamLane": 1
+  },
+  "executors": {
+    "2": "ours",
+    "3": "valve"
+  },
+  "personas": {
+    "2": "leash-aggressive",
+    "3": "leash-cautious"
+  },
+  "fullRateKinematics": true,
+  "nativeFarmingEvidence": true,
+  "outcomeDemo": true,
+  "evidence": {
+    "priority": 0,
+    "tracePackets": "all producer packets; no1-in16 thinning; actual drops disclosed by worker",
+    "positionSource": "existing Context at0.2s producer cadence, not per-command position",
+    "commandSource": "existing reason123 every native command callback",
+    "worldSnapshots": "existing periodic1Hz full-server snapshots retained",
+    "holdSource": "existing Hold-delivery plus short-Hold continuation state changes",
+    "nativeBCapture": false,
+    "boundaryRecorder": false
+  },
+  "nativeFlags": {
+    "N5_HOLD_DELIVERY": "1",
+    "N5_OWN_ARRIVAL_INHIBIT": "1",
+    "N5_HOLD_RETASK_W1": "1",
+    "N5_TOWER_TRADE_FIX": "1",
+    "N5_TOWER_TRADE_GAME_BUILD": "6877",
+    "N5_PROJECTED_TOWER_KILL": "1",
+    "N5_TARGET_CHOICE": "1",
+    "N5_HERO_FINISHER": "0",
+    "N5_M1_SIX_V_SIX": "0",
+    "N5_RUN60_OBSERVATIONS": "1",
+    "N5_PHASE_GATE": "1",
+    "N5_LANING_PUSH_DOCTRINE": "1",
+    "N5_ENDING_CONTENT": "1",
+    "N5_ABILITY_PORT": "1",
+    "N5_SUSTAINED_STRUCTURE_FIRE": "1",
+    "N5_UTILITY_ABILITY_INTENT": "1",
+    "N5_EVIDENCE_PRIORITY": "0",
+    "N5_OUTCOME_DEMO": "1",
+    "N5_PHASE_ROAMING": "1",
+    "N5_SIDE_CAMP": "1",
+    "N5_ABILITY_LEVELUP": "1",
+    "N5_HOT_STOVE_DPS_RELEASE": "1",
+    "N5_LEASH_TEAM2_EXECUTOR": "ours",
+    "N5_LEASH_TEAM3_EXECUTOR": "valve",
+    "N5_BUY": "0",
+    "N5_BUY_INTERCEPT": "0",
+    "N5_NATIVE_PURCHASE_HOOK": "0",
+    "N5_WAVE_REACTIVE": "1",
+    "N5_SIDE_CAMP_WAVE_EXCEPTION": "1",
+    "N5_PHASE_RUNE": "1",
+    "N5_PHASE_TRANSITION_FIX": "1",
+    "N5_SUSTAINED_WORKING_RANGE": "1",
+    "N5_MID_BOSS": "1",
+    "N5_WALKER_SLAM_AVOIDANCE": "1",
+    "N5_ZIPLINE_OBSERVE": "1",
+    "N5_PHASE_ZIPLINE": "0",
+    "N5_HOLD_MANTLE_BLOCK": "1",
+    "N5_CAMP_APPROACH": "1",
+    "N5_SUSTAINED_SIGHT_PRIORITY": "1",
+    "N5_RUNE_APPROACH": "1",
+    "N5_CAMP_VISIBLE_ATTACK": "1",
+    "N5_HOLD_PROGRESS": "1",
+    "N5_ENDING_TUNING": "0",
+    "N5_HOLD_PROGRESS_RECOVERY": "1",
+    "N5_ZIPLINE_METRICS": "0",
+    "N5_LEASH_NATIVE_AIM": "1",
+    "N5_OWN_NULL_LEG_DELEGATION": "1",
+    "N5_RUNE_COLLECTION_FIX": "0",
+    "N5_OWN_SHORT_HOLD_CONTINUE": "1",
+    "N5_LEASH_TWELVE": "0",
+    "N5_TWELVE_VALIDATE_ONLY": "0",
+    "N5_TWELVE_BIRTHS_APPROVED": "0",
+    "N5_RUN_SECONDS": "480",
+    "N5_BOUNDARY_CAPTURE": "0",
+    "N5_NATIVE_MOVEMENT_CAPTURE": "0"
+  },
+  "comparison": {
+    "baseline": "bot/logs/run74-null-leg-delegation-6877-1x",
+    "scope": "same74 source/arm plus short-Hold flag; per-seat stationary, hops, reversals, front-following, advance and frame cost; existing classifiers only",
+    "newAcceptanceGate": false
+  },
+  "staging": {
+    "owner": "n5",
+    "bindAtSlot": [
+      "fresh run number and unique label/evidence paths",
+      "exact package commit, built managed bundle and plugin digest from READY.json",
+      "existing current6877 guarded runtime plan and swap profile",
+      "fresh existing announcement/release/process/firewall receipts"
+    ],
+    "preserveExistingGuards": true,
+    "gameFileHashing": false,
+    "newLauncher": false
+  }
+}
