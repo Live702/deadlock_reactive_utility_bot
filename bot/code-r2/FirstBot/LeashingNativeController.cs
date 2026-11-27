@@ -179,7 +179,7 @@ internal static partial class LeashingNativeController
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
-        PublishMovementRoute(a);RefreshStructureHazards(a,frame,pawn);
+        RefreshStructureHazards(a,frame,pawn,CaptureMovementRoute(a));
         foreach(ref readonly var fact in facts)
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;

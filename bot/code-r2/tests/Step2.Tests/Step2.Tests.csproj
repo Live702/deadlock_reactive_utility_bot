@@ -7,6 +7,7 @@
     <Compile Include="../../FirstBot/Movement/Legacy/*.cs" Link="Production/%(Filename)%(Extension)" />
     <None Include="../../FirstBot/LeashingNativeController.NativeAim.cs" Link="Boundaries/NativeAim.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../FirstBot/LeashingNativeController.Structures.cs" Link="Boundaries/Structures.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../FirstBot/LeashingNativeController.cs" Link="Boundaries/Controller.cs" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />

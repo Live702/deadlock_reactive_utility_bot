@@ -20,12 +20,15 @@ internal interface ILegacyFocusReader<TContext>
 internal sealed class LegacyPerceptionFacade
 {
     private LegacyRouteContribution? route;
-    // Intake is engine-thread only; payload owns its immutable values.
-    internal void ObserveRoute(LegacyRouteContribution report)=>route=report;
-    internal float AssessRoute(EntityId actor,Generation life,EngineTick tick,Vector3 start,
+    // The current outcome is an explicit input: callers cannot accidentally
+    // assess the previous Plan by publishing after assessment.
+    internal float AssessRoute(LegacyRouteContribution report,EntityId actor,Generation life,EngineTick tick,Vector3 start,
         ReadOnlySpan<StructureHazard> hazards,StructureDangerProfile profile)
     {
-        if(route is not{} r||r.Actor!=actor||r.Life!=life||r.Captured!=tick||!r.HasRemainingRoute)return 0;
+        route=null;
+        if(report.Actor!=actor||report.Life!=life||report.Captured!=tick)return 0;
+        var r=route=report;
+        if(!r.HasRemainingRoute)return 0;
         float risk=0;var from=start;
         foreach(var p in r.RemainingWaypoints.AsSpan())
         {

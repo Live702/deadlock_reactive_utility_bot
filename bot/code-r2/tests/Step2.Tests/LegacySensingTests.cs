@@ -43,8 +43,8 @@ public sealed class LegacySensingTests
             var path=Follower(Enumerable.Range(0,2+sample%20).Select(_=>Point()).ToArray());
             path.Index=sample%path.Path.Waypoints.Count;
             var hazards=Enumerable.Range(0,sample%8).Select(i=>new StructureHazard((uint)i,Point(),i%2==0,i%3==0,i%4==0)).ToArray();
-            var start=Point();var goal=Point();var report=publisher.Capture(9,3,sample,path,goal);facade.ObserveRoute(report);
-            var expected=OldRoute(path,start,hazards);var actual=facade.AssessRoute(new(9),new(3),new(sample),start,hazards,Profile);
+            var start=Point();var goal=Point();var report=publisher.Capture(9,3,sample,path,goal);
+            var expected=OldRoute(path,start,hazards);var actual=facade.AssessRoute(report,new(9),new(3),new(sample),start,hazards,Profile);
             EqualBits(expected,actual);
             foreach(var distance in new[]{0f,100f,100.01f})
             {
@@ -59,8 +59,8 @@ public sealed class LegacySensingTests
         var publisher=new LegacyMovementRouteReporter();var facade=new LegacyPerceptionFacade();
         foreach(var path in new NavPathFollower?[]{null,Follower(),Follower(Vector3.Zero),new(new([]),0)})
         {
-            facade.ObserveRoute(publisher.Capture(9,3,1,path,Vector3.Zero));
-            EqualBits(OldRoute(path,default,[]),facade.AssessRoute(new(9),new(3),new(1),default,[],Profile));
+            var report=publisher.Capture(9,3,1,path,Vector3.Zero);
+            EqualBits(OldRoute(path,default,[]),facade.AssessRoute(report,new(9),new(3),new(1),default,[],Profile));
             EqualBits(0,facade.ContributionAt(default,100,123));
         }
     }
@@ -83,11 +83,11 @@ public sealed class LegacySensingTests
     {
         var facade=new LegacyPerceptionFacade();var publisher=new LegacyMovementRouteReporter();
         var path=Follower(new(-1000,0,0),new(1000,0,0));
-        facade.ObserveRoute(publisher.Capture(9,3,10,path,default));
+        var report=publisher.Capture(9,3,10,path,default);
         StructureHazard[] hazards=[new(5,default,false,false,false)];
-        Assert.True(facade.AssessRoute(new(9),new(3),new(10),new(-1000,0,0),hazards,Profile)>0);
+        Assert.True(facade.AssessRoute(report,new(9),new(3),new(10),new(-1000,0,0),hazards,Profile)>0);
         foreach(var key in new[]{(10ul,3u,10L),(9ul,4u,10L),(9ul,3u,11L)})
-            EqualBits(0,facade.AssessRoute(new(key.Item1),new(key.Item2),new(key.Item3),default,hazards,Profile));
+            EqualBits(0,facade.AssessRoute(report,new(key.Item1),new(key.Item2),new(key.Item3),default,hazards,Profile));
     }
     [Fact] public void RoutePublicationNeverAdvancesTheFollowerOrChangesItsGoal()
     {
@@ -110,6 +110,36 @@ public sealed class LegacySensingTests
         path.Index=1;var next=publisher.Capture(9,3,3,path,default);Assert.NotSame(first.RemainingWaypoints,next.RemainingWaypoints);
     }
 
+    [Fact] public void CurrentReportIsAssessedDirectlyAfterAPreviousPlan()
+    {
+        var facade=new LegacyPerceptionFacade();var publisher=new LegacyMovementRouteReporter();
+        var path=Follower(new(-1000,0,0),new(1000,0,0));
+        StructureHazard[] hazards=[new(5,default,false,false,false)];
+        var previous=publisher.Capture(9,3,10,null,default);
+        EqualBits(0,facade.AssessRoute(previous,new(9),new(3),new(10),default,hazards,Profile));
+        var current=publisher.Capture(9,3,23,path,default);
+        var expected=OldRoute(path,new(-1000,0,0),hazards);
+        Assert.True(expected>0);
+        EqualBits(expected,facade.AssessRoute(current,new(9),new(3),new(23),new(-1000,0,0),hazards,Profile));
+        EqualBits(expected,facade.ContributionAt(default,Profile.RouteMatchDistance,expected));
+    }
+    [Fact] public void InPlaceWaypointMutationRefreshesOwnedSuffixEvenWithoutIndexChange()
+    {
+        var source=new[]{new NavWaypoint(new(-1000,0,0)),new NavWaypoint(new(1000,0,0))};
+        var path=new NavPathFollower(new(source));var publisher=new LegacyMovementRouteReporter();var facade=new LegacyPerceptionFacade();
+        var before=publisher.Capture(9,3,10,path,default);
+        source[1]=new(new(-900,2000,0));
+        var after=publisher.Capture(9,3,23,path,default);
+        Assert.NotSame(before.RemainingWaypoints,after.RemainingWaypoints);
+        Assert.Equal(new WorldPoint(1000,0,0),before.RemainingWaypoints[0]);
+        Assert.Equal(new WorldPoint(-900,2000,0),after.RemainingWaypoints[0]);
+        StructureHazard[] hazards=[new(5,default,false,false,false)];
+        EqualBits(OldRoute(path,new(-1000,0,0),hazards),facade.AssessRoute(after,new(9),new(3),new(23),new(-1000,0,0),hazards,Profile));
+        var unchanged=publisher.Capture(9,3,24,path,default);Assert.Same(after.RemainingWaypoints,unchanged.RemainingWaypoints);
+        // Negative zero can affect exact arithmetic; compare raw coordinate bits.
+        source[1]=new(new(-900,2000,BitConverter.Int32BitsToSingle(unchecked((int)0x80000000))));
+        Assert.NotSame(unchanged.RemainingWaypoints,publisher.Capture(9,3,25,path,default).RemainingWaypoints);
+    }
     private static ObservedEntity Seen(uint handle=7,string kind="Trooper",bool? alive=true,PolicyField fields=PolicyFields.Seen,int? health=30)
         =>new(handle,3,new(100,0,0),kind,Alive:alive,Fields:fields){VisibleHealth=health};
     // Pinned old RefreshNativeTarget after its once-per-tick guard/reset. Uses
@@ -223,6 +253,10 @@ public sealed class LegacySensingTests
         Assert.DoesNotContain("PolicyPerception.Capture",aim);Assert.DoesNotContain(".Scene.SetTargets",aim);
         Assert.Contains("if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;",aim);
         Assert.Contains("a.Perception.RefreshFocus",aim);
+        var host=File.ReadAllText(Path.Combine(root,"Controller.cs"));
+        Assert.Contains("RefreshStructureHazards(a,frame,pawn,CaptureMovementRoute(a));",host);
+        Assert.DoesNotContain("PublishMovementRoute",host);
+        Assert.Contains("a.Perception.AssessRoute(route,",structures);
     }
 
 }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using MetaBot.Perception.Legacy;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Model;
@@ -8,7 +9,8 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Trace;
 internal static partial class LeashingNativeController
 {
-    private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn)
+    #pragma warning disable CS0618 // Private step2 migration value, not a public route contract.
+    private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn,LegacyRouteContribution route)
     {
         a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
         foreach(var e in frame.AdmittedEntities)
@@ -25,9 +27,10 @@ internal static partial class LeashingNativeController
         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
-        a.StructureRouteCost=a.Perception.AssessRoute(new(a.Handle),new(a.Life),new(a.Scene.Tick),pawn.Position,
+        a.StructureRouteCost=a.Perception.AssessRoute(route,new(a.Handle),new(a.Life),new(a.Scene.Tick),pawn.Position,
             System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);
     }
+    #pragma warning restore CS0618
     private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
     {
         StructureDangerTerms terms=default;
