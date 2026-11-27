@@ -56,9 +56,15 @@ internal static partial class LeashingNativeController
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
+        if(a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision)
+        {
+            if(pawn.BotBrain is{IsValid:true} urgentBrain){urgentBrain.Stop();hotOrderCancelled=true;}
+            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;a.NextPath=GlobalVars.CurTime;
+            a.AppliedUtilityUrgency=a.UtilityGoals.UrgentRevision;
+        }
         if(a.HotCancelNative)
         {
-            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            if(!hotOrderCancelled&&pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }

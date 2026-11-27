@@ -35,7 +35,7 @@ public readonly record struct GoalDelegationProfile(float LegLength,float GoalCh
 public sealed class GoalDelegationAdapter
 {
     private readonly GoalDelegationProfile profile;
-    private uint life,brain;private ulong epoch,urgentRevision;
+    private uint life,brain;private ulong epoch,urgentRevision,utilityGoalIdentity;
     private int lastTick=-1;private float lastTime,progressAt,holdAt,lastIdleAt;
     private Vector3 requestedUtilityGoal,leg,completedGoal,refusedGoal;private bool completed,refused;
     private float bestLegDistance,progressDistance,lastMoveAt,reassertWindowAt;
@@ -54,7 +54,7 @@ public sealed class GoalDelegationAdapter
     {this.profile=profile??GoalDelegationProfile.Default;if(!this.profile.Valid)throw new ArgumentOutOfRangeException(nameof(profile));}
 
     public DelegationOrder Update(uint currentLife,uint currentBrain,ulong currentEpoch,int tick,float now,
-        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default)
+        PositionEstimate self,PositionEstimate destination,bool moveRequested,bool idleHoldExperiment,ulong urgentIntentRevision=0,bool threatOverride=false,DelegationNativeReceipt native=default,bool utilityOwnsGoalLifecycle=false,ulong currentUtilityGoalIdentity=0)
     {
         bool valid=currentLife!=0&&currentBrain!=0&&tick>=0&&float.IsFinite(now)&&now>=0
             &&self.HasValue&&self.Source==SourceId.OwnNative&&self.Age==0&&Usable(self.Value)
@@ -69,6 +69,9 @@ public sealed class GoalDelegationAdapter
         bool first=!initialized;
         bool epochChanged=initialized&&epoch!=currentEpoch;
         bool urgentChanged=initialized&&urgentRevision!=urgentIntentRevision;
+        bool utilityGoalChanged=utilityOwnsGoalLifecycle&&utilityGoalIdentity!=currentUtilityGoalIdentity;
+        utilityGoalIdentity=currentUtilityGoalIdentity;
+        if(utilityGoalChanged){completed=false;refused=false;}
         if(first||ownerChanged){requestedMove=false;completed=false;refused=false;Mode=DelegationMode.Released;}
         initialized=true;life=currentLife;brain=currentBrain;epoch=currentEpoch;urgentRevision=urgentIntentRevision;lastTick=tick;lastTime=now;
         if(refused&&(urgentChanged||moveRequested&&Vector3.Distance(destination.Value,refusedGoal)>profile.Tolerance))refused=false;
@@ -77,7 +80,7 @@ public sealed class GoalDelegationAdapter
         // Re-arm only a released request when a CURRENT receipt proves autonomous
         // free movement has carried us far from the CURRENT chosen stand. Unknown,
         // forced-go task0, refusal suppression and adoption cadence remain protected.
-        bool reacquire=!first&&!ownerChanged&&!requestedMove&&moveRequested&&!idleHoldExperiment
+        bool reacquire=!utilityOwnsGoalLifecycle&&!first&&!ownerChanged&&!requestedMove&&moveRequested&&!idleHoldExperiment
             &&native.Known&&native.FreeMovement&&!native.ForcedGo
             &&Vector3.Distance(self.Value,destination.Value)>profile.StandReacquireDistance
             &&now-lastMoveAt>=profile.ReassertIntervalSeconds;
@@ -86,7 +89,7 @@ public sealed class GoalDelegationAdapter
         // anchor to resurrect without the bounded receipt proof above. A genuinely
         // changed destination or explicit safety cancellation starts a new request.
         if(urgentChanged||threatOverride||moveRequested&&completed&&!IsCompleted(destination.Value))completed=false;
-        if(!idleHoldExperiment&&moveRequested&&IsCompleted(destination.Value))
+        if(!utilityOwnsGoalLifecycle&&!idleHoldExperiment&&moveRequested&&IsCompleted(destination.Value))
         {
             requestedMove=false;Mode=DelegationMode.Released;CompletedGoalSuppressions++;
             return Order(DelegationAction.None,DelegationReason.CompletedGoal,now);
@@ -126,7 +129,7 @@ public sealed class GoalDelegationAdapter
         }
         bool resume=Mode==DelegationMode.Hold;
         bool epochGoalChanged=epochChanged&&Vector3.Distance(requestedUtilityGoal,destination.Value)>profile.Tolerance;
-        bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||resume||Mode!=DelegationMode.Travel
+        bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||utilityGoalChanged||resume||Mode!=DelegationMode.Travel
             ||Vector3.Distance(requestedUtilityGoal,destination.Value)>=profile.GoalChange;
         float distance=Vector3.Distance(self.Value,leg);
         bool reachedLeg=!changed&&distance<=profile.Arrival;

@@ -9,8 +9,8 @@ public readonly record struct UnknownContributionPrior(UncertainPolicy Policy,fl
     public bool TryResolve(out float value){value=Policy switch {UncertainPolicy.Pessimistic=>Pessimistic,UncertainPolicy.Neutral=>Neutral,_=>Optimistic};return float.IsFinite(value)&&value>=0&&float.IsFinite(Spread)&&Spread>=0;}
 }
 public readonly record struct PositionWeights(float Threat,float Safety,float Travel,float SafetyFloor,float Hysteresis);
-public readonly record struct PositionCandidate(int Id,PositionEstimate Point,bool NativeSnapConfirmed,FieldResult Fields,Estimate Attractor,Estimate Travel);
-public enum PositionReason : byte { Scored, SnapUnready, UnknownField, UnknownAttractorOrTravel, InvalidConfiguration, MechanicallyUnavailable }
+public readonly record struct PositionCandidate(int Id,PositionEstimate Point,bool NativeSnapConfirmed,FieldResult Fields,Estimate Attractor,Estimate Travel,bool RetiredByUtility=false);
+public enum PositionReason : byte { Scored, SnapUnready, UnknownField, UnknownAttractorOrTravel, InvalidConfiguration, MechanicallyUnavailable, RetiredUtilityGoal }
 public readonly record struct PositionScore(int Id,Estimate Score,float DamageTerm,float SafetyTerm,float AttractorTerm,float TravelTerm,bool UsedPrior,PositionReason Reason);
 public readonly record struct PositionChoice(bool HasChoice,int Id,PositionEstimate Point,Estimate Score,bool KeptIncumbent,EstimateStatus Status,bool Degraded=false,bool HoldOnly=false,PositionReason Cause=PositionReason.Scored);
 public static class PositionAttractors
@@ -85,7 +85,7 @@ public static class PositionalScorer
         int best=-1,previous=-1;float maximum=float.NegativeInfinity;
         for(int i=0;i<candidates.Length;i++)
         {
-            ref readonly var c=ref candidates[i];PositionReason reason=!configured?PositionReason.InvalidConfiguration:!c.NativeSnapConfirmed||!c.Point.HasValue?PositionReason.SnapUnready:PositionReason.Scored;
+            ref readonly var c=ref candidates[i];PositionReason reason=!configured?PositionReason.InvalidConfiguration:c.RetiredByUtility?PositionReason.RetiredUtilityGoal:!c.NativeSnapConfirmed||!c.Point.HasValue?PositionReason.SnapUnready:PositionReason.Scored;
             if(reason==PositionReason.Scored&&c.Travel.Status==EstimateStatus.Unavailable)reason=PositionReason.MechanicallyUnavailable;
             float damage=0,safety=0,attractor=0,travel=0,damageSpread=0,supportSpread=0,attractorSpread=0,travelSpread=0;bool damagePrior=false,safetyPrior=false,usedAttractorPrior=false,usedTravelPrior=false;
             if(reason==PositionReason.Scored&&(!Resolve(c.Fields.ExpectedDamage,c.Fields.UnknownThreats,threatPrior,out damage,out damagePrior,out damageSpread)||
@@ -100,7 +100,7 @@ public static class PositionalScorer
                 age:MathF.Max(c.Point.Age,MathF.Max(c.Fields.ExpectedDamage.Age,MathF.Max(c.Fields.Safety.Age,MathF.Max(c.Attractor.Age,c.Travel.Age)))),estimated:true):default;
             if(reason==PositionReason.Scored&&!score.HasValue){reason=PositionReason.InvalidConfiguration;d=s=attractor=t=0;}
             if(reason==PositionReason.InvalidConfiguration)aggregate=reason;
-            else if(reason==PositionReason.MechanicallyUnavailable&&aggregate==PositionReason.SnapUnready)aggregate=reason;
+            else if(reason is PositionReason.MechanicallyUnavailable or PositionReason.RetiredUtilityGoal&&aggregate==PositionReason.SnapUnready)aggregate=reason;
             else if(aggregate!=PositionReason.InvalidConfiguration&&reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel)aggregate=reason;
             deferred|=reason==PositionReason.SnapUnready&&c.Point.Status==EstimateStatus.Deferred;
             knowledgeMissing|=reason is PositionReason.UnknownField or PositionReason.UnknownAttractorOrTravel||reason==PositionReason.SnapUnready&&c.Point.Status!=EstimateStatus.Deferred;
