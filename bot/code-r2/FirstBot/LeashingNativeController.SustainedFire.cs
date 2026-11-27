@@ -38,11 +38,17 @@ internal static partial class LeashingNativeController
         float workingRange=SustainedFireGeometry.WorkingRange(a.Range,Environment.GetEnvironmentVariable("N5_SUSTAINED_WORKING_RANGE")=="1");
         bool slam=a.StructureWindupBonus>0;var gates=new Dictionary<string,int>();
         void Refuse(string reason)=>gates[reason]=gates.GetValueOrDefault(reason)+1;
-        int towerCandidates=0;int snapQueries=0;const int maximumSnapQueries=2;
+        int towerCandidates=0;int tradeGateChecked=0,tradeGateUnknownAllowed=0;int snapQueries=0;const int maximumSnapQueries=2;
         foreach(var t in a.Scene.Targets)
         {
             if(t.Class!=LeashTargetClass.Tower)continue;
             towerCandidates++;
+            TowerTradeDecision? sharedTrade=null;
+            if(SustainTradeGateEnabled&&a.Trade is{} trade&&trade.SustainedAssessmentTick==GlobalVars.TickCount)
+                trade.SustainedAssessments.TryGetValue(t.Handle,out sharedTrade);
+            if(SustainTradeGateEnabled){tradeGateChecked++;if(sharedTrade is null||sharedTrade.Reason!="PositiveSupportedTrade"&&SustainedTradeGate.Allows(true,sharedTrade))tradeGateUnknownAllowed++;}
+            if(!SustainedTradeGate.Allows(SustainTradeGateEnabled,sharedTrade))
+            {Refuse("NetValue:"+sharedTrade!.Reason);continue;}
             if(a.HotView.Active||slam){Refuse("Emergency");continue;}
             if(!t.Alive||t.AdmittedTick!=GlobalVars.TickCount||!t.Position.HasValue){Refuse("TargetNotCurrentAlivePosition");continue;}
             if(!a.Admitted.TryGetValue(t.Handle,out var e)||e.Team==a.Team||e.Alive!=true){Refuse("NotAdmittedAliveEnemy");continue;}
@@ -79,7 +85,7 @@ internal static partial class LeashingNativeController
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }
         EvidenceJournalWorker.EnqueueDiagnostic("N5_SUSTAINED_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision,a.SustainedPressureCommit,
-            weaponVDataRange=a.Range,tacticalWorkingRange=workingRange,workingRangeFlag=Environment.GetEnvironmentVariable("N5_SUSTAINED_WORKING_RANGE")=="1",ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,towerCandidates,refusals=gates,sightPriority=SustainedSightPriorityEnabled,firstSensingCandidate=a.Candidates.Count>0?a.Candidates[0].EntityHandle:0,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
+            sustainTradeGate=SustainTradeGateEnabled,tradeGateChecked,tradeGateUnknownAllowed,tradeAssessmentTick=a.Trade?.SustainedAssessmentTick,weaponVDataRange=a.Range,tacticalWorkingRange=workingRange,workingRangeFlag=Environment.GetEnvironmentVariable("N5_SUSTAINED_WORKING_RANGE")=="1",ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,towerCandidates,refusals=gates,sightPriority=SustainedSightPriorityEnabled,firstSensingCandidate=a.Candidates.Count>0?a.Candidates[0].EntityHandle:0,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
     }
     private static void RecordSustainedHeroDamage(Actor a,uint attacker)
     {

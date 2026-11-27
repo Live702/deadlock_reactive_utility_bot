@@ -12,6 +12,7 @@ internal static partial class LeashingNativeController
     private static ulong nextTradeIdentity,tradeMatchGeneration=1;
     private static TimePoint TradeNow()=>new(new(DeadworksManaged.Api.GlobalVars.TickCount),new(DeadworksManaged.Api.GlobalVars.CurTime),default);
     private static void ResetTowerTradeEpoch(){if(TradeCaptureEnabled)tradeMatchGeneration=checked(tradeMatchGeneration+1);}
+    private static readonly bool SustainTradeGateEnabled=Environment.GetEnvironmentVariable("N5_SUSTAIN_TRADE_GATE")=="1";
     private static readonly bool TowerTradeEnabled=Environment.GetEnvironmentVariable("N5_TOWER_TRADE_FIX")=="1";
     private static bool TradeCaptureEnabled=>TowerTradeEnabled||HeroFinisherAdmission.Enabled;
     private static readonly int TradeGameBuild=ReadTradeBuild();
@@ -33,6 +34,7 @@ internal static partial class LeashingNativeController
         internal TowerTradeDecision? HeroDecision;internal bool HeroOwnsQuerySlot;
         internal long HeroConfirmedKills,HeroPrimaryAccepted,HeroPrimaryRejected;
         internal readonly TowerTradePolicy Policy;
+        internal readonly Dictionary<uint,TowerTradeDecision> SustainedAssessments=[];internal long SustainedAssessmentTick=-1;
         internal readonly Dictionary<uint,EntityRef> Ids=[];
         internal readonly List<TradeDamageObservation> Events=[];
         internal readonly List<Combatant> Defenders=[];internal readonly List<TradeTargetObservation> Targets=[];
@@ -102,6 +104,13 @@ internal static partial class LeashingNativeController
         var observation=CaptureTowerTrade(a,frame,eye,grounded);var state=a.Trade!;var now=TradeNow();
         var decision=TowerTradeEnabled?state.Policy.ChoosePressure(observation):new TowerTradeDecision(false,default,0,0,0,0,0,0,0,0,null,false,false,"TowerTradeDisabled");
         if(HeroFinisherAdmission.Enabled)ApplyHeroDecision(a,state.HeroPolicy.Choose(observation),observation);
+        // Reuse this exact detached observation and policy state; no new capture/query or budget.
+        state.SustainedAssessments.Clear();state.SustainedAssessmentTick=now.Tick.Value;
+        if(SustainTradeGateEnabled&&TowerTradeEnabled)
+            foreach(var target in observation.Targets.AsSpan())
+                foreach(var pair in state.Ids)
+                    if(pair.Value==target.Entity)
+                    {state.SustainedAssessments[pair.Key]=state.Policy.Assess(observation,target);break;}
         bool incomplete=decision.Reason=="IncompleteDamageEvidence";
         if(incomplete)state.IncompleteDecisions++;else if(state.WasIncomplete)state.Recoveries++;
         state.WasIncomplete=incomplete;state.Events.Clear();state.Complete=true;
