@@ -183,6 +183,8 @@ def endpoint_errors(sample, allowed, forbidden=(), certificate_addresses=(), unk
 
 def headless_build_parity(live,isolated,headless=False):
     if headless:raise RuntimeError('Settled run never permits a headless parity exception')
+    if PROFILE.get('allowFallbackBuildMismatch') and all(isolated.get(k)==PINNED_BUILD for k in ('ClientVersion','ServerVersion')):
+        return dict(live=live,isolated=isolated,matching=live==isolated,clientJoinSupported=all(live.get(k)==PINNED_BUILD for k in ('ClientVersion','ServerVersion')),pinnedBuild=PINNED_BUILD,scope='USER authorized prior-build fallback after smoke failure; isolated version still pinned')
     for values in (live,isolated):
         if any(values.get(k)!=PINNED_BUILD for k in ('ClientVersion','ServerVersion')):
             raise RuntimeError('Live and isolated ClientVersion/ServerVersion must all equal'+PINNED_BUILD)
