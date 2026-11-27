@@ -24,7 +24,7 @@ rows=[
  ('H14-stale-Stop-issued',sources[0],'if(!releaseOwnArrival&&(nativeGoalActive||ownLeaseEntry)','if((nativeGoalActive||ownLeaseEntry)','actual stale Stop release'),
  ('H15-stale-command-zeroed',sources[1],'released||!fresh?null:world','released?null:fresh?world:Vector2.Zero','actual command release'),
  ('H9-owned-axes-not-zeroed',sources[0],'a.NativeWorldMove=intent.MoveRequested&&length>1?', '_ = intent.MoveRequested&&length>1?','actual compositor input'),
- ('H10-Stop-spam',sources[0],'if((nativeGoalActive||ownLeaseEntry)&&brain', 'if((nativeGoalActive||ownLeaseEntry||inhibitOwnArrival)&&brain','actual executor'),
+ ('H10-Stop-spam',sources[0],'if(!releaseOwnArrival&&(nativeGoalActive||ownLeaseEntry)&&brain', 'if(!releaseOwnArrival&&(nativeGoalActive||ownLeaseEntry||inhibitOwnArrival)&&brain','actual executor'),
  ('H11-old-life-accepted',sources[0],'&&a.OwnArrivalIntentLife==a.Life', '', 'actual executor'),
  ('H12-scalar-life-accepted',sources[1],'&&intentLife==life','', 'actual command freshness'),
  ('H13-pre-life-scalar-accepted',sources[1],'decisionTick>=lifeStartedTick&&','', 'actual command freshness'),
