@@ -4,9 +4,40 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==1&&args[0]=="recorded-fixture-self-test")
+    {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 0;}
+    if(args.Length==1&&args[0]=="checkpoint-self-test")
+    {Console.WriteLine(TapeJson.Write(CheckpointTests.Run()));return 0;}
+    if(args.Length==4&&args[0]=="boundary-replay")
+    {
+        var importer=new BoundaryImporter();importer.ReadProfiles(args[2]);
+        long rows=0,uncovered=0,diverged=0;
+        using(var output=new StreamWriter(new FileStream(args[3],FileMode.CreateNew,FileAccess.Write)))
+        {
+            foreach(string line in File.ReadLines(args[1]))
+            {
+                if(string.IsNullOrWhiteSpace(line))continue;
+                using var packet=System.Text.Json.JsonDocument.Parse(line);
+                var row=importer.Replay(packet.RootElement,Path.GetFileName(args[1]));
+                rows++;if(row.Verdict=="UNCOVERED")uncovered++;if(row.Verdict=="DIVERGED")diverged++;
+                output.WriteLine(TapeJson.Write(row));
+            }
+        }
+        Console.WriteLine(TapeJson.Write(new{verdict=diverged>0?"DIVERGED":rows==0||uncovered>0?"UNCOVERED":"PASS",rows,uncovered,diverged,
+            goldenVersion=GoldenSuite.Version,readVocabularyVersion=ReadVocabulary.Version,scope="pointwise recorded utility prefixes only; scheduling, producer admission algorithm and physical actuation excluded; ledger coverage validated separately"}));
+        return diverged>0?1:rows==0||uncovered>0?2:0;
+    }
+    if (args.Length == 1 && args[0] == "golden-check")
+    { var report=GoldenSuite.CompareCases(); Console.WriteLine(TapeJson.Write(report)); return report.Verdict=="PASS"?0:report.Verdict=="DIVERGED"?1:2; }
+    if (args.Length == 2 && args[0] == "freeze-goldens")
+    { GoldenSuite.Freeze(args[1]); return 0; }
+    if (args.Length == 1 && args[0] == "coverage-self-test")
+    {
+        Console.WriteLine(TapeJson.Write(CoverageScenarios.RunChecks())); return 0;
+    }
     if (args.Length == 1 && args[0] == "self-test")
     {
-        Console.WriteLine(TapeJson.Write(ControllerTests.Run())); return 0;
+        Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks(), recorded=RecordedFixtureTests.Run() })); return 0;
     }
     if(args.Length==2&&args[0]=="perception-coverage-traces")
     {
@@ -45,7 +76,7 @@ try
                 architecture = RuntimeInformation.ProcessArchitecture.ToString() }));
         }
         Console.WriteLine(TapeJson.Write(new { verdict = rows == 0 || uncovered > 0 ? "UNCOVERED" : "PASS", backendHostLabel = args[3],
-            schema = ControllerFrame.Version, rows, uncovered, elapsedMs = watch.Elapsed.TotalMilliseconds,
+            schema = ControllerFrame.Version, goldenVersion = GoldenSuite.Version, rows, uncovered, elapsedMs = watch.Elapsed.TotalMilliseconds,
             cpuMs = (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds,
             peakWorkingSetBytes = Process.GetCurrentProcess().PeakWorkingSet64, traceBytes = new FileInfo(args[2]).Length,
             runtime = RuntimeInformation.FrameworkDescription, platform = RuntimeInformation.OSDescription,

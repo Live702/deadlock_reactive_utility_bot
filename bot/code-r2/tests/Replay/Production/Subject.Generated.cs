@@ -1,7 +1,14 @@
 // GENERATED exact production methods/blocks. Provider stubs are separate.
 #nullable enable
-#pragma warning disable CS0649, CS0169, CS0414
+#pragma warning disable CS0649, CS0169, CS0414, CS0618
 using System.Numerics;
+using MetaBot.Perception.Legacy;
+using Bot.Contracts;
+using EntityKind=MetaBot.Decision.EntityKind;
+using NavPath=Bot.Replay.Production.Route;
+using System.Diagnostics;
+using ActivityKind=MetaBot.Decision.Selection.ActivityKind;
+using ActivityContext=MetaBot.Decision.Activities.ActivityContext;
 using System.Text.Json;
 using MetaBot.Model;
 using MetaBot.Decision;
@@ -48,6 +55,7 @@ private sealed class Actor
         internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
         internal bool DelegationThreatOverride;
         internal LeashMovementExecutor Executor;
+        internal readonly LegacyPerceptionFacade Perception=new();internal readonly LegacyMovementRouteReporter RouteReports=new();
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
         internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
@@ -75,6 +83,13 @@ private sealed class Actor
             Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
         }
+    }
+
+private static LegacyRouteContribution CaptureMovementRoute(Actor a)
+    {
+        // Capture is an argument of the assessment call, never a separate publish.
+        // No new route query, admission, follower update, or goal is requested.
+        return a.RouteReports.Capture(a.Handle,a.Life,a.Scene.Tick,a.Follower,a.PathGoal);
     }
 
 private static void Own(Actor a,CCitadelPlayerPawn pawn)
@@ -116,7 +131,7 @@ private static void Plan(Actor a,CCitadelPlayerPawn pawn)
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
-        RefreshStructureHazards(a,frame,pawn);
+        RefreshStructureHazards(a,frame,pawn,CaptureMovementRoute(a));
         foreach(ref readonly var fact in facts)
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
@@ -239,7 +254,7 @@ private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstim
 
 private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,0),Channel.None);
 
-private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn)
+private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn,LegacyRouteContribution route)
     {
         a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
         foreach(var e in frame.AdmittedEntities)
@@ -256,29 +271,15 @@ private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPl
         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
-        a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);
+        a.StructureRouteCost=a.Perception.AssessRoute(route,new(a.Handle),new(a.Life),new(a.Scene.Tick),pawn.Position,
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);
     }
 
 private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
     {
         StructureDangerTerms terms=default;
         foreach(var hazard in a.StructureHazards)terms+=StructureDanger.Score(start,end,hazard,a.DangerProfile);
-        return terms with {NativeRoute=a.Follower is{IsFinished:false}&&Vector3.Distance(end,a.PathGoal)<=a.DangerProfile.RouteMatchDistance?a.StructureRouteCost:0};
-    }
-
-private static float ScoreStructureRoute(Actor a,Vector3 start)
-    {
-        float route=0;
-        if(a.Follower is not{IsFinished:false} follower)return route;
-        var from=start;
-        for(int i=follower.Index;i<follower.Path.Waypoints.Count;i++)
-        {
-            var to=follower.Path.Waypoints[i].Position;float segment=0;
-            foreach(var hazard in a.StructureHazards)
-            {var t=StructureDanger.Score(from,to,hazard,a.DangerProfile);segment+=t.GuardianPath+t.StompPath+t.MeleePath+t.RangedPath;}
-            route=MathF.Max(route,segment);from=to;
-        }
-        return route; // Managed path already available to our movement executor; no additional native path request.
+        return terms with {NativeRoute=a.Perception.ContributionAt(end,a.DangerProfile.RouteMatchDistance,a.StructureRouteCost)};
     }
 
 private static void AddStructureEscapeProposals(Actor a,Vector3 self)
@@ -398,18 +399,8 @@ internal static void SetDelegatedThreatOverride(uint actor,bool active)
 private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
     {
         if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
-        a.Scene.Tick=tick;a.Scene.SetTargets([]);
-        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
-        a.NativeCandidate[0]=target;
-        var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
-        var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
-        if(seen==null)return;
-        a.NativeChosen=seen.Handle;
-        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
-        Span<LeashTarget> targets=stackalloc LeashTarget[1];
-        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
-            tick,PerceptionRange.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
-        a.Scene.SetTargets(targets);
+        var context=new NativeFocusContext(pawn,a.NativeCandidate,a.Range,tick);
+        a.Perception.RefreshFocus(a.Scene,a.Activity,a.Focus,tick,in context,LegacyNativeFocusReader.Instance,ref a.NativeChosen);
     }
 
 private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
@@ -454,6 +445,43 @@ private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserC
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
         _ = hotOrderCancelled; LastIntent=intent; return true;
+    }
+
+internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
+    {
+        if(!Actors.TryGetValue(actor,out var a))return;
+        tick=GlobalVars.TickCount; // research callback: actual engine tick, not an inferred command timestamp
+        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
+        var b=command.Base;if(b==null)return;
+        bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
+        if(running)SetNativeEnemy(a,pawn!,tick,"command");
+    }
+
+private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
+    {
+        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;
+        long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
+        bool valid=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&brain is{IsValid:true}
+            &&intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&(intent.MoveRequested||intent.HoldOnly);
+        // Native Position returns0 when its scene node is absent. That fallback
+        // is not a physical pose we may use as a goal.
+        bool poseKnown=pawn.BodyComponent?.SceneNode!=null;
+        var self=poseKnown?OwnPosition(pawn):default;
+        bool recentStructureDamage=GlobalVars.CurTime>=a.LastStructureDamage&&GlobalVars.CurTime-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
+        bool threatOverride=a.DelegationThreatOverride||recentStructureDamage;
+        // Current own-brain readback only. Cached/relative navigator coordinates
+        // are UNKNOWN and cannot become a mismatched world-goal trigger.
+        var ownership=ReadDelegationState(brain);
+        var ownedVelocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
+        PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
+        var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
+            ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
+        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
+        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
+            valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
+        if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
+        _ = started; _ = activeRequestBefore; _ = sinceMoveBefore; _ = hotOrderCancelled; _ = scratch; LastDelegationBoundary=new{recentStructureDamage,threatOverride,order,cancelBeforeMove=order.CancelBeforeMove(threatOverride)}; LastIntent=intent; return true;
     }
 }

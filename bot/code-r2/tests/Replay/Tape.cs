@@ -60,6 +60,17 @@ internal sealed class FloatBitsConverter : JsonConverter<float>
     public override float Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
     {
         if (reader.TokenType == JsonTokenType.Number) return reader.GetSingle();
+        if(reader.TokenType==JsonTokenType.StartObject)
+        {
+            using var doc=JsonDocument.ParseValue(ref reader);
+            var properties=doc.RootElement.EnumerateObject().ToArray();
+            if(properties.Length!=1||properties[0].Name!="nonFiniteFloat32Bits")throw new JsonException("Invalid recorded float sentinel");
+            var raw=properties[0].Value.GetString();
+            if(raw is null||raw.Length!=8)throw new JsonException("Invalid recorded float bits");
+            float value=BitConverter.UInt32BitsToSingle(Convert.ToUInt32(raw,16));
+            if(float.IsFinite(value))throw new JsonException("Recorded nonfinite sentinel contains a finite value");
+            return value;
+        }
         var text = reader.GetString();
         if (text is null || text.Length != 12 || !text.StartsWith("f32:")) throw new JsonException("Invalid float bit sentinel");
         return BitConverter.Int32BitsToSingle(unchecked((int)Convert.ToUInt32(text[4..],16)));

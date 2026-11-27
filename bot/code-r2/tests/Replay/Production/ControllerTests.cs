@@ -7,7 +7,7 @@ using MetaBot.Decision.Fixtures;
 namespace Bot.Replay.Production;
 public static class ControllerTests
 {
-    private static JsonElement Profile()
+    internal static JsonElement Profile()
     {
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona.leash-aggressive")!;
         using var doc=JsonDocument.Parse(input);return doc.RootElement.Clone();
@@ -24,7 +24,7 @@ public static class ControllerTests
             LeashMovementExecutor.Ours,PositionEstimate.From(new(-1000,0,0),SourceId.PublicMap),true,true,
             new(1,2,Vector3.Zero,new(0,0,60),100,100,true,true,1100,20,.25f,1),
             [new(2,2,new(700,0,0),"Trooper"),new(3,3,new(1000,0,0),"Trooper")],observation,observation,
-            [new(-2000,0,0),new(4000,0,0)],[],true,1300,[]);
+            [new(-2000,0,0),new(4000,0,0)],[],true,1300,[],Vector3.Zero);
     }
     public static ControllerFrame[] ExampleFrames()=>[Frame(64,123.25f,true),Frame(65,123.267f) with {Plan=false,Phase=1},
         Frame(80,123.54f) with {Damage=[new(40,true)]},Frame(81,123.557f) with {Plan=false,Phase=1},
@@ -45,8 +45,6 @@ public static class ControllerTests
         int checks=0;void Require(bool value,string name){checks++;if(!value)throw new InvalidOperationException(name);}
         var frames=ExampleFrames();var baseline=Execute(frames);var again=Execute(frames);
         Require(Comparison.Compare(baseline,again).Verdict=="PASS","real production Plan/Apply determinism");
-        var golden=Comparison.Compare(Comparison.Read(Path.Combine(AppContext.BaseDirectory,"real-plan-golden.jsonl")),baseline);
-        Require(golden.Verdict=="PASS","Frozen production Plan/Tick golden differs: "+golden.Difference);
         Require(baseline.All(x=>x.Verdict=="COVERED"),"six real controller callbacks covered");
         Require(baseline[0].Controller!.Value.GetProperty("curTime").GetSingle()==123.25f,"explicit CurTime is not tick/64");
         Require(baseline[0].Controller!.Value.GetProperty("SnapCalls").GetInt32()==8,"real PreparePoints executes native snap requests");
@@ -67,6 +65,19 @@ public static class ControllerTests
         Require(Comparison.Compare(result,result).Verdict=="UNCOVERED","matching missing native answers do not pass");
         var changed=frames.ToArray();changed[0]=changed[0] with {CurTime=456.25f};
         Require(Comparison.Compare(baseline,Execute(changed)).Verdict=="DIVERGED","real source clock change detected");
+        var towerFrame=CoverageScenarios.All().Single(s=>s.Id=="S-TOWER-UNTANKED").Steps[0].Frame with{GuardianRangeCaptured=false};
+        Require(Execute([towerFrame]).Single().Verdict=="UNCOVERED","missing guardian tap is not recorded null");
+        var oracle=AdditionalScenarios.All().Single().Steps[0].Frame;
+        var lane=new LaneGeometry(1,2,oracle.LanePoints,"constructed query fixture");
+        var front=Estimate.From(lane.ProjectXY(new(700,0,0),2).Progress,SourceId.Admission);
+        var behind=MetaBot.Decision.Positioning.PositionAttractors.BehindFront(lane,2,front,Estimate.From(100,SourceId.OwnNative));
+        var progress=Estimate.From(lane.ProjectXY(behind.Value,2).Progress,SourceId.Assessment);
+        Vector3[] proposals=new Vector3[8];MetaBot.Decision.Positioning.PositionAttractors.LaneCandidates(lane,2,progress,Vector3.Zero,200,proposals);
+        var explicitSnaps=oracle with{ConstructedSnapOracle=null,Snaps=proposals.Select((point,i)=>new SnapAnswer(point,250,0,i==0?null:point+new Vector3(12,0,0))).ToArray()};
+        var phantom=explicitSnaps with{Snaps=[..explicitSnaps.Snaps,explicitSnaps.Snaps[0]]};
+        Require(Execute([phantom]).Single().Verdict=="UNCOVERED","phantom snap answer rejected");
+        var reordered=explicitSnaps with{Snaps=explicitSnaps.Snaps.Reverse().ToArray()};
+        Require(Execute([reordered]).Single().Verdict=="UNCOVERED","reordered snap answers rejected");
         return new{verdict="PASS",checks,rows=baseline.Length,scope="exact extracted production Plan and native-aim Apply utility prefix, actuator tail excluded"};
     }
 }

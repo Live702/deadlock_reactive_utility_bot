@@ -8,8 +8,17 @@ using MetaBot.Decision.Motor;
 using MetaBot.Decision.Positioning;
 namespace Bot.Replay.ExecutorIndependence;
 // Inert engine read providers only: no game assembly, plugin, native call or process is loaded.
-internal sealed class CCitadelPlayerPawn { public Vector3 Position=Vector3.Zero; }
-internal static class GlobalVars { public static float CurTime; }
+internal sealed class FixtureBrain { internal bool IsValid=true;internal uint EntityHandle=2;internal int StopCalls;internal void Stop()=>StopCalls++;internal bool SetSchedule(string name)=>true; }
+internal sealed class FixtureBody { internal object SceneNode=new(); }
+internal sealed class CCitadelPlayerPawn
+{ public Vector3 Position=Vector3.Zero;internal Vector3 AbsVelocity=new(100,0,0);internal FixtureBrain BotBrain=new();internal FixtureBody BodyComponent=new(); }
+internal sealed record FixtureNativeState(string Schedule,int? TaskIndex);
+internal readonly record struct DelegatedBoundary(DelegationOrder Order,bool RecentStructureDamage,bool ThreatOverride,bool CancelBeforeMove,int NativeStopCalls,string NativeRequest);
+internal static class ValveAimResearchAdapter
+{ internal static string RequestValveMove(CCitadelPlayerPawn pawn,Vector3 goal,bool run,float tolerance)=>"REQUESTED: inert fixture MoveTo"; }
+internal static class LeashAiGuard { internal static bool Stopped=false; }
+internal static class PluginFrameCosts { internal static bool WindowEnded=false; }
+internal static class GlobalVars { public static float CurTime;public static int TickCount; }
 internal static class Nav
 {
     public static readonly List<Vector3> Queries=[];
@@ -29,7 +38,10 @@ internal static partial class Subject
         internal HotStoveView HotView=default; internal HoldPositionHistory HoldHistory;
         internal readonly GoalDelegationAdapter Delegation=new();
         internal PositionEstimate CommittedGoal=default,Wave=default,OwnGuardian=default;internal Vector3 PathGoal;
+        internal readonly MetaBot.Perception.Legacy.LegacyPerceptionFacade Perception=new();
         internal FixtureFollower? Follower;internal float StructureRouteCost,Range=100,Dps;
+        internal long DelegationMoveRequests,DelegationStopRequests;
+        internal float DelegationMeasuredAt=-1,LastStructureDamage=float.NegativeInfinity;
         internal ulong DelegationUrgentRevision;internal bool DelegationThreatOverride;
         internal readonly LeashScene Scene=new();internal readonly List<Combatant> Combatants=[];
         internal readonly List<StructureHazard> StructureHazards=[];
@@ -42,6 +54,9 @@ internal static partial class Subject
         internal PositionNetTerms[] LastNet=[];internal HoldPositionTerms[] LastHold=[];
         internal Actor(){HoldHistory=new(NetProfile);Scene.Actor=Handle;Scene.Alive=true;Scene.Tick=1;Scene.Self=P(Vector3.Zero,SourceId.OwnNative);}
     }
+    private const bool DelegationHoldExperiment=false;
+    private static FixtureNativeState ReadDelegationState(FixtureBrain brain)=>new("SCHED_FORCED_GO",1);
+    private static PositionEstimate OwnPosition(CCitadelPlayerPawn pawn)=>P(pawn.Position,SourceId.OwnNative);
     internal static readonly Dictionary<uint,Actor> Actors=[];
     private static PositionShot[] CurrentPositionShots(Actor a)=>a.Shots.ToArray();
     private static void EmitStructurePoint(Actor a,int i,Vector3 at){}

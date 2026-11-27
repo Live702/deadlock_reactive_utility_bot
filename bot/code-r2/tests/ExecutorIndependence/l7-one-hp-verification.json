@@ -1,0 +1,485 @@
+{
+  "schema": "n6-l7-structure-ei-verification-v1",
+  "constructed": true,
+  "scope": "exact production delegated execution prefix and request branches with inert native reads/writes; NOT event delivery or gameplay proof",
+  "sourceSnapshot": "/tmp/n6-l7-matrix-source-6xkiy5m9",
+  "sourceBeforeSHA256": "093292c22b263e0910811707d816baa781c43ad636ad69b4ffd46ad8938cb550",
+  "sourceAfterSHA256": "093292c22b263e0910811707d816baa781c43ad636ad69b4ffd46ad8938cb550",
+  "unchangedOriginalEightScenarios": true,
+  "modeControls": [
+    {
+      "mode": "legacy",
+      "stage": 0,
+      "exit": 0,
+      "exactMatch": true
+    },
+    {
+      "mode": "legacy",
+      "stage": 1,
+      "exit": 0,
+      "exactMatch": true
+    },
+    {
+      "mode": "legacy",
+      "stage": 2,
+      "exit": 0,
+      "exactMatch": true
+    },
+    {
+      "mode": "legacy",
+      "stage": 3,
+      "exit": 0,
+      "exactMatch": true
+    },
+    {
+      "mode": "legacy",
+      "stage": 4,
+      "exit": 0,
+      "exactMatch": true
+    },
+    {
+      "mode": "strict",
+      "exit": 1
+    },
+    {
+      "mode": "reject-legacy-step5",
+      "exit": 2
+    }
+  ],
+  "mutants": [
+    {
+      "id": "L6",
+      "verdict": "KILLED",
+      "deterministic": true,
+      "controlsPassed": true
+    },
+    {
+      "id": "L7",
+      "verdict": "KILLED",
+      "deterministic": true,
+      "controlsPassed": true
+    }
+  ],
+  "baselineDelegationWindows": [
+    {
+      "sample": "inside",
+      "Age": 0.25,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": true,
+        "ThreatOverride": true,
+        "CancelBeforeMove": true,
+        "NativeStopCalls": 1,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    },
+    {
+      "sample": "exact-edge",
+      "Age": 1,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": true,
+        "ThreatOverride": true,
+        "CancelBeforeMove": true,
+        "NativeStopCalls": 1,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    },
+    {
+      "sample": "expired",
+      "Age": 1.25,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    },
+    {
+      "sample": "future",
+      "Age": -0.25,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    }
+  ],
+  "L7MutantDelegationWindows": [
+    {
+      "sample": "inside",
+      "Age": 0.25,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    },
+    {
+      "sample": "exact-edge",
+      "Age": 1,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    },
+    {
+      "sample": "expired",
+      "Age": 1.25,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    },
+    {
+      "sample": "future",
+      "Age": -0.25,
+      "incomingMemorySeconds": 1,
+      "structureDamageCheckpoint": {
+        "attackerClass": "Guardian",
+        "healthLost": 1,
+        "healthBefore": 2,
+        "healthAfter": 1,
+        "maximumHealth": 100
+      },
+      "hotStoveActive": false,
+      "directThreatOverride": false,
+      "first": {
+        "Order": {
+          "Action": 1,
+          "Reason": 1,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      },
+      "second": {
+        "Order": {
+          "Action": 1,
+          "Reason": 3,
+          "Mode": 1,
+          "Goal": {
+            "X": 1000,
+            "Y": 0,
+            "Z": 0
+          },
+          "Tolerance": 40,
+          "HoldSeconds": 0
+        },
+        "RecentStructureDamage": false,
+        "ThreatOverride": false,
+        "CancelBeforeMove": false,
+        "NativeStopCalls": 0,
+        "NativeRequest": "REQUESTED: inert fixture MoveTo"
+      }
+    }
+  ],
+  "sourceManifestSHA256": "494bed1e53e56e6dd791b6595f0295464ab9c969197b1591fa381debe3a8d826",
+  "legacyGoldenSHA256": "bd855f9785cc498a293f22f78ab67698e984ff6743e7c4d2e7ec95b04f853e43"
+}
