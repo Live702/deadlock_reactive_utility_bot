@@ -46,15 +46,27 @@ internal static partial class LeashingNativeController
         if(!CampVisibleAttackEnabled||e.OutputName!="OnCampCleared"||e.Activator is not{IsValid:true} activator||
             !Actors.TryGetValue(activator.EntityHandle,out var actor)||e.Caller is not{IsValid:true} caller||caller.Schema is not Schema.CInfoTrooperNeutralCamp native||
             !CampTrips.TryGetValue(actor,out var memory))return;
-        var matches=PhaseCampProducer.Camps.Select((camp,index)=>(camp,index)).Where(p=>p.camp.Name==caller.Name||p.camp.Name==native.m_iszCampName).ToArray();
-        if(matches.Length!=1)return;
+        var matches=PhaseCampProducer.Camps.Select((camp,index)=>(camp,index)).Where(p=>NativeCampClearWitness.SameSite(p.camp.Name,caller.Name)||NativeCampClearWitness.SameSite(p.camp.Name,native.m_iszCampName)).ToArray();
+        if(matches.Length!=1)
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_CLEAR_JOIN",new{actor=actor.Handle,life=actor.Life,tick=GlobalVars.TickCount,caller=caller.EntityHandle,
+                callerName=caller.Name,schemaName=native.m_iszCampName,matches=matches.Length,accepted=false,reason="NoUniquePublicCampIdentity"});
+            return;
+        }
         int camp=matches[0].index;double now=GlobalVars.CurTime;
         bool joined=NativeCampClearWitness.Accept(new(actor.Handle,activator.EntityHandle,actor.Life,memory.Life,memory.State.ActiveCamp,camp,
             memory.State.BeganAt,now,memory.AttackMember!=0,memory.State.Phase is CampTripPhase.Approaching or CampTripPhase.Farming){AlreadyCleared=memory.NativeClearAt>=memory.State.BeganAt});
-        if(!joined||memory.LastClearTick==GlobalVars.TickCount)return;
+        if(!joined||memory.LastClearTick==GlobalVars.TickCount)
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_CLEAR_JOIN",new{actor=actor.Handle,life=actor.Life,tick=GlobalVars.TickCount,caller=caller.EntityHandle,
+                callerName=caller.Name,schemaName=native.m_iszCampName,catalogueName=matches[0].camp.Name,accepted=false,reason="TripLifeEngagementOrDuplicate",
+                camp,activeCamp=memory.State.ActiveCamp,tripLife=memory.Life,phase=memory.State.Phase.ToString(),memory.AttackMember,memory.State.BeganAt,
+                alreadyCleared=memory.NativeClearAt>=memory.State.BeganAt});
+            return;
+        }
         memory.LastClearTick=GlobalVars.TickCount;memory.NativeClearAt=now;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_NATIVE_CLEAR",new{actor=actor.Handle,life=actor.Life,tick=GlobalVars.TickCount,camp,caller=caller.EntityHandle,
-            activator=activator.EntityHandle,tripBegan=memory.State.BeganAt,member=memory.AttackMember,scope="native OnCampCleared POST joined to exact active own camp trip and own last killer; not proof we killed every member"});
+            callerName=caller.Name,schemaName=native.m_iszCampName,catalogueName=matches[0].camp.Name,activator=activator.EntityHandle,tripBegan=memory.State.BeganAt,member=memory.AttackMember,scope="native OnCampCleared POST joined to exact active own camp trip and own last killer; not proof we killed every member"});
     }
     internal static void CampAppliedDamage(ModifierEvent e)
     {

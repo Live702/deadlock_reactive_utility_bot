@@ -16,6 +16,7 @@ internal static partial class LeashingNativeController
     private static readonly ConditionalWeakTable<Actor,ZiplineWitness> ZiplineWitnesses=new();
     internal static void ObserveNativeZipline(AbilityAttemptEvent e)
     {
+        ObserveZiplineTripMetrics(e);
         if(!ZiplineObserveEnabled)return;
         var c=e.Controller;if(c is not{IsValid:true}||!Controllers.TryGetValue(c.EntityHandle,out var seat))return;
         var pawn=c.GetHeroPawn();if(pawn is not{IsValid:true,IsAlive:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
