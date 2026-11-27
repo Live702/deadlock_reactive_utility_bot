@@ -259,6 +259,7 @@ internal static partial class LeashingNativeController
     }
     internal static void ObserveRunePickupEvent(CCitadelPlayerPawn pawn,string item)
     {
+        ObserveUnfilteredOwnedRunePickup(pawn,item);
         if(!RuneOptionEnabled||!Actors.TryGetValue(pawn.EntityHandle,out var a)||!Runes.TryGetValue(a,out var s)
             ||s.Life!=a.Life||s.Pickup.Id.Value==0||s.Sites[s.Site].Attempts==0||a.Activity!=ActivityKind.TakeRune)return;
         bool close=Vector3.Distance(pawn.Position,NativeRuneFacts.Sites[s.Site].Position)<=200;

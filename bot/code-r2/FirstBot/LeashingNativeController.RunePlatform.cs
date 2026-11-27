@@ -243,10 +243,11 @@ internal static partial class LeashingNativeController
     private static void CloseRuneWindows(Actor a,RuneHost host,string reason)
     {
         if(!RuneTrueHoldEnabled)return;
-        foreach(var s in host.Platforms)
+        for(int site=0;site<host.Platforms.Length;site++)
         {
+            var s=host.Platforms[site];
             if(!s.OwnedButtons)continue;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_WINDOW_CENSORED",new{actor=a.Handle,life=host.Life,currentLife=a.Life,kind="Rope",
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_WINDOW_CENSORED",new{actor=a.Handle,life=host.Life,currentLife=a.Life,kind="Rope",site,rope=s.WindowRope,
                 window=s.Window,start=s.WindowStarted,end=(float?)null,censoredAt=GlobalVars.CurTime,reason,
                 commandsWritten=s.WindowCommands,missingIncomingPB=s.WindowMissingPB,firstIncoming=s.FirstIncoming,
                 scope="window release not observed; no write to an expired or missing actor"});s.OwnedButtons=false;
