@@ -21,8 +21,12 @@ public class BaseAssaultTests
  {
   var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:false),Near,F(defenders:2));
   Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);Assert.Equal(77ul,c.Focus.Value.Id.Value);Assert.True(c.RequestFire);
-  Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:false),Near,F(defenders:1)).Focus.Value);
-  Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:true),Near,F(defenders:2)).Focus.Value);
+  var one=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:true),Near,F(defenders:1));
+  Assert.Equal(BaseAssaultPolicy.FocusHalvingDefender,one.Reason);Assert.Equal(77ul,one.Focus.Value.Id.Value);
+  // n8: the Damageable proxy stays true under the native gate; the qualified count decides.
+  Assert.Equal(77ul,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit,damageable:true),Near,F(defenders:2)).Focus.Value.Id.Value);
+  Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:0)).Focus.Value);
+  Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F(defenders:2)).Focus.Value); // phase 1: no gate
  }
  [Fact] public void ShrineAttackRequiresStandingOnThePlinth()
  {
@@ -54,4 +58,14 @@ public class OwnBaseThreatTests
  }
  [Fact] public void StableOrHealedHealthIsNotDamage(){var t=new OwnBaseThreat();t.Observe(5,8000,1);t.Observe(5,8000,2);t.Observe(5,8100,3);Assert.False(t.Damaged(3));}
  [Fact] public void FirstSightingIsNotDamage(){var t=new OwnBaseThreat();t.Observe(5,100,1);Assert.False(t.Damaged(1));}
+}
+public class PatronPitVolumeTests
+{
+ [Fact] public void PatronStandsInsideItsOwnPitVolume(){Assert.True(PatronPitVolume.Inside(2,-1280,-8034,632));Assert.True(PatronPitVolume.Inside(3,1280,8048,632));}
+ [Fact] public void OutsideRadiusOrBandIsOutside(){Assert.False(PatronPitVolume.Inside(2,-1252,-7100,700));Assert.False(PatronPitVolume.Inside(2,-1252,-7952,900));Assert.False(PatronPitVolume.Inside(3,-1252,-7952,700));}
+ [Fact] public void DefenderQualifiesOnlyAfterContinuousDwell()
+ {
+  var t=new PitDwellTracker();t.Observe(7,true,10);Assert.False(t.Qualified(7,12));t.Observe(7,true,13.1);Assert.True(t.Qualified(7,13.1));
+  t.Observe(7,false,14);Assert.False(t.Qualified(7,14));t.Observe(7,true,15);Assert.False(t.Qualified(7,17));
+ }
 }

@@ -20,6 +20,7 @@ internal static partial class LeashingNativeController
     private static readonly Dictionary<int,double> CurseWaveUntil=new();
     private static float BaseAssaultLastClock=float.NegativeInfinity;
     private static readonly Dictionary<int,OwnBaseThreat> OwnBaseThreats=new(); // per team, shared
+    private static readonly PitDwellTracker PitDwell=new(); // H3: enemy hero handle -> continuous dwell inside its own Patron pit volume
     private static BaseAssaultFacts AssessBaseAssault(Actor a,PolicyFrame frame)
     {
         float clock=GameRules.GameClock;double now=GlobalVars.CurTime;
@@ -36,13 +37,18 @@ internal static partial class LeashingNativeController
             }
         }
         int defenders=0;uint focus=0;float nearest=float.PositiveInfinity;bool inRange=false;
-        if(patron is{} pit&&a.Scene.Self.HasValue)
+        if(a.Scene.Self.HasValue)
             foreach(var e in frame.AdmittedEntities)
-                if(e.Kind=="EnemyHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)&&Vector3.Distance(e.Position,pit)<=BaseAssaultPolicy.PitRadius)
+            {
+                if(e.Kind!="EnemyHero"||!e.Fields.HasFlag(PolicyField.Position))continue;
+                bool inside=e.Alive==true&&e.Dormant!=true&&PatronPitVolume.Inside(enemy,e.Position.X,e.Position.Y,e.Position.Z);
+                PitDwell.Observe(e.Handle,inside,now);
+                if(inside&&PitDwell.Qualified(e.Handle,now))
                 {
                     defenders++;float d=Vector3.Distance(a.Scene.Self.Value,e.Position);
                     if(d<nearest){nearest=d;focus=e.Handle;inRange=d<=a.Range&&e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire;}
                 }
+            }
         return new(alive,DestroyedEnemyShrines.Count,CurseWaveUntil.TryGetValue(enemy,out var until)&&now<until,defenders,
             focus!=0?new(true,new(new(focus),new(1),a.UtilityMatch)):default,inRange);
     }
@@ -67,7 +73,7 @@ internal static partial class LeashingNativeController
         if(!BaseAssaultOrderEnabled||gate.Phase!=GamePhase.ENDING||!gate.CanOffer(PhaseOption.BaseAssault)||!a.Scene.Self.HasValue)return;
         var self=a.Scene.Self.Value;
         var own=frame.AdmittedEntities.FirstOrDefault(e=>e.Kind is "Structure" or "NeutralUnit"&&e.Team==a.Team&&e.Alive!=false&&e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole=="patron"&&e.Fields.HasFlag(PolicyField.Position));
-        if(own is null)return;var pit=own.Position;
+        if(own is null)return;var (pitX,pitY)=PatronPitVolume.Centre(a.Team);var pit=new Vector3(pitX,pitY,own.Position.Z);
         // H2: only when OUR base is actually threatened; G also latches ENDING on the enemy's T3.
         if(!OwnBaseThreats.TryGetValue(a.Team,out var threat))OwnBaseThreats[a.Team]=threat=new();
         double now=GlobalVars.CurTime;
@@ -77,14 +83,15 @@ internal static partial class LeashingNativeController
         int intruders=frame.AdmittedEntities.Count(e=>e.Kind=="EnemyHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)&&Vector3.Distance(e.Position,pit)<=OwnBaseThreat.BaseRadius);
         if(!threat.Threatened(now,intruders))return;
         float Flat(Vector3 p)=>Vector2.Distance(new(p.X,p.Y),new(pit.X,pit.Y));
-        var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true&&e.Handle!=a.Handle&&e.Fields.HasFlag(PolicyField.Position)).Select(e=>Flat(e.Position)).ToArray();
-        bool selfIn=Flat(self)<=BaseAssaultPolicy.PitRadius;
-        int inPit=allies.Count(d=>d<=BaseAssaultPolicy.PitRadius)+(selfIn?1:0);
-        int rank=selfIn?-1:allies.Count(d=>d>BaseAssaultPolicy.PitRadius&&d<Flat(self));
+        bool In(Vector3 p)=>PatronPitVolume.Inside(a.Team,p.X,p.Y,p.Z);
+        var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true&&e.Handle!=a.Handle&&e.Fields.HasFlag(PolicyField.Position)).Select(e=>(In:In(e.Position),D:Flat(e.Position))).ToArray();
+        bool selfIn=In(self);
+        int inPit=allies.Count(x=>x.In)+(selfIn?1:0);
+        int rank=selfIn?-1:allies.Count(x=>!x.In&&x.D<Flat(self));
         bool defend=BaseAssaultPolicy.ShouldDefendPit(inPit,selfIn,rank);
         if(GlobalVars.TickCount>=a.Ending.NextReceipt-32||defend)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_PIT_DEFENCE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,inPit,selfIn,rank,defend,intruders,ownStructureDamaged=threat.Damaged(now),baseRadius=OwnBaseThreat.BaseRadius,
-                pitRadius=BaseAssaultPolicy.PitRadius,scope="pit membership INFERRED by distance to our Patron; native Tier3DefenderInPit not read"});
+                pitVolumeRadius=PatronPitVolume.Radius,scope="pit membership from the trigger_tier3phase2_shield hull approximation (n8); defenders stay to pass the AllyPitTimeMin dwell (default Unknown)"});
         if(!defend)return;
         var proposed=new Vector3(pit.X,pit.Y,self.Z);a.Snaps++;
         if(Nav.GetNearestPoint(proposed,maxDistance:600,hull:0) is not{} ground||!PositionEstimate.Finite(ground))return;
