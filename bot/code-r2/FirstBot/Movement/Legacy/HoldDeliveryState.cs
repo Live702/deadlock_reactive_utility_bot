@@ -37,7 +37,7 @@ internal sealed class HoldDeliveryState
         }
         bool fresh=running&&intentActor==actor&&intentTick==tick&&intentEpoch==epoch;
         bool edge=hold&&fresh&&(!Active||Life!=life||Epoch!=epoch||tick<FrameTick);
-        bool newScope=Life!=life||Epoch!=epoch||fresh&&!hold;
+        bool newScope=Life!=life||Epoch!=epoch;
         if(newScope)retaskUsed=false;
         if(edge){Edge++;stopClaimed=false;entryReturned=false;lastNativeIdle=false;nativeTick=-1;grounded=null;}
         Life=life;Epoch=epoch;FrameTick=tick;Requested=hold;Fresh=hold&&fresh;Active=Fresh;
@@ -73,6 +73,16 @@ internal sealed class HoldDeliveryState
     // This grants no permission and performs no native call.
     internal void ObserveSharedEntry(bool returned,bool coalesced)
     {entryReturned=returned;if(coalesced)CoalescedStops++;}
+
+    // The combined binding calls this only after a FRESH replacement Move has
+    // a nonzero route outcome / outside-arrival handoff. An arrived Move must not call it.
+    internal void ReleaseForMovement(uint actor,uint life,int tick,StopIntervalRelease reason)
+    {
+        if(reason is not (StopIntervalRelease.Translation or StopIntervalRelease.OutsideArrivalHandoff))
+            throw new ArgumentOutOfRangeException(nameof(reason));
+        StopOwner.Release(actor,life,tick,reason);retaskUsed=false;
+        Active=false;Fresh=false;lastNativeIdle=false;entryReturned=false;
+    }
 
     // Only the binding classifies native schedules. Unknown or discontinuous
     // readback breaks the transition witness and cannot consume a Stop permit.

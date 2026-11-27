@@ -132,6 +132,21 @@ if(enabled)
  var scalar=new ScalarCommandIntent(100,102,true,0,0,0,0,0,0,0,0);
  Check(!Subject.Command(a,scalar,100,true,cmd)&&a.HoldDelivery.GapCommands==1,"old life independently rejected before any expiry can mask the gate");
 }
+if(enabled)
+{
+ var state=new HoldDeliveryState();
+ state.Begin(1,1,1,0,1,0,1,true,true);state.ClaimStop();state.CompleteStop(true,false);
+ state.ObserveNative(true,true,false,"SCHED_BOT_IDLE",0,0,0);
+ Check(state.ObserveNative(true,false,true,"SCHED_BOT_PUSH_LANE",0,0,1),"first retask permit exercised");state.CompleteRetaskStop(true);
+ state.Begin(1,1,1,2,1,2,1,false,true); // Mechanical outcome is already-arrived, not a handoff.
+ state.Begin(1,1,1,3,1,3,1,true,true);state.ClaimStop();state.CompleteStop(true,false);
+ state.ObserveNative(true,true,false,"SCHED_BOT_IDLE",0,0,3);
+ Check(!state.ObserveNative(true,false,true,"SCHED_BOT_PUSH_LANE",0,0,4),"arrived Move/reason change cannot replenish same-life/epoch retask quota");
+ state.ReleaseForMovement(1,1,5,StopIntervalRelease.OutsideArrivalHandoff);
+ state.Begin(1,1,1,6,1,6,1,true,true);state.ClaimStop();state.CompleteStop(true,false);
+ state.ObserveNative(true,true,false,"SCHED_BOT_IDLE",0,0,6);
+ Check(state.ObserveNative(true,false,true,"SCHED_BOT_PUSH_LANE",0,0,7),"genuine outside-arrival handoff ends previous Hold scope");
+}
 var report=new{schema="hold-delivery-tests-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,scope="actual production Hold frame/Stop and command-filter methods plus lifecycle; actual native frame dispatch, delegated request prefix and final command composition executed"};
 int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true})+"\n");
 Console.WriteLine(JsonSerializer.Serialize(new{report.verdict,enabled,checks,failures=failures.Count}));
