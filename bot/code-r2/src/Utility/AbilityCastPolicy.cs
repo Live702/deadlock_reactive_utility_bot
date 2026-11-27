@@ -25,4 +25,7 @@ public sealed class AbilityCastPolicy
         lastIssued=o.Tick;
         return new(p.Slot,o.Target,o.Tick,o.Tick+p.PulseTicks);
     }
+    // Pass-through decision for Valve's own presses: approve every slot while our
+    // utility permits combat, none otherwise (retreat, shopping, rune runs).
+    public AbilityApproval Approve(int tick,bool combatPermitted)=>new(tick,p.Enabled&&combatPermitted?0b11110:0);
 }

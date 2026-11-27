@@ -1,5 +1,6 @@
 using DeadworksManaged.Api;
 using Bot.Contracts;
+using MetaBot.Decision.Selection;
 
 internal static partial class LeashingNativeController
 {
@@ -9,7 +10,7 @@ internal static partial class LeashingNativeController
     private sealed class AbilityPortState
     {
         internal readonly Bot.Utility.AbilityCastPolicy Policy=new(new(Enabled:true));
-        internal uint Life;internal AbilityIntent? Intent;internal long Requests,Forced,Blocked;
+        internal uint Life;internal AbilityIntent? Intent;internal AbilityApproval? Approval;internal long Requests,Forced,Blocked,PassedNative;
     }
     private static readonly Dictionary<uint,AbilityPortState> AbilityPort=new();
     private static AbilityPortState AbilityStateFor(Actor a)
@@ -32,6 +33,8 @@ internal static partial class LeashingNativeController
         bool? ready=ability is not{IsValid:true}?null:ability.IsUnlocked&&!ability.IsOnCooldown&&!ability.IsChanneling
             &&!(ability.MaxCharges>0&&ability.RemainingCharges<=0);
         var intent=s.Policy.Choose(new(tick,a.Focus,alive,distance,range,ready));
+        bool combat=a.Activity is not(ActivityKind.RetreatHeal or ActivityKind.Buy or ActivityKind.TakeRune);
+        s.Approval=s.Policy.Approve(tick,combat);
         if(intent is not null){s.Intent=intent;s.Requests++;}
         else if(s.Intent is{} old&&tick>old.ExpiresAfterTick)s.Intent=null;
     }
@@ -46,8 +49,9 @@ internal static partial class LeashingNativeController
         if(pawn is not{IsValid:true,IsAlive:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
             ||a.Controller!=controller.EntityHandle||a.Life!=seat.Life)return;
         var s=AbilityStateFor(a);
-        var (block,force)=AbilityButtonAdapter.Compose(true,s.Intent,a.Focus,GlobalVars.TickCount);
-        if(block!=0){e.Block((InputButton)block);s.Blocked++;}
+        var (block,force,passed)=AbilityButtonAdapter.Compose(true,s.Intent,s.Approval,a.Focus,GlobalVars.TickCount,(ulong)e.HeldButtons|(ulong)e.ChangedButtons);
+        if(block!=0){e.Block((InputButton)block);if(((ulong)e.HeldButtons&block)!=0)s.Blocked++;}
         if(force!=0){e.Force((InputButton)force);s.Forced++;}
+        if(passed!=0)s.PassedNative++;
     }
 }

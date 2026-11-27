@@ -20,21 +20,33 @@ public class AbilityPortTests
   var p=P();Assert.NotNull(p.Choose(O(tick:100)));Assert.Null(p.Choose(O(tick:101)));Assert.Null(p.Choose(O(tick:227)));Assert.NotNull(p.Choose(O(tick:228)));
  }
  [Fact] public void ClockRewindResetsRetry(){var p=P();Assert.NotNull(p.Choose(O(tick:500)));Assert.NotNull(p.Choose(O(tick:10)));}
- [Fact] public void AdapterOffTouchesNothing()=>Assert.Equal((0UL,0UL),AbilityButtonAdapter.Compose(false,new(1,7,100,101),7,100));
+ [Fact] public void AdapterOffTouchesNothing()=>Assert.Equal((0UL,0UL,0UL),AbilityButtonAdapter.Compose(false,new(1,7,100,101),null,7,100,AbilityButtonAdapter.AllAbilities));
  [Fact] public void AdapterBlocksValveAbilitiesWithoutIntent()
  {
-  var (block,force)=AbilityButtonAdapter.Compose(true,null,7,100);Assert.Equal(AbilityButtonAdapter.AllAbilities,block);Assert.Equal(0UL,force);
+  var (block,force,passed)=AbilityButtonAdapter.Compose(true,null,null,7,100,AbilityButtonAdapter.Ability2);Assert.Equal(AbilityButtonAdapter.AllAbilities,block);Assert.Equal(0UL,force);Assert.Equal(0UL,passed);
  }
  [Fact] public void AdapterForcesOnlyOurSlotInsideWindowForSameTarget()
  {
   var i=new AbilityIntent(1,7,100,101);
-  var (block,force)=AbilityButtonAdapter.Compose(true,i,7,100);Assert.Equal(AbilityButtonAdapter.Ability1,force);Assert.Equal(AbilityButtonAdapter.AllAbilities&~AbilityButtonAdapter.Ability1,block);
-  Assert.Equal(0UL,AbilityButtonAdapter.Compose(true,i,7,102).Force);   // expired
-  Assert.Equal(0UL,AbilityButtonAdapter.Compose(true,i,7,99).Force);    // not yet issued
-  Assert.Equal(0UL,AbilityButtonAdapter.Compose(true,i,8,100).Force);   // focus changed
+  var (block,force,_)=AbilityButtonAdapter.Compose(true,i,new(100,0b11110),7,100,AbilityButtonAdapter.Ability3);Assert.Equal(AbilityButtonAdapter.Ability1,force);Assert.Equal(AbilityButtonAdapter.AllAbilities&~AbilityButtonAdapter.Ability1,block);
+  Assert.Equal(0UL,AbilityButtonAdapter.Compose(true,i,null,7,102,0).Force);   // expired
+  Assert.Equal(0UL,AbilityButtonAdapter.Compose(true,i,null,7,99,0).Force);    // not yet issued
+  Assert.Equal(0UL,AbilityButtonAdapter.Compose(true,i,null,8,100,0).Force);   // focus changed
  }
  [Fact] public void ButtonValuesMatchDeadworksInputButton()
  {
   Assert.Equal(8589934592UL,AbilityButtonAdapter.Ability1);Assert.Equal(68719476736UL,AbilityButtonAdapter.Ability4);Assert.Equal(128849018880UL,AbilityButtonAdapter.AllAbilities);
+ }
+ [Fact] public void ApprovedNativePressesPassUnapprovedBlocked()
+ {
+  var approval=new AbilityApproval(100,(1<<2)|(1<<3));
+  var (block,force,passed)=AbilityButtonAdapter.Compose(true,null,approval,7,100,AbilityButtonAdapter.Ability2|AbilityButtonAdapter.Ability4);
+  Assert.Equal(0UL,force);Assert.Equal(AbilityButtonAdapter.Ability2,passed);
+  Assert.Equal(AbilityButtonAdapter.Ability1|AbilityButtonAdapter.Ability4,block);
+ }
+ [Fact] public void StaleApprovalPassesNothing()=>Assert.Equal(AbilityButtonAdapter.AllAbilities,AbilityButtonAdapter.Compose(true,null,new(90,0b11110),7,100,AbilityButtonAdapter.Ability1).Block);
+ [Fact] public void PolicyApprovesOnlyWhenCombatPermitted()
+ {
+  Assert.Equal(0b11110,P().Approve(5,true).ApprovedSlots);Assert.Equal(0,P().Approve(5,false).ApprovedSlots);Assert.Equal(0,new AbilityCastPolicy(new()).Approve(5,true).ApprovedSlots);
  }
 }

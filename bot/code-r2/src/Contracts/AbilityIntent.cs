@@ -7,3 +7,7 @@ public sealed record AbilityIntent(int Slot, uint Target, int IssuedTick, int Ex
 // Perception facts the cast policy reads. A null fact is Unknown and refuses.
 public sealed record AbilityCastObservation(int Tick, uint Target, bool? TargetAlive,
     float? Distance, float? SlotRange, bool? SlotReady);
+
+// Utility approval for the native brain's OWN ability presses (man-in-the-middle):
+// bit (1 << slot) approves that slot this tick; everything not approved is blocked.
+public sealed record AbilityApproval(int Tick, int ApprovedSlots);
