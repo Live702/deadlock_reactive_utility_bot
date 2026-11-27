@@ -54,6 +54,7 @@ internal static partial class LeashingNativeController
     internal static void ApplyAbilityPort(AbilityAttemptEvent e)
     {
         if(!AbilityPortEnabled)return;
+        if(e.Controller is{IsValid:true} lc&&lc.GetHeroPawn() is{IsValid:true} lp&&LevelUpInputWindow(lp.EntityHandle,GlobalVars.TickCount))return; // level-up input owns the ability buttons
         var controller=e.Controller;
         if(controller is not{IsValid:true}||!Controllers.TryGetValue(controller.EntityHandle,out var seat))return;
         var pawn=controller.GetHeroPawn();

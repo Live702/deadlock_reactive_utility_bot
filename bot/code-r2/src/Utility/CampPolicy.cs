@@ -9,8 +9,9 @@ public static class CampPolicy
   if(!o.Enabled)return No("Disabled");
   if(o.MatchElapsed is not{} now||!double.IsFinite(now)||now<120)return No("CampTimeLocked");
   if(c.Kind==RoamingOptionKind.OtherSafeCamp&&!o.RoamingUnlocked)return No("RoamingLocked");
-  if(c.Safe!=true||c.Useful!=true||!c.CampApproach&&!c.RosterComplete)return No("UnsafeOrIncompleteRoster");
+  if(c.Safe!=true||c.Useful!=true||!c.CampApproach&&!c.VisibleCampMemberAttack&&!c.RosterComplete)return No("UnsafeOrIncompleteRoster");
   if(!float.IsFinite(o.OwnHealth)||!float.IsFinite(o.MaximumHealth)||o.OwnHealth<=0||o.MaximumHealth<o.OwnHealth)return No("OwnHealthUnknown");
+  if(c.VisibleCampMemberAttack&&(c.CampApproach||c.Target==0))return No("VisibleMemberAttackNeedsTarget");
   float damage=0;
   if(c.CampApproach)
   {if(c.Kind!=RoamingOptionKind.SideCamp||c.Target!=0)return No("PublicApproachMustNotNameHiddenTarget");}
@@ -19,7 +20,7 @@ public static class CampPolicy
   if(!double.IsFinite(c.TravelSeconds)||c.TravelSeconds<0||!float.IsFinite(c.Opportunity)||c.Opportunity<=0||!float.IsFinite(c.Destination.X)||!float.IsFinite(c.Destination.Y)||!float.IsFinite(c.Destination.Z))return No("InvalidCandidate");
   float basis=c.Kind==RoamingOptionKind.SideCamp?14:4; // Development calibration: a quiet-wave side trip can beat passive stand, other-lane wave stays above optional camps.
   float score=basis*Math.Clamp(c.Opportunity,0,1)-MathF.Log(1+(float)c.TravelSeconds)*.65f-damage/o.OwnHealth*5-(1-o.OwnHealth/o.MaximumHealth)*3;
-  return new(c,true,score,c.CampApproach?"PublicCampApproach;OccupancyUnknown;NoFire":"SharedCampIncomeMinusTravelAndSurvival");
+  return new(c,true,score,c.CampApproach?"PublicCampApproach;OccupancyUnknown;NoFire":c.VisibleCampMemberAttack?"VisibleCampMemberAttack;UnknownOccupantsNotClear":"SharedCampIncomeMinusTravelAndSurvival");
  }
 }
 public sealed class CampTripState

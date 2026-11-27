@@ -12,14 +12,17 @@ using System.Runtime.CompilerServices;
 
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool RuneApproachEnabled=Environment.GetEnvironmentVariable("N5_RUNE_APPROACH")=="1";
     internal static readonly bool RuneOptionEnabled=Environment.GetEnvironmentVariable("N5_PHASE_RUNE")=="1";
     private sealed class RuneHost
     {
         internal uint Life;internal readonly RuneMeleeState[] Sites=[new(),new()];
+        internal readonly RuneVisitState[] Visits=[new(),new()];
         internal BotSession Owner;internal EntityRef LeasePickup;internal EntityRef Pickup;internal int Site,Frame=-100,NextReceipt;internal RuneMeleeAction Action;
         internal int NextBuffTick;internal bool OwnedButton;internal long Wins,Holds,Releases,ForceCallbacks,BlockCallbacks;internal int BuffMask;internal string Reason="NoSelection";
     }
     private static readonly ConditionalWeakTable<Actor,RuneHost> Runes=new();
+    private static readonly RuneWindowKnowledge RuneConsumed=new();
     private static RuneHost RuneFor(Actor a)
     {
         var s=Runes.GetValue(a,_=>new());
@@ -38,66 +41,104 @@ internal static partial class LeashingNativeController
     {
         if(!RuneOptionEnabled||!gate.CanOffer(PhaseOption.Rune)||a.PhaseObservation is not{} phase
             ||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max))return;
-        var s=RuneFor(a);RuneDecision best=default;float bestHazard=0;
+        var s=RuneFor(a);RuneDecision best=default;bool bestPublic=false;float bestHazard=0;
+        double clock=GameRules.GameClock;int window=RuneApproachPolicy.Window(clock);
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
-        foreach(var e in frame.AdmittedEntities.Where(e=>e.Kind=="RunePickup"&&e.Fields.HasFlag(PolicyField.RuneAvailability)
-            &&e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire&&e.Observer==a.Handle))
+        var allies=frame.AdmittedEntities.Where(x=>x.Kind=="AlliedHero"&&x.Team==a.Team&&x.Alive==true).ToArray();
+        var visible=frame.AdmittedEntities.Where(e=>e.Kind=="RunePickup"&&e.Fields.HasFlag(PolicyField.RuneAvailability)
+            &&e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire&&e.Observer==a.Handle).ToArray();
+        var refusals=new List<object>(2);
+        (PhaseSafetyState Safety,float Wave,float? Damage,float Hazard) Costs(Vector3 destination)
         {
-            int site=Vector3.DistanceSquared(e.Position,NativeRuneFacts.Sites[0].Position)<=Vector3.DistanceSquared(e.Position,NativeRuneFacts.Sites[1].Position)?0:1;
-            if(Vector3.Distance(e.Position,NativeRuneFacts.Sites[site].Position)>200)continue;
-            var target=new EntityRef(new(e.Handle),new(1),a.UtilityMatch);
-            if(!s.Sites[site].CanOffer(a.UtilityGoals.Actor,target,frame.Time))continue;
             float? lag=null;
             if(LaneGeometryCatalog.Current.TryGetValue(a.Lane,out var path))
             {
                 var wave=troops.Where(t=>t.Team==a.Team&&t.Lane==a.Lane).Select(t=>path.ProjectXY(t.Position,a.Team).Progress).ToArray();
-                // A distant wave's projected progress is not cover at an off-lane site.
-                bool waveNearby=troops.Any(t=>t.Team==a.Team&&t.Lane==a.Lane&&Vector3.Distance(t.Position,e.Position)<=1200);
-                if(wave.Length>0&&waveNearby)lag=wave.Max()-path.ProjectXY(e.Position,a.Team).Progress;
+                bool waveNearby=troops.Any(t=>t.Team==a.Team&&t.Lane==a.Lane&&Vector3.Distance(t.Position,destination)<=1200);
+                if(wave.Length>0&&waveNearby)lag=wave.Max()-path.ProjectXY(destination,a.Team).Progress;
             }
-            var allies=frame.AdmittedEntities.Where(x=>x.Kind=="AlliedHero"&&x.Team==a.Team&&x.Alive==true).ToArray();
-            float? ally=allies.Length==0?null:allies.Min(x=>Vector3.Distance(x.Position,e.Position));
-            bool threat=frame.AdmittedEntities.Any(x=>x.Kind=="EnemyHero"&&x.Alive==true&&Vector3.Distance(x.Position,e.Position)<1000);
+            float? ally=allies.Length==0?null:allies.Min(x=>Vector3.Distance(x.Position,destination));
+            bool threat=frame.AdmittedEntities.Any(x=>x.Kind=="EnemyHero"&&x.Alive==true&&Vector3.Distance(x.Position,destination)<1000);
             var safety=PhaseSafeArea.Assess(new(lag,ally,null,threat,null));
-            var field=MetaBot.Decision.Assessments.Fields.At(e.Position,a.Team,
+            var field=MetaBot.Decision.Assessments.Fields.At(destination,a.Team,
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             float? damage=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float expected)?Math.Max(0,expected):null;
-            // Nearby catchable enemy wave is an explicit competing opportunity, never a phase exclusion.
             float waveCost=troops.Any(t=>t.Team!=a.Team&&t.Lane==a.Lane&&Vector3.Distance(t.Position,frame.Self.Position)<1800)?5:0;
-            var pickup=new RunePickupObservation(target,site,World(e.Position),true,e.Rune?.Active,e.Rune?.Interactive);
-            var choice=RunePolicy.Choose(true,new(phase.Envelope,true,GameRules.GameClock,World(frame.Self.Position),hp,max,
-                safety.State,waveCost,damage,new([pickup])));
-            float hazard=ScoreStructurePoint(a,frame.Self.Position,e.Position).Total+HotStoveCost.At(frame.Self.Position,e.Position,a.HotView,a.HotProfile);
-            choice=choice with{Score=choice.Score-hazard};
-            if(choice.Offer&&(!best.Offer||choice.Score>best.Score)){best=choice;bestHazard=hazard;}
+            float hazard=ScoreStructurePoint(a,frame.Self.Position,destination).Total+HotStoveCost.At(frame.Self.Position,destination,a.HotView,a.HotProfile);
+            return(safety.State,waveCost,damage,hazard);
         }
-        bool offered=false;
+        for(int site=0;site<2;site++)
+        {
+            Vector3 anchor=NativeRuneFacts.Sites[site].Position;
+            var own=visible.Where(e=>Vector3.Distance(e.Position,anchor)<=200&&e.Rune is{Active:true,Interactive:true}).OrderBy(e=>e.Handle).FirstOrDefault();
+            var visit=s.Visits[site];
+            if(RuneApproachEnabled)
+                visit.Observe(a.UtilityGoals.Actor,window,frame.Time,s.Wins>0&&a.Activity==ActivityKind.TakeRune&&s.Site==site,
+                    Vector3.Distance(frame.Self.Position,anchor),own!=null);
+            bool knownConsumed=RuneConsumed.Consumed(a.UtilityMatch,new(a.Controller),site,window);
+            bool canVisit=!RuneApproachEnabled||!knownConsumed&&visit.CanOffer(a.UtilityGoals.Actor,window,frame.Time);
+            if(!canVisit){refusals.Add(new{site,reason=knownConsumed?"ObservedOwnBuffGainThisPublicWindow":visit.Reason,visit.RetryAfter,visit.KnownConsumedThisWindow});continue;}
+            if(own!=null)
+            {
+                var target=new EntityRef(new(own.Handle),new(1),a.UtilityMatch);
+                if(s.Sites[site].CanOffer(a.UtilityGoals.Actor,target,frame.Time))
+                {
+                    var c=Costs(own.Position);var pickup=new RunePickupObservation(target,site,World(own.Position),true,true,true);
+                    var candidate=RunePolicy.Choose(true,new(phase.Envelope,true,clock,World(frame.Self.Position),hp,max,c.Safety,c.Wave,c.Damage,new([pickup])));
+                    candidate=candidate with{Score=candidate.Score-c.Hazard};
+                    if(candidate.Offer&&(!best.Offer||candidate.Score>best.Score)){best=candidate;bestPublic=false;bestHazard=c.Hazard;}
+                }
+                else
+                {
+                    refusals.Add(new{site,reason="KnownPickupMeleeBudgetExhausted"});
+                    if(RuneApproachEnabled){visit.Refuse(frame.Time,"KnownPickupMeleeBudgetExhausted;ReturnToUtility");continue;}
+                }
+            }
+            if(RuneApproachEnabled)
+            {
+                var c=Costs(anchor);
+                var proposal=RuneApproachPolicy.Choose(true,new(phase.Envelope,clock,site,World(frame.Self.Position),World(anchor),hp,max,c.Safety,c.Wave,c.Damage,visit.KnownConsumedThisWindow));
+                if(proposal.Offer)
+                {
+                    float score=proposal.Score-c.Hazard;
+                    if(!best.Offer||score>best.Score){best=new(true,default,site,proposal.Destination,score,proposal.Reason);bestPublic=true;bestHazard=c.Hazard;}
+                }
+                else refusals.Add(new{site,reason="PublicPriorTimeHealthOrWindowUnavailable"});
+            }
+            else if(own==null)refusals.Add(new{site,reason="NoCurrentOwnSightActiveInteractivePickup;PublicApproachDisabled"});
+        }
+        bool offered=false;string routeReason="NoEligibleRuneOffer";
         if(best.Offer)
         {
-            // One additional rune snap per planning actor. Other producers retain their own bounds.
-            a.Snaps++;var ground=Nav.GetNearestPoint(Vector(best.Destination),maxDistance:100,hull:0);
-            if(ground is{} p&&PositionEstimate.Finite(p)&&Vector3.Distance(p,Vector(best.Destination))<=100)
+            int radius=bestPublic?200:100;
+            a.Snaps++;var ground=Nav.GetNearestPoint(Vector(best.Destination),maxDistance:radius,hull:0);
+            if(ground is{} p&&PositionEstimate.Finite(p)&&Vector3.Distance(p,Vector(best.Destination))<=radius)
             {
                 var point=new PositionChoice(true,0,PositionEstimate.From(p,SourceId.NativeRouteSample,estimated:true),Estimate.From(best.Score,SourceId.Utility),false,EstimateStatus.Estimated);
-                var selected=best;
+                var selected=best;bool publicSelected=bestPublic;
                 offered=OfferPhasePlan(a,new(PhaseOption.Rune,ActivityKind.TakeRune,point,0,false,best.Score,best.Reason,best.Site+1),()=>
                 {
-                    if(s.Pickup!=selected.Pickup&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle) is{IsValid:true} own)
-                    {s.BuffMask=OwnRuneBuffs(own);s.NextBuffTick=GlobalVars.TickCount+16;}
-                    if(s.Pickup!=selected.Pickup)
+                    if(selected.Pickup.Id.Value!=0&&s.Pickup!=selected.Pickup&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle) is{IsValid:true} actor)
+                    {s.BuffMask=OwnRuneBuffs(actor);s.NextBuffTick=GlobalVars.TickCount+16;}
+                    if(s.Pickup!=selected.Pickup||s.Site!=selected.Site||s.Wins==0)
                         EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_SELECTED",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
-                            pickup=selected.Pickup,site=selected.Site,selected.Score,selected.Reason,scope="winning utility callback; not input, hit or collection proof"});
+                            pickup=selected.Pickup,site=selected.Site,publicApproach=publicSelected,selected.Score,selected.Reason,scope="winning utility callback; public approach has NO pickup/focus/fire or collection proof"});
                     s.Wins++;s.Pickup=selected.Pickup;s.Site=selected.Site;
-                    s.Sites[s.Site].Selected(a.UtilityGoals.Actor,s.Pickup,frame.Time);
+                    if(RuneApproachEnabled)s.Visits[s.Site].Selected(a.UtilityGoals.Actor,window,frame.Time);
+                    if(s.Pickup.Id.Value!=0)s.Sites[s.Site].Selected(a.UtilityGoals.Actor,s.Pickup,frame.Time);
                 });
+                routeReason=offered?"Registered;SelectionStillCompetes":"SharedOfferCapacityOrPhaseRefused";
             }
+            else routeReason="NativeGroundSnapRefused";
         }
         if(GlobalVars.TickCount>=s.NextReceipt)
         {
             s.NextReceipt=GlobalVars.TickCount+64;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_OPTION",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,clock=GameRules.GameClock,
-                phase=gate.Phase.ToString(),offered,choice=best,hazard=bestHazard,activity=a.Activity.ToString(),s.Wins,s.Holds,s.Releases,s.ForceCallbacks,s.BlockCallbacks,s.Reason,
-                snapBudget=1,scope="ALWAYS from300s in every phase, current OWN sight active+interactive only; utility offer is not win, heavy hit or collection"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_OPTION",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,clock,
+                phase=gate.Phase.ToString(),offered,publicApproach=bestPublic,approachEnabled=RuneApproachEnabled,occupancy=bestPublic?"Unknown":"OnlyOwnSightGrantsPickup",choice=best,
+                hazard=bestHazard,routeReason,refusals=refusals.ToArray(),activity=a.Activity.ToString(),s.Wins,s.Holds,s.Releases,s.ForceCallbacks,s.BlockCallbacks,s.Reason,
+                visits=s.Visits.Select((v,site)=>new{site,stage=v.Stage.ToString(),v.Reason,v.RetryAfter,v.KnownConsumedThisWindow}).ToArray(),
+                snapBudget=1,scope="ALWAYS from300s: public map/time grants approach ONLY; own sight active+interactive still required for melee; no collection from empty/partial/disappearance"});
         }
     }
     private static int OwnRuneBuffs(CCitadelPlayerPawn pawn)
@@ -109,7 +150,7 @@ internal static partial class LeashingNativeController
     private static void PlanRuneMelee(Actor a,CCitadelPlayerPawn pawn)
     {
         if(!RuneOptionEnabled)return;
-        var s=RuneFor(a);int tick=GlobalVars.TickCount;bool selected=a.Activity==ActivityKind.TakeRune&&s.Pickup.Id.Value!=0;
+        var s=RuneFor(a);int tick=GlobalVars.TickCount;bool selected=a.Activity==ActivityKind.TakeRune&&s.Pickup.Id.Value!=0&&(!RuneApproachEnabled||s.Visits[s.Site].Active);
         if(!selected&&s.Pickup.Id.Value==0){s.Frame=tick;s.Action=RuneMeleeAction.None;return;}
         bool own=false;bool? active=null,interactive=null;bool radius=false,facing=false;
         if(selected&&CBaseEntity.FromHandle((uint)s.Pickup.Id.Value) is{IsValid:true} pickup)
@@ -138,8 +179,16 @@ internal static partial class LeashingNativeController
         if(selected&&tick>=s.NextBuffTick)
         {s.NextBuffTick=tick+16;int buffs=OwnRuneBuffs(pawn);gained=buffs&~s.BuffMask;s.BuffMask=buffs;}
         if(selected&&decision.Attempts>0&&gained!=0)
+        {
+            if(RuneApproachEnabled)
+            {
+                int knownWindow=RuneApproachPolicy.Window(GameRules.GameClock);
+                s.Visits[s.Site].ObserveOwnedBuffGain(a.UtilityGoals.Actor,knownWindow,GlobalVars.CurTime);
+                RuneConsumed.ObserveOwnedBuffGain(a.UtilityMatch,new(a.Controller),s.Site,knownWindow);
+            }
             EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_OWN_BUFF_GAIN",new{actor=a.Handle,life=a.Life,tick,pickup=s.Pickup,site=s.Site,gained,
                 attempts=decision.Attempts,scope="new OWN exact subclass modifier presence during selected attempted trip; no qualified-hit join, refresh detection or collection certificate"});
+        }
         if(selected&&(tick%64==0||decision.Action==RuneMeleeAction.Release))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_MELEE",new{actor=a.Handle,life=a.Life,tick,pickup=s.Pickup,site=s.Site,own,active,interactive,radius,facing,ready,
                 observedAttackType=(melee?.Schema as Schema.CCitadel_Ability_HoldMelee)?.m_eCurrentAttackType.ToString(),

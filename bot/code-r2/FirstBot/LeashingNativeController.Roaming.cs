@@ -121,11 +121,11 @@ internal static partial class LeashingNativeController
         }
         bool? ownUncovered=ownAtTower==false?false:ownAtTower==true&&ownTower!=null?Unattended(ownTower.Position):null;
         var refusals=new List<OptionRefusal>();
-        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false)
+        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false,bool visibleMember=false)
         {
             if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave)){refusals.Add(new(kind.ToString(),lane,focus,null,"PhaseGate","OptionLockedOrIneligible"));return;}
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete)
-            {CampApproach=approach,CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
+            {CampApproach=approach,VisibleCampMemberAttack=visibleMember,CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
              OwnWaveUncoveredAtEnemyTower=ownUncovered,OwnWavePushedSafe=ownPushedSafe,OwnWaveCatchable=ownCatchable};
             var assessed=RoamingPolicy.Assess(obs,c);
             if(!assessed.Eligible){refusals.Add(new(kind.ToString(),lane,focus,null,"Policy",assessed.Reason));return;}
@@ -172,7 +172,7 @@ internal static partial class LeashingNativeController
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800);
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1));
         }
-        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach:approach),Safe,(camp,reason)=>refusals.Add(new("Camp",a.Lane,0,camp,"Collector",reason)));
+        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach,visibleMember)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach:approach,visibleMember:visibleMember),Safe,(camp,reason)=>refusals.Add(new("Camp",a.Lane,0,camp,"Collector",reason)));
         var memory=CampMemories.GetValue(a,_=>new());
         var beforeWaveAdjustment=assessedOptions.Select(x=>x.Assessment).ToArray();
         for(int i=0;i<assessedOptions.Count;i++)

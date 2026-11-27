@@ -13,15 +13,57 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PhaseCampProducer.Memory> CampMemories=new();
+    internal static readonly bool CampVisibleAttackEnabled=Environment.GetEnvironmentVariable("N5_CAMP_VISIBLE_ATTACK")=="1";
     internal static readonly bool CampApproachEnabled=Environment.GetEnvironmentVariable("N5_CAMP_APPROACH")=="1";
-    private sealed class CampTripMemory {internal readonly CampTripState State=new();internal uint Life;internal Vector3? ApproachPoint;internal bool Inner;internal int Camp=-1;}
+    private sealed class CampTripMemory {internal readonly CampTripState State=new();internal readonly CampInspectionBackoff Backoff=new();internal uint Life;internal double NativeClearAt=double.NegativeInfinity;internal int LastClearTick=-1;internal uint AttackMember;internal int SensingTick=-1;internal uint SensingTarget;internal string SensingReason="NotQueried";internal Vector3? ApproachPoint;internal bool Inner;internal int Camp=-1;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,CampTripMemory> CampTrips=new();
+    internal static void RecordCampSensing(uint actor,uint target,VisibilityEvidence evidence)
+    {
+        if(!CampVisibleAttackEnabled||!Actors.TryGetValue(actor,out var owned)||!CampTrips.TryGetValue(owned,out var memory)||memory.SensingTick==GlobalVars.TickCount)return;
+        memory.SensingTick=GlobalVars.TickCount;memory.SensingTarget=target;memory.SensingReason=evidence.State+": "+evidence.Source;
+        // Diagnostic only. Neither this reason nor an unadmitted handle authorizes an attack.
+    }
+    private static bool HasActiveCampInspection(Actor a)
+        =>CampVisibleAttackEnabled&&CampTrips.TryGetValue(a,out var trip)&&trip.Life==a.Life&&trip.State.ActiveCamp>=0&&trip.State.ActiveCamp<PhaseCampProducer.Camps.Length&&trip.State.Phase is CampTripPhase.Approaching or CampTripPhase.Farming;
     private static void PrioritizeCampSensing(Actor a)
     {
-        if(!PhaseGateEnabled||!(SideCampsEnabled||RoamingOptionsEnabled)||GameRules.GameClock<120||a.Targets.Any(t=>t.Class==LeashTargetClass.Minion&&t.InPrimaryRange))return;
+        if(!PhaseGateEnabled||!(SideCampsEnabled||RoamingOptionsEnabled)||GameRules.GameClock<120)return;
+        bool active=HasActiveCampInspection(a);
+        if(!active&&a.Targets.Any(t=>t.Class==LeashTargetClass.Minion&&t.InPrimaryRange))return;
         var neutrals=a.Candidates.Where(e=>e.Schema is Schema.CNPC_TrooperNeutral).ToArray();if(neutrals.Length==0)return;
+        if(active&&CampTrips.TryGetValue(a,out var trip))
+        {
+            var definition=PhaseCampProducer.Camps[trip.State.ActiveCamp];
+            neutrals=neutrals.Where(e=>e.Schema is Schema.CNPC_TrooperNeutral n&&definition.Slots.Any(slot=>Vector3.DistanceSquared(n.m_vecSpawnOrigin,slot)<=64))
+                .OrderBy(e=>a.RoamingProducerRanks.GetValueOrDefault(e.EntityHandle)).ToArray();
+            if(neutrals.Length==0)return;
+        }
         var selected=neutrals[0];a.Candidates.Remove(selected);a.Candidates.Insert(0,selected);
         // ONE rotating identity gets first admission slot; unchanged actor/global trace caps.
+    }
+    internal static void CampNativeClear(EntityOutputEvent e)
+    {
+        if(!CampVisibleAttackEnabled||e.OutputName!="OnCampCleared"||e.Activator is not{IsValid:true} activator||
+            !Actors.TryGetValue(activator.EntityHandle,out var actor)||e.Caller is not{IsValid:true} caller||caller.Schema is not Schema.CInfoTrooperNeutralCamp native||
+            !CampTrips.TryGetValue(actor,out var memory))return;
+        var matches=PhaseCampProducer.Camps.Select((camp,index)=>(camp,index)).Where(p=>p.camp.Name==caller.Name||p.camp.Name==native.m_iszCampName).ToArray();
+        if(matches.Length!=1)return;
+        int camp=matches[0].index;double now=GlobalVars.CurTime;
+        bool joined=NativeCampClearWitness.Accept(new(actor.Handle,activator.EntityHandle,actor.Life,memory.Life,memory.State.ActiveCamp,camp,
+            memory.State.BeganAt,now,memory.AttackMember!=0,memory.State.Phase is CampTripPhase.Approaching or CampTripPhase.Farming){AlreadyCleared=memory.NativeClearAt>=memory.State.BeganAt});
+        if(!joined||memory.LastClearTick==GlobalVars.TickCount)return;
+        memory.LastClearTick=GlobalVars.TickCount;memory.NativeClearAt=now;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_NATIVE_CLEAR",new{actor=actor.Handle,life=actor.Life,tick=GlobalVars.TickCount,camp,caller=caller.EntityHandle,
+            activator=activator.EntityHandle,tripBegan=memory.State.BeganAt,member=memory.AttackMember,scope="native OnCampCleared POST joined to exact active own camp trip and own last killer; not proof we killed every member"});
+    }
+    internal static void CampAppliedDamage(ModifierEvent e)
+    {
+        if(!CampVisibleAttackEnabled||e.EventData==0||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} d||d.HealthLost<=0||
+            d.Attacker is not{IsValid:true} attacker||d.Victim is not{} victim||!Actors.TryGetValue(attacker.EntityHandle,out var actor)||
+            !CampMemories.TryGetValue(actor,out var memory)||memory.Life!=actor.Life)return;
+        foreach(var pair in memory.Members.Where(p=>p.Value.Handle==victim.EntityHandle))
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_DAMAGE",new{actor=actor.Handle,life=actor.Life,tick=GlobalVars.TickCount,camp=pair.Key.Camp,slot=pair.Key.Slot,
+                victim=victim.EntityHandle,d.HealthBefore,d.HealthLost,d.DamageDealt,scope="native applied damage from owned actor to previously own-sight admitted exact camp member; not whole-camp credit"});
     }
     internal static HookResult CampPublicDeath(GameEvent e)
     {
@@ -39,7 +81,7 @@ internal static partial class LeashingNativeController
         }
         return HookResult.Continue;
     }
-    private delegate void CampOffer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus,float opportunity,float? damage,bool complete,Action? selected,bool approach=false);
+    private delegate void CampOffer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus,float opportunity,float? damage,bool complete,Action? selected,bool approach=false,bool visibleMember=false);
     // ONE camp module: ALWAYS and ROAMING both feed this collector and the same CampPolicy.
     private static int CollectPhaseCamps(Actor a,PolicyFrame frame,PhaseGateDecision gate,bool allowOtherCamps,CampOffer offer,Func<Vector3,int,bool> safe,Action<int,string> refuse)
     {
@@ -48,18 +90,20 @@ internal static partial class LeashingNativeController
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
         var memory=CampMemories.GetValue(a,_=>new());PhaseCampProducer.Observe(memory,a.Life,frame);
         var tripMemory=CampTrips.GetValue(a,_=>new());var trip=tripMemory.State;
-        if(tripMemory.Life!=a.Life){tripMemory.Life=a.Life;tripMemory.ApproachPoint=null;tripMemory.Camp=-1;tripMemory.Inner=false;}
+        if(tripMemory.Life!=a.Life){tripMemory.Life=a.Life;tripMemory.ApproachPoint=null;tripMemory.Camp=-1;tripMemory.Inner=false;tripMemory.NativeClearAt=double.NegativeInfinity;tripMemory.AttackMember=0;tripMemory.LastClearTick=-1;}
         var campActor=a.UtilityGoals.Actor;double campNow=GlobalVars.CurTime;
         bool urgent=a.Targets.Any(t=>t.Class==LeashTargetClass.Minion&&t.InPrimaryRange&&(!CampApproachEnabled||Vector3.Distance(frame.Self.Position,t.Position.Value)<=Math.Min(a.Range,1200))&&a.Admitted.TryGetValue(t.Handle,out var e)&&e.Lane==a.Lane);
         trip.CanStart(campActor,campNow); // Establish this actor/life before reading excursion memory.
-        int activeCamp=trip.ActiveCamp;
+        int activeCamp=trip.ActiveCamp;var previousTripPhase=trip.Phase;
         var returnWave=PositionAttractors.BehindFront(paths[a.Lane],a.Team,a.Front,K(300));
         if(returnWave.HasValue&&a.Wave.HasValue)returnWave=returnWave with{Value=new(returnWave.Value.X,returnWave.Value.Y,a.Wave.Value.Z)};
-        bool rosterFresh=activeCamp<0||PhaseCampProducer.TryRoster(memory,activeCamp,frame.Time,out _);
-        bool cleared=activeCamp>=0&&PhaseCampProducer.TryRoster(memory,activeCamp,frame.Time,out var activeRoster)&&activeRoster.All(m=>m.Dead)&&activeRoster.Max(m=>m.At)>=trip.BeganAt;
+        bool rosterFresh=activeCamp<0||(CampVisibleAttackEnabled?PhaseCampProducer.CurrentVisibleMembers(memory,activeCamp,frame).Length>0:PhaseCampProducer.TryRoster(memory,activeCamp,frame.Time,out _));
+        bool cleared=activeCamp>=0&&(CampVisibleAttackEnabled?tripMemory.NativeClearAt>=trip.BeganAt:PhaseCampProducer.TryRoster(memory,activeCamp,frame.Time,out var activeRoster)&&activeRoster.All(m=>m.Dead)&&activeRoster.Max(m=>m.At)>=trip.BeganAt);
         var state=trip.Read(new(campActor,campNow,cleared,urgent,a.HotView.Active||a.StructureWindupBonus>0,rosterFresh,
             returnWave.HasValue?Vector3.Distance(frame.Self.Position,returnWave.Value):null)
             {DistanceToCamp=tripMemory.ApproachPoint is{} approachPoint?Vector3.Distance(frame.Self.Position,approachPoint):null});
+        if(CampVisibleAttackEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="InspectionUnknownReturn")
+            tripMemory.Backoff.UnknownInspection(campActor,state.Camp,campNow);
         if(state.Phase==CampTripPhase.Returning&&gate.CanOffer(PhaseOption.CatchOwnWave)&&returnWave.HasValue&&safe(returnWave.Value,a.Lane))
         {
             var focus=a.Targets.FirstOrDefault(t=>t.Class==LeashTargetClass.Minion&&a.Admitted.TryGetValue(t.Handle,out var e)&&e.Lane==a.Lane).Handle;
@@ -83,6 +127,7 @@ internal static partial class LeashingNativeController
             if(!CampTripState.CampOffersAllowed(state)||urgent||a.HotView.Active||a.StructureWindupBonus>0){refuse(camp,urgent?"UrgentOwnLaneWave":a.HotView.Active||a.StructureWindupBonus>0?"EmergencyOrWindup":"ReturningToWave");continue;}
             if(state.Phase is CampTripPhase.Farming or CampTripPhase.Approaching&&state.Camp!=camp){refuse(camp,"DifferentActiveCamp");continue;}
             if(state.Phase==CampTripPhase.Idle&&!trip.CanStart(campActor,campNow)){refuse(camp,"RetryCooldown");continue;}
+            if(CampVisibleAttackEnabled&&!tripMemory.Backoff.CanVisit(campActor,camp,campNow)){refuse(camp,"RepeatedUnknownInspectionBackoff120s");continue;}
             var definition=PhaseCampProducer.Camps[camp];
             bool ownSide=definition.Centre.Y*(a.Team==2?-1:1)>0;
             bool side=ownSide&&camp==sideCamp;
@@ -93,7 +138,9 @@ internal static partial class LeashingNativeController
             if(friendly.Length==0||friendly.Max()<campProgress+300){refuse(camp,friendly.Length==0?"NoFriendlyWaveForCampLane":"WaveNotPushedPastCamp");continue;}
             bool completeRoster=PhaseCampProducer.TryRoster(memory,camp,frame.Time,out var roster);
             bool clearKnown=completeRoster&&roster.All(m=>m.Dead);
-            bool needsInspection=!completeRoster||clearKnown&&frame.Time-roster.Max(m=>m.At)>=85;
+            var visible=CampVisibleAttackEnabled?PhaseCampProducer.CurrentVisibleMembers(memory,camp,frame):[];
+            bool visibleAttack=CampVisibleAttackEnabled&&PublicCampApproach.Arrived(World(frame.Self.Position),World(definition.Centre))&&visible.Length>0;
+            bool needsInspection=CampVisibleAttackEnabled?!visibleAttack:!completeRoster||clearKnown&&frame.Time-roster.Max(m=>m.At)>=85;
             if(needsInspection)
             {
                 if(!CampApproachEnabled||!side){refuse(camp,!CampApproachEnabled?"IncompleteRosterAndApproachDisabled":"IncompleteRosterOutsideSideCamp");continue;}
@@ -106,6 +153,7 @@ internal static partial class LeashingNativeController
                 offer(RoamingOptionKind.SideCamp,PhaseOption.SideCamp,ActivityKind.FarmCamp,point,a.Lane,0,1,null,false,()=>
                 {
                     bool starting=trip.Phase==CampTripPhase.Idle;
+                    if(starting){tripMemory.AttackMember=0;tripMemory.NativeClearAt=double.NegativeInfinity;}
                     trip.SelectedApproach(campActor,approachCamp,campNow);
                     if(starting||tripMemory.Camp!=approachCamp){tripMemory.Camp=approachCamp;tripMemory.ApproachPoint=point;tripMemory.Inner=false;}
                     else tripMemory.ApproachPoint=point;
@@ -113,13 +161,13 @@ internal static partial class LeashingNativeController
                 },true);
                 continue;
             }
-            var live=roster.Where(m=>!m.Dead).ToArray();if(live.Length==0){refuse(camp,"ObservedDeadRosterBeforeRespawnPrior");continue;}
+            var live=visibleAttack?visible:roster.Where(m=>!m.Dead).ToArray();if(live.Length==0){refuse(camp,"NoCurrentVisibleLiveMember");continue;}
             var first=live.OrderBy(m=>m.Hp).First();
-            float outgoing=MathF.Max(0,a.Dps*.65f-live.Length);if(outgoing<=0){refuse(camp,"InsufficientOutgoingDpsPrior");continue;}
+            float outgoing=MathF.Max(0,a.Dps*.65f-(visibleAttack?1:live.Length));if(outgoing<=0){refuse(camp,"InsufficientOutgoingDpsPrior");continue;}
             float incoming=live.Length*12+20; // Explicit developer conservative encounter prior plus unseen-threat reserve.
             float recent=a.HotView.DamageFractionPerSecond*max;
             incoming=MathF.Max(incoming,recent*1.5f);
-            float encounter=incoming*(live.Sum(m=>m.Hp)/outgoing+3)+max*.3f;
+            float encounter=incoming*((visibleAttack?first.Hp:live.Sum(m=>m.Hp))/outgoing+3)+max*.3f; // Visible-member engagement estimate plus unseen-threat reserve; not a whole-camp completion certificate.
             Vector3 stand=first.Position;var away=frame.Self.Position-first.Position;
             if(away.LengthSquared()>.01f)stand+=Vector3.Normalize(away)*MathF.Min(a.Range*.7f,450);
             var kind=side?RoamingOptionKind.SideCamp:RoamingOptionKind.OtherSafeCamp;
@@ -131,14 +179,23 @@ internal static partial class LeashingNativeController
                 e.Fields.HasFlag(PolicyField.AttackEligibility|PolicyField.VisibleResources)&&e.NativeAttack==AttackKind.Gun)
                 .Select(e=>new LeashTarget(e.Handle,LeashTargetClass.Objective,PositionEstimate.From(e.Position,SourceId.Admission),e.VisibleHealth is{} hp?K(hp):default,GlobalVars.TickCount,
                     PerceptionRange.InRange(pawn.EyePosition,e.Position,a.Range),default,true)).ToArray();
-            offer(kind,option,ActivityKind.FarmCamp,stand,nearestLane,first.Handle,1,encounter,true,()=>
+            offer(kind,option,ActivityKind.FarmCamp,stand,nearestLane,first.Handle,1,encounter,completeRoster,()=>
             {
                 trip.Selected(campActor,selectedCamp,campNow);
+                if(visibleAttack)
+                {
+                    tripMemory.Backoff.MemberEngagement(campActor,selectedCamp,campNow);
+                    if(tripMemory.AttackMember!=first.Handle)
+                        EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_ATTACK",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,camp=selectedCamp,target=first.Handle,
+                            visibleMembers=live.Length,completeRoster,ownHealth=pawn.Health,encounterEstimate=encounter,unseenDpsReserve=20,
+                            scope="winning current own-sight member attack intent; not shot/hit/kill/clear proof"});
+                    tripMemory.AttackMember=first.Handle;
+                }
                 CampTargetDelivery.Apply(true,a.Scene,winningMembers);
-            });
+            },visibleMember:visibleAttack);
         }
         if(frame.Time>=memory.NextReceipt)
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,approachEnabled=CampApproachEnabled,inspectionPoint=tripMemory.ApproachPoint,scope="public approach before own-sight roster; attack requires full own-sight roster; empty is unknown; clear requires witnessed deaths; 45s trip/30s return/8s retry development budgets"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,visibleAttackEnabled=CampVisibleAttackEnabled,sensingTarget=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingTarget:0,sensingReason=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingReason:"NoNeutralQueryThisPlan",backoffUntil=tripMemory.Backoff.Until(activeCamp),knownMembers=memory.Members.Where(p=>p.Key.Camp==activeCamp).Select(p=>new{slot=p.Key.Slot,p.Value.Handle,age=frame.Time-p.Value.At,p.Value.Dead}).ToArray(),visibleMembers=activeCamp>=0?PhaseCampProducer.CurrentVisibleMembers(memory,activeCamp,frame).Select(m=>new{m.Handle,age=frame.Time-m.At,m.Hp}).ToArray():[],nativeClearAt=double.IsFinite(tripMemory.NativeClearAt)?(double?)tripMemory.NativeClearAt:null,approachEnabled=CampApproachEnabled,inspectionPoint=tripMemory.ApproachPoint,scope=CampVisibleAttackEnabled?"public approach; any current own-sight live member at camp may be attacked; unseen DPS reserve20; native clear joined to trip; 45s trip/8s inspection":"public approach before own-sight roster; full roster attack; empty unknown; witnessed deaths clear"});
         return directSnaps;
     }
 }

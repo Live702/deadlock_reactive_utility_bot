@@ -16,16 +16,19 @@ public static class RunePolicy
         {
             if(p.Site is <0 or >1||p.Entity.Id.Value==0||p.Entity.Match!=o.Envelope.Actor.Match||!p.OwnSight
                 ||p.Active!=true||p.Interactive!=true||!Finite(p.Position))continue;
-            float distance=Distance(o.Self,p.Position);
-            float safety=o.Safety switch{PhaseSafetyState.Safe=>0,PhaseSafetyState.Dangerous=>16,_=>8};
-            float incoming=o.ExpectedDamage is{} damage&&float.IsFinite(damage)&&damage>=0?damage/Math.Max(1,o.Health)*4:.6f;
-            float health=4*MathF.Pow(1-Math.Clamp(o.Health/o.MaximumHealth,0,1),2);
-            float score=Value-distance/TravelSpeed*TravelWeight-o.WaveOpportunityCost-safety-incoming-health;
-            if(!float.IsFinite(score))continue;
+            if(Score(o.Self,p.Position,o.Health,o.MaximumHealth,o.Safety,o.WaveOpportunityCost,o.ExpectedDamage) is not{} score)continue;
             if(!best.Offer||score>best.Score||score==best.Score&&p.Entity.Id.Value<best.Pickup.Id.Value)
                 best=new(true,p.Entity,p.Site,p.Position,score,"OwnSightActiveInteractiveHeavyRune");
         }
         return best;
+    }
+    public static float? Score(WorldPoint self,WorldPoint point,float hp,float maximum,PhaseSafetyState state,float waveCost,float? damage)
+    {
+        if(!Finite(self)||!Finite(point)||!float.IsFinite(hp)||hp<=0||!float.IsFinite(maximum)||maximum<=0||!float.IsFinite(waveCost)||waveCost<0)return null;
+        float safety=state switch{PhaseSafetyState.Safe=>0,PhaseSafetyState.Dangerous=>16,_=>8};
+        float incoming=damage is{} d&&float.IsFinite(d)&&d>=0?d/Math.Max(1,hp)*4:.6f;
+        float value=Value-Distance(self,point)/TravelSpeed*TravelWeight-waveCost-safety-incoming-4*MathF.Pow(1-Math.Clamp(hp/maximum,0,1),2);
+        return float.IsFinite(value)?value:null;
     }
     private static bool Finite(WorldPoint p)=>float.IsFinite(p.X)&&float.IsFinite(p.Y)&&float.IsFinite(p.Z);
     private static float Distance(WorldPoint a,WorldPoint b)
