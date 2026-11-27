@@ -14,7 +14,7 @@ ROOT=Path(PROFILE['runtime']['root']).resolve()
 SOURCE_ROOT=Path(PROFILE['source']['root']).resolve()
 PINNED_BUILD=str(PROFILE['runtime']['build'])
 CONTROL_ROOT=Path('/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot')
-GUARD_ROOT=ROOT/'prep'/('guards-'+PINNED_BUILD)
+GUARD_ROOT=Path(PROFILE.get('fixedSwap',{}).get('guardRoot',ROOT/'prep'/('guards-'+PINNED_BUILD)))
 LIVE=Path('/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock')
 LIVE_FILES=['game/citadel/steam.inf','game/citadel/gameinfo.gi','game/citadel/bin/win64/server.dll']
 ENV_KEYS=['N5_BOUNDARY_CAPTURE','N5_BOUNDARY_SEATS','N5_UTILITY_BOUNDARY_FILE','N5_LEASH_TEAM2_PERSONA','N5_LEASH_TEAM3_PERSONA','N5_TOWER_WAVE_PRESSURE','N5_RETREAT_LEG_SNAP','N5_TRADE_EXPOSURE_DISCOUNT','N5_NATIVE_MOVEMENT_CAPTURE','N5_LEASH_TWELVE','N5_TWELVE_BIRTHS_APPROVED','N5_TWELVE_VALIDATE_ONLY','N5_LEASH_RUN_ID','N5_COLLISION_DIAGNOSTIC','N5_GUARDIAN_NAV_PROBE','N5_GUARDIAN_NAV_PROBE_FILE','N5_EVIDENCE_COMPLETIONS_FILE','N5_LANE_EVENT_FILE','N5_POLICY_AUDIT_FILE','N5_LANE_DIAGNOSTIC','N5_LANE_DIAGNOSTIC_FILE','N5_FRAME_COST_FILE','N5_SNAPSHOT_FILE','N5_PROBE_AUTOSTART','N5_RUN_SECONDS','N5_PROBE_LONG_ROUTE','N5_LANE_AUTOSTART','N5_DEV_VISIBILITY','N5_DEV_FOV','N5_RIVER_Y','N5_DEV_SOUL_SELECTOR','N5_ABILITY_FIXTURE','N5_ENGAGEMENT_QUANTILE','N5_LAST_GUARDIANS_STANDING','N5_NATIVE_BUILD_KV3','N5_PROTO','N5_PROTO_LOG_FILE','N5_028_TROOPER','N5_028_RECORD_FILE','N5_LEASHING_SLICE','N5_LEASH_TRACE_FILE','N5_LEASH_NATIVE_AIM','N5_LEASH_TEAM2_EXECUTOR','N5_LEASH_TEAM3_EXECUTOR','N5_DELEGATION_HOLD_EXPERIMENT']
@@ -234,6 +234,7 @@ def main():
     for name,sha in json.loads((GUARD_ROOT/'pins.json').read_text()).items():
         if digest(GUARD_ROOT/name)!=sha:raise RuntimeError('Pinned guard changed: '+name)
     permitted={CONTROL_ROOT.parent/('bot-'+PINNED_BUILD)}
+    if PROFILE.get('fixedSwap') and PINNED_BUILD=='6875':permitted.add(CONTROL_ROOT)
     if ROOT not in permitted:raise RuntimeError('Runtime root outside approved new-path/swap variants')
     verify_profile_staging()
     isolated=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(ROOT/'server/game/citadel/steam.inf').read_text(),re.M))
@@ -410,6 +411,9 @@ def main():
             def quote(value):return "'"+value.replace("'","''")+"'"
             native_invocation=['powershell.exe','-NoProfile','-Command','& {'+shim.read_text()+'} -ExpectedExecutable '+quote(win(exe))+' -PlanPath '+quote(win(plan))+' -ProofPath '+quote(win(Path(str(prefix)+'-native-effective-environment.json')))]
             manifest['nativeInvocation']=native_invocation;record(manifest_path,manifest)
+        if PROFILE.get('fixedSwap'):
+            from fixed_swap_profile import require_n1_evidence
+            require_n1_evidence(PROFILE,'launch')
         process=subprocess.Popen(native_invocation,cwd=exe.parent,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace',bufsize=1)
         leash_guard_at=time.monotonic()
         def capture_output():

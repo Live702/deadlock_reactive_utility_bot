@@ -134,11 +134,12 @@ def launch(path,firewall,release,announcement,signature):
  leasefile=Path('/tmp/n5-6871-swap/scripts/lock-aware-launch.py')
  if sha(leasefile)!='65fac11121fdb423dcbe13b91063d0134f32430a6f81532237573cd6d50c2c4f':raise ValueError('Shared lease drift')
  spec=importlib.util.spec_from_file_location('lease',leasefile);lease=importlib.util.module_from_spec(spec);spec.loader.exec_module(lease)
- with lease.lease(PROJECT):
+ from fixed_swap_profile import launch_scope
+ with launch_scope(plan,lease):
   runtime=Path(plan['runtime']['root'])
   if (runtime/'logs'/(plan['label']+'-manifest.json')).exists() or (runtime/'prep'/(plan['label']+'-install-guard.json')).exists():raise ValueError('Run label already used; preserve prior evidence')
   # Fresh unchanged firewall/process guard BEFORE any scoped plugin installation.
-  guard=Path(plan['runtime']['root'])/'prep'/('guards-'+str(plan['runtime']['build']))/'assert-runtime.ps1'
+  guard=Path(plan.get('fixedSwap',{}).get('guardRoot',Path(plan['runtime']['root'])/'prep'/('guards-'+str(plan['runtime']['build']))))/'assert-runtime.ps1'
   output=Path(plan['runtime']['root'])/'prep'/(plan['label']+'-install-guard.json')
   win=lambda p:subprocess.check_output(['wslpath','-w',str(p)],text=True).strip()
   checked=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',plan['runtime']['executableWindows'],'-OutputFile',win(output)],capture_output=True,text=True)

@@ -11,7 +11,7 @@ def sha(path):
 def read(path):return json.loads(Path(path).read_text(encoding='utf-8-sig'))
 def root_guard(plan):
  version=str(plan['runtime']['build']);root=Path(plan['runtime']['root']).resolve()
- if not re.fullmatch('[0-9]+',version) or root!=PROJECT/('bot-'+version):raise ValueError('Wrong settled runtime root')
+ if not re.fullmatch('[0-9]+',version) or (root!=PROJECT/('bot-'+version) and not (root==PROJECT/'bot' and version=='6875' and plan.get('fixedSwap'))):raise ValueError('Wrong settled runtime root')
  if Path(plan['runtime']['executable']).resolve()!=root/'server/game/bin/win64/deadworks.exe':raise ValueError('Wrong exact executable')
  return root
 
@@ -39,8 +39,14 @@ def stage_guard(plan,installed=False,prospective=False):
  if sha(stage['receipt'])!=stage['receiptSHA256']:raise ValueError('Staging receipt drift')
  if sha(stage['filePreflight'])!=stage['filePreflightSHA256']:raise ValueError('Staging verifier drift')
  spec=importlib.util.spec_from_file_location('settled_files',stage['filePreflight']);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
- if sha(root/'prep/staging-pins.json')!=stage['pinManifestSHA256']:raise ValueError('Staging pins drift')
- pins=m.read_pins();adjusted=copy.deepcopy(pins)
+ pins_root=Path(stage['filePreflight']).parent if plan.get('fixedSwap') else root/'prep'
+ if sha(pins_root/'staging-pins.json')!=stage['pinManifestSHA256']:raise ValueError('Staging pins drift')
+ pins=m.read_pins()
+ if plan.get('fixedSwap'):
+  from fixed_swap_profile import validate_active_swap
+  validate_active_swap(plan)
+  pins=copy.deepcopy(pins);pins.update(runtimeRoot=str(root),executable=str(root/'server/game/bin/win64/deadworks.exe'),executableWindows=plan['runtime']['executableWindows'])
+ adjusted=copy.deepcopy(pins)
  selected=plan.get('bundle') if installed or prospective else plan.get('priorBundle')
  if selected:
   for name,fact in selected['files'].items():
