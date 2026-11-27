@@ -1,0 +1,35 @@
+{
+  "schema": "n6-tower-review2-v1",
+  "base": "4b22e495f1e3d2622701e5c1d841b1c8d73cf4fc",
+  "testedSource": "3306f4d7a844fe70e36afd3d575a4c0c1c3d83bf",
+  "status": "READY_FOR_REVIEW_HELD_DEFAULT_OFF",
+  "productionDiffEmpty": true,
+  "focusedReleaseTests": 38,
+  "mutations": {
+    "total": 33,
+    "killed": 33,
+    "survivors": 0,
+    "invalidBuilds": 0,
+    "invalidExecutions": 0,
+    "sourceStayedClean": true,
+    "revisionUnchanged": true,
+    "archiveSHA256": "e3a4e66dfb70ef558f6aa395d33773caded559ea2473d7ca9180e17b45cbd7b1"
+  },
+  "closed": [
+    "N9_S2 combined clock-rewind clear",
+    "N6_S2a speed-only rewind clear",
+    "N6_S2b damage-only rewind clear",
+    "N9_S3 minimum3->1 speed samples",
+    "N6_S3b minimum3->2 speed samples"
+  ],
+  "nativeFire": "UNMEASURED",
+  "scratch": "/var/tmp/deadlock-scratch/n6-tower-review2/n6-tower-mm-2yyhgn32",
+  "infrastructure": "38Release tests passed; full matrix executed after quota restoration in approved /var/tmp, no ENOSPC result counted",
+  "independentPort": {
+    "source": "9b4600b",
+    "reviewer": "n4",
+    "focusedTests": 38,
+    "mutantsKilled": 33,
+    "scope": "reported independently in n4 23.30 mail; not executed on3306; kept separate"
+  }
+}

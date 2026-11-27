@@ -1,0 +1,23 @@
+{
+  "schema": "n6-tower-review2-artifacts-v1",
+  "testedSource": "3306f4d7a844fe70e36afd3d575a4c0c1c3d83bf",
+  "files": {
+    "finisher-ceilings.json": {
+      "bytes": 1402,
+      "sha256": "d25b3600038ab6c438e4262377362203ce971504020fc9212e6622e19a64ad03"
+    },
+    "focused-release.log": {
+      "bytes": 1359,
+      "sha256": "80faccabeff6ea155f4be2d08ad3bfb275526cdb169ccd69ba7d26ce78cf5e40"
+    },
+    "mutations-33.json": {
+      "bytes": 24807,
+      "sha256": "d577fa2b302f583fa197ec932b5c91fce2ca77fc57b134aaf045a22687bdae5d"
+    },
+    "ready.json": {
+      "bytes": 1221,
+      "sha256": "3dfe7b10b8e994928fc5d03180bfb30935f6c7ce186f4ed40163d18006105112"
+    }
+  },
+  "scope": "tests/evidence only; no production or host predicate change; no runtime/game launch"
+}

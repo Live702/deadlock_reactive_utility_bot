@@ -1,0 +1,49 @@
+{
+  "nominalDps": 200,
+  "targetAvailableSeconds": 5,
+  "rows": [
+    {
+      "appliedFraction": 0.9,
+      "samples": 8,
+      "effectiveDpsLower": 93.459076,
+      "necessaryHpCeilingStrictlyBelow": 467.2953796386719,
+      "reportedApproximateHp": 467
+    },
+    {
+      "appliedFraction": 0.9,
+      "samples": 16,
+      "effectiveDpsLower": 118.80633,
+      "necessaryHpCeilingStrictlyBelow": 594.0316162109375,
+      "reportedApproximateHp": 594
+    },
+    {
+      "appliedFraction": 0.7,
+      "samples": 8,
+      "effectiveDpsLower": 53.45908,
+      "necessaryHpCeilingStrictlyBelow": 267.29541015625,
+      "reportedApproximateHp": 267
+    },
+    {
+      "appliedFraction": 0.7,
+      "samples": 16,
+      "effectiveDpsLower": 78.80633,
+      "necessaryHpCeilingStrictlyBelow": 394.0316467285156,
+      "reportedApproximateHp": 394
+    },
+    {
+      "appliedFraction": 0.5,
+      "samples": 8,
+      "effectiveDpsLower": 13.459081,
+      "necessaryHpCeilingStrictlyBelow": 67.29540252685547,
+      "reportedApproximateHp": 67
+    },
+    {
+      "appliedFraction": 0.5,
+      "samples": 16,
+      "effectiveDpsLower": 38.806328,
+      "necessaryHpCeilingStrictlyBelow": 194.03164672851562,
+      "reportedApproximateHp": 194
+    }
+  ],
+  "scope": "necessary TTK ceilings only; exitHP, threat, net trade and activity selection may refuse below them; not measured hit fractions/native firing"
+}

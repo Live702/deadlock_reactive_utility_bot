@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  Restored /tmp/n6-tower-review2-controls/DecisionChecks/DecisionChecks.csproj (in 154 ms).
+  Restored /tmp/n6-tower-review2-controls/src/Utility/Utility.csproj (in 154 ms).
+  Restored /tmp/n6-tower-review2-controls/src/Contracts/Contracts.csproj (in 152 ms).
+  Restored /tmp/n6-tower-review2-controls/src/Perception/Perception.csproj (in 154 ms).
+  Restored /tmp/n6-tower-review2-controls/tests/TowerTrade.Tests/TowerTrade.Tests.csproj (in 349 ms).
+  Contracts -> /tmp/n6-tower-review2-controls/src/Contracts/bin/Release/net10.0/Bot.Contracts.dll
+  Perception -> /tmp/n6-tower-review2-controls/src/Perception/bin/Release/net10.0/Bot.Perception.dll
+  Utility -> /tmp/n6-tower-review2-controls/src/Utility/bin/Release/net10.0/Bot.Utility.dll
+  DecisionChecks -> /tmp/n6-tower-review2-controls/DecisionChecks/bin/Release/net10.0/DecisionChecks.dll
+  TowerTrade.Tests -> /tmp/n6-tower-review2-controls/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll
+Test run for /tmp/n6-tower-review2-controls/tests/TowerTrade.Tests/bin/Release/net10.0/TowerTrade.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: /tmp/n6-tower-review2-tests.trx
+
+Passed!  - Failed:     0, Passed:    38, Skipped:     0, Total:    38, Duration: 299 ms - TowerTrade.Tests.dll (net10.0)
