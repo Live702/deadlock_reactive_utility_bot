@@ -1,8 +1,8 @@
 {
-  "commit": "f36958518e66a2a1d796481f2591e8e2ae50e8b6",
+  "commit": "03bcd5e38fcd1c62c6803824fad78501155508d1",
   "sha256": {
-    "vendor/conformance.py": "ef36d5a5399934fb9f875680115a31636d819e4d1f99d1ce36b23f6317182e90",
-    "schemas/utility-boundary-controller-v1.json": "fa3f8a353ec5982e0738aea1170c49c392371c1ffdb288366f61410e4df96ec8",
+    "vendor/conformance.py": "6c95adb3544af5ec353f56199bcb404e71ec4c5760c4884d7d027478a739ef8e",
+    "schemas/utility-boundary-controller-v1.json": "5d07f934cc6ed5a441a6a0a7a6b9ebe3ce4b70dff5b79fd8dcaa175fb27ca6dd",
     "schemas/utility-boundary-profile-v1.json": "080d4257a3a307cfa468ddad17bfb410d524dc8fe2ac5d6c7a59f1c082a6c12e"
   }
 }

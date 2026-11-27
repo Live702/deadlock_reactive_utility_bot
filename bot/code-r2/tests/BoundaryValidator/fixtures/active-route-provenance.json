@@ -1,0 +1,7 @@
+{
+  "commit": "03bcd5e38fcd1c62c6803824fad78501155508d1",
+  "source": "tests/BoundarySchema/fixtures/constructed-command-active-route.json",
+  "sourceSHA256": "9e607a2897a94aee771ae05895f731a142b9b48c07bbd47b39e0a2f8561b5caa",
+  "extraction": "inputs.route",
+  "scope": "constructed non-null route shape fixture; not native execution proof"
+}

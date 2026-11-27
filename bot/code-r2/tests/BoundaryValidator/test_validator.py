@@ -121,6 +121,29 @@ class ValidatorTests(unittest.TestCase):
     def test_explicit_journal_skip_record(self):
         rows=self.rows('profiles');rows[0]={'schema':'utility-boundary-auxiliary-skip-v1','reason':'AuxiliaryPayloadTooLarge'};self.write('profiles',rows);self.rejected('explicit auxiliary skip')
 
+    def active_route(self):
+        return json.loads((FIXTURES/'active-route.json').read_text())
+
+    def route_packet(self, route):
+        rows=self.rows('packets');rows[2]['inputs']['route']=route
+        self.write('packets',rows);self.repair_receipts()
+
+    def test_active_route_complete_join(self):
+        self.route_packet(self.active_route());result=self.result()
+        self.assertEqual('PASS',result['verdict'],result['errors'])
+
+    def test_active_route_missing_field(self):
+        route=self.active_route();del route['fields']['ArriveRadius']
+        self.route_packet(route);self.rejected('route')
+
+    def test_active_route_bad_waypoint(self):
+        route=self.active_route();route['fields']['waypoints'][0]['fields']={}
+        self.route_packet(route);self.rejected('route')
+
+    def test_active_route_index_out_of_range(self):
+        route=self.active_route();route['fields']['Index']=len(route['fields']['waypoints'])+1
+        self.route_packet(route);self.rejected('route')
+
     def test_capture_cap(self):
         rows=self.rows('worker');rows[-1]['summary']['diskCapHit']=True;self.write('worker',rows);self.rejected('capture capped')
 
