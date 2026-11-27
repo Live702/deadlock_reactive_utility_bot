@@ -10,7 +10,7 @@ public sealed class ControllerDriver
     private readonly Dictionary<(string Run,uint Actor,uint Life,string Id),JsonElement> profiles=[];
     private readonly Dictionary<uint,(uint Life,int Tick,int Phase,int Ordinal)> previous=[];
     private readonly HashSet<uint> tainted=[];
-    public ControllerDriver()=>ProductionSubject.ResetPass();
+    public ControllerDriver(){if(TowerReplayScope.UnsupportedReason is null)ProductionSubject.ResetPass();}
     public static string ProfileHash(JsonElement profile)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(TapeJson.Write(profile))));
     public void AddProfile(ControllerProfile profile)
     {
@@ -23,6 +23,7 @@ public sealed class ControllerDriver
     }
     public ReplayRow Step(ControllerFrame f)
     {
+        if(TowerReplayScope.UnsupportedReason is{} unsupported)return Missing(f,[unsupported]);
         if(f.Schema!=ControllerFrame.Version||f.Actor==0||f.Life==0||f.Tick<0||f.Phase<0||f.Ordinal<0||
             !float.IsFinite(f.CurTime)||!float.IsFinite(f.FrameTime)||f.FrameTime<0)
             throw new InvalidDataException("Invalid real-controller identity/clock/schema");

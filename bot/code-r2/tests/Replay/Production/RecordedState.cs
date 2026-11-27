@@ -9,6 +9,7 @@ internal static partial class ProductionSubject
 {
     private static void RestoreRecorded(Actor a,JsonElement state,JsonElement planned,JsonElement route)
     {
+        TowerReplayScope.RequireOffState(state,planned);
         var fields=Checkpoint.Fields(state);
         string[] required=["Handle","Team","Lane","Life","Decision","Activity","Focus","scene","parameters","runner","runnerRunning","runnerActivity","hold","hot","delegation","previousCommand","overBudget","WeaponBound","Range","Dps","Bullet"];
         foreach(string name in required)if(!fields.TryGetProperty(name,out _))throw new MissingAnswer("preState."+name);

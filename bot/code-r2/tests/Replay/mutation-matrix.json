@@ -4,8 +4,8 @@
     "origin": "n9 re-review KILLED",
     "file": "FirstBot/LeashingNativeController.cs",
     "line": 223,
-    "anchor": "float opportunity=i==1&&target.HasTarget",
-    "replace": "float opportunity=i!=2&&target.HasTarget",
+    "anchor": "float opportunity=i==1&&trade is null&&target.HasTarget",
+    "replace": "float opportunity=i!=2&&trade is null&&target.HasTarget",
     "scenario": "S-OURS-TARGET",
     "gate": "replay",
     "verdict": "KILL"

@@ -1,0 +1,159 @@
+{
+  "schema": "reviewed-tower-off-pin-update-v1",
+  "baseCommit": "9b4600b6bdd95b62c6a5111de7563989032a8ab4",
+  "productionSource": "4396e32379df03b4bb36d4709446702032ea28fa (identical FirstBot/src at 9b4600b)",
+  "scope": "historical flags-OFF only; enabled observation and projected-kill producer facts unavailable => UNCOVERED",
+  "goldens": "unchanged v0.3.0: 15 cases / 53 rows; no expected-output regeneration",
+  "nativeExpectedOutputSHA256": "34768cfe18fa324d362c46c30b29b87f50fe733cf0e8bacadc8671e8279f7d5d",
+  "pinUpdates": {
+    "Replay": [
+      {
+        "path": "FirstBot/Decision/Activities/LeashingActivities.cs",
+        "oldSHA256": "c2ad1653fca5cec9c79d3256d1bd55be3886a4a83bc6d60ba8ec9d3a95f38008",
+        "newSHA256": "c412c8ac0ebd0cb1b858f9a7e8d881b668f69a1e28c19eab019d275f7d36356d"
+      },
+      {
+        "path": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "oldSHA256": "22150cb60b0ceb86ab0c6fb010ba706f8ec536381cc4dafc02a9fbd9e571e441",
+        "newSHA256": "3ec15e365fd419c1c37cb04d6c16c99ab4a1802cbcaf238c01eef2f8944cde55"
+      },
+      {
+        "path": "FirstBot/LeashingNativeController.TowerTrade.cs",
+        "oldSHA256": null,
+        "newSHA256": "b4ddac8d023c121480977a6a3f5909724722d31e1e8ef390e45f3b3e3472bdc3"
+      },
+      {
+        "path": "FirstBot/LeashingNativeController.cs",
+        "oldSHA256": "b9dcb593bb57af96e76c48d6252f8f22ce842767c863d420c23548955a0e8301",
+        "newSHA256": "f9546849570a55df772af6b8e58fc6fe75a896b1fd2d6ad1cef6d8766ba36493"
+      },
+      {
+        "path": "FirstBot/Perception/Legacy/LegacyProjectedTowerKill.cs",
+        "oldSHA256": null,
+        "newSHA256": "0f7d41f0fc17227c7d1cbcfe0656eac3179d9240004754ac78bae5680af89eff"
+      },
+      {
+        "path": "FirstBot/Perception/Legacy/LegacyTowerTradeCapture.cs",
+        "oldSHA256": null,
+        "newSHA256": "d84c84f265db5a49cb76c87ba7f258e3ee6f94e309db520ca0a6c40d3c5f0bc1"
+      },
+      {
+        "path": "FirstBot/TowerTradeCompatibility.cs",
+        "oldSHA256": null,
+        "newSHA256": "b3bb1cec87de15e8e99c5c1ee89e4bc25747a3cfc112b63c559d0264be29e874"
+      },
+      {
+        "path": "src/Contracts/TowerTradeObservation.cs",
+        "oldSHA256": null,
+        "newSHA256": "17eb17ac87153276ff98d7712f03e07e81ac19ef5589cb57322624339bbdd41a"
+      },
+      {
+        "path": "src/Perception/StaticTowerKillPerception.cs",
+        "oldSHA256": null,
+        "newSHA256": "afc5b8767222dc8840d174631b64defeef07e90180af97564a086332c91b698d"
+      },
+      {
+        "path": "src/Perception/TowerKillConfirmation.cs",
+        "oldSHA256": null,
+        "newSHA256": "84aa99b9d6420f325f5c8b8683b6c2b08dacf6edc614d78caf9abd3e47330a53"
+      },
+      {
+        "path": "src/Utility/TowerTradePolicy.cs",
+        "oldSHA256": null,
+        "newSHA256": "533b3a4604daab8926f93ded2eafdeabdff8da199eb0b54f617d475172d1d3bf"
+      },
+      {
+        "path": "tests/Replay/Production/BoundaryImporter.cs",
+        "oldSHA256": "ccd5b3f9ad0cb62c79b99dbbc54bf4e821e44e9e6bf3c28d38372e8c0614473b",
+        "newSHA256": "49b3710a5e886e311f2de9d332f17b067bbee6595ceec16d8cdf0a0bb51480b2"
+      },
+      {
+        "path": "tests/Replay/Production/Checkpoint.cs",
+        "oldSHA256": "d993ea37bd1bbf64f4b40f074498341f2fb963a312ee083c42399a08a4f00ccd",
+        "newSHA256": "3ef0644a8db07ecc742394364b171376453a571c099f3d8b7e3d285321c002e0"
+      },
+      {
+        "path": "tests/Replay/Production/ControllerTape.cs",
+        "oldSHA256": "b893f82607bb9666c81ed78662d28123aac986992207c1521f763dd34a992d0d",
+        "newSHA256": "1d380981cd925205f70f2d7990a04323cea8f858851909d949d885db0652477c"
+      },
+      {
+        "path": "tests/Replay/Production/HookSubject.Generated.cs",
+        "oldSHA256": "8608563b643b79892df661df29fbfb5d14479e669207021b07c50fc4acbb70a1",
+        "newSHA256": "ed6673cb7a4e47a1bc07baec68fca0ec3b1ab8413ad719c6fb09ce9f0974d56f"
+      },
+      {
+        "path": "tests/Replay/Production/RecordedState.cs",
+        "oldSHA256": "8e9beb119476b908ceb4f31ded57d8ade721c5cc9be6b2d9a6332b4059f8dd80",
+        "newSHA256": "8d622aa8b45710e62fd36575c98d993a4dfc964285bf06532390ad6616900211"
+      },
+      {
+        "path": "tests/Replay/Production/TowerClockBridge.cs",
+        "oldSHA256": null,
+        "newSHA256": "60ec44ecd140996a284a8f205bd83133c71ef4f8eaf8ee2dbad5bdd48c37b32f"
+      },
+      {
+        "path": "tests/Replay/Production/TowerReplayScope.cs",
+        "oldSHA256": null,
+        "newSHA256": "da47236c959e3674d950913dc21b23ef5c0d2f864b3b7b193caf455eea29b40e"
+      },
+      {
+        "path": "tests/Replay/Production/TowerReplayScopeTests.cs",
+        "oldSHA256": null,
+        "newSHA256": "bacf1fb4715004fecdb5ab20d0f31eb4340903e3570eb25b0d1fab4e8dd2645e"
+      }
+    ],
+    "ExecutorIndependence": [
+      {
+        "path": "FirstBot/Decision/Activities/LeashingActivities.cs",
+        "oldSHA256": "c2ad1653fca5cec9c79d3256d1bd55be3886a4a83bc6d60ba8ec9d3a95f38008",
+        "newSHA256": "c412c8ac0ebd0cb1b858f9a7e8d881b668f69a1e28c19eab019d275f7d36356d"
+      },
+      {
+        "path": "FirstBot/LeashingNativeController.cs",
+        "oldSHA256": "b9dcb593bb57af96e76c48d6252f8f22ce842767c863d420c23548955a0e8301",
+        "newSHA256": "f9546849570a55df772af6b8e58fc6fe75a896b1fd2d6ad1cef6d8766ba36493"
+      },
+      {
+        "path": "src/Contracts/TowerTradeObservation.cs",
+        "oldSHA256": null,
+        "newSHA256": "17eb17ac87153276ff98d7712f03e07e81ac19ef5589cb57322624339bbdd41a"
+      },
+      {
+        "path": "src/Perception/StaticTowerKillPerception.cs",
+        "oldSHA256": null,
+        "newSHA256": "afc5b8767222dc8840d174631b64defeef07e90180af97564a086332c91b698d"
+      },
+      {
+        "path": "src/Perception/TowerKillConfirmation.cs",
+        "oldSHA256": null,
+        "newSHA256": "84aa99b9d6420f325f5c8b8683b6c2b08dacf6edc614d78caf9abd3e47330a53"
+      },
+      {
+        "path": "src/Utility/TowerTradePolicy.cs",
+        "oldSHA256": null,
+        "newSHA256": "533b3a4604daab8926f93ded2eafdeabdff8da199eb0b54f617d475172d1d3bf"
+      }
+    ]
+  },
+  "matrixAnchorUpdate": {
+    "id": "R01",
+    "oldAnchor": "float opportunity=i==1&&target.HasTarget",
+    "newAnchor": "float opportunity=i==1&&trade is null&&target.HasTarget",
+    "meaning": "same Pressure-only -> Lane+Pressure mutation; retains the new OFF/ON distinction rather than deleting it"
+  },
+  "historicalCheckpointCompatibility": {
+    "type": "MetaBot.Decision.Activities.LeashScene",
+    "missingFields": [
+      "PressureOverrideEnabled",
+      "PressureOverrideTarget",
+      "PressureOverrideRank"
+    ],
+    "defaults": [
+      false,
+      0,
+      0
+    ],
+    "conditions": "only environment flags-OFF and state has no non-null Trade or enabled/nonzero pressure override; all other missing fields remain rejected"
+  }
+}

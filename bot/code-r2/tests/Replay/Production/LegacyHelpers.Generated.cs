@@ -4,6 +4,7 @@
 using System.Numerics;
 using MetaBot.Perception.Legacy;
 using Bot.Contracts;
+using Bot.Utility;
 using EntityKind=MetaBot.Decision.EntityKind;
 using NavPath=Bot.Replay.Production.Route;
 using System.Diagnostics;

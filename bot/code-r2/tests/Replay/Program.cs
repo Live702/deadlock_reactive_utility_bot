@@ -4,6 +4,8 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==1&&args[0]=="tower-scope-self-test")
+    {Console.WriteLine(TapeJson.Write(TowerReplayScopeTests.Run()));return 0;}
     if(args.Length==1&&args[0]=="recorded-fixture-self-test")
     {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 0;}
     if(args.Length==1&&args[0]=="checkpoint-self-test")

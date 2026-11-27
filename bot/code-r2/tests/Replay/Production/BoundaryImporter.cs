@@ -88,6 +88,7 @@ public sealed class BoundaryImporter
         ImportedBoundary Missing(string why)=>new("UNCOVERED",actor,life,tick,phase,[why],null,null);
         try
         {
+            if(TowerReplayScope.UnsupportedReason is{} unsupported)return Missing(unsupported);
             if(packet.GetProperty("schema").GetString()!="utility-boundary-v1")throw new InvalidDataException("Boundary packet schema");
             if(!packet.GetProperty("complete").GetBoolean()||packet.GetProperty("missingInputs").GetArrayLength()!=0)return Missing("producer incomplete");
             var inputs=packet.GetProperty("inputs");

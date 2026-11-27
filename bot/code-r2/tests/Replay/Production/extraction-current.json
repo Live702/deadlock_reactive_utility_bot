@@ -4,7 +4,22 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private sealed class Actor",
-      "sha256": "0dc291e05cc9e4615505b662d9c25e6c916e67c44d3d5bcf46fab56fef7c63ad"
+      "sha256": "e1ec7e2ae871d21818cabbd24ffbd62bd25d3b0d3e09e61e3f8a4e076b42c232"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.TowerTrade.cs",
+      "signature": "private sealed class TradeState",
+      "sha256": "0fbf0d29b925dc9f673f3a8f4934d07b4703e4039441930d0e548b5a7341c560"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.TowerTrade.cs",
+      "signature": "private static int ReadTradeBuild(",
+      "sha256": "81ddea2d6d2828ee61dbc9a38dbc7b77a402d23ed094e7561546d5f4b52cec9b"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.TowerTrade.cs",
+      "signature": "private static TowerTradeDecision PrepareTowerTrade(",
+      "sha256": "ae8a5cbc77854d01a3953e037dea4fc681094722af3c2b7996393df12e8e215f"
     },
     {
       "path": "FirstBot/LeashingNativeController.MovementReports.cs",
@@ -14,12 +29,12 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void Own(",
-      "sha256": "977df141eefd67968f8e8280bfafd4eb191fdba488f311b8b238df201651edd1"
+      "sha256": "366366c2a55855d354b1e2584f66283edc07ac621620c792ac02d11c9f4b629d"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void Plan(",
-      "sha256": "7cb575a182ddce511bdc92cc9e76429deba01aec058bc094a39a47b371ceaf03"
+      "sha256": "6d6da656ca0aada7e7f86e4587e4587d94616c36e19fcb9c7d9755d5cc9f3959"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
