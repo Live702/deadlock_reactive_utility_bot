@@ -2,10 +2,22 @@
 Generated output is checked on every invocation; no repaired policy oracle is used.
 """
 from pathlib import Path
-import re,hashlib,json,subprocess
+import re,hashlib,json,subprocess,argparse
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason')
+args=parser.parse_args()
+if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
 pins=json.loads((HERE/'source-pins.json').read_text())
+paths=set(pins['files'])|{'FirstBot/LeashingNativeController.CommonUtility.cs','FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs'}
+paths|={str(p.relative_to(ROOT)) for p in (ROOT/'src').rglob('*.cs') if 'obj' not in p.parts and 'bin' not in p.parts}
+paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model'] for p in (ROOT/base).rglob('*.cs')}
+paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name!='Subject.Generated.cs'}
+paths.add(str(Path(__file__).resolve().relative_to(ROOT)))
+if args.review_repin:
+    pins={'schema':'executor-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
+    (HERE/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
 for path,expected in pins['files'].items():
     actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
     if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
@@ -26,38 +38,38 @@ def add(path,signature):
 add('FirstBot/LeashingNativeController.cs','private static PositionChoice ChoosePoint(')
 add('FirstBot/LeashingNativeController.cs','private static void PreparePoints(')
 add('FirstBot/LeashingNativeController.Structures.cs','private static StructureDangerTerms ScoreStructurePoint(')
-add('FirstBot/LeashingNativeController.Delegation.cs','internal static void InvalidateDelegatedGoal(')
-add('FirstBot/LeashingNativeController.Delegation.cs','internal static void SetDelegatedThreatOverride(')
+for signature in ['private static TimePoint UtilityNow(', 'private static WorldPoint World(', 'private static Vector3 Vector(', 'private static ActivityId Objective(', 'private static void BeginCommonUtility(', 'private static Fact<T> CurrentOwnFact<T>(', 'private static void ObserveCommonGoalCompletion(', 'private static PositionEstimate CommonCommittedGoal(', 'private static bool CommonReacquire(', 'private static bool CurrentPoseHold(', 'private static bool IsCommonGoalCandidate(', 'private static void ApplyCommonSelectedGoal(', 'internal static void SetDelegatedThreatOverride(']:
+    # Expression-bodied methods have no brace before their terminating semicolon.
+    path='FirstBot/LeashingNativeController.CommonUtility.cs';src=(ROOT/path).read_text();at=src.index(signature);semi=src.index(';',at);brace=src.find('{',at)
+    arrow=src.find('=>',at)
+    if brace<0 or semi<brace or 0<=arrow<brace:
+        body=src[at:semi+1];parts.append(body);manifest.append({'path':path,'signature':signature,'extractedSha256':hashlib.sha256(body.encode()).hexdigest()})
+    else:add(path,signature)
+line=next(s.strip() for s in src.splitlines() if 'private static readonly ArrivalTolerance CommonArrival=' in s)
+parts.append(line)
+parts.append(next(s.strip() for s in src.splitlines() if 'private const float CommonReacquireDistance=' in s))
+parts.append(next(s.strip() for s in src.splitlines() if 'private const double CommonHoldRecheckSeconds=' in s))
 source=(ROOT/'FirstBot/LeashingNativeController.PositionValue.cs').read_text()
 line=next(s.strip() for s in source.splitlines() if 'private static bool PositionValueEnabled(' in s)
 parts.append(line);manifest.append({'path':'FirstBot/LeashingNativeController.PositionValue.cs','extractedSha256':hashlib.sha256(line.encode()).hexdigest(),'kind':'exact source line'})
-source=(ROOT/'FirstBot/LeashingNativeController.cs').read_text()
-block=next(s.strip() for s in source.splitlines() if 'if(a.Executor==LeashMovementExecutor.Delegation){var actual=' in s)
-parts.append('private static void CommitSelected(Actor a,int index)\n{\n'+block+'\n}')
-manifest.append({'path':'FirstBot/LeashingNativeController.cs','kind':'exact Plan commitment block with test method wrapper','extractedSha256':hashlib.sha256(block.encode()).hexdigest()})
-# Exact execution prefix through the adapter Update and commitment retirement.
-# Engine reads are inert fixture providers; recent-damage policy is never reimplemented.
-source=(ROOT/'FirstBot/LeashingNativeController.Delegation.cs').read_text()
-start=source.index('        if(a.DelegationMeasuredAt<0)')
-end=source.index('        // These are unused cached placeholders',start)
-block=source[start:end]
-parts.append('internal static DelegatedBoundary ApplyDelegatedBoundary(Actor a,CCitadelPlayerPawn pawn,in LeashCommand intent,bool hotOrderCancelled=false)\n{\n'+block+'\nreturn new(order,recentStructureDamage,threatOverride,cancelledBeforeMove,pawn.BotBrain.StopCalls,request);\n}')
-manifest.append({'path':'FirstBot/LeashingNativeController.Delegation.cs','kind':'exact ApplyDelegatedMovement prefix through Update/retirement and native Stop/MoveTo request branches; inert engine providers','extractedSha256':hashlib.sha256(block.encode()).hexdigest()})
+parts.append('private static void CommitSelected(Actor a,int index){ApplyCommonSelectedGoal(a,index);}')
 text='''// GENERATED by extract.py from production source; do not edit.
 using System.Numerics;
-using MetaBot.Perception.Legacy;
-using System.Diagnostics;
+using Bot.Contracts;
+using Bot.Utility;
 using MetaBot.Decision;
-using MetaBot.Decision.Motor;
-using MetaBot.Decision.Activities;
 using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Fixtures;
 using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Selection;
+using MetaBot.Decision.Motor;
+using MetaBot.Perception.Legacy;
 namespace Bot.Replay.ExecutorIndependence;
 internal static partial class Subject
 {
 '''+ '\n\n'.join(parts)+'\n}\n'
+if args.review_repin:(HERE/'Subject.Generated.cs').write_text(text)
 if (HERE/'Subject.Generated.cs').read_text()!=text:
     raise SystemExit('UNREVIEWED GENERATED SUBJECT DRIFT; explicit reviewed re-pin required')
+(HERE/'source-manifest.json').write_text(json.dumps({'schema':'executor-source-manifest-v2','methods':manifest},indent=2)+'\n')
 print('Verified pinned exact-source extraction:',len(manifest),'methods/blocks')
