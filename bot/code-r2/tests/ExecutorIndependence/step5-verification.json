@@ -1,17 +1,108 @@
 {
-  "schema": "step5-review-v2",
-  "status": "RE-READY FOR ADVERSARIAL REVIEW; HELD, NOT READY TO LAND/DEPLOY",
-  "supersedes": "26ce628 (freeze and pacing defects)",
-  "integratedPredecessors": [
-    "d2d3927",
-    "dacf5fc",
-    "d031693",
-    "664e45f",
-    "c0d61dd"
+  "schema": "step5-corrected-review-v3",
+  "testedCodePin": "58eb1c4cd861d2cb86a0695eded5fc9fd2c1b055",
+  "productionPolicyUnchangedSince": "1ec425be1de20efcc655cee4ea9a876f42a68c63",
+  "status": "READY FOR REVIEW ONLY; HELD, NOT LAND/DEPLOY",
+  "isolation": {
+    "correctiveCopy": "/tmp/bot-disposable-mutations-zww19t__/source",
+    "matrixCopy": "/tmp/bot-disposable-mutations-94ezch80/source",
+    "reviewTreeCleanBeforeAndAfter": true,
+    "productionByteIdenticalBeforeAndAfter": true
+  },
+  "strict": {
+    "scenarios": 17,
+    "verdict": "PASS",
+    "intentDivergences": 0,
+    "boundaryDivergences": 0,
+    "semanticFailures": 0
+  },
+  "correctiveMutations": {
+    "count": 15,
+    "killed": 15,
+    "X12Killed": true,
+    "halfHysteresisKilled": true,
+    "threatCommandArraysRetained": true
+  },
+  "lifecycleChecks": 10396,
+  "sensingTests": 23,
+  "releaseWarnings": 0,
+  "releaseErrors": 0,
+  "mmV1": {
+    "rows": 31,
+    "killed": 28,
+    "R05": "EQUIV_SENTINEL_PASS",
+    "L9": "RETARGETED common-chord subject killed; original private subject removed",
+    "survivors": [
+      "L7",
+      "T10"
+    ],
+    "errors": 0,
+    "gateStatus": "HELD; no survivor waived",
+    "comparisonScope": "test coverageWitness removed from both sides; controller scoring/state/intents retained"
+  },
+  "metadataCorrection": "Raw mm-v1 report embeds the older e21f462 catalogue label; actual --reference-traces input is /tmp/n7-mm-reference-5173d45, all12 cases. Paired trace hashes and the reference directory establish the correct catalogue version. Raw report retained unedited.",
+  "coverageClassification": {
+    "candidatePin": "1ec425b",
+    "traceCollections": 13,
+    "rowsEachSide": 49,
+    "leafDiffs": 2811,
+    "undeclared": 0,
+    "intentFieldDiffs": 51,
+    "selectionKeyDiffs": 0,
+    "n9": "CONFIRMED 20:17 including clean archive byte-identical reproduction",
+    "n6": "independent agreement pending"
+  },
+  "physicalHoldDelivery": "UNPROVEN / step6",
+  "firstGameGates": [
+    "activity switches per seat <=run48 on same seats",
+    "reversals",
+    "quiet movement / intended stand changes",
+    "lane advance and front following",
+    "per-seat physical Hold delivery"
   ],
-  "step2FinalIntegrated": true,
-  "integrationKind": "merge (ca773cb), no history rewrite",
-  "sourceHashes": {
+  "launches": 0,
+  "deploys": 0,
+  "pushes": 0,
+  "assemblies": {
+    "FirstBot.dll": {
+      "sha256": "47e62cc6e5337f9838f61e6a8736ce870259ee08152d42909a5a1c20ec6922da",
+      "bytes": 2414592
+    },
+    "Bot.Contracts.dll": {
+      "sha256": "fc779edd0c91d518798cee2473794f46274a8b34ae1e0d9dd8bce961c85f4a88",
+      "bytes": 167936
+    },
+    "Bot.Host.dll": {
+      "sha256": "2ac3ebb46e3172c567bdb3721ef5570b2c97623decd034fab5165ca2faac5a02",
+      "bytes": 5632
+    },
+    "Bot.Perception.dll": {
+      "sha256": "5767e8f24f1de45cbe4623102719a6780be9174d48df73a605f1b81592f3ab45",
+      "bytes": 6144
+    },
+    "Bot.Utility.dll": {
+      "sha256": "4671900d571fe2daed02f5207a9259f8df116d611ea3f1b546c21371d4758d98",
+      "bytes": 14848
+    },
+    "Microsoft.Extensions.DependencyInjection.dll": {
+      "sha256": "d646a5cca5e8116ae46b43715297083fa8a38db636eab60e66eeef350d74cd5d",
+      "bytes": 96008
+    },
+    "Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+      "sha256": "7c97c4463fe0fc11d1f22f4d160b2bd2288981adf1de2717a6ff3fb993ddf294",
+      "bytes": 66312
+    }
+  },
+  "firstGameBlockingGates": {
+    "control": "run48, same configuration and seats, computed identically",
+    "frontFollowing": "no increase in median/p90 own-front distance; no decrease in LanePresence share within600u of admitted own front",
+    "advance": "no decrease in own lane-progress/minute while own wave advances",
+    "retreat": "no increase in RetreatHeal entries/minute or time share",
+    "activitySwitches": "no increase in Lane/Retreat switches/minute",
+    "other": "physical Hold-delivery gaps, reversals, quiet movement, stationary and usual jank vetoes",
+    "authority": "n2 2026.11.26-20.18.23; ANY regression in first four metrics blocks landing"
+  },
+  "compiledSourceHashes": {
     "FirstBot/ActivityFaultJournal.cs": "e7b496225b54a423b031d90e19024308254d3b1690aeb97e8923052b30ca01fa",
     "FirstBot/ApprovedGroundMovement.cs": "9eb3336f4ef84ec29f22533b85f8e81a112280b3ff8ffb89e84f4a1833c760cc",
     "FirstBot/BotOwnership.cs": "e93d3a6f65d30be05a7be22d2f41e0ce7b9de56664ba956baf6704077680b5f5",
@@ -59,14 +150,13 @@
     "FirstBot/LeashAiGuard.cs": "f3a831c63b0b83c1b7a948728400768955623e22afdb40291770a27080570bed",
     "FirstBot/LeashFiringAuthority.cs": "d35e9736e53bfc5e62c2eb558c0dc27e0b97e9ad614d231264613fd569253ecd",
     "FirstBot/LeashingNativeController.Bearing.cs": "99fcbbdd199ff4639b81bbe372621a88b2b5c1bfe958e1f4da5e8682b11f8145",
-    "FirstBot/LeashingNativeController.CommonUtility.cs": "9f62acd4ebc0b96b024d50e2c872b2c11549991daa771cf49ad59c2c77589e2e",
+    "FirstBot/LeashingNativeController.CommonUtility.cs": "8c7168c3bd8ac0d0fc803f3b780dcb9a0810243d613acfe9ead72fcf0493007a",
     "FirstBot/LeashingNativeController.Delegation.cs": "3909c5c9532883db69600ab0e7b66219e7423612591a9dfa6acc65f7bd67ea0a",
     "FirstBot/LeashingNativeController.HotStove.cs": "e4264b7a8f0fd36f0827d64e8b0fce2780931fc80292d909aaa51be930373da1",
-    "FirstBot/LeashingNativeController.MovementReports.cs": "bc846fd3f22bb126b367baaf7f9be2cdf69467b92f80d76f454038cb2371c7ad",
     "FirstBot/LeashingNativeController.NativeAim.cs": "c08024ed7875ef441535558a1b8550e038c609eab215d32e180b85b97d140fdd",
     "FirstBot/LeashingNativeController.PositionValue.cs": "631bfa3670c5a6cafed5899c838338dc7f518adfa7fd5d63961151480b3a6cfc",
     "FirstBot/LeashingNativeController.Structures.cs": "ee4ef443ef3e09ebe8f7c59f823f50ac8402b1407b703e39e8c04afca6c6ca4a",
-    "FirstBot/LeashingNativeController.cs": "fc8d507402c7d6471dbe68be11caf5b6045b349441568cbddf694bf7c5235137",
+    "FirstBot/LeashingNativeController.cs": "8b271a45ed38108c50c6bc67db88fa83c3ad5a7389e805a0ce5b170d62481b74",
     "FirstBot/Model/AbilityConservation.cs": "70b8fb3fbe76b77ae79ccb7f792015d271a6bb33750713184cf7b0f2fee42589",
     "FirstBot/Model/ActorCompositionBudget.cs": "eaec09058620c23bed63e00db380681146d8b79dd89cdeb618953d810d955774",
     "FirstBot/Model/ActorGroundReference.cs": "8bef66f7d334a547f48e99a030f639d65ecc067660665d5b2160acfd3729d7f3",
@@ -159,98 +249,23 @@
     "FirstBot/TeamKnowledge.cs": "b25ea72e74ea688d9e2dad16344a652ea8c58719e6eab0c25d6cda1ba71edb17",
     "FirstBot/ValveAimResearchAdapter.cs": "47478a0053564c3b9123be36a6fd9ea8c0554a29215406d06f51632b8df2c794",
     "FirstBot/WorldSnapshot.cs": "09a86d963434ada663cfc287b903803100fc2193804d7b7d37784276d08621e2",
-    "src/Contracts/Contracts.csproj": "91bf08d3de88c917d33255e1267fb453bf1a914beb92f719d0ec2244ae1c8445",
     "src/Contracts/PerceptionQueries.cs": "f2dc37a92a93be32484598565bf9c1d1d72b103b03223b352cee3168bb7b2c01",
     "src/Contracts/Types.cs": "05a56257e4c703a1a02ce62c7e6e987ce4a92a2d254ddbc428cceb8f99d6a7eb",
-    "src/Contracts/Version.props": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3",
-    "src/Diagnostics.Contracts/Diagnostics.Contracts.csproj": "57368223664bec8f4938b3618db4e8d5829343d93bfd90272133d0e8a2515982",
     "src/Diagnostics.Contracts/Types.cs": "f65bc4369820392ad8ba15572cbbf3b3da0d15fb7b114de1237e2587df50cab7",
-    "src/Diagnostics.Contracts/Version.props": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3",
-    "src/Host/Host.csproj": "b10b9ccac7eba2335889ce5c4ce531091acf08ca9a8f8847d490d9d8e0bd8367",
     "src/Host/LegacyControllerHost.cs": "64e85eca07fb37bc69cbbc628efdb0aeac72c9179e1ad848c32f73a43e71ae7e",
-    "src/Host/Version.props": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3",
-    "src/Perception/Perception.csproj": "616114e83aa493d7e871d4f49b364a053ef22be00fe3e5e8815235b0a3eec852",
     "src/Perception/PointRangeAssessment.cs": "042876ef7f60b8a70533ab3831e63adb85020eceebeca2874979f98838368ab5",
     "src/Perception/SynchronousFireRay.cs": "229f4624fcaf709af1c507321179fa23f4216120b234066ca0ab7b2500cf6355",
-    "src/Perception/Version.props": "39e07a53abcb23ef2a0dbf0c97fb273759f8756a51d3482c24452ffc2b2fbad3",
     "src/Utility/CommonGoalState.cs": "0f1ca8e501c53e21c2d6fd32141543a1b10b80a44a898ab517bb5195784cf389",
-    "src/Utility/Utility.csproj": "688c47885c2a73daca4b7c5143f9d32e54728e2467138a4e3bea7728348336cd",
-    "src/Utility/Version.props": "e2c5805a57cb8f0e98407e78795c27352076e07cd38597e1bc149a641cba4e0d",
-    "tests/ExecutorIndependence/ExecutorIndependence.csproj": "581ddff47122b399efbe173b753251755a54513b717ad139142faa6b77f67e92",
-    "tests/ExecutorIndependence/Fixture.cs": "36eb3a9d2c6e62335d8f000ca8df21f3a1bce48d28feb87afafe2d21a6e027ed",
-    "tests/ExecutorIndependence/Program.cs": "9f905197851d7d0b43051986aba688357c48bd8e880fc44bcba75bb411bd1a74",
-    "tests/ExecutorIndependence/Subject.Generated.cs": "64b2a14af0b9d039a12603f2cd094e5d4f6f2a52ad8a1299dd1b0bc1808218d2",
-    "tests/ExecutorIndependence/extract.py": "770381a8c7dab6de3b1f63207535f51fc00ef29c754dab3011238cab270bcf98",
-    "tests/ExecutorIndependence/verify-step5-mutations.py": "696b37b6579e6b0d904298891a36677000f1c6129f68372b13bb5c61666d5581",
-    "tests/UtilityGoalState/Program.cs": "dc0554118275b4a74fabbd0948b99c42b52dad937ab87d9db1ac56b59abc22dd",
-    "tests/UtilityGoalState/UtilityGoalState.csproj": "5dc837e41669bfd40ce1c2369cb869aeea0331855846921a2fc4f0a9fdf93a6e"
+    "tests/ExecutorIndependence/Fixture.cs": "617457bcd54f9b84aee3a0dca96984c815e413cd5c9bc97fe50a723d73af50d3",
+    "tests/ExecutorIndependence/Program.cs": "b22785df10768b0eb1a22d2bda4ee7325dece8caaae8d834d2fedc58cf376dad",
+    "tests/ExecutorIndependence/Subject.Generated.cs": "ade7be96fc5ac358f8f77f4f770765ba3038304c095548bb5ffdf67ff3c9faa8",
+    "tests/Replay/Production/ControllerTape.cs": "b893f82607bb9666c81ed78662d28123aac986992207c1521f763dd34a992d0d",
+    "tests/Replay/Production/ControllerTests.cs": "a451aa94b296e30883649f892006585eb9a7ec752d9d6bb84887feb81c1c7250",
+    "tests/Replay/Production/CoverageScenarios.cs": "3d9b33777fb161b60d48ef7dbf7f287e781b488038952a587b9c6f3d8fdb7e78",
+    "tests/Replay/Production/CoverageState.cs": "dfdeffb9a60bdcc53703deb71c63b6479e854ec454a0209c856b0f29b6e2f088",
+    "tests/Replay/Production/Providers.cs": "8845b0a83c429c691a919ae9dcfb528a488f41c66808418a9186738646b7cba1",
+    "tests/Replay/Production/Subject.Generated.cs": "295eecf38123f58255f4434ee00616be2b2566bb05425c1a343958b10f0f8b5e",
+    "tests/UtilityGoalState/Program.cs": "10147a5ad3bc1250e36861086a8bf074fcefd82735bcea8851db201eb1178bcb"
   },
-  "strictExecutorVerdict": "PASS",
-  "strictIntentDivergences": 0,
-  "strictBoundaryDivergences": 0,
-  "strictSemanticFailures": 0,
-  "strictScenarioCount": 13,
-  "strictInternalRepeatsDeterministic": true,
-  "strictResultsSha256": "eb3dc8022bb500a0414044a4c0d986df3fcb8a4bc292a278fb3c1db746266cfd",
-  "forbiddenLegacyStep5Exit": 2,
-  "utilityGoalAssertions": 10387,
-  "longLife": {
-    "unitArrivalsPerCapacity": 1024,
-    "unitCapacities": [
-      1,
-      256
-    ],
-    "hostArrivals": 600,
-    "defaultCapacityMutationHostKilled": true
-  },
-  "quietScenario": {
-    "plans": 600,
-    "quietSeconds": 129.37395,
-    "quietMoves": 0,
-    "resumedMove": true,
-    "finalGoal": {
-      "HasValue": true,
-      "Value": {
-        "Actor": {
-          "Match": {
-            "Value": 1
-          },
-          "Bot": {
-            "Value": 1
-          },
-          "Session": {
-            "Value": 1
-          },
-          "Life": {
-            "Value": 1
-          }
-        },
-        "Goal": {
-          "Value": 2
-        },
-        "Revision": {
-          "Value": 1
-        }
-      }
-    }
-  },
-  "mutationCount": 9,
-  "allMutationsDiverged": true,
-  "mutationsSha256": "c566a5af4e897d59fba0c8f2370e15afb5d2b05df14f721c45f55416e97670a4",
-  "routeDecision": "n2 19:21.25: remove executor-private extra, retain public candidate chord/hazard assessment through Perception; extra NOT PROVIDED",
-  "otherChecks": {
-    "step2": 23,
-    "decision": 152,
-    "positionValue": 24,
-    "movementLegacy": 50,
-    "run36": 131,
-    "constructedReplaySlice": 46
-  },
-  "productionReleaseWarnings": 0,
-  "productionReleaseErrors": 0,
-  "productionCompileReference": "isolated DeadworksManaged reference, compile-only; actual 6871 load untested",
-  "fullPlanReplayProof": "BLOCKED: n5 golden-at-Contracts-seam and predecessor proofs not yet incorporated",
-  "boundedPhysicalHoldDelivery": "UNTESTED / step6 required; only utility Hold recheck expiry tested",
-  "launches": 0,
-  "pushes": 0
+  "compiledSourceHashScope": "Compiled C#; test/reporting source pin58eb1c4. Later handoff metadata/doc edits do not alter these files."
 }

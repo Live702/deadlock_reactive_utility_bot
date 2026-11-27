@@ -256388,7 +256388,7 @@
     },
     {
       "Scenario": "near-equal-stand-hysteresis-60s",
-      "Scope": "60s near-equal \u00B11u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
+      "Scope": "60s near-equal \u00B17u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
       "IntentEqual": true,
       "BoundaryEqual": true,
       "Verdict": "PASS",
@@ -256397,7 +256397,7 @@
       "Variants": {
         "Delegation": {
           "Name": "near-equal-stand-hysteresis-60s",
-          "Scope": "60s near-equal \u00B11u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
+          "Scope": "60s near-equal \u00B17u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
           "UtilityIntents": [
             {
               "Actor": 1,
@@ -276877,13 +276877,14 @@
             "arrivalRadius": 50,
             "separation": 200,
             "declaredHysteresis": 0.1,
+            "referenceJitter": 7,
             "scope": "intended stand changes; physical movement not simulated"
           },
           "Failure": null
         },
         "Valve": {
           "Name": "near-equal-stand-hysteresis-60s",
-          "Scope": "60s near-equal \u00B11u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
+          "Scope": "60s near-equal \u00B17u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
           "UtilityIntents": [
             {
               "Actor": 1,
@@ -297363,13 +297364,14 @@
             "arrivalRadius": 50,
             "separation": 200,
             "declaredHysteresis": 0.1,
+            "referenceJitter": 7,
             "scope": "intended stand changes; physical movement not simulated"
           },
           "Failure": null
         },
         "Ours": {
           "Name": "near-equal-stand-hysteresis-60s",
-          "Scope": "60s near-equal \u00B11u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
+          "Scope": "60s near-equal \u00B17u reference jitter; frozen self, stands \u00B1100u, NO Hold/arrival path",
           "UtilityIntents": [
             {
               "Actor": 1,
@@ -317849,6 +317851,7 @@
             "arrivalRadius": 50,
             "separation": 200,
             "declaredHysteresis": 0.1,
+            "referenceJitter": 7,
             "scope": "intended stand changes; physical movement not simulated"
           },
           "Failure": null

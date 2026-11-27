@@ -702,6 +702,16 @@
         "urgency-propagation"
       ],
       "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: SCENARIO_DIVERGED\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n"
+    },
+    {
+      "mutation": "X15-half-position-hysteresis",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "near-equal-stand-hysteresis-60s"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: SCENARIO_DIVERGED\n"
     }
   ]
 }
