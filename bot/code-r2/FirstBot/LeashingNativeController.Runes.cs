@@ -17,10 +17,14 @@ internal static partial class LeashingNativeController
     internal static readonly bool RuneOptionEnabled=Environment.GetEnvironmentVariable("N5_PHASE_RUNE")=="1";
     private sealed class RuneHost
     {
+        internal readonly RunePlatformHost[] Platforms=[new(),new()];
         internal uint Life;internal readonly RuneMeleeState[] Sites=[new(),new()];
         internal readonly RuneVisitState[] Visits=[new(),new()];
         internal readonly RuneClimbProgress[] Climbs=[new(),new()];
         internal BotSession Owner;internal EntityRef LeasePickup;internal EntityRef Pickup;internal int Site,Frame=-100,NextReceipt;internal RuneMeleeAction Action;
+        internal int HeavyBlockedAttempt=-1;internal EntityRef HeavyBlockedPickup,HeavyWindowPickup;
+        internal float HeavyWindowStarted;internal long HeavyWindow,HeavyWindowCommands,HeavyMissingPB;internal RuneIncoming? HeavyFirstIncoming;
+        internal uint FacingPickup;internal BotSession FacingOwner;internal int FacingFrame=-100;
         internal int NextCollectionReceipt;internal string LastCollectionBlocker="";
         internal int NextBuffTick;internal bool OwnedButton;internal long Wins,Holds,Releases,ForceCallbacks,BlockCallbacks;internal int BuffMask;internal string Reason="NoSelection";
     }
@@ -29,7 +33,7 @@ internal static partial class LeashingNativeController
     private static RuneHost RuneFor(Actor a)
     {
         var s=Runes.GetValue(a,_=>new());
-        if(s.Life!=a.Life){Runes.Remove(a);s=new(){Life=a.Life};Runes.Add(a,s);}
+        if(s.Life!=a.Life){CloseRuneWindows(a,s,"LifeChanged");Runes.Remove(a);s=new(){Life=a.Life};Runes.Add(a,s);}
         return s;
     }
     private static void AddRuneProducerCandidates(Actor a,Vector3 self)
@@ -89,6 +93,8 @@ internal static partial class LeashingNativeController
                     Vector3.Distance(frame.Self.Position,anchor),own!=null);
             bool knownConsumed=RuneConsumed.Consumed(a.UtilityMatch,new(a.Controller),site,window);
             bool canVisit=!RuneApproachEnabled||!knownConsumed&&visit.CanOffer(a.UtilityGoals.Actor,window,frame.Time);
+            if(RunePlatformAccessEnabled&&own==null&&!RunePlatformAccessPolicy.PublicVisitEligible(site,World(frame.Self.Position),World(NativeRuneFacts.Sites[0].Position),World(NativeRuneFacts.Sites[1].Position)))
+            {refusals.Add(new{site,reason="PublicAccessNearestSiteWithin3000Only"});continue;}
             if(!climbAllowed){refusals.Add(new{site,reason=climb.Reason,climb.RetryAfter,climb.HighestObservedZ,climb.EverAbove600});continue;}
             if(!canVisit){refusals.Add(new{site,reason=knownConsumed?"ObservedOwnBuffGainThisPublicWindow":visit.Reason,visit.RetryAfter,visit.KnownConsumedThisWindow});continue;}
             if(own!=null)
@@ -124,13 +130,27 @@ internal static partial class LeashingNativeController
         if(best.Offer)
         {
             int radius=bestPublic?200:100;
-            a.Snaps++;var ground=Nav.GetNearestPoint(Vector(best.Destination),maxDistance:radius,hull:0);
-            snappedZ=ground is{} observedGround&&PositionEstimate.Finite(observedGround)?observedGround.Z:null;
-            if(RuneCollectionFixEnabled)elevationQualified=RuneCollectionPolicy.GroundAtPickupElevation(best.Destination,
-                ground is{} g&&PositionEstimate.Finite(g)?new(true,World(g)):default,radius);
-            if(ground is{} p&&PositionEstimate.Finite(p)&&Vector3.Distance(p,Vector(best.Destination))<=radius&&(!RuneCollectionFixEnabled||elevationQualified==true))
+            Vector3? ground;bool accessQualified=false;
+            if(RunePlatformAccessEnabled)
             {
-                var point=new PositionChoice(true,0,PositionEstimate.From(p,SourceId.NativeRouteSample,estimated:true),Estimate.From(best.Score,SourceId.Utility),false,EstimateStatus.Estimated);
+                ground=PrepareRunePlatform(a,frame,best,s,out routeReason);accessQualified=ground.HasValue;
+                if(ground is{} accessPoint)
+                {
+                    var accessCosts=Costs(accessPoint);var originalCosts=Costs(Vector(best.Destination));
+                    var prior=RunePolicy.Score(World(frame.Self.Position),best.Destination,hp,max,originalCosts.Safety,originalCosts.Wave,originalCosts.Damage);
+                    var current=RunePolicy.Score(World(frame.Self.Position),best.Destination,hp,max,accessCosts.Safety,accessCosts.Wave,accessCosts.Damage);
+                    var score=RunePlatformAccessPolicy.RouteScore(best.Score,bestHazard,accessCosts.Hazard,prior,current);
+                    if(score is{} value)best=best with{Score=value};
+                    else {ground=null;accessQualified=false;routeReason="NonfiniteOrUnknownRuneAccessCost";}
+                }
+            }
+            else {a.Snaps++;ground=Nav.GetNearestPoint(Vector(best.Destination),maxDistance:radius,hull:0);}
+            snappedZ=ground is{} observedGround&&PositionEstimate.Finite(observedGround)?observedGround.Z:null;
+            if(RuneCollectionFixEnabled&&!RunePlatformAccessEnabled)elevationQualified=RuneCollectionPolicy.GroundAtPickupElevation(best.Destination,
+                ground is{} g&&PositionEstimate.Finite(g)?new(true,World(g)):default,radius);
+            if(ground is{} p&&PositionEstimate.Finite(p)&&(RunePlatformAccessEnabled?accessQualified:Vector3.Distance(p,Vector(best.Destination))<=radius&&(!RuneCollectionFixEnabled||elevationQualified==true)))
+            {
+                var point=new PositionChoice(true,0,PositionEstimate.From(p,SourceId.NativeRouteSample,estimated:true),Estimate.From(best.Score,SourceId.Utility),false,EstimateStatus.Estimated,HoldOnly:RunePlatformAccessEnabled&&s.Platforms[best.Site].Stage==RunePlatformStage.InMeleeRange);
                 var selected=best;bool publicSelected=bestPublic;
                 offered=OfferPhasePlan(a,new(PhaseOption.Rune,ActivityKind.TakeRune,point,0,false,best.Score,best.Reason,best.Site+1),()=>
                 {
@@ -140,22 +160,24 @@ internal static partial class LeashingNativeController
                         EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_SELECTED",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
                             pickup=selected.Pickup,site=selected.Site,publicApproach=publicSelected,selected.Score,selected.Reason,scope="winning utility callback; public approach has NO pickup/focus/fire or collection proof"});
                     s.Wins++;s.Pickup=selected.Pickup;s.Site=selected.Site;
+                    if(RunePlatformAccessEnabled&&s.Platforms[s.Site].InputPolicy.Begin(a.UtilityGoals.Actor,s.Platforms[s.Site].Route.Rope,frame.Time))
+                        {s.Platforms[s.Site].HasOwnedAttach=false;s.Platforms[s.Site].NativeClimbSeen=false;}
                     if(RuneApproachEnabled)s.Visits[s.Site].Selected(a.UtilityGoals.Actor,window,frame.Time);
                     if(RuneCollectionFixEnabled)s.Climbs[s.Site].Selected(a.UtilityGoals.Actor,frame.Time,frame.Self.Position.Z);
                     if(s.Pickup.Id.Value!=0)s.Sites[s.Site].Selected(a.UtilityGoals.Actor,s.Pickup,frame.Time);
                 });
                 routeReason=offered?"Registered;SelectionStillCompetes":"SharedOfferCapacityOrPhaseRefused";
             }
-            else routeReason=RuneCollectionFixEnabled?"UnreachableElevation":"NativeGroundSnapRefused";
+            else if(!RunePlatformAccessEnabled)routeReason=RuneCollectionFixEnabled?"UnreachableElevation":"NativeGroundSnapRefused";
         }
         if(GlobalVars.TickCount>=s.NextReceipt)
         {
             s.NextReceipt=GlobalVars.TickCount+64;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_OPTION",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,clock,
-                phase=gate.Phase.ToString(),offered,publicApproach=bestPublic,approachEnabled=RuneApproachEnabled,collectionFixEnabled=RuneCollectionFixEnabled,ownQualifiedVisible=visible.Count(e=>e.Rune is{Active:true,Interactive:true}),occupancy=bestPublic?"Unknown":"OnlyOwnSightGrantsPickup",choice=best,
+                phase=gate.Phase.ToString(),offered,publicApproach=bestPublic,approachEnabled=RuneApproachEnabled,collectionFixEnabled=RuneCollectionFixEnabled,platformAccessEnabled=RunePlatformAccessEnabled,trueHoldEnabled=RuneTrueHoldEnabled,ownQualifiedVisible=visible.Count(e=>e.Rune is{Active:true,Interactive:true}),occupancy=bestPublic?"Unknown":"OnlyOwnSightGrantsPickup",choice=best,
                 hazard=bestHazard,routeReason,snappedZ,elevationQualified,requestedZ=best.Offer?(float?)best.Destination.Z:null,refusals=refusals.ToArray(),activity=a.Activity.ToString(),s.Wins,s.Holds,s.Releases,s.ForceCallbacks,s.BlockCallbacks,s.Reason,
                 visits=s.Visits.Select((v,site)=>new{site,stage=v.Stage.ToString(),v.Reason,v.RetryAfter,v.KnownConsumedThisWindow}).ToArray(),
-                snapBudget=1,scope="ALWAYS from300s: public map/time grants approach ONLY; own sight active+interactive still required for melee; no collection from empty/partial/disappearance"});
+                snapBudget=RunePlatformAccessEnabled?2:1,scope="ALWAYS from300s: public map/time grants approach ONLY; own sight active+interactive still required for melee; no collection from empty/partial/disappearance"});
         }
     }
     private static int OwnRuneBuffs(CCitadelPlayerPawn pawn)
@@ -167,7 +189,8 @@ internal static partial class LeashingNativeController
     private static void PlanRuneMelee(Actor a,CCitadelPlayerPawn pawn)
     {
         if(!RuneOptionEnabled)return;
-        var s=RuneFor(a);int tick=GlobalVars.TickCount;bool selected=a.Activity==ActivityKind.TakeRune&&s.Pickup.Id.Value!=0&&(!RuneApproachEnabled||s.Visits[s.Site].Active);
+        var s=RuneFor(a);PlanRunePlatformInput(a,pawn,s);s.FacingPickup=0;int tick=GlobalVars.TickCount;bool selected=a.Activity==ActivityKind.TakeRune&&s.Pickup.Id.Value!=0&&(!RuneApproachEnabled||s.Visits[s.Site].Active)
+            &&(!RunePlatformAccessEnabled||s.Platforms[s.Site].Grounded==true&&s.Platforms[s.Site].ClimbState==0);
         if(!selected&&s.Pickup.Id.Value==0){s.Frame=tick;s.Action=RuneMeleeAction.None;EmitRuneCollectionGate(a,pawn,s,null,null,null,null,null);return;}
         bool own=false;bool? active=null,interactive=null;bool radius=false,facing=false;
         float? pickupDistance=null,yawDifference=null,pitchDifference=null;
@@ -189,6 +212,8 @@ internal static partial class LeashingNativeController
                 facing=float.IsFinite(yawError)&&yawError<=30&&pitchDifference<=35;
             }
         }
+        if(RunePlatformAccessEnabled&&RunePlatformAccessPolicy.MayFacePickup(selected,own,active,interactive,pickupDistance??float.NaN))
+        {s.FacingPickup=(uint)s.Pickup.Id.Value;s.FacingOwner=a.UtilityGoals.Actor;s.FacingFrame=tick;}
         var melee=NativeTargetFacts.Melee(pawn);
         bool? ready=melee is{IsValid:true}?!melee.IsOnCooldown&&!melee.IsChanneling:null;
         var observation=new RuneMeleeObservation(a.UtilityGoals.Actor,tick,GlobalVars.CurTime,s.Pickup,selected,own,active,interactive,radius,facing,NativeTargetFacts.NativePunchBindingKnown(pawn),ready);
@@ -243,7 +268,7 @@ internal static partial class LeashingNativeController
     }
     internal static void ApplyRuneMeleePort(AbilityAttemptEvent e)
     {
-        if(!RuneOptionEnabled)return;
+        if(!RuneOptionEnabled||RuneTrueHoldEnabled)return; // ON uses ordinary usercmd held/changed edges.
         var c=e.Controller;if(c is not{IsValid:true}||!Controllers.TryGetValue(c.EntityHandle,out var seat))return;
         var pawn=c.GetHeroPawn();if(pawn is not{IsValid:true,IsAlive:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
             ||a.Controller!=c.EntityHandle||a.Life!=seat.Life)return;

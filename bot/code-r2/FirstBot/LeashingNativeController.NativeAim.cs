@@ -27,7 +27,8 @@ internal static partial class LeashingNativeController
     {
         ExpireUtilityTarget(a);ExpireHeroIntent(a);
         RefreshNativeTarget(a,pawn,tick);
-        var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
+        bool runeFacing=TryRuneFacingTarget(a,pawn,tick,out var runeTarget);
+        var chosen=runeFacing?runeTarget:a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
         {
             a.NativeChosen=0;
@@ -39,7 +40,7 @@ internal static partial class LeashingNativeController
         var receipt=NativeAdapter.TickTarget(pawn,chosen);
         bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
         if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,runeFacing,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
         if(receipt.DisagreesBefore==true||receipt.DisagreesAfter==true)
         {
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
@@ -78,6 +79,13 @@ internal static partial class LeashingNativeController
         if(OwnNullLegDelegationEnabled&&(intent.HoldOnly||!intent.MoveRequested||intent.Actor!=a.Handle||intent.Tick!=GlobalVars.TickCount
             ||intent.Epoch!=a.Port.Parameters.Epoch||LeashAiGuard.Stopped||PluginFrameCosts.WindowEnded))
             EndNullLegDelegation(a,"HoldArrivalOrStale");
+        if(!utilityCancellation&&!a.HotCancelNative&&RunePlatformOwnsClimb(a))
+        {
+            ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Translation);
+            // Current native climb physics owns locomotion. Do not re-path
+            // it back down to the entry stand while ordinary ascent is delivered.
+            ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+        }
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {
             if(a.HoldDelivery.StopOwner.EntryReturned)
@@ -240,6 +248,7 @@ internal static partial class LeashingNativeController
                 ownCommandFresh,commandStaleCalls=a.OwnArrivalCommandFreshness.StaleCalls,
                 commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
                 finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
+        if(pawn is{IsValid:true})ApplyRunePlatformCommand(a,pawn,command,tick,running);
         ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim
         a.NativeInputCalls++;a.NativeInputTick=tick;
         var finalButtons=b.ButtonsPb;var finalView=b.Viewangles;
