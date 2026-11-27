@@ -1,0 +1,568 @@
+diff --git a/FirstBot/FirstBot.cs b/FirstBot/FirstBot.cs
+index 2ba2351..d8f5e20 100644
+--- a/FirstBot/FirstBot.cs
++++ b/FirstBot/FirstBot.cs
+@@ -373,6 +373,7 @@ public sealed partial class FirstBot : N5PluginBase
+             {
+                 try{PolicyPerception.Flush(true);}catch(Exception error){EvidenceJournalWorker.Invalidate("final audit flush: "+error.Message);}
+                 if(LeashingNativeController.Enabled)LeashingNativeController.Finish();
++                LeashingNativeController.FinishBoundaryCapture(); // CAPTURE_ONLY
+                 shutdownComplete=EvidenceJournalWorker.DrainForQuit();
+             }
+             catch(Exception error){Console.WriteLine("N5_EVIDENCE_INVALID shutdown drain: "+error.Message);}
+@@ -468,6 +469,7 @@ public sealed partial class FirstBot : N5PluginBase
+     }
+     protected override void OnStartupServerCore()
+     {
++        LeashingNativeController.WarmupBoundaryCapture(); // CAPTURE_ONLY
+         LeashingNativeController.Reset();
+         _compositionBudget.Clear();
+         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
+diff --git a/FirstBot/LeashingNativeController.Delegation.cs b/FirstBot/LeashingNativeController.Delegation.cs
+index eac2603..0907563 100644
+--- a/FirstBot/LeashingNativeController.Delegation.cs
++++ b/FirstBot/LeashingNativeController.Delegation.cs
+@@ -16,25 +16,25 @@ internal static partial class LeashingNativeController
+ 
+     private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
+     {
+-        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;
++        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
+         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
+-        bool valid=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&brain is{IsValid:true}
+-            &&intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&(intent.MoveRequested||intent.HoldOnly);
++        bool valid=!LeashAiGuard.Stopped&&!MetaBot.Model.UtilityBoundaryCapture.Tap("PluginFrameCosts.WindowEnded",PluginFrameCosts.WindowEnded)&&brain is{IsValid:true}
++            &&intent.Actor==a.Handle&&intent.Tick==MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount)&&(intent.MoveRequested||intent.HoldOnly);
+         // Native Position returns0 when its scene node is absent. That fallback
+         // is not a physical pose we may use as a goal.
+         bool poseKnown=pawn.BodyComponent?.SceneNode!=null;
+         var self=poseKnown?OwnPosition(pawn):default;
+-        bool recentStructureDamage=GlobalVars.CurTime>=a.LastStructureDamage&&GlobalVars.CurTime-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
++        bool recentStructureDamage=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.LastStructureDamage&&MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
+         bool threatOverride=a.DelegationThreatOverride||recentStructureDamage;
+         // Current own-brain readback only. Cached/relative navigator coordinates
+         // are UNKNOWN and cannot become a mismatched world-goal trigger.
+-        var ownership=ReadDelegationState(brain);
+-        var ownedVelocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
++        var ownership=MetaBot.Model.UtilityBoundaryCapture.Tap("delegation-state-service",ReadDelegationState(brain));
++        var ownedVelocity=poseKnown?(Vector3?)MetaBot.Model.UtilityBoundaryCapture.Tap("pawn.AbsVelocity",pawn.AbsVelocity):null;
+         PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
+         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
+             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
+-        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
+-        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
++        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime));
++        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),
+             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
+         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
+         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
+@@ -66,17 +66,17 @@ internal static partial class LeashingNativeController
+                 (float)LeashMovementExecutor.Delegation,0,(float)a.ExecutorMs};
+             Emit(a,TraceRowType.Parameter,move,order.Reason==DelegationReason.StallRetry?(ushort)115:(ushort)114,0x80000000);
+         }
+-        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||GlobalVars.CurTime>=a.NextDelegationReadback)
++        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextDelegationReadback)
+         {
+-            a.NextDelegationReadback=GlobalVars.CurTime+.5f; // bounded diagnostic cadence, not native re-path cadence
++            a.NextDelegationReadback=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+.5f; // bounded diagnostic cadence, not native re-path cadence
+             long readStarted=Stopwatch.GetTimestamp();
+-            var native=ReadDelegationState(brain);
+-            var velocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
+-            EvidenceJournalWorker.EnqueueDiagnostic("N5_DELEGATION_RECEIPT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,
++            var native=MetaBot.Model.UtilityBoundaryCapture.Tap("delegation-state-service",ReadDelegationState(brain));
++            var velocity=poseKnown?(Vector3?)MetaBot.Model.UtilityBoundaryCapture.Tap("pawn.AbsVelocity",pawn.AbsVelocity):null;
++            EvidenceJournalWorker.EnqueueDiagnostic("N5_DELEGATION_RECEIPT",new{actor=a.Handle,life=a.Life,tick=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),time=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),
+                 executor="delegation adapter: Valve movement executor driven by our goals",order.Action,order.Reason,order.Mode,
+                 controller=a.Controller,brainHandle=brain is{IsValid:true}?(uint?)brain.EntityHandle:null,epoch=intent.Epoch,urgentRevision=a.DelegationUrgentRevision,
+                 physical=self.HasValue?new{x=self.Value.X,y=self.Value.Y,z=self.Value.Z}:null,
+-                sceneNodeAvailable=poseKnown,grounded=poseKnown?(bool?)pawn.IsOnGround:null,
++                sceneNodeAvailable=poseKnown,grounded=poseKnown?(bool?)MetaBot.Model.UtilityBoundaryCapture.Tap("pawn.IsOnGround",pawn.IsOnGround):null,
+                 velocity=velocity is{} v?new{x=float.IsFinite(v.X)?(float?)v.X:null,y=float.IsFinite(v.Y)?(float?)v.Y:null,z=float.IsFinite(v.Z)?(float?)v.Z:null}:null,
+                 utilityStand=intent.Stand.HasValue&&PositionEstimate.Finite(intent.Stand.Value)?new{x=intent.Stand.Value.X,y=intent.Stand.Value.Y,z=intent.Stand.Value.Z}:null,
+                 requestedGoal=order.Action==DelegationAction.MoveTo?new{x=order.Goal.X,y=order.Goal.Y,z=order.Goal.Z}:null,order.Tolerance,requestedHoldSeconds=order.HoldSeconds,
+@@ -91,9 +91,9 @@ internal static partial class LeashingNativeController
+             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
+             var header=Header(a,TraceRowType.Parameter,125,0x80000000) with {Goal=order.Goal,Valid=127};Trace?.Append(in header,values);
+         }
+-        if(GlobalVars.CurTime>=a.NextContext)
++        if(MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextContext)
+         {
+-            a.NextContext=GlobalVars.CurTime+.2f;var angles=pawn.EyeAngles;
++            a.NextContext=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+.2f;var angles=pawn.EyeAngles;
+             EmitContext(a,pawn,new(0,0,angles.X,angles.Y,false,false,"native-delegation"),intent);
+         }
+         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+diff --git a/FirstBot/LeashingNativeController.HotStove.cs b/FirstBot/LeashingNativeController.HotStove.cs
+index 17989f4..7fa36b4 100644
+--- a/FirstBot/LeashingNativeController.HotStove.cs
++++ b/FirstBot/LeashingNativeController.HotStove.cs
+@@ -31,11 +31,11 @@ internal static partial class LeashingNativeController
+         if(active)
+         {
+             var field=Fields.At(a.HotView.Zone,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+-            safe=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/pawn.GetMaxHealth()<a.HotProfile.SafeExposureFraction;
++            safe=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float exposure)&&exposure/UtilityBoundaryCapture.Tap("hot-max-health",pawn.GetMaxHealth())<a.HotProfile.SafeExposureFraction;
+             // Public Guardian/Walker geometry remains a cost even if its current aggro is unavailable.
+             foreach(var hazard in a.StructureHazards)if(StructureDanger.Score(a.HotView.Zone,a.HotView.Zone,hazard,a.DangerProfile).Total>1)safe=false;
+         }
+-        a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth(),safe);
++        a.HotView=a.HotStove.Read(UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),UtilityBoundaryCapture.Tap("hot-max-health",pawn.GetMaxHealth()),safe);
+         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
+         if(active&&!a.HotView.Active)Emit(a,TraceRowType.Parameter,stackalloc float[3]{a.HotView.DamageFractionPerSecond,a.HotView.LastDamageAt,safe?1:0},1422);
+     }
+diff --git a/FirstBot/LeashingNativeController.NativeAim.cs b/FirstBot/LeashingNativeController.NativeAim.cs
+index c573b62..ef534ae 100644
+--- a/FirstBot/LeashingNativeController.NativeAim.cs
++++ b/FirstBot/LeashingNativeController.NativeAim.cs
+@@ -14,18 +14,22 @@ internal static partial class LeashingNativeController
+ {
+     private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
+     {
+-        if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
++        CaptureRefreshTargetBoundary(a,tick); // CAPTURE_ONLY
++        if(a.NativeAdmissionTick==tick)/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped","SameTick");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */a.NativeAdmissionTick=tick;a.NativeChosen=0;
+         a.Scene.Tick=tick;a.Scene.SetTargets([]);
+-        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
++        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CaptureInvalidTarget("focus-resolve",a.Focus,CBaseEntity.FromHandle(a.Focus),out var target))/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped",a.Activity==ActivityKind.RetreatHeal?"RetreatHeal":a.Focus==0?"NoFocus":"InvalidTarget");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */
++        UtilityBoundaryCapture.Current?.Add("nativeTargetEligible",true); // CAPTURE_ONLY
+         a.NativeCandidate[0]=target;
+         var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
++        CaptureAdmission("native-aim-utility-target",frame); // CAPTURE_ONLY
++        CaptureRefreshStatus("Captured"); // CAPTURE_ONLY
+         var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
+         if(seen==null)return;
+         a.NativeChosen=seen.Handle;
+         var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
+         Span<LeashTarget> targets=stackalloc LeashTarget[1];
+         targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
+-            tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
++            tick,LeashExecutionRules.InRange(UtilityBoundaryCapture.Tap("pawn.EyePosition",pawn.EyePosition),seen.Position,a.Range),default,true);
+         a.Scene.SetTargets(targets);
+     }
+     private static readonly ValveAimResearchAdapter NativeAdapter=new();
+@@ -33,8 +37,10 @@ internal static partial class LeashingNativeController
+     private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
+     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
+     {
++        try { // CAPTURE_ONLY
+         RefreshNativeTarget(a,pawn,tick);
+-        var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
++        var chosen=a.NativeChosen==0?null:UtilityBoundaryCapture.TapResolved("chosen-resolve",a.NativeChosen,CBaseEntity.FromHandle(a.NativeChosen));
++        PauseSetEnemyBoundary(a.NativeChosen==0); // CAPTURE_ONLY
+         if(chosen==null)
+         {
+             a.NativeChosen=0;
+@@ -43,7 +49,7 @@ internal static partial class LeashingNativeController
+                 EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,coalesced=freeCoalesced,policyInput=false,scope="USER-approved F17 research exception; unchanged target receipts sampled per64ticks; no SetEnemy correction"});
+             return;
+         }
+-        var receipt=NativeAdapter.TickTarget(pawn,chosen);
++        var receipt=UtilityBoundaryCapture.Tap("native-target-service",NativeAdapter.TickTarget(pawn,chosen));
+         bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
+         if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
+             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
+@@ -52,6 +58,7 @@ internal static partial class LeashingNativeController
+             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
+             var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
+         }
++        } finally { ResumeSetEnemyBoundary(); } // CAPTURE_ONLY
+     }
+     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
+     {
+@@ -60,17 +67,17 @@ internal static partial class LeashingNativeController
+         {
+             if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
+-            Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
++            Emit(a,TraceRowType.Parameter,stackalloc float[1]{UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount)-a.HotTriggerTick},1424);
+         }
+         ReactHotStoveFromCopiedPoints(a,pawn);
+-        SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
++        SetNativeEnemy(a,pawn,UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),"frame");/* CAPTURE_ONLY_BEGIN */CaptureRunnerBoundary(a,"before");/* CAPTURE_ONLY_END */a.Runner.Tick(Context(a),Channel.None);/* CAPTURE_ONLY_BEGIN */CaptureRunnerBoundary(a,"after");/* CAPTURE_ONLY_END */var intent=a.Port.Command;
+         if(a.Executor==LeashMovementExecutor.Delegation)return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);
+-        Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;Vector3 move=pawn.Position;
+-        long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
++        Vector3 destination=intent.Stand.HasValue?intent.Stand.Value:UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);Vector3 move=UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
++        long started=Stopwatch.GetTimestamp();var brain=UtilityBoundaryCapture.TapReference("own-brain",pawn.BotBrain);
+         if(intent.MoveRequested&&intent.Stand.HasValue&&!LeashAiGuard.Stopped)
+         {
+             uint identity=a.Executor==LeashMovementExecutor.Valve?brain?.EntityHandle??0:a.Handle;
+-            var reason=a.NativeOrder.Update(a.Life,identity,pawn.Position,destination,GlobalVars.CurTime,
++            var reason=a.NativeOrder.Update(a.Life,identity,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),destination,UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),
+                 retryOutsideArrivalRadius:a.Executor==LeashMovementExecutor.Ours?a.Follower?.ArriveRadius??25:null);
+             if(a.Executor==LeashMovementExecutor.Ours)
+             {
+@@ -78,15 +85,15 @@ internal static partial class LeashingNativeController
+                 move=Walk(a,pawn,destination);
+                 // Hint Valve's OWN navigation/facing with our route point. Our final
+                 // usercmd axes stay authoritative; this never writes native view.
+-                Vector3 facingGoal=Vector3.DistanceSquared(move,pawn.Position)>1?move:destination;
++                Vector3 facingGoal=Vector3.DistanceSquared(move,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position))>1?move:destination;
+                 if(brain is{IsValid:true}&&PositionEstimate.Finite(facingGoal))
+                 {
+-                    var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,pawn.Position,facingGoal,GlobalVars.CurTime);
++                    var facingReason=a.NativeFacingOrder.Update(a.Life,brain.EntityHandle,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),facingGoal,UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime));
+                     if(facingReason!=MoveOrderReason.None)
+                     {
+-                        var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,facingGoal,run:true,tolerance:40);
++                        var receipt=UtilityBoundaryCapture.Tap("native-move-service",ValveAimResearchAdapter.RequestValveMove(pawn,facingGoal,run:true,tolerance:40));
+                         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_FACING_GOAL_RECEIPT",new{actor=a.Handle,team=a.Team,lane=a.Lane,life=a.Life,
+-                            command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",reason=facingReason.ToString(),
++                            command=a.NativeInputCalls,tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),phase="frame",reason=facingReason.ToString(),
+                             goal=new{x=facingGoal.X,y=facingGoal.Y,z=facingGoal.Z},source="OUR004 waypoint, or OUR stand while route unavailable",
+                             movementExecutor="ours",viewOwner="native",receipt});
+                     }
+@@ -94,10 +101,10 @@ internal static partial class LeashingNativeController
+                 else a.NativeFacingOrder.Clear();
+             }
+             else if(reason!=MoveOrderReason.None)
+-            {var receipt=ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40);
+-                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=GlobalVars.TickCount,phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
++            {var receipt=UtilityBoundaryCapture.Tap("native-move-service",ValveAimResearchAdapter.RequestValveMove(pawn,destination,run:true,tolerance:40));
++                EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_MOVE_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),phase="frame",goal=new{x=destination.X,y=destination.Y,z=destination.Z},receipt});}
+             if(reason!=MoveOrderReason.None)
+-            {Span<float> values=stackalloc float[4]{Vector3.Distance(pawn.Position,destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
++            {Span<float> values=stackalloc float[4]{Vector3.Distance(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),destination),(float)a.Executor,0,(float)Stopwatch.GetElapsedTime(started).TotalMilliseconds};Emit(a,TraceRowType.Parameter,values,(ushort)reason,0x80000000);}
+         }
+         else
+         {
+@@ -105,14 +112,14 @@ internal static partial class LeashingNativeController
+             if(nativeGoalActive&&brain is{IsValid:true})brain.Stop();
+             a.NativeFacingOrder.Clear();a.NativeOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;
+         }
+-        var delta=new Vector2(move.X-pawn.Position.X,move.Y-pawn.Position.Y);float length=delta.Length();
++        var delta=new Vector2(move.X-UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position).X,move.Y-UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position).Y);float length=delta.Length();
+         a.NativeWorldMove=intent.MoveRequested&&length>1?delta/length*Math.Clamp(length/80,0,1):Vector2.Zero;
+         a.ExecutorMs=Stopwatch.GetElapsedTime(started).TotalMilliseconds;a.ExecutorCalls++;a.ExecutorTotalMs+=a.ExecutorMs;a.ExecutorMaxMs=Math.Max(a.ExecutorMaxMs,a.ExecutorMs);
+         // Cached movement only. In research the actual native command retains view/Attack/Reload.
+         scratch.Base!.Forwardmove=a.NativeWorldMove.X;scratch.Base.Leftmove=a.NativeWorldMove.Y;
+-        if(GlobalVars.CurTime>=a.NextContext)
++        if(UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextContext)
+         {
+-            a.NextContext=GlobalVars.CurTime+.2f;var angles=pawn.EyeAngles;
++            a.NextContext=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+.2f;var angles=pawn.EyeAngles;
+             EmitContext(a,pawn,new(0,0,angles.X,angles.Y,false,false,"native-research"),intent);
+         }
+         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+@@ -120,15 +127,18 @@ internal static partial class LeashingNativeController
+     internal static void ApplyNativeInput(uint actor,ScalarCommandIntent intent,CCitadelUserCmdPB command,int tick)
+     {
+         if(!Actors.TryGetValue(actor,out var a))return;
+-        tick=GlobalVars.TickCount; // research callback: actual engine tick, not an inferred command timestamp
+-        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
++        var commandBoundary=UtilityBoundaryCapture.Enabled?BeginBoundaryCapture(a,phase:"ApplyNativeInput.End"):null;try { // CAPTURE_ONLY
++        UtilityBoundaryCapture.Current?.Add("scalarCommandIntent",intent);CaptureCommandBoundary(command,"before"); // CAPTURE_ONLY
++        tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount); // research callback: actual engine tick, not an inferred command timestamp
++        var pawn=UtilityBoundaryCapture.TapResolved("owned-pawn-resolve",actor,CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor));
+         var b=command.Base;if(b==null)return;
+-        bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
++        bool running=!LeashAiGuard.Stopped&&!UtilityBoundaryCapture.Tap("PluginFrameCosts.WindowEnded",PluginFrameCosts.WindowEnded)&&CapturePawnRunning(pawn);
+         if(running)SetNativeEnemy(a,pawn!,tick,"command");
+         Vector2? world=a.Executor==LeashMovementExecutor.Ours
+             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
++        CaptureCommandUtilityBoundary(running); // CAPTURE_ONLY
+         var receipt=a.Executor==LeashMovementExecutor.Delegation
+-            ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
++            ?UtilityBoundaryCapture.Tap("native-command-observe",ValveAimResearchAdapter.ObserveCommand(command)):UtilityBoundaryCapture.Tap("native-command-compose",ValveAimResearchAdapter.ComposeNative(command,world));
+         if(!running)
+         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
+         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
+@@ -142,6 +152,7 @@ internal static partial class LeashingNativeController
+             finalButtons?.Buttonstate1,finalButtons?.Buttonstate2,finalButtons?.Buttonstate3,observedCounter,running);
+         Emit(a,TraceRowType.Parameter,values,123,0x80000000);
+         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
++        } catch(Exception) { commandBoundary?.Missing("ApplyNativeInput body threw");throw; } finally { CaptureCommandBoundary(command,"after");EndTickBoundary(a,commandBoundary); } // CAPTURE_ONLY
+     }
+     private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)
+     {
+diff --git a/FirstBot/LeashingNativeController.Structures.cs b/FirstBot/LeashingNativeController.Structures.cs
+index 0d3e5f8..6ebd0ad 100644
+--- a/FirstBot/LeashingNativeController.Structures.cs
++++ b/FirstBot/LeashingNativeController.Structures.cs
+@@ -10,7 +10,7 @@ internal static partial class LeashingNativeController
+ {
+     private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPlayerPawn pawn)
+     {
+-        a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=GlobalVars.CurTime;
++        a.StructureHazards.Clear();a.VisibleWalkerAt.Clear();float windupStrength=0;float now=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
+         foreach(var e in frame.AdmittedEntities)
+         {
+             if(e.Kind!="Structure"||e.Team==a.Team||e.Alive==false||!PositionEstimate.Finite(e.Position))continue;
+@@ -19,13 +19,13 @@ internal static partial class LeashingNativeController
+             bool windup=walker&&((e.Fields.HasFlag(PolicyField.StructureWindup)&&e.StructureWindup==true)||a.SeenStompUntil.GetValueOrDefault(e.Handle)>now);
+             bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
+             a.StructureHazards.Add(new(e.Handle,e.Position,walker,tanked,windup,e.StructureRange??1300));
+-            windupStrength=MathF.Max(windupStrength,StructureDanger.WindupStrength(pawn.Position,a.StructureHazards[^1],a.DangerProfile));
++            windupStrength=MathF.Max(windupStrength,StructureDanger.WindupStrength(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),a.StructureHazards[^1],a.DangerProfile));
+         }
+         foreach(uint key in a.SeenStompUntil.Where(p=>p.Value<=now).Select(p=>p.Key).ToArray())a.SeenStompUntil.Remove(key);
+         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
+         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
+         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
+-        a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);
++        a.StructureRouteCost=ScoreStructureRoute(a,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position));
+     }
+     private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
+     {
+diff --git a/FirstBot/LeashingNativeController.cs b/FirstBot/LeashingNativeController.cs
+index 8dd5c29..f34db6d 100644
+--- a/FirstBot/LeashingNativeController.cs
++++ b/FirstBot/LeashingNativeController.cs
+@@ -99,6 +99,7 @@ internal static partial class LeashingNativeController
+         if(name!="leash-"+loadedPersona)throw new InvalidOperationException("Loaded persona does not match selected resource");
+         if(Controllers.TryGetValue(actor.Controller,out var prior))actor.Life=prior.Life+1;
+         Controllers[actor.Controller]=(actor.Team,lane,actor.Life);Actors.Add(pawn.EntityHandle,actor);
++        BindBoundaryProfile(actor,name); // CAPTURE_ONLY
+         EvidenceJournalWorker.EnqueueDiagnostic("N5_PERSONA_LOADED",new{actor=actor.Handle,life=actor.Life,team=actor.Team,lane,resource=name,loadedPersona,executor=actor.Executor.ToString(),source="actual parsed embedded profile; Register uses fixture resolver"});
+         FixtureBotDisplayNames.Apply(pawn,new(actor.Team,lane),actor.Executor,loadedPersona);
+         EmitStructureProfile(actor);
+@@ -118,8 +119,8 @@ internal static partial class LeashingNativeController
+     {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();}
+     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
+     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
+-    private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
+-    private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,0),Channel.None);
++    private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(UtilityBoundaryCapture.Tap("own-position",p.Position),SourceId.OwnNative);
++    private static ActivityContext Context(Actor a)=>new(a.Handle,UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),0,new(a.Activity,a.Focus,0),Channel.None);
+     internal static void Pump()
+     {
+         if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;
+@@ -140,38 +141,42 @@ internal static partial class LeashingNativeController
+     }
+     private static void Own(Actor a,CCitadelPlayerPawn pawn)
+     {
+-        if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
+-        a.CommittedAt=GlobalVars.CurTime;
++        if(a.CommittedLife!=a.Life||UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
++        a.CommittedAt=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
+         if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
+-        a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
++        a.HotView=a.HotStove.Read(UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),UtilityBoundaryCapture.Tap("pawn.GetMaxHealth()",pawn.GetMaxHealth()));
+         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
+-        a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
+-        if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,pawn.Position,GlobalVars.CurTime);
+-        a.Scene.Tick=GlobalVars.TickCount;a.Scene.Alive=pawn.IsAlive;a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(pawn.Health);a.Scene.MaximumHealth=K(pawn.GetMaxHealth());
+-        var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
+-        if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
+-            foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
+-            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
+-        a.Scene.WeaponDamage=Prior(a.Bullet);
++        a.SelfPoseKnown=UtilityBoundaryCapture.Tap("own-scene-node",pawn.BodyComponent?.SceneNode!=null)&&PositionEstimate.Finite(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position));
++        if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime));
++        a.Scene.Tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount);a.Scene.Alive=UtilityBoundaryCapture.Tap("pawn.IsAlive",pawn.IsAlive);a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(UtilityBoundaryCapture.Tap("pawn.Health",pawn.Health));a.Scene.MaximumHealth=K(UtilityBoundaryCapture.Tap("pawn.GetMaxHealth()",pawn.GetMaxHealth()));
++        UtilityBoundaryCapture.Current?.BeginWeaponBinding(a.WeaponBound); // CAPTURE_ONLY
++        var primary=UtilityBoundaryCapture.TapReference("own-primary",UtilityBoundaryCapture.TapReference("own-ability-component",pawn.AbilityComponent)?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary));
++        if(!a.WeaponBound&&UtilityBoundaryCapture.Tap("own-primary-valid",primary is{IsValid:true})&&CapturePrimarySchema(primary/* CAPTURE_ONLY_BEGIN */!/* CAPTURE_ONLY_END */.Schema) is Schema.CCitadel_Ability_PrimaryWeapon weapon&&UtilityBoundaryCapture.TapReference("own-vdata",weapon.VData) is{} data)
++            /* CAPTURE_ONLY_BEGIN */{UtilityBoundaryCapture.Current?.WeaponStep("MapScanEntered",true);/* CAPTURE_ONLY_END */foreach(var pair in data.m_mapWeaponInfos)if(UtilityBoundaryCapture.Tap("own-map-entry",UtilityBoundaryCapture.Tap("own-map-key",pair.Key)=="primary"))
++            {var w=pair.Value;if(float.IsFinite(UtilityBoundaryCapture.Tap("w.m_flRange",w.m_flRange))&&UtilityBoundaryCapture.Tap("w.m_flRange",w.m_flRange)>0){a.Range=UtilityBoundaryCapture.Tap("w.m_flRange",w.m_flRange);a.WeaponRangeVerified=true;}if(float.IsFinite(UtilityBoundaryCapture.Tap("w.m_flBulletDamage",w.m_flBulletDamage))&&UtilityBoundaryCapture.Tap("w.m_flBulletDamage",w.m_flBulletDamage)>0)a.Bullet=UtilityBoundaryCapture.Tap("w.m_flBulletDamage",w.m_flBulletDamage);if(UtilityBoundaryCapture.Tap("w.m_flCycleTime",w.m_flCycleTime)>0)a.Dps=a.Bullet*Math.Max(1,UtilityBoundaryCapture.Tap("w.m_iBullets",w.m_iBullets))/UtilityBoundaryCapture.Tap("w.m_flCycleTime",w.m_flCycleTime);a.WeaponBound=true;break;}
++        /* CAPTURE_ONLY_BEGIN */UtilityBoundaryCapture.Current?.WeaponStep("MapScanCompleted",true);}/* CAPTURE_ONLY_END */a.Scene.WeaponDamage=Prior(a.Bullet);
++        CaptureOwnBoundary(a); // CAPTURE_ONLY
+     }
+     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
+     {
+-        Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
++        var boundary=BeginBoundaryCapture(a); // CAPTURE_ONLY
++        try { // CAPTURE_ONLY
++        Own(a,pawn);a.Candidates.Clear();Vector3 self=UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
+         foreach(int category in new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker})
+-            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
++            foreach(var e in UtilityBoundaryCapture.TapInventory(category,NativeCandidateInventory.For(category)))if(UtilityBoundaryCapture.TapEntity("candidate.IsValid",e,e.IsValid)&&UtilityBoundaryCapture.TapEntity("candidate.EntityHandle",e,e.EntityHandle)!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||UtilityBoundaryCapture.TapEntity("candidate.TeamNum",e,e.TeamNum)==a.Team||Vector3.DistanceSquared(self,UtilityBoundaryCapture.TapEntity("candidate.Position",e,e.Position))<=2500*2500))a.Candidates.Add(e);
+         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
+         // before optional public-structure enrichment. Ordering grants no policy knowledge.
+         a.Candidates.Sort((x,y)=>{
+-            int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
++            int Group(CBaseEntity e)=>UtilityBoundaryCapture.TapEntity("candidate.TeamNum",e,e.TeamNum)==a.Team?2:UtilityBoundaryCapture.TapEntity("candidate.is-structure",e,e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2)?1:0;
+             int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
+-            c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
++            c=Vector3.DistanceSquared(self,UtilityBoundaryCapture.TapEntity("candidate.Position",x,x.Position)).CompareTo(Vector3.DistanceSquared(self,UtilityBoundaryCapture.TapEntity("candidate.Position",y,y.Position)));return c!=0?c:UtilityBoundaryCapture.TapEntity("candidate.EntityHandle",x,x.EntityHandle).CompareTo(UtilityBoundaryCapture.TapEntity("candidate.EntityHandle",y,y.EntityHandle));});
+         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
+-        var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
++        var lease=a.Belief.Capture(frame,UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),ownState);if(!lease.TryEntities(UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),out var facts))return;
+         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
+         var admittedTroops=LanePositioning.Troops(frame);var grounded=WaveFrontDefinition.Grounded(admittedTroops,ApprovedGroundMovement.ClassifierReference).ToArray();var groundedHandles=grounded.Select(t=>t.Handle).ToHashSet();float front=float.NegativeInfinity;
+         foreach(var t in grounded)if(t.Team==a.Team&&t.Lane==a.Lane)
+         {float troopProgress=lane.ProjectXY(t.Position,a.Team).Progress;if(troopProgress>front){front=troopProgress;a.Wave=PositionEstimate.From(t.Position,SourceId.Admission);}}
+-        if(float.IsFinite(front)){a.Front=Estimate.From(front,SourceId.Admission);a.FrontObservedTick=GlobalVars.TickCount;a.FrontObservedTime=frame.Time;a.FrontAuditId=frame.AuditId;}
++        if(float.IsFinite(front)){a.Front=Estimate.From(front,SourceId.Admission);a.FrontObservedTick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount);a.FrontObservedTime=frame.Time;a.FrontAuditId=frame.AuditId;}
+         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
+         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
+         a.NativeAdmissionTick=-1;
+@@ -183,17 +188,17 @@ internal static partial class LeashingNativeController
+             var original=a.Admitted[fact.Handle];
+             bool tower=fact.Kind==EntityKind.Structure,hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
+             if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
+-            float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
++            float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,UtilityBoundaryCapture.Tap("runtime-guardian-range",StructureSafetyObserver.RuntimeGuardianRange())??0))+100:hero?a.Range:700;
+             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
+             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
+             Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
+             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
+             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
+-            if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
++            if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(UtilityBoundaryCapture.Tap("pawn.EyePosition",pawn.EyePosition),fact.Position.Value,TeamKnowledge.ObserverRange))
+             {
+                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
+                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
+-                if(LeashTargetProducer.Create(fact,a.Team,pawn.EyePosition,TeamKnowledge.ObserverRange,a.Range,GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
++                if(LeashTargetProducer.Create(fact,a.Team,UtilityBoundaryCapture.Tap("pawn.EyePosition",pawn.EyePosition),TeamKnowledge.ObserverRange,a.Range,UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),tank,ttk) is{} candidate)a.Targets.Add(candidate);
+             }
+         }
+         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
+@@ -218,7 +223,7 @@ internal static partial class LeashingNativeController
+             var point=i==0?a.Scene.LanePoint:i==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
+             float value=point.Score.TryValue(out float v)?v:0;
+             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
+-            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
++            EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
+             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
+             float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
+             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
+@@ -236,33 +241,41 @@ internal static partial class LeashingNativeController
+         else{a.Focus=0;a.LastFace=default;}
+         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
+         if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
+-        if(changed)a.EnteredAt=GlobalVars.CurTime;
++        if(changed)a.EnteredAt=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
+         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
++        CapturePlanUtilityBoundary(); // CAPTURE_ONLY
+         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
++        EndBoundaryCapture(a,frame,boundary,selected); // CAPTURE_ONLY
++        } finally { ClosePlanBoundary(a,boundary); } // CAPTURE_ONLY
+     }
+     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
+     {
++        InvalidatePlannedBoundary(a); // CAPTURE_ONLY
++        UtilityBoundaryCapture.Current?.Add("proposalSnapCount",a.Proposals.Length); // CAPTURE_ONLY
+         for(int i=0;i<a.Proposals.Length;i++)
+         {
+             var proposed=a.Proposals[i];
+             // Current point retains its native level; lane proposals use admitted ground-wave/public guardian Z.
+-            proposed.Z=i==0?pawn.Position.Z:a.Wave.HasValue?a.Wave.Value.Z:a.OwnGuardian.HasValue?a.OwnGuardian.Value.Z:proposed.Z;a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
++            proposed.Z=i==0?UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position).Z:a.Wave.HasValue?a.Wave.Value.Z:a.OwnGuardian.HasValue?a.OwnGuardian.Value.Z:proposed.Z;a.Snaps++;var snap=UtilityBoundaryCapture.Tap("nav-snap",Nav.GetNearestPoint(UtilityBoundaryCapture.TapNavQuery(250,0,proposed),maxDistance:250,hull:0));
+             var point=snap is{} native?PositionEstimate.From(native,SourceId.NativeRouteSample,estimated:true):default;Vector3 at=point.HasValue?point.Value:proposed;
+             var fields=Fields.At(at,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+-            a.DangerTerms[i]=ScoreStructurePoint(a,pawn.Position,at);
+-            a.Positions[i]=new(i,point,snap!=null,fields,default,Estimate.From(Vector3.Distance(pawn.Position,at),SourceId.Assessment));
++            a.DangerTerms[i]=ScoreStructurePoint(a,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),at);
++            a.Positions[i]=new(i,point,snap!=null,fields,default,Estimate.From(Vector3.Distance(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),at),SourceId.Assessment));
+             EmitStructurePoint(a,i,at);
+         }
+         // Extra candidate preserves all8 proposals including safety/escape points.
+         var previous=a.Executor==LeashMovementExecutor.Delegation&&a.Delegation.MayRetainIncumbent(a.CommittedGoal)?a.CommittedGoal:default;
+-        Vector3? retained=previous.HasValue?Nav.GetNearestPoint(previous.Value,maxDistance:40,hull:0):null;
++        CaptureRetainedBoundary(previous.HasValue,previous,a.CommittedGoal); // CAPTURE_ONLY
++        CaptureNavSnapPlanBoundary(a.Proposals.Length,previous.HasValue,a.CommittedGoal); // CAPTURE_ONLY
++        Vector3? retained=previous.HasValue?UtilityBoundaryCapture.Tap("nav-snap",Nav.GetNearestPoint(UtilityBoundaryCapture.TapNavQuery(40,0,previous.Value),maxDistance:40,hull:0)):null;
+         var retainedPoint=retained is{} rp?PositionEstimate.From(rp,SourceId.NativeRouteSample,estimated:true):default;
+-        var atOld=retainedPoint.HasValue?retainedPoint.Value:pawn.Position;
+-        a.DangerTerms[8]=ScoreStructurePoint(a,pawn.Position,atOld);
+-        a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(pawn.Position,atOld),SourceId.Assessment));
++        var atOld=retainedPoint.HasValue?retainedPoint.Value:UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
++        a.DangerTerms[8]=ScoreStructurePoint(a,UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),atOld);
++        a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),atOld),SourceId.Assessment));
+     }
+     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
+     {
++        InvalidatePlannedBoundary(a); // CAPTURE_ONLY
+         var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
+         bool enabled=PositionValueEnabled(a);bool ongoing=enabled&&a.Delegation.MayRetainIncumbent(a.CommittedGoal);var shots=enabled?CurrentPositionShots(a):[];
+         Span<PositionNetTerms> net=stackalloc PositionNetTerms[a.Positions.Length];Span<HoldPositionTerms> hold=stackalloc HoldPositionTerms[a.Positions.Length];net.Clear();hold.Clear();
+@@ -270,28 +283,29 @@ internal static partial class LeashingNativeController
+         if(enabled)weights=weights with{Threat=0};
+         for(int i=0;i<a.Positions.Length;i++)
+         {
+-            var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:i<a.Proposals.Length?a.Proposals[i]:pawn.Position;
+-            Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
+-            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile);
++            var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:i<a.Proposals.Length?a.Proposals[i]:UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
++            Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
++            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),at,a.HotView,a.HotProfile);
+             attractor=attractor.TryValue(out float attraction)?Estimate.From(attraction-structureCost,SourceId.DeveloperPrior,estimated:true):Estimate.From(-structureCost,SourceId.DeveloperPrior,estimated:true);
+             if(enabled)
+             {
+-                net[i]=PositionNetValue.Score(pawn.Position,at,shots,a.Range,a.Dps,candidate.Fields.ExpectedDamage,candidate.Fields.UnknownThreats,a.NetProfile,a.OwnGuardian.HasValue?Vector3.Distance(at,a.OwnGuardian.Value):(float?)null);
+-                hold[i]=a.HoldHistory.Cost(at,GlobalVars.CurTime,net[i].ShotAvailable);
++                net[i]=PositionNetValue.Score(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),at,shots,a.Range,a.Dps,candidate.Fields.ExpectedDamage,candidate.Fields.UnknownThreats,a.NetProfile,a.OwnGuardian.HasValue?Vector3.Distance(at,a.OwnGuardian.Value):(float?)null);
++                hold[i]=a.HoldHistory.Cost(at,UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),net[i].ShotAvailable);
+                 float adjustment=net[i].Score-hold[i].Total;
+                 attractor=Estimate.From((attractor.TryValue(out float baseAttraction)?baseAttraction:0)+adjustment,SourceId.Utility,estimated:true);
+             }
+-            a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
++            a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position),at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
+             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
+             a.Positions[i]=candidate with {Attractor=attractor};
+         }
++        CapturePositionInputs(a,purpose,evaluation,reference,attractionWeight,weights,enabled,ongoing,shots,net,hold); // CAPTURE_ONLY
+         var choice=PositionalScorer.Choose(a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
+         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
+     }
+     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
+     {
+-        if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
+-        if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
++        if(!Enabled)return false;if(!Actors.TryGetValue(UtilityBoundaryCapture.TapApplyHandle(pawn.EntityHandle),out var a))return true;/* CAPTURE_ONLY_BEGIN */var applyBoundary=LeashAiGuard.NativeAim?BeginBoundaryCapture(a,phase:"Apply.End"):null;CaptureApplyHandle(applyBoundary);try { /* CAPTURE_ONLY_END */Own(a,pawn);
++        if(!UtilityBoundaryCapture.Tap("pawn.IsAlive",pawn.IsAlive)){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
+         if(LeashAiGuard.NativeAim)return ApplyNativeAim(a,pawn,cmd);
+         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
+         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
+@@ -357,40 +371,41 @@ internal static partial class LeashingNativeController
+         if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
+         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
+         return true;
++        } catch(Exception) { applyBoundary?.Missing("Apply body threw");throw; } finally { EndTickBoundary(a,applyBoundary); } // CAPTURE_ONLY
+     }
+     // Retained bounded 004 ground-route executor, selected per team in the comparison.
+     private static Vector3 Walk(Actor a,CCitadelPlayerPawn pawn,Vector3 destination)
+     {
+-        Vector3 self=pawn.Position;
++        Vector3 self=UtilityBoundaryCapture.Tap("pawn.Position",pawn.Position);
+         if(a.NavLife!=a.Life){a.NavLife=a.Life;a.BootstrapAttempts=0;a.BootstrapDone=false;a.BootstrapActive=false;a.Follower=null;a.NextPath=0;}
+         bool changedActivity=a.RouteActivity!=a.Activity;
+         if(changedActivity||!a.BootstrapActive&&Vector3.Distance(a.PathGoal,destination)>200){a.Follower=null;a.BootstrapActive=false;}
+         a.RouteActivity=a.Activity;
+         if(a.Follower?.IsFinished==true){a.Follower=null;a.BootstrapActive=false;}
+-        if(a.Follower==null&&GlobalVars.CurTime>=a.NextPath)
++        if(a.Follower==null&&UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextPath)
+         {
+             bool bootstrap=!a.BootstrapDone&&a.BootstrapAttempts<5&&Vector3.Distance(self,destination)>1000;
+             var resolved=ApprovedGroundMovement.Resolve(a.Lane,destination);
+             // Do not replace a team3 or home goal with the team2-only fallback pin.
+             if(resolved.PinnedRetreat)resolved=new(destination,"policy-selected snapped goal; no team2 pin substitution",false);
+             var leg=bootstrap?new ApprovedGroundMovement.Target(destination,"n2 23.24.28 per-life native bootstrap",false):ApprovedGroundMovement.ShortLeg(a.Lane,self,resolved);
+-            Vector3? from=Nav.GetNearestPoint(self,maxDistance:500,hull:0);
+-            Vector3? goal=leg is{} selected?Nav.GetNearestPoint(selected.Point,maxDistance:200,hull:0):null;
++            Vector3? from=UtilityBoundaryCapture.Tap("nav-snap",Nav.GetNearestPoint(UtilityBoundaryCapture.TapNavQuery(500,0,self),maxDistance:500,hull:0));
++            Vector3? goal=leg is{} selected?UtilityBoundaryCapture.Tap("nav-snap",Nav.GetNearestPoint(UtilityBoundaryCapture.TapNavQuery(200,0,selected.Point),maxDistance:200,hull:0)):null;
+             int shortened=0;
+             while(!bootstrap&&from is{} begin&&goal is{} finish&&!SnappedLegPolicy.WithinCap(begin,finish)&&shortened<3)
+-                goal=Nav.GetNearestPoint(SnappedLegPolicy.Shorten(begin,leg!.Value.Point,shortened++),maxDistance:200,hull:0);
++                goal=UtilityBoundaryCapture.Tap("nav-snap",Nav.GetNearestPoint(UtilityBoundaryCapture.TapNavQuery(200,0,SnappedLegPolicy.Shorten(begin,leg!.Value.Point,shortened++)),maxDistance:200,hull:0));
+             long at=Stopwatch.GetTimestamp();NavPath? path=null;string status="snap-fail";
+             if(from is{} origin&&goal is{} endpoint)
+             {
+                 try
+                 {
+-                    path=GlobalNav.FindPath(origin,endpoint,hull:0,allowPartial:false,bootstrap:bootstrap);
+-                    status=path!=null?"ok":GlobalNav.LastStatus=="admitted"?"path-fail":GlobalNav.LastStatus;
++                    path=GlobalNav.FindPath(origin,endpoint,hull:0,allowPartial:false,bootstrap:bootstrap);/* CAPTURE_ONLY_BEGIN */CaptureRouteAnswer("path-service",path);/* CAPTURE_ONLY_END */
++                    status=path!=null?"ok":UtilityBoundaryCapture.Tap("GlobalNav.LastStatus",GlobalNav.LastStatus)=="admitted"?"path-fail":UtilityBoundaryCapture.Tap("GlobalNav.LastStatus",GlobalNav.LastStatus);
+                 }
+                 catch(Exception){status="path-fail";} // bounded failure/backoff; never abort other actors' composition
+             }
+             bool deferred=status is "frame-token-busy" or "retreat-priority-pending";
+-            if(!deferred){a.NextPath=GlobalVars.CurTime+(bootstrap?2:1);if(bootstrap)a.BootstrapAttempts++;}
++            if(!deferred){a.NextPath=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+(bootstrap?2:1);if(bootstrap)a.BootstrapAttempts++;}
+             if(path!=null)
+             {a.Follower=new(path,arriveRadius:25);a.PathGoal=destination;a.BootstrapActive=bootstrap;if(bootstrap)a.BootstrapDone=true;}
+             int legs=0;
+@@ -403,8 +418,8 @@ internal static partial class LeashingNativeController
+                 Emit(a,TraceRowType.Parameter,values,reason);
+             }
+         }
+-        if(a.Follower?.Update(self) is not{} waypoint){a.NeedsJump=false;return self;}
+-        a.NeedsJump=a.Follower.ShouldJump(self);
++        if(UtilityBoundaryCapture.Tap("follower-update",a.Follower?.Update(self)) is not{} waypoint){a.NeedsJump=false;return self;}
++        a.NeedsJump=UtilityBoundaryCapture.Tap("follower-jump",a.Follower/* CAPTURE_ONLY_BEGIN */!/* CAPTURE_ONLY_END */.ShouldJump(self));
+         // Split long native straight segments into <=1000 movement legs; preserve native route order.
+         var delta=waypoint-self;float distance=delta.Length();return distance>1000?self+delta/distance*1000:waypoint;
+     }

@@ -1,0 +1,17 @@
+{
+  "base": "e613ce1f563602ade0385f8e75644e01241445a3",
+  "producerSource": "a3e8c985a9a5ed568657bed069852d88e7293e9c",
+  "status": "VERIFICATION_IN_PROGRESS_NOT_RELEASED",
+  "fixture": "l4-proof-route-cache",
+  "producerCycles": 896,
+  "producerAllocatedBytes": 0,
+  "bitExactLogicalPhases": 710,
+  "uncoveredSummaries": 680,
+  "actualWorkerThreadPassed": true,
+  "legacyOraclePhases": 15,
+  "typedLayouts": 166,
+  "sourceErasureFiles": 7,
+  "basePolicySourcePinsUnchanged": true,
+  "frameworkRebuilt": false,
+  "launched": false
+}

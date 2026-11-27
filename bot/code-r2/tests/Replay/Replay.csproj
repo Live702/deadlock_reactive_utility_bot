@@ -10,7 +10,7 @@
     <Compile Remove="LandingProfiles/**/*.cs" />
     <Compile Include="Production/Subject.Generated.cs" />
     <Compile Include="../../FirstBot/Decision/**/*.cs" Link="Baseline/Decision/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="../../FirstBot/Model/*.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/Model/*.cs" Exclude="../../FirstBot/Model/UtilityBoundaryCapture*.cs;../../FirstBot/Model/BoundaryShapes.Generated.cs" Link="Baseline/Model/%(Filename)%(Extension)" />
     <Compile Include="../../FirstBot/ApprovedGroundMovement.cs" Link="Baseline/ApprovedGroundMovement.cs" />
   </ItemGroup>
   <ItemGroup>

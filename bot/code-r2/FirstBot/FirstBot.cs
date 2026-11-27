@@ -373,6 +373,7 @@ public sealed partial class FirstBot : N5PluginBase
             {
                 try{PolicyPerception.Flush(true);}catch(Exception error){EvidenceJournalWorker.Invalidate("final audit flush: "+error.Message);}
                 if(LeashingNativeController.Enabled)ControllerHost.Finish();
+                LeashingNativeController.FinishBoundaryCapture(); // CAPTURE_ONLY
                 shutdownComplete=EvidenceJournalWorker.DrainForQuit();
             }
             catch(Exception error){Console.WriteLine("N5_EVIDENCE_INVALID shutdown drain: "+error.Message);}
@@ -468,6 +469,7 @@ public sealed partial class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
+        LeashingNativeController.WarmupBoundaryCapture(); // CAPTURE_ONLY
         ControllerHost.Reset();
         _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Perception/Perception.csproj" />
+    <Compile Include="../../FirstBot/Model/BoundaryRaw/*.cs" Link="Raw/%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/Decision/**/*.cs" Link="Decision/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/Model/*.cs" Link="Model/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

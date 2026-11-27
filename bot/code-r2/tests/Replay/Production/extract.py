@@ -4,6 +4,20 @@ import re,hashlib,json,argparse
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
 parser=argparse.ArgumentParser();parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason');args=parser.parse_args()
 if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
+# Capture changes are checked as the signed product's exact source erasure.
+# The replay subject remains the product; the new producer has its own actual
+# host fixture. A policy mutation survives erasure and still fails these pins.
+import importlib.util
+ERASURE_SHA="8dde238a04633bbaed6370507629853abf1f4c4764483d5c6be7f221aa2babfb"
+erasure_path=ROOT/'scripts/check_boundary_erasure.py'
+if hashlib.sha256(erasure_path.read_bytes()).hexdigest()!=ERASURE_SHA:raise SystemExit('UNREVIEWED ERASURE TOOL DRIFT')
+spec=importlib.util.spec_from_file_location('reviewed_capture_erasure',erasure_path)
+erasure=importlib.util.module_from_spec(spec);spec.loader.exec_module(erasure)
+CAPTURE_PATHS={'FirstBot/FirstBot.cs','FirstBot/LeashingNativeController.cs','FirstBot/LeashingNativeController.Delegation.cs','FirstBot/LeashingNativeController.HotStove.cs','FirstBot/LeashingNativeController.NativeAim.cs','FirstBot/LeashingNativeController.Structures.cs','FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs'}
+def source_text(path):
+ text=(ROOT/path).read_text()
+ return erasure.erase(text) if path in CAPTURE_PATHS else text
+
 pins=json.loads((HERE/'source-pins.json').read_text())
 paths=set(pins['files'])-{'tests/Replay/Production/LegacyHelpers.Generated.cs'}
 if args.review_repin:paths={p for p in paths if (ROOT/p).exists()}
@@ -11,17 +25,17 @@ paths|={p for p in ['FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeContro
 paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception','FirstBot/Perception','FirstBot/Movement'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name not in ('Subject.Generated.cs','LegacyHelpers.Generated.cs')}
 if args.review_repin:
- pins={'schema':'real-controller-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
+ pins={'schema':'real-controller-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256(source_text(path).encode()).hexdigest() for path in sorted(paths)}}
  (HERE/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
 for path,expected in pins['files'].items():
- actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
+ actual=hashlib.sha256(source_text(path).encode()).hexdigest()
  if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
 codec=json.loads((HERE/'capture-codec-pin.json').read_text())
 if hashlib.sha256((HERE/'CaptureCodec.Pinned.cs').read_bytes()).hexdigest()!=codec['sha256']:
  raise SystemExit('UNREVIEWED CAPTURE CODEC HASH DRIFT')
 parts=[];manifest=[]
 def block(path,signature):
- text=(ROOT/path).read_text();start=text.index(signature);opening=text.index('{',start);depth=0
+ text=source_text(path);start=text.index(signature);opening=text.index('{',start);depth=0
  for m in re.finditer(r'//[^\n]*|/\*[\s\S]*?\*/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|[{}]',text[opening:]):
   if m.group()=='{':depth+=1
   elif m.group()=='}':depth-=1
@@ -33,7 +47,7 @@ main='FirstBot/LeashingNativeController.cs'
 add(main,'private sealed class Actor')
 add('FirstBot/LeashingNativeController.MovementReports.cs','private static LegacyRouteContribution CaptureMovementRoute(')
 for sig in ['private static void Own(','private static void Plan(','private static void PreparePoints(','private static PositionChoice ChoosePoint(']:add(main,sig)
-for line in (ROOT/main).read_text().splitlines():
+for line in source_text(main).splitlines():
  if any(sig in line for sig in ['private static Estimate K(','private static Estimate Prior(','private static PositionEstimate OwnPosition(','private static ActivityContext Context(']):parts.append(line.strip())
 structure='FirstBot/LeashingNativeController.Structures.cs'
 for sig in ['private static void RefreshStructureHazards(','private static StructureDangerTerms ScoreStructurePoint(','private static void AddStructureEscapeProposals(','private static Estimate ScoreStructureResponse(','private static void RecordStructureDamage(']:add(structure,sig)
@@ -41,7 +55,7 @@ hot='FirstBot/LeashingNativeController.HotStove.cs'
 for sig in ['private static void RefreshHotStove(','private static void AddHotStoveEscapeProposals(','private static void ReactHotStoveFromCopiedPoints(','private static Estimate ScoreHotStoveResponse(','private static void RecordHotStoveDamage(']:add(hot,sig)
 position='FirstBot/LeashingNativeController.PositionValue.cs'
 add(position,'private static PositionShot[] CurrentPositionShots(')
-parts.append(next(l.strip() for l in (ROOT/position).read_text().splitlines() if 'private static bool PositionValueEnabled(' in l))
+parts.append(next(l.strip() for l in source_text(position).splitlines() if 'private static bool PositionValueEnabled(' in l))
 for sig in ['internal static void InvalidateDelegatedGoal(','internal static void SetDelegatedThreatOverride(']:add('FirstBot/LeashingNativeController.Delegation.cs',sig)
 native='FirstBot/LeashingNativeController.NativeAim.cs'
 for sig in ['private static void RefreshNativeTarget(','private static void SetNativeEnemy(']:add(native,sig)
@@ -90,7 +104,7 @@ internal static partial class ProductionSubject
 '''
 helperParts=[]
 for path in ['FirstBot/Movement/Legacy/LegacyMovementRouteReporter.cs','FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs']:
- source=(ROOT/path).read_text()
+ source=source_text(path)
  body=source[source.index('namespace '):].split(';',1)[1]
  helperParts.append(body)
  manifest.append({'path':path,'signature':'exact helper declarations; namespace rebound to inert SDK providers','sha256':hashlib.sha256(body.encode()).hexdigest()})

@@ -1,0 +1,3 @@
+
+# Preserve literal unified-diff context whitespace in the source input artifact.
+replay/lr-v1-port/original-six-files.patch -whitespace

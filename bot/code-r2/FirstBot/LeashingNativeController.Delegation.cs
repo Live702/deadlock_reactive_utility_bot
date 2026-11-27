@@ -16,25 +16,25 @@ internal static partial class LeashingNativeController
 
     private static bool ApplyDelegatedMovement(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,in LeashCommand intent,bool hotOrderCancelled)
     {
-        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=GlobalVars.CurTime;
+        if(a.DelegationMeasuredAt<0)a.DelegationMeasuredAt=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
         long started=Stopwatch.GetTimestamp();var brain=pawn.BotBrain;
-        bool valid=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&brain is{IsValid:true}
-            &&intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount&&(intent.MoveRequested||intent.HoldOnly);
+        bool valid=!LeashAiGuard.Stopped&&!MetaBot.Model.UtilityBoundaryCapture.Tap("PluginFrameCosts.WindowEnded",PluginFrameCosts.WindowEnded)&&brain is{IsValid:true}
+            &&intent.Actor==a.Handle&&intent.Tick==MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount)&&(intent.MoveRequested||intent.HoldOnly);
         // Native Position returns0 when its scene node is absent. That fallback
         // is not a physical pose we may use as a goal.
         bool poseKnown=pawn.BodyComponent?.SceneNode!=null;
         var self=poseKnown?OwnPosition(pawn):default;
-        bool recentStructureDamage=GlobalVars.CurTime>=a.LastStructureDamage&&GlobalVars.CurTime-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
+        bool recentStructureDamage=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.LastStructureDamage&&MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)-a.LastStructureDamage<=a.DangerProfile.IncomingMemorySeconds;
         bool threatOverride=a.DelegationThreatOverride||recentStructureDamage;
         // Current own-brain readback only. Cached/relative navigator coordinates
         // are UNKNOWN and cannot become a mismatched world-goal trigger.
-        var ownership=ReadDelegationState(brain);
-        var ownedVelocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
+        var ownership=MetaBot.Model.UtilityBoundaryCapture.Tap("delegation-state-service",ReadDelegationState(brain));
+        var ownedVelocity=poseKnown?(Vector3?)MetaBot.Model.UtilityBoundaryCapture.Tap("pawn.AbsVelocity",pawn.AbsVelocity):null;
         PositionEstimate worldGoal=default; // ReadDelegationState marks navigator coordinates cached; freshness is not certified.
         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
-        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
-        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
+        bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime));
+        var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt);
         if(a.CommittedGoal.HasValue&&a.Delegation.IsCompleted(a.CommittedGoal.Value))a.CommittedGoal=default;
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
@@ -66,17 +66,17 @@ internal static partial class LeashingNativeController
                 (float)LeashMovementExecutor.Delegation,0,(float)a.ExecutorMs};
             Emit(a,TraceRowType.Parameter,move,order.Reason==DelegationReason.StallRetry?(ushort)115:(ushort)114,0x80000000);
         }
-        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||GlobalVars.CurTime>=a.NextDelegationReadback)
+        if(order.Action!=DelegationAction.None||order.Reason==DelegationReason.HoldExpired||MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextDelegationReadback)
         {
-            a.NextDelegationReadback=GlobalVars.CurTime+.5f; // bounded diagnostic cadence, not native re-path cadence
+            a.NextDelegationReadback=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+.5f; // bounded diagnostic cadence, not native re-path cadence
             long readStarted=Stopwatch.GetTimestamp();
-            var native=ReadDelegationState(brain);
-            var velocity=poseKnown?(Vector3?)pawn.AbsVelocity:null;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_DELEGATION_RECEIPT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,
+            var native=MetaBot.Model.UtilityBoundaryCapture.Tap("delegation-state-service",ReadDelegationState(brain));
+            var velocity=poseKnown?(Vector3?)MetaBot.Model.UtilityBoundaryCapture.Tap("pawn.AbsVelocity",pawn.AbsVelocity):null;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_DELEGATION_RECEIPT",new{actor=a.Handle,life=a.Life,tick=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount),time=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime),
                 executor="delegation adapter: Valve movement executor driven by our goals",order.Action,order.Reason,order.Mode,
                 controller=a.Controller,brainHandle=brain is{IsValid:true}?(uint?)brain.EntityHandle:null,epoch=intent.Epoch,urgentRevision=a.DelegationUrgentRevision,
                 physical=self.HasValue?new{x=self.Value.X,y=self.Value.Y,z=self.Value.Z}:null,
-                sceneNodeAvailable=poseKnown,grounded=poseKnown?(bool?)pawn.IsOnGround:null,
+                sceneNodeAvailable=poseKnown,grounded=poseKnown?(bool?)MetaBot.Model.UtilityBoundaryCapture.Tap("pawn.IsOnGround",pawn.IsOnGround):null,
                 velocity=velocity is{} v?new{x=float.IsFinite(v.X)?(float?)v.X:null,y=float.IsFinite(v.Y)?(float?)v.Y:null,z=float.IsFinite(v.Z)?(float?)v.Z:null}:null,
                 utilityStand=intent.Stand.HasValue&&PositionEstimate.Finite(intent.Stand.Value)?new{x=intent.Stand.Value.X,y=intent.Stand.Value.Y,z=intent.Stand.Value.Z}:null,
                 requestedGoal=order.Action==DelegationAction.MoveTo?new{x=order.Goal.X,y=order.Goal.Y,z=order.Goal.Z}:null,order.Tolerance,requestedHoldSeconds=order.HoldSeconds,
@@ -91,9 +91,9 @@ internal static partial class LeashingNativeController
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
             var header=Header(a,TraceRowType.Parameter,125,0x80000000) with {Goal=order.Goal,Valid=127};Trace?.Append(in header,values);
         }
-        if(GlobalVars.CurTime>=a.NextContext)
+        if(MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)>=a.NextContext)
         {
-            a.NextContext=GlobalVars.CurTime+.2f;var angles=pawn.EyeAngles;
+            a.NextContext=MetaBot.Model.UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime)+.2f;var angles=pawn.EyeAngles;
             EmitContext(a,pawn,new(0,0,angles.X,angles.Y,false,false,"native-delegation"),intent);
         }
         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
