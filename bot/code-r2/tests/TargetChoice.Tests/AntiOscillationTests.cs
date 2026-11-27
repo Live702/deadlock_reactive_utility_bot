@@ -1,0 +1,117 @@
+using Bot.Contracts;
+using Bot.Utility;
+using Xunit;
+public class AntiOscillationTests
+{
+ static readonly ChoiceIdentity Lane=new(0,-1,0),Retreat=new(4,-1,0),Camp=new(20,5,4),Fight=new(30,7,0);
+ static BotSession A(uint life=1)=>new(new(1),new(1),new(1),new(life));
+ // Reactive argmax with the guard's additive terms, as the production pass applies them.
+ static ChoiceIdentity Decide(OscillationGuard g,double now,params (ChoiceIdentity Id,float Score,bool Legacy)[] options)
+ {
+  var best=options[0].Id;float top=float.NegativeInfinity;
+  foreach(var o in options){float s=o.Score+g.Adjust(1,now,o.Id,o.Legacy,o.Id==Retreat).Delta;if(s>top){top=s;best=o.Id;}}
+  g.Observe(1,now,best,options.Select(o=>o.Id).ToArray());return best;
+ }
+ static int Flips(IEnumerable<ChoiceIdentity> picks){int n=0;ChoiceIdentity? last=null;foreach(var p in picks){if(last is{} l&&l!=p)n++;last=p;}return n;}
+ // Run 88 shape: camp ~13.3 (phase option, no switching cost) against a LanePresence score that
+ // crosses it each 0.2 s decision as the wave front moves. 2:04 to 2:15 is 11 s, 55 decisions.
+ static float WaveScore(int k)=>k%2==0?13.9f:12.9f;
+ [Fact] public void Run88NearTieWithoutGuardFlipsEveryDecision()
+ {
+  var picks=new List<ChoiceIdentity>();ChoiceIdentity? incumbent=null;
+  for(int k=0;k<55;k++)
+  {
+   // Existing behaviour: legacy LanePresence pays 0.5 when the camp is held; the camp pays nothing.
+   float lane=WaveScore(k)-(incumbent==Camp?.5f:0);var pick=lane>=13.3f?Lane:Camp;picks.Add(pick);incumbent=pick;
+  }
+  Assert.True(Flips(picks)>=10);
+ }
+ [Fact] public void Run88NearTieWithGuardChangesMindAtMostTwice()
+ {
+  var g=new OscillationGuard();var picks=new List<ChoiceIdentity>();ChoiceIdentity? incumbent=null;
+  for(int k=0;k<55;k++)
+  {
+   float lane=WaveScore(k)-(incumbent==Camp?.5f:0);
+   var pick=Decide(g,k*.2,(Lane,lane,true),(Camp,13.3f,false));picks.Add(pick);incumbent=pick;
+  }
+  Assert.True(Flips(picks)<=2,$"flips={Flips(picks)}");
+ }
+ [Fact] public void ClearlyBetterChoiceStillWinsDuringDwell()
+ {
+  var g=new OscillationGuard();
+  Assert.Equal(Lane,Decide(g,0,(Lane,10,true),(Camp,9,false)));
+  Assert.Equal(Camp,Decide(g,.2,(Lane,10,true),(Camp,13,false)));
+ }
+ [Fact] public void ReturnPenaltyGrowsWithEachAbandonment()
+ {
+  var g=new OscillationGuard();
+  g.Observe(1,0,Camp,[Camp,Lane]);g.Observe(1,2,Lane,[Camp,Lane]);
+  float first=g.Adjust(1,2.2,Camp,false,false).ReturnPenalty;
+  g.Observe(1,3,Camp,[Camp,Lane]);g.Observe(1,5,Lane,[Camp,Lane]);
+  float second=g.Adjust(1,5.2,Camp,false,false).ReturnPenalty;
+  Assert.True(first>0);Assert.True(second>first*1.5f);Assert.Equal(2,g.Abandonments(Camp));
+ }
+ [Fact] public void PenaltyIsShortLived()
+ {
+  var g=new OscillationGuard();g.Observe(1,0,Camp,[Camp,Lane]);g.Observe(1,1,Lane,[Camp,Lane]);
+  Assert.True(g.Adjust(1,5,Camp,false,false).ReturnPenalty>0);
+  g.Observe(1,13.5,Lane,[Camp,Lane]);
+  Assert.Equal(0,g.Adjust(1,13.6,Camp,false,false).ReturnPenalty);
+ }
+ [Fact] public void PenaltyLiftsWhenExitCauseResolvesSoCleanUpReturnIsOrdinaryUtility()
+ {
+  // Left the camp for a fight; the fight option disappears (pressure gone); the farm is still there.
+  var g=new OscillationGuard();
+  g.Observe(1,0,Camp,[Camp,Lane]);g.Observe(1,2,Fight,[Camp,Lane,Fight]);
+  Assert.True(g.Adjust(1,2.2,Camp,false,false).ReturnPenalty>0);
+  g.Observe(1,4,Fight,[Camp,Lane]);
+  var after=g.Adjust(1,4.2,Camp,false,false);
+  Assert.Equal(0,after.ReturnPenalty);Assert.True(after.Lifted);
+  Assert.Equal(Camp,Decide(g,4.4,(Lane,10,true),(Camp,12,false),(Fight,5,false)));
+ }
+ [Fact] public void SafetyIsNeverHeldBackOrPenalised()
+ {
+  var g=new OscillationGuard();g.Observe(1,0,Retreat,[Retreat,Lane]);g.Observe(1,1,Lane,[Retreat,Lane]);
+  Assert.Equal(0,g.Adjust(1,1.2,Retreat,true,exempt:true).Delta);
+  Assert.Equal(0,g.Adjust(1,1.2,Lane,true,exempt:true).Delta);
+ }
+ [Fact] public void PhaseOptionsPaySwitchingCostLegacyOptionsDoNotPayTwice()
+ {
+  var g=new OscillationGuard();g.Observe(1,0,Lane,[Lane,Camp]);
+  Assert.Equal(1f,g.Adjust(1,.5,Lane,true,false).Delta,3);
+  Assert.Equal(0,g.Adjust(1,5,Lane,true,false).Delta);
+  Assert.Equal(-.5f,g.Adjust(1,5,Camp,false,false).Delta,3);
+  Assert.Equal(0,g.Adjust(1,5,Retreat,true,false).Delta);
+ }
+ [Fact] public void LifeChangeOrClockRewindResets()
+ {
+  var g=new OscillationGuard();g.Observe(1,0,Camp,[Camp]);g.Observe(1,1,Lane,[Camp,Lane]);
+  Assert.True(g.Adjust(2,1.2,Camp,false,false).ReturnPenalty==0);Assert.Null(g.Current);
+  g.Observe(1,5,Camp,[Camp]);g.Observe(1,6,Lane,[Camp,Lane]);
+  Assert.Equal(0,g.Adjust(1,2,Camp,false,false).ReturnPenalty);
+ }
+ [Fact] public void FlipRecordNamesBothSidesAndHeldTime()
+ {
+  var g=new OscillationGuard();Assert.Null(g.Observe(1,0,Lane,[Lane]));
+  var f=g.Observe(1,1.5,Camp,[Lane,Camp]);
+  Assert.NotNull(f);Assert.Equal(Lane,f!.Value.From);Assert.Equal(Camp,f.Value.To);Assert.Equal(1.5,f.Value.HeldSeconds,3);Assert.Null(g.Observe(1,1.7,Camp,[Lane,Camp]));
+ }
+ [Fact] public void InvalidProfileRejected()=>Assert.Throws<ArgumentException>(()=>new OscillationGuard(new(ReturnPenaltyGrowth:.5f)));
+ [Fact] public void TripThatKeepsLosingSelectionReturnsAfterGrace()
+ {
+  var s=new CampTripState();s.SelectedApproach(A(),3,0);
+  s.NotSelected(A(),.2);Assert.Equal(CampTripPhase.Approaching,s.Phase);
+  s.NotSelected(A(),.8);Assert.Equal(CampTripPhase.Approaching,s.Phase);
+  s.NotSelected(A(),1.3);Assert.Equal(CampTripPhase.Returning,s.Phase);
+  Assert.Equal("SelectorAbandonedReturn",s.Read(new(A(),1.4,false,false,false,true,1000)).Reason);
+ }
+ [Fact] public void RewinningResetsLostSelectionGrace()
+ {
+  var s=new CampTripState();s.Selected(A(),3,0);
+  s.NotSelected(A(),.2);s.Selected(A(),3,.4);s.NotSelected(A(),1.3);
+  Assert.Equal(CampTripPhase.Farming,s.Phase);
+  s.NotSelected(A(),2.4);Assert.Equal(CampTripPhase.Returning,s.Phase);
+ }
+ [Fact] public void IdleTripIgnoresSelectorFeedback()
+ {var s=new CampTripState();s.NotSelected(A(),0);s.NotSelected(A(),5);Assert.Equal(CampTripPhase.Idle,s.Phase);}
+}

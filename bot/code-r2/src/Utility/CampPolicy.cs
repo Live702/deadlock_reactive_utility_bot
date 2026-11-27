@@ -29,18 +29,28 @@ public sealed class CampTripState
  public const double MaximumTripSeconds=45,MissingRosterSeconds=2,ReturnTimeoutSeconds=30,RetrySeconds=8;
  public const double InspectionSeconds=8;
  private double inspectionAt=double.NaN;
- private BotSession owner;private bool begun;private CampTripPhase phase;private int camp=-1;private double started,lastFresh,last=double.NegativeInfinity,returnAt,notBefore;
+ private BotSession owner;private bool begun;private CampTripPhase phase;private int camp=-1;private double started,lastFresh,last=double.NegativeInfinity,returnAt,notBefore,lostSince=double.NaN;private string? pendingReturn;
  private void Own(BotSession actor,double now)
- {if(!begun||owner!=actor||now<last){owner=actor;begun=true;phase=CampTripPhase.Idle;camp=-1;notBefore=0;inspectionAt=double.NaN;}last=now;}
+ {if(!begun||owner!=actor||now<last){owner=actor;begun=true;phase=CampTripPhase.Idle;camp=-1;notBefore=0;inspectionAt=double.NaN;lostSince=double.NaN;pendingReturn=null;}last=now;}
  public static bool CampOffersAllowed(CampTripDecision decision)=>decision.Phase!=CampTripPhase.Returning;
  public int ActiveCamp=>camp;
  public double BeganAt=>started;
  public CampTripPhase Phase=>phase;
  public bool CanStart(BotSession actor,double now){Own(actor,now);return phase==CampTripPhase.Idle&&double.IsFinite(now)&&now>=notBefore;}
  public void SelectedApproach(BotSession actor,int selected,double now)
- {Own(actor,now);if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Approaching;camp=selected;started=lastFresh=now;inspectionAt=double.NaN;}
+ {Own(actor,now);if(camp==selected)lostSince=double.NaN;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Approaching;camp=selected;started=lastFresh=now;inspectionAt=double.NaN;}
  public void Selected(BotSession actor,int selected,double now)
- {Own(actor,now);if(phase==CampTripPhase.Approaching&&camp==selected){phase=CampTripPhase.Farming;lastFresh=now;return;}if(phase==CampTripPhase.Farming&&camp==selected)return;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Farming;camp=selected;started=lastFresh=now;}
+ {Own(actor,now);if(camp==selected)lostSince=double.NaN;if(phase==CampTripPhase.Approaching&&camp==selected){phase=CampTripPhase.Farming;lastFresh=now;return;}if(phase==CampTripPhase.Farming&&camp==selected)return;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Farming;camp=selected;started=lastFresh=now;}
+ // Selector feedback (anti-oscillation): an active trip that keeps losing the utility selection
+ // for longer than the grace ends cleanly as a return instead of staying Approaching/Farming.
+ public const double LostSelectionGraceSeconds=1;
+ public double LostSince=>lostSince;
+ public void NotSelected(BotSession actor,double now,double grace=LostSelectionGraceSeconds)
+ {
+  Own(actor,now);if(phase is not(CampTripPhase.Approaching or CampTripPhase.Farming)||!double.IsFinite(now))return;
+  if(double.IsNaN(lostSince)){lostSince=now;return;}
+  if(now-lostSince>=grace){phase=CampTripPhase.Returning;returnAt=now;lostSince=double.NaN;pendingReturn="SelectorAbandonedReturn";}
+ }
  public CampTripDecision Read(CampTripObservation o)
  {
   Own(o.Actor,o.Now);string reason="Idle";
@@ -59,8 +69,8 @@ public sealed class CampTripState
   if(phase==CampTripPhase.Returning)
   {
    if(o.DistanceToWave is{} d&&float.IsFinite(d)&&d<=150||o.Now-returnAt>=ReturnTimeoutSeconds)
-   {phase=CampTripPhase.Idle;notBefore=o.Now+RetrySeconds;reason="WaveReachedOrReturnBudget;ResumeOrdinaryUtility";camp=-1;}
-   else if(reason=="Idle")reason="ReturnToCurrentWave";
+   {phase=CampTripPhase.Idle;notBefore=o.Now+RetrySeconds;reason="WaveReachedOrReturnBudget;ResumeOrdinaryUtility";camp=-1;lostSince=double.NaN;pendingReturn=null;}
+   else if(reason=="Idle"){reason=pendingReturn??"ReturnToCurrentWave";pendingReturn=null;}
   }
   return new(phase,camp,reason);
  }
