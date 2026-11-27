@@ -21,6 +21,7 @@ internal static partial class LeashingNativeController
         var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
         var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
         if(seen==null)return;
+        if(TowerWavePressure&&seen.Kind=="Structure"&&!WaveSupports(a,seen.Handle)&&!ActiveDiveTarget(a,seen.Handle,pawn.Health))return;
         a.NativeChosen=seen.Handle;
         var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
         Span<LeashTarget> targets=stackalloc LeashTarget[1];

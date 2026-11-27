@@ -1,0 +1,32 @@
+using System.Numerics;
+using MetaBot.Model;
+using MetaBot.Decision.Positioning;
+int n=0;void Check(bool b){n++;if(!b)throw new Exception("check"+n);}
+var tower=Vector3.Zero;TrooperObservation T(int team=2,int lane=1,float x=900,bool alive=true,bool dormant=false)=>new(1,team,lane,new(x,0,0),alive,dormant);
+Check(TowerWaveGate.Count(tower,1000,2,1,[T()])==1);
+Check(TowerWaveGate.Count(tower,1000,2,1,[])==0);
+Check(TowerWaveGate.Count(tower,1000,2,1,[T(team:3)])==0);
+Check(TowerWaveGate.Count(tower,1000,2,1,[T(lane:4)])==0);
+Check(TowerWaveGate.Count(tower,1000,2,1,[T(alive:false),T(dormant:true),T(x:1001)])==0);
+Check(TowerWaveGate.Count(tower,float.NaN,2,1,[T()])==0);
+Check(TowerWaveGate.Count(tower,1000,2,1,[T(x:1000)])==1);
+Check(!TowerWaveGate.Allows(new(2000,0,0),new(1200,0,0),tower,1000,false));
+Check(TowerWaveGate.Allows(new(2000,0,0),new(1200,0,0),tower,1000,true));
+Check(!TowerWaveGate.Allows(new(2000,0,0),new(500,0,0),tower,1000,true));
+Check(!TowerWaveGate.Allows(new(2000,0,0),new(-2000,0,0),tower,1000,true));
+Check(TowerWaveGate.Allows(new(500,0,0),new(600,0,0),tower,1000,false));
+Check(!TowerWaveGate.Allows(new(500,0,0),new(400,0,0),tower,1000,true));
+Check(!TowerWaveGate.Allows(new(500,0,0),new(500,0,0),tower,1000,false));
+// Demonstrate the existing PressureStructure argmax can select a tower once the missing-tank prior is supplied.
+var scene=new MetaBot.Decision.Activities.LeashScene();
+using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllText("config/personas/leash-cautious.json"));
+scene.TargetUtility=MetaBot.Decision.Activities.TargetUtilityProfile.Read(doc.RootElement.GetProperty("targetUtility"));
+scene.TargetWeights=new(1,.7f,1.1f,1.5f,.0003f);scene.Tick=1;
+scene.Self=MetaBot.Decision.PositionEstimate.From(new(1200,0,0),MetaBot.Decision.SourceId.OwnNative);
+scene.Threat=MetaBot.Decision.Estimate.From(0,MetaBot.Decision.SourceId.Assessment);
+scene.WeaponDamage=MetaBot.Decision.Estimate.From(50,MetaBot.Decision.SourceId.OwnNative);
+var target=new MetaBot.Decision.Activities.LeashTarget(99,MetaBot.Decision.Activities.LeashTargetClass.Tower,MetaBot.Decision.PositionEstimate.From(tower,MetaBot.Decision.SourceId.Admission),MetaBot.Decision.Estimate.From(10,MetaBot.Decision.SourceId.Admission),1,true,default,true);
+scene.SetTargets([target]);Check(!MetaBot.Decision.Activities.LeashTargetSelection.Choose(scene,MetaBot.Decision.Selection.ActivityKind.PressureStructure).HasTarget);
+scene.SetTargets([target with {FriendlyTankProbability=MetaBot.Decision.Estimate.From(1,MetaBot.Decision.SourceId.Assessment,spread:.25f,estimated:true)}]);
+Check(MetaBot.Decision.Activities.LeashTargetSelection.Choose(scene,MetaBot.Decision.Selection.ActivityKind.PressureStructure).HasTarget);
+Console.WriteLine($"PASS {n} wave membership/unknown range/no-wave approach/body-side dive/route-chord/outward escape checks");
