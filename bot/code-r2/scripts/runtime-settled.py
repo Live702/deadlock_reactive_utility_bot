@@ -282,7 +282,7 @@ def main():
     if PROFILE.get('runNumber') in (58,59,60,61):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
     if PROFILE.get('runNumber') in (59,60,61):env['N5_M1_SIX_V_SIX']='1'
     if PROFILE.get('runNumber') in (60,61):env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
-    if PROFILE.get('runNumber')==61:env.update(N5_ENDING_CONTENT='1',N5_ABILITY_PORT='1')
+    if PROFILE.get('runNumber')==61:env.update(N5_ENDING_CONTENT='1',N5_ABILITY_PORT=PROFILE.get('nativeFlags',{}).get('N5_ABILITY_PORT','0'))
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
