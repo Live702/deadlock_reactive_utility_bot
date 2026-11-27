@@ -1,6 +1,6 @@
 {
   "schema": "mm-v1",
-  "scope": "Tower-trade module and actual compatibility seam; all mutants must compile and fail tests; n9 five optimistic survivors plus defender-overwrite regression; X4 now tests fresh own-pose evidence, not expiry merely from standing still",
+  "scope": "Tower-trade module and actual compatibility seam; all mutants must compile and fail tests; n9 five optimistic survivors plus defender-overwrite regression; X4 now tests fresh own-pose evidence, not expiry merely from standing still; n9 23.14 rewind and minimum-speed survivors with independent speed/damage and exact-two controls",
   "mutations": [
     {
       "id": "T01-negative-rank-as-value",
@@ -169,6 +169,36 @@
       "file": "src/Perception/StaticTowerKillPerception.cs",
       "anchor": "if(dt>.5)speeds.Clear();",
       "replace": "if(dt>500)speeds.Clear();"
+    },
+    {
+      "id": "N9_S2-rewind-clears-neither-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){}"
+    },
+    {
+      "id": "N6_S2a-rewind-retains-speed-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){windows.Clear();}"
+    },
+    {
+      "id": "N6_S2b-rewind-retains-damage-history",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "if(dt<0){speeds.Clear();windows.Clear();}",
+      "replace": "if(dt<0){speeds.Clear();}"
+    },
+    {
+      "id": "N9_S3-single-speed-sample",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Count<3",
+      "replace": "speeds.Count<1"
+    },
+    {
+      "id": "N6_S3b-two-speed-samples",
+      "file": "src/Perception/StaticTowerKillPerception.cs",
+      "anchor": "speeds.Count<3",
+      "replace": "speeds.Count<2"
     }
   ]
 }

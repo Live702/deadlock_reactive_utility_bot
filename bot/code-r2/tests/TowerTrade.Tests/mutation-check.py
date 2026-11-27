@@ -25,7 +25,7 @@ def main():
         tests=subprocess.run([a.dotnet,'test',project,'--no-build','--nologo','-v:q'],cwd=tree,text=True,capture_output=True)
         out=tests.stdout+tests.stderr
         summary=re.search(r'Total:\s*(\d+)',out)
-        if not summary or int(summary.group(1))<33:return 'INVALID_EXECUTION',out
+        if not summary or int(summary.group(1))<38:return 'INVALID_EXECUTION',out
         if tests.returncode==0:return 'PASS',out
         return ('KILLED' if 'Failed:' in out and 'Passed:' in out else 'INVALID_EXECUTION'),out
     rows=[]
