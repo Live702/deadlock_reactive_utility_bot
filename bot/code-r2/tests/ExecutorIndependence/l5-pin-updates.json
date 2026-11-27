@@ -1,0 +1,79 @@
+{
+  "productCommit": "e451ddf348de28fa74d72a30546101a760eab7c2",
+  "authority": "n1 critical L5 tooling; n2 00.15/00.22",
+  "fixtureSource": "n7 reviewed trial on L4, strict18 union",
+  "updates": [
+    {
+      "path": "FirstBot/Decision/Motor/GoalDelegationAdapter.cs",
+      "oldSHA256": "74cfd581e26bbc45d0704beb753a2ddca016c09b6b2cb6fb2226c6e5335bd25e",
+      "newSHA256": "7a1935a789ea26b05a152549eefdca5c365cd08d0cf63c659003cb3bbe2695e3"
+    },
+    {
+      "path": "FirstBot/Decision/Positioning/PositionalScorer.cs",
+      "oldSHA256": "e28b8cbc04eb65cbf047dec04d1607bfbd2235ea3cab9677b7d0e49d5e517eb3",
+      "newSHA256": "06665d7154a2b3d8be4aed7be2a6d0ee742dec39b664ee982a404c94d578100e"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
+      "oldSHA256": null,
+      "newSHA256": "8c7168c3bd8ac0d0fc803f3b780dcb9a0810243d613acfe9ead72fcf0493007a"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Delegation.cs",
+      "oldSHA256": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
+      "newSHA256": "3909c5c9532883db69600ab0e7b66219e7423612591a9dfa6acc65f7bd67ea0a"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.PositionValue.cs",
+      "oldSHA256": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173",
+      "newSHA256": "631bfa3670c5a6cafed5899c838338dc7f518adfa7fd5d63961151480b3a6cfc"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.Structures.cs",
+      "oldSHA256": "437981456415ab493249142ed2b32d8838ab0b9117cb6fbf3b267f3cf4fe0985",
+      "newSHA256": "ee4ef443ef3e09ebe8f7c59f823f50ac8402b1407b703e39e8c04afca6c6ca4a"
+    },
+    {
+      "path": "FirstBot/LeashingNativeController.cs",
+      "oldSHA256": "b9dcb593bb57af96e76c48d6252f8f22ce842767c863d420c23548955a0e8301",
+      "newSHA256": "4d65183e9ff2def37f280d6664dd89196452ffe4df61595760759e79ccff42f3"
+    },
+    {
+      "path": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
+      "oldSHA256": "a4ae3a4bc96f1bbe8c1199edffb0de31106b8181e81a4d358a462619e1076c45",
+      "newSHA256": "6e517cebd681a939649a78c551810445da2df77961291b6a16c4b1f71b32c8ea"
+    },
+    {
+      "path": "src/Diagnostics.Contracts/Types.cs",
+      "oldSHA256": null,
+      "newSHA256": "f65bc4369820392ad8ba15572cbbf3b3da0d15fb7b114de1237e2587df50cab7"
+    },
+    {
+      "path": "src/Host/LegacyControllerHost.cs",
+      "oldSHA256": null,
+      "newSHA256": "64e85eca07fb37bc69cbbc628efdb0aeac72c9179e1ad848c32f73a43e71ae7e"
+    },
+    {
+      "path": "src/Utility/CommonGoalState.cs",
+      "oldSHA256": null,
+      "newSHA256": "0f1ca8e501c53e21c2d6fd32141543a1b10b80a44a898ab517bb5195784cf389"
+    },
+    {
+      "path": "tests/ExecutorIndependence/Fixture.cs",
+      "oldSHA256": null,
+      "newSHA256": "617457bcd54f9b84aee3a0dca96984c815e413cd5c9bc97fe50a723d73af50d3"
+    },
+    {
+      "path": "tests/ExecutorIndependence/Program.cs",
+      "oldSHA256": null,
+      "newSHA256": "c0b63c555a89ce38749fb98930cf0f496ba00227961e88c93c5068f2075caa67"
+    },
+    {
+      "path": "tests/ExecutorIndependence/extract.py",
+      "oldSHA256": null,
+      "newSHA256": "72a4e11b2cef4d7ceaf598d1113d085505679d3757bc94b072255e4145953023"
+    }
+  ],
+  "strictVerdict": "PASS18cases 0intent/0boundary/0semantic",
+  "legacyExpectation": "REJECTED forstage5"
+}
