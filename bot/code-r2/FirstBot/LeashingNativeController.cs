@@ -88,7 +88,7 @@ internal static partial class LeashingNativeController
         internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
-        internal bool WavePush;internal float NextPushReceipt;internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
+        internal bool SustainedPressureCommit,SustainedHealthRetreatSuppressed;internal uint SustainedHeroDamager,SustainedHeroDamageLife;internal float SustainedHeroDamageAt=float.NegativeInfinity;internal Bot.Contracts.AbilityUseIntent? AbilityIntent;internal bool WavePush;internal float NextPushReceipt;internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
         {
             Profile=profile;Handle=handle;Scene.Actor=handle;var root=profile.RootElement;
@@ -206,7 +206,7 @@ internal static partial class LeashingNativeController
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
             bool tower=fact.Kind==EntityKind.Structure||EndingContentEnabled&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
-            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(EndingContentEnabled&&a.PhaseDecision?.IsUnlocked(Bot.Contracts.PhaseOption.BaseAssault)==true&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker")&&!(EndingContentEnabled&&a.PhaseDecision?.IsUnlocked(Bot.Contracts.PhaseOption.BaseAssault)==true&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
             float dps=tower?(EndingContentEnabled&&original.StructureRole=="shrine"?0:116):hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
@@ -244,6 +244,7 @@ internal static partial class LeashingNativeController
         Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
         if(!TowerTradeEnabled)trade=null;
         RefreshPhaseGate(a,pawn,frame);
+        CollectSustainedPressure(a,pawn,frame,grounded);
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -284,7 +285,7 @@ internal static partial class LeashingNativeController
         if(SelectedPhaseOffer(a,selected.Key) is{} phaseOffer)
         {
             a.ChoiceLegacyFocus=selected.Key.Target;CommitPhaseOffer(a,phaseOffer);a.Decision++;
-            EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);return;
+            PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);return;
         }
         var executionKey=selected.Key;
         if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame,selected.Key.Target)};}
@@ -298,7 +299,7 @@ internal static partial class LeashingNativeController
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],executionKey,Context(a),Channel.None);a.Decision++;
         // Preserve activity-candidate trace membership; N5_TARGET_CHOICE/Context carry executed focus.
-        EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
+        PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {
@@ -515,7 +516,7 @@ internal static partial class LeashingNativeController
         var h=Header(a,TraceRowType.Context,flags:((uint)intent.TargetClass<<8)|(LeashAiGuard.NativeAim?0x80000000u:0)) with {Valid=valid,Approximate=a.Scene.Threat.Status==EstimateStatus.Estimated?1u<<12:0,Goal=intent.Stand.Value,Target=intent.Target};Trace?.Append(in h,values);
     }
     internal static void EndFrame()=>Trace?.Flush();
-    internal static void Finish(){FinishTowerTrade();if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our MoveTo calls and delegated cancellation intents; common owner may coalesce Stops; not private Valve replans or physical adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
+    internal static void Finish(){FlushNativeAbilityCounts(true);FinishTowerTrade();if(HoldDeliveryEnabled&&HoldRetaskW1Enabled)foreach(var held in Actors.Values)CloseHoldTelemetry(held);foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_HOT_STOVE_DAMAGE_RECORDS",new{actor=a.Handle,life=a.Life,calls=a.HotDamageRecordCalls,scope="actual RecordHotStoveDamage calls across actor lives; per-call life/tick/counter in binary1426; capture losses remain explicit"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_MOVE_REQUEST_SUMMARY",new{actor=a.Handle,team=a.Team,lane=a.Lane,moveTo=a.DelegationMoveRequests,stop=a.DelegationStopRequests,completedGoalSuppressions=a.Delegation.CompletedGoalSuppressions,seconds=a.DelegationMeasuredAt<0?0:GlobalVars.CurTime-a.DelegationMeasuredAt,moveToPerMinute=a.DelegationMeasuredAt<0||GlobalVars.CurTime<=a.DelegationMeasuredAt?(double?)null:a.DelegationMoveRequests*60/(GlobalVars.CurTime-a.DelegationMeasuredAt),scope="our MoveTo calls and delegated cancellation intents; common owner may coalesce Stops; not private Valve replans or physical adherence"});foreach(var a in Actors.Values)EvidenceJournalWorker.EnqueueDiagnostic("N5_ADMITTED_BEARING_SUMMARY",a.Bearings.Summary(a.Handle));if(CommandReceiptSampler.TakeSummary() is{} commandSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_RECEIPT_SAMPLING",commandSampling);if(PositionReceiptSampler.TakeSummary() is{} positionSampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_POSITION_VALUE_SAMPLING",positionSampling);if(TargetReceiptSampler.TakeSummary() is{} sampling)EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_RECEIPT_COALESCING",sampling);Trace?.Flush();if(Trace!=null)EvidenceJournalWorker.EnqueueTraceSummary(TracePath,Trace.Counters,true);LeashAiGuard.Restore();}
     internal static void Damage(ModifierEvent e)
     {
         ObserveStructureSignal(e);
@@ -526,7 +527,7 @@ internal static partial class LeashingNativeController
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordTradeObservation(own,damage.HealthLost,0,0);
-            RecordStructureDamage(own,damage.Attacker);ObserveChoiceDamage(own,attacker,damage.HealthLost);
+            RecordStructureDamage(own,damage.Attacker);ObserveChoiceDamage(own,attacker,damage.HealthLost);RecordSustainedHeroDamage(own,attacker);
             if(OwnedDamageVictim.Matches(own.Handle,victimEntity))RecordHotStoveDamage(own,victimEntity!,damage.HealthLost);
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
             Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};

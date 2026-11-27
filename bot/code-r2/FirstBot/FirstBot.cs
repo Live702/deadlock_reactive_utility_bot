@@ -366,6 +366,8 @@ public sealed partial class FirstBot : N5PluginBase
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         if (!simulating) return;
+        RecordOnlyControl.Tick();
+        RecordOnlyControl.ObserveGameState();
         _runStarted ??= GlobalVars.CurTime;
         bool m1GameEnded=MetaBot.Decision.Fixtures.LeashingFixture.M1&&GameRules.IsValid&&GameRules.GameState.ToString() is "PostGame" or "PostGamePlayOfTheGame";
         if (!_quitRequested && float.TryParse(Environment.GetEnvironmentVariable("N5_RUN_SECONDS"),
@@ -375,6 +377,7 @@ public sealed partial class FirstBot : N5PluginBase
         {
             _quitRequested = true;
             Log("run-ended", new { duration, reason = m1GameEnded?"native-game-end":"operator-requested-bounded-probe",gameState=GameRules.IsValid?GameRules.GameState.ToString():null,gameTime=GlobalVars.CurTime });
+            RecordOnlyControl.Stop();
             PluginFrameCosts.EndWindow();
             long shutdownStart=Stopwatch.GetTimestamp();
             bool shutdownComplete=false;
@@ -478,6 +481,7 @@ public sealed partial class FirstBot : N5PluginBase
     protected override void OnStartupServerCore()
     {
         ControllerHost.Reset();
+        RecordOnlyControl.Reset();
         _compositionBudget.Clear();
         _owned.Clear();_inputs.Clear(); BotOwnership.Clear(); _initialized.Clear(); _previousAi = null; _nextReport = 0; _nextAttempt = 0; _attempts = 0; _autostartDone = false;
         _runStarted = null; _quitRequested = false;
@@ -509,7 +513,7 @@ public sealed partial class FirstBot : N5PluginBase
     }
     protected override void OnUnloadCore()
     {
-        try { Cleanup(); }
+        try { RecordOnlyControl.Stop(); Cleanup(); }
         finally { _hostServices.Dispose(); }
     }    public sealed override void OnAbilityAttempt(AbilityAttemptEvent e)
     {

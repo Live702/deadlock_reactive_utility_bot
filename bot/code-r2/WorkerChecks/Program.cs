@@ -6,6 +6,7 @@ using MetaBot.Decision.Trace;
 static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
 static JsonElement Stats()=>JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());
 static long Loss(string reason)=>Stats().GetProperty("losses").GetProperty(reason).GetInt64();
+if(args is ["--priority"]){Environment.SetEnvironmentVariable("N5_EVIDENCE_PRIORITY","1");PriorityChecks.Run();return;}
 if(args is ["--diagnostic-replay",var replayInput,var replayOutput]){DiagnosticReplay.Run(replayInput,replayOutput);return;}
 string root=Path.Combine(Path.GetTempPath(),"n5-worker-check-"+Guid.NewGuid());Directory.CreateDirectory(root);
 try

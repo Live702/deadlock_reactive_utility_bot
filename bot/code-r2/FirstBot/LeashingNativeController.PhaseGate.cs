@@ -84,6 +84,8 @@ internal static partial class LeashingNativeController
         if(!PhaseGateEnabled||a.PhaseDecision is null)return;
         if(!a.PhaseDecision.CanOffer(PhaseOption.CatchOwnWave))
             a.Options[0]=a.Options[0] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        if(a.SustainedHealthRetreatSuppressed)
+            a.Options[2]=a.Options[2] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
         foreach(var offer in a.PhaseOffers)
         {
             int i=a.PhaseOptionCount++;var p=offer.Plan;
