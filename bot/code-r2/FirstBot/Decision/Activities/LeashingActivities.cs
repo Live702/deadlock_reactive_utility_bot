@@ -17,6 +17,8 @@ public sealed class LeashScene(int targetCapacity=64)
     public PositionChoice LanePoint,TowerPoint,RetreatPoint;
     public TargetWeights TargetWeights;
     public TargetUtilityProfile? TargetUtility;
+    public double Time,HeroFinisherExpiresAt;public bool HeroFinisherOverrideEnabled;public uint HeroFinisherTarget;public float HeroFinisherRank;
+    public bool PressureOverrideEnabled;public uint PressureOverrideTarget;public float PressureOverrideRank;
     public ReadOnlySpan<LeashTarget> Targets=>targets.AsSpan(0,count);
     public bool SetTargets(ReadOnlySpan<LeashTarget> admitted)
     {if(admitted.Length>targets.Length){count=0;return false;}admitted.CopyTo(targets);count=admitted.Length;return true;}
@@ -31,6 +33,21 @@ public static class LeashTargetSelection
     public static LeashTargetChoice Choose(LeashScene scene,ActivityKind activity)
     {
         if(activity==ActivityKind.RetreatHeal||scene.TargetUtility is not{} profile)return default;
+        if(activity==ActivityKind.LanePresence&&scene.HeroFinisherOverrideEnabled)
+        {
+            if(!double.IsFinite(scene.Time)||scene.Time>scene.HeroFinisherExpiresAt)return default;
+            foreach(ref readonly var t in scene.Targets)
+                if(t.Handle==scene.HeroFinisherTarget&&t.Class==LeashTargetClass.Hero&&t.Alive&&t.AdmittedTick==scene.Tick&&t.InPrimaryRange&&t.Position.HasValue)
+                    return new(true,t,scene.HeroFinisherRank,false,EligibleTargets:1);
+            return default;
+        }
+        if(activity==ActivityKind.PressureStructure&&scene.PressureOverrideEnabled)
+        {
+            foreach(ref readonly var t in scene.Targets)
+                if(t.Handle==scene.PressureOverrideTarget&&t.Class==LeashTargetClass.Tower&&t.Alive&&t.AdmittedTick==scene.Tick&&t.Position.HasValue)
+                    return new(true,t,scene.PressureOverrideRank,false,EligibleTargets:1);
+            return default;
+        }
         Span<Consideration> terms=stackalloc Consideration[2];Span<PhysicalCost> costs=stackalloc PhysicalCost[4];Span<UtilityTerm> trace=stackalloc UtilityTerm[7];
         LeashTargetChoice best=default;float? runner=null;uint runnerTarget=0;int eligible=0;
         foreach(ref readonly var target in scene.Targets)

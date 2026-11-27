@@ -24,6 +24,7 @@ internal static partial class LeashingNativeController
     private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
+        ExpireHeroIntent(a);
         RefreshNativeTarget(a,pawn,tick);
         var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
@@ -255,7 +256,7 @@ internal static partial class LeashingNativeController
         {
             if(e.Caster is{} caster&&Actors.TryGetValue(caster.EntityHandle,out var a))
             {
-                if(e.Event==EModifierEvent.GunFired)a.NativeGunFired++;
+                if(e.Event==EModifierEvent.GunFired){a.NativeGunFired++;ObserveTowerShot(a);}
                 uint recipient=e.Target?.EntityHandle??0;
                 Span<float> values=stackalloc float[3]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16};
                 var h=Header(a,TraceRowType.Parameter,121,0x80000000) with {Target=recipient,Valid=7};Trace?.Append(in h,values);
