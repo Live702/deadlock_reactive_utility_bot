@@ -18,18 +18,19 @@ internal static partial class LeashingNativeController
     private sealed class EndingState
     {
         internal uint Life;
-        internal int NextReceipt;
+        internal int NextReceipt;internal int NextFinishReceipt;internal uint FinishSightCandidate;
         internal readonly Dictionary<uint,(int? Phase,int? State,bool? Damageable,bool? Pit,bool? Alive)> NativeStates=new();
         internal uint LastObjective;
         internal uint TunedSelectedTarget;internal bool TunedSelectedFire,TunedSelectedRetain;internal EndingObjectiveKind TunedSelectedKind;internal int NextTunedSelectedReceipt;
         internal readonly Dictionary<uint,(int Until,string Reason)> RouteRefusals=new();
+        internal readonly Dictionary<uint,int> FinishSightBackoff=new();
     }
 
     static partial void CollectEndingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
         if(!EndingCandidateScope.Open(EndingContentEnabled,gate)||!a.Scene.Self.HasValue||!a.SelfPoseKnown||!gate.IsUnlocked(PhaseOption.BaseAssault)||a.PhaseObservation is not{} phase)return;
         var state=a.Ending;
-        if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.NextReceipt=0;state.TunedSelectedTarget=0;state.NextTunedSelectedReceipt=0;}
+        if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.FinishSightBackoff.Clear();state.NextReceipt=0;state.TunedSelectedTarget=0;state.NextTunedSelectedReceipt=0;state.NextFinishReceipt=0;}
         if(EndingTuningEnabled){CollectTunedEndingCandidates(a,frame,gate,state);return;}
         var sit=new EndingSituation(phase.Envelope,true,a.Team,World(a.Scene.Self.Value),
             a.Scene.Health.TryValue(out float hp)?hp:float.NaN,

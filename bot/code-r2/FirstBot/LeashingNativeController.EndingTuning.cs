@@ -38,6 +38,13 @@ internal static partial class LeashingNativeController
             var raw=seen.Fields.HasFlag(PolicyField.EndingObjective)?seen.EndingObjective:null;
             if(raw!=null)
             {
+                if(EndingFinishEnabled)
+                {
+                    // A currently seen shield/transition must not monopolize every existing sensing slot.
+                    // Retry after1s, never infer that the shield subsequently disappeared.
+                    if(raw.Damageable==false||raw.Transitioning)state.FinishSightBackoff[seen.Handle]=GlobalVars.TickCount+EndingSightPriority.BlockedProbeRetryTicks;
+                    else state.FinishSightBackoff.Remove(seen.Handle);
+                }
                 var observed=(raw.Phase,raw.AliveState,raw.Damageable,raw.OwnPitEligible,seen.Alive);
                 if(!state.NativeStates.TryGetValue(seen.Handle,out var prior)||prior!=observed)
                 {
@@ -57,7 +64,7 @@ internal static partial class LeashingNativeController
             bool? tanked=ownSeen&&seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly:null;
             if(tanked==true)tanked=grounded.Count(t=>t.Team==a.Team&&t.Alive&&!t.Dormant&&Vector3.Distance(t.Position,seen.Position)<=Math.Max(1300,range))>=3;
             var target=new EndingTuningObjective(objective,seen.Lane??a.Lane,tanked);
-            var candidate=EndingTuningPolicy.Evaluate(true,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
+            var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
             if(!candidate.Available)continue;
             var entry=new TunedEndingEntry(candidate,target);
             if(kind==EndingObjectiveKind.MidBoss)
@@ -65,6 +72,18 @@ internal static partial class LeashingNativeController
             else bases.Add(entry);
         }
         bases.Sort((x,y)=>{int c=y.Candidate.Score.CompareTo(x.Candidate.Score);return c!=0?c:x.Candidate.Objective.Id.Value.CompareTo(y.Candidate.Objective.Id.Value);});
+        if(EndingFinishEnabled&&GlobalVars.TickCount>=state.NextFinishReceipt)
+        {
+            state.NextFinishReceipt=GlobalVars.TickCount+64;
+            var readiness=bases.Select(e=>new{objective=e.Candidate.Objective.Id.Value,kind=e.Candidate.Kind.ToString(),e.Candidate.Score,e.Candidate.Reason,
+                distance=Vector3.Distance(self,Vector(e.Target.Objective.Position)),primaryRange=a.Range,inPrimaryRange=Vector3.Distance(self,Vector(e.Target.Objective.Position))<=a.Range,
+                focus=e.Candidate.Focus.HasValue?e.Candidate.Focus.Value.Id.Value:0,fire=e.Candidate.RequestFire,
+                blocker=EndingFinishPolicy.ReadinessBlocker(situation,e.Target),e.Target.Objective.SeenNow,e.Target.Objective.Alive,e.Target.Objective.Damageable,
+                e.Target.Objective.Transitioning,e.Target.Objective.OwnPitEligible,e.Target.Objective.Health,e.Target.GroundedFriendlyWaveTanking}).ToArray();
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_FINISH",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
+                phase=gate.Phase.ToString(),sightCandidate=state.FinishSightCandidate,ownGrounded,readiness,
+                scope="one existing LOS slot reprioritized; candidate ranking only, current own target and fire gates/absolute danger costs remain; no shot or kill credit"});
+        }
         var budget=new EndingSnapBudget();var attempts=new List<object>(3);
         var preparedBases=new Dictionary<EntityRef,(PhaseActivityPlan Plan,Action Selected)>();
         bool reserveMid=mid!=null&&gate.CanOffer(PhaseOption.MidBoss);
