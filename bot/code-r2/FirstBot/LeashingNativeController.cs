@@ -25,6 +25,7 @@ internal static partial class LeashingNativeController
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
     {
+        internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus;
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
         internal uint TradePrimaryWeapon;internal float TradeNominalShot;internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
@@ -243,7 +244,7 @@ internal static partial class LeashingNativeController
             float opportunity=i==1&&trade is null&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
-                a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
+                a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
             if(i==1&&trade is not null)
             {
                 float before=score.TryValue(out float commonValue)?commonValue:0;
@@ -255,17 +256,19 @@ internal static partial class LeashingNativeController
             else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
-        var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,a.Focus,0):null);
+        var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
+        var executionKey=selected.Key;
+        if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame)};}
         // LOOK may follow a planning-admitted/last-seen point before self FOV is
         // acquired. It is never firing authority. Refresh from this actor's frame.
-        if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
-        {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
+        if(executionKey.Target!=0&&a.Admitted.TryGetValue(executionKey.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))
+        {a.Focus=executionKey.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
         else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
         ApplyCommonSelectedGoal(a,index);
         if(changed)a.EnteredAt=GlobalVars.CurTime;
-        a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
+        a.Runner.Select(a.Activities[index],executionKey,Context(a),Channel.None);a.Decision++;
         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
@@ -320,7 +323,7 @@ internal static partial class LeashingNativeController
     }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
     {
-        if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);
+        if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);ExpireUtilityTarget(a);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
         if(LeashAiGuard.NativeAim)return ApplyNativeAim(a,pawn,cmd);
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
@@ -488,7 +491,7 @@ internal static partial class LeashingNativeController
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordTradeObservation(own,damage.HealthLost,0,0);
-            RecordStructureDamage(own,damage.Attacker);
+            RecordStructureDamage(own,damage.Attacker);ObserveChoiceDamage(own,attacker,damage.HealthLost);
             if(OwnedDamageVictim.Matches(own.Handle,victimEntity))RecordHotStoveDamage(own,victimEntity!,damage.HealthLost);
             own.Port.Parameters.Consume(new(++Receipt,own.Port.Parameters.Epoch,victim,K(damage.HealthLost),DamageAttribution.UniqueCompatible));
             Span<float> incoming=stackalloc float[2]{damage.HealthLost,damage.HealthBefore};

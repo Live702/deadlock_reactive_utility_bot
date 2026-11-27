@@ -18,12 +18,14 @@ internal static partial class LeashingNativeController
         if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
         var context=new NativeFocusContext(pawn,a.NativeCandidate,a.Range,tick);
         a.Perception.RefreshFocus(a.Scene,a.Activity,a.Focus,tick,in context,LegacyNativeFocusReader.Instance,ref a.NativeChosen);
+        if(TargetChoiceEnabled&&a.Scene.UtilityFocusEnabled&&!UtilityTargetDelivery.Choose(a.Scene,a.Activity).HasTarget)a.NativeChosen=0;
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
     private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
+        ExpireUtilityTarget(a);
         RefreshNativeTarget(a,pawn,tick);
         var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
