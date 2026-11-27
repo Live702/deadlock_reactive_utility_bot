@@ -31,7 +31,10 @@ public static class DecisionRowCodec
 public sealed class TraceBuffer
 {
     public const int Rows=64;internal readonly byte[] Bytes=new byte[Rows*DecisionRowCodec.Size];internal int Count;private int owned;
-    private static readonly TraceBuffer[] Pool=Enumerable.Range(0,16).Select(_=>new TraceBuffer()).ToArray();
+    // EndFrame flushes partial packets at 64 Hz. Retained 6871 journals show a 1.132 s
+    // worker completion stall: 16 leases cover only 0.25 s, irrespective of row capacity.
+    // Two seconds of preallocated packet headroom; wire format and loss policy unchanged.
+    private static readonly TraceBuffer[] Pool=Enumerable.Range(0,128).Select(_=>new TraceBuffer()).ToArray();
     public static TraceBuffer? TryRent(){foreach(var b in Pool)if(Interlocked.CompareExchange(ref b.owned,1,0)==0){b.Count=0;return b;}return null;}
     public void Release()=>Volatile.Write(ref owned,0);
 }
