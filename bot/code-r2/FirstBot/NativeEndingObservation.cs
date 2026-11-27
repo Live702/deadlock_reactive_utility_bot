@@ -7,11 +7,22 @@ using MetaBot.Model;
 internal static class NativeEndingObservation
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_ENDING_CONTENT")=="1";
+    // Native: any Patron ability of class CCitadel_Ability_Tier3Boss_AoEWave in its cast delay. Unknown when none is found.
+    private static bool? PatronCurseWaveCasting(CBaseEntity patron)
+    {
+        var abilities=patron.As<CAI_CitadelNPC>()?.AbilityComponent;if(abilities is null)return null;bool found=false;
+        foreach(var slot in new[]{EAbilitySlot.Signature1,EAbilitySlot.Signature2,EAbilitySlot.Signature3,EAbilitySlot.Signature4})
+        {
+            var ability=abilities.GetAbilityBySlot(slot);
+            if(ability is{IsValid:true}&&ability.Schema is Schema.CCitadel_Ability_Tier3Boss_AoEWave wave){found=true;if(wave.m_bInCastDelay)return true;}
+        }
+        return found?false:null;
+    }
     internal static ObservedEntity Enrich(CCitadelPlayerPawn observer,CBaseEntity entity,ObservedEntity fact,VisibilityEvidence evidence)
     {
         if(!Enabled||evidence.State!=Visibility.Visible||!evidence.SelfLineOfFire
             ||!evidence.Fields.HasFlag(PolicyField.EndingObjective))return fact;
-        bool? damageable=null,pit=null,midWindow=null;int? phase=null,state=null;bool transitioning=false;
+        bool? damageable=null,pit=null,midWindow=null,curse=null;int? phase=null,state=null;bool transitioning=false;
         try
         {
             if(entity.ModifierProp is{} modifiers)
@@ -32,6 +43,7 @@ internal static class NativeEndingObservation
                 transitioning=patron.m_ePhase==Schema.ETier3Phase_t.ETier3Phase_Transforming
                     ||patron.m_eAliveState is Schema.ETier3State_t.ETier3State_Falling or Schema.ETier3State_t.ETier3State_Dying;
                 pit=observer.ModifierProp?.HasModifierState(EModifierState.InTier3Phase2BossPit);
+                if(LeashingNativeController.BaseAssaultOrderEnabled)curse=PatronCurseWaveCasting(entity);
             }
             if(entity.Schema is Schema.CCitadel_Destroyable_Building shrine)
             {
@@ -39,7 +51,7 @@ internal static class NativeEndingObservation
                 fact=fact with{Alive=destroyed?false:health>0?true:null,VisibleHealth=health};
                 damageable=damageable is{} canDamage?canDamage&&shrine.m_bActive&&!destroyed&&health>0:null;
             }
-            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit,midWindow)};
+            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit,midWindow){CurseWaveCasting=curse}};
         }
         catch(Exception error)
         {

@@ -10,7 +10,11 @@ public sealed record HeroHealthSample(int Hp,int Max,float ReadAt,int ReadTick,u
     public float? ProducerAgeSeconds=>null;
     public string Source=>"native snapshot: controller.PlayerDataGlobal.HealthMax; current pawn HP; producer age Unknown";
 }
-public sealed record EndingObjectiveObservation(int? Phase,int? AliveState,bool? Damageable,bool Transitioning,bool? OwnPitEligible,bool? MidBossDamageWindow=null);
+public sealed record EndingObjectiveObservation(int? Phase,int? AliveState,bool? Damageable,bool Transitioning,bool? OwnPitEligible,bool? MidBossDamageWindow=null)
+{
+    // Fix H: Patron seen in the cast delay of citadel_ability_tier3boss_aoe_wave (best curse-wave match; unverified on 6880).
+    public bool? CurseWaveCasting {get;init;}
+}
 public sealed record RuneAvailability(bool? Active,bool? Interactive);
 public sealed record ObservedEntity
 {
