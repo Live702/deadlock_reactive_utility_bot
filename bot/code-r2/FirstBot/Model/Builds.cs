@@ -12,11 +12,6 @@ public sealed class BuildProgress
         if(build.Steps.Count==0 || string.IsNullOrWhiteSpace(build.Source)) throw new ArgumentException("Empty or unsourced build.");
         Build=build;
     }
-    public bool ObserveNativeAcquisition(uint item,int before,int after)
-    {
-        if(Next?.AbilityId!=item||after<=before)return false;
-        Index++;return true;
-    }
     public void DeferUnprovenStep() { if(Next!=null) Index++; }
     public bool SkipUnsupportedImbue()
     {

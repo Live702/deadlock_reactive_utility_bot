@@ -24,25 +24,19 @@ internal static partial class LeashingNativeController
         foreach(var e in NativeCandidateInventory.For(NativeCandidateInventory.Hero))
             if(e.IsValid&&e.EntityHandle!=a.Handle&&!a.Candidates.Any(x=>x.EntityHandle==e.EntityHandle))a.Candidates.Add(e);
         if(GameRules.GameClock<120)return;
-        int offered=0;
-        foreach(var e in NativeCandidateInventory.For(NativeCandidateInventory.Neutral))
+        a.RoamingProducerRanks.Clear();
+        var neutrals=NativeCandidateInventory.For(NativeCandidateInventory.Neutral)
+            .Where(e=>e.IsValid&&Vector3.DistanceSquared(self,e.Position)<=TeamKnowledge.ObserverRange*TeamKnowledge.ObserverRange&&e.SubclassVData?.Name is "neutral_specimen_weak" or "neutral_drain_creature_weak")
+            .OrderBy(e=>Vector3.DistanceSquared(self,e.Position)).Take(12).ToArray();
+        for(int i=0;i<neutrals.Length;i++)
         {
-            if(!e.IsValid||Vector3.DistanceSquared(self,e.Position)>TeamKnowledge.ObserverRange*TeamKnowledge.ObserverRange)continue;
-            if(e.SubclassVData?.Name is not ("neutral_specimen_weak" or "neutral_drain_creature_weak"))continue;
-            if(offered++>=12)break;
+            var e=neutrals[i];a.RoamingProducerRanks[e.EntityHandle]=(i+(int)(a.Decision%(ulong)neutrals.Length))%neutrals.Length;
             a.Candidates.Add(e);
         }
     }
     static partial void PopulateRoamingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation)
     {
         if(!RoamingOptionsEnabled)return;
-        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);
-        if(pawn is{IsValid:true})
-        {
-            var shop=PhaseBuildPurchases.Observe(pawn,a.Life,a.Executor!=LeashMovementExecutor.Ours);
-            if(shop.Wallet is{} wallet)observation=observation with{UnspentSouls=PhaseFact(observation,wallet)};
-            if(shop.NextCost is{} cost)observation=observation with{NextItemCost=PhaseFact(observation,cost)};
-        }
         var paths=LaneGeometryCatalog.Current;
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
         var guardians=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="guardian"&&e.Lane==a.Lane).ToArray();
@@ -52,10 +46,10 @@ internal static partial class LeashingNativeController
         bool? noWave=null,noHero=null,ownSafe=null;
         if(ownWalker!=null)
         {
-            noWave=!threats.Any(e=>e.Kind=="Trooper"&&Vector3.Distance(e.Position,ownWalker.Position)<=30*RoamingUnitsPerMetre);
+            noWave=threats.Any(e=>e.Kind=="Trooper"&&Vector3.Distance(e.Position,ownWalker.Position)<=30*RoamingUnitsPerMetre)?false:null;
             // Admitted threats are positive evidence only; sensing readiness is not proof of absence.
-            noHero=!threats.Any(e=>e.Kind=="EnemyHero"&&Vector3.Distance(e.Position,ownWalker.Position)<=2500);
-            ownSafe=noWave==true&&noHero==true&&observation.Safety.State==PhaseSafetyState.Safe;
+            noHero=threats.Any(e=>e.Kind=="EnemyHero"&&Vector3.Distance(e.Position,ownWalker.Position)<=2500)?false:null;
+            ownSafe=noWave==false||noHero==false?false:null;
         }
         var threatened=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Lane!=a.Lane&&e.Alive==true)
             .FirstOrDefault(w=>threats.Any(t=>Vector3.Distance(t.Position,w.Position)<=Math.Max(w.StructureRange??1300,1300)));
@@ -82,16 +76,13 @@ internal static partial class LeashingNativeController
         if(!RoamingOptionsEnabled||a.PhaseObservation==null||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max))return;
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true})return;
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
-        foreach(var e in frame.AdmittedEntities)
-            if(e.Kind=="NeutralUnit"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.AttackEligibility|PolicyField.VisibleResources)&&e.NativeAttack==AttackKind.Gun&&a.Targets.Count<64)
-                a.Targets.Add(new(e.Handle,LeashTargetClass.Objective,PositionEstimate.From(e.Position,SourceId.Admission),e.VisibleHealth is{} n?K(n):default,GlobalVars.TickCount,
-                    PerceptionRange.InRange(pawn.EyePosition,e.Position,a.Range),default,true));
-        a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
         var paths=LaneGeometryCatalog.Current;
         var enemies=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true).ToArray();
         var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
+        var structures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true)
+            .Select(e=>new LaneStructure(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole)).ToArray();
         var obs=new RoamingObservation(true,gate.Phase>=GamePhase.ROAMING,GameRules.GameClock,hp,max,[]);
-        int candidate=0;
+        int candidate=0;var assessedOptions=new List<(RoamingAssessment Assessment,PhaseOption Option,ActivityKind Activity)>(24);
         bool Safe(Vector3 p,int lane)
         {
             float? lag=null;
@@ -101,9 +92,10 @@ internal static partial class LeashingNativeController
                 if(wave.Length>0)lag=wave.Max()-path.ProjectXY(p,a.Team).Progress;
             }
             float? nearby=allies.Length==0?null:allies.Min(e=>Vector3.Distance(e.Position,p));
-            bool strong=enemies.Any(e=>Vector3.Distance(e.Position,p)<=a.Range&&e.VisibleHealthFraction is not <.35f);
+            int? ownFarm=frame.Self.Hero?.Farm.NetWorth;
+            bool strong=enemies.Any(e=>Vector3.Distance(e.Position,p)<=a.Range&&ownFarm is>0&&e.Hero?.Farm.NetWorth is{} enemyFarm&&enemyFarm>ownFarm.Value*1.3f);
             var safety=PhaseSafeArea.Assess(new(lag,nearby,null,strong,null));
-            return safety.State==PhaseSafetyState.Safe&&!frame.AdmittedEntities.Any(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true&&Vector3.Distance(p,e.Position)<=Math.Max(1300,e.StructureRange??1300));
+            return safety.State==PhaseSafetyState.Safe&&StructureSafetyRules.MayOccupy(p,hp/max,a.Team,troops,structures);
         }
         void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false)
         {
@@ -111,10 +103,10 @@ internal static partial class LeashingNativeController
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete);
             var assessed=RoamingPolicy.Assess(obs,c);
             if(!assessed.Eligible)return;
-            // Snap is mechanical validation, no hidden policy observation. At most 12 offers/Plan.
-            var snap=Nav.GetNearestPoint(destination,maxDistance:250,hull:0);if(snap is not{} point)return;
-            var choice=new PositionChoice(true,candidate,PositionEstimate.From(point,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Known);
-            OfferPhasePlan(a,new(option,activity,choice,focus,focus!=0,assessed.Score,assessed.Reason,candidate));
+            float danger=ScoreStructurePoint(a,frame.Self.Position,destination).Total;
+            float healthCost=(1-hp/max)*8;
+            assessed=assessed with{Score=assessed.Score-danger-healthCost};
+            assessedOptions.Add((assessed,option,activity));
         }
         foreach(int lane in new[]{1,4,6})
         {
@@ -124,8 +116,11 @@ internal static partial class LeashingNativeController
             float progress=path.ProjectXY(wave.Position,a.Team).Progress;
             var point=path.AtProgress(MathF.Max(0,progress-300),a.Team);point.Z=wave.Position.Z;
             bool useful=troops.Any(t=>t.Team!=a.Team&&t.Lane==lane&&Vector3.Distance(t.Position,wave.Position)<=1800);
-            if(useful)Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOtherWave,ActivityKind.CatchWave,point,lane);
-            else Offer(RoamingOptionKind.SplitPush,PhaseOption.SplitPush,ActivityKind.PressureStructure,point,lane,opportunity:.8f);
+            int supported=allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=1200);
+            Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOtherWave,ActivityKind.CatchWave,point,lane,opportunity:(useful?1:.8f)/(1+supported));
+            var tower=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true)
+                .OrderBy(e=>Vector3.DistanceSquared(e.Position,wave.Position)).FirstOrDefault();
+            if(!useful&&tower!=null)Offer(RoamingOptionKind.SplitPush,PhaseOption.SplitPush,ActivityKind.PressureStructure,point,lane,tower.Handle,opportunity:1);
         }
         foreach(var walker in frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Alive==true))
         {
@@ -139,7 +134,6 @@ internal static partial class LeashingNativeController
         {
             var nearby=allies.Where(e=>Vector3.Distance(e.Position,enemy.Position)<=1300).ToArray();
             if(nearby.Length==0)continue;
-            var anchor=nearby.OrderBy(e=>Vector3.DistanceSquared(e.Position,frame.Self.Position)).First();
             var offset=frame.Self.Position-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700);
             var point=enemy.Position+offset;
             bool beatable=enemy.VisibleHealthFraction is{} fraction&&fraction<hp/max&&nearby.Length>=1;
@@ -172,7 +166,21 @@ internal static partial class LeashingNativeController
             var option=kind==RoamingOptionKind.SideCamp?PhaseOption.SideCamp:PhaseOption.OtherSafeCamp;
             Offer(kind,option,ActivityKind.FarmCamp,stand,nearestLane,first.Handle,.8f,encounter,true);
         }
-        if(PhaseBuildPurchases.Enabled&&gate.CanOffer(PhaseOption.BuyNextItem)&&PhaseBuildPurchases.Observe(pawn,a.Life,a.Executor!=LeashMovementExecutor.Ours).Ready)
-            OfferPhaseCandidate(a,PhaseOption.BuyNextItem,8,"AffordableNextPrescribedItem;NativePermissionRechecked",()=>PhaseBuildPurchases.Request(pawn,a.Life));
+        int snapAttempts=0,offered=0;
+        foreach(var option in assessedOptions.OrderByDescending(x=>x.Assessment.Score).ThenBy(x=>x.Assessment.Candidate.Id))
+        {
+            if(snapAttempts++>=3)break;
+            var assessed=option.Assessment;var c=assessed.Candidate;
+            if(Nav.GetNearestPoint(Vector(c.Destination),maxDistance:250,hull:0) is not{} point)continue;
+            var choice=new PositionChoice(true,(int)c.Id,PositionEstimate.From(point,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
+            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id)))offered++;
+        }
+        if(frame.Time>=memory.NextReceipt)
+        {
+            memory.NextReceipt=frame.Time+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ROAMING_OPTIONS",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,phase=gate.Phase.ToString(),clock=GameRules.GameClock,
+                scored=assessedOptions.Select(x=>new{kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,snapBudget=3,
+                campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune="Unavailable: punch consumer not yet validated",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
+        }
     }
 }

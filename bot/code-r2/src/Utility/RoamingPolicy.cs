@@ -33,12 +33,3 @@ public static class RoamingPolicy
         return new(c,true,score,"DeclaredOpportunityMinusTravelAndSurvivalCost");
     }
 }
-public static class BuildPurchasePolicy
-{
-    public static bool CanRequest(BuildPurchaseObservation o)=>o.Actor!=0&&o.Life!=0&&o.Controller!=0&&o.Item!=0&&o.Alive&&o.Cost>=800&&o.Wallet>=o.Cost&&o.NativeShopPermission&&o.CommandAvailable&&o.ImbueSupported;
-    public static bool Received(BuildPurchaseReceipt r)
-    {
-        var a=r.Before;var b=r.After;
-        return r.Dispatched&&CanRequest(a)&&b.Alive&&a.Actor==b.Actor&&a.Life==b.Life&&a.Controller==b.Controller&&a.Item==b.Item&&a.Cost==b.Cost&&b.Inventory>a.Inventory&&a.Wallet>b.Wallet&&a.Wallet-b.Wallet<=a.Cost;
-    }
-}

@@ -8,6 +8,3 @@ public sealed record RoamingCandidate(ulong Id, RoamingOptionKind Kind, WorldPoi
 public sealed record RoamingObservation(bool Enabled, bool RoamingUnlocked, double? MatchElapsed,
     float OwnHealth, float MaximumHealth, IReadOnlyList<RoamingCandidate> Candidates);
 public sealed record RoamingAssessment(RoamingCandidate Candidate, bool Eligible, float Score, string Reason);
-public sealed record BuildPurchaseObservation(uint Actor,uint Life,uint Controller,uint Item,int Cost,
-    int Wallet,int Inventory,bool Alive,bool NativeShopPermission,bool CommandAvailable,bool ImbueSupported);
-public sealed record BuildPurchaseReceipt(BuildPurchaseObservation Before, BuildPurchaseObservation After, bool Dispatched);

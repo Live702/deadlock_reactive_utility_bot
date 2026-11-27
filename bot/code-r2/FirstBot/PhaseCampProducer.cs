@@ -17,7 +17,7 @@ public sealed class PhaseCampProducer : N5PluginBase
     internal sealed class Memory
     {
         internal readonly Dictionary<(int Camp,int Slot),Member> Members=new();
-        internal uint Life;
+        internal uint Life;internal float NextReceipt;
     }
     protected override void OnStartupServerCore()
     {

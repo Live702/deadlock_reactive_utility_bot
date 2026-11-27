@@ -19,14 +19,4 @@ Check(!RoamingPolicy.Assess(f,C(RoamingOptionKind.OtherSafeCamp) with{RosterComp
 Check(!RoamingPolicy.Assess(f,C(RoamingOptionKind.Sinners) with{EncounterDamageUpper=null}).Eligible,"unknown sinner total");
 Check(!RoamingPolicy.Assess(f,C(RoamingOptionKind.Sinners) with{EncounterDamageUpper=1000}).Eligible,"strict health boundary");
 Check(!RoamingPolicy.Assess(f with{OwnHealth=1},C(RoamingOptionKind.OtherSafeCamp)).Eligible,"disengage before lethal");
-var b=new BuildPurchaseObservation(11,1,22,33,800,800,0,true,true,true,true);
-Check(BuildPurchasePolicy.CanRequest(b),"800 threshold");Check(!BuildPurchasePolicy.CanRequest(b with{Wallet=799}),"below price");
-Check(!BuildPurchasePolicy.CanRequest(b with{Cost=1600}),"actual tier");
-Check(!BuildPurchasePolicy.CanRequest(b with{CommandAvailable=false}),"unreachable parser");
-Check(!BuildPurchasePolicy.CanRequest(b with{NativeShopPermission=false}),"shop range");
-Check(BuildPurchasePolicy.Received(new(b,b with{Wallet=0,Inventory=1},true)),"receipt");
-Check(!BuildPurchasePolicy.Received(new(b,b,true)),"dispatch not purchase");
-Check(!BuildPurchasePolicy.Received(new(b,b with{Wallet=0,Inventory=1,Life=2},true)),"respawn join");
-Check(!BuildPurchasePolicy.Received(new(b,b with{Wallet=0,Inventory=1,Actor=12},true)),"actor join");
-Check(!BuildPurchasePolicy.Received(new(b,b with{Wallet=0,Inventory=1},false)),"refused dispatch");
-Console.WriteLine($"Roaming and purchase: {tests} PASS");
+Console.WriteLine($"Roaming: {tests} PASS");

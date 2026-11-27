@@ -35,6 +35,7 @@ internal static partial class LeashingNativeController
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
         internal readonly UtilitySelector Selector=new();internal readonly ParameterState Preview=new();
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
+        internal readonly Dictionary<uint,int> RoamingProducerRanks=new(12);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
         internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[9];internal readonly PositionScore[] PositionTrace=new PositionScore[9];
         internal readonly float[] ActivityTerms=new float[32*ActivityTraceTermCount]; // schema IDs1001..1009
@@ -187,9 +188,9 @@ internal static partial class LeashingNativeController
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
-            int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
+            int Group(CBaseEntity e)=>e.TeamNum==a.Team?(RoamingOptionsEnabled?3:2):e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:RoamingOptionsEnabled&&e.Schema is Schema.CNPC_TrooperNeutral?2:0;
             int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
-            if(RoamingOptionsEnabled&&x.Schema is Schema.CNPC_TrooperNeutral&&y.Schema is Schema.CNPC_TrooperNeutral){c=((x.EntityIndex+(int)(a.Decision%3))%3).CompareTo((y.EntityIndex+(int)(a.Decision%3))%3);if(c!=0)return c;}
+            if(RoamingOptionsEnabled&&x.Schema is Schema.CNPC_TrooperNeutral&&y.Schema is Schema.CNPC_TrooperNeutral){c=a.RoamingProducerRanks.GetValueOrDefault(x.EntityHandle).CompareTo(a.RoamingProducerRanks.GetValueOrDefault(y.EntityHandle));if(c!=0)return c;}
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
