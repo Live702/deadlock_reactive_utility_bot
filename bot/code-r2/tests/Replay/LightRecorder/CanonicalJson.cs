@@ -65,11 +65,6 @@ public static class LrPatch
         }
         return result;
     }
-    private static int Index(string text,int count)
-    {
-        if(text.Length==0||text.Length>1&&text[0]=='0'||text.Any(c=>c<'0'||c>'9')||!int.TryParse(text,out int n)||n>=count)throw new InvalidDataException("array index alias/out of range");
-        return n;
-    }
     private static void Keys(JsonElement obj,string[] required)
     {
         if(obj.ValueKind!=JsonValueKind.Object||!obj.EnumerateObject().Select(p=>p.Name).Order().SequenceEqual(required.Order()))throw new InvalidDataException("patch operation fields");
@@ -81,31 +76,31 @@ public static class LrPatch
         if(operations.ValueKind!=JsonValueKind.Array||operations.GetArrayLength()>4096)throw new InvalidDataException("patch operation bound");
         var root=JsonNode.Parse(before.GetRawText())??throw new InvalidDataException("logical packet root");
         var paths=new List<string[]>();
+        string? priorPath=null;
         foreach(var operation in operations.EnumerateArray())
         {
             string op=operation.GetProperty("op").GetString()!;
-            Keys(operation,op=="set"?["op","path","valueType","value"]:op=="remove"?["op","path","valueType"]:throw new InvalidDataException("unknown patch op"));
-            string[] path=Pointer(operation.GetProperty("path").GetString()!);
+            Keys(operation,op=="set"?["op","path","valueType","value"]:op=="remove"?["op","path"]:throw new InvalidDataException("unknown patch op"));
+            string rawPath=operation.GetProperty("path").GetString()!;
+            if(priorPath is not null&&Encoding.UTF8.GetBytes(priorPath).AsSpan().SequenceCompareTo(Encoding.UTF8.GetBytes(rawPath))>=0)throw new InvalidDataException("unsorted/duplicate patch path alias");
+            priorPath=rawPath;
+            string[] path=Pointer(rawPath);
             foreach(var previous in paths)
                 if(previous.Take(Math.Min(previous.Length,path.Length)).SequenceEqual(path.Take(Math.Min(previous.Length,path.Length))))throw new InvalidDataException("duplicate/overlapping patch path alias");
             paths.Add(path);JsonNode parent=root;
             for(int i=0;i<path.Length-1;i++)
-                parent=parent is JsonObject obj?obj[path[i]]??throw new InvalidDataException("missing/null patch parent"):
-                    parent is JsonArray array?array[Index(path[i],array.Count)]??throw new InvalidDataException("null array parent"):throw new InvalidDataException("scalar patch parent");
-            string leaf=path[^1];string kind=operation.GetProperty("valueType").GetString()!;
+                parent=parent is JsonObject obj?obj[path[i]]??throw new InvalidDataException("missing/null patch parent"):throw new InvalidDataException("scalar/array patch parent");
+            string leaf=path[^1];
             if(op=="set")
             {
-                var value=operation.GetProperty("value");if(LrCanonical.Kind(value)!=kind)throw new InvalidDataException("typed set mismatch");
+                var value=operation.GetProperty("value");string kind=operation.GetProperty("valueType").GetString()!;if(LrCanonical.Kind(value)!=kind)throw new InvalidDataException("typed set mismatch");
                 var node=JsonNode.Parse(value.GetRawText());
                 if(parent is JsonObject obj)obj[leaf]=node;
-                else if(parent is JsonArray array)array[Index(leaf,array.Count)]=node;
                 else throw new InvalidDataException("scalar set parent");
             }
             else
             {
                 if(parent is not JsonObject obj||!obj.TryGetPropertyValue(leaf,out var old))throw new InvalidDataException("remove missing member/array removal");
-                using var doc=JsonDocument.Parse(old?.ToJsonString()??"null");
-                if(LrCanonical.Kind(doc.RootElement)!=kind)throw new InvalidDataException("typed remove mismatch");
                 obj.Remove(leaf);
             }
         }
