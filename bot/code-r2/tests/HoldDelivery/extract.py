@@ -14,7 +14,7 @@ native=(root/paths[0]).read_text();delegation=(root/paths[1]).read_text();adapte
 full=block(native,'private static bool ApplyNativeAim(')
 delmethod=block(delegation,'private static bool ApplyDelegatedMovement(')
 delmethod=delmethod[:delmethod.index('        if(order.Action!=DelegationAction.None')]+ '\n_=cancelledBeforeMove;return true;\n}'
-start=native.index('        bool holdObserved=');end=native.index('        if(!running)',start)
+start=native.index('        bool holdObserved=');end=native.index('        if(CommandReceiptSampler.ShouldEmit',start)
 command='internal static void ExecuteCommandNative(Actor a,CCitadelPlayerPawn pawn,MetaBot.Model.ScalarCommandIntent intent,int tick,bool running,CCitadelUserCmdPB command) {var b=command.Base!;\n'+native[start:end]+'\n}'
 flag=next(line for line in delegation.splitlines() if 'private static readonly bool DelegationHoldExperiment=' in line)
 text='''// Exact production NativeAim frame method, delegated actuator prefix and final command composition slice.

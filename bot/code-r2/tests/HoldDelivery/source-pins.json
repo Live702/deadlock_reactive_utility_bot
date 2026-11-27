@@ -1,7 +1,7 @@
 {
-  "reason": "n2 shared interval: already-arrived Move cannot replenish separate retask quota; explicit movement outcome release",
+  "reason": "n1 explicit alive-dead-respawn command sequence; capture actual death cleanup and final receipt values",
   "sources": {
-    "FirstBot/LeashingNativeController.NativeAim.cs": "51f6844f33fb2f871f40d2bf23b38f99fad83b02a5097bb43b1db58036ef6059",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "0aef19a6880750b3cb6a6e426d40ba8404bcb16a109f63252cfe6781d3b43d71",
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
     "FirstBot/LeashingNativeController.HoldDelivery.cs": "dfe760231ae955f79eedae0bec7e17dc2d492fae6457f4ee3d56ea137b3ae918",
     "FirstBot/Movement/Legacy/HoldDeliveryState.cs": "9ec92b1c819dcc1cc7947189c57977454dd94ec72b08e22eac6ebb0822489517",

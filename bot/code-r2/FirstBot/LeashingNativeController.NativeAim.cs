@@ -142,9 +142,9 @@ internal static partial class LeashingNativeController
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
         if(holdJoined&&a.Executor==LeashMovementExecutor.Ours)ZeroHoldTranslation(command);
-        if(holdObserved)RecordHoldDelivery(a,pawn,"command",!holdJoined,b.Forwardmove,b.Leftmove,command);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
+        if(holdObserved)RecordHoldDelivery(a,pawn,"command",!holdJoined,b.Forwardmove,b.Leftmove,command);
         if(CommandReceiptSampler.ShouldEmit(a.Handle,"command-diagnostic",tick,new(a.Life,null,null,null,$"{running}:{receipt.Status}"),false,out long omittedCommands))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_COMMAND_RECEIPT",new{actor=a.Handle,command=a.NativeInputCalls,tick,phase="command",running,receipt,finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
         ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim

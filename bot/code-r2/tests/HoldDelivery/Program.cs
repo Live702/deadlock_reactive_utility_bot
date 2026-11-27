@@ -147,6 +147,38 @@ if(enabled)
  state.ObserveNative(true,true,false,"SCHED_BOT_IDLE",0,0,6);
  Check(state.ObserveNative(true,false,true,"SCHED_BOT_PUSH_LANE",0,0,7),"genuine outside-arrival handoff ends previous Hold scope");
 }
+if(enabled)
+{
+ foreach(var executor in Enum.GetValues<LeashMovementExecutor>())
+ {
+  var a=new Subject.Actor{Executor=executor};var pawn=new CCitadelPlayerPawn();var scratch=new CCitadelUserCmdPB();
+  GlobalVars.TickCount=200;GlobalVars.CurTime=200/64f;pawn.BotBrain!.Schedule="SCHED_BOT_IDLE";
+  Subject.Run(a,pawn,scratch,new(1,200,1,true,true,new(true,new(60,0,0)),FireRequested:true));
+  GlobalVars.TickCount=201;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";
+  Subject.Run(a,pawn,scratch,new(1,201,1,true,true,new(true,new(60,0,0)),FireRequested:true));
+  Check(pawn.BotBrain.Stops==2,"old life has consumed entry and one retask Stop before death");
+  var oldBrain=pawn.BotBrain;var oldScalar=new ScalarCommandIntent(201,203,true,1,1,0,0,0,1,1,0);
+  pawn.IsAlive=false;GlobalVars.TickCount=202;
+  var dead=new CCitadelUserCmdPB();dead.Base!.Forwardmove=500;dead.Base.Leftmove=-300;dead.Base.ButtonsPb!.Buttonstate1=8193;
+  // Apply's dead-pawn guard skips frame production; the actual consumer tail must
+  // revoke the old scalar lease and zero the stopped command, not renew Hold.
+  Subject.ExecuteCommandNative(a,pawn,oldScalar,202,false,dead);
+  Check(!a.HoldDelivery.Active&&!a.HoldDelivery.Fresh&&a.HoldDelivery.GapCommands==1,"death releases Hold immediately and counts the command gap");
+  Check(oldBrain.Stops==2&&oldBrain.Moves==0,"death cannot issue another Stop or hidden MoveTo");
+  Check(dead.Base.Forwardmove==0&&dead.Base.Leftmove==0&&dead.Base.ButtonsPb.Buttonstate1==0,"actual dead-command cleanup clears translation and fire");
+  a.Life=2;pawn.IsAlive=true;pawn.BotBrain=new Brain{EntityHandle=0x20000002,Schedule="SCHED_BOT_IDLE"};GlobalVars.TickCount=203;
+  var beforeFresh=new CCitadelUserCmdPB();Subject.ExecuteCommandNative(a,pawn,oldScalar,203,true,beforeFresh);
+  Check(pawn.BotBrain.Stops==0&&a.HoldDelivery.GapCommands==2,"respawn cannot reuse old-life command as a fresh Hold");
+  Subject.Run(a,pawn,scratch,new(1,203,1,true,true,new(true,new(60,0,0)),FireRequested:true));
+  var alive=new CCitadelUserCmdPB();alive.Base!.Viewangles!.Y=35;alive.Base.ButtonsPb!.Buttonstate1=8193;
+  Subject.ExecuteCommandNative(a,pawn,new ScalarCommandIntent(203,205,true,0,0,0,0,0,0,0,0),203,true,alive);
+  Check(pawn.BotBrain.Stops==1&&pawn.BotBrain.Moves==0,"fresh respawn Hold gets exactly one new entry Stop");
+  Check(alive.Base.Viewangles.Y==35&&alive.Base.ButtonsPb.Buttonstate1==8193,"respawn Hold preserves active native aim/fire with no facing MoveTo");
+  GlobalVars.TickCount=204;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";
+  Subject.Run(a,pawn,scratch,new(1,204,1,true,true,new(true,new(60,0,0)),FireRequested:true));
+  Check(pawn.BotBrain.Stops==2&&pawn.BotBrain.Moves==0,"respawn has its own single extra retask permit, never inherited quota");
+ }
+}
 var report=new{schema="hold-delivery-tests-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,scope="actual production Hold frame/Stop and command-filter methods plus lifecycle; actual native frame dispatch, delegated request prefix and final command composition executed"};
 int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true})+"\n");
 Console.WriteLine(JsonSerializer.Serialize(new{report.verdict,enabled,checks,failures=failures.Count}));

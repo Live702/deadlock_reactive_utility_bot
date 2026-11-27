@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "Mechanical shared Stop owner API preparation only; L4 binding pending",
+  "reviewReason": "Hold command diagnostic after dead cleanup only; utility prefix unchanged",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",
@@ -30,7 +30,7 @@
     "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
     "FirstBot/LeashingNativeController.HoldDelivery.cs": "dfe760231ae955f79eedae0bec7e17dc2d492fae6457f4ee3d56ea137b3ae918",
     "FirstBot/LeashingNativeController.HotStove.cs": "e4264b7a8f0fd36f0827d64e8b0fce2780931fc80292d909aaa51be930373da1",
-    "FirstBot/LeashingNativeController.NativeAim.cs": "51f6844f33fb2f871f40d2bf23b38f99fad83b02a5097bb43b1db58036ef6059",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "0aef19a6880750b3cb6a6e426d40ba8404bcb16a109f63252cfe6781d3b43d71",
     "FirstBot/LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173",
     "FirstBot/LeashingNativeController.Structures.cs": "a3c181f6613f33ad5373bd1fc05195ba243fc176bb512c1b8b7b3059b5a22b67",
     "FirstBot/LeashingNativeController.cs": "9c8e328b71faf95a36bf1ba17fbf144942e60c2e5f6cb369d6438beefebcc4e1",
