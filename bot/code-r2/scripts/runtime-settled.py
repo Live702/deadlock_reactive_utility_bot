@@ -281,7 +281,7 @@ def main():
     if PROFILE.get('runNumber') in (57,58,59,60):env.update(N5_TOWER_TRADE_FIX='1',N5_TOWER_TRADE_GAME_BUILD='6875',N5_PROJECTED_TOWER_KILL='1')
     if PROFILE.get('runNumber') in (58,59,60):env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
     if PROFILE.get('runNumber') in (59,60):env['N5_M1_SIX_V_SIX']='1'
-    if PROFILE.get('runNumber')==60:env['N5_RUN60_OBSERVATIONS']='1'
+    if PROFILE.get('runNumber')==60:env.update(N5_RUN60_OBSERVATIONS='1',N5_PHASE_GATE='1',N5_LANING_PUSH_DOCTRINE='1')
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
