@@ -47,7 +47,10 @@ internal static partial class LeashingNativeController
         var pawn=controller.GetHeroPawn();
         if(pawn is not{IsValid:true,IsAlive:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
             ||a.Controller!=controller.EntityHandle||a.Life!=seat.Life||a.Executor!=LeashMovementExecutor.Ours)return;
-        bool current=a.OwnArrivalObservedTick==GlobalVars.TickCount;
+        bool current=MetaBot.Movement.Legacy.OwnArrivalInhibit.AttemptFrameIsFresh(a.OwnArrivalObservedTick,GlobalVars.TickCount,
+                a.OwnArrivalLeaseLife,a.Life,a.OwnArrivalLeaseEpoch,a.Port.Parameters.Epoch)
+            &&a.Port.Command.Actor==a.Handle&&a.Port.Command.Tick==a.OwnArrivalObservedTick
+            &&a.Port.Command.Epoch==a.OwnArrivalLeaseEpoch;
         if(!current){a.OwnArrivalAttemptUnknown++;return;}
         if(!a.OwnArrivalInhibited||a.OwnArrivalCommandFreshness.CurrentLife==a.Life&&a.OwnArrivalCommandFreshness.Released)return;
         a.OwnArrivalAttemptObservations++;
@@ -62,6 +65,8 @@ internal static partial class LeashingNativeController
         a.NextOwnArrivalAttemptDiagnostic=GlobalVars.CurTime+1;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ARRIVAL_ATTEMPT",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
             tick=GlobalVars.TickCount,time=GlobalVars.CurTime,inhibited=true,current,
+            observedFrameTick=a.OwnArrivalObservedTick,observedFrameLag=GlobalVars.TickCount-a.OwnArrivalObservedTick,
+            observedLife=a.OwnArrivalLeaseLife,observedEpoch=a.OwnArrivalLeaseEpoch,
             holdRequested=a.Port.Command.HoldOnly,intentEpoch=a.Port.Command.Epoch,intentLife=a.OwnArrivalIntentLife,
             held,changed,scroll,alreadyBlocked=(ulong)e.BlockedButtons,forced=(ulong)e.ForcedButtons,
             observations=a.OwnArrivalAttemptObservations,unknownPhase=a.OwnArrivalAttemptUnknown,

@@ -8,6 +8,11 @@ internal static class OwnArrivalInhibit
     internal const float MechanicalRadius=25;
     internal const ulong RecoveryMask=2UL|(1UL<<48)|(1UL<<44); // Jump, Mantle, Innate1; SDK d210ecf2.
     internal static ulong ObservedRecoveryBits(ulong held,ulong changed,ulong scroll)=>(held|changed|scroll)&RecoveryMask;
+    internal static bool AttemptFrameIsFresh(int observedTick,int tick,uint observedLife,uint life,ulong observedEpoch,ulong epoch)
+    {
+        long age=(long)tick-observedTick;
+        return observedTick>=0&&age is >=0 and <=1&&observedLife!=0&&observedLife==life&&observedEpoch==epoch;
+    }
     internal static bool CommandIsFresh(bool fresh,int decisionTick,int lifeStartedTick,uint intentLife,uint life)
         =>fresh&&decisionTick>=lifeStartedTick&&intentLife==life;
     internal static Vector2? CommandOverride(bool running,bool released,bool fresh,Vector2 world)
