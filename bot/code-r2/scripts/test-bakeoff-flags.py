@@ -10,5 +10,5 @@ class Tests(unittest.TestCase):
   with self.assertRaises(RuntimeError):h.configure_bakeoff_flags({},True,False,False,False)
  def test_forward_and_proof(self):
   self.assertIn('N5_RETREAT_LEG_SNAP',h.ENV_KEYS);self.assertIn('N5_TRADE_EXPOSURE_DISCOUNT',h.ENV_KEYS)
-  text=Path(__file__).with_name('runtime-6871.py').read_text();self.assertLess(text.index('configure_bakeoff_flags(env,a.'),text.index("env['WSLENV']=':'.join(filter"));self.assertIn('effectiveN5={k:v',text)
+  text=Path(__file__).with_name('runtime-6871.py').read_text().split('def main():',1)[1];self.assertLess(text.index('configure_bakeoff_flags(env,a.'),text.index("env['WSLENV']=':'.join(filter"));self.assertIn('effectiveN5={k:v',text)
 if __name__=='__main__':unittest.main()
