@@ -65,7 +65,6 @@ for row in rows:
   pinvalues=json.loads(originalpins)
   for name in pinvalues['files']:pinvalues['files'][name]=hashlib.sha256((tree/name).read_bytes()).hexdigest()
   pins.write_text(json.dumps(pinvalues,indent=2))
-  (tree/'tests/Replay/Production/Subject.Generated.cs').unlink(missing_ok=True)
   regeneration=subprocess.run(['python3',str(tree/'tests/Replay/Production/extract.py'),'--review-repin','--reason','isolated mutation '+row['id']],capture_output=True,text=True)
   if regeneration.returncode:raise RuntimeError(regeneration.stdout+regeneration.stderr)
   if row['gate']=='EI-boundary':
@@ -99,7 +98,6 @@ for row in rows:
  except Exception as error:result['error']=str(error)
  finally:
   target.write_text(original);pins.write_text(originalpins);helper.write_text(originalhelper)
-  (tree/'tests/Replay/Production/Subject.Generated.cs').unlink(missing_ok=True)
  results.append(result);print(row['id'],result['verdict'],flush=True)
 clean_source()
 source_after=source_hash()
