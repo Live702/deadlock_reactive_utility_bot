@@ -1,0 +1,16 @@
+{
+  "schema": "identity-lifetime-mm-v1",
+  "rows": [
+    {
+      "id": "I01",
+      "file": "FirstBot/LeashFiringAuthority.cs",
+      "anchor": "if(identityTick!=tick){identities.Clear();handles.Clear();identityTick=tick;}",
+      "replace": "if(identityTick!=tick){identityTick=tick;}",
+      "gate": "parity",
+      "origin": "n2 21.07 new match-long binding identity leak",
+      "expected": "KILL",
+      "scenario": "1024 same-tick handles then 4096 tick changes, including rewinds",
+      "measure": "map cardinality and opaque identity freshness"
+    }
+  ]
+}

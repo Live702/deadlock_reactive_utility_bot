@@ -14,10 +14,16 @@ internal static class LeashFiringAuthority
     {
         private readonly Dictionary<uint,Bot.Contracts.RaySubjectKey> identities=new();
         private readonly Dictionary<Bot.Contracts.RaySubjectKey,uint> handles=new();
+        private int? identityTick;
+        private ulong nextIdentity;
+        // These keys only serve the current-tick ray cache. Retain no match-long handle history.
+        // Monotonic opaque IDs also prevent a prior tick's key from aliasing a new handle.
         internal Bot.Contracts.RaySubjectKey Identify(uint handle)
         {
+            int tick=GlobalVars.TickCount;
+            if(identityTick!=tick){identities.Clear();handles.Clear();identityTick=tick;}
             if(identities.TryGetValue(handle,out var value))return value;
-            value=new((ulong)identities.Count+1);
+            value=new(++nextIdentity);
             identities.Add(handle,value);handles.Add(value,handle);return value;
         }
         public bool TrySpend(Bot.Contracts.RaySubjectKey observer,Bot.Contracts.EngineTick tick) =>

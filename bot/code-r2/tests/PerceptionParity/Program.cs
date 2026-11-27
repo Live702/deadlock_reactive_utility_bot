@@ -145,16 +145,32 @@ internal static class Program
         }
         return new{failures,scope="G04 DIAGNOSTIC ONLY: cached planning proposal for Shot trace; no decision/fire/focus kill credited",rows};
     }
-    private static object IdentityGrowth()
+    private static object IdentityGrowth(out int failures)
     {
         var binding=typeof(CurrentStep3.LeashFiringAuthority).GetField("Binding",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
-        var identities=(System.Collections.IDictionary)binding.GetType().GetField("identities",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(binding)!;
+        var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+        var identities=(System.Collections.IDictionary)binding.GetType().GetField("identities",flags)!.GetValue(binding)!;
+        var handles=(System.Collections.IDictionary)binding.GetType().GetField("handles",flags)!.GetValue(binding)!;
         int before=identities.Count;NativeValues.Reset();TeamKnowledge.Reset([1]);GlobalVars.TickCount=8_000_000;GlobalVars.CurTime=8_000_000;
         DeveloperPerception.Enabled=true;DeveloperPerception.FieldOfView=90;LeashAiGuard.NativeAim=true;
         var pawn=new CCitadelPlayerPawn{EntityHandle=1,EyePosition=default};NativeValues.Pawn=pawn;
+        // Same tick preserves all keys required by that tick's exact ray cache.
         for(uint i=0;i<1024;i++)CurrentStep3.LeashFiringAuthority.Observe(pawn,new(){EntityHandle=1_000_000+i,Position=new(100,0,0)},out _);
-        return new{before,after=identities.Count,added=identities.Count-before,uniqueNewHandles=1024,NativeValues.Calls.Count,
-            status="KNOWN RESIDUAL: binding identity maps retain handles until binding teardown; no eviction is claimed"};
+        int sameTick=identities.Count;failures=sameTick==1025&&handles.Count==sameTick?0:1;
+        object previous=identities[(uint)1]!;int maxAcrossTicks=0;
+        for(uint i=0;i<4096;i++)
+        {
+            // Include a clock rewind: tick equality, not monotonic time, defines the lifetime.
+            GlobalVars.TickCount=i%2==0?8_000_001+(int)i:7_000_000+(int)i;
+            GlobalVars.CurTime=8_000_001+i;
+            CurrentStep3.LeashFiringAuthority.Observe(pawn,new(){EntityHandle=2_000_000+i,Position=new(100,0,0)},out _);
+            maxAcrossTicks=Math.Max(maxAcrossTicks,identities.Count);
+            if(identities.Count!=2||handles.Count!=2||Equals(previous,identities[(uint)1]))failures++;
+            previous=identities[(uint)1]!;
+        }
+        return new{verdict=failures==0?"PASS":"DIVERGED",failures,before,sameTick,maxAcrossTicks,after=identities.Count,
+            uniqueNewHandles=5120,ticks=4097,NativeValues.Calls.Count,
+            policy="Both identity maps clear at each tick change, matching legacy ray-cache lifetime; opaque IDs never reuse"};
     }
     private static object RangeCases()
     {
@@ -197,7 +213,7 @@ internal static class Program
         bool layer=typeof(LeashTargetProducer).GetMethods().SelectMany(m=>m.GetParameters()).Any(p=>p.ParameterType==typeof(TargetRangeObservation).MakeByRefType());
         if(allowed==0||hits==0||!layer)failures++;
         var diagnostic=DiagnosticCases();using var diagnosticCheck=JsonDocument.Parse(Canonical(diagnostic));failures+=diagnosticCheck.RootElement.GetProperty("failures").GetInt32();
-        var growth=IdentityGrowth();
+        var growth=IdentityGrowth(out int identityFailures);failures+=identityFailures;
         var result=new{schema="perception-side-by-side-v1",verdict=failures==0?"PASS":"DIVERGED",failures,scenarios=rows.Count,observations,allowed,cacheReuses=hits,port,range,diagnostic,identityGrowth=growth,layeringContractObservation=layer,
             scope="exact legacy/current authority and legacy range/producer; real SharedTraceBudget and permit composition; native values doubled, no game execution",results=rows};
         int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],Canonical(result)+"\n");

@@ -1,6 +1,6 @@
 {
   "schema": "real-controller-source-pins-v2",
-  "reviewReason": "full12-case actual-controller G02 neutrality coverage, unchanged policy/golden",
+  "reviewReason": "Current-tick identity lifetime only; no utility decision changes",
   "files": {
     "FirstBot/Decision/Activities/ActivityRunner.cs": "4ef49514e0d1a292326ee04129933ae648c16871ac030654e9a08f0b6783e60f",
     "FirstBot/Decision/Activities/LeashActivityScoring.cs": "bae22cfeb64d3b6ef3cc05c3a8446d7e515128856edc6dd58a500f3f9b5fba46",

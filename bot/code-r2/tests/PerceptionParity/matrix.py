@@ -3,12 +3,12 @@ from pathlib import Path
 import sys,argparse,json,subprocess,tempfile,os
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from MutationSandbox import require_disposable
-p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--only',nargs='*');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--only',nargs='*');p.add_argument('--suite',choices=['mm34','identity'],default='mm34');a=p.parse_args()
 require_disposable(__file__)
 r=Path(__file__).resolve().parents[2];here=Path(__file__).resolve().parent;scratch=Path(tempfile.mkdtemp(prefix='mm34-results-'))
 env=dict(os.environ,DOTNET_CLI_HOME='/tmp/n7-twelve-build-cli',DOTNET_CLI_TELEMETRY_OPTOUT='1');dotnet='/home/{username}/.dotnet/dotnet'
 def call(args):return subprocess.run(args,cwd=r,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-rows=json.loads((here/'mm34-v1.json').read_text())['rows'];selected=[x for x in rows if not a.only or x['id'] in a.only]
+rows=json.loads((here/('mm34-v1.json' if a.suite=='mm34' else 'identity-mm-v1.json')).read_text())['rows'];selected=[x for x in rows if not a.only or x['id'] in a.only]
 replay=r/'tests/Replay/bin/Release/net10.0/Replay.dll'
 def command(*args):
  value=call([dotnet,str(replay),*map(str,args)])
@@ -60,5 +60,5 @@ for row in selected:
   target.write_bytes(original)
   for file,data in audit.items():file.write_bytes(data)
  results.append(result);print(json.dumps({k:v for k,v in result.items() if k not in ['output','comparisons']}),flush=True)
-report={'schema':'mm34-parity-results-v1','testedSourcePin':json.loads((r/'.mutation-sandbox.json').read_text())['revision'],'verdict':'PASS' if all(x['status'] in ['KILLED','DIAGNOSTIC_KILLED','EQUIV_SENTINEL_PASS'] for x in results) else 'HELD','rows':results,'listedRows':len(rows),'scope':'native-free legacy/current firing/range, actual shared budget; controller G rows separately gated','scratch':str(scratch)}
+report={'schema':'mm34-parity-results-v1','suite':a.suite,'testedSourcePin':json.loads((r/'.mutation-sandbox.json').read_text())['revision'],'verdict':'PASS' if all(x['status'] in ['KILLED','DIAGNOSTIC_KILLED','EQUIV_SENTINEL_PASS'] for x in results) else 'HELD','rows':results,'listedRows':len(rows),'scope':'native-free legacy/current firing/range, actual shared budget; controller G rows separately gated','scratch':str(scratch)}
 a.output.write_text(json.dumps(report,indent=2)+'\n');raise SystemExit(0 if report['verdict']=='PASS' else 1)
