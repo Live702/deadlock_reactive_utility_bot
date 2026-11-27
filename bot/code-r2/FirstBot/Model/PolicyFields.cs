@@ -1,6 +1,6 @@
 namespace MetaBot.Model;
 [Flags]
-public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleResources=8192,VisibleStructureTarget=16384,StructureWindup=32768,ExactHeroResources=65536 }
+public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleResources=8192,VisibleStructureTarget=16384,StructureWindup=32768,ExactHeroResources=65536,EndingObjective=131072 }
 public static class PolicyFields
 {
     public static int? VisibleHealthIfAdmitted(ObservedEntity entity)
@@ -25,6 +25,7 @@ public static class PolicyFields
             HeroHealthSample=f.HasFlag(PolicyField.VisibleResources)&&f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.HeroHealthSample:null,
             StructureTargetsSelf=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTargetsSelf:null,StructureTankedByFriendly=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTankedByFriendly:null,
             StructureWindup=f.HasFlag(PolicyField.StructureWindup)?e.StructureWindup:null,
+            EndingObjective=f.HasFlag(PolicyField.EndingObjective)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.EndingObjective:null,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,
             FieldSources=e.FieldSources,Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
     }
