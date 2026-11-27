@@ -20,128 +20,128 @@
         -2384.3052,
         259.24982
       ],
-      "source": "recorded native hull0 snap21/area31514 from s08-004-18 and run36 birth; fresh twelve validation required"
+      "source": "recorded native hull0 snap21/area31514; revalidated twelve-recorded-validate line12; fresh validation required"
     },
     {
       "team": 2,
       "lane": 1,
       "ordinal": 1,
       "xyz": [
-        -9472,
-        -2696,
-        251.03143
+        -7953.378,
+        -2563.2888,
+        259.24982
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line90154, candidate2; all-seat replay; fresh native validation required"
     },
     {
       "team": 3,
       "lane": 1,
       "ordinal": 0,
       "xyz": [
-        -7280,
-        2424,
-        251.28125
+        -7124.593,
+        2361.9756,
+        249.65782
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line96713, candidate6; all-seat replay; fresh native validation required"
     },
     {
       "team": 3,
       "lane": 1,
       "ordinal": 1,
       "xyz": [
-        -7009.129778311164,
-        2482.821592718288,
-        248.28125
+        -6938.0757,
+        2564.9365,
+        241.61485
       ],
-      "source": "NEW GuardianApproach 950u seed; birth approval and runtime snap required"
+      "source": "recorded run36 hull0 native position snap; line29142, candidate7; all-seat replay; fresh native validation required"
     },
     {
       "team": 2,
       "lane": 4,
       "ordinal": 0,
       "xyz": [
-        1880,
-        -2032,
-        379.03125
+        71.02067,
+        -2336.9988,
+        379.2497
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line92, candidate1; all-seat replay; fresh native validation required"
     },
     {
       "team": 2,
       "lane": 4,
       "ordinal": 1,
       "xyz": [
-        1880,
-        -2512,
-        379.03125
+        -52.911674,
+        -2581.4019,
+        382.0583
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line97725, candidate1; all-seat replay; fresh native validation required"
     },
     {
       "team": 3,
       "lane": 4,
       "ordinal": 0,
       "xyz": [
-        -1880,
-        1952,
-        379.03125
+        -1028.9614,
+        2107.1475,
+        387.24976
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line30636, candidate7; all-seat replay; fresh native validation required"
     },
     {
       "team": 3,
       "lane": 4,
       "ordinal": 1,
       "xyz": [
-        -1880,
-        2432,
-        379.03125
+        -1311.5015,
+        2604.5728,
+        387.24976
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line27147, candidate7; all-seat replay; fresh native validation required"
     },
     {
       "team": 2,
       "lane": 6,
       "ordinal": 0,
       "xyz": [
-        7217,
-        -2502.6,
-        261.11
+        7216.983,
+        -2502.7195,
+        261.11816
       ],
-      "source": "existing approved birth pin"
+      "source": "recorded run36 hull0 native position snap; line121, candidate0; all-seat replay; fresh native validation required"
     },
     {
       "team": 2,
       "lane": 6,
       "ordinal": 1,
       "xyz": [
-        7037.0586,
-        -2736.1926,
-        263.05106
+        7037.6807,
+        -2735.7212,
+        263.04825
       ],
-      "source": "accepted ground anchor snap81; NEW birth approval required"
+      "source": "recorded run36 hull0 native position snap; line70436, candidate2; all-seat replay; fresh native validation required"
     },
     {
       "team": 3,
       "lane": 6,
       "ordinal": 0,
       "xyz": [
-        9448,
-        1576,
-        251.0314
+        8197.32,
+        2261.1638,
+        252.20184
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line222, candidate1; all-seat replay; fresh native validation required"
     },
     {
       "team": 3,
       "lane": 6,
       "ordinal": 1,
       "xyz": [
-        9648,
-        2536,
-        251.0314
+        7971.9097,
+        2547.2222,
+        252.83192
       ],
-      "source": "NEW fixed geometry-cleared proposal; native hull0 snap and initial lane proximity UNVERIFIED; not a runtime search"
+      "source": "recorded run36 hull0 native position snap; line19156, candidate7; all-seat replay; fresh native validation required"
     }
   ],
   "workerCapacity": 1024,

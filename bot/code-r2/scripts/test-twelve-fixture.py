@@ -29,6 +29,15 @@ class Tests(unittest.TestCase):
  def test_context_layout_unchanged(self):
   s=(ROOT/'FirstBot/LeashingNativeController.cs').read_text();context=s.split('private static void EmitContext',1)[1].split('internal static void EndFrame',1)[0]
   self.assertNotIn('TwelveFixtureRuntime.Enabled',context);self.assertIn('values[16]=position.X',context)
+ def test_validate_all_exits_before_creation(self):
+  fixture=(ROOT/'FirstBot/FirstBot.TwelveFixture.cs').read_text()
+  summary=fixture.index('"N5_TWELVE_SNAP_VALIDATION_COMPLETE"')
+  self.assertLess(summary,fixture.index('var pawn=Bots.Add('))
+  completion=fixture[summary:fixture.index('// Reconcile initialization',summary)]
+  self.assertIn('created=0',completion);self.assertIn('ready12=false',completion)
+  self.assertIn('Server.ExecuteCommand("quit");return false;',completion)
+  self.assertIn('if(!validateAll)throw rejection;',fixture)
+  self.assertIn('twelveSnapFailures++;twelveSnapIndex++;return false;',fixture)
  def test_birth_team_is_explicit_and_unknown_not_exempt(self):
   fixture=(ROOT/'FirstBot/FirstBot.TwelveFixture.cs').read_text();geometry=(ROOT/'FirstBot/TwelveBirthGeometry.cs').read_text()
   self.assertIn('uint pawn,int birthTeam)',geometry)

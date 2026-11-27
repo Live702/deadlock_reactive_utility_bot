@@ -5,7 +5,24 @@ using MetaBot.Model;
 if(args is ["--geometry-replay",var input,var output]){RetainedGeometryReplay.Run(input,output);return;}
 if(args is ["--birth-preflight",var captured,var profile,var report]){RetainedGeometryReplay.RunProfile(captured,profile,report);return;}
 if(args is ["--recorded-birth",var captureFile,var profileFile,var reportFile]){RecordedBirthReplay.Run(captureFile,profileFile,reportFile);return;}
+if(args is ["--recorded-roster",var captureRoster,var profileRoster,var provenance,var contextRoot,var reportRoster]){RecordedRosterReplay.Run(captureRoster,profileRoster,provenance,contextRoot,reportRoster);return;}
 int checks=0;void Check(bool ok,string why){checks++;if(!ok)throw new Exception(why);}
+var birthLane=new LaneGeometry(1,2,new[]{Vector3.Zero,new Vector3(2000,0,0)},"synthetic guard boundaries");
+var birthGuardian=new Vector3(1000,0,0);
+ActorGroundReference BirthGround(float y)=>new(250,new Dictionary<int,ActorGroundLane>{[1]=new(new[]{new NativeRailChord(new(0,y,0),new(2000,y,0))},new Dictionary<int,float>(),Array.Empty<GroundLevelAnchor>())});
+string? BirthFailure(Vector3 seed,Vector3? snap,float railY=10000)=>FixedBirthSnapChecks.Failure(seed,snap,birthLane,2,birthGuardian,BirthGround(railY),1);
+Check(BirthFailure(Vector3.Zero,null)=="snap-unavailable","missing snap keeps first veto");
+Check(BirthFailure(Vector3.Zero,new Vector3(51,0,0))=="snap-displacement-exceeds-50","displacement veto retained");
+Check(BirthFailure(Vector3.Zero,new Vector3(50,0,0))==null,"exact50 displacement remains accepted");
+Check(BirthFailure(new(851,0,0),new Vector3(851,0,0))=="own-side","own-side veto retained");
+Check(BirthFailure(new(850,0,0),new Vector3(850,0,0))==null,"exact own-side margin accepted");
+Check(BirthFailure(Vector3.Zero,Vector3.Zero,100)=="rail-clearance","exact100 rail distance vetoed");
+Check(BirthFailure(Vector3.Zero,Vector3.Zero,101)==null,"rail distance above100 accepted");
+Check(BirthFailure(new(0,0,151),new Vector3(0,0,151))=="guardian-height","height veto retained");
+Check(BirthFailure(new(0,0,150),new Vector3(0,0,150))==null,"exact150 height accepted");
+Check(BirthFailure(Vector3.Zero,new Vector3(1000,0,151),0)=="snap-displacement-exceeds-50","displacement precedes remaining failures");
+Check(BirthFailure(new(1000,0,151),new Vector3(1000,0,151),0)=="own-side","own-side precedes rail/height");
+Check(BirthFailure(new(0,0,151),new Vector3(0,0,151),0)=="guardian-height","3D rail distance remains unchanged");
 var six=LeashingFixture.Seats.ToArray();var seats=LeashingFixture.TwelveSeats.ToArray();
 Check(six.Length==6&&six.All(s=>s.Ordinal==0)&&six.All(s=>s.Mode==$"leash-{s.Team}-{s.Lane}"),"legacy six labels/cardinality unchanged");
 Check(seats.Length==12&&seats.Distinct().Count()==12&&seats.Select(s=>s.Mode).Distinct().Count()==12,"12 typed seats and unique external modes");

@@ -1,0 +1,385 @@
+{
+  "scope": "retained native query RESULTS, no offline re-execution of engine queries",
+  "modelSourceCommit": "615372d",
+  "querySource": "FirstBot/LeashingNativeController.cs PreparePoints; position receipt candidate point is assigned from GetNearestPoint hull0 result",
+  "rows": [
+    {
+      "team": 2,
+      "lane": 1,
+      "ordinal": 0,
+      "point": {
+        "x": -8167.92,
+        "y": -2384.3052,
+        "z": 259.24982
+      },
+      "evidence": {
+        "source": "bot/logs/twelve-recorded-validate-2026.11.26-15.56.55-evidence-completions.jsonl.diagnostics.log",
+        "sourceSha256": "caa34a8695542053b4524aed0200652d872e0f31e2781a7a5a00c2e69b497ab0",
+        "line": 12,
+        "kind": "N5_TWELVE_BIRTH_SNAP",
+        "nativeHull": 0,
+        "point": {
+          "x": -8167.92,
+          "y": -2384.3052,
+          "z": 259.24982
+        }
+      },
+      "ownSideMargin": 547.86523,
+      "railDistance": 541.9935,
+      "heightDifference": 11.218384,
+      "displacement": 0
+    },
+    {
+      "team": 2,
+      "lane": 1,
+      "ordinal": 1,
+      "point": {
+        "x": -7953.378,
+        "y": -2563.2888,
+        "z": 259.24982
+      },
+      "evidence": {
+        "team": 2,
+        "lane": 1,
+        "point": {
+          "x": -7953.378,
+          "y": -2563.2888,
+          "z": 259.24982
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 90154,
+        "candidate": 2,
+        "actor": 1957202635,
+        "tick": 19356,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 848.24414,
+      "railDistance": 571.46173,
+      "heightDifference": 11.218384,
+      "displacement": 0
+    },
+    {
+      "team": 3,
+      "lane": 1,
+      "ordinal": 0,
+      "point": {
+        "x": -7124.593,
+        "y": 2361.9756,
+        "z": 249.65782
+      },
+      "evidence": {
+        "team": 3,
+        "lane": 1,
+        "point": {
+          "x": -7124.593,
+          "y": 2361.9756,
+          "z": 249.65782
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 96713,
+        "candidate": 6,
+        "actor": 1822198484,
+        "tick": 20580,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 649.7578,
+      "railDistance": 559.0751,
+      "heightDifference": 1.3765717,
+      "displacement": 0
+    },
+    {
+      "team": 3,
+      "lane": 1,
+      "ordinal": 1,
+      "point": {
+        "x": -6938.0757,
+        "y": 2564.9365,
+        "z": 241.61485
+      },
+      "evidence": {
+        "team": 3,
+        "lane": 1,
+        "point": {
+          "x": -6938.0757,
+          "y": 2564.9365,
+          "z": 241.61485
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 29142,
+        "candidate": 7,
+        "actor": 1822198484,
+        "tick": 6739,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 906.6211,
+      "railDistance": 574.3448,
+      "heightDifference": 6.666397,
+      "displacement": 0
+    },
+    {
+      "team": 2,
+      "lane": 4,
+      "ordinal": 0,
+      "point": {
+        "x": 71.02067,
+        "y": -2336.9988,
+        "z": 379.2497
+      },
+      "evidence": {
+        "team": 2,
+        "lane": 4,
+        "point": {
+          "x": 71.02067,
+          "y": -2336.9988,
+          "z": 379.2497
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 92,
+        "candidate": 1,
+        "actor": 2232486606,
+        "tick": 93,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 520.7412,
+      "railDistance": 645.8442,
+      "heightDifference": 3.2184448,
+      "displacement": 0
+    },
+    {
+      "team": 2,
+      "lane": 4,
+      "ordinal": 1,
+      "point": {
+        "x": -52.911674,
+        "y": -2581.4019,
+        "z": 382.0583
+      },
+      "evidence": {
+        "team": 2,
+        "lane": 4,
+        "point": {
+          "x": -52.911674,
+          "y": -2581.4019,
+          "z": 382.0583
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 97725,
+        "candidate": 1,
+        "actor": 2232486606,
+        "tick": 20763,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 801.57324,
+      "railDistance": 641.9886,
+      "heightDifference": 6.0270386,
+      "displacement": 0
+    },
+    {
+      "team": 3,
+      "lane": 4,
+      "ordinal": 0,
+      "point": {
+        "x": -1028.9614,
+        "y": 2107.1475,
+        "z": 387.24976
+      },
+      "evidence": {
+        "team": 3,
+        "lane": 4,
+        "point": {
+          "x": -1028.9614,
+          "y": 2107.1475,
+          "z": 387.24976
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 30636,
+        "candidate": 7,
+        "actor": 953649879,
+        "tick": 7055,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 217.75098,
+      "railDistance": 1144.8925,
+      "heightDifference": 11.218506,
+      "displacement": 0
+    },
+    {
+      "team": 3,
+      "lane": 4,
+      "ordinal": 1,
+      "point": {
+        "x": -1311.5015,
+        "y": 2604.5728,
+        "z": 387.24976
+      },
+      "evidence": {
+        "team": 3,
+        "lane": 4,
+        "point": {
+          "x": -1311.5015,
+          "y": 2604.5728,
+          "z": 387.24976
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 27147,
+        "candidate": 7,
+        "actor": 953649879,
+        "tick": 6353,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 518.4092,
+      "railDistance": 1451.0472,
+      "heightDifference": 11.218506,
+      "displacement": 0
+    },
+    {
+      "team": 2,
+      "lane": 6,
+      "ordinal": 0,
+      "point": {
+        "x": 7216.983,
+        "y": -2502.7195,
+        "z": 261.11816
+      },
+      "evidence": {
+        "team": 2,
+        "lane": 6,
+        "point": {
+          "x": 7216.983,
+          "y": -2502.7195,
+          "z": 261.11816
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 121,
+        "candidate": 0,
+        "actor": 4194306769,
+        "tick": 101,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 574.63574,
+      "railDistance": 550.25745,
+      "heightDifference": 5.086914,
+      "displacement": 0
+    },
+    {
+      "team": 2,
+      "lane": 6,
+      "ordinal": 1,
+      "point": {
+        "x": 7037.6807,
+        "y": -2735.7212,
+        "z": 263.04825
+      },
+      "evidence": {
+        "team": 2,
+        "lane": 6,
+        "point": {
+          "x": 7037.6807,
+          "y": -2735.7212,
+          "z": 263.04825
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 70436,
+        "candidate": 2,
+        "actor": 4194306769,
+        "tick": 15272,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 873.97754,
+      "railDistance": 556.64124,
+      "heightDifference": 7.0169983,
+      "displacement": 0
+    },
+    {
+      "team": 3,
+      "lane": 6,
+      "ordinal": 0,
+      "point": {
+        "x": 8197.32,
+        "y": 2261.1638,
+        "z": 252.20184
+      },
+      "evidence": {
+        "team": 3,
+        "lane": 6,
+        "point": {
+          "x": 8197.32,
+          "y": 2261.1638,
+          "z": 252.20184
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 222,
+        "candidate": 1,
+        "actor": 3684371162,
+        "tick": 117,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 399.75,
+      "railDistance": 542.3274,
+      "heightDifference": 4.1704407,
+      "displacement": 0
+    },
+    {
+      "team": 3,
+      "lane": 6,
+      "ordinal": 1,
+      "point": {
+        "x": 7971.9097,
+        "y": 2547.2222,
+        "z": 252.83192
+      },
+      "evidence": {
+        "team": 3,
+        "lane": 6,
+        "point": {
+          "x": 7971.9097,
+          "y": 2547.2222,
+          "z": 252.83192
+        },
+        "source": "bot/logs/run36-2026.11.26-13.43.27-evidence-completions.jsonl.diagnostics.log",
+        "line": 19156,
+        "candidate": 7,
+        "actor": 3684371162,
+        "tick": 4680,
+        "sourceSha256": "a2aacae5817397664c9e4f2d2be05202c82b6b1c0dcd9450694c4ab46b401fb7",
+        "nativeHull": 0,
+        "queryMaximumDistance": 250,
+        "kind": "N5_POSITION_VALUE"
+      },
+      "ownSideMargin": 807.68555,
+      "railDistance": 575.8656,
+      "heightDifference": 4.800522,
+      "displacement": 0
+    }
+  ]
+}

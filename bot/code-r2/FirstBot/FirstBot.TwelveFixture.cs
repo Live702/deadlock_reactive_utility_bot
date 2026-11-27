@@ -9,7 +9,7 @@ public sealed partial class FirstBot
 {
     private JsonDocument? twelveConfig;private readonly Dictionary<LeashingSeat,Vector3> twelveSnaps=new();private readonly Dictionary<uint,float> twelveRadii=new();
     private TwelveBirthGeometry twelveGeometry=new();private readonly Dictionary<uint,Vector3> twelveCreated=new(),twelveInitialized=new();
-    private float? twelveStart;private float nextTwelveSummary;private int twelveSnapIndex;private float trustedRadius;private float trustedMinZ,trustedMaxZ;
+    private float? twelveStart;private float nextTwelveSummary;private int twelveSnapIndex,twelveSnapFailures;private float trustedRadius;private float trustedMinZ,trustedMaxZ;
     private static IEnumerable<CCitadelPlayerPawn> TwelveHeroes()
     {
         // The identity inventory stores plain CBaseEntity wrappers. Resolve the
@@ -67,14 +67,23 @@ public sealed partial class FirstBot
                         scope="one existing fixed-seed query; failure-only receipt; all existing vetoes retained"});
                     return new InvalidOperationException("fixed birth "+check+": "+seat.Mode);
                 }
-                if(snap is not{} point)throw RejectBirth("snap-unavailable",null,null);
-                float snapDisplacement=Vector3.Distance(point,seed);
-                if(snapDisplacement>50)throw RejectBirth("snap-displacement-exceeds-50",point,snapDisplacement);
-                if(!GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian,seat.Team).Progress))throw RejectBirth("own-side",point,snapDisplacement);
-                if(ApprovedGroundMovement.ClassifierReference.RailDistance(seat.Lane,point)<=100)throw RejectBirth("rail-clearance",point,snapDisplacement);
-                if(MathF.Abs(point.Z-guardian.Z)>150)throw RejectBirth("guardian-height",point,snapDisplacement);
+                bool validateAll=Environment.GetEnvironmentVariable("N5_TWELVE_VALIDATE_ONLY")=="1";
+                string? failure=FixedBirthSnapChecks.Failure(seed,snap,lane,seat.Team,guardian,ApprovedGroundMovement.ClassifierReference,seat.Lane);
+                if(validateAll)EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_SNAP_VALIDATION",new{runId=TwelveFixtureRuntime.RunId,seat,passed=failure==null,check=failure??"all-five-passed",created=0,scope="diagnostic snap guards only; no body/touch/birth certification"});
+                if(failure!=null)
+                {
+                    var rejection=RejectBirth(failure,snap,snap is{} failed?Vector3.Distance(failed,seed):null);
+                    if(!validateAll)throw rejection;
+                    twelveSnapFailures++;twelveSnapIndex++;return false;
+                }
+                var point=snap!.Value;
                 twelveSnaps.Add(seat,point);twelveSnapIndex++;
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_BIRTH_SNAP",new{runId=TwelveFixtureRuntime.RunId,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,hull=0,snapRadius=500,maximumDisplacement=50,seat,seed=Point(seed),snapped=Point(point),displacement=Vector3.Distance(seed,point),source=entry.GetProperty("source").GetString(),groundAuthority="reviewed seed and sourced Guardian groundZ; native hull0 nearest point; frozen rail exclusion",approval="review required; no alternate spawn search"});return false;
+            }
+            if(Environment.GetEnvironmentVariable("N5_TWELVE_VALIDATE_ONLY")=="1")
+            {
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_SNAP_VALIDATION_COMPLETE",new{runId=TwelveFixtureRuntime.RunId,evaluated=twelveSnapIndex,passed=twelveSnaps.Count,failed=twelveSnapFailures,created=0,ready12=false,policyCommands=0,scope="all fixed seeds examined; no bot creation; actual hull/touch/common-pose validation remains pending"});
+                _quitRequested=true;Cleanup();LeashAiGuard.Restore();PluginFrameCosts.EndWindow();EvidenceJournalWorker.DrainForQuit();Server.ExecuteCommand("quit");return false;
             }
             // Reconcile initialization before adding the next actor. Ordinal0 is normally created first for actual own bounds.
             foreach(var b in TwelveFixtureRuntime.Roster.Bindings.ToArray())
@@ -121,11 +130,6 @@ public sealed partial class FirstBot
                     if(TwelveHeroes().Count(p=>p.IsValid)!=12)throw new InvalidOperationException("initial pawn cardinality is not12");
                     foreach(var b in TwelveFixtureRuntime.Roster.Bindings)ValidateTwelveOccupancy(CBaseEntity.FromHandle<CCitadelPlayerPawn>(b.Pawn)!.Position,twelveRadii[b.Pawn],b.Pawn,b.Seat.Team);
                     EmitTwelveCommonPose();
-                    if(Environment.GetEnvironmentVariable("N5_TWELVE_VALIDATE_ONLY")=="1")
-                    {
-                        EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_BIRTH_VALIDATION_COMPLETE",new{runId=TwelveFixtureRuntime.RunId,seats=TwelveFixtureRuntime.Roster.Bindings.ToArray(),snaps=twelveSnaps.Select(p=>new{seat=p.Key,position=Point(p.Value)}).ToArray(),radii=twelveRadii.ToDictionary(p=>p.Key,p=>p.Value),ready12=false,policyCommands=0,scope="birth-review evidence only; human n2 review required; native brains were not frozen"});
-                        _quitRequested=true;Cleanup();LeashAiGuard.Restore();PluginFrameCosts.EndWindow();EvidenceJournalWorker.DrainForQuit();Server.ExecuteCommand("quit");return false;
-                    }
                     TwelveFixtureRuntime.Ready=true;EvidenceJournalWorker.EnqueueDiagnostic("N5_TWELVE_READY12",new{runId=TwelveFixtureRuntime.RunId,readyAt=GlobalVars.CurTime,fixtureStart=twelveStart,seats=TwelveFixtureRuntime.Roster.Bindings.ToArray(),nativeAi=Bots.AiEnabled,initialRegisterCount=12,scope="native readiness and non-overlap only, not smoke/frame/fidelity acceptance"});
                 }
             }
