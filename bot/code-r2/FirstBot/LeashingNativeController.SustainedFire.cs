@@ -83,6 +83,7 @@ internal static partial class LeashingNativeController
                 &&seen.EvidenceAt is{} at&&frame.Time>=at&&frame.Time-at<=.25f)return true;
         return false;
     }
+    private static readonly Dictionary<uint,(int Tick,AbilityUseIntentReceipt? Receipt,uint Life)> AbilityIntentReceipts=new();
     private static void PublishUtilityAbilityIntent(Actor a,PolicyFrame frame)
     {
         a.AbilityIntent=null;if(!AbilityIntentEnabled)return;
@@ -95,7 +96,12 @@ internal static partial class LeashingNativeController
                 DamageFact(envelope,true),DamageFact(envelope,t.InPrimaryRange),DamageFact(envelope,a.Activity!=ActivityKind.RetreatHeal&&!a.HotView.Active&&a.StructureWindupBonus<=0));
             a.AbilityIntent=AbilityOpportunityPolicy.Choose(true,o);break;
         }
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_UTILITY_ABILITY_INTENT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,intent=a.AbilityIntent,
+        var receipt=AbilityUseIntentReceipt.From(a.AbilityIntent);int nowTick=GlobalVars.TickCount;
+        var last=AbilityIntentReceipts.TryGetValue(a.Handle,out var prior)?prior:(Tick:-1,Receipt:(AbilityUseIntentReceipt?)null,Life:a.Life);
+        if(last.Life!=a.Life)last=(-1,null,a.Life);
+        if(!AbilityUseIntentReceipt.ShouldEmit(receipt,last.Receipt,nowTick,last.Tick))return;
+        AbilityIntentReceipts[a.Handle]=(nowTick,receipt,a.Life);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_UTILITY_ABILITY_INTENT",new{actor=a.Handle,life=a.Life,tick=nowTick,intent=receipt,
             scope="opportunity only; port must validate ability-specific target/range/LOS/readiness/resources; no cast proof"});
     }
     internal static AbilityUseIntent? ReadUtilityAbilityIntent(uint pawn,int tick)
