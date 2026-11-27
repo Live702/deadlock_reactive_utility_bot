@@ -52,12 +52,12 @@
     },
     {
       "id": "H05",
-      "reason": "Stop every held callback",
+      "reason": "remove shared entry Stop claim bound",
       "edits": [
         {
-          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
-          "anchor": "if(!Fresh||stopClaimed)return false;",
-          "replace": "if(!Fresh||stopClaimed&&FrameTick==int.MinValue)return false;"
+          "file": "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs",
+          "anchor": "if(claimed){SuppressedClaims++;return false;}",
+          "replace": "if(claimed){SuppressedClaims++;completed=false;}"
         }
       ]
     },

@@ -39,7 +39,7 @@ internal enum TraceRowType {Parameter}
 internal static class GlobalVars {internal static int TickCount;internal static float CurTime;}
 internal static class LeashAiGuard {internal static bool Stopped;}
 internal static class PluginFrameCosts {internal static bool WindowEnded;}
-internal static class EvidenceJournalWorker {internal static void EnqueueDiagnostic(string kind,object receipt){} }
+internal static class EvidenceJournalWorker {internal static object? Last;internal static void EnqueueDiagnostic(string kind,object receipt)=>Last=receipt;}
 internal sealed class MechanicalOrder {internal bool Active;internal void Clear()=>Active=false;}
 internal static partial class LeashingNativeController
 {

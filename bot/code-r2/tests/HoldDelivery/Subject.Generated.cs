@@ -134,6 +134,7 @@ _=cancelledBeforeMove;return true;
 internal static void ExecuteCommandNative(Actor a,CCitadelPlayerPawn pawn,MetaBot.Model.ScalarCommandIntent intent,int tick,bool running,CCitadelUserCmdPB command) {var b=command.Base!;
         bool holdObserved=HoldDeliveryEnabled&&a.HoldDelivery.Requested;
         bool holdJoined=holdObserved&&HoldCommandJoined(a,intent,tick,running);
+        float nativeHoldForward=b.Forwardmove,nativeHoldLeft=b.Leftmove;
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;
         if(holdObserved&&a.Executor==LeashMovementExecutor.Ours)world=holdJoined?Vector2.Zero:null;
@@ -142,6 +143,7 @@ internal static void ExecuteCommandNative(Actor a,CCitadelPlayerPawn pawn,MetaBo
         if(holdJoined&&a.Executor==LeashMovementExecutor.Ours)ZeroHoldTranslation(command);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
+        if(holdObserved)ObserveHoldNativeIntent(a,pawn,tick,holdJoined,nativeHoldForward,nativeHoldLeft,b.Forwardmove,b.Leftmove);
         if(holdObserved)RecordHoldDelivery(a,pawn,"command",!holdJoined,b.Forwardmove,b.Leftmove,command);
 
 }

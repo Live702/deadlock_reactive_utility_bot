@@ -1,0 +1,148 @@
+{
+  "schema": "hold-native-intent-mm-v1",
+  "rows": [
+    {
+      "id": "W01",
+      "reason": "K too early:7",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "NativeIntentPersistenceTicks=8",
+          "replace": "NativeIntentPersistenceTicks=7"
+        }
+      ]
+    },
+    {
+      "id": "W02",
+      "reason": "K too late:9",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "NativeIntentPersistenceTicks=8",
+          "replace": "NativeIntentPersistenceTicks=9"
+        }
+      ]
+    },
+    {
+      "id": "W03",
+      "reason": "unbounded re-Stop after quota",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "if(retaskUsed){UnsupportedContinuation++;return false;}",
+          "replace": "if(retaskUsed&&tick==int.MinValue){UnsupportedContinuation++;return false;}"
+        }
+      ]
+    },
+    {
+      "id": "W04",
+      "reason": "telemetry origin mistaken for shared returned entry ACK",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "&&StopOwner.EntryReturned;",
+          "replace": "&&true;"
+        }
+      ]
+    },
+    {
+      "id": "W05",
+      "reason": "physical knockback velocity used instead of native-intent axes",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft);",
+          "replace": "tick,joined,pawn?.AbsVelocity.X!=0?1:nativeForward,nativeLeft,ownedForward,ownedLeft);"
+        }
+      ]
+    },
+    {
+      "id": "W06",
+      "reason": "physical zipline velocity used instead of native-intent axes",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft);",
+          "replace": "tick,joined,pawn?.AbsVelocity.Z!=0?1:nativeForward,nativeLeft,ownedForward,ownedLeft);"
+        }
+      ]
+    },
+    {
+      "id": "W07",
+      "reason": "physical push velocity used instead of native-intent axes",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft);",
+          "replace": "tick,joined,pawn?.AbsVelocity.Y!=0?1:nativeForward,nativeLeft,ownedForward,ownedLeft);"
+        }
+      ]
+    },
+    {
+      "id": "W08",
+      "reason": "ignores our nonzero forward axis",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "bool ourAxesZero=ownedForward==0&&ownedLeft==0;",
+          "replace": "bool ourAxesZero=ownedLeft==0;"
+        }
+      ]
+    },
+    {
+      "id": "W09",
+      "reason": "ignores our nonzero left axis",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "bool ourAxesZero=ownedForward==0&&ownedLeft==0;",
+          "replace": "bool ourAxesZero=ownedForward==0;"
+        }
+      ]
+    },
+    {
+      "id": "W10",
+      "reason": "counts entry Stop tick as persistence",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "tick<=EntryStopIntentTick.Value",
+          "replace": "tick<EntryStopIntentTick.Value"
+        }
+      ]
+    },
+    {
+      "id": "W11",
+      "reason": "carries a streak across a missing callback",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "NativeIntentStreak=consecutive?Math.Min(NativeIntentStreak+1,NativeIntentPersistenceTicks):1;",
+          "replace": "NativeIntentStreak=Math.Min(NativeIntentStreak+1,NativeIntentPersistenceTicks);"
+        }
+      ]
+    },
+    {
+      "id": "W12",
+      "reason": "zero-crossing fails to break persistence",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "if(!nativeNonzero){NativeIntentStreak=0;return false;}",
+          "replace": "if(!nativeNonzero){return false;}"
+        }
+      ]
+    },
+    {
+      "id": "W13",
+      "reason": "reports a fabricated latency despite a sample gap",
+      "edits": [
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "if(!EntryIntentLatencyCensored)EntryIntentZeroLatencyTicks=tick-entry;",
+          "replace": "EntryIntentZeroLatencyTicks=tick-entry;"
+        }
+      ]
+    }
+  ]
+}

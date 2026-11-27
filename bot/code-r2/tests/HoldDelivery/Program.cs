@@ -33,13 +33,13 @@ foreach(var executor in Enum.GetValues<LeashMovementExecutor>())
  Check(a.HoldDelivery.ExpectedCommandFrames==3840&&a.HoldDelivery.JoinedCommandFrames==3840&&a.HoldDelivery.JoinedCommands==3840&&a.HoldDelivery.MissingCommandFrames==0,"all requested60s frame/command joins accounted");
  GlobalVars.TickCount=3840;Check(!Subject.Frame(a,pawn,scratch,new(1,3840,1,false,true)),"fresh movement replacement releases Hold");
  Check(!a.HoldDelivery.Active,"release clears Hold latch");
- GlobalVars.TickCount=3841;Subject.Frame(a,pawn,scratch,new(1,3841,1,true,true));Check(pawn.BotBrain!.Stops==2,"new Hold edge gets exactly one Stop");
- GlobalVars.TickCount=3842;a.Port.Parameters.Epoch=2;Subject.Frame(a,pawn,scratch,new(1,3842,2,true,true));Check(pawn.BotBrain.Stops==3,"replacement epoch gets new Hold edge");
+ GlobalVars.TickCount=3841;Subject.Frame(a,pawn,scratch,new(1,3841,1,true,true));Check(pawn.BotBrain!.Stops==1,"logical Move without mechanical handoff cannot mint another shared entry Stop");
+ GlobalVars.TickCount=3842;a.Port.Parameters.Epoch=2;Subject.Frame(a,pawn,scratch,new(1,3842,2,true,true));Check(pawn.BotBrain.Stops==1&&a.HoldDelivery.Edge==3,"replacement epoch changes Hold edge without minting shared entry Stop");
  var stale=new ScalarCommandIntent(3842,3844,true,0,0,0,0,0,0,0,0);
  Check(!Subject.Command(a,stale,3845,true,scratch)&&a.HoldDelivery.GapCommands==1,"expired scalar is counted gap, never success");
  a.Life=2;Check(!Subject.Command(a,stale,3842,true,scratch)&&a.HoldDelivery.GapCommands==2,"old life scalar cannot join");
- GlobalVars.TickCount=3843;Subject.Frame(a,pawn,scratch,new(1,3843,2,true,true));Check(pawn.BotBrain.Stops==4,"respawn fresh Hold has its own edge");
- GlobalVars.TickCount=3844;Subject.Frame(a,pawn,scratch,new(9,3844,2,true,true));Check(pawn.BotBrain.Stops==4&&!a.HoldDelivery.Active,"wrong actor cannot get a Stop or active lease");
+ GlobalVars.TickCount=3843;Subject.Frame(a,pawn,scratch,new(1,3843,2,true,true));Check(pawn.BotBrain.Stops==2,"respawn fresh Hold has its own shared entry");
+ GlobalVars.TickCount=3844;Subject.Frame(a,pawn,scratch,new(9,3844,2,true,true));Check(pawn.BotBrain.Stops==2&&!a.HoldDelivery.Active,"wrong actor cannot get a Stop or active lease");
  Check(a.HoldDelivery.InvalidFrames==1,"invalid Hold denominator retained");
 }
 if(enabled)
@@ -105,25 +105,25 @@ if(enabled)
   GlobalVars.TickCount=0;pawn.BotBrain!.Schedule="SCHED_BOT_IDLE";Subject.Run(a,pawn,cmd,new(1,0,1,true,true));
   Check(pawn.BotBrain.Stops==1,"retask baseline one entry Stop");
   GlobalVars.TickCount=1;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,1,1,true,true));
-  Check(pawn.BotBrain.Stops==2&&a.HoldDelivery.RetaskStopAttempts==1,"observed idle->movement yields exactly one extra Stop");
-  Check(a.HoldDelivery.RetaskBeforeSchedule=="SCHED_BOT_PUSH_LANE"&&a.HoldDelivery.RetaskAfterSchedule=="SCHED_BOT_PUSH_LANE","native Stop readback never fabricates idle or adherence");
+  Check(pawn.BotBrain.Stops==1&&a.HoldDelivery.RetaskStopAttempts==0,"native name-only idle->movement cannot fire without certified witness");
+  Check(a.HoldDelivery.RetaskBeforeSchedule==null&&a.HoldDelivery.RetaskAfterSchedule==null,"UNKNOWN witness has no fabricated retask receipt");
   for(int i=2;i<30;i++){GlobalVars.TickCount=i;pawn.BotBrain.Schedule=i%2==0?"SCHED_BOT_IDLE":"SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,i,1,true,true));}
-  Check(pawn.BotBrain.Stops==2&&a.HoldDelivery.UnsupportedContinuation>0,"repeated observed retask cannot spam Stops; continuation counted");
+  Check(pawn.BotBrain.Stops==1&&a.HoldDelivery.IdleWitnessUnknownFrames==30,"all missing witness frames counted; zero extra Stops");
   Check(pawn.BotBrain.Moves==0&&a.AimCalls==30,"retask handling never injects MoveTo or skips independent aim");
   var expired=new ScalarCommandIntent(29,31,true,0,0,0,0,0,0,0,0);Subject.Command(a,expired,32,true,cmd);
   Check(!a.HoldDelivery.Fresh&&!a.HoldDelivery.Active,"expiry immediately relinquishes active Hold");
   GlobalVars.TickCount=33;pawn.BotBrain.Schedule="SCHED_BOT_IDLE";Subject.Run(a,pawn,cmd,new(1,33,1,true,true));
   GlobalVars.TickCount=34;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,34,1,true,true));
-  Check(a.HoldDelivery.RetaskStopAttempts==1,"stale Release cannot replenish life/epoch extra-Stop quota");
+  Check(a.HoldDelivery.RetaskStopAttempts==0,"stale Release cannot create an unknown witness");
   a.Life=2;GlobalVars.TickCount=35;pawn.BotBrain.Schedule="SCHED_BOT_IDLE";Subject.Run(a,pawn,cmd,new(1,35,1,true,true));
   GlobalVars.TickCount=36;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(a,pawn,cmd,new(1,36,1,true,true));
-  Check(a.HoldDelivery.RetaskStopAttempts==2,"new life starts its own bounded retask permit");
+  Check(a.HoldDelivery.RetaskStopAttempts==0,"new life cannot fabricate a native inactivity witness");
  }
  var gap=new Subject.Actor();var bp=new CCitadelPlayerPawn();var cp=new CCitadelUserCmdPB();GlobalVars.TickCount=0;
  bp.BotBrain!.Schedule="SCHED_BOT_IDLE";Subject.Run(gap,bp,cp,new(1,0,1,true,true));
  GlobalVars.TickCount=1;bp.BotBrain.Schema=null;Subject.Run(gap,bp,cp,new(1,1,1,true,true));
  GlobalVars.TickCount=2;bp.BotBrain.Schema=new DeadworksManaged.Game.Schema.CAI_BaseNPC();bp.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";Subject.Run(gap,bp,cp,new(1,2,1,true,true));
- Check(bp.BotBrain.Stops==1&&gap.HoldDelivery.NativeReadbackGaps==1,"missing readback cannot infer idle-to-movement transition");
+ Check(bp.BotBrain.Stops==1&&gap.HoldDelivery.NativeReadbackGaps==3&&gap.HoldDelivery.RawNativeReadFailures==1,"every incomplete control witness and native read failure is explicit");
 }
 if(enabled)
 {
@@ -156,7 +156,7 @@ if(enabled)
   Subject.Run(a,pawn,scratch,new(1,200,1,true,true,new(true,new(60,0,0)),FireRequested:true));
   GlobalVars.TickCount=201;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";
   Subject.Run(a,pawn,scratch,new(1,201,1,true,true,new(true,new(60,0,0)),FireRequested:true));
-  Check(pawn.BotBrain.Stops==2,"old life has consumed entry and one retask Stop before death");
+  Check(pawn.BotBrain.Stops==1&&a.HoldDelivery.RetaskStopAttempts==0,"old life has entry only while native witness is UNKNOWN");
   var oldBrain=pawn.BotBrain;var oldScalar=new ScalarCommandIntent(201,203,true,1,1,0,0,0,1,1,0);
   pawn.IsAlive=false;GlobalVars.TickCount=202;
   var dead=new CCitadelUserCmdPB();dead.Base!.Forwardmove=500;dead.Base.Leftmove=-300;dead.Base.ButtonsPb!.Buttonstate1=8193;
@@ -164,7 +164,7 @@ if(enabled)
   // revoke the old scalar lease and zero the stopped command, not renew Hold.
   Subject.ExecuteCommandNative(a,pawn,oldScalar,202,false,dead);
   Check(!a.HoldDelivery.Active&&!a.HoldDelivery.Fresh&&a.HoldDelivery.GapCommands==1,"death releases Hold immediately and counts the command gap");
-  Check(oldBrain.Stops==2&&oldBrain.Moves==0,"death cannot issue another Stop or hidden MoveTo");
+  Check(oldBrain.Stops==1&&oldBrain.Moves==0,"death cannot issue another Stop or hidden MoveTo");
   Check(dead.Base.Forwardmove==0&&dead.Base.Leftmove==0&&dead.Base.ButtonsPb.Buttonstate1==0,"actual dead-command cleanup clears translation and fire");
   a.Life=2;pawn.IsAlive=true;pawn.BotBrain=new Brain{EntityHandle=0x20000002,Schedule="SCHED_BOT_IDLE"};GlobalVars.TickCount=203;
   var beforeFresh=new CCitadelUserCmdPB();Subject.ExecuteCommandNative(a,pawn,oldScalar,203,true,beforeFresh);
@@ -176,8 +176,16 @@ if(enabled)
   Check(alive.Base.Viewangles.Y==35&&alive.Base.ButtonsPb.Buttonstate1==8193,"respawn Hold preserves active native aim/fire with no facing MoveTo");
   GlobalVars.TickCount=204;pawn.BotBrain.Schedule="SCHED_BOT_PUSH_LANE";
   Subject.Run(a,pawn,scratch,new(1,204,1,true,true,new(true,new(60,0,0)),FireRequested:true));
-  Check(pawn.BotBrain.Stops==2&&pawn.BotBrain.Moves==0,"respawn has its own single extra retask permit, never inherited quota");
+  Check(pawn.BotBrain.Stops==1&&pawn.BotBrain.Moves==0&&a.HoldDelivery.RetaskStopAttempts==0,"respawn remains entry-only without certified witness");
  }
+}
+if(enabled)
+{
+ // Structural positive logic remains tested separately; a moving observation
+ // without a preceding known idle MUST NOT spend the future retask permit.
+ var state=new HoldDeliveryState();state.Begin(1,1,1,0,1,0,1,true,true);state.ClaimStop();state.CompleteStop(true,false);
+ Check(!state.ObserveNative(true,false,true,"SCHED_BOT_PUSH_LANE",0,0,0),"entry Stop return alone is not idle");
+ Check(!state.ObserveNative(true,false,true,"SCHED_BOT_PUSH_LANE",0,0,1)&&state.RetaskStopAttempts==0,"Gap B never triggers speculative retry");
 }
 var report=new{schema="hold-delivery-tests-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,scope="actual production Hold frame/Stop and command-filter methods plus lifecycle; actual native frame dispatch, delegated request prefix and final command composition executed"};
 int output=Array.IndexOf(args,"--output");if(output>=0)File.WriteAllText(args[output+1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true})+"\n");

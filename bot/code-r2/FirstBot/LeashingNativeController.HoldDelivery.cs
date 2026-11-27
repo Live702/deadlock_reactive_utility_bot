@@ -10,6 +10,8 @@ internal static partial class LeashingNativeController
     // Default OFF: command delivery is tested offline; persistent native Hold is unsupported.
     private static readonly bool HoldDeliveryEnabled=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY")=="1";
 
+    private static readonly bool HoldRetaskW1Enabled=Environment.GetEnvironmentVariable("N5_HOLD_RETASK_W1")=="1";
+
     // Must precede Delegation.Update, Walk, native MoveTo and the facing fallback.
     // The caller continues the independent aim/fire lifecycle after this returns.
     private static bool ApplyHoldFrame(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch,
@@ -23,23 +25,29 @@ internal static partial class LeashingNativeController
         if(!requested)return false;
         if(a.HoldDelivery.Fresh&&a.HoldCancelledEdge!=a.HoldDelivery.Edge)
         {a.Delegation.CancelMovementRequest();a.HoldCancelledEdge=a.HoldDelivery.Edge;}
-        if(pawn.BotBrain is{IsValid:true} brain&&a.HoldDelivery.ClaimStop())
+        if(pawn.BotBrain is{IsValid:true} brain&&a.HoldDelivery.StopOwner.ObserveNoTranslation(
+            a.Handle,a.Life,brain.EntityHandle,GlobalVars.TickCount,a.HoldDelivery.Fresh,NoTranslationReason.Hold))
         {
-            try{if(!alreadyStopped)brain.Stop();a.HoldDelivery.CompleteStop(true,alreadyStopped);}
-            catch(Exception){a.HoldDelivery.CompleteStop(false,false);}
+            var owner=a.HoldDelivery.StopOwner;
+            if(owner.TryClaimEntry())
+            {
+                bool returned=false;
+                try{if(!alreadyStopped)brain.Stop();returned=true;}catch(Exception){}
+                owner.CompleteEntry(returned,alreadyStopped);
+                a.HoldDelivery.StopAttempts++;a.HoldDelivery.CompleteStop(returned,alreadyStopped);
+                if(returned)a.HoldDelivery.RecordSharedStopReturned(GlobalVars.TickCount);
+            }
+            a.HoldDelivery.ObserveSharedEntry(owner.EntryReturned,false);
         }
         if(a.HoldDelivery.Fresh)
         {
             var native=ReadHoldNativeState(pawn);
-            bool idle=native.Schedule=="SCHED_BOT_IDLE";
-            bool moving=native.Schedule is "SCHED_FORCED_GO" or "SCHED_BOT_PUSH_LANE" or "SCHED_MOVE_WITHOUT_GOAL";
-            if(a.HoldDelivery.ObserveNative(native.Known&&(idle||moving),idle,moving,
-                native.Schedule,native.Task,native.Status,GlobalVars.TickCount)&&pawn.BotBrain is{IsValid:true} retaskBrain)
-            {
-                try{retaskBrain.Stop();a.HoldDelivery.CompleteRetaskStop(true);}
-                catch(Exception){a.HoldDelivery.CompleteRetaskStop(false);}
-                var after=ReadHoldNativeState(pawn);a.HoldDelivery.RecordAfterRetask(after.Known,after.Schedule,after.Task,after.Status);
-            }
+            // n2 22.33: no certified motor/path inactivity witness exists.
+            // A schedule name, TASK_WAIT, or Stop return cannot certify idle.
+            a.HoldDelivery.IdleWitnessUnknownFrames++;
+            if(!native.Known)a.HoldDelivery.RawNativeReadFailures++;
+            a.HoldDelivery.ObserveNative(false,false,false,
+                native.Schedule,native.Task,native.Status,GlobalVars.TickCount);
         }
         a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;
         a.BootstrapActive=false;a.NeedsJump=false;a.NativeWorldMove=Vector2.Zero;
@@ -54,6 +62,23 @@ internal static partial class LeashingNativeController
         }
         RecordHoldDelivery(a,pawn,"frame",false,null,null);
         return true;
+    }
+
+    private static void ObserveHoldNativeIntent(Actor a,CCitadelPlayerPawn? pawn,int tick,bool joined,
+        float nativeForward,float nativeLeft,float ownedForward,float ownedLeft)
+    {
+        if(!HoldRetaskW1Enabled)return;
+        var state=a.HoldDelivery;ulong revision=state.IntentReceiptRevision;
+        var brain=pawn?.BotBrain;
+        bool trigger=state.ObserveNativeIntent(a.Handle,a.Life,brain is{IsValid:true}?brain.EntityHandle:0,
+            tick,joined,nativeForward,nativeLeft,ownedForward,ownedLeft);
+        if(trigger&&brain is{IsValid:true})
+        {
+            bool returned=false;try{brain.Stop();returned=true;}catch(Exception){}
+            state.CompleteRetaskStop(returned);
+            if(returned)state.RecordSharedStopReturned(tick,retask:true);
+        }
+        if(revision!=state.IntentReceiptRevision)RecordHoldDelivery(a,pawn,"native-intent",!joined,ownedForward,ownedLeft,force:true);
     }
 
     // Current OWN scheduler fields only. Task indices are schedule-local; they
@@ -88,12 +113,12 @@ internal static partial class LeashingNativeController
         }
     }
 
-    private static void RecordHoldDelivery(Actor a,CCitadelPlayerPawn? pawn,string phase,bool gap,float? forward,float? left,CCitadelUserCmdPB? command=null)
+    private static void RecordHoldDelivery(Actor a,CCitadelPlayerPawn? pawn,string phase,bool gap,float? forward,float? left,CCitadelUserCmdPB? command=null,bool force=false)
     {
         if(!HoldDeliveryEnabled)return;
         var state=a.HoldDelivery;
         bool changed=a.HoldLastEdge!=state.Edge||a.HoldLastRequested!=state.Requested||a.HoldLastRetaskAttempts!=state.RetaskStopAttempts;
-        if(!changed&&!gap&&GlobalVars.TickCount-a.HoldReceiptTick<64)return;
+        if(!force&&!changed&&!gap&&GlobalVars.TickCount-a.HoldReceiptTick<64)return;
         a.HoldLastRetaskAttempts=state.RetaskStopAttempts;a.HoldLastEdge=state.Edge;a.HoldLastRequested=state.Requested;a.HoldReceiptTick=GlobalVars.TickCount;
 
         EvidenceJournalWorker.EnqueueDiagnostic("N5_HOLD_DELIVERY",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,
@@ -107,10 +132,17 @@ internal static partial class LeashingNativeController
             finalButtons1=command?.Base?.ButtonsPb?.Buttonstate1,finalButtons2=command?.Base?.ButtonsPb?.Buttonstate2,
             finalButtons3=command?.Base?.ButtonsPb?.Buttonstate3,
             state.NativeSchedule,state.NativeTask,state.NativeStatus,state.NativeReadbackGaps,state.UnsupportedContinuation,
+            state.IdleWitnessUnknownFrames,state.RawNativeReadFailures,retaskRuntimeStatus=HoldRetaskW1Enabled?"W1_ENABLED: exact native intent, not schedule idle":"DISABLED: W1 flag OFF; no certified native inactivity witness",
             state.RetaskStopAttempts,state.RetaskStopReturned,state.RetaskStopFailures,
             state.RetaskFromSchedule,state.RetaskFromTask,state.RetaskFromStatus,state.RetaskFromTick,state.RetaskTriggerTick,
             state.RetaskBeforeSchedule,state.RetaskBeforeTask,state.RetaskBeforeStatus,
             state.RetaskAfterSchedule,state.RetaskAfterTask,state.RetaskAfterStatus,
-            scope="request/command joins only; native whitelist observes current idle-to-movement transitions; max1extraStop per life/epoch; persistent Hold/traversal/physical adherence UNSUPPORTED"});
+            w1Enabled=HoldRetaskW1Enabled,w1Threshold=HoldDeliveryState.NativeIntentPersistenceTicks,
+            state.NativeIntentStreak,state.NativeIntentTick,state.NativeIntentSamples,state.NativeIntentGaps,state.NativeIntentDuplicates,state.OwnedAxesNonzeroFrames,
+            state.NativeBeforeForward,state.NativeBeforeLeft,state.OwnedAfterForward,state.OwnedAfterLeft,
+            state.EntryStopIntentTick,state.EntryIntentZeroLatencyTicks,state.EntryFirstNonzeroLatencyTicks,state.EntryIntentLatencyCensored,
+            state.RetaskStopIntentTick,state.RetaskIntentZeroLatencyTicks,state.RetaskFirstNonzeroLatencyTicks,state.RetaskIntentLatencyCensored,
+            entryStopReturned=state.StopOwner.EntryReturned,stopInterval=state.StopOwner.Interval,
+            scope="request/command joins only; W1 sees same-callback before native axes and final owned-zero axes, K8 after shared entry RETURNED; max1extraStop per Hold scope; schedule-idle UNKNOWN; persistent Hold/traversal/physical adherence UNSUPPORTED"});
     }
 }
