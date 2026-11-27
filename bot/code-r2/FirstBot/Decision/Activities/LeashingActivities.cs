@@ -4,7 +4,7 @@ using MetaBot.Decision.Parameters;
 using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Selection;
 namespace MetaBot.Decision.Activities;
-public enum LeashTargetClass : byte { None, Minion, Tower, Hero }
+public enum LeashTargetClass : byte { None, Minion, Tower, Hero, Objective }
 public readonly record struct LeashTarget(uint Handle,LeashTargetClass Class,PositionEstimate Position,Estimate Health,int AdmittedTick,bool InPrimaryRange,Estimate FriendlyTankProbability,bool Alive=false,Estimate EngageDamage=default,Estimate RelativeTtk=default);
 public readonly record struct TargetWeights(float Minion,float Tower,float Hero,float LastHit,float DistancePenalty);
 public readonly record struct LeashTargetChoice(bool HasTarget,LeashTarget Target,float Score,bool UsedPrior,UtilityTerm Top1=default,UtilityTerm Top2=default,UtilityTerm Top3=default,uint RunnerUpTarget=0,float? RunnerUpScore=null,int EligibleTargets=0);
@@ -16,6 +16,7 @@ public sealed class LeashScene(int targetCapacity=64)
     public bool UtilityFocusEnabled,UtilityFireRequested;public uint UtilityFocus;public long UtilityFocusExpires;public float UtilityFocusValue;
     public PositionEstimate Self;public Estimate Health,MaximumHealth,WeaponDamage,Aggression,Threat;
     public PositionChoice LanePoint,TowerPoint,RetreatPoint;
+    public PhaseActivityPlan? PhasePlan;
     public TargetWeights TargetWeights;
     public TargetUtilityProfile? TargetUtility;
     public double Time,HeroFinisherExpiresAt;public bool HeroFinisherOverrideEnabled;public uint HeroFinisherTarget;public float HeroFinisherRank;
@@ -108,8 +109,9 @@ public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParam
         var inputs=Inputs();foreach(ref readonly var model in models.AsSpan())if(model.Spec.Timing==ParamTiming.Live)Parameters.UpdateLive(model.Spec.Id,model.Evaluate(in inputs),context.Time);
         if(Parameters.TryRead((ushort)LeashParameterId.Aggression,context.Time,out var aggression))Scene.Aggression=aggression.Value;
         if(Parameters.TryRead((ushort)LeashParameterId.DamageBudget,context.Time,out var budget))OverBudgetCost=activity==ActivityKind.PressureStructure?budget.OverrunCost:Estimate.From(0,SourceId.Assessment);
-        var point=activity switch {ActivityKind.PressureStructure=>Scene.TowerPoint,ActivityKind.RetreatHeal=>Scene.RetreatPoint,_=>Scene.LanePoint};
-        TargetChoice=Scene.UtilityFocusEnabled?UtilityTargetDelivery.Choose(Scene,activity):LeashTargetSelection.Choose(Scene,activity);
+        var phase=Scene.PhasePlan is{} active&&active.Kind==activity?active:null;
+        var point=phase?.Point??(activity switch {ActivityKind.PressureStructure=>Scene.TowerPoint,ActivityKind.RetreatHeal=>Scene.RetreatPoint,_=>Scene.LanePoint});
+        TargetChoice=phase is not null?PhasePlanDelivery.Choose(Scene,phase):Scene.UtilityFocusEnabled?UtilityTargetDelivery.Choose(Scene,activity):LeashTargetSelection.Choose(Scene,activity);
         var face=TargetChoice.HasTarget?TargetChoice.Target.Position:point.Point;
         if(activity==ActivityKind.RetreatHeal&&Scene.Self.HasValue)
         {
@@ -119,7 +121,7 @@ public sealed class LeashExecutionPort(LeashScene scene,ReadOnlySpan<LinearParam
         }
         bool holding=point.HoldOnly||!point.HasChoice;
         Command=new(context.Actor,context.Tick,context.Epoch,holding?Scene.Self:point.Point,face,TargetChoice.HasTarget?TargetChoice.Target.Handle:0,TargetChoice.Target.Class,
-            !holding&&point.Point.HasValue&&context.Granted.HasFlag(Channel.Move),TargetChoice.HasTarget&&TargetChoice.Target.InPrimaryRange&&(!Scene.UtilityFocusEnabled||Scene.UtilityFireRequested)&&context.Granted.HasFlag(Channel.Fire),holding);
+            !holding&&point.Point.HasValue&&context.Granted.HasFlag(Channel.Move),TargetChoice.HasTarget&&TargetChoice.Target.InPrimaryRange&&(phase is not null?phase.Fire:!Scene.UtilityFocusEnabled||Scene.UtilityFireRequested)&&context.Granted.HasFlag(Channel.Fire),holding);
         // FireRequested is intent only. Current-frame admission + native LOS/readiness is enforced by composition.
         return new(OutcomeKind.Running);
     }

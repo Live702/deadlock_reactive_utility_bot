@@ -1,0 +1,63 @@
+using Bot.Contracts;
+namespace Bot.Utility;
+public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2);
+public sealed class PhaseGatePolicy
+{
+    private readonly PhaseGateProfile p;private BotSession owner;private bool begun;
+    private GamePhase current,pending;private double pendingAt,last=double.NegativeInfinity;private bool waiting;
+    public PhaseGatePolicy(PhaseGateProfile profile)
+    {if(!double.IsFinite(profile.TransitionSeconds)||profile.TransitionSeconds<0||profile.EndingWalkerCount!=2)throw new ArgumentException("Invalid phase profile");p=profile;}
+    private static bool Read<T>(Fact<T> f,PhaseGateObservation o,out T v)
+    {
+        v=default!;var t=f.Evidence.Validity;double age=o.Envelope.Issued.Simulation.Value-t.Captured.Simulation.Value;
+        if(f.State is not(KnowledgeState.Known or KnowledgeState.Estimated)||!f.Value.HasValue||!double.IsFinite(age)||age<0||age>.25||t.ExpiresAfterTick.Value<o.Envelope.Issued.Tick.Value||f.Evidence.Evidence.Observation!=o.Envelope.Observation)return false;
+        if(f.AbsoluteError.HasValue&&(!double.IsFinite(f.AbsoluteError.Value)||f.AbsoluteError.Value<0))return false;
+        v=f.Value.Value;return true;
+    }
+    private static bool? And(params bool?[] values)=>values.Any(x=>x==false)?false:values.All(x=>x==true)?true:null;
+    private static bool? Or(params bool?[] values)=>values.Any(x=>x==true)?true:values.All(x=>x==false)?false:null;
+    public static (bool? Open,string Rule) Roaming(PhaseRoamingFacts r)
+    {
+        bool? r3=And(r.OwnGuardianDefeated,r.EnemyGuardianDefeated,r.WaveNearEnemyTowerOrConcerned);
+        bool? r1=And(r.EnemyGuardianDefeated,r.WaveNearEnemyTowerOrConcerned);
+        bool? r2=And(r.OwnGuardianDefeated,r.OwnWalkerSafe,r.WavePastRiver,r.EnemyGuardianBadTrade);
+        bool? r5=And(r.OtherWalkerThreatened,r.FewerThanTwoDefenders,r.NoWaveNearOwnWalker,r.NoHeroAdvancingOwnWalker);
+        string why=r3==true?"R3_BothGuardians":r1==true?"R1_EnemyGuardian":r2==true?"R2_OwnGuardian":r.BothOtherLanesRoaming==true?"R4_OtherLanes":r5==true?"R5_WalkerDefense":"RoamingUnproved";
+        return (Or(r3,r1,r2,r.BothOtherLanesRoaming,r5),why);
+    }
+    private static ulong Bits(params PhaseOption[] options){ulong mask=0;foreach(var x in options)mask|=1UL<<(int)x;return mask;}
+    public PhaseGateDecision Choose(PhaseGateObservation o)
+    {
+        if(!p.Enabled)return new(false,GamePhase.LANING,0,0,"Disabled",false);
+        double now=o.Envelope.Issued.Simulation.Value;
+        // Per HERO, not per pawn life: deaths do not undo public strategic progress.
+        if(!begun||owner.Match!=o.Envelope.Actor.Match||owner.Bot!=o.Envelope.Actor.Bot||owner.Session!=o.Envelope.Actor.Session||now<last)
+        {owner=o.Envelope.Actor;begun=true;current=GamePhase.LANING;waiting=false;}
+        last=now;bool changed=false;string reason="KeepPhase";GamePhase? desired=null;
+        var roam=Roaming(o.RoamingRules);
+        int fallen=0;bool walkers=o.FallenWalkers.State==KnowledgeState.Known&&Read(o.FallenWalkers,o,out fallen)&&fallen>=0;
+        if(current==GamePhase.ENDING)reason="EndingSticky";
+        else if(walkers&&fallen>=p.EndingWalkerCount){desired=GamePhase.ENDING;reason="TwoWalkersTotal_DefaultBothTeams";}
+        else if(roam.Open==true){desired=GamePhase.ROAMING;reason=roam.Rule;}
+        else if(walkers&&roam.Open==false){desired=GamePhase.LANING;reason="NoRoamingCondition";}
+        else reason="UnknownKeepPhase";
+        if(!double.IsFinite(now)||desired is null||desired==current)waiting=false;
+        else
+        {
+            if(!waiting||pending!=desired){pending=desired.Value;pendingAt=now;waiting=true;}
+            if(now-pendingAt>=p.TransitionSeconds){current=pending;changed=true;waiting=false;}
+            else reason="Pending:"+reason;
+        }
+        ulong unlocked=Bits(PhaseOption.Escape,PhaseOption.CatchOwnWave,PhaseOption.TakeDenySouls,PhaseOption.FightWinnable,PhaseOption.TankSupportedTower,PhaseOption.BuyNextItem);
+        if(Read(o.MatchElapsed,o,out var clock)&&double.IsFinite(clock.Value)&&clock.Value>=120)unlocked|=Bits(PhaseOption.SideCamp);
+        if(Read(o.MatchElapsed,o,out clock)&&double.IsFinite(clock.Value)&&clock.Value>=300)unlocked|=Bits(PhaseOption.Rune);
+        if(current>=GamePhase.ROAMING)unlocked|=Bits(PhaseOption.CatchOtherWave,PhaseOption.OtherSafeCamp,PhaseOption.Sinners,PhaseOption.DefendWalker,PhaseOption.Gank,PhaseOption.JoinFight,PhaseOption.SplitPush);
+        if(current==GamePhase.ENDING)unlocked|=Bits(PhaseOption.MidBoss,PhaseOption.BaseAssault);
+        ulong eligible=unlocked;
+        void Remove(PhaseOption x)=>eligible&=~Bits(x);
+        if(o.Safety.State!=PhaseSafetyState.Safe){Remove(PhaseOption.CatchOwnWave);Remove(PhaseOption.CatchOtherWave);Remove(PhaseOption.OtherSafeCamp);}
+        if(o.UnspentSouls.State!=KnowledgeState.Known||o.NextItemCost.State!=KnowledgeState.Known||!Read(o.UnspentSouls,o,out int wallet)||!Read(o.NextItemCost,o,out int cost)||cost<800||wallet-(o.UnspentSouls.AbsoluteError.HasValue?o.UnspentSouls.AbsoluteError.Value:0)<cost+(o.NextItemCost.AbsoluteError.HasValue?o.NextItemCost.AbsoluteError.Value:0))Remove(PhaseOption.BuyNextItem);
+        if(!o.SinnersConfirmed||!Read(o.OwnHealth,o,out var hp)||!Read(o.SinnerDamage,o,out var loss)||!float.IsFinite(hp.Value)||!float.IsFinite(loss.Value)||loss.Value<0||hp.Value-(o.OwnHealth.AbsoluteError.HasValue?o.OwnHealth.AbsoluteError.Value:0)<=loss.Value+(o.SinnerDamage.AbsoluteError.HasValue?o.SinnerDamage.AbsoluteError.Value:0))Remove(PhaseOption.Sinners);
+        return new(true,current,unlocked,eligible,reason,changed);
+    }
+}

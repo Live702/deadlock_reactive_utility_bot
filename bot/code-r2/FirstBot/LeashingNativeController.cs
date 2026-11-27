@@ -26,6 +26,9 @@ internal static partial class LeashingNativeController
     private sealed class Actor
     {
         internal readonly EndingState Ending=new();
+        internal Bot.Utility.PhaseGatePolicy? PhasePolicy;internal Bot.Contracts.PhaseGateObservation? PhaseObservation;
+        internal Bot.Contracts.PhaseGateDecision? PhaseDecision;internal readonly List<PhaseOffer> PhaseOffers=[];
+        internal readonly Dictionary<ActivityKind,IActivity> PhaseActivities=[];internal int PhaseOptionCount=3;internal float NextPhaseReceipt;
         internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus,ChoiceLife;
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
         internal uint TradePrimaryWeapon;internal float TradeNominalShot,HeroCycleSeconds;internal Estimate HeroSelfPointScore;internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;
@@ -34,8 +37,8 @@ internal static partial class LeashingNativeController
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
         internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[9];internal readonly PositionScore[] PositionTrace=new PositionScore[9];
-        internal readonly float[] ActivityTerms=new float[3*ActivityTraceTermCount]; // schema IDs1001..1009
-        internal readonly uint[] ActivityApproximate=new uint[3];
+        internal readonly float[] ActivityTerms=new float[32*ActivityTraceTermCount]; // schema IDs1001..1009
+        internal readonly uint[] ActivityApproximate=new uint[32];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
         internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
@@ -51,7 +54,7 @@ internal static partial class LeashingNativeController
         internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[9];
         internal float LastStructureDamage=float.NegativeInfinity,StructureRetreatBonus,StructureIncomingBonus,StructureWindupBonus;
 
-        internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
+        internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
@@ -236,6 +239,7 @@ internal static partial class LeashingNativeController
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
         Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
         if(!TowerTradeEnabled)trade=null;
+        RefreshPhaseGate(a,pawn,frame);
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -262,8 +266,14 @@ internal static partial class LeashingNativeController
             else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
         }
-        var selected=a.Selector.Select(a.Options,a.OptionTrace,a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
+        AppendPhaseOptions(a);
+        var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
+        if(SelectedPhaseOffer(a,selected.Key) is{} phaseOffer)
+        {
+            a.ChoiceLegacyFocus=selected.Key.Target;CommitPhaseOffer(a,phaseOffer);a.Decision++;
+            EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);return;
+        }
         var executionKey=selected.Key;
         if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame,selected.Key.Target)};}
         // LOOK may follow a planning-admitted/last-seen point before self FOV is
@@ -455,10 +465,10 @@ internal static partial class LeashingNativeController
     {var header=Header(a,type,reason,flags) with {Valid=values.Length==32?uint.MaxValue:(1u<<values.Length)-1};Trace?.Append(in header,values);}
     private static void EmitDecision(Actor a,SelectionResult choice,bool changed)
     {
-        var begin=Header(a,TraceRowType.Begin) with {Total=3};Trace?.Append(in begin,[]);int recorded=0;
-        for(int i=0;i<3;i++){var option=a.Options[i];var h=Header(a,TraceRowType.Candidate) with {Kind=(ushort)option.Key.Kind,Candidate=(ushort)i,Total=3,Score=option.Score.TryValue(out float value)?value:0,Flags=a.OptionTrace[i].Scored?1u:0,Reason=(ushort)a.OptionTrace[i].Reason,Valid=(1u<<ActivityTraceTermCount)-1,Approximate=a.ActivityApproximate[i]};if(Trace?.Append(in h,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount))==true)recorded++;}
-        ushort selected=0;for(ushort i=0;i<3;i++)if(a.Options[i].Key==choice.Key){selected=i;break;}
-        var end=Header(a,TraceRowType.End) with {Selected=selected,Total=3,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
+        var begin=Header(a,TraceRowType.Begin) with {Total=(ushort)a.PhaseOptionCount};Trace?.Append(in begin,[]);int recorded=0;
+        for(int i=0;i<a.PhaseOptionCount;i++){var option=a.Options[i];var h=Header(a,TraceRowType.Candidate) with {Kind=(ushort)option.Key.Kind,Candidate=(ushort)i,Total=(ushort)a.PhaseOptionCount,Score=option.Score.TryValue(out float value)?value:0,Flags=a.OptionTrace[i].Scored?1u:0,Reason=(ushort)a.OptionTrace[i].Reason,Valid=(1u<<ActivityTraceTermCount)-1,Approximate=a.ActivityApproximate[i]};if(Trace?.Append(in h,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount))==true)recorded++;}
+        ushort selected=0;for(ushort i=0;i<a.PhaseOptionCount;i++)if(a.Options[i].Key==choice.Key){selected=i;break;}
+        var end=Header(a,TraceRowType.End) with {Selected=selected,Total=(ushort)a.PhaseOptionCount,Recorded=(ushort)recorded,Kind=(ushort)choice.Key.Kind,Score=choice.Score,Flags=choice.Degraded?2u:0};Trace?.Append(in end,[]);
         if(changed)
         {
             var values=a.ActivityTerms.AsSpan(selected*ActivityTraceTermCount,ActivityTraceTermCount);Span<int> order=stackalloc int[10]{0,1,2,3,4,5,6,7,8,9};

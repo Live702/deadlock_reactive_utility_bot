@@ -65,6 +65,7 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnLoadCore(bool isReload)
     {
+        Console.WriteLine("N5_PHASE_CONFIG "+JsonSerializer.Serialize(new{enabled=LeashingNativeController.PhaseGateEnabled,endingWalkerCount=2,walkerScope="both teams development default",phaseSets="cumulative",sideCampSeconds=120,runeSeconds=300}));
         Console.WriteLine("N5_RUN58_FLAGS "+JsonSerializer.Serialize(new{targetChoice=LeashingNativeController.TargetChoiceActive,holdDelivery=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY"),arrivalInhibit=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT"),w1=Environment.GetEnvironmentVariable("N5_HOLD_RETASK_W1")}));
         Console.WriteLine("N5_SEAM_CONFIG "+JsonSerializer.Serialize(LeashingNativeController.SeamConfiguration));
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
@@ -73,6 +74,9 @@ public sealed partial class FirstBot : N5PluginBase
                 StallSeconds, ProgressStep3D, ArrivalHoldSeconds, MinimumStartSeparation },
             arrivalDomain = "3D", followerDomain = "XY", braking = "axis-scaling-unverified-hypothesis" });
     }
+
+    [GameEventHandler("entity_killed")]
+    public HookResult PhaseObjectiveKilled(GameEvent e)=>LeashingNativeController.PhaseObjectiveDeath(e);
 
     [Command("probe_bots", Description = "Headless movement probe: both|path|brain")]
     public void Add(Caller caller, string mode = "both")
