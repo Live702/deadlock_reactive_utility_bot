@@ -1,6 +1,7 @@
 using System.Text.Json;
 internal static class PriorityChecks
 {
+    private sealed class ThrowingPayload {public int Value=>throw new InvalidOperationException("intentional fixture bad getter");}
     internal static void Run()
     {
         static void Check(bool value,string message){if(!value)throw new Exception(message);}
@@ -20,9 +21,16 @@ internal static class PriorityChecks
         foreach(string marker in new[]{"N5_HOT_STOVE_DPS_RELEASE","N5_CAMP_TRIP","N5_ROAMING_OPTIONS","N5_ABILITY_LEVELUP","N5_ABILITY_PORT"})
             Check(EvidenceJournalWorker.Classify(marker)==EvidenceJournalWorker.EvidenceClass.Critical,"run63 outcome counters must retain critical class: "+marker);
         var previous=Console.Out;var fallback=new StringWriter();Console.SetOut(fallback);
-        try{Check(EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GAME_END",new{gameTime=12}),"closed-session critical fallback lost");}
+        try{Check(EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GAME_END",new{gameTime=12,large=new string('x',10000)}),"closed-session critical fallback lost");}
         finally{Console.SetOut(previous);}
-        Check(fallback.ToString().Contains("N5_PRIORITY_FALLBACK")&&fallback.ToString().Contains("gameTime"),"critical fallback missing exact payload");
+        if(Environment.GetEnvironmentVariable("N5_CHUNK_FIXTURE") is{} fixture)File.WriteAllText(fixture,fallback.ToString());
+        var lines=fallback.ToString().Split('\n',StringSplitOptions.RemoveEmptyEntries);Check(lines.All(l=>System.Text.Encoding.UTF8.GetByteCount(l)<1024),"native logger line cap exceeded");
+        var chunks=lines.Where(l=>l.StartsWith("N5_PRIORITY_CHUNK ")).Select(l=>JsonDocument.Parse(l["N5_PRIORITY_CHUNK ".Length..]).RootElement.Clone()).OrderBy(v=>v.GetProperty("part").GetInt32()).ToArray();
+        string encoded=string.Concat(chunks.Select(v=>v.GetProperty("base64").GetString()));var recovered=JsonDocument.Parse(Convert.FromBase64String(encoded)).RootElement;var raw=recovered.GetProperty("line").GetString()!;
+        Check(raw.Contains("gameTime")&&raw.Contains(new string('x',10000)),"critical fallback failed exact large-payload reassembly");
+        Environment.SetEnvironmentVariable("N5_EVIDENCE_COMPLETIONS_FILE",Path.Combine(root,"format-complete.jsonl"));EvidenceJournalWorker.Attach();
+        EvidenceJournalWorker.EnqueueDiagnostic("bad-diagnostic",new ThrowingPayload());EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_STATE",new{survived=1});EvidenceJournalWorker.Detach();
+        var after=JsonSerializer.SerializeToElement(EvidenceJournalWorker.LossSummary());Check(after.GetProperty("formatFailures").GetInt64()==1,"format failure not counted");Check(after.GetProperty("error").ValueKind==JsonValueKind.Null,"one bad DTO killed worker");Check(File.ReadAllText(Path.Combine(root,"format-complete.jsonl.diagnostics.log")).Contains("survived"),"critical record after bad DTO lost");
         Console.WriteLine("PASS priority: 15000 bulk flood, 2000 critical durable records, no critical loss, class accounting, exact captured-console fallback after closure.");
     }
 }
