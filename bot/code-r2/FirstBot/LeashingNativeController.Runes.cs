@@ -12,6 +12,7 @@ using System.Runtime.CompilerServices;
 
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool RuneCollectionFixEnabled=Environment.GetEnvironmentVariable("N5_RUNE_COLLECTION_FIX")=="1";
     internal static readonly bool RuneApproachEnabled=Environment.GetEnvironmentVariable("N5_RUNE_APPROACH")=="1";
     internal static readonly bool RuneOptionEnabled=Environment.GetEnvironmentVariable("N5_PHASE_RUNE")=="1";
     private sealed class RuneHost
@@ -19,6 +20,7 @@ internal static partial class LeashingNativeController
         internal uint Life;internal readonly RuneMeleeState[] Sites=[new(),new()];
         internal readonly RuneVisitState[] Visits=[new(),new()];
         internal BotSession Owner;internal EntityRef LeasePickup;internal EntityRef Pickup;internal int Site,Frame=-100,NextReceipt;internal RuneMeleeAction Action;
+        internal int NextCollectionReceipt;internal string LastCollectionBlocker="";
         internal int NextBuffTick;internal bool OwnedButton;internal long Wins,Holds,Releases,ForceCallbacks,BlockCallbacks;internal int BuffMask;internal string Reason="NoSelection";
     }
     private static readonly ConditionalWeakTable<Actor,RuneHost> Runes=new();
@@ -84,7 +86,7 @@ internal static partial class LeashingNativeController
                 if(s.Sites[site].CanOffer(a.UtilityGoals.Actor,target,frame.Time))
                 {
                     var c=Costs(own.Position);var pickup=new RunePickupObservation(target,site,World(own.Position),true,true,true);
-                    var candidate=RunePolicy.Choose(true,new(phase.Envelope,true,clock,World(frame.Self.Position),hp,max,c.Safety,c.Wave,c.Damage,new([pickup])));
+                    var candidate=RuneCollectionPolicy.Choose(RuneCollectionFixEnabled,new(phase.Envelope,true,clock,World(frame.Self.Position),hp,max,c.Safety,c.Wave,c.Damage,new([pickup])));
                     candidate=candidate with{Score=candidate.Score-c.Hazard};
                     if(candidate.Offer&&(!best.Offer||candidate.Score>best.Score)){best=candidate;bestPublic=false;bestHazard=c.Hazard;}
                 }
@@ -135,7 +137,7 @@ internal static partial class LeashingNativeController
         {
             s.NextReceipt=GlobalVars.TickCount+64;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_OPTION",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,clock,
-                phase=gate.Phase.ToString(),offered,publicApproach=bestPublic,approachEnabled=RuneApproachEnabled,occupancy=bestPublic?"Unknown":"OnlyOwnSightGrantsPickup",choice=best,
+                phase=gate.Phase.ToString(),offered,publicApproach=bestPublic,approachEnabled=RuneApproachEnabled,collectionFixEnabled=RuneCollectionFixEnabled,ownQualifiedVisible=visible.Count(e=>e.Rune is{Active:true,Interactive:true}),occupancy=bestPublic?"Unknown":"OnlyOwnSightGrantsPickup",choice=best,
                 hazard=bestHazard,routeReason,refusals=refusals.ToArray(),activity=a.Activity.ToString(),s.Wins,s.Holds,s.Releases,s.ForceCallbacks,s.BlockCallbacks,s.Reason,
                 visits=s.Visits.Select((v,site)=>new{site,stage=v.Stage.ToString(),v.Reason,v.RetryAfter,v.KnownConsumedThisWindow}).ToArray(),
                 snapBudget=1,scope="ALWAYS from300s: public map/time grants approach ONLY; own sight active+interactive still required for melee; no collection from empty/partial/disappearance"});
@@ -151,8 +153,9 @@ internal static partial class LeashingNativeController
     {
         if(!RuneOptionEnabled)return;
         var s=RuneFor(a);int tick=GlobalVars.TickCount;bool selected=a.Activity==ActivityKind.TakeRune&&s.Pickup.Id.Value!=0&&(!RuneApproachEnabled||s.Visits[s.Site].Active);
-        if(!selected&&s.Pickup.Id.Value==0){s.Frame=tick;s.Action=RuneMeleeAction.None;return;}
+        if(!selected&&s.Pickup.Id.Value==0){s.Frame=tick;s.Action=RuneMeleeAction.None;EmitRuneCollectionGate(a,pawn,s,null,null,null,null,null);return;}
         bool own=false;bool? active=null,interactive=null;bool radius=false,facing=false;
+        float? pickupDistance=null,yawDifference=null,pitchDifference=null;
         if(selected&&CBaseEntity.FromHandle((uint)s.Pickup.Id.Value) is{IsValid:true} pickup)
         {
             var frame=PolicyPerception.Capture(pawn,[pickup],"rune-observation");
@@ -161,17 +164,20 @@ internal static partial class LeashingNativeController
             if(seen!=null&&PolicyPerception.Use(frame,"rune-observation",seen.Handle))
             {
                 own=true;active=seen.Rune?.Active;interactive=seen.Rune?.Interactive;
-                radius=Vector3.Distance(pawn.Position,seen.Position)<=85;
+                pickupDistance=Vector3.Distance(pawn.Position,seen.Position);radius=pickupDistance<=85;
                 var delta=seen.Position-pawn.EyePosition;
                 float yaw=MathF.Atan2(delta.Y,delta.X)*180/MathF.PI;
                 float yawError=MathF.Abs(MathF.IEEERemainder(yaw-pawn.EyeAngles.Y,360));
                 float pitch=-MathF.Atan2(delta.Z,new Vector2(delta.X,delta.Y).Length())*180/MathF.PI;
-                facing=float.IsFinite(yawError)&&yawError<=30&&MathF.Abs(pitch-pawn.EyeAngles.X)<=35;
+                yawDifference=float.IsFinite(yawError)?yawError:null;float pitchError=MathF.Abs(pitch-pawn.EyeAngles.X);pitchDifference=float.IsFinite(pitchError)?pitchError:null;
+                facing=float.IsFinite(yawError)&&yawError<=30&&pitchDifference<=35;
             }
         }
         var melee=NativeTargetFacts.Melee(pawn);
         bool? ready=melee is{IsValid:true}?!melee.IsOnCooldown&&!melee.IsChanneling:null;
-        var decision=s.Sites[s.Site].Tick(new(a.UtilityGoals.Actor,tick,GlobalVars.CurTime,s.Pickup,selected,own,active,interactive,radius,facing,NativeTargetFacts.NativePunchBindingKnown(pawn),ready));
+        var observation=new RuneMeleeObservation(a.UtilityGoals.Actor,tick,GlobalVars.CurTime,s.Pickup,selected,own,active,interactive,radius,facing,NativeTargetFacts.NativePunchBindingKnown(pawn),ready);
+        var decision=s.Sites[s.Site].Tick(observation);
+        EmitRuneCollectionGate(a,pawn,s,observation,pickupDistance,yawDifference,pitchDifference,decision);
         s.Owner=a.UtilityGoals.Actor;s.LeasePickup=s.Pickup;s.Frame=tick;s.Action=decision.Action;s.Reason=decision.Reason;
         if(decision.Action==RuneMeleeAction.HoldHeavy)s.Holds++;
         if(decision.Action==RuneMeleeAction.Release)s.Releases++;
@@ -194,6 +200,19 @@ internal static partial class LeashingNativeController
                 observedAttackType=(melee?.Schema as Schema.CCitadel_Ability_HoldMelee)?.m_eCurrentAttackType.ToString(),
                 observedAttackState=(melee?.Schema as Schema.CCitadel_Ability_HoldMelee)?.m_eCurrentAttackState.ToString(),decision,
                 scope="Weapon1 ordinary input .8s heavy candidate /1.2s recovery; max3 attempts/20s per site generation+life; no hit or collection credited"});
+    }
+    private static void EmitRuneCollectionGate(Actor a,CCitadelPlayerPawn pawn,RuneHost s,RuneMeleeObservation? observation,float? distance,float? yaw,float? pitch,RuneMeleeDecision? decision)
+    {
+        if(!RuneCollectionFixEnabled||a.Activity!=ActivityKind.TakeRune&&s.Pickup.Id.Value==0)return;
+        string blocker=observation is{} gate?RuneCollectionPolicy.GateBlocker(gate):"PublicApproachOnly;NoSelectedCurrentPickup";
+        int tick=GlobalVars.TickCount;if(tick<s.NextCollectionReceipt&&blocker==s.LastCollectionBlocker)return;
+        s.NextCollectionReceipt=tick+64;s.LastCollectionBlocker=blocker;
+        var p=pawn.Position;float siteDistance=Vector3.Distance(p,NativeRuneFacts.Sites[s.Site].Position);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_RUNE_COLLECTION",new{actor=a.Handle,life=a.Life,tick,time=GlobalVars.CurTime,site=s.Site,
+            activity=a.Activity.ToString(),pickup=s.Pickup.Id.Value,startGateBlocker=blocker,observation,decision,pickupDistance=distance,yawError=yaw,pitchError=pitch,
+            ownPosition=PositionEstimate.Finite(p)?new{x=p.X,y=p.Y,z=p.Z}:null,siteDistance=float.IsFinite(siteDistance)?(float?)siteDistance:null,
+            visit=s.Visits[s.Site].Stage.ToString(),s.Wins,s.Holds,s.Releases,s.ForceCallbacks,s.BlockCallbacks,
+            scope="current own start-gate witness; Ready=false during an existing charge need not stop it, see decision; public position/time is NOT pickup knowledge; no input/hit/buff/pickup credited by this row"});
     }
     internal static void ObserveRunePickupEvent(CCitadelPlayerPawn pawn,string item)
     {
