@@ -80,8 +80,13 @@ internal sealed class HoldDeliveryState
         NativeIntentTick=tick;intentBrain=brain;
         NativeBeforeForward=float.IsFinite(nativeForward)?nativeForward:null;NativeBeforeLeft=float.IsFinite(nativeLeft)?nativeLeft:null;
         OwnedAfterForward=float.IsFinite(ownedForward)?ownedForward:null;OwnedAfterLeft=float.IsFinite(ownedLeft)?ownedLeft:null;
-        bool fresh=Fresh&&joined&&FrameTick==tick&&Life==life&&StopOwner.Active&&StopOwner.ObservationFresh&&
-            StopOwner.Actor==actor&&StopOwner.Life==life&&StopOwner.Brain==brain&&StopOwner.ObservedTick==tick&&StopOwner.EntryReturned;
+        // Native command T precedes frame T: its already-joined scalar lease was
+        // delivered in frame T-1. Permit that one-tick phase offset, never older
+        // frames, future observations, or an owner from a different frame.
+        long frameAge=(long)tick-FrameTick;
+        bool fresh=Fresh&&joined&&frameAge is >=0 and <=1&&Life==life&&StopOwner.Active&&StopOwner.ObservationFresh&&
+            StopOwner.Actor==actor&&StopOwner.Life==life&&StopOwner.Brain==brain&&
+            StopOwner.ObservedTick==FrameTick&&StopOwner.EntryReturned;
         bool finite=NativeBeforeForward.HasValue&&NativeBeforeLeft.HasValue&&OwnedAfterForward.HasValue&&OwnedAfterLeft.HasValue;
         if(!float.IsFinite(gameTime)){NativeIntentGaps++;ResetNativeIntentWindow(tick,"clock-unknown");CensorIntentLatency(HoldIntentCensorReason.ClockUnknown);return false;}
         if(!fresh||!finite){NativeIntentGaps++;ResetNativeIntentWindow(tick,!fresh?"unjoined-or-owner-gap":"nonfinite-axes");CensorIntentLatency(!finite?HoldIntentCensorReason.NonfiniteAxes:!joined||!Fresh?HoldIntentCensorReason.UnjoinedOrStale:HoldIntentCensorReason.OwnerGap);return false;}
