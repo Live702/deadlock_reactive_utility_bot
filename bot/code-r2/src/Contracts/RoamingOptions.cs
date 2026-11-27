@@ -6,6 +6,7 @@ public sealed record RoamingCandidate(ulong Id, RoamingOptionKind Kind, WorldPoi
     uint Target, int Lane, bool? Safe, bool? Useful, double TravelSeconds,
     float Opportunity, float? EncounterDamageUpper=null, bool RosterComplete=false)
 {
+ public bool CampApproach {get;init;}
  public bool? CatchableWave {get;init;}
  public bool? OwnLaneWave {get;init;}
  public bool? UnattendedWave {get;init;}

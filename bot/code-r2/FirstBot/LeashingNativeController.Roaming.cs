@@ -119,11 +119,11 @@ internal static partial class LeashingNativeController
             return completeAllies?true:null;
         }
         bool? ownUncovered=ownAtTower==false?false:ownAtTower==true&&ownTower!=null?Unattended(ownTower.Position):null;
-        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false)
+        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false)
         {
             if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave))return;
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete)
-            {CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
+            {CampApproach=approach,CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
              OwnWaveUncoveredAtEnemyTower=ownUncovered,OwnWavePushedSafe=ownPushedSafe,OwnWaveCatchable=ownCatchable};
             var assessed=RoamingPolicy.Assess(obs,c);
             if(!assessed.Eligible)return;
@@ -170,7 +170,7 @@ internal static partial class LeashingNativeController
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800);
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1));
         }
-        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected),Safe);
+        int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach:approach),Safe);
         var memory=CampMemories.GetValue(a,_=>new());
         var beforeWaveAdjustment=assessedOptions.Select(x=>x.Assessment).ToArray();
         for(int i=0;i<assessedOptions.Count;i++)
@@ -189,7 +189,7 @@ internal static partial class LeashingNativeController
         {
             memory.NextReceipt=frame.Time+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ROAMING_OPTIONS",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,phase=gate.Phase.ToString(),clock=GameRules.GameClock,
-                waveReactive=WaveReactiveEnabled,sideCampException=SideCampWaveExceptionEnabled,ownPushedSafe,ownCatchable,ownUncovered,completeAllies,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{catchable=x.Assessment.Candidate.CatchableWave,unattended=x.Assessment.Candidate.UnattendedWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,snapBudget=3,
+                waveReactive=WaveReactiveEnabled,sideCampException=SideCampWaveExceptionEnabled,ownPushedSafe,ownCatchable,ownUncovered,completeAllies,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{campApproach=x.Assessment.Candidate.CampApproach,catchable=x.Assessment.Candidate.CatchableWave,unattended=x.Assessment.Candidate.UnattendedWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,snapBudget=3,
                 campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune=RuneOptionEnabled?"Separate flagged own-sight heavy-melee option; collection requires native evidence":"Disabled: N5_PHASE_RUNE=0",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
         }
     }

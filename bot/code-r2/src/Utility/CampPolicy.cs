@@ -9,30 +9,46 @@ public static class CampPolicy
   if(!o.Enabled)return No("Disabled");
   if(o.MatchElapsed is not{} now||!double.IsFinite(now)||now<120)return No("CampTimeLocked");
   if(c.Kind==RoamingOptionKind.OtherSafeCamp&&!o.RoamingUnlocked)return No("RoamingLocked");
-  if(c.Safe!=true||c.Useful!=true||!c.RosterComplete)return No("UnsafeOrIncompleteRoster");
+  if(c.Safe!=true||c.Useful!=true||!c.CampApproach&&!c.RosterComplete)return No("UnsafeOrIncompleteRoster");
   if(!float.IsFinite(o.OwnHealth)||!float.IsFinite(o.MaximumHealth)||o.OwnHealth<=0||o.MaximumHealth<o.OwnHealth)return No("OwnHealthUnknown");
-  if(c.EncounterDamageUpper is not{} damage||!float.IsFinite(damage)||damage<0||o.OwnHealth<=damage)return No("CannotFinishAlive");
+  float damage=0;
+  if(c.CampApproach)
+  {if(c.Kind!=RoamingOptionKind.SideCamp||c.Target!=0)return No("PublicApproachMustNotNameHiddenTarget");}
+  else if(c.EncounterDamageUpper is not{} knownDamage||!float.IsFinite(knownDamage)||knownDamage<0||o.OwnHealth<=knownDamage)return No("CannotFinishAlive");
+  else damage=knownDamage;
   if(!double.IsFinite(c.TravelSeconds)||c.TravelSeconds<0||!float.IsFinite(c.Opportunity)||c.Opportunity<=0||!float.IsFinite(c.Destination.X)||!float.IsFinite(c.Destination.Y)||!float.IsFinite(c.Destination.Z))return No("InvalidCandidate");
   float basis=c.Kind==RoamingOptionKind.SideCamp?14:4; // Development calibration: a quiet-wave side trip can beat passive stand, other-lane wave stays above optional camps.
   float score=basis*Math.Clamp(c.Opportunity,0,1)-MathF.Log(1+(float)c.TravelSeconds)*.65f-damage/o.OwnHealth*5-(1-o.OwnHealth/o.MaximumHealth)*3;
-  return new(c,true,score,"SharedCampIncomeMinusTravelAndSurvival");
+  return new(c,true,score,c.CampApproach?"PublicCampApproach;OccupancyUnknown;NoFire":"SharedCampIncomeMinusTravelAndSurvival");
  }
 }
 public sealed class CampTripState
 {
  public const float ReturnWaveScore=12;
  public const double MaximumTripSeconds=45,MissingRosterSeconds=2,ReturnTimeoutSeconds=30,RetrySeconds=8;
+ public const double InspectionSeconds=8;
+ private double inspectionAt=double.NaN;
  private BotSession owner;private bool begun;private CampTripPhase phase;private int camp=-1;private double started,lastFresh,last=double.NegativeInfinity,returnAt,notBefore;
  private void Own(BotSession actor,double now)
- {if(!begun||owner!=actor||now<last){owner=actor;begun=true;phase=CampTripPhase.Idle;camp=-1;notBefore=0;}last=now;}
+ {if(!begun||owner!=actor||now<last){owner=actor;begun=true;phase=CampTripPhase.Idle;camp=-1;notBefore=0;inspectionAt=double.NaN;}last=now;}
  public static bool CampOffersAllowed(CampTripDecision decision)=>decision.Phase!=CampTripPhase.Returning;
  public int ActiveCamp=>camp;
+ public double BeganAt=>started;
+ public CampTripPhase Phase=>phase;
  public bool CanStart(BotSession actor,double now){Own(actor,now);return phase==CampTripPhase.Idle&&double.IsFinite(now)&&now>=notBefore;}
+ public void SelectedApproach(BotSession actor,int selected,double now)
+ {Own(actor,now);if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Approaching;camp=selected;started=lastFresh=now;inspectionAt=double.NaN;}
  public void Selected(BotSession actor,int selected,double now)
- {Own(actor,now);if(phase==CampTripPhase.Farming&&camp==selected)return;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Farming;camp=selected;started=lastFresh=now;}
+ {Own(actor,now);if(phase==CampTripPhase.Approaching&&camp==selected){phase=CampTripPhase.Farming;lastFresh=now;return;}if(phase==CampTripPhase.Farming&&camp==selected)return;if(phase!=CampTripPhase.Idle||now<notBefore)return;phase=CampTripPhase.Farming;camp=selected;started=lastFresh=now;}
  public CampTripDecision Read(CampTripObservation o)
  {
   Own(o.Actor,o.Now);string reason="Idle";
+  if(phase==CampTripPhase.Approaching)
+  {
+   if(o.DistanceToCamp is{} d&&float.IsFinite(d)&&d<=150&&!double.IsFinite(inspectionAt))inspectionAt=o.Now;
+   reason=o.Emergency?"EmergencyReturn":o.UrgentWave?"CatchWaveReturn":o.CampCleared?"ObservedClearReturn":o.Now-started>=MaximumTripSeconds?"ApproachTripBudgetReturn":double.IsFinite(inspectionAt)&&o.Now-inspectionAt>=InspectionSeconds?"InspectionUnknownReturn":"ApproachPublicCamp;OccupancyUnknown";
+   if(reason!="ApproachPublicCamp;OccupancyUnknown"){phase=CampTripPhase.Returning;returnAt=o.Now;}
+  }
   if(phase==CampTripPhase.Farming)
   {
    if(o.RosterFresh)lastFresh=o.Now;
