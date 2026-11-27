@@ -22,7 +22,7 @@ internal static class NativeLeashObservation
                 fact=exact is{} values?fact with {VisibleHealth=values.Hp,VisibleMaximumHealth=values.Max,VisibleHealthFraction=fraction,HeroHealthSample=values}
                     :fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction,HeroHealthSample=null}; // shared sight grants only the existing 10% bin
             }
-            else if(fact.Kind is "Trooper" or "Structure"||NativeEndingObservation.Enabled&&fact.Kind=="NeutralUnit"&&fact.StructureRole=="mid-boss")fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
+            else if(fact.Kind is "Trooper" or "Structure" || fact.Kind=="NeutralUnit"&&(LeashingNativeController.RoamingOptionsEnabled||NativeEndingObservation.Enabled&&fact.StructureRole=="mid-boss"))fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
         }
         if(evidence.Fields.HasFlag(PolicyField.StructureWindup)&&entity.Schema is Schema.CNPC_Boss_Tier2)
         {
