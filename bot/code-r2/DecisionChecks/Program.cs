@@ -310,7 +310,7 @@ var producerEvidence=new Dictionary<uint,VisibilityEvidence>{
 var producerFrame=PerceptionBoundary.Project(producerRaw,1,producerEvidence,0);var producerBelief=new Belief();
 var producerLease=producerBelief.Capture(producerFrame,320,default);Require(producerLease.TryEntities(320,out var producerFacts),"producer consumes current actor belief lease");
 LeashTarget? producedTrooper=null,producedHero=null;
-foreach(ref readonly var fact in producerFacts){var candidate=LeashTargetProducer.Create(fact,2,Vector3.Zero,2500,1000,320);if(fact.Handle==99)producedTrooper=candidate;else producedHero=candidate;}
+foreach(ref readonly var fact in producerFacts){var candidate=LeashTargetProducer.Create(fact,2,new(new(true,true),new(true,true)),320);if(fact.Handle==99)producedTrooper=candidate;else producedHero=candidate;}
 Require(producedTrooper is{Class:LeashTargetClass.Minion,InPrimaryRange:true,Alive:true}&&producedTrooper.Value.Health.HasValue,"admitted self-seen in-range trooper enters combat targets independently of wave/rail classifier");
 Require(producedHero is{Class:LeashTargetClass.Hero,InPrimaryRange:true,Alive:true}&&!producedHero.Value.Health.HasValue,"admitted self-seen hero enters targets without inventing exact private HP");
 var hiddenProducerFrame=PerceptionBoundary.Project(producerRaw,1,new Dictionary<uint,VisibilityEvidence>{[99]=producerEvidence[99] with {State=Visibility.Hidden},[100]=producerEvidence[100] with {State=Visibility.Unknown}},0);

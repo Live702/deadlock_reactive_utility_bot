@@ -7,8 +7,47 @@ using MetaBot.Decision.Motor;
 // Dedicated self line-of-fire query: never reuses a visibility trace whose endpoints/filter differ.
 internal static class LeashFiringAuthority
 {
-    private readonly record struct Query(uint Observer,uint Target,int Tick,Vector3 Origin,Vector3 Endpoint,ulong Filter);
-    private static readonly Dictionary<Query,VisibilityEvidence> Cache=new();private static int CacheTick=-1;
+    private static readonly RayBinding Binding=new();
+    private static readonly Bot.Contracts.ISynchronousFireRay Rays=new Bot.Perception.SynchronousFireRay(Binding,Binding);
+    // Allocated identities are opaque. Native handle serial remains the binding key only.
+    private sealed class RayBinding : Bot.Contracts.ISynchronousFireRayBudget, Bot.Contracts.IFireRayBinding
+    {
+        private readonly Dictionary<uint,Bot.Contracts.RaySubjectKey> identities=new();
+        private readonly Dictionary<Bot.Contracts.RaySubjectKey,uint> handles=new();
+        private int? identityTick;
+        private ulong nextIdentity;
+        // These keys only serve the current-tick ray cache. Retain no match-long handle history.
+        // Monotonic opaque IDs also prevent a prior tick's key from aliasing a new handle.
+        internal Bot.Contracts.RaySubjectKey Identify(uint handle)
+        {
+            int tick=GlobalVars.TickCount;
+            if(identityTick!=tick){identities.Clear();handles.Clear();identityTick=tick;}
+            if(identities.TryGetValue(handle,out var value))return value;
+            value=new(++nextIdentity);
+            identities.Add(handle,value);handles.Add(value,handle);return value;
+        }
+        public bool TrySpend(Bot.Contracts.RaySubjectKey observer,Bot.Contracts.EngineTick tick) =>
+            tick.Value==GlobalVars.TickCount&&TeamKnowledge.SpendFiringTrace(handles[observer]);
+        internal CCitadelPlayerPawn? CurrentObserver;
+        public Bot.Contracts.FireRaySample Trace(in Bot.Contracts.FireRayQuery query)
+        {
+            var observer=CurrentObserver??throw new InvalidOperationException("Synchronous own-observer scope required");
+            var eye=new Vector3(query.Origin.X,query.Origin.Y,query.Origin.Z);
+            var endpoint=new Vector3(query.Endpoint.X,query.Endpoint.Y,query.Endpoint.Z);
+            var trace=CGameTrace.Create();trace.Fraction=float.NaN;
+            DeadworksManaged.Api.Trace.SimpleTrace(eye,endpoint,RayType_t.Line,RnQueryObjectSet.All,
+                InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
+                CollisionGroup.Always,ref trace,observer);
+            return new(trace.Fraction,trace.StartInSolid,trace.HitEntity?.EntityHandle==handles[query.Target]);
+        }
+    }
+    private static Bot.Contracts.FireRayResult CheckRay(CCitadelPlayerPawn pawn,in Bot.Contracts.FireRayQuery query,
+        Bot.Contracts.EngineTick tick,float now,float fov)
+    {
+        Binding.CurrentObserver=pawn;
+        try{return Rays.Check(query,tick,now,fov);}
+        finally{Binding.CurrentObserver=null;}
+    }
     internal static VisibilityEvidence Observe(CCitadelPlayerPawn pawn,CBaseEntity target,out FiringLease proof)
     {
         int tick=GlobalVars.TickCount;float now=GlobalVars.CurTime;Vector3 eye=pawn.EyePosition,endpoint=target.Position;
@@ -32,20 +71,14 @@ internal static class LeashFiringAuthority
         {proof=proof with {AdmissionDenial=FireDenial.OutsideObserverRange};return new(Visibility.Hidden,now,"leash firing: outside own observer range");}
         if(!VisibilityRules.InFieldOfView(eye,endpoint,pawn.EyeAngles,fov))
         {proof=proof with {AdmissionDenial=FireDenial.OutsideFov};return new(Visibility.Hidden,now,"leash firing: outside own FOV");}
-        if(CacheTick!=tick){Cache.Clear();CacheTick=tick;}
-        ulong filter=(ulong)(InteractionLayer.Solid|InteractionLayer.Hitbox);var key=new Query(pawn.EntityHandle,target.EntityHandle,tick,eye,endpoint,filter);
-        if(!Cache.TryGetValue(key,out var evidence))
-        {
-            if(!TeamKnowledge.SpendFiringTrace(pawn.EntityHandle))
-            {proof=proof with {AdmissionDenial=FireDenial.Deferred};return new(Visibility.Unknown,now,"leash firing: dedicated trace deferred");}
-            var trace=CGameTrace.Create();trace.Fraction=float.NaN;
-            Trace.SimpleTrace(eye,endpoint,RayType_t.Line,RnQueryObjectSet.All,InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,CollisionGroup.Always,ref trace,pawn);
-            bool valid=float.IsFinite(trace.Fraction)&&trace.Fraction>=0&&trace.Fraction<=1;
-            bool clear=valid&&!trace.StartInSolid&&(trace.Fraction>=.999f||trace.HitEntity?.EntityHandle==target.EntityHandle);
-            evidence=new(!valid?Visibility.Unknown:clear?Visibility.Visible:Visibility.Hidden,now,"leash firing: fresh own-eye Solid|Hitbox line query",PolicyFields.Seen|PolicyField.SelfLineOfFire,
-                Observer:pawn.EntityHandle,SelfLineOfFire:clear,Range:TeamKnowledge.ObserverRange,Fov:fov);
-            Cache[key]=evidence;
-        }
+        var query=new Bot.Contracts.FireRayQuery(Binding.Identify(pawn.EntityHandle),Binding.Identify(target.EntityHandle),
+            new(tick),new(eye.X,eye.Y,eye.Z),new(endpoint.X,endpoint.Y,endpoint.Z));
+        var result=CheckRay(pawn,query,new(tick),now,fov);
+        if(result.BudgetDenied)
+        {proof=proof with {AdmissionDenial=FireDenial.Deferred};return new(Visibility.Unknown,now,"leash firing: dedicated trace deferred");}
+        var evidence=new VisibilityEvidence(result.State==Bot.Contracts.KnowledgeState.Unknown?Visibility.Unknown:
+            result.Clear?Visibility.Visible:Visibility.Hidden,result.ObservedAt,"leash firing: fresh own-eye Solid|Hitbox line query",PolicyFields.Seen|PolicyField.SelfLineOfFire,
+            Observer:pawn.EntityHandle,SelfLineOfFire:result.Clear,Range:TeamKnowledge.ObserverRange,Fov:result.Fov);
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         bool ready=primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.m_iClip>0&&!weapon.m_bInReload;
         proof=proof with {ClearLOS=evidence.SelfLineOfFire,NativeReady=ready,

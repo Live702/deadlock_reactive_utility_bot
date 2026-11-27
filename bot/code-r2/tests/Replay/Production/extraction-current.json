@@ -14,7 +14,7 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void Plan(",
-      "sha256": "2e82e42abf20bd0fe5126867c73ee3e99ab35ba2de505501ebd5e8d9dca47f4a"
+      "sha256": "5ed39c3886e05a6893be8641ad07fb9f15364b3893cfc7e3eed17d2d441e05a7"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
@@ -99,7 +99,7 @@
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
       "signature": "private static void RefreshNativeTarget(",
-      "sha256": "4e62634fb27846eea322b9cb2b3f5aa2a35b6ac886b0a66e014bdceb554577bb"
+      "sha256": "349293c84ee4abe67292ff7c82af777addd983e23e4f6141c9453a3a4f293f64"
     },
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",

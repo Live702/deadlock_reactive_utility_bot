@@ -32,4 +32,4 @@
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />
   </Target>
-</Project>
+<ItemGroup><Compile Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Include="../../src/Perception/Perception.csproj"/></ItemGroup></Project>

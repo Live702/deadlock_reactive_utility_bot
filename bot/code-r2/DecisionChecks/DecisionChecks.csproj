@@ -5,4 +5,4 @@
 <Compile Include="../FirstBot/Model/*.cs" Link="Model/%(Filename)%(Extension)" />
 <Compile Include="../FirstBot/ApprovedGroundMovement.cs" Link="ApprovedGroundMovement.cs" />
 </ItemGroup>
-</Project>
+<ItemGroup><ProjectReference Include="../src/Contracts/Contracts.csproj"/></ItemGroup></Project>
