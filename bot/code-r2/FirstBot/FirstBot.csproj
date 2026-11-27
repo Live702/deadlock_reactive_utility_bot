@@ -15,6 +15,7 @@
     <EmbeddedResource Include="../config/approved-ground-fixture.json" LogicalName="MetaBot.ApprovedGroundFixture" />
     <EmbeddedResource Include="../config/lane-movement-proposal.json" LogicalName="MetaBot.MovementProposal" />
     <EmbeddedResource Include="../config/hero-engagement-weights.json" LogicalName="MetaBot.HeroWeights" />
+    <EmbeddedResource Include="../config/phase-weak-camps.json" LogicalName="MetaBot.PhaseWeakCamps" />
     <EmbeddedResource Include="../config/native-prices.json" LogicalName="MetaBot.NativePrices" />
     <Reference Include="DeadworksManaged.Game">
       <HintPath>$(DeadworksManagedDir)/DeadworksManaged.Game.dll</HintPath>

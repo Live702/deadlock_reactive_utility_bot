@@ -183,11 +183,13 @@ internal static partial class LeashingNativeController
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
         foreach(int category in new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker})
             foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+        AddRoamingProducerCandidates(a,self);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
             int Group(CBaseEntity e)=>e.TeamNum==a.Team?2:e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:0;
             int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
+            if(RoamingOptionsEnabled&&x.Schema is Schema.CNPC_TrooperNeutral&&y.Schema is Schema.CNPC_TrooperNeutral){c=((x.EntityIndex+(int)(a.Decision%3))%3).CompareTo((y.EntityIndex+(int)(a.Decision%3))%3);if(c!=0)return c;}
             c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
         var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;

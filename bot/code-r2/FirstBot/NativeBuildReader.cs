@@ -9,7 +9,7 @@ using MetaBot.Model;
 public static class NativeBuildReader
 {
     // Reads the actual Valve guide blob; no author-account identity is exported.
-    public static StaticBuild Read(string extractedKv3,string hero)
+    public static StaticBuild Read(string extractedKv3,string hero,bool includeSourceHash=true)
     {
         if(!Regex.IsMatch(hero,"^hero_[a-z0-9_]+$")) throw new ArgumentException("Invalid hero key.");
         var bytes=File.ReadAllBytes(extractedKv3);
@@ -34,7 +34,7 @@ public static class NativeBuildReader
         }
         return new(hero,native.HeroId,native.HeroBuildId,entry.Groups["label"].Value,
             "isolated game VPK cfg/valve_builds.kv3; CMsgHeroBuild parser; item CUtlStringToken mapping: MurmurHash2 lower-case seed 0x31415926, sourcesdk c92e6957 public/tier0/utlstringtoken.h:22",
-            Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
+            includeSourceHash?Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant():"not computed",
             "developer static order: native nonoptional displayed categories/mods in stored order; not USER-prescribed purchase order",
             steps);
     }
