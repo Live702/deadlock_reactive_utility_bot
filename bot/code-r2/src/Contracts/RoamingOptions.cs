@@ -7,6 +7,7 @@ public sealed record RoamingCandidate(ulong Id, RoamingOptionKind Kind, WorldPoi
     float Opportunity, float? EncounterDamageUpper=null, bool RosterComplete=false)
 {
  public bool CampApproach {get;init;}
+ public bool VisibleCampMemberAttack {get;init;}
  public bool? CatchableWave {get;init;}
  public bool? OwnLaneWave {get;init;}
  public bool? UnattendedWave {get;init;}

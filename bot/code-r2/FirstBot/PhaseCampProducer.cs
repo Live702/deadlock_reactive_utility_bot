@@ -50,6 +50,12 @@ public sealed class PhaseCampProducer : N5PluginBase
     }
     [GameEventHandler("entity_killed")]
     public HookResult CampKilled(GameEvent e)=>LeashingNativeController.CampPublicDeath(e);
+    protected override void OnModifierEventCore(ModifierEvent e)=>LeashingNativeController.CampAppliedDamage(e);
+    [EntityOutputHook("info_neutral_trooper_camp","OnCampCleared",HookMode.Post)]
+    public void CampCleared(EntityOutputEvent e)=>LeashingNativeController.CampNativeClear(e);
+    internal static Member[] CurrentVisibleMembers(Memory m,int camp,PolicyFrame frame)
+        =>m.Members.Where(p=>p.Key.Camp==camp&&p.Value.At==frame.Time&&!p.Value.Dead&&frame.AdmittedEntities.Any(e=>e.Handle==p.Value.Handle&&
+            VisibleCampMemberFacts.Current(e,frame.Self.Handle,frame.Time))).Select(p=>p.Value).ToArray();
     internal static bool TryRoster(Memory m,int camp,float now,out Member[] members)
     {
         members=[];if(camp<0||camp>=Camps.Length)return false;

@@ -16,7 +16,7 @@ internal static partial class LeashingNativeController
     private static bool SustainedSightPriorityEnabled=>Environment.GetEnvironmentVariable("N5_SUSTAINED_SIGHT_PRIORITY")=="1";
     private static void PrioritizeSustainedStructureSensing(Actor a,Vector3 self)
     {
-        if(!SustainedSightPriorityEnabled||!SustainedStructureFireEnabled||!PhaseGateEnabled)return;
+        if(!SustainedSightPriorityEnabled||!SustainedStructureFireEnabled||!PhaseGateEnabled||HasActiveCampInspection(a))return;
         // Exactly ONE existing candidate moves ahead of enemy LOS work. Same actor,
         // consumer, cache and global trace quotas; no extra query or admission lease.
         SustainedStructureSightPriority.Promote(a.Candidates,
