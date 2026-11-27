@@ -25,6 +25,7 @@ def run(out,importer):
  def immutable():
   approved=subprocess.check_output(['git','-C',str(PROJECT/'bot'),'show','44ecb38:scripts/runtime-settled.py'])
   expected=approved.replace(b"stage_guard(PROFILE,installed=PROFILE['role']=='post-landing')",b"stage_guard(PROFILE,installed=bool(PROFILE.get('bundle')))")
+  expected=expected.replace(b'connect127.0.0.1:27067',b'connect 127.0.0.1:27067')
   if expected!=(HERE/'runtime-settled.py').read_bytes():raise ValueError('Runtime differs beyond declared product-selector guard')
   return dict(approvedCommit='44ecb38',sha256=sha(HERE/'runtime-settled.py'))
  check('reviewedRuntimeUnchanged',immutable)

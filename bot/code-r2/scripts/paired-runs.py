@@ -38,7 +38,7 @@ def bind(prep,runtime):
     staging=dict(receipt=str(stagepath),receiptSHA256=sha(stagepath),filePreflight=str(fp),filePreflightSHA256=sha(fp),pinManifestSHA256=preflight['pinManifestSHA256']),
     bundle=recipe[role].get('bundle'),priorBundle=recipe[role].get('priorBundle'),sourceSignature=recipe['post-landing']['sourceSignature'],smokeCriteria=recipe['smokeCriteria'],frameEnvelope=SMOKE_FRAME if role=='smoke' else FRAME,durationSeconds=seconds,mode='native-aim',recorder='OFF',joinable=True,connect='connect 127.0.0.1:27067',
     personas={'2':'leash-aggressive','3':'leash-cautious'},executors={'2':'ours','3':'valve'},toolingCommit=subprocess.check_output(['git','-C',str(TOOL),'rev-parse','HEAD'],text=True).strip(),
-    announcement='JOINABLE: RUN 52: 6875 smoke, original run48 product60e202b,60s,recorderOFF; at READY connect127.0.0.1:27067' if role=='smoke' else 'RUN '+str(number)+': modular refactor steps 0-4, should play exactly like run 48',
+    announcement='JOINABLE: RUN 52: 6875 smoke, original run48 product60e202b,60s,recorderOFF; at READY connect 127.0.0.1:27067' if role=='smoke' else 'RUN '+str(number)+': modular refactor steps 0-4, should play exactly like run 48; at READY connect 127.0.0.1:27067',
     gate=dict(script=str(TOOL/'scripts/compare-postlanding-run.py'),sha256=sha(TOOL/'scripts/compare-postlanding-run.py'),source='9433d44',smokeFrameScript=str(TOOL/'scripts/lr-ab-frame-gate.py'),smokeFrameSHA256=sha(TOOL/'scripts/lr-ab-frame-gate.py'),baseline=str(BASELINE),seconds=seconds,mode='post-landing',reportOnly=role=='smoke'),
     releaseRequirements=['n1 current-version exact-path firewall PASS','n1 pre-launch announcement and explicit release','n2 final L4 signature' if role=='post-landing' else 'n2 smoke specification22.28.54'])
   plan['smokeCriteria']=json.loads(json.dumps(plan['smokeCriteria']))
@@ -105,8 +105,20 @@ def notify_ready(out):
 def child_env(plan,path):
  env=dict(os.environ);env.update(N5_RUNTIME_PROFILE=str(Path(path).resolve()),N5_RUNTIME_PROFILE_SHA256=sha(path),N5_RUNTIME_ROOT=plan['runtime']['root'],N5_SOURCE_ROOT=plan['source']['root'],N5_CANDIDATE_COMMIT=plan['source']['commit'],N5_LEASH_TEAM2_EXECUTOR='ours',N5_LEASH_TEAM3_EXECUTOR='valve');return env
 
+def validate_run_role(plan):
+ role=plan.get('role');seconds=plan.get('durationSeconds')
+ expected={'smoke':60,'post-landing':480}.get(role)
+ if expected is None or type(seconds) is not int or seconds!=expected:
+  raise ValueError('HELD: invalid run role/duration; smoke60 or post-landing480 required')
+ gate=plan.get('gate',{})
+ # Both use the existing comparison reader; smoke is report-only there and
+ # the independent 60s frame subgate decides. Post-landing comparison decides.
+ if plan.get('mode')!='native-aim' or gate.get('mode')!='post-landing' or type(gate.get('seconds')) is not int or gate.get('seconds')!=expected or type(gate.get('reportOnly')) is not bool or gate['reportOnly']!=(role=='smoke'):
+  raise ValueError('HELD: role/gate mode, duration or report-only mismatch')
+
 def launch(path,firewall,release,announcement,signature):
  plan=read(path)
+ validate_run_role(plan) # before the lease, guard, bundle writes or native launch
  ready=Path(path).parent/'READY.json';dry=Path(path).parent/(plan['role']+'-non-firewall.json')
  if not ready.is_file() or not dry.is_file() or read(dry).get('status')!='PASS_NON_FIREWALL':raise ValueError('HELD: staged non-firewall preparation incomplete')
  if not firewall or not release or not announcement or plan['role']=='post-landing' and not signature:raise ValueError('HELD: required operator/firewall/signature references absent')

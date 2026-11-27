@@ -318,7 +318,7 @@ def main():
             effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},effectiveWSLENV=env['WSLENV'],
             protoPlanJournal=str(prefix)+'-proto-plans.jsonl',behaviourAcceptance='USER SME review; no counted series or behavioural pass bars',
             safetyFrameBars=PROFILE['frameEnvelope'],
-            liveJoin='USER opens own client; connect127.0.0.1:27067; only loopback TCP to27067 added to existing endpoint policy')
+            liveJoin='USER opens own client; connect 127.0.0.1:27067; only loopback TCP to27067 added to existing endpoint policy')
         observation_dir=logs/(a.label+'-sme');observation_dir.mkdir()
         observation_path=observation_dir/'observations.jsonl';observation_path.touch(exist_ok=False)
         manifest['observations']=dict(path=str(observation_path),writer='n3 only; harness initializes empty; bot never writes this sidecar')

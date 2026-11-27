@@ -18,6 +18,28 @@ class Tests(unittest.TestCase):
   for name in ['endpoint_errors','leash_ai_receipt','native_restore_receipt','live_hashes','valve_prefixes','certificate_hosts','headless_build_parity']:
    get=lambda t:next(n for n in t.body if isinstance(n,ast.FunctionDef) and n.name==name)
    self.assertEqual(ast.dump(get(old)),ast.dump(get(new)),name)
+ def plan(self,role):
+  seconds=60 if role=='smoke' else 480
+  return dict(role=role,durationSeconds=seconds,mode='native-aim',gate=dict(mode='post-landing',seconds=seconds,reportOnly=role=='smoke'))
+ def test_role_duration_positive(self):
+  for role in ['smoke','post-landing']:m.validate_run_role(self.plan(role))
+ def test_smoke480_rejected(self):
+  p=self.plan('smoke');p['durationSeconds']=480
+  with self.assertRaisesRegex(ValueError,'role/duration'):m.validate_run_role(p)
+ def test_postlanding60_rejected(self):
+  p=self.plan('post-landing');p['durationSeconds']=60
+  with self.assertRaisesRegex(ValueError,'role/duration'):m.validate_run_role(p)
+ def test_wrong_gate_mode_or_duration_rejected(self):
+  for key,value in [('mode','smoke'),('seconds',480),('reportOnly',False)]:
+   p=self.plan('smoke');p['gate'][key]=value
+   with self.assertRaisesRegex(ValueError,'role/gate'):m.validate_run_role(p)
+ def test_role_check_precedes_lease(self):
+  t=ast.parse((HERE/'paired-runs.py').read_text());f=next(n for n in t.body if isinstance(n,ast.FunctionDef) and n.name=='launch')
+  assertion=next(n.lineno for n in ast.walk(f) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='validate_run_role')
+  lease=next(n.lineno for n in ast.walk(f) if isinstance(n,ast.With));self.assertLess(assertion,lease)
+ def test_spaced_connect_in_announcement_and_manifest(self):
+  for file in ['paired-runs.py','runtime-settled.py']:
+   text=(HERE/file).read_text();self.assertNotIn('connect'+ '127.0.0.1:27067',text);self.assertIn('connect 127.0.0.1:27067',text)
  def test_watch_not_launch(self):
   tree=ast.parse((HERE/'paired-runs.py').read_text());main=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='main');loop=next(n for n in ast.walk(main) if isinstance(n,ast.While))
   self.assertFalse(any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='launch' for n in ast.walk(loop)))
