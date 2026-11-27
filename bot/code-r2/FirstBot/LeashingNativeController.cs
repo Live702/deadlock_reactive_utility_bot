@@ -88,7 +88,7 @@ internal static partial class LeashingNativeController
         internal int FrontObservedTick=-1;internal float FrontObservedTime;internal long FrontAuditId;
         internal float NextPlan,NextContext,NextPath,TargetAt,EnteredAt;internal uint Focus;internal PositionEstimate LastFace;internal NavPathFollower? Follower;internal Vector3 PathGoal;
         internal ActivityKind Activity=ActivityKind.LanePresence;internal ulong Decision;internal bool WasAlive=true;
-        internal bool WavePush;internal float NextPushReceipt;internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
+        internal bool SustainedPressureCommit;internal Bot.Contracts.AbilityUseIntent? AbilityIntent;internal bool WavePush;internal float NextPushReceipt;internal PositionEstimate OwnGuardian,EnemyGuardian,Wave,Home;internal Estimate Front;internal float Range=1100,Dps=80,Bullet=20;internal bool WeaponBound;
         internal Actor(JsonDocument profile,uint handle,string faultPath)
         {
             Profile=profile;Handle=handle;Scene.Actor=handle;var root=profile.RootElement;
@@ -206,7 +206,7 @@ internal static partial class LeashingNativeController
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
             bool tower=fact.Kind==EntityKind.Structure,hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
-            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian")continue;
+            if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(SustainedStructureFireEnabled&&original.StructureRole=="walker"))continue;
             float dps=tower?116:hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
             bool? tanked=targetAdmitted?original.StructureTankedByFriendly:null,targetsSelf=targetAdmitted?original.StructureTargetsSelf:null;
@@ -244,6 +244,7 @@ internal static partial class LeashingNativeController
         Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
         if(!TowerTradeEnabled)trade=null;
         RefreshPhaseGate(a,pawn,frame);
+        CollectSustainedPressure(a,pawn,frame,grounded);
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -284,7 +285,7 @@ internal static partial class LeashingNativeController
         if(SelectedPhaseOffer(a,selected.Key) is{} phaseOffer)
         {
             a.ChoiceLegacyFocus=selected.Key.Target;CommitPhaseOffer(a,phaseOffer);a.Decision++;
-            EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);return;
+            PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);return;
         }
         var executionKey=selected.Key;
         if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame,selected.Key.Target)};}
@@ -298,7 +299,7 @@ internal static partial class LeashingNativeController
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],executionKey,Context(a),Channel.None);a.Decision++;
         // Preserve activity-candidate trace membership; N5_TARGET_CHOICE/Context carry executed focus.
-        EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
+        PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {

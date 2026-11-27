@@ -1,0 +1,91 @@
+using EntityKind=Bot.Contracts.EntityKind;
+using Bot.Contracts;
+using Bot.Utility;
+using Bot.Perception;
+using DeadworksManaged.Api;
+using MetaBot.Model;
+using MetaBot.Perception.Legacy;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+using System.Numerics;
+internal static partial class LeashingNativeController
+{
+    private static bool SustainedStructureFireEnabled=>Environment.GetEnvironmentVariable("N5_SUSTAINED_STRUCTURE_FIRE")=="1";
+    private static bool AbilityIntentEnabled=>Environment.GetEnvironmentVariable("N5_UTILITY_ABILITY_INTENT")=="1";
+    private static MessageEnvelope DamageEnvelope(Actor a)
+    {var now=UtilityNow();return new(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),new(checked(++a.UtilityObservation)),new(1),new(0));}
+    private static Fact<T> DamageFact<T>(MessageEnvelope e,T value)=>new(KnowledgeState.Known,new(true,value),default,
+        new(new(e.Issued,e.ExpiresAfterTick,e.Observation),EvidenceSource.SharedAssessment,new(new(e.Observation.Value),new(e.Observation.Value),e.Observation)));
+    private static void CollectSustainedPressure(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,TrooperObservation[] grounded)
+    {
+        a.SustainedPressureCommit=false;
+        if(!SustainedStructureFireEnabled||!PhaseGateEnabled||!a.WeaponRangeVerified||a.PhaseDecision is null)return;
+        var envelope=DamageEnvelope(a);var targets=new List<SustainedPressureTarget>();var points=new Dictionary<uint,PositionChoice>();var rallies=new HashSet<uint>();
+        bool slam=a.StructureWindupBonus>0;int snapQueries=0;const int maximumSnapQueries=2;
+        foreach(var t in a.Scene.Targets)
+        {
+            if(a.HotView.Active||slam||t.Class!=LeashTargetClass.Tower||!t.Alive||t.AdmittedTick!=GlobalVars.TickCount||!t.Position.HasValue||
+                !a.Admitted.TryGetValue(t.Handle,out var e)||e.Team==a.Team||e.Alive!=true||
+                !e.Fields.HasFlag(PolicyField.VisibleStructureTarget)||e.StructureTankedByFriendly!=true||
+                e.EvidenceAt is not{} seen||frame.Time<seen||frame.Time-seen>.25f)continue;
+            // Actual admitted grounded friendly wave inside the public range, not an allied hero tanking.
+            bool wave=grounded.Any(g=>g.Team==a.Team&&g.Alive&&g.Lane==e.Lane&&Vector3.Distance(g.Position,e.Position)<=(e.StructureRange??1300));
+            if(!wave)continue;
+            int allies=frame.AdmittedEntities.Count(ally=>ally.Handle!=a.Handle&&ally.Kind is "AlliedHero" or "AllyHero"&&ally.Team==a.Team&&ally.Alive==true&&Vector3.Distance(ally.Position,e.Position)<=(e.StructureRange??1300));
+            bool rally=e.Lane!=a.Lane;
+            if(rally&&!SustainedPressurePolicy.CanRally(a.PhaseDecision.CanOffer(PhaseOption.JoinFight),allies,e.Fields.HasFlag(PolicyField.VisibleResources)?e.VisibleHealthFraction:null))continue;
+            var raw=SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),a.Range);if(raw is null)continue;
+            Vector3 proposed=Vector(raw.Value);bool holding=Vector3.Distance(proposed,pawn.Position)<=25;
+            if(!holding&&snapQueries>=maximumSnapQueries)continue;
+            Vector3? snap=holding?pawn.Position:Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);if(!holding){a.Snaps++;snapQueries++;}
+            if(snap is not{} stand||!PositionEstimate.Finite(stand)||Vector3.Distance(stand,t.Position.Value)>a.Range*.95f)continue;
+            var danger=ScoreStructurePoint(a,pawn.Position,stand);if(!float.IsFinite(danger.Total))continue;
+            var id=LegacyTargetChoiceCapture.Identity(t.Handle,a.UtilityMatch);
+            targets.Add(new(id,DamageFact(envelope,true),DamageFact(envelope,true),DamageFact(envelope,World(stand)),DamageFact(envelope,true),DamageFact(envelope,new Units(Vector3.Distance(pawn.Position,t.Position.Value)))){NearbyAlliedHeroes=DamageFact(envelope,allies)});
+            points[t.Handle]=new(true,91,PositionEstimate.From(stand,SourceId.NativeRouteSample),K(SustainedPressurePolicy.CommitmentScore+SustainedPressurePolicy.NearbyAllyBonus(allies)-danger.Total-(rally?Vector3.Distance(pawn.Position,t.Position.Value)*.003f:0)),false,EstimateStatus.Estimated,HoldOnly:holding);
+            if(rally)rallies.Add(t.Handle);
+        }
+        var current=a.Focus!=0?new Optional<EntityRef>(true,LegacyTargetChoiceCapture.Identity(a.Focus,a.UtilityMatch)):default;
+        var observation=new SustainedPressureObservation(envelope,DamageFact(envelope,a.HotView.Active),DamageFact(envelope,slam),current,new(targets.ToArray()));
+        var decision=SustainedPressurePolicy.Choose(true,observation);
+        if(decision.Commit&&decision.Target.HasValue&&points.TryGetValue((uint)decision.Target.Value.Id.Value,out var point))
+        {
+            uint target=(uint)decision.Target.Value.Id.Value;bool rally=rallies.Contains(target);
+            bool offered=OfferPhasePlan(a,new(rally?PhaseOption.JoinFight:PhaseOption.TankSupportedTower,ActivityKind.PressureStructure,point,target,true,
+                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91));
+            a.SustainedPressureCommit=offered&&!rally;
+        }
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SUSTAINED_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision,a.SustainedPressureCommit,
+            ordinaryRetreatSuppressed=a.SustainedPressureCommit,candidates=targets.Count,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
+    }
+    private static void PublishUtilityAbilityIntent(Actor a,PolicyFrame frame)
+    {
+        a.AbilityIntent=null;if(!AbilityIntentEnabled)return;
+        var envelope=DamageEnvelope(a);
+        foreach(var t in a.Scene.Targets)
+        {
+            if(t.Handle!=a.Focus||!t.Alive||t.AdmittedTick!=GlobalVars.TickCount||!a.Admitted.TryGetValue(t.Handle,out var admitted)||admitted.Team==a.Team||admitted.EvidenceAt is not{} seen||frame.Time<seen||frame.Time-seen>.25f)continue;
+            var kind=t.Class==LeashTargetClass.Hero?EntityKind.Hero:t.Class==LeashTargetClass.Tower?EntityKind.OtherStructure:EntityKind.Trooper;
+            var o=new AbilityOpportunityObservation(envelope,new(a.Decision),LegacyTargetChoiceCapture.Identity(t.Handle,a.UtilityMatch),DamageFact(envelope,kind),
+                DamageFact(envelope,true),DamageFact(envelope,t.InPrimaryRange),DamageFact(envelope,a.Activity!=ActivityKind.RetreatHeal&&!a.HotView.Active&&a.StructureWindupBonus<=0));
+            a.AbilityIntent=AbilityOpportunityPolicy.Choose(true,o);break;
+        }
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_UTILITY_ABILITY_INTENT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,intent=a.AbilityIntent,
+            scope="opportunity only; port must validate ability-specific target/range/LOS/readiness/resources; no cast proof"});
+    }
+    internal static AbilityUseIntent? ReadUtilityAbilityIntent(uint pawn,int tick)
+    {
+        if(!AbilityIntentEnabled||!Actors.TryGetValue(pawn,out var a)||!a.Scene.Alive||a.AbilityIntent is not{} intent||
+            intent.Envelope.Actor.Life.Value!=a.Life||tick<intent.Envelope.Issued.Tick.Value||tick>intent.Envelope.ExpiresAfterTick.Value||
+            !intent.Focus.Target.HasValue||intent.Focus.Target.Value.Id.Value!=a.Focus||a.HotView.Active||a.StructureWindupBonus>0)return null;
+        foreach(var t in a.Scene.Targets)if(t.Handle==a.Focus&&t.Alive&&t.AdmittedTick==tick&&t.InPrimaryRange)return intent;
+        return null;
+    }
+}
+public static class UtilityAbilityIntentSource
+{
+    // Game-thread consumer only. null means no current opportunity, never retain a previous request.
+    public static AbilityUseIntent? Read(uint packedPawnHandle,int currentTick)=>LeashingNativeController.ReadUtilityAbilityIntent(packedPawnHandle,currentTick);
+}

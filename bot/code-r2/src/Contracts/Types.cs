@@ -147,7 +147,8 @@ public sealed record AimIntent(CommandHeader Header, TargetFireIntent TargetAndF
     FacingRequest Facing, Urgency Urgency, Revision UrgencyRevision,
     DecisionRationale Rationale);
 public sealed record ActorIntent(MessageEnvelope Envelope, DecisionId Decision,
-    MovementIntent Movement, AimIntent Aim);
+    MovementIntent Movement, AimIntent Aim)
+{ public AbilityUseIntent? Ability {get;init;} }
 
 public enum Support { Unknown, Supported, Conditional, Unsupported }
 public enum ExecutionChannel { Movement, Facing, Fire }
