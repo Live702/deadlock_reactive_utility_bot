@@ -41,6 +41,8 @@ public sealed class GoalDelegationAdapter
     private float bestLegDistance,progressDistance,lastMoveAt,reassertWindowAt;
     private int failedReasserts;
     public long LegSerial {get;private set;}
+    public long RetreatLegSnapFallbacks {get;private set;}
+    public bool LastLegSnapFallback {get;private set;}
     public long Reassertions {get;private set;}
     public long NativeRefusals {get;private set;}
     public bool HasActiveRequest=>requestedMove;
@@ -163,18 +165,18 @@ public sealed class GoalDelegationAdapter
             var delta=destination.Value-self.Value;float length=delta.Length();
             if(!float.IsFinite(length))
             {initialized=false;bool stop=requestedMove;requestedMove=false;Mode=DelegationMode.Released;return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,now);}
-            LegSerial++;
+            LegSerial++;LastLegSnapFallback=false;
             leg=length>profile.LegLength?self.Value+delta/length*profile.LegLength:destination.Value;
             if(length>profile.LegLength&&snapIntermediate!=null)
             {
                 var snapped=snapIntermediate(self.Value,leg);
                 if(snapped is not{} endpoint||!Usable(endpoint))
                 {
-                    refused=true;refusedGoal=destination.Value;NativeRefusals++;
-                    bool stop=requestedMove;requestedMove=false;Mode=DelegationMode.Released;
-                    return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.NativeRefused,now);
+                    // Keep the original bounded run36 leg. Snap failure must not
+                    // release an outward retreat to autonomous free movement.
+                    LastLegSnapFallback=true;RetreatLegSnapFallbacks++;
                 }
-                leg=endpoint;
+                else leg=endpoint;
             }
         }
         if(retry||reacquire){failedReasserts++;Reassertions++;}
