@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "6f68af5cf9eca022a490f26b22c3b05211052242",
+  "sdkCommit": "d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d",
+  "sources": {
+    "FirstBot/LeashingNativeController.NativeAim.cs": "c08024ed7875ef441535558a1b8550e038c609eab215d32e180b85b97d140fdd",
+    "FirstBot/Decision/Motor/NativeMovementOrder.cs": "48f51db69ec4d0118db43cf3d9389c5ea8cf50a20b99a87bcc7893e0517b8cb6",
+    "tests/OwnArrivalContract/PinnedNavFollower.cs": "c6434c168afced21054a21c30ac778774594ae86c93c2e7ce2da5a5dbfd4fc16"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "n6-own-arrival-contract-v1",
+  "checks": 4855,
+  "legacyReproduction": [
+    {
+      "goal": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "axes": {
+        "X": 0,
+        "Y": 0
+      },
+      "Moves": 1,
+      "Stops": 0
+    },
+    {
+      "goal": {
+        "X": 25,
+        "Y": 0,
+        "Z": 0
+      },
+      "axes": {
+        "X": 0,
+        "Y": 0
+      },
+      "Moves": 1,
+      "Stops": 0
+    },
+    {
+      "goal": {
+        "X": 0,
+        "Y": 0,
+        "Z": 54
+      },
+      "axes": {
+        "X": 0,
+        "Y": 0
+      },
+      "Moves": 1,
+      "Stops": 0
+    }
+  ],
+  "proposedContract": [
+    {
+      "xy": 0,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 0,
+      "z": 5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 0,
+      "z": -5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 1,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 1,
+      "z": 5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 1,
+      "z": -5,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 24.999,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    },
+    {
+      "xy": 25,
+      "z": 0,
+      "jumps": 0,
+      "mantles": 0
+    }
+  ],
+  "verdict": "PASS_CONSTRUCTED_CONTRACT_ONLY",
+  "nativePhysicalZeroHop": "UNPROVEN_requires_native_binding_and_takeoff_witness",
+  "deployment": "NOT_WIRED_no_runtime_change"
+}
