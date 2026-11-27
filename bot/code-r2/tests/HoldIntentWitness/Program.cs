@@ -165,6 +165,19 @@ if(enabled)
  Check(a.HoldDelivery.StopOwner.RetaskPortCalls==1&&a.HoldDelivery.StopOwner.RetaskPortFailures==1,"extra Stop passes through shared owner port once");
  Check(a.HoldDelivery.RetaskStopIntentTick is null,"failed re-Stop has no returned latency origin");
 }
+if(enabled)
+{
+ var a=new Subject.Actor();var pawn=new CCitadelPlayerPawn();
+ for(int tick=0;tick<3;tick++)
+ {
+  GlobalVars.TickCount=tick;Subject.Run(a,pawn,new(),new(1,tick,1,true,true));
+  var command=new CCitadelUserCmdPB();command.Base!.Forwardmove=1;
+  Subject.ExecuteCommandNative(a,pawn,new ScalarCommandIntent(tick,tick+2,true,0,0,0,0,0,0,0,0),tick,true,command);
+ }
+ GlobalVars.TickCount=3;Subject.Run(a,pawn,new(),new(1,3,1,false,false));
+ string receipt=JsonSerializer.Serialize(EvidenceJournalWorker.Last);
+ Check(a.HoldDelivery.EntryIntentLatencyCensored&&receipt.Contains("\"phase\":\"hold-end\"")&&receipt.Contains("\"EntryIntentLatencyCensored\":true"),"Hold end immediately receipts unresolved latency as censored");
+}
 var report=new{schema="hold-native-intent-witness-v1",verdict=failures.Count==0?"PASS":"DIVERGED",enabled,checks,failures,
  scope="exact production Hold frame and command composition plus shared-owner W1 state; native Stop effect remains unmeasured"};
 int option=Array.IndexOf(args,"--output");if(option>=0)File.WriteAllText(args[option+1],JsonSerializer.Serialize(report,new JsonSerializerOptions{WriteIndented=true})+"\n");

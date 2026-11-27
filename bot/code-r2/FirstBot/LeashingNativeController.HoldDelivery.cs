@@ -19,10 +19,15 @@ internal static partial class LeashingNativeController
     {
         if(!HoldDeliveryEnabled)return false;
         long started=System.Diagnostics.Stopwatch.GetTimestamp();
+        bool wasRequested=a.HoldDelivery.Requested;
         bool requested=a.HoldDelivery.Begin(a.Handle,a.Life,a.Port.Parameters.Epoch,GlobalVars.TickCount,
             intent.Actor,intent.Tick,intent.Epoch,intent.HoldOnly,
             !LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn.IsValid&&pawn.IsAlive);
-        if(!requested)return false;
+        if(!requested)
+        {
+            if(HoldRetaskW1Enabled&&wasRequested)RecordHoldDelivery(a,pawn,"hold-end",false,null,null,force:true);
+            return false;
+        }
         if(a.HoldDelivery.Fresh&&a.HoldCancelledEdge!=a.HoldDelivery.Edge)
         {a.Delegation.CancelMovementRequest();a.HoldCancelledEdge=a.HoldDelivery.Edge;}
         if(pawn.BotBrain is{IsValid:true} brain&&a.HoldDelivery.StopOwner.ObserveNoTranslation(

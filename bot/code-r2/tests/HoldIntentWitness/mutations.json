@@ -113,12 +113,17 @@
     },
     {
       "id": "W11",
-      "reason": "carries a streak across a missing callback",
+      "reason": "remove BOTH independent gap-reset safeguards; old single-site edit became equivalent after receipt reset bookkeeping",
       "edits": [
         {
           "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
           "anchor": "NativeIntentStreak=consecutive?Math.Min(NativeIntentStreak+1,NativeIntentPersistenceTicks):1;",
           "replace": "NativeIntentStreak=Math.Min(NativeIntentStreak+1,NativeIntentPersistenceTicks);"
+        },
+        {
+          "file": "FirstBot/Movement/Legacy/HoldDeliveryState.cs",
+          "anchor": "NativeIntentGaps++;ResetNativeIntentWindow(tick,\"callback-gap\");CensorIntentLatency();",
+          "replace": "NativeIntentGaps++;CensorIntentLatency();"
         }
       ]
     },
@@ -152,6 +157,17 @@
           "file": "FirstBot/Movement/Legacy/NoTranslationStopOwner.cs",
           "anchor": "if(!granted||!Active||!ObservationFresh||!EntryReturned)",
           "replace": "if(!Active||!ObservationFresh||!EntryReturned)"
+        }
+      ]
+    },
+    {
+      "id": "W15",
+      "reason": "drop Hold-end censor receipt",
+      "edits": [
+        {
+          "file": "FirstBot/LeashingNativeController.HoldDelivery.cs",
+          "anchor": "if(HoldRetaskW1Enabled&&wasRequested)RecordHoldDelivery",
+          "replace": "if(HoldRetaskW1Enabled&&wasRequested&&GlobalVars.TickCount==int.MinValue)RecordHoldDelivery"
         }
       ]
     }
