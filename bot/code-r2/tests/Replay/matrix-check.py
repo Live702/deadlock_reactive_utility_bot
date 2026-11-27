@@ -5,9 +5,27 @@ import argparse, hashlib, json, shutil, subprocess, tempfile
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--dotnet',default='dotnet');p.add_argument('--ids',default='');a=p.parse_args()
 root=Path(__file__).resolve().parents[2]
+def clean_source():
+ r=subprocess.run(['git','-C',str(root),'status','--porcelain'],capture_output=True,text=True)
+ if r.returncode==0 and r.stdout.strip():raise SystemExit('REFUSED: dirty source worktree')
+ if r.returncode and (root/'.git').exists():raise SystemExit('REFUSED: unreadable source repository')
+ return 'clean-git' if r.returncode==0 else 'source-archive'
+source_mode=clean_source()
+def source_hash():
+ h=hashlib.sha256()
+ for part in ('FirstBot','config','tests/Replay','tests/ExecutorIndependence'):
+  for file in sorted((root/part).rglob('*')):
+   if file.is_file() and not any(x in ('bin','obj','__pycache__','.git') for x in file.relative_to(root).parts):
+    h.update(str(file.relative_to(root)).encode());h.update(file.read_bytes())
+ return h.hexdigest()
+source_before=source_hash()
 out=Path(tempfile.mkdtemp(prefix='n5-standing-matrix-'));tree=out/'subject'
 for part in ('FirstBot','config','tests/Replay','tests/ExecutorIndependence'):
  shutil.copytree(root/part,tree/part,ignore=shutil.ignore_patterns('bin','obj','__pycache__'))
+def assert_disposable():
+ if not tree.resolve().is_relative_to(out.resolve()) or tree.resolve()==root.resolve():raise RuntimeError('REFUSED: mutation outside disposable copy')
+ if any(tree.rglob('.git')):raise RuntimeError('REFUSED: disposable mutation tree contains .git')
+assert_disposable()
 rows=json.loads((tree/'tests/Replay/mutation-matrix.json').read_text())
 if a.ids:
  selected=set(a.ids.split(','));assert selected <= {r['id'] for r in rows};rows=[r for r in rows if r['id'] in selected]
@@ -31,6 +49,7 @@ for row in rows:
  result={'id':row['id'],'verdict':'ERROR'}
  try:
   if original.count(row['anchor'])!=1:raise ValueError('Anchor must occur exactly once')
+  assert_disposable()
   target.write_text(original.replace(row['anchor'],row['replace'],1))
   pinvalues=json.loads(originalpins)
   for name in pinvalues['files']:pinvalues['files'][name]=hashlib.sha256((tree/name).read_bytes()).hexdigest()
@@ -64,6 +83,12 @@ for row in rows:
   target.write_text(original);pins.write_text(originalpins)
   (tree/'tests/Replay/Production/Subject.Generated.cs').unlink(missing_ok=True)
  results.append(result);print(row['id'],result['verdict'],flush=True)
- (out/'results.json').write_text(json.dumps({'goldenVersion':control['GoldenVersion'],'control':control,'gateStatus':'OPEN' if any(x['verdict']=='OPEN' for x in results) else 'PASS' if all(x['verdict'] in ('KILLED','EQUIV') for x in results) else 'FAIL','results':results},indent=2)+'\n')
+clean_source()
+source_after=source_hash()
+if source_before!=source_after:raise SystemExit('REFUSED: review source changed during scratch run')
+failed=any(x['verdict'] not in ('KILLED','EQUIV','OPEN') for x in results)
+(out/'results.json').write_text(json.dumps({'goldenVersion':control['GoldenVersion'],'control':control,
+ 'sourceMode':source_mode,'sourceBeforeSHA256':source_before,'sourceAfterSHA256':source_after,
+ 'gateStatus':'FAIL' if failed else 'OPEN' if any(x['verdict']=='OPEN' for x in results) else 'PASS','results':results},indent=2)+'\n')
 print('EVIDENCE',out,flush=True)
 raise SystemExit(0 if all(r['verdict'] in ('KILLED','EQUIV','OPEN') for r in results) else 1)
