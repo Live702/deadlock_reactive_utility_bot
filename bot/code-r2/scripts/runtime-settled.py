@@ -279,7 +279,7 @@ def main():
     configure_boundary_capture(env,a.capture_utility_boundary,a.mode,win(Path(str(prefix)+'-utility-boundary.jsonl')) if a.capture_utility_boundary else None,a.boundary_seats)
     if PROFILE.get('runNumber') in (56,57,58):env.update(N5_HOLD_DELIVERY='1',N5_OWN_ARRIVAL_INHIBIT='1',N5_HOLD_RETASK_W1='1')
     if PROFILE.get('runNumber') in (57,58):env.update(N5_TOWER_TRADE_FIX='1',N5_TOWER_TRADE_GAME_BUILD='6875',N5_PROJECTED_TOWER_KILL='1')
-    if PROFILE.get('runNumber')==58:env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER='1')
+    if PROFILE.get('runNumber')==58:env.update(N5_TARGET_CHOICE='1',N5_HERO_FINISHER=PROFILE.get('nativeFlags',{}).get('N5_HERO_FINISHER','0'))
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
