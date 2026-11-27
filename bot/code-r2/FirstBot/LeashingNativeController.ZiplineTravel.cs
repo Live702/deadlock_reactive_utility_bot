@@ -15,10 +15,14 @@ using System.Runtime.CompilerServices;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool ZiplineTravelEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ZIPLINE")=="1";
-    private static bool NativeZiplineAlreadyObserved;
+    internal static readonly bool ZiplineNativeRideGuardEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_NATIVE_RIDE_GUARD")=="1";
+    // Compatibility control arm ONLY. The fixed arm never reads or writes this match-global latch.
+    private static bool LegacyNativeZiplineAlreadyObserved;
     private sealed class ZiplineTravelHost
     {
         internal uint Life;internal readonly ZiplineTravelState Trip=new();
+        internal readonly ZiplineNativeRideGuard NativeRideGuard=new();
+        internal bool? NativeUsing;internal int? NativeAttach;
         internal ZiplinePath? Path;internal OwnedValues<ZiplineNodeSafety> Safety=OwnedValues<ZiplineNodeSafety>.Empty;
         internal MessageEnvelope? Envelope;internal float SafetyAt,HealthFraction;internal bool SelfSafe;
         internal ZiplineRoute Route;internal Vector3 Board,Exit;internal ZiplineTripCommand Command;
@@ -67,13 +71,31 @@ internal static partial class LeashingNativeController
         bool usingZipline=usingKnown==true;
         int? ownAttach=zip is null?null:(int)zip.m_eAttachState;
         bool physicalKnown=usingKnown.HasValue&&ownAttach.HasValue;
-        if((usingZipline||ownAttach is 1 or 2 or 3)&&!s.BoardRequested){NativeZiplineAlreadyObserved=true;s.Reason="NativeAlreadyRiding;NoTransportOverride";return false;}
+        s.NativeUsing=usingKnown;s.NativeAttach=ownAttach;
+        bool nativeRideBlocked;
+        if(ZiplineNativeRideGuardEnabled)
+        {
+            bool previous=s.NativeRideGuard.Blocking;
+            var current=a.UtilityGoals.Actor with{Life=new(a.Life)};
+            nativeRideBlocked=s.NativeRideGuard.Observe(current,usingKnown,ownAttach,s.Trip.Active,s.BoardRequested,s.Owner);
+            if(nativeRideBlocked!=previous)
+            {
+                s.Reason=nativeRideBlocked?"CurrentActorNativeAttachment;NoAdapterOverride":"NoCurrentNativeAttachment;NormalEligibilityGatesApply";
+                EmitZiplineTravel(a,s,tick,true);
+            }
+            if(nativeRideBlocked){s.Reason="CurrentActorNativeAttachment;NoAdapterOverride";EmitZiplineTravel(a,s,tick);return false;}
+        }
+        else
+        {
+            if((usingZipline||ownAttach is 1 or 2 or 3)&&!s.BoardRequested){LegacyNativeZiplineAlreadyObserved=true;s.Reason="NativeAlreadyRiding;NoTransportOverride";return false;}
+            nativeRideBlocked=LegacyNativeZiplineAlreadyObserved;
+        }
         bool supported=a.Activity is ActivityKind.FarmCamp or ActivityKind.CatchWave or ActivityKind.DefendStructure;
         bool safetyFresh=s.Envelope?.Actor==a.UtilityGoals.Actor&&now>=s.SafetyAt&&now-s.SafetyAt<=.25&&s.Path!=null;
         bool assignedLaneKnown=CBaseEntity.FromHandle<CCitadelPlayerController>(a.Controller) is{IsValid:true} controller&&(int)controller.AssignedLane==a.Lane;
         bool scope=assignedLaneKnown&&a.Executor==LeashMovementExecutor.Valve&&a.PhaseDecision?.Phase>=GamePhase.ROAMING&&supported
             &&original.MoveRequested&&!original.HoldOnly&&original.Stand.HasValue&&original.Actor==a.Handle&&original.Tick==tick
-            &&safetyFresh&&physicalKnown&&s.SelfSafe&&s.HealthFraction>=.6f&&PositionEstimate.Finite(pawn.Position)&&!NativeZiplineAlreadyObserved;
+            &&safetyFresh&&physicalKnown&&s.SelfSafe&&s.HealthFraction>=.6f&&PositionEstimate.Finite(pawn.Position)&&!nativeRideBlocked;
         bool ready=ability is{IsValid:true}&&!ability.IsOnCooldown&&zip!=null;
         if(!s.Trip.Active&&scope&&s.SelfSafe&&now>=s.Trip.RetryAfter&&tick>=s.NextPlan)
         {
@@ -133,7 +155,9 @@ internal static partial class LeashingNativeController
         if(!force&&tick<s.NextReceipt)return;s.NextReceipt=tick+64;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_ZIPLINE_TRAVEL",new{actor=a.Handle,life=a.Life,tick,phase=a.PhaseDecision?.Phase.ToString(),activity=a.Activity.ToString(),
             stage=s.Trip.Stage.ToString(),s.Reason,path=s.Route.Path,s.Route.Entry,s.Route.Exit,s.Route.Direction,s.Route.WalkSeconds,s.Route.RideSeconds,s.Route.Saving,
-            board=World(s.Board),exit=World(s.Exit),s.Boards,s.Dismounts,nativeSeen=NativeZiplineAlreadyObserved,
+            board=World(s.Board),exit=World(s.Exit),s.Boards,s.Dismounts,nativeSeen=ZiplineNativeRideGuardEnabled?s.NativeRideGuard.Blocking:LegacyNativeZiplineAlreadyObserved,
+            nativeGuardFix=ZiplineNativeRideGuardEnabled,nativeGuardScope=ZiplineNativeRideGuardEnabled?"current actor/life own attachment":"legacy match-global history",
+            s.NativeUsing,s.NativeAttach,adapterOwnsRide=ZiplineNativeRideGuardEnabled?(bool?)s.NativeRideGuard.AdapterOwnsRide:null,
             scope="estimated transport option for existing utility goal; static geometry does not grant current node ownership; arrival only on actual detach+own grounded exit; defaultOFF/HELD"});
     }
     internal static void ApplyZiplineTravelPort(AbilityAttemptEvent e)
