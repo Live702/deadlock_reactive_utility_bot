@@ -45,4 +45,32 @@ public class RuneCollectionTests
         Assert.Equal("MeleeNotReady",RuneCollectionPolicy.GateBlocker(gate with{Ready=null}));
         var state=new RuneMeleeState();state.Selected(Actor,Target,10);Assert.Equal(RuneMeleeAction.HoldHeavy,state.Tick(gate).Action);
     }
+    [Fact]public void EmpiricalSnapRequiresRealSurfaceWithin100VerticalAndExistingRadius()
+    {
+        var target=new WorldPoint(3936,-128,912);
+        Assert.False(RuneCollectionPolicy.GroundAtPickupElevation(target,default,200));
+        Assert.False(RuneCollectionPolicy.GroundAtPickupElevation(target,new(true,new(3936,-128,336)),200));
+        Assert.False(RuneCollectionPolicy.GroundAtPickupElevation(target,new(true,new(3936,-128,811)),200));
+        Assert.True(RuneCollectionPolicy.GroundAtPickupElevation(target,new(true,new(3936,-128,812)),200));
+        Assert.True(RuneCollectionPolicy.GroundAtPickupElevation(target,new(true,target),100));
+        Assert.False(RuneCollectionPolicy.GroundAtPickupElevation(target,new(true,new(4137,-128,912)),200));
+        Assert.False(RuneCollectionPolicy.GroundAtPickupElevation(target,new(true,new(float.NaN,0,912)),200));
+    }
+    [Fact]public void SelectedLowTripAbortsAt20sAndCannotRenew300sSiteBackoff()
+    {
+        var c=new RuneClimbProgress();c.Selected(Actor,0,336);c.Selected(Actor,19,400);
+        Assert.False(c.Observe(Actor,19.999,true,599));Assert.True(c.Observe(Actor,20,true,600));
+        Assert.False(c.Active);Assert.Equal("NoClimbProgress",c.Reason);Assert.Equal(320,c.RetryAfter);
+        Assert.False(c.CanOffer(Actor,300));c.Selected(Actor,310,912);Assert.False(c.Active);Assert.False(c.CanOffer(Actor,319.999));Assert.True(c.CanOffer(Actor,320));
+    }
+    [Fact]public void ActualOwnHeightAbove600AvoidsClimbAbortButDoesNotGrantPickup()
+    {
+        var c=new RuneClimbProgress();c.Selected(Actor,0,336);c.Observe(Actor,10,true,601);Assert.False(c.Observe(Actor,20,true,336));Assert.True(c.EverAbove600);Assert.Equal(601,c.HighestObservedZ);Assert.True(c.Active);
+    }
+    [Fact]public void InterruptedTripAndOtherLifeDoNotInheritOldClimbOrBackoff()
+    {
+        var c=new RuneClimbProgress();c.Selected(Actor,0,336);Assert.False(c.Observe(Actor,1,false,336));Assert.False(c.Active);
+        c.Selected(Actor,10,336);Assert.True(c.Observe(Actor,30,true,336));Assert.False(c.CanOffer(Actor,31));
+        var next=Actor with{Life=new(2)};Assert.True(c.CanOffer(next,32));c.Selected(next,32,912);Assert.True(c.EverAbove600);
+    }
 }
