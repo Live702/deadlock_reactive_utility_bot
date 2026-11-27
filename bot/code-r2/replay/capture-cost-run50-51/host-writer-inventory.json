@@ -1,0 +1,2737 @@
+{
+  "schema": "raw-host-writer-inventory-v1",
+  "metadataOnly": true,
+  "nativeCalls": 0,
+  "assemblySHA256": "35a1f2b2c1086ba08a4df283dbc98ba390a033371295d2555b9d40fb59f33d15",
+  "roots": [
+    {
+      "label": "Actor.Handle",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.Controller",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.Team",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.Lane",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.Life",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.Decision",
+      "type": "System.UInt64"
+    },
+    {
+      "label": "Actor.Activity",
+      "type": "MetaBot.Decision.Selection.ActivityKind"
+    },
+    {
+      "label": "Actor.Focus",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.LastFace",
+      "type": "MetaBot.Decision.PositionEstimate"
+    },
+    {
+      "label": "Actor.TargetAt",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.EnteredAt",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.CommittedGoal",
+      "type": "MetaBot.Decision.PositionEstimate"
+    },
+    {
+      "label": "Actor.CommittedLife",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.CommittedAt",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.SelfPoseKnown",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.WasAlive",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.NextPlan",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.Front",
+      "type": "MetaBot.Decision.Estimate"
+    },
+    {
+      "label": "Actor.FrontObservedTick",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.FrontObservedTime",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.FrontAuditId",
+      "type": "System.Int64"
+    },
+    {
+      "label": "Actor.Wave",
+      "type": "MetaBot.Decision.PositionEstimate"
+    },
+    {
+      "label": "Actor.OwnGuardian",
+      "type": "MetaBot.Decision.PositionEstimate"
+    },
+    {
+      "label": "Actor.EnemyGuardian",
+      "type": "MetaBot.Decision.PositionEstimate"
+    },
+    {
+      "label": "Actor.Home",
+      "type": "MetaBot.Decision.PositionEstimate"
+    },
+    {
+      "label": "Actor.Range",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.Dps",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.Bullet",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.WeaponBound",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.WeaponRangeVerified",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.Scene",
+      "type": "MetaBot.Decision.Activities.LeashScene"
+    },
+    {
+      "label": "Actor.Preview",
+      "type": "MetaBot.Decision.Parameters.ParameterState"
+    },
+    {
+      "label": "Actor.Runner",
+      "type": "MetaBot.Decision.Activities.ActivityRunner"
+    },
+    {
+      "label": "Actor.HoldHistory",
+      "type": "MetaBot.Decision.Positioning.HoldPositionHistory"
+    },
+    {
+      "label": "Actor.HotStove",
+      "type": "MetaBot.Decision.Positioning.HotStoveState"
+    },
+    {
+      "label": "Actor.HotView",
+      "type": "MetaBot.Decision.Positioning.HotStoveView"
+    },
+    {
+      "label": "Actor.HotLife",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.HotPending",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.HotCancelNative",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.HotTriggerTick",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.HotResponseTick",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.SeenStompUntil",
+      "type": "System.Collections.Generic.Dictionary\u00602[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
+    },
+    {
+      "label": "Actor.VisibleWalkerAt",
+      "type": "System.Collections.Generic.Dictionary\u00602[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"
+    },
+    {
+      "label": "Actor.LastStructureDamage",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.StructureRetreatBonus",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.StructureIncomingBonus",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.StructureWindupBonus",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.StructureRouteCost",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.Executor",
+      "type": "MetaBot.Decision.Fixtures.LeashMovementExecutor"
+    },
+    {
+      "label": "Actor.DelegationUrgentRevision",
+      "type": "System.UInt64"
+    },
+    {
+      "label": "Actor.DelegationThreatOverride",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.Delegation",
+      "type": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+    },
+    {
+      "label": "Actor.NativeAdmissionTick",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.NativeChosen",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.NativeInputTick",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.NativeInputCalls",
+      "type": "System.Int64"
+    },
+    {
+      "label": "Actor.NativeWorldMove",
+      "type": "System.Numerics.Vector2"
+    },
+    {
+      "label": "Actor.NextContext",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.NativeOrder",
+      "type": "MetaBot.Decision.Motor.NativeMovementOrder"
+    },
+    {
+      "label": "Actor.NativeFacingOrder",
+      "type": "MetaBot.Decision.Motor.NativeMovementOrder"
+    },
+    {
+      "label": "Actor.PathGoal",
+      "type": "System.Numerics.Vector3"
+    },
+    {
+      "label": "Actor.RouteActivity",
+      "type": "MetaBot.Decision.Selection.ActivityKind"
+    },
+    {
+      "label": "Actor.NavLife",
+      "type": "System.UInt32"
+    },
+    {
+      "label": "Actor.BootstrapDone",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.BootstrapActive",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.BootstrapAttempts",
+      "type": "System.Int32"
+    },
+    {
+      "label": "Actor.NeedsJump",
+      "type": "System.Boolean"
+    },
+    {
+      "label": "Actor.NextPath",
+      "type": "System.Single"
+    },
+    {
+      "label": "Actor.Admitted",
+      "type": "System.Collections.Generic.Dictionary\u00602[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[MetaBot.Model.ObservedEntity, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+    },
+    {
+      "label": "Actor.Targets",
+      "type": "System.Collections.Generic.List\u00601[[MetaBot.Decision.Activities.LeashTarget, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+    },
+    {
+      "label": "Actor.Combatants",
+      "type": "System.Collections.Generic.List\u00601[[MetaBot.Decision.Assessments.Combatant, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+    },
+    {
+      "label": "Actor.Positions",
+      "type": "MetaBot.Decision.Positioning.PositionCandidate[]"
+    },
+    {
+      "label": "Actor.Proposals",
+      "type": "System.Numerics.Vector3[]"
+    },
+    {
+      "label": "Actor.PositionTrace",
+      "type": "MetaBot.Decision.Positioning.PositionScore[]"
+    },
+    {
+      "label": "Actor.DangerTerms",
+      "type": "MetaBot.Decision.Positioning.StructureDangerTerms[]"
+    },
+    {
+      "label": "Actor.CommitmentCosts",
+      "type": "System.Single[]"
+    },
+    {
+      "label": "Actor.Options",
+      "type": "MetaBot.Decision.Selection.ScoredOption[]"
+    },
+    {
+      "label": "Actor.ActivityTerms",
+      "type": "System.Single[]"
+    },
+    {
+      "label": "Actor.ActivityApproximate",
+      "type": "System.UInt32[]"
+    },
+    {
+      "label": "Actor.OptionTrace",
+      "type": "MetaBot.Decision.Selection.OptionAssessment[]"
+    },
+    {
+      "label": "Actor.StructureHazards",
+      "type": "System.Collections.Generic.List\u00601[[MetaBot.Decision.Positioning.StructureHazard, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"
+    },
+    {
+      "label": "Port.Parameters",
+      "type": "MetaBot.Decision.Parameters.ParameterState"
+    },
+    {
+      "label": "Port.OverBudgetCost",
+      "type": "MetaBot.Decision.Estimate"
+    },
+    {
+      "label": "Port.Command",
+      "type": "MetaBot.Decision.Activities.LeashCommand"
+    },
+    {
+      "label": "Port.TargetChoice",
+      "type": "MetaBot.Decision.Activities.LeashTargetChoice"
+    },
+    {
+      "label": "Scheduler",
+      "type": "MetaBot.Decision.Scheduling.WorkScheduler"
+    },
+    {
+      "label": "PolicyFrame",
+      "type": "MetaBot.Model.PolicyFrame"
+    },
+    {
+      "label": "LaneGeometry",
+      "type": "MetaBot.Model.LaneGeometry"
+    }
+  ],
+  "types": [
+    {
+      "name": "System.UInt32",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "System.Int32",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "System.UInt64",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Selection.ActivityKind",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.PositionEstimate",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CValue\u003Ek__BackingField",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.PositionEstimate"
+        },
+        {
+          "name": "\u003CStatus\u003Ek__BackingField",
+          "type": "MetaBot.Decision.EstimateStatus",
+          "declaring": "MetaBot.Decision.PositionEstimate"
+        },
+        {
+          "name": "\u003CSource\u003Ek__BackingField",
+          "type": "MetaBot.Decision.SourceId",
+          "declaring": "MetaBot.Decision.PositionEstimate"
+        },
+        {
+          "name": "\u003CAge\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.PositionEstimate"
+        },
+        {
+          "name": "\u003CPrecision\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.PositionEstimate"
+        }
+      ]
+    },
+    {
+      "name": "System.Single",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "System.Boolean",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Estimate",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "value",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Estimate"
+        },
+        {
+          "name": "\u003CStatus\u003Ek__BackingField",
+          "type": "MetaBot.Decision.EstimateStatus",
+          "declaring": "MetaBot.Decision.Estimate"
+        },
+        {
+          "name": "\u003CSource\u003Ek__BackingField",
+          "type": "MetaBot.Decision.SourceId",
+          "declaring": "MetaBot.Decision.Estimate"
+        },
+        {
+          "name": "\u003CSpread\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Estimate"
+        },
+        {
+          "name": "\u003CAge\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Estimate"
+        },
+        {
+          "name": "\u003CPrecision\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Estimate"
+        }
+      ]
+    },
+    {
+      "name": "System.Int64",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Activities.LeashScene",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "targets",
+          "type": "MetaBot.Decision.Activities.LeashTarget[]",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "count",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Actor",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Tick",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Alive",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Self",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Health",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "MaximumHealth",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "WeaponDamage",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Aggression",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "Threat",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "LanePoint",
+          "type": "MetaBot.Decision.Positioning.PositionChoice",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "TowerPoint",
+          "type": "MetaBot.Decision.Positioning.PositionChoice",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "RetreatPoint",
+          "type": "MetaBot.Decision.Positioning.PositionChoice",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "TargetWeights",
+          "type": "MetaBot.Decision.Activities.TargetWeights",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        },
+        {
+          "name": "TargetUtility",
+          "type": "MetaBot.Decision.Activities.TargetUtilityProfile",
+          "declaring": "MetaBot.Decision.Activities.LeashScene"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParameterState",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "cells",
+          "type": "MetaBot.Decision.Parameters.ParameterState\u002BCell[]",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "receipts",
+          "type": "System.UInt64[]",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "count",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "receiptCount",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "epoch",
+          "type": "System.UInt64",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "actor",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "enteredAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "spent",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "spentKnown",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "\u003CLostReceipts\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        },
+        {
+          "name": "\u003CAmbiguousReceiptAttempts\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.ActivityRunner",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "claims",
+          "type": "MetaBot.Decision.Activities.ChannelClaims",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        },
+        {
+          "name": "option",
+          "type": "MetaBot.Decision.Selection.OptionKey",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        },
+        {
+          "name": "epoch",
+          "type": "System.UInt64",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        },
+        {
+          "name": "\u003CReleased\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Activities.Channel",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        },
+        {
+          "name": "\u003CFaultCount\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        },
+        {
+          "name": "\u003CLostFaultRecords\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        },
+        {
+          "name": "\u003CLastFault\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[MetaBot.Decision.Activities.ActivityFault, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "declaring": "MetaBot.Decision.Activities.ActivityRunner"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.HoldPositionHistory",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003Cp\u003EP",
+          "type": "MetaBot.Decision.Positioning.PositionNetProfile",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "known",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "life",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "anchor",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "abandoned",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "began",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "lastNow",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "abandonedAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        },
+        {
+          "name": "abandonedWeight",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HoldPositionHistory"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.HotStoveState",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003Cprofile\u003EP",
+          "type": "MetaBot.Decision.Positioning.HotStoveProfile",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "times",
+          "type": "System.Single[]",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "amounts",
+          "type": "System.Single[]",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "head",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "count",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "sum",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "prior",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "active",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "overflow",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "zone",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "triggerAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        },
+        {
+          "name": "lastDamageAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveState"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.HotStoveView",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CActive\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveView"
+        },
+        {
+          "name": "\u003CZone\u003Ek__BackingField",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveView"
+        },
+        {
+          "name": "\u003CDamageFractionPerSecond\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveView"
+        },
+        {
+          "name": "\u003CTriggerAt\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveView"
+        },
+        {
+          "name": "\u003CLastDamageAt\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveView"
+        },
+        {
+          "name": "\u003COverflow\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveView"
+        }
+      ]
+    },
+    {
+      "name": "System.Collections.Generic.Dictionary\u00602[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "System.UInt32",
+        "System.Single"
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Fixtures.LeashMovementExecutor",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Motor.GoalDelegationAdapter",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "profile",
+          "type": "MetaBot.Decision.Motor.GoalDelegationProfile",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "life",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "brain",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "epoch",
+          "type": "System.UInt64",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "urgentRevision",
+          "type": "System.UInt64",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "lastTick",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "lastTime",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "progressAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "holdAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "lastIdleAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "requestedUtilityGoal",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "leg",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "completedGoal",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "refusedGoal",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "completed",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "refused",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "bestLegDistance",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "progressDistance",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "lastMoveAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "reassertWindowAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "failedReasserts",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "\u003CReassertions\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "\u003CNativeRefusals\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "\u003CStandReacquisitions\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "\u003CCompletedGoalSuppressions\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "initialized",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "requestedMove",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "holdExperiment",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "holdBlocked",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "holdExpired",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        },
+        {
+          "name": "\u003CMode\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Motor.DelegationMode",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationAdapter"
+        }
+      ]
+    },
+    {
+      "name": "System.Numerics.Vector2",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Motor.NativeMovementOrder",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CActive\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Motor.NativeMovementOrder"
+        },
+        {
+          "name": "life",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Motor.NativeMovementOrder"
+        },
+        {
+          "name": "brain",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Motor.NativeMovementOrder"
+        },
+        {
+          "name": "goal",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Motor.NativeMovementOrder"
+        },
+        {
+          "name": "progress",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Motor.NativeMovementOrder"
+        },
+        {
+          "name": "progressAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.NativeMovementOrder"
+        }
+      ]
+    },
+    {
+      "name": "System.Numerics.Vector3",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "System.Collections.Generic.Dictionary\u00602[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[MetaBot.Model.ObservedEntity, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "System.UInt32",
+        "MetaBot.Model.ObservedEntity"
+      ]
+    },
+    {
+      "name": "System.Collections.Generic.List\u00601[[MetaBot.Decision.Activities.LeashTarget, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Decision.Activities.LeashTarget"
+      ]
+    },
+    {
+      "name": "System.Collections.Generic.List\u00601[[MetaBot.Decision.Assessments.Combatant, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Decision.Assessments.Combatant"
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionCandidate[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Positioning.PositionCandidate"
+    },
+    {
+      "name": "System.Numerics.Vector3[]",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionScore[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Positioning.PositionScore"
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.StructureDangerTerms[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Positioning.StructureDangerTerms"
+    },
+    {
+      "name": "System.Single[]",
+      "kind": "array",
+      "element": "System.Single"
+    },
+    {
+      "name": "MetaBot.Decision.Selection.ScoredOption[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Selection.ScoredOption"
+    },
+    {
+      "name": "System.UInt32[]",
+      "kind": "array",
+      "element": "System.UInt32"
+    },
+    {
+      "name": "MetaBot.Decision.Selection.OptionAssessment[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Selection.OptionAssessment"
+    },
+    {
+      "name": "System.Collections.Generic.List\u00601[[MetaBot.Decision.Positioning.StructureHazard, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Decision.Positioning.StructureHazard"
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.LeashCommand",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CActor\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CTick\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CEpoch\u003Ek__BackingField",
+          "type": "System.UInt64",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CStand\u003Ek__BackingField",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CFace\u003Ek__BackingField",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CTarget\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CTargetClass\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Activities.LeashTargetClass",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CMoveRequested\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CFireRequested\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        },
+        {
+          "name": "\u003CHoldOnly\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashCommand"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.LeashTargetChoice",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHasTarget\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CTarget\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Activities.LeashTarget",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CScore\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CUsedPrior\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CTop1\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UtilityTerm",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CTop2\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UtilityTerm",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CTop3\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UtilityTerm",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CRunnerUpTarget\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CRunnerUpScore\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        },
+        {
+          "name": "\u003CEligibleTargets\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Activities.LeashTargetChoice"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Scheduling.WorkScheduler",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "slots",
+          "type": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot[]",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler"
+        },
+        {
+          "name": "count",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler"
+        },
+        {
+          "name": "cursor",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler"
+        },
+        {
+          "name": "lastRunTick",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler"
+        },
+        {
+          "name": "sequence",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Model.PolicyFrame",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CTime\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Model.PolicyFrame"
+        },
+        {
+          "name": "\u003CSelf\u003Ek__BackingField",
+          "type": "MetaBot.Model.ObservedEntity",
+          "declaring": "MetaBot.Model.PolicyFrame"
+        },
+        {
+          "name": "\u003CAdmittedEntities\u003Ek__BackingField",
+          "type": "System.Collections.Generic.IReadOnlyList\u00601[[MetaBot.Model.ObservedEntity, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "declaring": "MetaBot.Model.PolicyFrame"
+        },
+        {
+          "name": "\u003CBoundary\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.PolicyFrame"
+        },
+        {
+          "name": "\u003CAuditId\u003Ek__BackingField",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Model.PolicyFrame"
+        },
+        {
+          "name": "\u003CSensing\u003Ek__BackingField",
+          "type": "MetaBot.Model.SensingStatus",
+          "declaring": "MetaBot.Model.PolicyFrame"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Model.LaneGeometry",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "_points",
+          "type": "System.Numerics.Vector3[]",
+          "declaring": "MetaBot.Model.LaneGeometry"
+        },
+        {
+          "name": "_prefix",
+          "type": "System.Single[]",
+          "declaring": "MetaBot.Model.LaneGeometry"
+        },
+        {
+          "name": "_envelopeIndices",
+          "type": "System.Int32[]",
+          "declaring": "MetaBot.Model.LaneGeometry"
+        },
+        {
+          "name": "\u003CLane\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Model.LaneGeometry"
+        },
+        {
+          "name": "\u003CTeamAtStart\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Model.LaneGeometry"
+        },
+        {
+          "name": "\u003CProvenance\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.LaneGeometry"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.EstimateStatus",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.SourceId",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Activities.LeashTarget[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Activities.LeashTarget"
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionChoice",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHasChoice\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CId\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CPoint\u003Ek__BackingField",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CScore\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CKeptIncumbent\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CStatus\u003Ek__BackingField",
+          "type": "MetaBot.Decision.EstimateStatus",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CDegraded\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CHoldOnly\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        },
+        {
+          "name": "\u003CCause\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Positioning.PositionReason",
+          "declaring": "MetaBot.Decision.Positioning.PositionChoice"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.TargetWeights",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CMinion\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetWeights"
+        },
+        {
+          "name": "\u003CTower\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetWeights"
+        },
+        {
+          "name": "\u003CHero\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetWeights"
+        },
+        {
+          "name": "\u003CLastHit\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetWeights"
+        },
+        {
+          "name": "\u003CDistancePenalty\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetWeights"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.TargetUtilityProfile",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CEpsilon\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CHealthCurveScale\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003COtherOutcomeWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CAggressionWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CDamageWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CRelativeTtkWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CUnknownOutcome\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CUnknownAggression\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CUnknownDamage\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CUnknownTtk\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CTowerExposureWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CTowerDps\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CEngageHorizon\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        },
+        {
+          "name": "\u003CPolicy\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UncertainPolicy",
+          "declaring": "MetaBot.Decision.Activities.TargetUtilityProfile"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParameterState\u002BCell[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Parameters.ParameterState\u002BCell"
+    },
+    {
+      "name": "System.UInt64[]",
+      "kind": "array",
+      "element": "System.UInt64"
+    },
+    {
+      "name": "MetaBot.Decision.Activities.ChannelClaims",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "owners",
+          "type": "System.UInt64[]",
+          "declaring": "MetaBot.Decision.Activities.ChannelClaims"
+        },
+        {
+          "name": "latched",
+          "type": "MetaBot.Decision.Activities.Channel",
+          "declaring": "MetaBot.Decision.Activities.ChannelClaims"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Selection.OptionKey",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CKind\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.ActivityKind",
+          "declaring": "MetaBot.Decision.Selection.OptionKey"
+        },
+        {
+          "name": "\u003CTarget\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Selection.OptionKey"
+        },
+        {
+          "name": "\u003CGoal\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Selection.OptionKey"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.Channel",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "System.Nullable\u00601[[MetaBot.Decision.Activities.ActivityFault, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Decision.Activities.ActivityFault"
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionNetProfile",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHorizonSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CDamageScoreWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CMoveSpeed\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CRecoveryHpPerSecond\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CRecoveryOpportunityFraction\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CUnknownIncomingPerThreat\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CHoldGraceSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CHoldRampSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CHoldWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CProductiveHoldScale\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CHoldRadius\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CMovementResetDistance\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CRevisitSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CRevisitMinimumCost\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        },
+        {
+          "name": "\u003CUnknownRetreatSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionNetProfile"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.HotStoveProfile",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CWindowSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CTriggerFraction\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CReleaseFraction\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CCalmSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CMinimumHoldSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CRadius\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CFalloff\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CEscapeStep\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CPositionWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CRetreatWeight\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        },
+        {
+          "name": "\u003CSafeExposureFraction\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.HotStoveProfile"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Motor.GoalDelegationProfile",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CLegLength\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CGoalChange\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CArrival\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CTolerance\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CRetrySeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CProgress\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CIdleRefreshSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CHoldLimitSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CReassertIntervalSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CReassertLimit\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CReassertWindowSeconds\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        },
+        {
+          "name": "\u003CStandReacquireDistance\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Motor.GoalDelegationProfile"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Motor.DelegationMode",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Model.ObservedEntity",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHandle\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_team",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_position",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_kind",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_nativeAttack",
+          "type": "System.Nullable\u00601[[MetaBot.Model.AttackKind, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_alive",
+          "type": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_lane",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_dormant",
+          "type": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_structureRange",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_structureType",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_soul",
+          "type": "MetaBot.Model.SoulPolicyFacts",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CKnowledgeSource\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CFields\u003Ek__BackingField",
+          "type": "MetaBot.Model.PolicyField",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_selfLineOfFire",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CObserver\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CEvidenceAt\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_structureRole",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_hero",
+          "type": "MetaBot.Model.HeroKnowledge",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_visibleHealth",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_visibleMaximumHealth",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_visibleHealthFraction",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_targetsSelf",
+          "type": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_tankedByFriendly",
+          "type": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "_structureWindup",
+          "type": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CFieldSources\u003Ek__BackingField",
+          "type": "System.Collections.Generic.IReadOnlyDictionary\u00602[[MetaBot.Model.PolicyField, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CVisionRange\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        },
+        {
+          "name": "\u003CVisionFov\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ObservedEntity"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.LeashTarget",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHandle\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CClass\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Activities.LeashTargetClass",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CPosition\u003Ek__BackingField",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CHealth\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CAdmittedTick\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CInPrimaryRange\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CFriendlyTankProbability\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CAlive\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CEngageDamage\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        },
+        {
+          "name": "\u003CRelativeTtk\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Activities.LeashTarget"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Assessments.Combatant",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHandle\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CTeam\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CPosition\u003Ek__BackingField",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CHealth\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CDps\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CRange\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CReadiness\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        },
+        {
+          "name": "\u003CTargetSelfProbability\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.Combatant"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionCandidate",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CId\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Positioning.PositionCandidate"
+        },
+        {
+          "name": "\u003CPoint\u003Ek__BackingField",
+          "type": "MetaBot.Decision.PositionEstimate",
+          "declaring": "MetaBot.Decision.Positioning.PositionCandidate"
+        },
+        {
+          "name": "\u003CNativeSnapConfirmed\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.PositionCandidate"
+        },
+        {
+          "name": "\u003CFields\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Assessments.FieldResult",
+          "declaring": "MetaBot.Decision.Positioning.PositionCandidate"
+        },
+        {
+          "name": "\u003CAttractor\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Positioning.PositionCandidate"
+        },
+        {
+          "name": "\u003CTravel\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Positioning.PositionCandidate"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionScore",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CId\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CScore\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CDamageTerm\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CSafetyTerm\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CAttractorTerm\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CTravelTerm\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CUsedPrior\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        },
+        {
+          "name": "\u003CReason\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Positioning.PositionReason",
+          "declaring": "MetaBot.Decision.Positioning.PositionScore"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.StructureDangerTerms",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CGuardian\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CGuardianMargin\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CStomp\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CHullMargin\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CPositionMargin\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CEscapeLatency\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CWindup\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CMelee\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CLaser\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CBarrage\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CGuardianPath\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CStompPath\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CMeleePath\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CRangedPath\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CNativeRoute\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CGuardianHullMargin\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CGuardianPositionMargin\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        },
+        {
+          "name": "\u003CGuardianEscapeLatency\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureDangerTerms"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Selection.ScoredOption",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CKey\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.OptionKey",
+          "declaring": "MetaBot.Decision.Selection.ScoredOption"
+        },
+        {
+          "name": "\u003CScore\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Selection.ScoredOption"
+        },
+        {
+          "name": "\u003CReason\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UnscoredReason",
+          "declaring": "MetaBot.Decision.Selection.ScoredOption"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Selection.OptionAssessment",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CKey\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.OptionKey",
+          "declaring": "MetaBot.Decision.Selection.OptionAssessment"
+        },
+        {
+          "name": "\u003CScored\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Selection.OptionAssessment"
+        },
+        {
+          "name": "\u003CReason\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UnscoredReason",
+          "declaring": "MetaBot.Decision.Selection.OptionAssessment"
+        },
+        {
+          "name": "\u003CKindBest\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Selection.OptionAssessment"
+        },
+        {
+          "name": "\u003CCrossKindTie\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Selection.OptionAssessment"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.StructureHazard",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHandle\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Positioning.StructureHazard"
+        },
+        {
+          "name": "\u003CPosition\u003Ek__BackingField",
+          "type": "System.Numerics.Vector3",
+          "declaring": "MetaBot.Decision.Positioning.StructureHazard"
+        },
+        {
+          "name": "\u003CWalker\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.StructureHazard"
+        },
+        {
+          "name": "\u003CTanked\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.StructureHazard"
+        },
+        {
+          "name": "\u003CWindup\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Positioning.StructureHazard"
+        },
+        {
+          "name": "\u003CGuardianRange\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Positioning.StructureHazard"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.LeashTargetClass",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Selection.UtilityTerm",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CKind\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.UtilityTermKind",
+          "declaring": "MetaBot.Decision.Selection.UtilityTerm"
+        },
+        {
+          "name": "\u003CSlot\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Selection.UtilityTerm"
+        },
+        {
+          "name": "\u003CContribution\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Selection.UtilityTerm"
+        },
+        {
+          "name": "\u003CUsedPrior\u003Ek__BackingField",
+          "type": "System.Boolean",
+          "declaring": "MetaBot.Decision.Selection.UtilityTerm"
+        }
+      ]
+    },
+    {
+      "name": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "System.Single"
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot[]",
+      "kind": "array",
+      "element": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot"
+    },
+    {
+      "name": "System.Collections.Generic.IReadOnlyList\u00601[[MetaBot.Model.ObservedEntity, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Model.ObservedEntity"
+      ]
+    },
+    {
+      "name": "System.String",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Model.SensingStatus",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "System.Int32[]",
+      "kind": "array",
+      "element": "System.Int32"
+    },
+    {
+      "name": "MetaBot.Decision.Positioning.PositionReason",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Selection.UncertainPolicy",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParameterState\u002BCell",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "Spec",
+          "type": "MetaBot.Decision.Parameters.ParameterSpec",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState\u002BCell"
+        },
+        {
+          "name": "Value",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState\u002BCell"
+        },
+        {
+          "name": "ValueAt",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Parameters.ParameterState\u002BCell"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.ActivityFault",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CActor\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Activities.ActivityFault"
+        },
+        {
+          "name": "\u003CTick\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Activities.ActivityFault"
+        },
+        {
+          "name": "\u003CEpoch\u003Ek__BackingField",
+          "type": "System.UInt64",
+          "declaring": "MetaBot.Decision.Activities.ActivityFault"
+        },
+        {
+          "name": "\u003CKind\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Selection.ActivityKind",
+          "declaring": "MetaBot.Decision.Activities.ActivityFault"
+        },
+        {
+          "name": "\u003CCall\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Activities.ActivityCall",
+          "declaring": "MetaBot.Decision.Activities.ActivityFault"
+        },
+        {
+          "name": "\u003CException\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Activities.ActivityException",
+          "declaring": "MetaBot.Decision.Activities.ActivityFault"
+        }
+      ]
+    },
+    {
+      "name": "System.Nullable\u00601[[MetaBot.Model.AttackKind, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Model.AttackKind"
+      ]
+    },
+    {
+      "name": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "System.Boolean"
+      ]
+    },
+    {
+      "name": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "System.Int32"
+      ]
+    },
+    {
+      "name": "MetaBot.Model.SoulPolicyFacts",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003COnGround\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Boolean, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.SoulPolicyFacts"
+        },
+        {
+          "name": "\u003COriginTeam\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.SoulPolicyFacts"
+        },
+        {
+          "name": "\u003COriginLane\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.SoulPolicyFacts"
+        },
+        {
+          "name": "\u003COriginEvidence\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.SoulPolicyFacts"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Model.PolicyField",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "System.Nullable\u00601[[System.UInt32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "System.UInt32"
+      ]
+    },
+    {
+      "name": "MetaBot.Model.HeroKnowledge",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CHeroId\u003Ek__BackingField",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Model.HeroKnowledge"
+        },
+        {
+          "name": "\u003CFarm\u003Ek__BackingField",
+          "type": "MetaBot.Model.FarmInputs",
+          "declaring": "MetaBot.Model.HeroKnowledge"
+        },
+        {
+          "name": "\u003CResources\u003Ek__BackingField",
+          "type": "MetaBot.Model.ReadinessInputs",
+          "declaring": "MetaBot.Model.HeroKnowledge"
+        }
+      ]
+    },
+    {
+      "name": "System.Collections.Generic.IReadOnlyDictionary\u00602[[MetaBot.Model.PolicyField, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Model.PolicyField",
+        "System.String"
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Assessments.FieldResult",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CExpectedDamage\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CSafety\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CKnownThreats\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CUnknownThreats\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CKnownSupports\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CUnknownSupports\u003Ek__BackingField",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CNearestUnknownThreatReach\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        },
+        {
+          "name": "\u003CNearestUnknownSupportReach\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Estimate",
+          "declaring": "MetaBot.Decision.Assessments.FieldResult"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Selection.UnscoredReason",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Selection.UtilityTermKind",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "Actor",
+          "type": "System.UInt32",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot"
+        },
+        {
+          "name": "Reasons",
+          "type": "MetaBot.Decision.Scheduling.DirtyReason",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot"
+        },
+        {
+          "name": "RequestedTick",
+          "type": "System.Int32",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot"
+        },
+        {
+          "name": "Sequence",
+          "type": "System.Int64",
+          "declaring": "MetaBot.Decision.Scheduling.WorkScheduler\u002BSlot"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParameterSpec",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CId\u003Ek__BackingField",
+          "type": "System.UInt16",
+          "declaring": "MetaBot.Decision.Parameters.ParameterSpec"
+        },
+        {
+          "name": "\u003CKind\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Parameters.ParamKind",
+          "declaring": "MetaBot.Decision.Parameters.ParameterSpec"
+        },
+        {
+          "name": "\u003CTiming\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Parameters.ParamTiming",
+          "declaring": "MetaBot.Decision.Parameters.ParameterSpec"
+        },
+        {
+          "name": "\u003CUnit\u003Ek__BackingField",
+          "type": "MetaBot.Decision.Parameters.ParamUnit",
+          "declaring": "MetaBot.Decision.Parameters.ParameterSpec"
+        },
+        {
+          "name": "\u003COverrunCostPerUnit\u003Ek__BackingField",
+          "type": "System.Single",
+          "declaring": "MetaBot.Decision.Parameters.ParameterSpec"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Activities.ActivityCall",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Activities.ActivityException",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Model.AttackKind",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Model.FarmInputs",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CNetWorth\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.FarmInputs"
+        },
+        {
+          "name": "\u003CLevel\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.FarmInputs"
+        },
+        {
+          "name": "\u003CItems\u003Ek__BackingField",
+          "type": "System.Collections.Generic.IReadOnlyList\u00601[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.FarmInputs"
+        },
+        {
+          "name": "\u003CBuildCoverage\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.FarmInputs"
+        },
+        {
+          "name": "\u003CSource\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.FarmInputs"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Model.ReadinessInputs",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CComponents\u003Ek__BackingField",
+          "type": "System.Collections.Generic.IReadOnlyList\u00601[[MetaBot.Model.ResourceComponent, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+          "declaring": "MetaBot.Model.ReadinessInputs"
+        },
+        {
+          "name": "\u003CSource\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ReadinessInputs"
+        }
+      ]
+    },
+    {
+      "name": "MetaBot.Decision.Scheduling.DirtyReason",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "System.UInt16",
+      "kind": "scalar",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParamKind",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParamTiming",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "MetaBot.Decision.Parameters.ParamUnit",
+      "kind": "enum",
+      "fields": []
+    },
+    {
+      "name": "System.Collections.Generic.IReadOnlyList\u00601[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+      "kind": "container",
+      "arguments": [
+        "System.String"
+      ]
+    },
+    {
+      "name": "System.Collections.Generic.IReadOnlyList\u00601[[MetaBot.Model.ResourceComponent, FirstBot, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "kind": "container",
+      "arguments": [
+        "MetaBot.Model.ResourceComponent"
+      ]
+    },
+    {
+      "name": "MetaBot.Model.ResourceComponent",
+      "kind": "domain",
+      "fields": [
+        {
+          "name": "\u003CName\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ResourceComponent"
+        },
+        {
+          "name": "\u003CFraction\u003Ek__BackingField",
+          "type": "System.Nullable\u00601[[System.Single, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+          "declaring": "MetaBot.Model.ResourceComponent"
+        },
+        {
+          "name": "\u003CSource\u003Ek__BackingField",
+          "type": "System.String",
+          "declaring": "MetaBot.Model.ResourceComponent"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "owner": "MetaBot.Decision.Activities.ActivityRunner",
+      "member": "\u003CfaultSink\u003EP",
+      "reason": "existing v1 audit/runner interface exclusion; explicit Running still required"
+    },
+    {
+      "owner": "MetaBot.Decision.Activities.ActivityRunner",
+      "member": "current",
+      "reason": "existing v1 audit/runner interface exclusion; explicit Running still required"
+    },
+    {
+      "owner": "MetaBot.Model.ObservedEntity",
+      "member": "\u003CReadSink\u003Ek__BackingField",
+      "reason": "existing v1 audit/runner interface exclusion; explicit Running still required"
+    }
+  ],
+  "unsupported": [],
+  "scope": "type/field inventory only; does not assert writers generated, full logical shape or native fidelity"
+}

@@ -8,6 +8,8 @@ using MetaBot.Decision.Positioning;
 
 // Build-time reflection only. The generated producer reads fields directly via
 // strongly typed UnsafeAccessor calls, including private struct fields.
+if(args.Length==4&&args[0]=="--host-inventory")
+{HostInventory.Write(args[1],args[2],args[3]);return;}
 if(args.Length!=2)throw new ArgumentException("output.cs layout.json (exclusive-create)");
 var roots=new[]{typeof(NativeMovementOrder),typeof(HotStoveState),typeof(HoldPositionHistory)};
 var all=new HashSet<Type>();
