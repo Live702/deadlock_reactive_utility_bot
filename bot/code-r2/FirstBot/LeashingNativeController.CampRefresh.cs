@@ -7,6 +7,8 @@ internal static partial class LeashingNativeController
     // n1-directed, explicitly default OFF; independent of the later roster-memory option.
     internal static readonly bool CampProducerRefreshEnabled=Environment.GetEnvironmentVariable("N5_CAMP_PRODUCER_REFRESH")=="1";
     private static CampRefreshLimiter CampRefreshBudget=new();private static float NextCampRefreshSummary;private static long CampRefreshMeasuredTicks;private static double CampRefreshTotalMs,CampRefreshMaxTickMs;
+    private static long CampRefreshFullPlansEligible,CampRefreshFullPlansAttempted,CampRefreshFullPlanSlotConflicts;
+    private static long CampRefreshSkippedFullPlans=>CampRefreshFullPlansEligible-CampRefreshFullPlansAttempted;
     private static bool CampRefreshEligible(Actor actor)
     {
         int focus=actor.CampSensing.CampId;if(focus<=0)return false;
@@ -29,6 +31,8 @@ internal static partial class LeashingNativeController
         {
             NextCampRefreshSummary=now+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_REFRESH",new{time=now,tick,direction="n1-directed",enabled=true,
+                skippedFullPlans=CampRefreshSkippedFullPlans,eligibleFullPlans=CampRefreshFullPlansEligible,attemptedFullPlans=CampRefreshFullPlansAttempted,fullPlanSlotConflicts=CampRefreshFullPlanSlotConflicts,
+                fullPlanCountScope="eligible scheduled invocations; attempts include separately invalidated plan exceptions; slot conflicts advisory only",
                 maxCapturesPerSecond=CampRefreshLimiter.PerSecond,maxCandidatesPerCapture=CampRefreshLimiter.PerCapture,onlySpareFullPlanFrames=true,
                 rosterWindowSeconds=.25f,measuredTicks=CampRefreshMeasuredTicks,totalAddedTickWallMs=CampRefreshTotalMs,maxAddedTickWallMs=CampRefreshMaxTickMs,scope="cumulative added work and measured game-tick wall time; admission only, not occupancy or fire authority",
                 actors=Actors.Values.Select(a=>new{actor=a.Handle,life=a.Life,captures=a.CampRefreshCaptures,candidateAttempts=a.CampRefreshCandidates,

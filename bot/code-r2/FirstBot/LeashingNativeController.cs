@@ -130,7 +130,7 @@ internal static partial class LeashingNativeController
         Controllers.Remove(handle);
     }
     internal static void Reset()
-    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();CampRefreshBudget=new();NextCampRefreshSummary=0;CampRefreshMeasuredTicks=0;CampRefreshTotalMs=CampRefreshMaxTickMs=0;}
+    {foreach(var actor in Actors.Values){Scheduler.Remove(actor.Handle);actor.Profile.Dispose();}Actors.Clear();Controllers.Clear();Trace=null;Started=0;PumpTick=-1;NativeLethals.Clear();ConfirmTick=-1;LeashAiGuard.Reset();CampRefreshBudget=new();NextCampRefreshSummary=0;CampRefreshMeasuredTicks=0;CampRefreshTotalMs=CampRefreshMaxTickMs=0;CampRefreshFullPlansEligible=CampRefreshFullPlansAttempted=CampRefreshFullPlanSlotConflicts=0;}
     private static Estimate K(float x)=>Estimate.From(x,SourceId.OwnNative);
     private static Estimate Prior(float x,float fraction=.25f)=>Estimate.From(x,SourceId.DeveloperPrior,MathF.Abs(x)*fraction,estimated:true);
     private static PositionEstimate OwnPosition(CCitadelPlayerPawn p)=>PositionEstimate.From(p.Position,SourceId.OwnNative);
@@ -151,7 +151,19 @@ internal static partial class LeashingNativeController
         if(fullPlan&&Actors.TryGetValue(work.Actor,out var actor))
         {
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor.Handle);
-            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle)&&(!CampProducerRefreshEnabled||PolicyPerception.TryPlanActor(actor.Handle)))try{long at=Stopwatch.GetTimestamp();Plan(actor,pawn);actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;}catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
+            if(pawn is{IsValid:true,IsAlive:true}&&BotOwnership.IsInitialized(actor.Handle))try
+            {
+                if(CampProducerRefreshEnabled)
+                {
+                    CampRefreshFullPlansEligible++;
+                    // A scheduled full plan retains legacy priority even if another
+                    // producer claimed this tick. Only the added refresh may yield.
+                    if(!PolicyPerception.TryPlanActor(actor.Handle))CampRefreshFullPlanSlotConflicts++;
+                    CampRefreshFullPlansAttempted++;
+                }
+                long at=Stopwatch.GetTimestamp();Plan(actor,pawn);actor.LastPlanMs=Stopwatch.GetElapsedTime(at).TotalMilliseconds;
+            }
+            catch(Exception error){EvidenceJournalWorker.Invalidate("leash plan: "+error.GetType().Name);actor.Follower=null;}
         }
         RefreshCampProducer(fullPlan);
     }

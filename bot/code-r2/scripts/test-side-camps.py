@@ -52,4 +52,8 @@ class Checks(unittest.TestCase):
   for forbidden in ['NativeCandidateInventory.For','GameEntities.','SeenAt=','ApplyMovement(','SetEnemy(','a.Admitted.Clear','Console.WriteLine']:
    self.assertNotIn(forbidden,s)
   self.assertIn('CampRefreshBudget.TryStart(tick,now,false)',s);self.assertIn('N5_CAMP_PRODUCER_REFRESH',s)
+ def test_full_plan_skip_diagnostics(self):
+  refresh=(ROOT/'FirstBot/LeashingNativeController.CampRefresh.cs').read_text();controller=(ROOT/'FirstBot/LeashingNativeController.cs').read_text()
+  self.assertIn('skippedFullPlans=CampRefreshSkippedFullPlans',refresh)
+  self.assertIn('CampRefreshFullPlansEligible=CampRefreshFullPlansAttempted=CampRefreshFullPlanSlotConflicts=0;',controller)
 if __name__=='__main__':unittest.main()
