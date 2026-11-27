@@ -1,0 +1,90 @@
+{
+  "schema": "step5-corrective-mutations-v1",
+  "mutations": [
+    {
+      "mutation": "E1-reintroduce-executor-branch",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "quiet-arrival-anti-pacing"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=4, boundary divergences=5, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: UTILITY_INTENT_DIVERGED\nthreat-term-substitution: UTILITY_INTENT_DIVERGED\ncommitted-goal-storage: UTILITY_INTENT_DIVERGED\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: BOUNDARY_DIVERGED_INTENT_EQUAL\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+    },
+    {
+      "mutation": "E2-disable-current-hold",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "productive-retired-hold",
+        "quiet-arrival-anti-pacing"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=2\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: SCENARIO_DIVERGED\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+    },
+    {
+      "mutation": "E3-disable-retirement-exclusion",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "retirement-objective-scope"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: SCENARIO_DIVERGED\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+    },
+    {
+      "mutation": "E4-default-capacity-one-host",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "long-life-multi-arrival"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: SCENARIO_DIVERGED\nshared-candidate-chord-danger: PASS\n"
+    },
+    {
+      "mutation": "default-capacity-one",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [],
+      "output": "DIVERGED: recent distinct retirement memory retained\n"
+    },
+    {
+      "mutation": "restore-full-history-veto",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [],
+      "output": "DIVERGED: long life can propose after capacity pressure\n"
+    },
+    {
+      "mutation": "remove-retirement-expiry",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [],
+      "output": "DIVERGED: retirement expires at simulation deadline\n"
+    },
+    {
+      "mutation": "remove-quiet-hold",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "quiet-arrival-anti-pacing"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+    },
+    {
+      "mutation": "remove-public-chord",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "shared-candidate-chord-danger"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: SCENARIO_DIVERGED\n"
+    }
+  ]
+}

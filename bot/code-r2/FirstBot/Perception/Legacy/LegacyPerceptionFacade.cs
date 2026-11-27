@@ -19,6 +19,15 @@ internal interface ILegacyFocusReader<TContext>
 
 internal sealed class LegacyPerceptionFacade
 {
+    // Same copied admitted hazards and candidate chord for every executor. This does
+    // not claim visibility, path routability, known-safe travel or damage in HP.
+    internal StructureDangerTerms AssessCandidateChord(Vector3 start,Vector3 end,
+        ReadOnlySpan<StructureHazard> hazards,StructureDangerProfile profile)
+    {
+        StructureDangerTerms terms=default;
+        foreach(ref readonly var hazard in hazards)terms+=StructureDanger.Score(start,end,hazard,profile);
+        return terms;
+    }
     private LegacyRouteContribution? route;
     // The current outcome is an explicit input: callers cannot accidentally
     // assess the previous Plan by publishing after assessment.

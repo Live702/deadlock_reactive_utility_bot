@@ -254,9 +254,11 @@ public sealed class LegacySensingTests
         Assert.Contains("if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;",aim);
         Assert.Contains("a.Perception.RefreshFocus",aim);
         var host=File.ReadAllText(Path.Combine(root,"Controller.cs"));
-        Assert.Contains("RefreshStructureHazards(a,frame,pawn,CaptureMovementRoute(a));",host);
+        Assert.Contains("RefreshStructureHazards(a,frame,pawn);",host);
         Assert.DoesNotContain("PublishMovementRoute",host);
-        Assert.Contains("a.Perception.AssessRoute(route,",structures);
+        Assert.Contains("a.Perception.AssessCandidateChord(",structures);
+        Assert.DoesNotContain("CommonRouteDanger",structures);
+        Assert.DoesNotContain("a.Perception.ContributionAt(",structures);
     }
 
 }

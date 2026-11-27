@@ -22,7 +22,7 @@ def add(path,signature):
 add('FirstBot/LeashingNativeController.cs','private static PositionChoice ChoosePoint(')
 add('FirstBot/LeashingNativeController.cs','private static void PreparePoints(')
 add('FirstBot/LeashingNativeController.Structures.cs','private static StructureDangerTerms ScoreStructurePoint(')
-for signature in ['private static TimePoint UtilityNow(', 'private static WorldPoint World(', 'private static Vector3 Vector(', 'private static ActivityId Objective(', 'private static void BeginCommonUtility(', 'private static Fact<T> CurrentOwnFact<T>(', 'private static void ObserveCommonGoalCompletion(', 'private static PositionEstimate CommonCommittedGoal(', 'private static bool CommonReacquire(', 'private static bool ProductiveCurrentHold(', 'private static bool IsCommonGoalCandidate(', 'private static void ApplyCommonSelectedGoal(', 'internal static void InvalidateDelegatedGoal(', 'internal static void SetDelegatedThreatOverride(']:
+for signature in ['private static TimePoint UtilityNow(', 'private static WorldPoint World(', 'private static Vector3 Vector(', 'private static ActivityId Objective(', 'private static void BeginCommonUtility(', 'private static Fact<T> CurrentOwnFact<T>(', 'private static void ObserveCommonGoalCompletion(', 'private static PositionEstimate CommonCommittedGoal(', 'private static bool CommonReacquire(', 'private static bool CurrentPoseHold(', 'private static bool IsCommonGoalCandidate(', 'private static void ApplyCommonSelectedGoal(', 'internal static void InvalidateDelegatedGoal(', 'internal static void SetDelegatedThreatOverride(']:
     # Expression-bodied methods have no brace before their terminating semicolon.
     path='FirstBot/LeashingNativeController.CommonUtility.cs';src=(ROOT/path).read_text();at=src.index(signature);semi=src.index(';',at);brace=src.find('{',at)
     arrow=src.find('=>',at)
@@ -32,6 +32,7 @@ for signature in ['private static TimePoint UtilityNow(', 'private static WorldP
 line=next(s.strip() for s in src.splitlines() if 'private static readonly ArrivalTolerance CommonArrival=' in s)
 parts.append(line)
 parts.append(next(s.strip() for s in src.splitlines() if 'private const float CommonReacquireDistance=' in s))
+parts.append(next(s.strip() for s in src.splitlines() if 'private const double CommonHoldRecheckSeconds=' in s))
 source=(ROOT/'FirstBot/LeashingNativeController.PositionValue.cs').read_text()
 line=next(s.strip() for s in source.splitlines() if 'private static bool PositionValueEnabled(' in s)
 parts.append(line);manifest.append({'path':'FirstBot/LeashingNativeController.PositionValue.cs','extractedSha256':hashlib.sha256(line.encode()).hexdigest(),'kind':'exact source line'})
@@ -46,6 +47,7 @@ using MetaBot.Decision.Fixtures;
 using MetaBot.Decision.Positioning;
 using MetaBot.Decision.Selection;
 using MetaBot.Decision.Motor;
+using MetaBot.Perception.Legacy;
 namespace Bot.Replay.ExecutorIndependence;
 internal static partial class Subject
 {

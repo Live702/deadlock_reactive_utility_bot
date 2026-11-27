@@ -25,13 +25,12 @@ internal static partial class LeashingNativeController
         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
-        a.StructureRouteCost=0; // Executed follower route is diagnostic-only; common chord risk remains below.
     }
     private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
     {
-        StructureDangerTerms terms=default;
-        foreach(var hazard in a.StructureHazards)terms+=StructureDanger.Score(start,end,hazard,a.DangerProfile);
-        return terms with {NativeRoute=a.CommonRouteDanger.TryValue(out float route)?route:0 /* explicit neutral score prior for unknown shared corridor; not known-safe */};
+        // The executor-private extra is NOT PROVIDED, not a known-safe assessment.
+        return a.Perception.AssessCandidateChord(start,end,
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);
     }
     private static void AddStructureEscapeProposals(Actor a,Vector3 self)
     {

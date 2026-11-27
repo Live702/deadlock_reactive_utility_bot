@@ -6,6 +6,7 @@ using MetaBot.Decision.Assessments;
 using MetaBot.Decision.Fixtures;
 using MetaBot.Decision.Motor;
 using MetaBot.Decision.Positioning;
+using MetaBot.Perception.Legacy;
 namespace Bot.Replay.ExecutorIndependence;
 // Inert engine read providers only: no game assembly, plugin, native call or process is loaded.
 internal sealed class CCitadelPlayerPawn { public Vector3 Position=Vector3.Zero; }
@@ -29,9 +30,10 @@ internal static partial class Subject
         internal HotStoveView HotView=default; internal HoldPositionHistory HoldHistory;
         internal readonly GoalDelegationAdapter Delegation=new();
         internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(1);internal readonly Bot.Contracts.MatchId UtilityMatch=new(1);internal ulong UtilityObservation,UtilityCompletionEvent;
-        internal PositionEstimate CommittedGoal=>CommonCommittedGoal(this);internal PositionEstimate Wave=default,OwnGuardian=default;internal Estimate CommonRouteDanger=default;internal float LastStructureDamage=float.NegativeInfinity;internal Vector3 PathGoal;
+        internal PositionEstimate CommittedGoal=>CommonCommittedGoal(this);internal PositionEstimate Wave=default,OwnGuardian=default;internal float LastStructureDamage=float.NegativeInfinity;internal Vector3 PathGoal;
         internal FixtureFollower? Follower;internal float StructureRouteCost,Range=100,Dps;
         internal ulong DelegationUrgentRevision=>UtilityGoals.UrgentRevision;internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
+        internal readonly LegacyPerceptionFacade Perception=new();
         internal readonly LeashScene Scene=new();internal readonly List<Combatant> Combatants=[];
         internal readonly List<StructureHazard> StructureHazards=[];
         internal PositionShot[] Shots=[];
@@ -52,17 +54,24 @@ internal static partial class Subject
     internal static Estimate K(float n)=>Estimate.From(n,SourceId.Admission);
     internal static Actor New(LeashMovementExecutor executor)
     {
-        GlobalVars.CurTime=10;Nav.Queries.Clear();Actors.Clear();
+        GlobalVars.CurTime=10;GlobalVars.TickCount=640;Nav.Queries.Clear();Actors.Clear();
         var a=new Actor{Executor=executor};Actors[a.Handle]=a;BeginCommonUtility(a);return a;
     }
     internal static void Candidate(Actor a,int id,Vector3 point,float incoming=0)
     {a.Positions[id]=new(id,P(point),true,new(K(incoming),K(1)),default,K(0));}
-    internal static PositionChoice Choose(Actor a,Vector3 reference,int purpose=0)=>ChoosePoint(a,new(),P(reference),purpose:purpose);
+    internal static PositionChoice Choose(Actor a,Vector3 reference,int purpose=0)=>ChoosePoint(a,new(){Position=a.Scene.Self.Value},P(reference),purpose:purpose);
     internal static void SeedIncumbent(Actor a,Vector3 point)
     {a.UtilityGoals.Select(new(1),World(point),CommonArrival);a.Delegation.Update(1,2,1,1,0,P(Vector3.Zero,SourceId.OwnNative),P(point),true,false);}
     internal static void Commit(Actor a,Vector3 point)
     {a.Scene.LanePoint=new(true,1,P(point),K(1),false,EstimateStatus.Known);CommitSelected(a,0);}
-    internal static void Prepare(Actor a)=>PreparePoints(a,new());
+    internal static void Prepare(Actor a)=>PreparePoints(a,new(){Position=a.Scene.Self.Value});
+    internal static void StepOwn(Actor a,Vector3 position)
+    {
+        GlobalVars.TickCount++;GlobalVars.CurTime+=.2f;a.Scene.Tick=GlobalVars.TickCount;
+        a.Scene.Self=P(position,SourceId.OwnNative);BeginCommonUtility(a);ObserveCommonGoalCompletion(a);
+    }
+    internal static void Arrive(Actor a,Vector3 point)
+    {StepOwn(a,point-new Vector3(100,0,0));Commit(a,point);StepOwn(a,point);}
     internal static void FinalizeGoal(Actor a)=>ApplyCommonSelectedGoal(a,0);
     internal static StructureDangerTerms Structure(Actor a,Vector3 at)=>ScoreStructurePoint(a,Vector3.Zero,at);
 }

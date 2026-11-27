@@ -18,7 +18,11 @@ static class Tests
         var completion=new MovementGoalResult(goal??s.Current.Value,MovementGoalResultKind.GoalCompletedChooseNext,new(true,new EventId(1)));
         return s.Complete(s.Actor,Known(completion,time,state),Known(new WorldPose(at??Goal,default),time),Known(new Seconds(0),time));
     }
-    static void Main()
+    static int Main()
+    {
+        try{Run();return 0;}catch(Exception error){Console.Error.WriteLine("DIVERGED: "+error.Message);return 1;}
+    }
+    static void Run()
     {
         var s=New();Check(s.Select(new(1),Goal,Arrival).Action==UtilityGoalAction.Adopt,"adopt");var first=s.Current.Value;
         Check(s.Select(new(1),Goal,Arrival).Action==UtilityGoalAction.Continue&&s.Current.Value==first,"repeat keeps identity");
@@ -51,10 +55,30 @@ static class Tests
         Check(s.Current.Value.Goal.Value>third.Goal.Value,"clock reversal cannot reuse goal identities");
         Check(!Complete(s,third),"pre-clock-reset completion rejected");
         s.Release();Check(!s.Current.HasValue&&s.LastDirective.Action==UtilityGoalAction.NoGoal,"release");
-        var bounded=New(1);bounded.Select(new(1),Goal,Arrival);Check(Complete(bounded),"bounded retire first");
-        bounded.Select(new(1),new(2000,0,0),Arrival);Check(Complete(bounded,at:new(2000,0,0)),"bounded retire overflow");
-        Check(bounded.HistoryFull&&!bounded.CanPropose(new(1),new(3000,0,0)),"history exhaustion explicit, no eviction");
-        Check(bounded.Select(new(1),Goal,Arrival,true,new(9)).Action==UtilityGoalAction.NoGoal,"full history cannot bypass retirement");
+        // Default-capacity mutation 256 -> 1 must fail: nearby recent distinct arrivals coexist.
+        var recent=new CommonGoalState();recent.Begin(Actor,Now());
+        for(int i=0;i<3;i++)
+        {var p=new WorldPoint(1000+i*100,0,0);recent.Select(new(1),p,Arrival);Check(Complete(recent,at:p),"retain recent arrival");}
+        Check(recent.RetirementCount==3&&recent.IsRetired(new(1),Goal),"recent distinct retirement memory retained");
+        recent.Begin(Actor,Now(11,10.999));Check(recent.IsRetired(new(1),Goal),"retirement retained before deadline");
+        recent.Begin(Actor,Now(12,11));Check(recent.CanPropose(new(1),Goal)&&recent.RetirementCount==0,"retirement expires at simulation deadline");
+        foreach(int capacity in new[]{1,256})
+        {
+            var bounded=New(capacity);ulong previous=0;
+            for(int i=0;i<1024;i++)
+            {
+                var t=Now(10+i,1+i*.2);bounded.Begin(Actor,t);var at=new WorldPoint(1000+i*100,0,0);
+                Check(bounded.CanPropose(new(1),at),"long life can propose after capacity pressure");
+                Check(bounded.Select(new(1),at,Arrival).Action==UtilityGoalAction.Adopt,"long life adopts every new arrival");
+                Check(bounded.Current.Value.Goal.Value>previous,"long life identity remains monotonic");previous=bounded.Current.Value.Goal.Value;
+                Check(Complete(bounded,at:at,time:t),"long life completes arrival");
+                Check(bounded.RetirementCount<=capacity,"long life memory bounded");
+            }
+        }
+        var hold=New();hold.HoldFor(new(.2),new(8));
+        Check(!hold.Current.HasValue&&hold.HoldRecheckAt.HasValue&&hold.LastDirective.Reason.Value==8,"bounded Hold has explicit reason and no Move goal");
+        hold.Begin(Actor,Now(11,1.1));Check(hold.HoldRecheckAt.HasValue&&hold.HoldRecheckAt.Value.Value==1.2,"own refresh cannot renew Hold");
+        hold.Begin(Actor,Now(12,1.2));Check(!hold.HoldRecheckAt.HasValue&&hold.LastDirective.Reason.Value==9,"Hold expires and requires fresh decision");
         var stable=New();stable.Select(new(1),Goal,Arrival with{StableFor=new(1)});
         Check(!Complete(stable),"insufficient stability rejected");
         var spatial=New();spatial.Select(new(1),Goal,Arrival with{Metric=DistanceMetric.SpatialXYZ});Check(!Complete(spatial,at:new(1000,0,100)),"spatial arrival respects Z");

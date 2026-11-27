@@ -4,7 +4,7 @@ namespace Bot.Utility;
 // Utility-owned state. No adapter identity, native object, route or acknowledgment is an input.
 public sealed class CommonGoalState
 {
-    private readonly record struct Retired(ActivityId Objective,WorldPoint Pose,ArrivalTolerance Tolerance,GoalRef Goal);
+    private readonly record struct Retired(ActivityId Objective,WorldPoint Pose,ArrivalTolerance Tolerance,GoalRef Goal,double CompletedAt);
     private readonly Retired[] retired;
     private int retiredCount;
     private ulong nextGoal;
@@ -17,7 +17,8 @@ public sealed class CommonGoalState
     public BotSession Actor {get;private set;}
     public ulong UrgentRevision {get;private set;}
     public bool ThreatOverride {get;private set;}
-    public bool HistoryFull {get;private set;}
+    // Untuned common policy prior; retirement suppresses immediate repeats, never lifetime work.
+    public const double RetirementMemorySeconds=10;
     public bool MayRetainIncumbent=>active&&!ThreatOverride;
     public Optional<WorldPoint> Incumbent=>MayRetainIncumbent?new(true,pose):default;
     public Optional<GoalRef> Current=>active?new(true,goal):default;
@@ -26,6 +27,7 @@ public sealed class CommonGoalState
     public ArrivalTolerance CurrentTolerance=>tolerance;
     public GoalPolicyDirective LastDirective {get;private set;}=Directive(UtilityGoalAction.NoGoal,1);
     public int RetirementCount=>retiredCount;
+    public Optional<Seconds> HoldRecheckAt {get;private set;}
     public CommonGoalState(int retirementCapacity=256)
     {if(retirementCapacity<=0)throw new ArgumentOutOfRangeException(nameof(retirementCapacity));retired=new Retired[retirementCapacity];}
     private static GoalPolicyDirective Directive(UtilityGoalAction action,uint reason)=>new(action,new(reason),default);
@@ -34,9 +36,15 @@ public sealed class CommonGoalState
         if(actor.Bot.Value==0||actor.Match.Value==0||actor.Session.Value==0||actor.Life.Value==0||!double.IsFinite(time.Simulation.Value)||time.Tick.Value<0)
             throw new ArgumentException("Valid owned identity and simulation time required");
         if(!initialized||actor!=Actor||time.Tick.Value<now.Tick.Value||time.Simulation.Value<now.Simulation.Value)
-        {active=false;retiredCount=0;HistoryFull=false;ThreatOverride=false;UrgentRevision=0;LastDirective=Directive(UtilityGoalAction.NoGoal,1);}
+        {active=false;retiredCount=0;HoldRecheckAt=default;ThreatOverride=false;UrgentRevision=0;LastDirective=Directive(UtilityGoalAction.NoGoal,1);}
         // Goal identities never rewind on clock reset; late pre-reset completion cannot match.
         Actor=actor;now=time;initialized=true;
+        int kept=0;
+        for(int i=0;i<retiredCount;i++)
+            if(now.Simulation.Value-retired[i].CompletedAt<RetirementMemorySeconds)retired[kept++]=retired[i];
+        retiredCount=kept;
+        if(HoldRecheckAt.HasValue&&now.Simulation.Value>=HoldRecheckAt.Value.Value)
+        {HoldRecheckAt=default;LastDirective=Directive(UtilityGoalAction.NoGoal,9);}
     }
     public void InvalidateUrgently(){if(!initialized)throw new InvalidOperationException("Begin required");UrgentRevision=checked(UrgentRevision+1);}
     public void SetThreat(bool value)
@@ -46,11 +54,11 @@ public sealed class CommonGoalState
         for(int i=0;i<retiredCount;i++)if(retired[i].Objective==key&&Equivalent(point,retired[i].Pose,retired[i].Tolerance))return true;
         return false;
     }
-    public bool CanPropose(ActivityId key,WorldPoint point)=>initialized&&!HistoryFull&&Finite(point)&&!IsRetired(key,point);
+    public bool CanPropose(ActivityId key,WorldPoint point)=>initialized&&Finite(point)&&!IsRetired(key,point);
     public GoalPolicyDirective Select(ActivityId key,WorldPoint point,ArrivalTolerance arrival,bool explicitReacquire=false,ReasonId reacquireReason=default)
     {
         if(!initialized||key.Value==0||!Finite(point)||!Valid(arrival))throw new ArgumentException("Invalid goal selection");
-        if(HistoryFull){active=false;return LastDirective=Directive(UtilityGoalAction.NoGoal,6);}
+        HoldRecheckAt=default;
         if(IsRetired(key,point)&&(!explicitReacquire||reacquireReason.Value==0))
         {active=false;return LastDirective=Directive(UtilityGoalAction.Retire,2);}
         if(active&&objective==key&&Equivalent(point,pose,tolerance))return LastDirective=Directive(UtilityGoalAction.Continue,3);
@@ -73,12 +81,27 @@ public sealed class CommonGoalState
         var result=new MovementGoalResult(goal,MovementGoalResultKind.GoalCompletedChooseNext,new(true,eventId));
         return Complete(observer,new(KnowledgeState.Known,new(true,result),default,observed.Evidence),observed,stable);
     }
-    public void Release(){active=false;LastDirective=Directive(UtilityGoalAction.NoGoal,5);}
+    // A fresh scored current-position selection may Hold until a declared re-evaluation.
+    // Begin never renews it; only a new utility decision may do so. Physical lease delivery is step6.
+    public void HoldFor(Seconds recheckAfter,ReasonId reason)
+    {
+        if(!initialized||!double.IsFinite(recheckAfter.Value)||recheckAfter.Value<=0||reason.Value==0)
+            throw new ArgumentException("Finite positive Hold and reason required");
+        active=false;HoldRecheckAt=new(true,new(now.Simulation.Value+recheckAfter.Value));
+        LastDirective=Directive(UtilityGoalAction.NoGoal,reason.Value);
+    }
+    public void Release(){active=false;HoldRecheckAt=default;LastDirective=Directive(UtilityGoalAction.NoGoal,5);}
     private void RetireActive()
     {
-        if(retiredCount==retired.Length)HistoryFull=true;
-        else retired[retiredCount++]=new(objective,pose,tolerance,goal);
-        active=false;LastDirective=Directive(UtilityGoalAction.Retire,2);
+        // Refresh the same retirement rather than wasting capacity on a reacquired pose.
+        int existing=-1;
+        for(int i=0;i<retiredCount;i++)
+            if(retired[i].Objective==objective&&Equivalent(pose,retired[i].Pose,tolerance)){existing=i;break;}
+        if(existing>=0){Array.Copy(retired,existing+1,retired,existing,retiredCount-existing-1);retiredCount--;}
+        // Bounded FIFO eviction affects this short-term memory only, never goal adoption.
+        if(retiredCount==retired.Length){Array.Copy(retired,1,retired,0,retiredCount-1);retiredCount--;}
+        retired[retiredCount++]=new(objective,pose,tolerance,goal,now.Simulation.Value);
+        active=false;HoldRecheckAt=default;LastDirective=Directive(UtilityGoalAction.Retire,2);
     }
     private bool CurrentFact<T>(Fact<T>? fact)=>fact is{State:KnowledgeState.Known,Value.HasValue:true}
         &&fact.Value.Value is not null&&fact.Evidence.Source==EvidenceSource.OwnObservable&&fact.Evidence.Validity.Captured.Tick==now.Tick
