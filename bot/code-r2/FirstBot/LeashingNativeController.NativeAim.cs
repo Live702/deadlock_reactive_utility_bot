@@ -100,6 +100,13 @@ internal static partial class LeashingNativeController
                 a.HotCancelNative=false;if(utilityCancellation)a.AppliedUtilityUrgency=a.UtilityGoals.UrgentRevision;
             }
         }
+        if(TryZiplineTravel(a,pawn,intent,out var routedIntent))
+        {
+            // Native zipline task owns actual locomotion. No MoveTo/Stop, axes or view override during this interval.
+            scratch.Base!.Forwardmove=0;scratch.Base.Leftmove=0;
+            ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+        }
+        intent=routedIntent;
         if(a.Executor==LeashMovementExecutor.Delegation)
         {
             return ApplyDelegatedMovement(a,pawn,scratch,intent,hotOrderCancelled);

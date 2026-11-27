@@ -51,8 +51,8 @@ internal static partial class LeashingNativeController
         =>!a.UtilityGoals.ThreatOverride&&a.SelfPoseKnown&&a.Scene.Self.HasValue
             &&Vector3.Distance(a.Scene.Self.Value,point)<=CommonArrival.Position.Value;
     private static bool IsCommonGoalCandidate(Actor a,int purpose,Vector3 point)
-        =>a.UtilityGoals.CanPropose(Objective(purpose),World(point))||a.UtilityGoals.IsRetired(Objective(purpose),World(point))
-            &&(CommonReacquire(a,point)||CurrentPoseHold(a,point));
+        =>!SuppressStalledCurrentPose(a,purpose,point)&&(a.UtilityGoals.CanPropose(Objective(purpose),World(point))||a.UtilityGoals.IsRetired(Objective(purpose),World(point))
+            &&(CommonReacquire(a,point)||CurrentPoseHold(a,point)));
     private static void ApplyCommonSelectedGoal(Actor a,int index)
     {
         var point=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;

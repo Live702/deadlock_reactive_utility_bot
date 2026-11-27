@@ -249,7 +249,7 @@ internal static partial class LeashingNativeController
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
         Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
         if(!TowerTradeEnabled)trade=null;
-        RefreshPhaseGate(a,pawn,frame);
+        RefreshPhaseGate(a,pawn,frame);CaptureZiplineSafety(a,frame);
         CollectSustainedPressure(a,pawn,frame,grounded);
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
@@ -309,6 +309,7 @@ internal static partial class LeashingNativeController
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {
+        ObserveHoldProgress(a,pawn);
         for(int i=0;i<a.Proposals.Length;i++)
         {
             var proposed=a.Proposals[i];
