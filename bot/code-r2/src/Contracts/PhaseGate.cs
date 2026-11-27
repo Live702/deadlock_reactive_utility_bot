@@ -1,0 +1,20 @@
+namespace Bot.Contracts;
+public enum GamePhase { LANING, ROAMING, ENDING }
+public enum PhaseOption { Escape,CatchOwnWave,TakeDenySouls,FightWinnable,TankSupportedTower,BuyNextItem,SideCamp,Rune,CatchOtherWave,OtherSafeCamp,Sinners,DefendWalker,Gank,JoinFight,SplitPush,MidBoss,BaseAssault }
+public enum PhaseSafetyState { Unknown, Safe, Dangerous }
+public sealed record PhaseSafetyAssessment(PhaseSafetyState State,float? BehindWaveUnits,float? NearbyAllyDistance,float FarmShrink,float UnseenShrink,string Reason);
+public sealed record PhaseRoamingFacts(bool? EnemyGuardianDefeated=null,bool? WaveNearEnemyTowerOrConcerned=null,
+    bool? OwnGuardianDefeated=null,bool? OwnWalkerSafe=null,bool? WavePastRiver=null,bool? EnemyGuardianBadTrade=null,
+    bool? BothOtherLanesRoaming=null,bool? OtherWalkerThreatened=null,bool? FewerThanTwoDefenders=null,
+    bool? NoWaveNearOwnWalker=null,bool? NoHeroAdvancingOwnWalker=null);
+public sealed record PhaseGateObservation(MessageEnvelope Envelope,Fact<int> FallenWalkers,PhaseRoamingFacts RoamingRules,
+    Fact<Seconds> MatchElapsed,PhaseSafetyAssessment Safety,Fact<int> UnspentSouls,Fact<int> NextItemCost,Fact<Hp> OwnHealth,Fact<Hp> SinnerDamage)
+{
+    public bool SinnersConfirmed {get;init;}
+}
+public sealed record PhaseGateDecision(bool Enabled,GamePhase Phase,ulong UnlockedMask,ulong EligibleMask,string Reason,bool Changed)
+{
+    public bool IsUnlocked(PhaseOption option)=>(UnlockedMask&(1UL<<(int)option))!=0;
+    public bool CanOffer(PhaseOption option)=>(EligibleMask&(1UL<<(int)option))!=0;
+    public PhaseOption DefaultOption=>CanOffer(PhaseOption.CatchOwnWave)?PhaseOption.CatchOwnWave:PhaseOption.Escape;
+}

@@ -55,23 +55,21 @@ internal static partial class LeashingNativeController
     private static void ApplyCommonSelectedGoal(Actor a,int index)
     {
         var point=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
-        if(!point.HasChoice||point.HoldOnly||!point.Point.HasValue){a.UtilityGoals.Release();return;}
+        point=ApplyCommonGoalPoint(a,point,Objective(index));
+        if(index==0)a.Scene.LanePoint=point;else if(index==1)a.Scene.TowerPoint=point;else a.Scene.RetreatPoint=point;
+    }
+    private static PositionChoice ApplyCommonGoalPoint(Actor a,PositionChoice point,ActivityId objective)
+    {
+        if(!point.HasChoice||point.HoldOnly||!point.Point.HasValue){a.UtilityGoals.Release();return point;}
         if(CurrentPoseHold(a,point.Point.Value))
         {
             ObserveCommonGoalCompletion(a);
-            a.UtilityGoals.HoldFor(new(CommonHoldRecheckSeconds),new(8));point=point with{HoldOnly=true};
-            if(index==0)a.Scene.LanePoint=point;else if(index==1)a.Scene.TowerPoint=point;else a.Scene.RetreatPoint=point;
-            return;
+            a.UtilityGoals.HoldFor(new(CommonHoldRecheckSeconds),new(8));return point with{HoldOnly=true};
         }
-        var directive=a.UtilityGoals.Select(Objective(index),World(point.Point.Value),CommonArrival,CommonReacquire(a,point.Point.Value),new(7));
+        var directive=a.UtilityGoals.Select(objective,World(point.Point.Value),CommonArrival,CommonReacquire(a,point.Point.Value),new(7));
         ObserveCommonGoalCompletion(a);
-        if(directive.Action is UtilityGoalAction.Retire or UtilityGoalAction.NoGoal||!a.UtilityGoals.Current.HasValue)
-        {
-            // A known completed progress goal is an explicit Hold while Utility evaluates the next candidate.
-            // Never mint another Move merely by renaming the same objective/pose.
-            point=point with{HoldOnly=true};
-            if(index==0)a.Scene.LanePoint=point;else if(index==1)a.Scene.TowerPoint=point;else a.Scene.RetreatPoint=point;
-        }
+        return directive.Action is UtilityGoalAction.Retire or UtilityGoalAction.NoGoal||!a.UtilityGoals.Current.HasValue
+            ?point with{HoldOnly=true}:point;
     }
     internal static void SetDelegatedThreatOverride(uint actor,bool active)
     {

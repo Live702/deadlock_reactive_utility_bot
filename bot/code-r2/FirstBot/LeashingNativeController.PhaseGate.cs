@@ -1,0 +1,117 @@
+using Bot.Contracts;
+using Bot.Utility;
+using Bot.Perception;
+using DeadworksManaged.Api;
+using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Positioning;
+using MetaBot.Decision.Selection;
+using System.Numerics;
+internal static partial class LeashingNativeController
+{
+    internal static bool PhaseGateEnabled=>Environment.GetEnvironmentVariable("N5_PHASE_GATE")=="1";
+    private sealed record PhaseOffer(PhaseActivityPlan Plan,Action? OnSelected);
+    private static readonly HashSet<uint> PhaseFallenWalkers=[];
+    private static readonly HashSet<(int Team,int Lane)> PhaseFallenGuardians=[];
+    private static float PhaseLastClock=float.NegativeInfinity;
+    static partial void PopulateRoamingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation);
+    static partial void PopulateEndingPhaseFacts(Actor a,PolicyFrame frame,ref PhaseGateObservation observation);
+    static partial void CollectRoamingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate);
+    static partial void CollectEndingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate);
+    private static Fact<T> PhaseFact<T>(PhaseGateObservation o,T value)=>new(KnowledgeState.Known,new(true,value),default,
+        new(new(o.Envelope.Issued,o.Envelope.ExpiresAfterTick,o.Envelope.Observation),EvidenceSource.SharedAssessment,
+            new(new(o.Envelope.Observation.Value),new(o.Envelope.Observation.Value),o.Envelope.Observation)));
+    private static void RefreshPhaseGate(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame)
+    {
+        a.PhaseOffers.Clear();a.Scene.PhasePlan=null;a.PhaseOptionCount=3;
+        if(!PhaseGateEnabled)return;
+        float clock=GameRules.GameClock;
+        if(clock<PhaseLastClock){PhaseFallenWalkers.Clear();PhaseFallenGuardians.Clear();}PhaseLastClock=clock;
+        foreach(var e in frame.AdmittedEntities)
+            if(e.Kind=="Structure"&&e.Alive==false)
+            {if(e.StructureRole=="walker")PhaseFallenWalkers.Add(e.Handle);else if(e.StructureRole=="guardian"&&e.Lane is{} lane)PhaseFallenGuardians.Add((e.Team,lane));}
+        var laneGeometry=LaneGeometryCatalog.Current[a.Lane];
+        float? lag=a.Front.TryValue(out float f)?f-laneGeometry.ProjectXY(pawn.Position,a.Team).Progress:null;
+        var allies=frame.AdmittedEntities.Where(e=>e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
+        float? near=allies.Length>0?allies.Min(e=>Vector3.Distance(pawn.Position,e.Position)):null;
+        float? lead=null;int? ownFarm=frame.Self.Hero?.Farm.NetWorth;
+        bool? strong=false,unseen=null;
+        foreach(var e in frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true))
+        {
+            float distance=Vector3.Distance(pawn.Position,e.Position);
+            float? ratio=ownFarm is>0&&e.Hero?.Farm.NetWorth is{} farm?(float)farm/ownFarm.Value-1:null;
+            if(ratio is{} value)lead=Math.Max(lead??0,value);
+            bool fresh=e.EvidenceAt is{} seen&&frame.Time>=seen&&frame.Time-seen<=.25f;
+            if(ratio is>.3f&&distance<=a.Range)strong=true;
+            if(!fresh&&e.EvidenceAt is{} at&&frame.Time>=at&&distance<=a.Range+(frame.Time-at)*400)unseen=true;
+        }
+        var safety=PhaseSafeArea.Assess(new(lag,near,lead,strong,unseen));
+        var now=UtilityNow();var rev=new Revision(checked(++a.UtilityObservation));
+        var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),rev,new(1),new(0));
+        var stamp=new EvidenceStamp(new(now,envelope.ExpiresAfterTick,rev),EvidenceSource.SharedAssessment,new(new(rev.Value),new(rev.Value),rev));
+        Fact<T> K<T>(T v)=>new(KnowledgeState.Known,new(true,v),default,stamp);
+        Fact<T> U<T>()=>new(KnowledgeState.Unknown,default,default,stamp);
+        foreach(var death in PolicyPerception.ObjectiveDeaths)PhaseFallenGuardians.Add((death.Team,death.Lane));
+        var rules=new PhaseRoamingFacts(EnemyGuardianDefeated:PhaseFallenGuardians.Contains((a.Team==2?3:2,a.Lane))?true:null,
+            OwnGuardianDefeated:PhaseFallenGuardians.Contains((a.Team,a.Lane))?true:null);
+        var o=new PhaseGateObservation(envelope,K(PhaseFallenWalkers.Count),rules,K(new Seconds(clock)),safety,K(pawn.GetCurrency(ECurrencyType.EGold)),U<int>(),
+            a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>());
+        PopulateRoamingPhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
+        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true));a.PhaseDecision=a.PhasePolicy.Choose(o);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);
+        if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
+        {
+            a.NextPhaseReceipt=clock+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_PHASE_GATE",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=now.Tick.Value,clock,
+                phase=a.PhaseDecision.Phase.ToString(),a.PhaseDecision.Reason,a.PhaseDecision.Changed,walkers=PhaseFallenWalkers.Count,
+                walkerDefault="two total across both teams",safety,unlocked=Enum.GetValues<PhaseOption>().Where(a.PhaseDecision.IsUnlocked).Select(x=>x.ToString()).ToArray(),
+                eligible=Enum.GetValues<PhaseOption>().Where(a.PhaseDecision.CanOffer).Select(x=>x.ToString()).ToArray(),registered=a.PhaseOffers.Count,
+                defaultOption=a.PhaseDecision.DefaultOption.ToString(),scope="option unlock is not implemented content or physical success; unknown build disables Buy"});
+        }
+    }
+    // Content supplies detached scored plans, committed through the SAME runner/movement/aim ports.
+    private static bool OfferPhasePlan(Actor a,PhaseActivityPlan plan,Action? onSelected=null)
+    {
+        if(!PhaseGateEnabled||a.PhaseDecision is null||!a.PhaseDecision.CanOffer(plan.Option)||!float.IsFinite(plan.Score)||a.PhaseOffers.Count>=24)return false;
+        a.PhaseOffers.Add(new(plan,onSelected));return true;
+    }
+    // Compatibility registration for non-movement actions (e.g. a confirmed shop request).
+    private static bool OfferPhaseCandidate(Actor a,PhaseOption option,float score,string reason,Action apply)
+        =>OfferPhasePlan(a,new(option,ActivityKind.Buy,new(false,0,default,default,false,EstimateStatus.Unknown,HoldOnly:true),0,false,score,reason),apply);
+    private static void AppendPhaseOptions(Actor a)
+    {
+        if(!PhaseGateEnabled||a.PhaseDecision is null)return;
+        if(!a.PhaseDecision.CanOffer(PhaseOption.CatchOwnWave))
+            a.Options[0]=a.Options[0] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        foreach(var offer in a.PhaseOffers)
+        {
+            int i=a.PhaseOptionCount++;var p=offer.Plan;
+            a.Options[i]=new(new(p.Kind,p.Focus,(int)p.Option*1000+p.CandidateId),Estimate.From(p.Score,SourceId.Utility));
+            a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
+            a.ActivityApproximate[i]=0;
+        }
+    }
+    private static PhaseOffer? SelectedPhaseOffer(Actor a,OptionKey key)
+    {
+        if(!PhaseGateEnabled)return null;
+        return a.PhaseOffers.FirstOrDefault(x=>x.Plan.Kind==key.Kind&&x.Plan.Focus==key.Target&&(int)x.Plan.Option*1000+x.Plan.CandidateId==key.Goal);
+    }
+    private static void CommitPhaseOffer(Actor a,PhaseOffer offer)
+    {
+        var plan=offer.Plan;var point=ApplyCommonGoalPoint(a,plan.Point,new(100+(uint)plan.Kind));
+        a.Scene.PhasePlan=plan with{Point=point};a.Scene.UtilityFocusEnabled=false;
+        a.Focus=plan.Focus;a.LastFace=default;
+        if(!a.PhaseActivities.TryGetValue(plan.Kind,out var activity))a.PhaseActivities[plan.Kind]=activity=new PhaseContentActivity(plan.Kind,a.Port);
+        a.Runner.Select(activity,new(plan.Kind,plan.Focus,(int)plan.Option*1000+plan.CandidateId),Context(a),Channel.None);
+        offer.OnSelected?.Invoke();
+    }
+    internal static HookResult PhaseObjectiveDeath(GameEvent e)
+    {
+        if(!PhaseGateEnabled)return HookResult.Continue;
+        int index=e.GetInt("entindex_killed",-1);if(index<0)return HookResult.Continue;
+        var victim=CBaseEntity.FromIndex(index);
+        if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_Boss_Tier2)PhaseFallenWalkers.Add(victim.EntityHandle);
+        return HookResult.Continue;
+    }
+}

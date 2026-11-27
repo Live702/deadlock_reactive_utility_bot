@@ -21,7 +21,7 @@ internal sealed class LegacyNativeFocusReader:ILegacyFocusReader<NativeFocusCont
         // Preserve the original chosen-before-mapping side-effect order, even
         // if a later getter throws. Do not reuse a previous positive admission.
         chosen=seen.Handle;
-        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
+        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:seen.Kind=="NeutralUnit"?LeashTargetClass.Objective:LeashTargetClass.Hero;
         result=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),
             PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?Estimate.From(hp,SourceId.OwnNative):default,
             context.Tick,LeashExecutionRules.InRange(PerceptionRange.AssessPoint(context.Pawn.EyePosition,seen.Position,context.Range)),default,true);
