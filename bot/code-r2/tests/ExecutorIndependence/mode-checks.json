@@ -1,0 +1,22 @@
+[
+  {
+    "case": "strict",
+    "exit": 1
+  },
+  {
+    "case": "legacy-step0",
+    "exit": 0
+  },
+  {
+    "case": "legacy-step4",
+    "exit": 0
+  },
+  {
+    "case": "legacy-step5-forbidden",
+    "exit": 2
+  },
+  {
+    "case": "same-count-wrong-golden",
+    "exit": 2
+  }
+]
