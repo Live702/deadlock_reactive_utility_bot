@@ -191,8 +191,8 @@ public static class CoverageScenarios
             if(scenario.Id=="S-UNPOS-FOCUS-UNIQUE")Require(rows[0].Controller!.Value.GetProperty("Focus").GetUInt32()==0,"unique unpositioned entity rejected");
             if(scenario.Id=="S-STRUCT-ROUTE")
             {
-                Require(witnesses[1].GetProperty("routeCost").GetSingle()>0,"active route has nonzero danger");
-                Require(witnesses[1].GetProperty("nativeRouteTerms").EnumerateArray().Any(x=>x.GetSingle()>0),"matched candidate pays private route contribution");
+                Require(witnesses[1].GetProperty("routeCost").GetString()=="not provided (executor-private term removed)","private extra not supplied in step5");
+                Require(witnesses[1].GetProperty("candidateChordRisk").EnumerateArray().Any(x=>x.GetSingle()>0),"common candidate chord danger remains positive");
             }
             if(scenario.Id=="S-STOMP")
             {

@@ -137,9 +137,6 @@ private static void ApplyCommonSelectedGoal(Actor a,int index)
         }
     }
 
-internal static void InvalidateDelegatedGoal(uint actor)
-    {if(Actors.TryGetValue(actor,out var owned)){BeginCommonUtility(owned);owned.UtilityGoals.InvalidateUrgently();}}
-
 internal static void SetDelegatedThreatOverride(uint actor,bool active)
     {
         if(!Actors.TryGetValue(actor,out var owned))return;

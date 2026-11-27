@@ -7,9 +7,10 @@
       "killed": true,
       "typedVerdict": "DIVERGED",
       "failures": [
-        "quiet-arrival-anti-pacing"
+        "quiet-arrival-anti-pacing",
+        "near-equal-stand-hysteresis-60s"
       ],
-      "output": "DIVERGED: deterministic=True, control=True, intent divergences=4, boundary divergences=5, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: UTILITY_INTENT_DIVERGED\nthreat-term-substitution: UTILITY_INTENT_DIVERGED\ncommitted-goal-storage: UTILITY_INTENT_DIVERGED\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: BOUNDARY_DIVERGED_INTENT_EQUAL\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=5, boundary divergences=6, legacy witnesses=False, semantic failures=2\ncontrol-identical: PASS\nnet-damage-and-hold-gate: UTILITY_INTENT_DIVERGED\nthreat-term-substitution: UTILITY_INTENT_DIVERGED\ncommitted-goal-storage: UTILITY_INTENT_DIVERGED\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: BOUNDARY_DIVERGED_INTENT_EQUAL\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: SCENARIO_DIVERGED\n"
     },
     {
       "mutation": "E2-disable-current-hold",
@@ -18,9 +19,11 @@
       "typedVerdict": "DIVERGED",
       "failures": [
         "productive-retired-hold",
-        "quiet-arrival-anti-pacing"
+        "quiet-arrival-anti-pacing",
+        "threat-at-current-pose",
+        "quiet-two-stand-60s"
       ],
-      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=2\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: SCENARIO_DIVERGED\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=4\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: SCENARIO_DIVERGED\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: SCENARIO_DIVERGED\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: SCENARIO_DIVERGED\nnear-equal-stand-hysteresis-60s: PASS\n"
     },
     {
       "mutation": "E3-disable-retirement-exclusion",
@@ -28,9 +31,11 @@
       "killed": true,
       "typedVerdict": "DIVERGED",
       "failures": [
-        "retirement-objective-scope"
+        "retirement-objective-scope",
+        "threat-at-current-pose",
+        "threat-retired-nearby-escape"
       ],
-      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: SCENARIO_DIVERGED\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=3\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: SCENARIO_DIVERGED\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: SCENARIO_DIVERGED\nthreat-retired-nearby-escape: SCENARIO_DIVERGED\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n"
     },
     {
       "mutation": "E4-default-capacity-one-host",
@@ -40,7 +45,7 @@
       "failures": [
         "long-life-multi-arrival"
       ],
-      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: SCENARIO_DIVERGED\nshared-candidate-chord-danger: PASS\n"
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: SCENARIO_DIVERGED\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n"
     },
     {
       "mutation": "default-capacity-one",
@@ -72,9 +77,11 @@
       "killed": true,
       "typedVerdict": "DIVERGED",
       "failures": [
-        "quiet-arrival-anti-pacing"
+        "quiet-arrival-anti-pacing",
+        "threat-at-current-pose",
+        "quiet-two-stand-60s"
       ],
-      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\n"
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=3\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: SCENARIO_DIVERGED\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: SCENARIO_DIVERGED\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: SCENARIO_DIVERGED\nnear-equal-stand-hysteresis-60s: PASS\n"
     },
     {
       "mutation": "remove-public-chord",
@@ -84,7 +91,617 @@
       "failures": [
         "shared-candidate-chord-danger"
       ],
-      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: SCENARIO_DIVERGED\n"
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: SCENARIO_DIVERGED\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n"
+    },
+    {
+      "mutation": "X3-ignore-threat-in-hold",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "threat-at-current-pose"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: SCENARIO_DIVERGED\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n",
+      "intentWitnesses": [
+        {
+          "scenario": "threat-at-current-pose",
+          "control": [
+            {
+              "Actor": 1,
+              "Tick": 642,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 2,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": false,
+              "FireRequested": false,
+              "HoldOnly": true
+            },
+            {
+              "Actor": 1,
+              "Tick": 643,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 2,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": false,
+              "FireRequested": false,
+              "HoldOnly": true
+            },
+            {
+              "Actor": 1,
+              "Tick": 643,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 644,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            }
+          ],
+          "mutant": [
+            {
+              "Actor": 1,
+              "Tick": 642,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 2,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": false,
+              "FireRequested": false,
+              "HoldOnly": true
+            },
+            {
+              "Actor": 1,
+              "Tick": 643,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 2,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": false,
+              "FireRequested": false,
+              "HoldOnly": true
+            },
+            {
+              "Actor": 1,
+              "Tick": 643,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 2,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": false,
+              "FireRequested": false,
+              "HoldOnly": true
+            },
+            {
+              "Actor": 1,
+              "Tick": 644,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 2,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 0,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": false,
+              "FireRequested": false,
+              "HoldOnly": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mutation": "X8-disable-threat-nearby-reacquire",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "threat-retired-nearby-escape"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: SCENARIO_DIVERGED\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n",
+      "intentWitnesses": [
+        {
+          "scenario": "threat-retired-nearby-escape",
+          "control": [
+            {
+              "Actor": 1,
+              "Tick": 643,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 644,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 644,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 200,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 200,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 645,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 200,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 200,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            }
+          ],
+          "mutant": [
+            {
+              "Actor": 1,
+              "Tick": 643,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 644,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 644,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            },
+            {
+              "Actor": 1,
+              "Tick": 645,
+              "Epoch": 1,
+              "Stand": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Face": {
+                "Value": {
+                  "X": 1000,
+                  "Y": 0,
+                  "Z": 0
+                },
+                "Status": 1,
+                "Source": 1,
+                "Age": 0,
+                "Precision": 0,
+                "HasValue": true
+              },
+              "Target": 0,
+              "TargetClass": 0,
+              "MoveRequested": true,
+              "FireRequested": false,
+              "HoldOnly": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mutation": "X4-evict-newest",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [],
+      "output": "DIVERGED: FIFO evicts the oldest entry\n"
+    },
+    {
+      "mutation": "X12-remove-position-hysteresis",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "near-equal-stand-hysteresis-60s"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: PASS\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: SCENARIO_DIVERGED\n"
+    },
+    {
+      "mutation": "L6-zero-common-urgency",
+      "exit": 1,
+      "killed": true,
+      "typedVerdict": "DIVERGED",
+      "failures": [
+        "urgency-propagation"
+      ],
+      "output": "DIVERGED: deterministic=True, control=True, intent divergences=0, boundary divergences=0, legacy witnesses=False, semantic failures=1\ncontrol-identical: PASS\nnet-damage-and-hold-gate: PASS\nthreat-term-substitution: PASS\ncommitted-goal-storage: PASS\nretained-candidate: PASS\nprivate-route-cost: PASS\nurgency-propagation: SCENARIO_DIVERGED\nthreat-override: PASS\nretirement-objective-scope: PASS\nproductive-retired-hold: PASS\nquiet-arrival-anti-pacing: PASS\nlong-life-multi-arrival: PASS\nshared-candidate-chord-danger: PASS\nthreat-at-current-pose: PASS\nthreat-retired-nearby-escape: PASS\nquiet-two-stand-60s: PASS\nnear-equal-stand-hysteresis-60s: PASS\n"
     }
   ]
 }

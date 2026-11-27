@@ -2,10 +2,22 @@
 Generated output is checked on every invocation; no repaired policy oracle is used.
 """
 from pathlib import Path
-import re,hashlib,json,subprocess
+import re,hashlib,json,subprocess,argparse
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
+parser=argparse.ArgumentParser()
+parser.add_argument('--review-repin',action='store_true');parser.add_argument('--reason')
+args=parser.parse_args()
+if args.review_repin and not args.reason:raise SystemExit('Explicit review reason required')
 pins=json.loads((HERE/'source-pins.json').read_text())
+paths=set(pins['files'])|{'FirstBot/LeashingNativeController.CommonUtility.cs','FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs'}
+paths|={str(p.relative_to(ROOT)) for p in (ROOT/'src').rglob('*.cs') if 'obj' not in p.parts and 'bin' not in p.parts}
+paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model'] for p in (ROOT/base).rglob('*.cs')}
+paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name!='Subject.Generated.cs'}
+paths.add(str(Path(__file__).resolve().relative_to(ROOT)))
+if args.review_repin:
+    pins={'schema':'executor-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
+    (HERE/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
 for path,expected in pins['files'].items():
     actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
     if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
@@ -26,7 +38,7 @@ def add(path,signature):
 add('FirstBot/LeashingNativeController.cs','private static PositionChoice ChoosePoint(')
 add('FirstBot/LeashingNativeController.cs','private static void PreparePoints(')
 add('FirstBot/LeashingNativeController.Structures.cs','private static StructureDangerTerms ScoreStructurePoint(')
-for signature in ['private static TimePoint UtilityNow(', 'private static WorldPoint World(', 'private static Vector3 Vector(', 'private static ActivityId Objective(', 'private static void BeginCommonUtility(', 'private static Fact<T> CurrentOwnFact<T>(', 'private static void ObserveCommonGoalCompletion(', 'private static PositionEstimate CommonCommittedGoal(', 'private static bool CommonReacquire(', 'private static bool CurrentPoseHold(', 'private static bool IsCommonGoalCandidate(', 'private static void ApplyCommonSelectedGoal(', 'internal static void InvalidateDelegatedGoal(', 'internal static void SetDelegatedThreatOverride(']:
+for signature in ['private static TimePoint UtilityNow(', 'private static WorldPoint World(', 'private static Vector3 Vector(', 'private static ActivityId Objective(', 'private static void BeginCommonUtility(', 'private static Fact<T> CurrentOwnFact<T>(', 'private static void ObserveCommonGoalCompletion(', 'private static PositionEstimate CommonCommittedGoal(', 'private static bool CommonReacquire(', 'private static bool CurrentPoseHold(', 'private static bool IsCommonGoalCandidate(', 'private static void ApplyCommonSelectedGoal(', 'internal static void SetDelegatedThreatOverride(']:
     # Expression-bodied methods have no brace before their terminating semicolon.
     path='FirstBot/LeashingNativeController.CommonUtility.cs';src=(ROOT/path).read_text();at=src.index(signature);semi=src.index(';',at);brace=src.find('{',at)
     arrow=src.find('=>',at)
@@ -56,6 +68,7 @@ namespace Bot.Replay.ExecutorIndependence;
 internal static partial class Subject
 {
 '''+ '\n\n'.join(parts)+'\n}\n'
+if args.review_repin:(HERE/'Subject.Generated.cs').write_text(text)
 if (HERE/'Subject.Generated.cs').read_text()!=text:
     raise SystemExit('UNREVIEWED GENERATED SUBJECT DRIFT; explicit reviewed re-pin required')
 (HERE/'source-manifest.json').write_text(json.dumps({'schema':'executor-source-manifest-v2','methods':manifest},indent=2)+'\n')

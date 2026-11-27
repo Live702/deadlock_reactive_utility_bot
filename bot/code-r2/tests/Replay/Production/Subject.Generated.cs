@@ -3,6 +3,10 @@
 #pragma warning disable CS0649, CS0169, CS0414
 using System.Numerics;
 using System.Text.Json;
+using Bot.Contracts;
+using EntityKind=MetaBot.Decision.EntityKind;
+using Bot.Utility;
+using MetaBot.Perception.Legacy;
 using MetaBot.Model;
 using MetaBot.Decision;
 using MetaBot.Decision.Activities;
@@ -29,7 +33,8 @@ private sealed class Actor
         internal readonly uint[] ActivityApproximate=new uint[3];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
-        internal PositionEstimate CommittedGoal;internal uint CommittedLife;internal float CommittedAt;internal bool WeaponRangeVerified;
+        internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
+        internal PositionEstimate CommittedGoal=>CommonCommittedGoal(this);internal bool WeaponRangeVerified;internal ulong AppliedUtilityUrgency;
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
@@ -39,15 +44,16 @@ private sealed class Actor
         internal readonly List<StructureHazard> StructureHazards=new(32);
         internal readonly Dictionary<uint,float> SeenStompUntil=new(),VisibleWalkerAt=new();
         internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[9];
-        internal float LastStructureDamage=float.NegativeInfinity,StructureRetreatBonus,StructureIncomingBonus,StructureWindupBonus,StructureRouteCost;
+        internal float LastStructureDamage=float.NegativeInfinity,StructureRetreatBonus,StructureIncomingBonus,StructureWindupBonus;
 
         internal readonly ScoredOption[] Options=new ScoredOption[3];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[3];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;
-        internal ulong DelegationUrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
-        internal bool DelegationThreatOverride;
+        internal ulong DelegationUrgentRevision=>UtilityGoals.UrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
+        internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
         internal LeashMovementExecutor Executor;
+        internal readonly LegacyPerceptionFacade Perception=new();
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
         internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
@@ -79,8 +85,7 @@ private sealed class Actor
 
 private static void Own(Actor a,CCitadelPlayerPawn pawn)
     {
-        if(a.CommittedLife!=a.Life||GlobalVars.CurTime<a.CommittedAt){a.CommittedLife=a.Life;a.CommittedGoal=default;}
-        a.CommittedAt=GlobalVars.CurTime;
+        BeginCommonUtility(a);
         if(a.HotLife!=a.Life){a.HotLife=a.Life;a.HotStove.Clear();a.HotPending=a.HotCancelNative=false;a.HotTriggerTick=a.HotResponseTick=-1;}
         a.HotView=a.HotStove.Read(GlobalVars.CurTime,pawn.GetMaxHealth());
         SetDelegatedThreatOverride(a.Handle,a.HotView.Active);
@@ -91,6 +96,7 @@ private static void Own(Actor a,CCitadelPlayerPawn pawn)
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
             {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
+        ObserveCommonGoalCompletion(a);
         a.Scene.WeaponDamage=Prior(a.Bullet);
     }
 
@@ -129,7 +135,7 @@ private static void Plan(Actor a,CCitadelPlayerPawn pawn)
             Estimate targetProbability=tower?tanked==true?K(0):targetsSelf==true?K(1):Prior(1,.5f):Prior(1,.25f); // conservative untanked guardian exposure prior; public range/DPS never become zero when aggro is withheld
             Estimate health=fact.Health.HasValue?fact.Health:fact.HealthFraction.TryValue(out float fraction)?Estimate.From(fraction*1000,SourceId.Assessment,fact.HealthFraction.Spread*1000,age:fact.HealthFraction.Age,estimated:true):Prior(hero?1000:200,.5f);
             a.Combatants.Add(new(fact.Handle,fact.Team,fact.Position,health,Prior(dps),Prior(range,.1f),hero?default:Estimate.From(1,SourceId.Admission),targetProbability));
-            if(fact.Team!=a.Team&&a.Targets.Count<64&&LeashExecutionRules.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
+            if(fact.Team!=a.Team&&a.Targets.Count<64&&PerceptionRange.InRange(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange))
             {
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
@@ -160,7 +166,7 @@ private static void Plan(Actor a,CCitadelPlayerPawn pawn)
             var target=LeashTargetSelection.Choose(a.Scene,choices[i]);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,activity=choices[i].ToString(),option=target.HasTarget?"Entity":"NoOverride",chosen=target.HasTarget?target.Target.Handle:0,utility=target.Score,runnerUp=target.RunnerUpTarget,runnerUpUtility=target.RunnerUpScore,eligible=target.EligibleTargets,scope="planning-admitted target argmax including neutral native-free0; not fire or hit proof"});
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
-            float opportunity=i==1&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
+            float opportunity=i==1&&target.HasTarget&&PerceptionRange.InRange(pawn.EyePosition,target.Target.Position.Value,a.Range)?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
                 a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
@@ -175,7 +181,7 @@ private static void Plan(Actor a,CCitadelPlayerPawn pawn)
         {a.Focus=selected.Key.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
         else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
-        if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
+        ApplyCommonSelectedGoal(a,index);
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
@@ -195,7 +201,7 @@ private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
             EmitStructurePoint(a,i,at);
         }
         // Extra candidate preserves all8 proposals including safety/escape points.
-        var previous=a.Executor==LeashMovementExecutor.Delegation&&a.Delegation.MayRetainIncumbent(a.CommittedGoal)?a.CommittedGoal:default;
+        var previous=a.UtilityGoals.MayRetainIncumbent?a.CommittedGoal:default;
         Vector3? retained=previous.HasValue?Nav.GetNearestPoint(previous.Value,maxDistance:40,hull:0):null;
         var retainedPoint=retained is{} rp?PositionEstimate.From(rp,SourceId.NativeRouteSample,estimated:true):default;
         var atOld=retainedPoint.HasValue?retainedPoint.Value:pawn.Position;
@@ -206,8 +212,9 @@ private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
 private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
         var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
-        bool enabled=PositionValueEnabled(a);bool ongoing=enabled&&a.Delegation.MayRetainIncumbent(a.CommittedGoal);var shots=enabled?CurrentPositionShots(a):[];
+        bool enabled=PositionValueEnabled(a);bool ongoing=enabled&&a.UtilityGoals.MayRetainIncumbent;var shots=enabled?CurrentPositionShots(a):[];
         Span<PositionNetTerms> net=stackalloc PositionNetTerms[a.Positions.Length];Span<HoldPositionTerms> hold=stackalloc HoldPositionTerms[a.Positions.Length];net.Clear();hold.Clear();
+        Span<PositionCandidate> scoring=stackalloc PositionCandidate[a.Positions.Length];
         // Net damage replaces this profile's old one-second threat cost, avoiding a duplicate ordinary incoming-damage tax.
         if(enabled)weights=weights with{Threat=0};
         for(int i=0;i<a.Positions.Length;i++)
@@ -226,8 +233,9 @@ private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,Positi
             a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};
+            scoring[i]=a.Positions[i] with {RetiredByUtility=candidate.Point.HasValue&&!IsCommonGoalCandidate(a,purpose,at)};
         }
-        var choice=PositionalScorer.Choose(a.Positions,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
+        var choice=PositionalScorer.Choose(scoring,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
 
@@ -256,29 +264,13 @@ private static void RefreshStructureHazards(Actor a,PolicyFrame frame,CCitadelPl
         a.StructureIncomingBonus=StructureDanger.RetreatBonus(now,a.LastStructureDamage,0,a.DangerProfile);
         a.StructureWindupBonus=windupStrength*a.DangerProfile.WindupRetreatWeight;
         a.StructureRetreatBonus=a.StructureIncomingBonus+a.StructureWindupBonus;
-        a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);
     }
 
 private static StructureDangerTerms ScoreStructurePoint(Actor a,Vector3 start,Vector3 end)
     {
-        StructureDangerTerms terms=default;
-        foreach(var hazard in a.StructureHazards)terms+=StructureDanger.Score(start,end,hazard,a.DangerProfile);
-        return terms with {NativeRoute=a.Follower is{IsFinished:false}&&Vector3.Distance(end,a.PathGoal)<=a.DangerProfile.RouteMatchDistance?a.StructureRouteCost:0};
-    }
-
-private static float ScoreStructureRoute(Actor a,Vector3 start)
-    {
-        float route=0;
-        if(a.Follower is not{IsFinished:false} follower)return route;
-        var from=start;
-        for(int i=follower.Index;i<follower.Path.Waypoints.Count;i++)
-        {
-            var to=follower.Path.Waypoints[i].Position;float segment=0;
-            foreach(var hazard in a.StructureHazards)
-            {var t=StructureDanger.Score(from,to,hazard,a.DangerProfile);segment+=t.GuardianPath+t.StompPath+t.MeleePath+t.RangedPath;}
-            route=MathF.Max(route,segment);from=to;
-        }
-        return route; // Managed path already available to our movement executor; no additional native path request.
+        // The executor-private extra is NOT PROVIDED, not a known-safe assessment.
+        return a.Perception.AssessCandidateChord(start,end,
+            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);
     }
 
 private static void AddStructureEscapeProposals(Actor a,Vector3 self)
@@ -383,33 +375,112 @@ private static PositionShot[] CurrentPositionShots(Actor a)
             .Select(t=>new PositionShot(t.Handle,t.Position.Value,t.Health,a.Admitted.TryGetValue(t.Handle,out var fact)&&CurrentShotAdmission.Own(fact,a.Handle,GlobalVars.CurTime))).ToArray();
     }
 
-private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown; // matched policy comparator unchanged
+private static bool PositionValueEnabled(Actor a)=>a.SelfPoseKnown; // Common utility equations for every execution adapter.
 
-internal static void InvalidateDelegatedGoal(uint actor)
-    {if(Actors.TryGetValue(actor,out var owned)&&owned.Executor==LeashMovementExecutor.Delegation)owned.DelegationUrgentRevision++;}
 
-internal static void SetDelegatedThreatOverride(uint actor,bool active)
+    // Legacy-host identity mapping; these owned IDs are not native handles.
+    private static ulong nextUtilityBotId;
+    private static ulong utilityMatchGeneration=1;
+    // Shared policy configuration copied from legacy declared priors; never read an adapter profile.
+    private static readonly ArrivalTolerance CommonArrival=new(new(50),default,DistanceMetric.SpatialXYZ,new(0));
+    private const float CommonReacquireDistance=600;
+    private const double CommonHoldRecheckSeconds=.2; // Existing scheduled Plan period, not a movement lease.
+    private static TimePoint UtilityNow()=>new(new(GlobalVars.TickCount),new(GlobalVars.CurTime),default);
+    private static WorldPoint World(Vector3 value)=>new(value.X,value.Y,value.Z);
+    private static Vector3 Vector(WorldPoint value)=>new(value.X,value.Y,value.Z);
+    private static ActivityId Objective(int purpose)=>new((uint)purpose+1);
+    private static void BeginCommonUtility(Actor a)
     {
-        if(!Actors.TryGetValue(actor,out var owned)||owned.Executor!=LeashMovementExecutor.Delegation)return;
-        if(active&&!owned.DelegationThreatOverride)owned.DelegationUrgentRevision++;
-        owned.DelegationThreatOverride=active;
+        a.UtilityGoals.Begin(new(a.UtilityMatch,a.UtilityIdentity,new(1),new(a.Life)),UtilityNow());
     }
+    private static Fact<T> CurrentOwnFact<T>(Actor a,T value)
+    {
+        var now=UtilityNow();ulong id=checked(++a.UtilityObservation);
+        var stamp=new EvidenceStamp(new(now,now.Tick,new(id)),EvidenceSource.OwnObservable,new(new(id),new(id),new(id)));
+        return new(KnowledgeState.Known,new(true,value),default,stamp);
+    }
+    // Migration bridge for a common observed arrival. Uses only the already-copied own pose.
+    // Step6 replaces this host bridge with the Movement -> Perception outcome intake.
+    private static void ObserveCommonGoalCompletion(Actor a)
+    {
+        if(!a.SelfPoseKnown||!a.Scene.Self.HasValue||!a.UtilityGoals.Current.HasValue
+            ||!Bot.Utility.CommonGoalState.Equivalent(World(a.Scene.Self.Value),a.UtilityGoals.RequestedPose.Value,a.UtilityGoals.CurrentTolerance))return;
+        var pose=CurrentOwnFact(a,new WorldPose(World(a.Scene.Self.Value),default));
+        var stable=CurrentOwnFact(a,new Seconds(0)); // Existing declared arrival has no stability interval.
+        a.UtilityGoals.CompleteIfSatisfied(a.UtilityGoals.Actor,pose,stable,new(checked(++a.UtilityCompletionEvent)));
+    }
+    private static PositionEstimate CommonCommittedGoal(Actor a)
+        =>a.UtilityGoals.Incumbent is{HasValue:true} incumbent?PositionEstimate.From(Vector(incumbent.Value),SourceId.Utility,estimated:true):default;
+    private static bool CommonReacquire(Actor a,Vector3 point)
+        =>a.SelfPoseKnown&&a.Scene.Self.HasValue&&Vector3.Distance(a.Scene.Self.Value,point)>CommonArrival.Position.Value
+            &&(a.UtilityGoals.ThreatOverride||Vector3.Distance(a.Scene.Self.Value,point)>CommonReacquireDistance);
+    // Arrival must not remove standing still from utility's options in a quiet scene.
+    // This is reconsidered from current own evidence on each Plan, not a perpetual executor lease.
+    private static bool CurrentPoseHold(Actor a,Vector3 point)
+        =>!a.UtilityGoals.ThreatOverride&&a.SelfPoseKnown&&a.Scene.Self.HasValue
+            &&Vector3.Distance(a.Scene.Self.Value,point)<=CommonArrival.Position.Value;
+    private static bool IsCommonGoalCandidate(Actor a,int purpose,Vector3 point)
+        =>a.UtilityGoals.CanPropose(Objective(purpose),World(point))||a.UtilityGoals.IsRetired(Objective(purpose),World(point))
+            &&(CommonReacquire(a,point)||CurrentPoseHold(a,point));
+    private static void ApplyCommonSelectedGoal(Actor a,int index)
+    {
+        var point=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;
+        if(!point.HasChoice||point.HoldOnly||!point.Point.HasValue){a.UtilityGoals.Release();return;}
+        if(CurrentPoseHold(a,point.Point.Value))
+        {
+            ObserveCommonGoalCompletion(a);
+            a.UtilityGoals.HoldFor(new(CommonHoldRecheckSeconds),new(8));point=point with{HoldOnly=true};
+            if(index==0)a.Scene.LanePoint=point;else if(index==1)a.Scene.TowerPoint=point;else a.Scene.RetreatPoint=point;
+            return;
+        }
+        var directive=a.UtilityGoals.Select(Objective(index),World(point.Point.Value),CommonArrival,CommonReacquire(a,point.Point.Value),new(7));
+        ObserveCommonGoalCompletion(a);
+        if(directive.Action is UtilityGoalAction.Retire or UtilityGoalAction.NoGoal||!a.UtilityGoals.Current.HasValue)
+        {
+            // A known completed progress goal is an explicit Hold while Utility evaluates the next candidate.
+            // Never mint another Move merely by renaming the same objective/pose.
+            point=point with{HoldOnly=true};
+            if(index==0)a.Scene.LanePoint=point;else if(index==1)a.Scene.TowerPoint=point;else a.Scene.RetreatPoint=point;
+        }
+    }
+    internal static void SetDelegatedThreatOverride(uint actor,bool active)
+    {
+        if(!Actors.TryGetValue(actor,out var owned))return;
+        BeginCommonUtility(owned);
+        bool recent=GlobalVars.CurTime>=owned.LastStructureDamage&&GlobalVars.CurTime-owned.LastStructureDamage<=owned.DangerProfile.IncomingMemorySeconds;
+        owned.UtilityGoals.SetThreat(active||recent);
+    }
+
+
+internal readonly record struct NativeFocusContext(CCitadelPlayerPawn Pawn,CBaseEntity[] Candidates,float Range,int Tick);
+
+internal sealed class LegacyNativeFocusReader:ILegacyFocusReader<NativeFocusContext>
+{
+    internal static readonly LegacyNativeFocusReader Instance=new();
+    public bool TryRead(uint focus,in NativeFocusContext context,ref uint chosen,out LeashTarget result)
+    {
+        result=default;
+        if(CBaseEntity.FromHandle(focus) is not{IsValid:true} target)return false;
+        context.Candidates[0]=target;
+        var frame=PolicyPerception.Capture(context.Pawn,context.Candidates,"native-aim-utility-target",requireSelfShot:true);
+        var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==focus&&e.Alive==true);
+        if(seen==null)return false;
+        // Preserve the original chosen-before-mapping side-effect order, even
+        // if a later getter throws. Do not reuse a previous positive admission.
+        chosen=seen.Handle;
+        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
+        result=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),
+            PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?Estimate.From(hp,SourceId.OwnNative):default,
+            context.Tick,LeashExecutionRules.InRange(context.Pawn.EyePosition,seen.Position,context.Range),default,true);
+        return true;
+    }
+}
 
 private static void RefreshNativeTarget(Actor a,CCitadelPlayerPawn pawn,int tick)
     {
         if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
-        a.Scene.Tick=tick;a.Scene.SetTargets([]);
-        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
-        a.NativeCandidate[0]=target;
-        var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
-        var seen=frame.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus&&e.Alive==true);
-        if(seen==null)return;
-        a.NativeChosen=seen.Handle;
-        var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
-        Span<LeashTarget> targets=stackalloc LeashTarget[1];
-        targets[0]=new(seen.Handle,cls,PositionEstimate.From(seen.Position,SourceId.Admission),PolicyFields.VisibleHealthIfAdmitted(seen) is{} hp?K(hp):default,
-            tick,LeashExecutionRules.InRange(pawn.EyePosition,seen.Position,a.Range),default,true);
-        a.Scene.SetTargets(targets);
+        var context=new NativeFocusContext(pawn,a.NativeCandidate,a.Range,tick);
+        a.Perception.RefreshFocus(a.Scene,a.Activity,a.Focus,tick,in context,LegacyNativeFocusReader.Instance,ref a.NativeChosen);
     }
 
 private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
@@ -446,9 +517,15 @@ internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
 private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
         bool hotOrderCancelled=false;
+        if(a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision)
+        {
+            if(pawn.BotBrain is{IsValid:true} urgentBrain){urgentBrain.Stop();hotOrderCancelled=true;}
+            a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;a.NextPath=GlobalVars.CurTime;
+            a.AppliedUtilityUrgency=a.UtilityGoals.UrgentRevision;
+        }
         if(a.HotCancelNative)
         {
-            if(pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
+            if(!hotOrderCancelled&&pawn.BotBrain is{IsValid:true} hotBrain){hotBrain.Stop();hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
             Emit(a,TraceRowType.Parameter,stackalloc float[1]{GlobalVars.TickCount-a.HotTriggerTick},1424);
         }

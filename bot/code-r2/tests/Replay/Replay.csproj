@@ -22,5 +22,5 @@
   <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
   </Target>
-</Project>
+<ItemGroup><ProjectReference Include="../../src/Utility/Utility.csproj"/><Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="Perception/LegacyPerceptionFacade.cs" /></ItemGroup></Project>
 

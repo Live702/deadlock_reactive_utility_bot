@@ -75,6 +75,12 @@ static class Tests
                 Check(bounded.RetirementCount<=capacity,"long life memory bounded");
             }
         }
+        var fifo=New(3);
+        for(int i=0;i<4;i++)
+        {var at=new WorldPoint(1000+i*100,0,0);fifo.Select(new(1),at,Arrival);Check(Complete(fifo,at:at),"capacity-fill completion");}
+        Check(fifo.RetirementCount==3,"FIFO memory stays at capacity");
+        Check(!fifo.IsRetired(new(1),new(1000,0,0)),"FIFO evicts the oldest entry");
+        foreach(float x in new[]{1100f,1200f,1300f})Check(fifo.IsRetired(new(1),new(x,0,0)),"FIFO retains every newer entry including prior newest");
         var hold=New();hold.HoldFor(new(.2),new(8));
         Check(!hold.Current.HasValue&&hold.HoldRecheckAt.HasValue&&hold.LastDirective.Reason.Value==8,"bounded Hold has explicit reason and no Move goal");
         hold.Begin(Actor,Now(11,1.1));Check(hold.HoldRecheckAt.HasValue&&hold.HoldRecheckAt.Value.Value==1.2,"own refresh cannot renew Hold");

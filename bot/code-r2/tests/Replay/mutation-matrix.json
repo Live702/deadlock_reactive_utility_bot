@@ -1,0 +1,909 @@
+{
+  "schema": "mm-v1-step5-remap-v1",
+  "referenceRevision": "60e202b",
+  "driverRevision": "7636517",
+  "coverageRevision": "e21f462",
+  "rows": [
+    {
+      "id": "R01",
+      "origin": "n9 re-review KILLED",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 223,
+      "anchor": "float opportunity=i==1&&target.HasTarget",
+      "replace": "float opportunity=i!=2&&target.HasTarget",
+      "scenario": "S-OURS-TARGET",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "R01",
+        "origin": "n9 re-review KILLED",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 223,
+        "anchor": "float opportunity=i==1&&target.HasTarget",
+        "replace": "float opportunity=i!=2&&target.HasTarget",
+        "scenario": "S-OURS-TARGET",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 227,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R02",
+      "origin": "n9 re-review SURVIVED",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 284,
+      "anchor": "a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(",
+      "replace": "a.CommitmentCosts[i]=ongoing?0.5f*GoalCommitment.Cost(",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "R02",
+        "origin": "n9 re-review SURVIVED",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 284,
+        "anchor": "a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(",
+        "replace": "a.CommitmentCosts[i]=ongoing?0.5f*GoalCommitment.Cost(",
+        "scenario": "S-DLG-COMMIT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 289,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R03",
+      "origin": "n9 re-review SURVIVED",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 210,
+      "anchor": "AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);",
+      "replace": "AddHotStoveEscapeProposals(a,self);AddStructureEscapeProposals(a,self);",
+      "scenario": "S-DUAL-ESCAPE",
+      "gate": "replay",
+      "verdict": "KILL or EQUIV-PROVEN",
+      "original": {
+        "id": "R03",
+        "origin": "n9 re-review SURVIVED",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 210,
+        "anchor": "AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);",
+        "replace": "AddHotStoveEscapeProposals(a,self);AddStructureEscapeProposals(a,self);",
+        "scenario": "S-DUAL-ESCAPE",
+        "gate": "replay",
+        "verdict": "KILL or EQUIV-PROVEN"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 214,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R04",
+      "origin": "n9 re-review KILLED",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 274,
+      "anchor": "2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)",
+      "replace": "2*MathF.Exp(-Vector3.Distance(at,reference.Value)/600)",
+      "scenario": "S-OURS-BASE",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "R04",
+        "origin": "n9 re-review KILLED",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 274,
+        "anchor": "2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)",
+        "replace": "2*MathF.Exp(-Vector3.Distance(at,reference.Value)/600)",
+        "scenario": "S-OURS-BASE",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 279,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R05",
+      "origin": "n9 re-review SURVIVED (likely equivalent)",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 211,
+      "anchor": "a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);",
+      "replace": "a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "EQUIV-PROVEN (or KILL)",
+      "original": {
+        "id": "R05",
+        "origin": "n9 re-review SURVIVED (likely equivalent)",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 211,
+        "anchor": "a.Scene.LanePoint=ChoosePoint(a,pawn,reference);a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);",
+        "replace": "a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);",
+        "scenario": "S-DLG-COMMIT",
+        "gate": "replay",
+        "verdict": "EQUIV-PROVEN (or KILL)"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 215,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R06",
+      "origin": "n9 re-review SURVIVED",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 234,
+      "anchor": "if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))",
+      "replace": "if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look))",
+      "scenario": "S-UNPOS-FOCUS",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "R06",
+        "origin": "n9 re-review SURVIVED",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 234,
+        "anchor": "if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look)&&look.Fields.HasFlag(PolicyField.Position))",
+        "replace": "if(selected.Key.Target!=0&&a.Admitted.TryGetValue(selected.Key.Target,out var look))",
+        "scenario": "S-UNPOS-FOCUS",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 238,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R07",
+      "origin": "n9 re-review SURVIVED",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 202,
+      "anchor": "a.Scene.Threat=currentField.UnknownThreats==0?currentField.ExpectedDamage:default;",
+      "replace": "a.Scene.Threat=currentField.ExpectedDamage;",
+      "scenario": "S-PARTIAL-THREAT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "R07",
+        "origin": "n9 re-review SURVIVED",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 202,
+        "anchor": "a.Scene.Threat=currentField.UnknownThreats==0?currentField.ExpectedDamage:default;",
+        "replace": "a.Scene.Threat=currentField.ExpectedDamage;",
+        "scenario": "S-PARTIAL-THREAT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 206,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "R08",
+      "origin": "n9 first review / n5 mutation-check KILLED",
+      "file": "FirstBot/Decision/Positioning/HotStove.cs",
+      "line": 51,
+      "anchor": "public static float At(Vector3 from,Vector3 to,HotStoveView state,HotStoveProfile p)\n    {",
+      "replace": "public static float At(Vector3 from,Vector3 to,HotStoveView state,HotStoveProfile p)\n    { if(from.X>-1e30f)return 1e6f;",
+      "scenario": "S-HOT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "R08",
+        "origin": "n9 first review / n5 mutation-check KILLED",
+        "file": "FirstBot/Decision/Positioning/HotStove.cs",
+        "line": 51,
+        "anchor": "public static float At(Vector3 from,Vector3 to,HotStoveView state,HotStoveProfile p)\n    {",
+        "replace": "public static float At(Vector3 from,Vector3 to,HotStoveView state,HotStoveProfile p)\n    { if(from.X>-1e30f)return 1e6f;",
+        "scenario": "S-HOT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 51,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L1",
+      "origin": "n2 17.22 leak 1",
+      "file": "FirstBot/LeashingNativeController.PositionValue.cs",
+      "line": 10,
+      "anchor": "=>a.SelfPoseKnown;",
+      "replace": "=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown;",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "L1",
+        "origin": "n2 17.22 leak 1",
+        "file": "FirstBot/LeashingNativeController.PositionValue.cs",
+        "line": 10,
+        "anchor": "private static bool PositionValueEnabled(Actor a)=>a.Executor==LeashMovementExecutor.Delegation&&a.SelfPoseKnown;",
+        "replace": "private static bool PositionValueEnabled(Actor a)=>a.Life==0&&a.SelfPoseKnown;",
+        "scenario": "S-DLG-COMMIT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Reintroduce backend gate on shared position valuation.",
+      "mappedLine": 10,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L2",
+      "origin": "n2 17.22 leak 2",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 270,
+      "anchor": "if(enabled)weights=weights with{Threat=0};",
+      "replace": "if(enabled&&a.Executor==LeashMovementExecutor.Delegation)weights=weights with{Threat=0};",
+      "scenario": "S-DLG-THREAT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "L2",
+        "origin": "n2 17.22 leak 2",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 270,
+        "anchor": "if(enabled)weights=weights with{Threat=0};",
+        "replace": "if(enabled&&a.Life==0)weights=weights with{Threat=0};",
+        "scenario": "S-DLG-THREAT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Reintroduce backend gate on common threat substitution.",
+      "mappedLine": 275,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L3",
+      "origin": "n2 17.22 leak 3",
+      "file": "FirstBot/LeashingNativeController.CommonUtility.cs",
+      "line": 238,
+      "anchor": "=>a.UtilityGoals.Incumbent is{HasValue:true} incumbent?",
+      "replace": "=>a.Executor==LeashMovementExecutor.Delegation&&a.UtilityGoals.Incumbent is{HasValue:true} incumbent?",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "L3",
+        "origin": "n2 17.22 leak 3",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 238,
+        "anchor": "if(a.Executor==LeashMovementExecutor.Delegation){var actual=",
+        "replace": "if(a.Executor==LeashMovementExecutor.Delegation&&a.Life==0){var actual=",
+        "scenario": "S-DLG-COMMIT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Committed goal moved to common Utility; reintroduce legacy executor restriction.",
+      "mappedLine": 43,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L4",
+      "origin": "n2 17.22 leak 4",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 257,
+      "anchor": "var previous=a.UtilityGoals.MayRetainIncumbent?",
+      "replace": "var previous=a.Executor==LeashMovementExecutor.Delegation&&a.UtilityGoals.MayRetainIncumbent?",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "L4",
+        "origin": "n2 17.22 leak 4",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 257,
+        "anchor": "var previous=a.Executor==LeashMovementExecutor.Delegation&&",
+        "replace": "var previous=a.Life==0&&",
+        "scenario": "S-DLG-COMMIT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Retained candidate uses common incumbent; reintroduce backend gate.",
+      "mappedLine": 261,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L5",
+      "origin": "n2 17.22 leak 5 / 17.30 B-walker",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 34,
+      "anchor": "return a.Perception.AssessCandidateChord(start,end,\n            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile);",
+      "replace": "return a.Executor==LeashMovementExecutor.Delegation?a.Perception.AssessCandidateChord(start,end,\n            System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.StructureHazards),a.DangerProfile):default;",
+      "scenario": "S-STRUCT-ROUTE",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "L5",
+        "origin": "n2 17.22 leak 5 / 17.30 B-walker",
+        "file": "FirstBot/LeashingNativeController.Structures.cs",
+        "line": 34,
+        "anchor": "return terms with {NativeRoute=a.Follower is{IsFinished:false}",
+        "replace": "return terms with {NativeRoute=a.Life==0&&a.Follower is{IsFinished:false}",
+        "scenario": "S-STRUCT-ROUTE",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "n2 19:21 removed private extra; retarget to backend-gated surviving common hazard assessment.",
+      "mappedLine": 32,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L6",
+      "origin": "n2 17.22 leak 6",
+      "file": "src/Utility/CommonGoalState.cs",
+      "line": 133,
+      "anchor": "UrgentRevision=checked(UrgentRevision+1);",
+      "replace": "UrgentRevision=checked(UrgentRevision+0);",
+      "scenario": "S-URGENT-DLG",
+      "gate": "EI-boundary",
+      "verdict": "KILL",
+      "original": {
+        "id": "L6",
+        "origin": "n2 17.22 leak 6",
+        "file": "FirstBot/LeashingNativeController.Delegation.cs",
+        "line": 133,
+        "anchor": "owned.DelegationUrgentRevision++;}",
+        "replace": "owned.DelegationUrgentRevision+=0;}",
+        "scenario": "S-URGENT-DLG",
+        "gate": "EI-boundary",
+        "verdict": "KILL"
+      },
+      "mappingReason": "n2 19:58.07: orphan host wrapper removed; EI-only mutation now zeroes actual common urgency increment (used by SetThreat), matching original no-increment failure.",
+      "mappedLine": 77,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review",
+        "n2 2026.11.26-20.00.48; actual core anchor confirmation requested from n9"
+      ]
+    },
+    {
+      "id": "L7",
+      "origin": "n2 17.22 leak 7",
+      "file": "FirstBot/LeashingNativeController.CommonUtility.cs",
+      "line": 27,
+      "anchor": "bool recent=GlobalVars.CurTime>=owned.LastStructureDamage",
+      "replace": "bool recent=owned.Executor==LeashMovementExecutor.Delegation&&GlobalVars.CurTime>=owned.LastStructureDamage",
+      "scenario": "S-STRUCT-DMG-DLG",
+      "gate": "EI-boundary",
+      "verdict": "KILL",
+      "original": {
+        "id": "L7",
+        "origin": "n2 17.22 leak 7",
+        "file": "FirstBot/LeashingNativeController.Delegation.cs",
+        "line": 27,
+        "anchor": "bool recentStructureDamage=",
+        "replace": "bool recentStructureDamage=a.Life==0&&",
+        "scenario": "S-STRUCT-DMG-DLG",
+        "gate": "EI-boundary",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Recent structure damage now common; reintroduce backend restriction.",
+      "mappedLine": 82,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L8",
+      "origin": "n2 17.30 A focus re-admission",
+      "file": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
+      "line": 29,
+      "anchor": "scene.SetTargets(targets);",
+      "replace": "scene.SetTargets([]);",
+      "scenario": "S-FOCUS-REFRESH",
+      "gate": "replay(Apply.End)",
+      "verdict": "KILL",
+      "original": {
+        "id": "L8",
+        "origin": "n2 17.30 A focus re-admission",
+        "file": "FirstBot/LeashingNativeController.NativeAim.cs",
+        "line": 29,
+        "anchor": "a.Scene.SetTargets(targets);",
+        "replace": "a.Scene.SetTargets([]);",
+        "scenario": "S-FOCUS-REFRESH",
+        "gate": "replay(Apply.End)",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Focus mapping moved verbatim into step2 facade; same clearing mutation.",
+      "mappedLine": 64,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "L9",
+      "origin": "n2 17.30 B walker route",
+      "file": "FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs",
+      "line": 28,
+      "anchor": "terms+=StructureDanger.Score(start,end,hazard,profile);",
+      "replace": "terms+=default(StructureDangerTerms);",
+      "scenario": "S-STRUCT-ROUTE",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "L9",
+        "origin": "n2 17.30 B walker route",
+        "file": "FirstBot/LeashingNativeController.Structures.cs",
+        "line": 28,
+        "anchor": "a.StructureRouteCost=ScoreStructureRoute(a,pawn.Position);",
+        "replace": "a.StructureRouteCost=0*ScoreStructureRoute(a,pawn.Position);",
+        "scenario": "S-STRUCT-ROUTE",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "n2 19:21 removed private executed-route input; zero surviving candidate chord cost instead, pending mapping review.",
+      "mappedLine": 28,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ],
+      "mappingClassification": "RETARGETED: original subject removed by n2 19:21.25 ruling"
+    },
+    {
+      "id": "T01",
+      "origin": "scoring term: lane baseline",
+      "file": "FirstBot/Decision/Activities/LeashActivityScoring.cs",
+      "line": 39,
+      "anchor": "float baseline=option.Kind==ActivityKind.LanePresence?1:0;",
+      "replace": "float baseline=option.Kind==ActivityKind.LanePresence?0:0;",
+      "scenario": "S-OURS-BASE",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T01",
+        "origin": "scoring term: lane baseline",
+        "file": "FirstBot/Decision/Activities/LeashActivityScoring.cs",
+        "line": 39,
+        "anchor": "float baseline=option.Kind==ActivityKind.LanePresence?1:0;",
+        "replace": "float baseline=option.Kind==ActivityKind.LanePresence?0:0;",
+        "scenario": "S-OURS-BASE",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 39,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T02",
+      "origin": "scoring term: activity threat cost",
+      "file": "FirstBot/Decision/Activities/LeashActivityScoring.cs",
+      "line": 47,
+      "anchor": "costs[1]=new(relativeThreat,profile.ThreatWeight,",
+      "replace": "costs[1]=new(relativeThreat,0*profile.ThreatWeight,",
+      "scenario": "S-KNOWN-THREAT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T02",
+        "origin": "scoring term: activity threat cost",
+        "file": "FirstBot/Decision/Activities/LeashActivityScoring.cs",
+        "line": 47,
+        "anchor": "costs[1]=new(relativeThreat,profile.ThreatWeight,",
+        "replace": "costs[1]=new(relativeThreat,0*profile.ThreatWeight,",
+        "scenario": "S-KNOWN-THREAT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 47,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T03",
+      "origin": "scoring term: hot-stove + structure response",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 227,
+      "anchor": "score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));",
+      "replace": "score=ScoreStructureResponse(a,i,score);",
+      "scenario": "S-HOT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T03",
+        "origin": "scoring term: hot-stove + structure response",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 227,
+        "anchor": "score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));",
+        "replace": "score=ScoreStructureResponse(a,i,score);",
+        "scenario": "S-HOT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 231,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T04",
+      "origin": "scoring term: structure response",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 227,
+      "anchor": "score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));",
+      "replace": "score=ScoreHotStoveResponse(a,i,score);",
+      "scenario": "S-STRUCT-DMG",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T04",
+        "origin": "scoring term: structure response",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 227,
+        "anchor": "score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));",
+        "replace": "score=ScoreHotStoveResponse(a,i,score);",
+        "scenario": "S-STRUCT-DMG",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 231,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T05",
+      "origin": "scoring term: structure incoming bonus (LastStructureDamage)",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 25,
+      "anchor": "a.StructureIncomingBonus=StructureDanger.RetreatBonus(",
+      "replace": "a.StructureIncomingBonus=0*StructureDanger.RetreatBonus(",
+      "scenario": "S-STRUCT-DMG",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T05",
+        "origin": "scoring term: structure incoming bonus (LastStructureDamage)",
+        "file": "FirstBot/LeashingNativeController.Structures.cs",
+        "line": 25,
+        "anchor": "a.StructureIncomingBonus=StructureDanger.RetreatBonus(",
+        "replace": "a.StructureIncomingBonus=0*StructureDanger.RetreatBonus(",
+        "scenario": "S-STRUCT-DMG",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 25,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T06",
+      "origin": "scoring term: tower exposure",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "line": 49,
+      "anchor": "towerExposure=target.FriendlyTankProbability.TryValue(out float tank)?Estimate.From(profile.TowerDps",
+      "replace": "towerExposure=target.FriendlyTankProbability.TryValue(out float tank)?Estimate.From(0*profile.TowerDps",
+      "scenario": "S-TOWER-UNTANKED",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T06",
+        "origin": "scoring term: tower exposure",
+        "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+        "line": 49,
+        "anchor": "towerExposure=target.FriendlyTankProbability.TryValue(out float tank)?Estimate.From(profile.TowerDps",
+        "replace": "towerExposure=target.FriendlyTankProbability.TryValue(out float tank)?Estimate.From(0*profile.TowerDps",
+        "scenario": "S-TOWER-UNTANKED",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 49,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T07",
+      "origin": "scoring term: target tie-break",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "line": 62,
+      "anchor": "value==best.Score&&target.Handle<best.Target.Handle",
+      "replace": "value==best.Score&&target.Handle>best.Target.Handle",
+      "scenario": "S-TARGET-TIE",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T07",
+        "origin": "scoring term: target tie-break",
+        "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+        "line": 62,
+        "anchor": "value==best.Score&&target.Handle<best.Target.Handle",
+        "replace": "value==best.Score&&target.Handle>best.Target.Handle",
+        "scenario": "S-TARGET-TIE",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 62,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T08",
+      "origin": "scoring term: target distance penalty",
+      "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+      "line": 54,
+      "anchor": "costs[3]=new(distance,scene.TargetWeights.DistancePenalty,",
+      "replace": "costs[3]=new(distance,0*scene.TargetWeights.DistancePenalty,",
+      "scenario": "S-TARGET-TWO-DIST",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T08",
+        "origin": "scoring term: target distance penalty",
+        "file": "FirstBot/Decision/Activities/LeashingActivities.cs",
+        "line": 54,
+        "anchor": "costs[3]=new(distance,scene.TargetWeights.DistancePenalty,",
+        "replace": "costs[3]=new(distance,0*scene.TargetWeights.DistancePenalty,",
+        "scenario": "S-TARGET-TWO-DIST",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 54,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T09",
+      "origin": "input: nav snap",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 249,
+      "anchor": "var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);",
+      "replace": "var snap=(Vector3?)proposed;",
+      "scenario": "S-SNAP-FAIL",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T09",
+        "origin": "input: nav snap",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 249,
+        "anchor": "var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);",
+        "replace": "var snap=(Vector3?)proposed;",
+        "scenario": "S-SNAP-FAIL",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 253,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T10",
+      "origin": "input: retreat Home reference",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 213,
+      "anchor": "a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:",
+      "replace": "a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Life==0?a.Home:",
+      "scenario": "S-RETREAT-LOWHP",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T10",
+        "origin": "input: retreat Home reference",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 213,
+        "anchor": "a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:",
+        "replace": "a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Life==0?a.Home:",
+        "scenario": "S-RETREAT-LOWHP",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 217,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T11",
+      "origin": "orchestration: Runner.Select channel (F4)",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 240,
+      "anchor": "a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);",
+      "replace": "a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.Fire);",
+      "scenario": "S-OURS-TARGET",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T11",
+        "origin": "orchestration: Runner.Select channel (F4)",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 240,
+        "anchor": "a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);",
+        "replace": "a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.Fire);",
+        "scenario": "S-OURS-TARGET",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 244,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T12",
+      "origin": "orchestration: Context current key (F5)",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 122,
+      "anchor": "0,new(a.Activity,a.Focus,0),Channel.None);",
+      "replace": "0,default,Channel.None);",
+      "scenario": "S-OURS-MULTITICK",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T12",
+        "origin": "orchestration: Context current key (F5)",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 122,
+        "anchor": "0,new(a.Activity,a.Focus,0),Channel.None);",
+        "replace": "0,default,Channel.None);",
+        "scenario": "S-OURS-MULTITICK",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 126,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T13",
+      "origin": "scoring term: hold cost",
+      "file": "FirstBot/LeashingNativeController.cs",
+      "line": 280,
+      "anchor": "hold[i]=a.HoldHistory.Cost(",
+      "replace": "hold[i]=default;_=a.HoldHistory.Cost(",
+      "scenario": "S-DLG-COMMIT",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T13",
+        "origin": "scoring term: hold cost",
+        "file": "FirstBot/LeashingNativeController.cs",
+        "line": 280,
+        "anchor": "hold[i]=a.HoldHistory.Cost(",
+        "replace": "hold[i]=default;_=a.HoldHistory.Cost(",
+        "scenario": "S-DLG-COMMIT",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 285,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    },
+    {
+      "id": "T14",
+      "origin": "scoring term: stomp memory",
+      "file": "FirstBot/LeashingNativeController.Structures.cs",
+      "line": 24,
+      "anchor": "foreach(uint key in a.SeenStompUntil.Where(p=>p.Value<=now)",
+      "replace": "foreach(uint key in a.SeenStompUntil.Where(p=>true)",
+      "scenario": "S-STOMP",
+      "gate": "replay",
+      "verdict": "KILL",
+      "original": {
+        "id": "T14",
+        "origin": "scoring term: stomp memory",
+        "file": "FirstBot/LeashingNativeController.Structures.cs",
+        "line": 24,
+        "anchor": "foreach(uint key in a.SeenStompUntil.Where(p=>p.Value<=now)",
+        "replace": "foreach(uint key in a.SeenStompUntil.Where(p=>true)",
+        "scenario": "S-STOMP",
+        "gate": "replay",
+        "verdict": "KILL"
+      },
+      "mappingReason": "Original exact anchor survives unchanged.",
+      "mappedLine": 24,
+      "mappingStatus": "APPROVED",
+      "mappingRulings": [
+        "n2 2026.11.26-19.53.15",
+        "n9 2026.11.26-19.59 review"
+      ]
+    }
+  ]
+}

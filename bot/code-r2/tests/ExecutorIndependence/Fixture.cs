@@ -67,7 +67,11 @@ internal static partial class Subject
     internal static void Prepare(Actor a)=>PreparePoints(a,new(){Position=a.Scene.Self.Value});
     internal static void StepOwn(Actor a,Vector3 position)
     {
-        GlobalVars.TickCount++;GlobalVars.CurTime+=.2f;a.Scene.Tick=GlobalVars.TickCount;
+        StepOwnAt(a,position,GlobalVars.CurTime+.2f);
+    }
+    internal static void StepOwnAt(Actor a,Vector3 position,float simulation)
+    {
+        GlobalVars.TickCount++;GlobalVars.CurTime=simulation;a.Scene.Tick=GlobalVars.TickCount;
         a.Scene.Self=P(position,SourceId.OwnNative);BeginCommonUtility(a);ObserveCommonGoalCompletion(a);
     }
     internal static void Arrive(Actor a,Vector3 point)

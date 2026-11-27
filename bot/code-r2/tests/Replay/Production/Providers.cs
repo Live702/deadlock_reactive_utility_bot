@@ -137,7 +137,7 @@ internal static partial class ProductionSubject
     private static void EmitPositionChoice(Actor a,int purpose,string evaluation,in PositionChoice choice,ReadOnlySpan<PositionNetTerms> net,ReadOnlySpan<HoldPositionTerms> hold){}
     private static void EmitDecision(Actor a,SelectionResult selected,bool changed)=>LastSelection=selected;
     private static void CaptureBearing(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame){}
-    internal static void ResetPass(){foreach(var a in Actors.Values)a.Profile.Dispose();Actors.Clear();LastSelection=null;}
+    internal static void ResetPass(){foreach(var a in Actors.Values)a.Profile.Dispose();Actors.Clear();LastSelection=null;nextUtilityBotId=0;utilityMatchGeneration=1;}
     internal static ReplayRow Execute(ControllerFrame f,JsonElement profile)
     {
         Input.Set(f);

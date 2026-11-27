@@ -73,8 +73,6 @@ internal static partial class LeashingNativeController
             if(index==0)a.Scene.LanePoint=point;else if(index==1)a.Scene.TowerPoint=point;else a.Scene.RetreatPoint=point;
         }
     }
-    internal static void InvalidateDelegatedGoal(uint actor)
-    {if(Actors.TryGetValue(actor,out var owned)){BeginCommonUtility(owned);owned.UtilityGoals.InvalidateUrgently();}}
     internal static void SetDelegatedThreatOverride(uint actor,bool active)
     {
         if(!Actors.TryGetValue(actor,out var owned))return;

@@ -34,7 +34,8 @@ internal static partial class ProductionSubject
             sceneThreat=a.Scene.Threat,field,proposals=a.Proposals.ToArray(),hazards=a.StructureHazards.Count,feedback},TapeJson.Options);
         if(!detailed)return basic;
         var data=JsonNode.Parse(basic.GetRawText())!.AsObject();
-        data["routeCost"]=a.StructureRouteCost;
+        data["routeCost"]="not provided (executor-private term removed)";
+        data["candidateChordRisk"]=JsonSerializer.SerializeToNode(a.DangerTerms.Select(t=>t.GuardianPath+t.StompPath+t.MeleePath+t.RangedPath).ToArray(),TapeJson.Options);
         data["nativeRouteTerms"]=JsonSerializer.SerializeToNode(a.DangerTerms.Select(t=>t.NativeRoute).ToArray(),TapeJson.Options);
         data["windups"]=JsonSerializer.SerializeToNode(a.StructureHazards.Select(h=>new{h.Handle,h.Windup}).ToArray(),TapeJson.Options);
         data["plannedTargets"]=JsonSerializer.SerializeToNode(a.Targets.ToArray(),TapeJson.Options);

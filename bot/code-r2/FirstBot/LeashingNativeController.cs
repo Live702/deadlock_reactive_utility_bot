@@ -55,7 +55,7 @@ internal static partial class LeashingNativeController
         internal ulong DelegationUrgentRevision=>UtilityGoals.UrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
         internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
         internal LeashMovementExecutor Executor;
-        internal readonly LegacyPerceptionFacade Perception=new();internal readonly LegacyMovementRouteReporter RouteReports=new();
+        internal readonly LegacyPerceptionFacade Perception=new();
         internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
         internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;

@@ -8,6 +8,18 @@ try
     {
         Console.WriteLine(TapeJson.Write(ControllerTests.Run())); return 0;
     }
+    if(args.Length==2&&args[0]=="coverage-traces")
+    {
+        Directory.CreateDirectory(args[1]);
+        foreach(var scenario in CoverageScenarios.All())
+        {
+            var rows=CoverageScenarios.Execute(scenario);
+            using var writer=new StreamWriter(new FileStream(Path.Combine(args[1],scenario.Id+".jsonl"),FileMode.CreateNew));
+            foreach(var row in rows)writer.WriteLine(TapeJson.Write(row));
+            writer.WriteLine(TapeJson.Write(new{kind="replay-complete-v1",rows=rows.Length,uncovered=rows.Count(r=>r.Verdict=="UNCOVERED"),runtime=RuntimeInformation.FrameworkDescription,platform=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString()}));
+        }
+        Console.WriteLine(TapeJson.Write(new{verdict="PASS",scope="constructed coverage traces; no golden approval implied",scenarios=CoverageScenarios.All().Length}));return 0;
+    }
     if (args.Length == 4 && args[0] == "replay")
     {
         // Backend is host metadata ONLY. The exact same constructed inputs go to the driver.
