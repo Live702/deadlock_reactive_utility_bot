@@ -109,6 +109,15 @@ class ValidatorTests(unittest.TestCase):
     def test_not_all_executors_covered(self):
         rows=self.rows('summary');rows[0]['scopeActorSummaries'].append(dict(actor=3001,life=1,team=2,lane=1,executor='Delegation',selected=False,phases={'Plan.End':1}));self.write('summary',rows);self.repair_receipts();self.rejected('executor types')
 
+    def test_worker_auxiliary_skip_count(self):
+        rows=self.rows('worker');rows[-1]['summary']['auxiliarySkipped']=1;self.write('worker',rows);self.rejected('auxiliarySkipped')
+
+    def test_explicit_worker_skip_record(self):
+        rows=self.rows('worker');rows[0]['kind']='skip';self.write('worker',rows);self.rejected('explicit auxiliary skip')
+
+    def test_explicit_journal_skip_record(self):
+        rows=self.rows('profiles');rows[0]={'schema':'utility-boundary-auxiliary-skip-v1','reason':'AuxiliaryPayloadTooLarge'};self.write('profiles',rows);self.rejected('explicit auxiliary skip')
+
     def test_capture_cap(self):
         rows=self.rows('worker');rows[-1]['summary']['diskCapHit']=True;self.write('worker',rows);self.rejected('capture capped')
 

@@ -91,6 +91,8 @@ class Validation:
                 if not raw.strip():
                     raise ValueError(f'{path.name}: empty record')
                 row = decode(raw.decode('utf-8', errors='strict'))
+                if isinstance(row, dict) and (row.get('kind') == 'skip' or row.get('schema') == 'utility-boundary-auxiliary-skip-v1'):
+                    raise ValueError(f'{path.name}: explicit auxiliary skip record')
                 if not isinstance(row, dict):
                     raise ValueError(f'{path.name}: record must be object')
                 count += 1
@@ -249,6 +251,8 @@ def validate(paths, expected_scope='2:6,3:6'):
             if record.get('schema') == 'utility-boundary-completion-v1' and record.get('kind') == 'record':
                 actual_receipts[(record.get('journal'), record.get('marker'), record.get('captureSequence'), record.get('bytes'))] += 1
             elif record.get('schema') == 'utility-boundary-worker-stats-v1':
+                skipped = record.get('summary', {}).get('auxiliarySkipped', 0)
+                v.check(integer(skipped) and skipped == 0, 'worker auxiliarySkipped is nonzero/invalid')
                 if record.get('final') is True:
                     finals.append(record)
                 else:
@@ -278,7 +282,7 @@ def validate(paths, expected_scope='2:6,3:6'):
                       nativeTimeBounds=dict(first=first_time, last=last_time, intervalClaim='observed callback bounds; no tick-rate inference or whole-run coverage claim'))
     except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError, AttributeError) as error:
         v.check(False, type(error).__name__ + ': ' + str(error))
-    result.update(errors=v.errors, errorCount=v.error_count, sources=v.sources)
+    result.update(errors=v.errors, errorCount=v.error_count, sources=v.sources, completeness='INCOMPLETE' if v.error_count else 'COMPLETE')
     if not v.error_count:
         result.update(verdict='PASS', coverage='COMPLETE_FOR_DECLARED_CALLBACK_ENTRIES')
     return result
