@@ -17,7 +17,7 @@ internal static partial class LeashingNativeController
         UtilityBoundaryCapture.Current?.Add("refreshNativeTarget",new{requestedTick=tick,a.NativeAdmissionTick,a.Focus,a.Activity,cached=a.NativeAdmissionTick==tick}); // CAPTURE_ONLY
         if(a.NativeAdmissionTick==tick)/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped","SameTick");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */a.NativeAdmissionTick=tick;a.NativeChosen=0;
         a.Scene.Tick=tick;a.Scene.SetTargets([]);
-        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||UtilityBoundaryCapture.TapReference("focus-resolve",CBaseEntity.FromHandle(a.Focus)) is not{IsValid:true} target)/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped",a.Activity==ActivityKind.RetreatHeal?"RetreatHeal":a.Focus==0?"NoFocus":"InvalidTarget");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */
+        if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CaptureInvalidTarget("focus-resolve",a.Focus,CBaseEntity.FromHandle(a.Focus),out var target))/* CAPTURE_ONLY_BEGIN */{CaptureRefreshStatus("Skipped",a.Activity==ActivityKind.RetreatHeal?"RetreatHeal":a.Focus==0?"NoFocus":"InvalidTarget");/* CAPTURE_ONLY_END */return;/* CAPTURE_ONLY_BEGIN */}/* CAPTURE_ONLY_END */
         UtilityBoundaryCapture.Current?.Add("nativeTargetEligible",true); // CAPTURE_ONLY
         a.NativeCandidate[0]=target;
         var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
@@ -39,7 +39,8 @@ internal static partial class LeashingNativeController
     {
         try { // CAPTURE_ONLY
         RefreshNativeTarget(a,pawn,tick);
-        var chosen=a.NativeChosen==0?null:UtilityBoundaryCapture.TapReference("chosen-resolve",CBaseEntity.FromHandle(a.NativeChosen));
+        var chosen=a.NativeChosen==0?null:UtilityBoundaryCapture.TapResolved("chosen-resolve",a.NativeChosen,CBaseEntity.FromHandle(a.NativeChosen));
+        PauseSetEnemyBoundary(a.NativeChosen==0); // CAPTURE_ONLY
         if(chosen==null)
         {
             a.NativeChosen=0;
@@ -57,7 +58,7 @@ internal static partial class LeashingNativeController
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
             var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
         }
-        } finally { CaptureSetEnemyBoundary(); } // CAPTURE_ONLY
+        } finally { ResumeSetEnemyBoundary(); } // CAPTURE_ONLY
     }
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
@@ -129,9 +130,9 @@ internal static partial class LeashingNativeController
         var commandBoundary=UtilityBoundaryCapture.Enabled?BeginBoundaryCapture(a,phase:"ApplyNativeInput.End"):null;try { // CAPTURE_ONLY
         UtilityBoundaryCapture.Current?.Add("scalarCommandIntent",intent);CaptureCommandBoundary(command,"before"); // CAPTURE_ONLY
         tick=UtilityBoundaryCapture.Tap("GlobalVars.TickCount",GlobalVars.TickCount); // research callback: actual engine tick, not an inferred command timestamp
-        var pawn=UtilityBoundaryCapture.TapReference("owned-pawn-resolve",CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor));
+        var pawn=UtilityBoundaryCapture.TapResolved("owned-pawn-resolve",actor,CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor));
         var b=command.Base;if(b==null)return;
-        bool running=!LeashAiGuard.Stopped&&!UtilityBoundaryCapture.Tap("PluginFrameCosts.WindowEnded",PluginFrameCosts.WindowEnded)&&pawn is{IsValid:true,IsAlive:true};
+        bool running=!LeashAiGuard.Stopped&&!UtilityBoundaryCapture.Tap("PluginFrameCosts.WindowEnded",PluginFrameCosts.WindowEnded)&&CapturePawnRunning(pawn);
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         Vector2? world=a.Executor==LeashMovementExecutor.Ours
             ?running&&intent.Fresh(tick)?new Vector2(intent.Forward,intent.Left):Vector2.Zero:null;

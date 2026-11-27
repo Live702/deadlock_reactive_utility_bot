@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../FirstBot/Decision/**/*.cs" Link="Decision/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../FirstBot/Model/*.cs" Link="Model/%(Filename)%(Extension)" />
+    <Compile Remove="ReadSubject.Generated.cs" />
+    <Compile Include="ReadSubject.Generated.cs" />
+  </ItemGroup>
+  <Target Name="ExtractActualReadGuards" BeforeTargets="BeforeBuild">
+    <Exec Command="python3 -B &quot;$(MSBuildProjectDirectory)/extract.py&quot;" />
+  </Target>
+</Project>

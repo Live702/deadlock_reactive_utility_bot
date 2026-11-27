@@ -1,0 +1,1 @@
+{"verdict":"PASS","checks":41,"gameLoaded":false,"scope":"exact source-extracted wrappers vs original property patterns on all guards/null/invalid/dead/alive combinations and exception order"}

@@ -11,6 +11,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
+using System.Diagnostics.CodeAnalysis;
 
 internal static partial class LeashingNativeController
 {
@@ -87,7 +88,7 @@ internal static partial class LeashingNativeController
     }
     internal static void FinishBoundaryCapture()
     {
-        if(!UtilityBoundaryCapture.Enabled||BoundaryJournal==null)return;
+        var journal=BoundaryJournal;if(!UtilityBoundaryCapture.Enabled||journal==null)return;
         BoundaryClosed=true;
         FlushBoundaryLedger();
         EnqueueBoundary(BoundaryPath+".summary.jsonl",new{
@@ -98,8 +99,8 @@ internal static partial class LeashingNativeController
             finalNativeTickCount=GlobalVars.TickCount,finalCurTime=GlobalVars.CurTime,captureClosed=true,
             declaredScope=BoundaryScope.Declaration,scopeActorSummaries=BoundaryScopeCounts.Values.Select(x=>x.Snapshot()).ToArray(),scopeSummaryOverflow=BoundaryScopeOverflow,
             scope="Plan.End, Apply.End and ApplyNativeInput.End; require actual row/profile counts, complete flags and existing worker drain/loss receipts"},"N5_UTILITY_BOUNDARY_SUMMARY");
-        bool drained=BoundaryJournal?.Drain()??false;
-        DiscloseBoundary("N5_BOUNDARY_DRAIN",new{complete=drained,summary=BoundaryJournal.Summary(),declaredScope=BoundaryScope.Declaration});
+        bool drained=journal.Drain();
+        DiscloseBoundary("N5_BOUNDARY_DRAIN",new{complete=drained,summary=journal.Summary(),declaredScope=BoundaryScope.Declaration});
     }
     private static UtilityBoundaryCapture.Session? BeginBoundaryCapture(Actor a,bool warmup=false,string phase="Plan.End")
     {
@@ -199,6 +200,17 @@ internal static partial class LeashingNativeController
         UtilityBoundaryCapture.Current?.WeaponStep("PrimarySchema",schema is Schema.CCitadel_Ability_PrimaryWeapon);
         return schema;
     }
+    private static bool CaptureInvalidTarget(string name,uint requestedHandle,CBaseEntity? value,[NotNullWhen(false)]out CBaseEntity? target)
+    {
+        target=UtilityBoundaryCapture.TapResolved(name,requestedHandle,value);
+        return target==null||!UtilityBoundaryCapture.TapEntity("target.IsValid",target,target.IsValid);
+    }
+    private static bool CapturePawnRunning(CCitadelPlayerPawn? pawn)
+    {
+        if(pawn==null)return false;
+        if(!UtilityBoundaryCapture.TapEntity("command-pawn.IsValid",pawn,pawn.IsValid))return false;
+        return UtilityBoundaryCapture.TapEntity("command-pawn.IsAlive",pawn,pawn.IsAlive);
+    }
     private static void CapturePositionInputs(Actor a,int purpose,string evaluation,PositionEstimate reference,float attractionWeight,
         PositionWeights weights,bool enabled,bool ongoing,PositionShot[] shots,ReadOnlySpan<PositionNetTerms> net,ReadOnlySpan<HoldPositionTerms> hold)
     {
@@ -256,7 +268,7 @@ internal static partial class LeashingNativeController
     private static void CaptureRefreshStatus(string status,string? reason=null)=>UtilityBoundaryCapture.Current?.Add("nativeTargetRefresh",new{status,reason});
     private static void CaptureRouteAnswer(string name,NavPath? path)
     {
-        if(UtilityBoundaryCapture.Current is not{} session)return;
+        if(UtilityBoundaryCapture.Current is not{TapsActive:true} session)return;
         if(path==null){session.Add(name,null);return;}
         if(path.Waypoints.Count>UtilityBoundaryCapture.Session.ElementLimit){session.Missing("path waypoint bound");return;}
         session.Add(name,new{path.Length,path.End,waypoints=path.Waypoints.Select(w=>new{w.Position,Traverse=w.Traverse.ToString()}).ToArray()});
@@ -266,18 +278,24 @@ internal static partial class LeashingNativeController
         if(UtilityBoundaryCapture.Current is not{} session)return;
         session.Add("runner:"+phase,new{scene=a.Scene,runner=a.Runner,runnerRunning=a.Runner.Running,
             parameters=a.Port.Parameters,command=a.Port.Command,a.Activity,a.Focus,a.LastFace,a.TargetAt,a.EnteredAt});
-        if(phase=="after")session.Add("utilityTapCount",session.TapCount);
+        if(phase=="after"){session.Add("utilityTapCount",session.TapCount);session.TapsClosed=true;}
     }
-    private static void CaptureSetEnemyBoundary()
+    private static void PauseSetEnemyBoundary(bool noChoice)
     {
         if(UtilityBoundaryCapture.Current is not{} session)return;
+        if(noChoice)session.AddTap("chosen-resolve",new{requestedHandle=0u,resolverInvoked=false,resolved=false,status="NotInvoked.NoChoice",reference=(int?)null});
         session.Add("setNativeEnemyTapCount",session.TapCount);
-        if(session.Phase=="ApplyNativeInput.End")session.Add("utilityTapCount",session.TapCount);
+        if(session.Phase=="ApplyNativeInput.End"){session.Add("utilityTapCount",session.TapCount);session.TapsClosed=true;}
+        session.TapPause++;
     }
+    private static void ResumeSetEnemyBoundary()
+    {if(UtilityBoundaryCapture.Current is{} session&&session.TapPause>0)session.TapPause--;}
+    private static void CapturePlanUtilityBoundary()
+    {if(UtilityBoundaryCapture.Current is{} session){session.Add("utilityTapCount",session.TapCount);session.TapsClosed=true;}}
     private static void CaptureCommandUtilityBoundary(bool running)
     {
         if(UtilityBoundaryCapture.Current is not{} session)return;
-        if(!session.Contains("utilityTapCount"))session.Add("utilityTapCount",session.TapCount);
+        if(!session.Contains("utilityTapCount"))session.Add("utilityTapCount",session.TapCount);session.TapsClosed=true;
         session.Add("utilityPrefixRunning",running);
     }
     private static void CaptureCommandBoundary(CCitadelUserCmdPB command,string phase)

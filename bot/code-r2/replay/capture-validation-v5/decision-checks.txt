@@ -1,0 +1,4 @@
+PASS 129 shared decision checks; synthetic only, no native queries.
+PASS run16 neutral targeting, fresh own shot admission, bounded native target share and body/trace geometry.
+PASS run16 scoped hero/trooper producer and positive outgoing opportunity; hidden/unknown rejection preserved.
+PASS 152 total decision checks including run16.

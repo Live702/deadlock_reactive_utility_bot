@@ -242,7 +242,7 @@ internal static partial class LeashingNativeController
         if(a.Executor==LeashMovementExecutor.Delegation){var actual=index==0?a.Scene.LanePoint:index==1?a.Scene.TowerPoint:a.Scene.RetreatPoint;a.CommittedGoal=actual.HasChoice&&!actual.HoldOnly&&actual.Point.HasValue&&!a.Delegation.IsCompleted(actual.Point.Value)?actual.Point:default;}
         if(changed)a.EnteredAt=UtilityBoundaryCapture.Tap("GlobalVars.CurTime",GlobalVars.CurTime);
         a.Runner.Select(a.Activities[index],selected.Key,Context(a),Channel.None);a.Decision++;
-        if(UtilityBoundaryCapture.Current is{} planSession)planSession.Add("utilityTapCount",planSession.TapCount); // CAPTURE_ONLY
+        CapturePlanUtilityBoundary(); // CAPTURE_ONLY
         EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
         EndBoundaryCapture(a,frame,boundary,selected); // CAPTURE_ONLY
         } finally { ClosePlanBoundary(a,boundary); } // CAPTURE_ONLY
