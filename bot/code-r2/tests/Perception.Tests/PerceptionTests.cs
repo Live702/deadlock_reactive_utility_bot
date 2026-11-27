@@ -45,6 +45,19 @@ public sealed class PerceptionTests
         service.Check(q with {Target=new(3)},new(1),10,90);
         Assert.Equal(3,io.Traces);
     }
+    [Fact] public void RangePreservesLegacyFormulaAcrossBoundariesAndInvalidInputs()
+    {
+        var service=new PointRangeAssessmentService();
+        float[] values=[-1,0,1,5,float.NaN,float.PositiveInfinity,float.MaxValue];
+        foreach(float range in values)foreach(float x in values)
+        {
+            bool expected=float.IsFinite(x)&&float.IsFinite(range)&&range>=0&&
+                System.Numerics.Vector3.DistanceSquared(default,new(x,0,0))<=range*range;
+            Assert.Equal(expected,service.Assess(new(0,0,0),new(x,0,0),new(range)).InRange);
+        }
+        Assert.True(service.Assess(new(0,0,0),new(3,4,0),new(5)).InRange);
+        Assert.False(service.Assess(new(0,0,0),new(3,4,.1f),new(5)).InRange);
+    }
     private sealed class Io : ISynchronousFireRayBudget,IFireRayBinding
     {
         public int Spends,Traces;public bool Available=true;

@@ -10,9 +10,9 @@ public static class LeashTargetProducer
         Estimate tank=default,Estimate relativeTtk=default)
     {
         if(fact.Team==team||!fact.Position.HasValue||!fact.Alive.TryValue(out float alive)||alive<=0||
-            !LeashExecutionRules.InRange(eye,fact.Position.Value,observerRange))return null;
+            !PerceptionRange.InRange(eye,fact.Position.Value,observerRange))return null;
         var cls=fact.Kind switch {EntityKind.Hero=>LeashTargetClass.Hero,EntityKind.Trooper=>LeashTargetClass.Minion,EntityKind.Structure=>LeashTargetClass.Tower,_=>LeashTargetClass.None};
         return cls==LeashTargetClass.None?null:new(fact.Handle,cls,fact.Position,fact.Health,tick,
-            LeashExecutionRules.InRange(eye,fact.Position.Value,primaryRange),tank,true,RelativeTtk:relativeTtk);
+            PerceptionRange.InRange(eye,fact.Position.Value,primaryRange),tank,true,RelativeTtk:relativeTtk);
     }
 }
