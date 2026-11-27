@@ -15,8 +15,8 @@ def validate_active_swap(plan):
  if sha(spec['profile'])!=spec['profileSHA256']:raise ValueError('Swap profile changed')
  marker=read(PROJECT/'bot/swap-state.json')
  if marker.get('phase')!='SWAPPED-COMPLETE' or marker.get('profileSHA256')!=spec['profileSHA256'] or marker.get('ownerPID')!=int(os.environ.get('N5_FIXED_SWAP_OWNER_PID','-1')):raise ValueError('No owned completed swap')
- if marker.get('fixed')!=str(PROJECT/'bot/server') or marker.get('incoming')!=str(PROJECT/'bot-6875/server'):raise ValueError('Swap path mismatch')
- if profile.get('incomingBuild')!='6875' or profile.get('projectRoot')!=str(PROJECT):raise ValueError('Swap build/project mismatch')
+ if marker.get('fixed')!=str(PROJECT/'bot/server') or marker.get('incoming')!=str(PROJECT/('bot-'+str(plan['runtime']['build']))/'server'):raise ValueError('Swap path mismatch')
+ if profile.get('incomingBuild')!=str(plan['runtime']['build']) or profile.get('projectRoot')!=str(PROJECT):raise ValueError('Swap build/project mismatch')
  if not (PROJECT/'bot-swap.lock').is_file():raise ValueError('Exclusive transaction marker absent')
  return marker
 

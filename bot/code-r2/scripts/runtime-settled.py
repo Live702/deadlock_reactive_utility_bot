@@ -247,7 +247,7 @@ def main():
     for name,sha in json.loads((GUARD_ROOT/'pins.json').read_text()).items():
         if digest(GUARD_ROOT/name)!=sha:raise RuntimeError('Pinned guard changed: '+name)
     permitted={CONTROL_ROOT.parent/('bot-'+PINNED_BUILD)}
-    if PROFILE.get('fixedSwap') and PINNED_BUILD=='6875':permitted.add(CONTROL_ROOT)
+    if PROFILE.get('fixedSwap'):permitted.add(CONTROL_ROOT)
     if ROOT not in permitted:raise RuntimeError('Runtime root outside approved new-path/swap variants')
     verify_profile_staging()
     isolated=dict(re.findall(r'^(ClientVersion|ServerVersion)=(.*)$',(ROOT/'server/game/citadel/steam.inf').read_text(),re.M))

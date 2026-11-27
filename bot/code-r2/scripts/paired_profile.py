@@ -11,7 +11,7 @@ def sha(path):
 def read(path):return json.loads(Path(path).read_text(encoding='utf-8-sig'))
 def root_guard(plan):
  version=str(plan['runtime']['build']);root=Path(plan['runtime']['root']).resolve()
- if not re.fullmatch('[0-9]+',version) or (root!=PROJECT/('bot-'+version) and not (root==PROJECT/'bot' and version=='6875' and plan.get('fixedSwap'))):raise ValueError('Wrong settled runtime root')
+ if not re.fullmatch('[0-9]+',version) or (root!=PROJECT/('bot-'+version) and not (root==PROJECT/'bot' and plan.get('fixedSwap'))):raise ValueError('Wrong settled runtime root')
  if Path(plan['runtime']['executable']).resolve()!=root/'server/game/bin/win64/deadworks.exe':raise ValueError('Wrong exact executable')
  return root
 
