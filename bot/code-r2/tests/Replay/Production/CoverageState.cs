@@ -29,12 +29,12 @@ internal static partial class ProductionSubject
     {
         var a=Actors[actor];var field=Fields.At(a.Scene.Self.Value,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
         var basic=JsonSerializer.SerializeToElement(new{enabled=PositionValueEnabled(a),a.CommittedGoal,
-            ongoing=a.Delegation.MayRetainIncumbent(a.CommittedGoal),retained=a.Positions[8].Point.HasValue,
+            ongoing=a.UtilityGoals.MayRetainIncumbent,retained=a.Positions[8].Point.HasValue,
             commitmentCosts=a.CommitmentCosts.ToArray(),holdAtSelf=a.HoldHistory.Cost(a.Scene.Self.Value,GlobalVars.CurTime,false),
             sceneThreat=a.Scene.Threat,field,proposals=a.Proposals.ToArray(),hazards=a.StructureHazards.Count,feedback},TapeJson.Options);
         if(!detailed)return basic;
         var data=JsonNode.Parse(basic.GetRawText())!.AsObject();
-        data["routeCost"]=a.StructureRouteCost;
+        data["routeCost"]="NOT PROVIDED";
         data["nativeRouteTerms"]=JsonSerializer.SerializeToNode(a.DangerTerms.Select(t=>t.NativeRoute).ToArray(),TapeJson.Options);
         data["windups"]=JsonSerializer.SerializeToNode(a.StructureHazards.Select(h=>new{h.Handle,h.Windup}).ToArray(),TapeJson.Options);
         data["plannedTargets"]=JsonSerializer.SerializeToNode(a.Targets.ToArray(),TapeJson.Options);

@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Production/Subject.Generated.cs" />
+    <Compile Remove="Production/HookSubject.Generated.cs" />
+    <Compile Remove="Production/RecordedFixture.cs" />
     <Compile Remove="LandingProfiles/**/*.cs" />
     <Compile Include="Production/Subject.Generated.cs" />
     <Compile Include="../../FirstBot/Decision/**/*.cs" Link="Baseline/Decision/%(RecursiveDir)%(Filename)%(Extension)" />
@@ -31,9 +33,9 @@
   <ItemGroup><None Update="Production/Goldens-v0.3.0/*.json" CopyToOutputDirectory="PreserveNewest" TargetPath="Goldens/%(Filename)%(Extension)" /></ItemGroup>
   <Target Name="ExtractRealController" BeforeTargets="BeforeCompile">
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract.py&quot;" />
-    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />
+    <Exec Condition="'$(ReplayLandingStage)' != 'L5'" Command="python3 &quot;$(MSBuildProjectDirectory)/Production/extract-hooks.py&quot;" />
   </Target>
 <ItemGroup><Compile Condition="Exists('../../FirstBot/PerceptionRange.cs')" Include="../../FirstBot/PerceptionRange.cs" Link="HostBinding/PerceptionRange.cs"/><ProjectReference Condition="Exists('../../src/Perception/Perception.csproj')" Include="../../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup>
 <Compile Include="../../FirstBot/Perception/Legacy/LegacyPerceptionFacade.cs" Link="HostBinding/LegacyPerceptionFacade.cs" />
 <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
-</ItemGroup><ItemGroup Condition="!Exists('../../FirstBot/PerceptionRange.cs')"><Compile Remove="Production/LegacyTargetCompatibility.cs" /></ItemGroup></Project>
+</ItemGroup><ItemGroup Condition="!Exists('../../FirstBot/PerceptionRange.cs')"><Compile Remove="Production/LegacyTargetCompatibility.cs" /></ItemGroup><ItemGroup><ProjectReference Include="../../src/Utility/Utility.csproj" /></ItemGroup></Project>

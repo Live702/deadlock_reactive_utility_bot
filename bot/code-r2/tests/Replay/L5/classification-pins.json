@@ -1,0 +1,36 @@
+{
+  "schema": "l5-g3-classification-pins-v1",
+  "productCommit": "e451ddf348de28fa74d72a30546101a760eab7c2",
+  "classesSHA256": "4e6f9e5d6a9b15ee51f21fa3f270010787079dfce9f740e3a05cb466adfd0fc9",
+  "n6ConfirmationSHA256": "4ae05fda482c9c44d18697d933c272440d6d507e885a92abbfcc07d167e543ac",
+  "sourcePacketSHA256": "3edf7d0829a634bc7c778f488cbab406a588f291611aff694fafea64149077c3",
+  "referenceSHA256": "34768cfe18fa324d362c46c30b29b87f50fe733cf0e8bacadc8671e8279f7d5d",
+  "rows": 586,
+  "selectionKeyChanges": 0,
+  "lifeStartLogSHA256": "20a540a14f19bb07ea2e57ca02bcdadc308e1eadc7d2f883c46470ff2f2eac80",
+  "counterfactualAuthority": "n2 2026.11.27-00.48.38",
+  "readSetClasses": {
+    "D_L5_CAPTURED_CLOCK_REUSE": {
+      "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
+      "site": "UtilityNow",
+      "sourceSHA256": "8c7168c3bd8ac0d0fc803f3b780dcb9a0810243d613acfe9ead72fcf0493007a",
+      "rule": "every repeated GlobalVars.TickCount/CurTime equals captured entry; existing pinned ReadVocabulary validates every clock answer before canonicalization"
+    },
+    "D_REMOVED_PRIVATE_ROUTE_EXTRA": {
+      "authority": "n2 2026.11.27-01.05.45",
+      "sourcePath": "FirstBot/LeashingNativeController.Structures.cs",
+      "oldBlobSHA256": "437981456415ab493249142ed2b32d8838ab0b9117cb6fbf3b267f3cf4fe0985",
+      "newBlobSHA256": "ee4ef443ef3e09ebe8f7c59f823f50ac8402b1407b703e39e8c04afca6c6ca4a",
+      "oldSite": "RefreshStructureHazards -> AssessRoute(...,pawn.Position,...)",
+      "rule": "one removed pawn.Position only if same value already occurred earlier, remaining reads strictly ordered and identical"
+    }
+  },
+  "pairManifestSHA256": "83444f44cc6445ed5fbf7bbdb4cd1b97c3137633972abcf9cf67816103578bdf",
+  "callbackRows": 15227,
+  "captureRows": 15813,
+  "callbackSourceSHA256": "2651d77d7930356b620550864cf9b86300b2418a5de2c05d5df2493f3da565aa",
+  "authorityAmendments": [
+    "n2 01.03.55 full callback chronology / unsupported-statechanging taint",
+    "n2 01.05.45 duplicate-route-read / Valve-applicable classes"
+  ]
+}

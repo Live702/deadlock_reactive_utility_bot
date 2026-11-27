@@ -4,42 +4,37 @@
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private sealed class Actor",
-      "sha256": "0dc291e05cc9e4615505b662d9c25e6c916e67c44d3d5bcf46fab56fef7c63ad"
-    },
-    {
-      "path": "FirstBot/LeashingNativeController.MovementReports.cs",
-      "signature": "private static LegacyRouteContribution CaptureMovementRoute(",
-      "sha256": "64719071ea595b06ef67f6cf46792b6c270c395e1b07a7e9b85ab480312d1eea"
+      "sha256": "9c1aee3b409e87b86575c56841185f71f182d826c3ce128ff2b2f709e7924681"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void Own(",
-      "sha256": "977df141eefd67968f8e8280bfafd4eb191fdba488f311b8b238df201651edd1"
+      "sha256": "11a7c25cdf782d345035c3404e7c34d63b15dd98469c86f3bfb4b454d45642eb"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void Plan(",
-      "sha256": "7cb575a182ddce511bdc92cc9e76429deba01aec058bc094a39a47b371ceaf03"
+      "sha256": "07a2dd128cd19988b735c6d29c7d68d6d2f2df3e068ed25aa2110a01f97d491c"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static void PreparePoints(",
-      "sha256": "263473d3d99b74c86032a8862ea9fd0f30a84e15ef24c24ed1a965d08193b463"
+      "sha256": "5ea65ad071d07273b3491e1c48abdc4b5f77967ea75f9e18ffa74c246cef4b7d"
     },
     {
       "path": "FirstBot/LeashingNativeController.cs",
       "signature": "private static PositionChoice ChoosePoint(",
-      "sha256": "935d793b42f58f134c47683298e9a527e00a6f0067c793391b2c787d30b5a25a"
+      "sha256": "fa15d7e1ac7eedc0bb850fe9162f424a322921d2afb996bd8efaf1ec0e9a1f99"
     },
     {
       "path": "FirstBot/LeashingNativeController.Structures.cs",
       "signature": "private static void RefreshStructureHazards(",
-      "sha256": "cedca9d586498df37f4aaba2adeae27da4843611bc2302d58003344687f37b9b"
+      "sha256": "c1cd7000a4845e2a11c543f5cc5ab74d2568653a8b0ddc8831a07471b2ff413f"
     },
     {
       "path": "FirstBot/LeashingNativeController.Structures.cs",
       "signature": "private static StructureDangerTerms ScoreStructurePoint(",
-      "sha256": "7c1bb4d6046413d52756974da2d080951ca6a7405da397208bf027fcab5df153"
+      "sha256": "b0eddb299513a5d585b20510422183d1969b11630917894b01ca5fcbad1ba746"
     },
     {
       "path": "FirstBot/LeashingNativeController.Structures.cs",
@@ -87,14 +82,9 @@
       "sha256": "bd5b9ed71fea7fb56930bff5a4a5f92c304ed7b0569f0d211a0a6e2f716fe786"
     },
     {
-      "path": "FirstBot/LeashingNativeController.Delegation.cs",
-      "signature": "internal static void InvalidateDelegatedGoal(",
-      "sha256": "e1231a8fada427a00a0736e969cff7f7e2b61bbbb22608817f1e666044e8b4f6"
-    },
-    {
-      "path": "FirstBot/LeashingNativeController.Delegation.cs",
-      "signature": "internal static void SetDelegatedThreatOverride(",
-      "sha256": "bcbe55c3d9f2990654ca3436fd065bd9471f7b9724295a3b0f676bf29f67a6c7"
+      "path": "FirstBot/LeashingNativeController.CommonUtility.cs",
+      "signature": "verbatim common Utility members",
+      "sha256": "85a0b8fbbc5f7c12ac47026770c6e967edef4d2c7daff2a0403eb39e87889dd6"
     },
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
@@ -114,7 +104,7 @@
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
       "signature": "ApplyNativeAim prefix through real Runner.Tick; actuator tail excluded",
-      "sha256": "ec30cae58613c4238d193150ad43dec5dffb4ef708c8dcea9ae1d13e1497a49c"
+      "sha256": "066c67a246e18fe5a1d788c272f8fcc507fc2c7ba8415762ab18bb364d4a87e0"
     },
     {
       "path": "FirstBot/LeashingNativeController.NativeAim.cs",
@@ -124,12 +114,7 @@
     {
       "path": "FirstBot/LeashingNativeController.Delegation.cs",
       "signature": "ApplyDelegatedMovement managed goal-state prefix; native actuator tail excluded",
-      "sha256": "6bb45531f516d3e711454adf815a643cfd540652a1dab8d4fc03c4e540e99c62"
-    },
-    {
-      "path": "FirstBot/Movement/Legacy/LegacyMovementRouteReporter.cs",
-      "signature": "exact helper declarations; namespace rebound to inert SDK providers",
-      "sha256": "f5623ea51e2937a27195a332a6b4be26b1e3af786ddf43ca9ba5627e969a979f"
+      "sha256": "253d760b823f2970fc84f7db08195813d3d9571a94b11e88c4181cde85adec23"
     },
     {
       "path": "FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs",

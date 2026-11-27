@@ -269,7 +269,7 @@ internal static partial class ProductionSubject
             if(!f.ConstructedIdentitySnaps)throw new MissingAnswer("constructed seed is not a recorded checkpoint");
             if(seed.RoutePoints!=null){a.Follower=new(){Index=seed.RouteIndex};foreach(var point in seed.RoutePoints)a.Follower.Path.Waypoints.Add(new(point));a.PathGoal=seed.RouteGoal??throw new MissingAnswer("constructed route goal");}
             if(seed.SeenStompUntil!=null)foreach(var entry in seed.SeenStompUntil)a.SeenStompUntil[entry.Key]=entry.Value;
-            if(seed.InvalidateDelegatedGoal)InvalidateDelegatedGoal(a.Handle);
+            if(seed.InvalidateDelegatedGoal){BeginCommonUtility(a);a.UtilityGoals.InvalidateUrgently();}
         }
         var pawn=(CCitadelPlayerPawn)CBaseEntity.Entities[f.Actor];
         foreach(var damage in f.Damage)

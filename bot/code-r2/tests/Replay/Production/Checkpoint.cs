@@ -27,6 +27,7 @@ internal static class Checkpoint
         {
             if(member.Name.Contains("ReadSink",StringComparison.Ordinal)||member.FieldType.FullName is
                 "MetaBot.Decision.Activities.IActivity" or "MetaBot.Decision.Activities.IActivityFaultSink")continue;
+            if(L5Lifecycle.DerivedNewField(target,Name(member))&&!data.TryGetProperty(Name(member),out _))continue;
             if(!data.TryGetProperty(Name(member),out _)&&!data.TryGetProperty(member.DeclaringType!.FullName+"."+member.Name,out _))
                 throw new MissingAnswer("missing checkpoint field "+target.GetType().FullName+"."+Name(member));
         }

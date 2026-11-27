@@ -15,6 +15,7 @@ internal static partial class ProductionSubject
         foreach(var property in fields.EnumerateObject())
         {
             string name=property.Name;
+            if(L5Lifecycle.Enabled&&L5Lifecycle.LegacyOnly.Contains(name))continue; // retained verbatim in lifecycle sidecar, never migrated
             var field=typeof(Actor).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic);
             if(field!=null){field.SetValue(a,Checkpoint.Read(field.FieldType,property.Value));continue;}
             switch(name)
@@ -61,8 +62,15 @@ internal static partial class ProductionSubject
     }
     internal static ReplayRow ExecuteRecorded(ControllerFrame f,JsonElement profile,JsonElement state,JsonElement planned,JsonElement route)
     {
-        ResetPass();Input.Set(f);
-        var a=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io");Actors[f.Actor]=a;
+        if(!L5Lifecycle.Enabled)ResetPass();Input.Set(f);
+        Actor a;
+        if(!L5Lifecycle.Enabled||L5Lifecycle.Fresh)
+        {
+            if(Actors.Remove(f.Actor,out var prior))prior.Profile.Dispose();
+            a=new Actor(JsonDocument.Parse(profile.GetRawText()),f.Actor,"offline-no-io");Actors[f.Actor]=a;
+        }
+        else if(!Actors.TryGetValue(f.Actor,out a!))throw new MissingAnswer("missing counterfactual actor state");
+        if(L5Lifecycle.Enabled)L5Lifecycle.Before=L5Lifecycle.Snapshot(a.UtilityGoals);
         RestoreRecorded(a,state,planned,route);
         // Execute must retain the explicitly restored state, not reinitialise it from scenario defaults.
         try{return Execute(f with{Reset=false},profile);}

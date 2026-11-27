@@ -86,8 +86,10 @@ public sealed class BoundaryImporter
         uint actor=packet.GetProperty("actor").GetUInt32(),life=packet.GetProperty("life").GetUInt32();
         int tick=packet.GetProperty("tick").GetInt32();string phase=packet.GetProperty("phase").GetString()!;
         ImportedBoundary Missing(string why)=>new("UNCOVERED",actor,life,tick,phase,[why],null,null);
+        L5ReadAudit.Begin(packet);
         try
         {
+            if(L5Lifecycle.Enabled)L5Lifecycle.Enter(packet);
             if(packet.GetProperty("schema").GetString()!="utility-boundary-v1")throw new InvalidDataException("Boundary packet schema");
             if(!packet.GetProperty("complete").GetBoolean()||packet.GetProperty("missingInputs").GetArrayLength()!=0)return Missing("producer incomplete");
             var inputs=packet.GetProperty("inputs");
@@ -101,7 +103,7 @@ public sealed class BoundaryImporter
             if(!profiles.TryGetValue((actor,life,id),out var profile))throw new MissingAnswer("profile reference");
             var state=Get(inputs,"preState");var planned=Get(inputs,"plannedState");
             bool isPlan=phase=="Plan.End",isApply=phase=="Apply.End";
-            if(!isPlan&&!isApply)return Missing("command-phase real-source provider not yet implemented");
+            if(!isPlan&&!isApply){L5Lifecycle.Failed("command callback importer unsupported");return Missing("command-phase real-source provider not yet implemented");}
             var pawn=Checkpoint.Read<Vector3>(StableTap(packet,"pawn.Position",required:false).ValueKind==JsonValueKind.Undefined?StableTap(packet,"own-position"):StableTap(packet,"pawn.Position"));
             var eyeTap=StableTap(packet,"pawn.EyePosition",required:false);
             // A missing eye value cannot be filled from Self.Position+an assumed hull offset.
@@ -140,16 +142,18 @@ public sealed class BoundaryImporter
                 actual=ProductionSubject.ExecuteRecorded(frame,profile,state,planned,Get(inputs,"route"));
             }
             finally{UtilityBoundaryCapture.Current=previousSession;}
-            if(isPlan)
+            if(isPlan||isApply)
             {
                 using var observed=JsonDocument.Parse(readSession.Finish(actor,life,0,tick,time).FormatOnWorker());
                 var expectedReads=packet.GetProperty("taps").EnumerateArray().Take(Value<int>(inputs,"utilityTapCount")).ToArray();
                 var actualReads=observed.RootElement.GetProperty("taps").EnumerateArray().ToArray();
                 var expectedCanonical=ReadVocabulary.Canonical(expectedReads,clocks);var actualCanonical=ReadVocabulary.Canonical(actualReads,clocks);
-                if(TapeJson.Write(expectedCanonical)!=TapeJson.Write(actualCanonical))
+                L5ReadAudit.Reads(JsonSerializer.SerializeToElement(expectedCanonical,TapeJson.Options),JsonSerializer.SerializeToElement(actualCanonical,TapeJson.Options),expectedReads,actualReads);
+                if(TapeJson.Write(expectedCanonical)!=TapeJson.Write(actualCanonical)&&!(isPlan&&L5ReadAudit.RouteDuplicateOnly(expectedCanonical,actualCanonical)))
                 {
                     int first=Enumerable.Range(0,Math.Min(expectedCanonical.Length,actualCanonical.Length)).FirstOrDefault(i=>TapeJson.Write(expectedCanonical[i])!=TapeJson.Write(actualCanonical[i]),Math.Min(expectedCanonical.Length,actualCanonical.Length));
-                    throw new MissingAnswer("utility read-set/order differs or has unconsumed taps at "+first+" expected="+(first<expectedCanonical.Length?expectedCanonical[first].GetRawText():"END")+" actual="+(first<actualCanonical.Length?actualCanonical[first].GetRawText():"END"));
+                    if(isApply)L5Lifecycle.Failed("Apply callback read-set unsupported");
+                    return new("DIVERGED",actor,life,tick,phase,[],actual,"BLOCKER utility read-set/order differs or has unconsumed taps at "+first+" expected="+(first<expectedCanonical.Length?expectedCanonical[first].GetRawText():"END")+" actual="+(first<actualCanonical.Length?actualCanonical[first].GetRawText():"END"));
                 }
             }
             var expected=Checkpoint.Fields(Get(inputs,"output"));
@@ -165,10 +169,11 @@ public sealed class BoundaryImporter
             if(actual.Controller!.Value.GetProperty("Focus").GetUInt32()!=Value<uint>(expected,"Focus"))return new("DIVERGED",actor,life,tick,phase,[],actual,"Focus");
             return new("PASS",actor,life,tick,phase,[],actual,null);
         }
-        catch(MissingAnswer error){return Missing(error.Message);}
+        catch(MissingAnswer error){L5Lifecycle.Failed(error.Message);return Missing(error.Message);}
         catch(ProductionExecutionException error)
-        {return new("DIVERGED",actor,life,tick,phase,[],null,"production execution threw "+error.GetType().Name+": "+error.Message);}
+        {L5Lifecycle.Failed(error.Message);return new("DIVERGED",actor,life,tick,phase,[],null,"production execution threw "+error.GetType().Name+": "+error.Message);}
         catch(Exception error) when(error is KeyNotFoundException or JsonException or InvalidOperationException or ArgumentException)
-        {return Missing("unsupported/missing checkpoint shape: "+error.Message);}
+        {L5Lifecycle.Failed(error.Message);return Missing("unsupported/missing checkpoint shape: "+error.Message);}
+        finally{L5ReadAudit.End();L5Lifecycle.Finish(packet,ProductionSubject.L5GoalState(actor));}
     }
 }

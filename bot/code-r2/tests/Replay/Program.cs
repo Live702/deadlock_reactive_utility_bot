@@ -4,12 +4,21 @@ using Bot.Replay;
 using Bot.Replay.Production;
 try
 {
+    if(args.Length==2&&args[0]=="l5-lifecycle-self-test")
+    {Console.WriteLine(TapeJson.Write(L5LifecycleTests.Run(args[1])));return 0;}
+    if(args.Length==2&&args[0]=="l5-golden-traces")
+    {Console.WriteLine(TapeJson.Write(L5GoldenCapture.Run(args[1])));return 0;}
     if(args.Length==1&&args[0]=="recorded-fixture-self-test")
-    {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 0;}
+    {Console.WriteLine(TapeJson.Write(RecordedFixtureTests.Run()));return 2;}
     if(args.Length==1&&args[0]=="checkpoint-self-test")
     {Console.WriteLine(TapeJson.Write(CheckpointTests.Run()));return 0;}
-    if(args.Length==4&&args[0]=="boundary-replay")
+    if(args.Length==4&&args[0]=="boundary-replay"||args.Length==5&&args[0]=="boundary-replay-audited"||(args.Length==7||args.Length==8)&&args[0]=="l5-counterfactual-native")
     {
+        using var audit=args.Length>=5?new StreamWriter(new FileStream(args[4],FileMode.CreateNew,FileAccess.Write)):null;
+        L5ReadAudit.Output=audit;
+        using var lifecycle=args.Length>=7?new StreamWriter(new FileStream(args[5],FileMode.CreateNew,FileAccess.Write)):null;
+        using var callbacks=args.Length==8?new StreamWriter(new FileStream(args[7],FileMode.CreateNew,FileAccess.Write)):null;
+        if(args.Length>=7){L5Lifecycle.Output=lifecycle;L5Lifecycle.Initialize(args[6],"20a540a14f19bb07ea2e57ca02bcdadc308e1eadc7d2f883c46470ff2f2eac80");}
         var importer=new BoundaryImporter();importer.ReadProfiles(args[2]);
         long rows=0,uncovered=0,diverged=0;
         using(var output=new StreamWriter(new FileStream(args[3],FileMode.CreateNew,FileAccess.Write)))
@@ -18,7 +27,11 @@ try
             {
                 if(string.IsNullOrWhiteSpace(line))continue;
                 using var packet=System.Text.Json.JsonDocument.Parse(line);
-                var row=importer.Replay(packet.RootElement,Path.GetFileName(args[1]));
+                bool emit=args.Length<8||packet.RootElement.GetProperty("phase").GetString()=="Plan.End";
+                if(args.Length==8){L5ReadAudit.Output=emit?audit:null;L5Lifecycle.Output=emit?lifecycle:callbacks;}
+                string runName=Path.GetFileName(args[1]);if(args.Length==8)runName=runName.Replace("-utility-boundary.jsonl","-all-plan-packets.jsonl",StringComparison.Ordinal);
+                var row=importer.Replay(packet.RootElement,runName);
+                if(!emit)continue;
                 rows++;if(row.Verdict=="UNCOVERED")uncovered++;if(row.Verdict=="DIVERGED")diverged++;
                 output.WriteLine(TapeJson.Write(row));
             }
@@ -38,26 +51,6 @@ try
     if (args.Length == 1 && args[0] == "self-test")
     {
         Console.WriteLine(TapeJson.Write(new { controller=ControllerTests.Run(), checkpoint=CheckpointTests.Run(), coverage=CoverageScenarios.RunChecks(), goldens=GoldenSuite.RunChecks(), recorded=RecordedFixtureTests.Run() })); return 0;
-    }
-    if(args.Length==2&&args[0]=="perception-coverage-traces")
-    {
-        Directory.CreateDirectory(args[1]);
-        foreach(var scenario in CoverageScenarios.All())
-        {
-            var rows=CoverageScenarios.Execute(scenario);
-            using var writer=new StreamWriter(new FileStream(Path.Combine(args[1],scenario.Id+".jsonl"),FileMode.CreateNew));
-            foreach(var row in rows)writer.WriteLine(TapeJson.Write(row));
-            writer.WriteLine(TapeJson.Write(new{kind="replay-complete-v1",rows=rows.Length,uncovered=rows.Count(x=>x.Verdict=="UNCOVERED"),runtime=RuntimeInformation.FrameworkDescription,platform=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString()}));
-        }
-        Console.WriteLine(TapeJson.Write(new{verdict="PASS",scenarios=CoverageScenarios.All().Length,scope="actual controller constructed coverage; not new goldens"}));return 0;
-    }
-    if(args.Length==2&&args[0]=="perception-gate-trace")
-    {
-        var rows=ControllerTests.Execute(PerceptionGateScenarios.Tower());
-        using var writer=new StreamWriter(new FileStream(args[1],FileMode.CreateNew));
-        foreach(var row in rows)writer.WriteLine(TapeJson.Write(row));
-        writer.WriteLine(TapeJson.Write(new{kind="replay-complete-v1",rows=rows.Length,uncovered=rows.Count(x=>x.Verdict=="UNCOVERED"),runtime=RuntimeInformation.FrameworkDescription,platform=RuntimeInformation.OSDescription,architecture=RuntimeInformation.ProcessArchitecture.ToString()}));
-        Console.WriteLine(TapeJson.Write(new{verdict=rows.All(x=>x.Verdict=="COVERED")?"PASS":"UNCOVERED",scope="actual Plan: supported1HP tower at1500u, primary1000u, observer2500u",rows=rows.Length}));return rows.All(x=>x.Verdict=="COVERED")?0:2;
     }
     if(args.Length==2&&args[0]=="perception-coverage-traces")
     {

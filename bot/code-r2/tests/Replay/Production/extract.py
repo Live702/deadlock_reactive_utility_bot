@@ -7,8 +7,8 @@ if args.review_repin and not args.reason:raise SystemExit('Explicit review reaso
 pins=json.loads((HERE/'source-pins.json').read_text())
 paths=set(pins['files'])-{'tests/Replay/Production/LegacyHelpers.Generated.cs'}
 if args.review_repin:paths={p for p in paths if (ROOT/p).exists()}
-paths|={p for p in ['FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.MovementReports.cs'] if (ROOT/p).exists()}
-paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception','FirstBot/Perception','FirstBot/Movement'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
+paths|={p for p in ['FirstBot/LeashingNativeController.CommonUtility.cs','FirstBot/PerceptionRange.cs','FirstBot/LeashingNativeController.MovementReports.cs'] if (ROOT/p).exists()}
+paths|={str(p.relative_to(ROOT)) for base in ['FirstBot/Decision','FirstBot/Model','src/Contracts','src/Perception','src/Utility','FirstBot/Perception','FirstBot/Movement'] for p in (ROOT/base).rglob('*.cs') if 'bin' not in p.parts and 'obj' not in p.parts}
 paths|={str(p.relative_to(ROOT)) for p in HERE.glob('*.cs') if p.name not in ('Subject.Generated.cs','LegacyHelpers.Generated.cs')}
 if args.review_repin:
  pins={'schema':'real-controller-source-pins-v2','reviewReason':args.reason,'files':{path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in sorted(paths)}}
@@ -31,7 +31,6 @@ def add(path,signature):
  body=block(path,signature);parts.append(body);manifest.append({'path':path,'signature':signature,'sha256':hashlib.sha256(body.encode()).hexdigest()})
 main='FirstBot/LeashingNativeController.cs'
 add(main,'private sealed class Actor')
-add('FirstBot/LeashingNativeController.MovementReports.cs','private static LegacyRouteContribution CaptureMovementRoute(')
 for sig in ['private static void Own(','private static void Plan(','private static void PreparePoints(','private static PositionChoice ChoosePoint(']:add(main,sig)
 for line in (ROOT/main).read_text().splitlines():
  if any(sig in line for sig in ['private static Estimate K(','private static Estimate Prior(','private static PositionEstimate OwnPosition(','private static ActivityContext Context(']):parts.append(line.strip())
@@ -42,7 +41,9 @@ for sig in ['private static void RefreshHotStove(','private static void AddHotSt
 position='FirstBot/LeashingNativeController.PositionValue.cs'
 add(position,'private static PositionShot[] CurrentPositionShots(')
 parts.append(next(l.strip() for l in (ROOT/position).read_text().splitlines() if 'private static bool PositionValueEnabled(' in l))
-for sig in ['internal static void InvalidateDelegatedGoal(','internal static void SetDelegatedThreatOverride(']:add('FirstBot/LeashingNativeController.Delegation.cs',sig)
+common='FirstBot/LeashingNativeController.CommonUtility.cs'
+body=block(common,'internal static partial class LeashingNativeController');members=body[body.index('{')+1:body.rindex('}')];parts.append(members)
+manifest.append({'path':common,'signature':'verbatim common Utility members','sha256':hashlib.sha256(members.encode()).hexdigest()})
 native='FirstBot/LeashingNativeController.NativeAim.cs'
 for sig in ['private static void RefreshNativeTarget(','private static void SetNativeEnemy(']:add(native,sig)
 # Exact utility prefix of Apply. Stop only at the movement/aim actuator boundary.
@@ -59,7 +60,7 @@ manifest.append({'path':native,'signature':'ApplyNativeInput exact utility prefi
 delegation='FirstBot/LeashingNativeController.Delegation.cs'
 body=block(delegation,'private static bool ApplyDelegatedMovement(')
 prefix=body[:body.index('        string request="NONE";')]
-parts.append(prefix+'        _ = started; _ = activeRequestBefore; _ = sinceMoveBefore; _ = hotOrderCancelled; _ = scratch; LastDelegationBoundary=new{recentStructureDamage,threatOverride,order,cancelBeforeMove=order.CancelBeforeMove(threatOverride)}; LastIntent=intent; return true;\n    }')
+parts.append(prefix+'        _ = started; _ = activeRequestBefore; _ = sinceMoveBefore; _ = hotOrderCancelled; _ = scratch; LastDelegationBoundary=new{threatOverride,order,cancelBeforeMove=order.CancelBeforeMove(threatOverride)}; LastIntent=intent; return true;\n    }')
 manifest.append({'path':delegation,'signature':'ApplyDelegatedMovement managed goal-state prefix; native actuator tail excluded','sha256':hashlib.sha256(prefix.encode()).hexdigest()})
 header='''// GENERATED exact production methods/blocks. Provider stubs are separate.
 #nullable enable
@@ -67,6 +68,7 @@ header='''// GENERATED exact production methods/blocks. Provider stubs are separ
 using System.Numerics;
 using MetaBot.Perception.Legacy;
 using Bot.Contracts;
+using Bot.Utility;
 using EntityKind=MetaBot.Decision.EntityKind;
 using NavPath=Bot.Replay.Production.Route;
 using System.Diagnostics;
@@ -89,7 +91,7 @@ internal static partial class ProductionSubject
 {
 '''
 helperParts=[]
-for path in ['FirstBot/Movement/Legacy/LegacyMovementRouteReporter.cs','FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs']:
+for path in ['FirstBot/Perception/Legacy/LegacyNativeFocusReader.cs']:
  source=(ROOT/path).read_text()
  body=source[source.index('namespace '):].split(';',1)[1]
  helperParts.append(body)
