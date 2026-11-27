@@ -37,6 +37,7 @@ internal static partial class LeashingNativeController
         internal readonly float[] CommitmentCosts=new float[9];
         internal readonly BearingBuffer Bearings=new();
         internal readonly AimShotTelemetry AimTelemetry=new(); // n7-aim-telemetry
+        internal readonly KillConfirmCandidate[] KillConfirmCandidates=new KillConfirmCandidate[64];internal int KillConfirmCount;internal uint KillConfirmLife;internal bool KillConfirmWeaponVerified;internal readonly KillConfirmEpisode KillConfirmEpisode=new();internal KillConfirmChoice KillConfirmCurrent;internal int KillConfirmCurrentTick=-1;internal uint KillConfirmCurrentLife;internal long KillConfirmAudit; // n7-kill-confirm
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
         internal long HotDamageRecordCalls;
@@ -148,7 +149,7 @@ internal static partial class LeashingNativeController
         var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
-            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
+            {var w=pair.Value;if(KillConfirmEnabled)a.KillConfirmWeaponVerified=float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0&&w.m_iBullets>=1&&float.IsFinite(w.m_flCycleTime)&&w.m_flCycleTime>0&&float.IsFinite(w.m_flRange)&&w.m_flRange>0;/* n7-kill-weapon */if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0)a.Bullet=w.m_flBulletDamage;if(w.m_flCycleTime>0)a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;a.WeaponBound=true;break;}
         a.Scene.WeaponDamage=Prior(a.Bullet);
     }
     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
@@ -194,6 +195,7 @@ internal static partial class LeashingNativeController
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
+        CaptureKillConfirmPlan(a,frame); // n7-kill-confirm
         RefreshHotStove(a,pawn);
         var currentField=Fields.At(self,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
         a.Scene.Threat=currentField.UnknownThreats==0?currentField.ExpectedDamage:default; // partial admitted sums are not complete exposure
@@ -450,6 +452,7 @@ internal static partial class LeashingNativeController
         if(LeashAiGuard.NativeAim)ObserveNativeEvent(e);
         if(!Enabled||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} damage||damage.HealthLost<=0)return;
         var victimEntity=damage.Victim;uint victim=victimEntity?.EntityHandle??0,attacker=damage.Attacker?.EntityHandle??0;
+        if(Actors.TryGetValue(attacker,out var finisher))KillConfirmDamage(finisher,victim,damage.HealthLost,damage.HealthBefore); // n7-kill-confirm
         if(Actors.TryGetValue(victim,out var own))
         {
             RecordStructureDamage(own,damage.Attacker);

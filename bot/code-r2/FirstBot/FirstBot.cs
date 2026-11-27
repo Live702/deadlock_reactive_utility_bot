@@ -374,6 +374,7 @@ public sealed partial class FirstBot : N5PluginBase
                 try{PolicyPerception.Flush(true);}catch(Exception error){EvidenceJournalWorker.Invalidate("final audit flush: "+error.Message);}
                 if(LeashingNativeController.Enabled)LeashingNativeController.Finish();
                 if(LeashingNativeController.Enabled)LeashingNativeController.FinishAimTelemetry(); // n7-aim-telemetry
+                if(LeashingNativeController.Enabled)LeashingNativeController.FinishKillConfirm(); // n7-kill-confirm
                 shutdownComplete=EvidenceJournalWorker.DrainForQuit();
             }
             catch(Exception error){Console.WriteLine("N5_EVIDENCE_INVALID shutdown drain: "+error.Message);}

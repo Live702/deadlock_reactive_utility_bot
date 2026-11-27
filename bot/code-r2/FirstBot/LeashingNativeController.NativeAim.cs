@@ -16,6 +16,7 @@ internal static partial class LeashingNativeController
     {
         if(a.NativeAdmissionTick==tick)return;a.NativeAdmissionTick=tick;a.NativeChosen=0;
         a.Scene.Tick=tick;a.Scene.SetTargets([]);
+        if(KillConfirmEnabled){RefreshKillConfirmTarget(a,pawn,tick);return;} // n7-kill-confirm
         if(a.Activity==ActivityKind.RetreatHeal||a.Focus==0||CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} target)return;
         a.NativeCandidate[0]=target;
         var frame=PolicyPerception.Capture(pawn,a.NativeCandidate,"native-aim-utility-target",requireSelfShot:true);
@@ -172,6 +173,7 @@ internal static partial class LeashingNativeController
             if(e.Caster is{} caster&&Actors.TryGetValue(caster.EntityHandle,out var a))
             {
                 if(e.Event==EModifierEvent.GunFired)a.NativeGunFired++;
+                if(e.Event==EModifierEvent.GunFired)KillConfirmShot(a); // n7-kill-confirm
                 uint recipient=e.Target?.EntityHandle??0;
                 if(e.Event==EModifierEvent.GunFired)EmitAimObservation(a,true,GlobalVars.TickCount,recipient); // n7-aim-telemetry
                 Span<float> values=stackalloc float[3]{(float)e.Event,a.NativeChosen&65535,a.NativeChosen>>16};
