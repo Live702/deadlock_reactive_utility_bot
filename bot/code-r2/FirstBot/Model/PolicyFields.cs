@@ -1,6 +1,6 @@
 namespace MetaBot.Model;
 [Flags]
-public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleResources=8192,VisibleStructureTarget=16384,StructureWindup=32768 }
+public enum PolicyField { None=0,Position=1,Team=2,Kind=4,Alive=8,Lane=16,Dormant=32,AttackEligibility=64,StructureRange=128,StructureIdentity=256,SoulObservation=512,SelfLineOfFire=1024,ScoreboardFarm=2048,HeroResources=4096,VisibleResources=8192,VisibleStructureTarget=16384,StructureWindup=32768,ExactHeroResources=65536 }
 public static class PolicyFields
 {
     public static int? VisibleHealthIfAdmitted(ObservedEntity entity)
@@ -20,8 +20,9 @@ public static class PolicyFields
             StructureType=f.HasFlag(PolicyField.StructureIdentity)?e.StructureType:null,
             Soul=f.HasFlag(PolicyField.SoulObservation)?e.Soul:null,
             SelfLineOfFire=f.HasFlag(PolicyField.SelfLineOfFire) && v.SelfLineOfFire,
-            VisibleHealth=f.HasFlag(PolicyField.VisibleResources)&&e.Kind!="EnemyHero"?e.VisibleHealth:null,VisibleMaximumHealth=f.HasFlag(PolicyField.VisibleResources)&&e.Kind!="EnemyHero"?e.VisibleMaximumHealth:null,
+            VisibleHealth=f.HasFlag(PolicyField.VisibleResources)&&(e.Kind!="EnemyHero"||f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire)?e.VisibleHealth:null,VisibleMaximumHealth=f.HasFlag(PolicyField.VisibleResources)&&(e.Kind!="EnemyHero"||f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire)?e.VisibleMaximumHealth:null,
             VisibleHealthFraction=f.HasFlag(PolicyField.VisibleResources)?e.VisibleHealthFraction:null,
+            HeroHealthSample=f.HasFlag(PolicyField.VisibleResources)&&f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.HeroHealthSample:null,
             StructureTargetsSelf=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTargetsSelf:null,StructureTankedByFriendly=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTankedByFriendly:null,
             StructureWindup=f.HasFlag(PolicyField.StructureWindup)?e.StructureWindup:null,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,

@@ -12,8 +12,15 @@ internal static class NativeLeashObservation
             if(fact.Kind=="EnemyHero")
             {
                 // n2 22.43.09: self OR team-shared sighting may grant only a 10% bin; developer interpretation of USER vision ruling.
-                int max=entity.GetMaxHealth();float? fraction=max>0?Math.Clamp(MathF.Round((float)entity.Health/max*10,MidpointRounding.AwayFromZero)/10,0,1):null;
-                fact=fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction}; // 10% bins, not exact private max HP
+                var sample=HeroFinisherAdmission.Enabled?HeroHealthBinding.Read(entity):null;
+                // Preserve the existing OFF path. The flagged schema path never
+                // falls back to an enemy GetMaxHealth when identity/read fails.
+                int max=HeroFinisherAdmission.Enabled?sample?.Max??0:entity.GetMaxHealth();
+                int hp=HeroFinisherAdmission.Enabled?sample?.Hp??0:entity.Health;
+                float? fraction=max>0?Math.Clamp(MathF.Round((float)hp/max*10,MidpointRounding.AwayFromZero)/10,0,1):null;
+                var exact=evidence.Fields.HasFlag(PolicyField.ExactHeroResources)&&evidence.SelfLineOfFire?sample:null;
+                fact=exact is{} values?fact with {VisibleHealth=values.Hp,VisibleMaximumHealth=values.Max,VisibleHealthFraction=fraction,HeroHealthSample=values}
+                    :fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction,HeroHealthSample=null}; // shared sight grants only the existing 10% bin
             }
             else if(fact.Kind is "Trooper" or "Structure")fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
         }

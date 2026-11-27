@@ -11,12 +11,13 @@ internal static partial class LeashingNativeController
 {
     private static ulong nextTradeIdentity,tradeMatchGeneration=1;
     private static TimePoint TradeNow()=>new(new(DeadworksManaged.Api.GlobalVars.TickCount),new(DeadworksManaged.Api.GlobalVars.CurTime),default);
-    private static void ResetTowerTradeEpoch(){if(TowerTradeEnabled)tradeMatchGeneration=checked(tradeMatchGeneration+1);}
+    private static void ResetTowerTradeEpoch(){if(TradeCaptureEnabled)tradeMatchGeneration=checked(tradeMatchGeneration+1);}
     private static readonly bool TowerTradeEnabled=Environment.GetEnvironmentVariable("N5_TOWER_TRADE_FIX")=="1";
+    private static bool TradeCaptureEnabled=>TowerTradeEnabled||HeroFinisherAdmission.Enabled;
     private static readonly int TradeGameBuild=ReadTradeBuild();
     private static int ReadTradeBuild()
     {
-        if(Environment.GetEnvironmentVariable("N5_TOWER_TRADE_FIX")!="1")return 0;
+        if(!TradeCaptureEnabled)return 0;
         if(!int.TryParse(Environment.GetEnvironmentVariable("N5_TOWER_TRADE_GAME_BUILD"),out int build)||build<=0)
             throw new InvalidOperationException("Tower trade requires explicit N5_TOWER_TRADE_GAME_BUILD provenance pin");
         return build;
@@ -24,6 +25,13 @@ internal static partial class LeashingNativeController
     private sealed class TradeState
     {
         internal readonly MatchId Match=new(tradeMatchGeneration);internal readonly BotId Identity=new(++nextTradeIdentity);internal ulong Observation;
+        internal readonly Bot.Perception.HeroKillConfirmation HeroKills=new();
+        internal readonly Bot.Perception.HeroFinisherPerception HeroForecast=new();
+        internal readonly Bot.Perception.HeroMotionPerception HeroMotion=new();
+        internal readonly List<Bot.Perception.TowerCover> HeroCovers=[];
+        internal readonly HeroFinisherPolicy HeroPolicy;
+        internal TowerTradeDecision? HeroDecision;internal bool HeroOwnsQuerySlot;
+        internal long HeroConfirmedKills,HeroPrimaryAccepted,HeroPrimaryRejected;
         internal readonly TowerTradePolicy Policy;
         internal readonly Dictionary<uint,EntityRef> Ids=[];
         internal readonly List<TradeDamageObservation> Events=[];
@@ -38,6 +46,7 @@ internal static partial class LeashingNativeController
         internal TradeState(Actor actor)
         {
             var p=actor.Scene.TargetUtility!;
+            HeroPolicy=new(new(Enabled:HeroFinisherAdmission.Enabled));
             Policy=new(new(Enabled:true,UnknownHpOutcome:p.UnknownOutcome,UnknownTankDps:p.UnknownDamage,
                 HealthCurveScale:p.HealthCurveScale,TowerBias:actor.Scene.TargetWeights.Tower,
                 DistancePenalty:actor.Scene.TargetWeights.DistancePenalty,TowerExposureWeight:p.TowerExposureWeight));
@@ -52,7 +61,7 @@ internal static partial class LeashingNativeController
     private static BotSession TradeActor(Actor a)=>new(a.Trade!.Match,a.Trade!.Identity,new(1),new(a.Life));
     private static void RecordTradeObservation(Actor a,float incoming,float outgoing,float tower,bool confirmedKill=false)
     {
-        if(!TowerTradeEnabled)return;
+        if(!TradeCaptureEnabled)return;
         a.Trade??=new(a);
         if(a.Trade.Events.Count>=1024){a.Trade.Complete=false;return;}
         a.Trade.Events.Add(new(TradeActor(a),new(++a.Trade.NextEvent),TradeNow(),new(incoming),new(outgoing),new(tower),confirmedKill));
@@ -80,7 +89,7 @@ internal static partial class LeashingNativeController
     }
     private static void FinishTowerTrade()
     {
-        if(!TowerTradeEnabled)return;
+        if(!TradeCaptureEnabled)return;
         foreach(var a in Actors.Values)if(a.Trade is{} s)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_TOWER_TRADE_FEED_SUMMARY",new{actor=a.Handle,life=a.Life,
                 s.Frames,s.IncompleteInputs,s.IncompleteDecisions,s.Recoveries,s.ConfirmedKills,s.PrimaryTowerDamageAccepted,s.PrimaryTowerDamageRejected,s.TowerShotEvents,
@@ -91,11 +100,12 @@ internal static partial class LeashingNativeController
     {
         if(TradeGameBuild==0)return new(true,default,-5,0,0,0,0,0,0,0,null,false,false,"PinnedGameBuildRequired");
         var observation=CaptureTowerTrade(a,frame,eye,grounded);var state=a.Trade!;var now=TradeNow();
-        var decision=state.Policy.ChoosePressure(observation);
+        var decision=TowerTradeEnabled?state.Policy.ChoosePressure(observation):new TowerTradeDecision(false,default,0,0,0,0,0,0,0,0,null,false,false,"TowerTradeDisabled");
+        if(HeroFinisherAdmission.Enabled)ApplyHeroDecision(a,state.HeroPolicy.Choose(observation),observation);
         bool incomplete=decision.Reason=="IncompleteDamageEvidence";
         if(incomplete)state.IncompleteDecisions++;else if(state.WasIncomplete)state.Recoveries++;
         state.WasIncomplete=incomplete;state.Events.Clear();state.Complete=true;
-        a.Scene.PressureOverrideEnabled=true;a.Scene.PressureOverrideTarget=0;a.Scene.PressureOverrideRank=decision.Rank;
+        a.Scene.PressureOverrideEnabled=TowerTradeEnabled;a.Scene.PressureOverrideTarget=0;a.Scene.PressureOverrideRank=decision.Rank;
         if(decision.Target.HasValue)
             foreach(var pair in state.Ids)if(pair.Value==decision.Target.Value){a.Scene.PressureOverrideTarget=pair.Key;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_TOWER_TRADE_DECISION",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,

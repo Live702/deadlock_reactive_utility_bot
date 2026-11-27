@@ -54,6 +54,13 @@ internal static partial class LeashingNativeController
         }
         return state.Forecast.Forecast(TradeActor(a),state.Identify(a,target.Handle),now.Simulation.Value,self,target.Position,a.Dps,covers,(from,to)=>
         {
+            return QueryTradeEscape(a,from,to);
+        });
+    }
+    private static EscapeRoute? QueryTradeEscape(Actor a,Vector3 from,Vector3 to,bool hero=false)
+    {
+        var state=a.Trade!;var now=TradeNow();
+        if(!hero&&state.HeroOwnsQuerySlot)return null;
             // A perception query, never a movement-backend route. Extra snap <=1/frame;
             // shared GlobalNav still owns the1 FindPath/frame and retreat-priority cap.
             if(now.Simulation.Value-state.LastForecastQuery<.5||LastTowerForecastSnapTick==now.Tick.Value)return null;
@@ -63,6 +70,6 @@ internal static partial class LeashingNativeController
             var path=GlobalNav.FindPath(from,end,hull:0,allowPartial:false);
             if(path is null)return null;
             return new EscapeRoute(path.Waypoints.Select(w=>w.Position).Prepend(from).ToArray(),path.Length,true);
-        });
     }
+
 }

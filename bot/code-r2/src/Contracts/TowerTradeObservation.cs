@@ -8,6 +8,8 @@ public sealed record TradeTargetObservation(EntityRef Entity, Fact<EntityKind> K
     Fact<Seconds> ApproachTime, Fact<Seconds> EscapeTime, Fact<bool> SafeExit,
     Fact<Seconds> TargetAvailableFor, Fact<Fraction> HitProbability, Fact<bool> KillModelComplete)
 {
+    public Fact<Seconds>? AttackLatency {get;init;}
+    public Fact<Hp>? TargetMaximumHealth {get;init;}
     // Optional post-mitigation damage-rate forecast; separate from shot accuracy.
     public Fact<HpPerSecond>? EffectiveDpsLower {get;init;}
     public Fact<Fraction>? DamageModelConfidence {get;init;}

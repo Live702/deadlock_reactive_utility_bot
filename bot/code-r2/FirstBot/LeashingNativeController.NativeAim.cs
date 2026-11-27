@@ -25,7 +25,7 @@ internal static partial class LeashingNativeController
     private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
-        ExpireUtilityTarget(a);
+        ExpireUtilityTarget(a);ExpireHeroIntent(a);
         RefreshNativeTarget(a,pawn,tick);
         var chosen=a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
