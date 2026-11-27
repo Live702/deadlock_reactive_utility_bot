@@ -1,5 +1,13 @@
 using System.Text.Json;
+using MetaBot.Decision.Activities;
+using MetaBot.Decision.Selection;
 namespace Bot.Replay;
+public sealed record ReplayRow(string Schema, string Run, uint Actor, uint Life, int Tick,
+    int Phase, int Ordinal, string Verdict, string[] MissingInputs,
+    SelectionResult? Selection, LeashCommand? Intent, ScoredOption[] Scores,
+    ActivityOutcome? Outcome, Channel Released, long Faults, JsonElement? Controller = null);
+
+
 public sealed record ComparisonResult(string Verdict, long ComparedRows, long CoveredRows, long UncoveredRows,
     long? FirstDifferenceLine = null, string? Difference = null, string? Left = null, string? Right = null);
 public static class Comparison

@@ -1,0 +1,12 @@
+{
+  "schema": "production-controller-source-pins-v1",
+  "baseline": "60e202b4b50530f11f8c5b5b2752ce10ac657417",
+  "files": {
+    "FirstBot/LeashingNativeController.cs": "94b37c90d28719287d6106fbc92448765ac6aeb15f2cd79c8c60bccd0a45d715",
+    "FirstBot/LeashingNativeController.Structures.cs": "a3c181f6613f33ad5373bd1fc05195ba243fc176bb512c1b8b7b3059b5a22b67",
+    "FirstBot/LeashingNativeController.HotStove.cs": "e4264b7a8f0fd36f0827d64e8b0fce2780931fc80292d909aaa51be930373da1",
+    "FirstBot/LeashingNativeController.NativeAim.cs": "bf5d748135f460e41ab3f245a08faaad2df3a231a19c132137576c0d11f3d45d",
+    "FirstBot/LeashingNativeController.Delegation.cs": "b9ea0f3444a93e8ff7499a948613b1e005dc52170bc28edf32a09b4671f11e7e",
+    "FirstBot/LeashingNativeController.PositionValue.cs": "a825ae99da8d24fe3e43779d3751ebb57f20802463f8526d449b5c785c800173"
+  }
+}

@@ -5,6 +5,10 @@ from pathlib import Path
 import re,hashlib,json,subprocess
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
+pins=json.loads((HERE/'source-pins.json').read_text())
+for path,expected in pins['files'].items():
+    actual=hashlib.sha256((ROOT/path).read_bytes()).hexdigest()
+    if actual!=expected:raise SystemExit('UNREVIEWED SOURCE HASH DRIFT: '+path)
 parts=[];manifest=[]
 def add(path,signature):
     source=(ROOT/path).read_text();start=source.index(signature);opening=source.index('{',start)
@@ -42,6 +46,6 @@ namespace Bot.Replay.ExecutorIndependence;
 internal static partial class Subject
 {
 '''+ '\n\n'.join(parts)+'\n}\n'
-(HERE/'Subject.Generated.cs').write_text(text)
-(HERE/'source-manifest.json').write_text(json.dumps({'schema':'executor-source-manifest-v1','head':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'methods':manifest},indent=2)+'\n')
-print('Exact-source extraction:',len(manifest),'methods/blocks')
+if (HERE/'Subject.Generated.cs').read_text()!=text:
+    raise SystemExit('UNREVIEWED GENERATED SUBJECT DRIFT; explicit reviewed re-pin required')
+print('Verified pinned exact-source extraction:',len(manifest),'methods/blocks')
