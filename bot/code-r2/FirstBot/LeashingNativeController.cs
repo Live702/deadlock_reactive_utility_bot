@@ -182,7 +182,7 @@ internal static partial class LeashingNativeController
     {
         Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
         foreach(int category in (EndingContentEnabled?new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Barrack,NativeCandidateInventory.Building,NativeCandidateInventory.Patron,NativeCandidateInventory.MidBoss}:new[]{NativeCandidateInventory.Hero,NativeCandidateInventory.Trooper,NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker}))
-            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||EndingContentEnabled&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
+            foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||EndingContentEnabled&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
         a.Candidates.Sort((x,y)=>{
@@ -205,7 +205,7 @@ internal static partial class LeashingNativeController
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
             var original=a.Admitted[fact.Handle];
-            bool tower=fact.Kind==EntityKind.Structure||EndingContentEnabled&&fact.Kind==EntityKind.Neutral&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
+            bool tower=fact.Kind==EntityKind.Structure||EndingContentEnabled&&fact.Kind==EntityKind.Neutral&&original.Fields.HasFlag(PolicyField.StructureIdentity)&&original.StructureRole=="mid-boss",hero=fact.Kind==EntityKind.Hero,trooper=fact.Kind==EntityKind.Trooper;
             if(!tower&&!hero&&!trooper)continue;if(trooper&&fact.Team==a.Team&&!groundedHandles.Contains(fact.Handle))continue;if(tower&&original.StructureRole!="guardian"&&!(EndingContentEnabled&&a.PhaseDecision?.IsUnlocked(Bot.Contracts.PhaseOption.BaseAssault)==true&&original.StructureRole is "barrack" or "shrine" or "patron" or "mid-boss"))continue;
             float dps=tower?(EndingContentEnabled&&original.StructureRole=="shrine"?0:116):hero?a.Dps:25,range=tower?MathF.Max(1300,MathF.Max(original.StructureRange??0,StructureSafetyObserver.RuntimeGuardianRange()??0))+100:hero?a.Range:700;
             bool targetAdmitted=original.Fields.HasFlag(PolicyField.VisibleStructureTarget);
@@ -347,9 +347,9 @@ internal static partial class LeashingNativeController
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
         {
             var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus);
-            if(seen is{Alive:true})
+            if(seen is{Alive:true}&&(!EndingContentEnabled||EndingAttackAdmission.AllowsFocus(seen)))
             {
-                var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:LeashTargetClass.Hero;
+                var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:seen.Kind=="NeutralUnit"?LeashTargetClass.Objective:LeashTargetClass.Hero;
                 var hp=PolicyFields.VisibleHealthIfAdmitted(seen) is{} raw?Estimate.From(raw,SourceId.Admission):default;
                 Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,PerceptionRange.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
                 a.Scene.SetTargets(current);
@@ -516,7 +516,8 @@ internal static partial class LeashingNativeController
             var h=Header(own,TraceRowType.Damage,flags:4) with {Target=attacker,Valid=3};Trace?.Append(in h,incoming);
         }
         if(Actors.TryGetValue(attacker,out var actor))
-        {bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;
+        {
+            ObserveEndingDamage(actor,damage.Victim,damage.HealthBefore,damage.HealthLost);bool tower=damage.Victim?.Schema is Schema.CNPC_TrooperBoss;
             if(TradeCaptureEnabled&&(tower||actor.Admitted.TryGetValue(victim,out var hit)&&hit.Kind=="EnemyHero"))RecordTradeObservation(actor,0,damage.HealthLost,tower?damage.HealthLost:0);
             if(TowerTradeEnabled)ObserveTradeLethal(actor,victim,tower,damage.HealthBefore,damage.HealthLost);
             ObserveHeroFinisherDamage(actor,victimEntity,damage);

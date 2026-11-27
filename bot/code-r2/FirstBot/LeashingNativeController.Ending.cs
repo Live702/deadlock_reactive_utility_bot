@@ -13,15 +13,18 @@ internal static partial class LeashingNativeController
     private static readonly bool EndingContentEnabled=Environment.GetEnvironmentVariable("N5_ENDING_CONTENT")=="1";
     private sealed class EndingState
     {
+        internal uint Life;
         internal int NextReceipt;
+        internal readonly Dictionary<uint,(int? Phase,int? State,bool? Damageable,bool? Pit,bool? Alive)> NativeStates=new();
         internal uint LastObjective;
         internal readonly Dictionary<uint,(int Until,string Reason)> RouteRefusals=new();
     }
 
     static partial void CollectEndingPhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
-        if(!EndingContentEnabled||!gate.IsUnlocked(PhaseOption.BaseAssault)||a.PhaseObservation is not{} phase)return;
+        if(!EndingContentEnabled||!a.Scene.Self.HasValue||!a.SelfPoseKnown||!gate.IsUnlocked(PhaseOption.BaseAssault)||a.PhaseObservation is not{} phase)return;
         var state=a.Ending;
+        if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.NextReceipt=0;}
         var sit=new EndingSituation(phase.Envelope,true,a.Team,World(a.Scene.Self.Value),
             a.Scene.Health.TryValue(out float hp)?hp:float.NaN,
             a.Scene.MaximumHealth.TryValue(out float maximum)?maximum:float.NaN,a.Range,a.Dps,
@@ -34,12 +37,24 @@ internal static partial class LeashingNativeController
         int considered=0;
         foreach(var seen in frame.AdmittedEntities)
         {
-            if(seen.Kind!="Structure"&&seen.Kind!="NeutralUnit"||seen.Team==a.Team||seen.StructureRole is not("barrack" or "shrine" or "patron" or "mid-boss"))continue;
+            if(!seen.Fields.HasFlag(PolicyField.StructureIdentity)||seen.Kind!="Structure"&&seen.Kind!="NeutralUnit"||seen.Team==a.Team||seen.StructureRole is not("barrack" or "shrine" or "patron" or "mid-boss"))continue;
             if(state.RouteRefusals.TryGetValue(seen.Handle,out var refusal)&&GlobalVars.TickCount<refusal.Until)continue;
             var raw=seen.Fields.HasFlag(PolicyField.EndingObjective)?seen.EndingObjective:null;
+            if(raw is not null)
+            {
+                var observed=(raw.Phase,raw.AliveState,raw.Damageable,raw.OwnPitEligible,seen.Alive);
+                if(!state.NativeStates.TryGetValue(seen.Handle,out var previous)||previous!=observed)
+                {
+                    state.NativeStates[seen.Handle]=observed;
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_NATIVE_OBSERVATION",new{actor=a.Handle,life=a.Life,
+                        tick=GlobalVars.TickCount,frame=frame.AuditId,target=seen.Handle,role=seen.StructureRole,
+                        raw.Phase,raw.AliveState,raw.Damageable,raw.Transitioning,raw.OwnPitEligible,seen.Alive,
+                        source="current field-scoped own sight; body retained; no inferred core binding or final victory"});
+                }
+            }
             var kind=seen.StructureRole switch{"barrack"=>EndingObjectiveKind.BaseGuardian,"shrine"=>EndingObjectiveKind.Shrine,
                 "mid-boss"=>EndingObjectiveKind.MidBoss,_=>raw?.Phase==1?EndingObjectiveKind.PatronPit:EndingObjectiveKind.Patron};
-            bool ownSeen=seen.Fields.HasFlag(PolicyField.EndingObjective)&&seen.SelfLineOfFire;
+            bool ownSeen=seen.Fields.HasFlag(PolicyField.EndingObjective)&&seen.Fields.HasFlag(PolicyField.SelfLineOfFire)&&seen.SelfLineOfFire;
             var objective=new EndingObjective(new(new(seen.Handle),new(1),a.UtilityMatch),seen.Team,kind,World(seen.Position),
                 seen.Fields.HasFlag(PolicyField.Position),seen.Alive,ownSeen,raw?.Damageable,raw?.Transitioning??false,raw?.OwnPitEligible,
                 seen.Fields.HasFlag(PolicyField.VisibleResources)?seen.VisibleHealth:null);
@@ -54,9 +69,27 @@ internal static partial class LeashingNativeController
         {
             state.NextReceipt=GlobalVars.TickCount+64;state.LastObjective=bestBase.Available?(uint)bestBase.Objective.Id.Value:0;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_OPTIONS",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
-                phase=gate.Phase.ToString(),considered,baseOffer=bestBase,midOffer=bestMid,
+                decision=a.Decision+1,phase=gate.Phase.ToString(),considered,baseOffer=bestBase,midOffer=bestMid,
                 scope="FAB ENDING additions only; native transitions/outcomes are observed, never forced; focus/fire is current-qualified intent, not shot or victory proof"});
         }
+    }
+
+
+    private static void ObserveEndingDamage(Actor actor,CBaseEntity? victim,float before,float lost)
+    {
+        if(!EndingContentEnabled||victim is not{IsValid:true})return;
+        string? kind=victim.Schema switch
+        {
+            DeadworksManaged.Game.Schema.CNPC_BarrackBoss=>"base-guardian",
+            DeadworksManaged.Game.Schema.CNPC_Boss_Tier3=>"patron-body",
+            DeadworksManaged.Game.Schema.CNPC_MidBoss=>"mid-boss",
+            DeadworksManaged.Game.Schema.CCitadel_Destroyable_Building=>"shrine",_=>null
+        };
+        if(kind is null)return;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_APPLIED_DAMAGE",new{actor=actor.Handle,life=actor.Life,
+            tick=GlobalVars.TickCount,target=victim.EntityHandle,kind,before,lost,
+            utilityNamed=actor.Focus==victim.EntityHandle,activity=actor.Activity.ToString(),policyInput=false,
+            scope="native owned-attacker health-loss event; not a request, kill, phase transition or match-end certificate"});
     }
 
     private static void OfferEnding(Actor a,PolicyFrame frame,EndingState state,EndingCandidate candidate,PhaseOption option,ActivityKind kind)

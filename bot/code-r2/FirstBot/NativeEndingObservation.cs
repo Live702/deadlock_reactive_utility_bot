@@ -25,8 +25,11 @@ internal static class NativeEndingObservation
                 pit=observer.ModifierProp?.HasModifierState(EModifierState.InTier3Phase2BossPit);
             }
             if(entity.Schema is Schema.CCitadel_Destroyable_Building shrine)
-                fact=fact with{Alive=shrine.m_bActive&&!shrine.m_bDestroyed&&shrine.m_nBuildingHealth>0,
-                    VisibleHealth=shrine.m_nBuildingHealth};
+            {
+                int health=shrine.m_nBuildingHealth;bool destroyed=shrine.m_bDestroyed;
+                fact=fact with{Alive=destroyed?false:health>0?true:null,VisibleHealth=health};
+                damageable=damageable is{} canDamage?canDamage&&shrine.m_bActive&&!destroyed&&health>0:null;
+            }
             return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit)};
         }
         catch(Exception error)

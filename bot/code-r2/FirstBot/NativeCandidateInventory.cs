@@ -22,7 +22,14 @@ internal static class NativeCandidateInventory
     {
         // The same ordered native class/designer groups as the legacy scan.
         var schema=entity.Schema;
-        if(NativeEndingObservation.Enabled&&schema is Schema.CNPC_MidBoss)return MidBoss;
+        if(NativeEndingObservation.Enabled)
+        {
+            if(schema is Schema.CNPC_MidBoss)return MidBoss;
+            if(schema is Schema.CNPC_TrooperBoss)return Guardian;
+            if(schema is Schema.CNPC_Boss_Tier2)return Walker;
+            if(schema is Schema.CNPC_BarrackBoss)return Barrack;
+            if(schema is Schema.CNPC_Boss_Tier3)return Patron;
+        }
         if(entity is CNPC_Trooper || schema is Schema.CNPC_Trooper)return Trooper;
         if(entity is CCitadelPlayerPawn || schema is Schema.CCitadelPlayerPawn)return Hero;
         if(schema is Schema.CNPC_TrooperBoss)return Guardian;
@@ -40,7 +47,6 @@ internal static class NativeCandidateInventory
         scan.Clear();
         void Add(IEnumerable<CBaseEntity> entities,int category)
         {foreach(var entity in entities)if(entity.IsValid)scan.Observe(entity.EntityHandle,category);}
-        if(NativeEndingObservation.Enabled)Add(GameEntities.OfType<Schema.CNPC_MidBoss>().Select(s=>s.Entity).OfType<CBaseEntity>(),MidBoss);
         // Reverse ordered groups preserve the first legacy category when a class overlaps.
         Add(Entities.ByDesignerName("citadel_pickup_gold"),Pickup);
         Add(Entities.ByDesignerName("citadel_item_punchable_gold"),Punchable);
@@ -49,6 +55,14 @@ internal static class NativeCandidateInventory
         Add(Entities.ByDesignerName("destroyable_building"),Building);
         Add(StructureIdentityInventory.For(2),Barrack);Add(StructureIdentityInventory.For(1),Walker);Add(StructureIdentityInventory.For(0),Guardian);
         Add(Entities.ByClass<CCitadelPlayerPawn>(),Hero);Add(Entities.ByClass<CNPC_Trooper>(),Trooper);
+        if(NativeEndingObservation.Enabled)
+        {
+            // Explicit objective identity wins an inherited Trooper match, in
+            // both lifecycle classification and audit reconstruction.
+            Add(StructureIdentityInventory.For(0),Guardian);Add(StructureIdentityInventory.For(1),Walker);
+            Add(StructureIdentityInventory.For(2),Barrack);Add(StructureIdentityInventory.For(3),Patron);
+            Add(GameEntities.OfType<Schema.CNPC_MidBoss>().Select(s=>s.Entity).OfType<CBaseEntity>(),MidBoss);
+        }
     }
     internal static void Prime()
     {

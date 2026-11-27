@@ -25,7 +25,7 @@ public static class PolicyFields
             HeroHealthSample=f.HasFlag(PolicyField.VisibleResources)&&f.HasFlag(PolicyField.ExactHeroResources)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.HeroHealthSample:null,
             StructureTargetsSelf=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTargetsSelf:null,StructureTankedByFriendly=f.HasFlag(PolicyField.VisibleStructureTarget)?e.StructureTankedByFriendly:null,
             StructureWindup=f.HasFlag(PolicyField.StructureWindup)?e.StructureWindup:null,
-            EndingObjective=f.HasFlag(PolicyField.EndingObjective)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.EndingObjective:null,
+            EndingObjective=f.HasFlag(PolicyField.EndingObjective)&&f.HasFlag(PolicyField.SelfLineOfFire)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.EndingObjective:null,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,
             FieldSources=e.FieldSources,Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
     }
