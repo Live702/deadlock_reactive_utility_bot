@@ -37,6 +37,7 @@ internal static partial class LeashingNativeController
         internal readonly Dictionary<uint,ObservedEntity> Admitted=new(256);
         internal readonly Dictionary<uint,int> RoamingProducerRanks=new(12);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
+        internal readonly List<LaneStructure> RetreatStructures=[];internal readonly List<uint> RetreatSelfAggro=[];internal float NextRetreatSafetyReceipt;
         internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[9];internal readonly PositionScore[] PositionTrace=new PositionScore[9];
         internal readonly float[] ActivityTerms=new float[32*ActivityTraceTermCount]; // schema IDs1001..1009
         internal readonly uint[] ActivityApproximate=new uint[32];
@@ -361,9 +362,10 @@ internal static partial class LeashingNativeController
             a.CommitmentCosts[i]=ongoing?GoalCommitment.Cost(pawn.Position,at,a.CommittedGoal,a.NetProfile.DamageScoreWeight*a.Dps):0;
             if(attractor.TryValue(out float withNet))attractor=Estimate.From(withNet-a.CommitmentCosts[i],SourceId.Utility,estimated:true);
             a.Positions[i]=candidate with {Attractor=attractor};
-            scoring[i]=a.Positions[i] with {RetiredByUtility=candidate.Point.HasValue&&!IsCommonGoalCandidate(a,purpose,at)};
+            scoring[i]=a.Positions[i] with {RetiredByUtility=candidate.Point.HasValue&&!IsCommonGoalCandidate(a,purpose,at),StructureUnsafe=RetreatStructureSafeEnabled&&purpose==2&&candidate.Point.HasValue&&!RetreatStructureSafety.Allows(pawn.Position,at,a.RetreatStructures)};
         }
         var choice=PositionalScorer.Choose(scoring,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
+        if(RetreatStructureSafeEnabled&&purpose==2)choice=EnsureRetreatStructureSafe(a,pawn,choice);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
