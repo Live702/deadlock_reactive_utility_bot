@@ -127,7 +127,7 @@ class GateTests(unittest.TestCase):
         before, after = run(), run()
         before['frame'].update(maximum=55, over15_6=3, longestHitchRun=1)
         after['frame'].update(maximum=50, over15_6=2, longestHitchRun=1)
-        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'REVIEW_REQUIRED')
+        self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'NO_AUTOMATIC_BLOCKER')
         after['frame']['maximum'] = 56
         self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
         after['frame'].update(maximum=50, over15_6=4)
@@ -135,11 +135,11 @@ class GateTests(unittest.TestCase):
         after['frame'].update(over15_6=3, longestHitchRun=4)
         self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
 
-    def test_p95_regression_over_one_ms_blocks_under_absolute_bar(self):
+    def test_removed_p95_relative_rule_and_new_p99_bar(self):
         before, after = run(), run()
-        after['frame']['p95'] = 3.001
+        after['frame'].update(p95=3.001, p99=7.08)
         self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'BLOCKER')
-        after['frame']['p95'] = 3
+        after['frame']['p99'] = 7.07
         self.assertEqual(g.compare(before, after, 'post-landing')['status'], 'NO_AUTOMATIC_BLOCKER')
 
     def test_unknown_share_ten_point_boundary(self):
@@ -242,6 +242,20 @@ class GateTests(unittest.TestCase):
             self.assertIn('output exists', result.stdout)
             self.assertEqual(output.read_text(), 'retained evidence\n')
 
+
+
+class AmendedFrameTests(unittest.TestCase):
+    def test_smoke_does_not_inherit480s_hitch_allowance(self):
+        before, after = run(), run()
+        before['frame'].update(maximum=55, over15_6=3, longestHitchRun=1)
+        after['frame'].update(maximum=20, over15_6=1, longestHitchRun=1)
+        self.assertEqual(g.compare(before, after, 'post-landing', seconds=60)['status'], 'BLOCKER')
+    def test_hitch_allowance_scales_by_actual_window_with_floor_and_minimum(self):
+        before, after = run(), run()
+        after['frame'].update(maximum=20, over15_6=4, longestHitchRun=1, inWindowSeconds=639)
+        self.assertEqual(g.compare(before, after, 'post-landing', seconds=960)['status'], 'BLOCKER')
+        after['frame']['inWindowSeconds'] = 640
+        self.assertEqual(g.compare(before, after, 'post-landing', seconds=960)['status'], 'NO_AUTOMATIC_BLOCKER')
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,11 @@
+{
+  "schema": "n6-frame-bar-amendment-v1",
+  "authority": "n2 22.35",
+  "unitTests": 26,
+  "positiveControlP99": 7.08,
+  "positiveControlVerdict": "BLOCKER",
+  "self48Status": "SELF_CHECK_PASS",
+  "run50Status": "BLOCKER",
+  "seatResultsIdenticalToAcceptedE2aba44": true,
+  "scope": "Rule reclassification of the committed original-data measurements; frame acquisition/statistics otherwise unchanged; no new native run"
+}

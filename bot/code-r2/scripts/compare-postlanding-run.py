@@ -27,7 +27,7 @@ DEFINITIONS = {
     'frontBounds': 'Over ALL observed LanePresence time: lower assigns unknown outside600; upper assigns unknown inside600. Lower and conditional shares gate step5.',
     'advance': 'Signed own lane-progress change / minutes in paired fresh-front intervals where front progress increases. No respawn bridging.',
     'switches': 'Actual consecutive decision End transitions, same actor/life. Lane/Retreat direct switches separately counted.',
-    'rules': 'n2 20.18/22.12 plus22.25 amendments: tick window, baseline hitch review, delta-only self-check, front bounds. No fitted tolerance.',
+    'rules': 'n2 20.18/22.12 plus22.25 amendments: tick window, baseline hitch review, delta-only self-check, front bounds;22.35 predeclared480s frame envelope. No fitted tolerance.',
 }
 
 
@@ -259,6 +259,7 @@ def frame_metrics(packets, clocks, first_plan_tick, start, stop):
                 p99=costs[math.ceil(.99 * len(costs)) - 1] if costs else None,
                 maximum=max(costs, default=None), over15_6=len(hitches), hitches=hitches,
                 longestHitchRun=max(map(len, runs), default=0), unmappedFrames=unmapped,
+                inWindowSeconds=max(mapped.values())-min(mapped.values())+1/64 if mapped else 0,
                 scope='tick>=max(1024,firstPlanTick), matched GameClock window; aggregate measured deltas, no wall-clock filtering')
 
 
@@ -381,7 +382,7 @@ METRICS = ['stationarySeconds', 'verticalCycles', 'reversalsPerMinute', 'activit
            'stationaryFarGoalSeconds', 'within600UpperBoundShare', 'unknownFrontLaneShare', *PRIMARY]
 
 
-def compare(baseline, candidate, mode, self_check=False):
+def compare(baseline, candidate, mode, self_check=False, seconds=480):
     blockers, review, incomplete = [], [], []
     seats = {}
     if baseline['configuration'] != candidate['configuration']:
@@ -460,22 +461,22 @@ def compare(baseline, candidate, mode, self_check=False):
         else:
             if frame['p95'] > 5:
                 blockers.append('in-window p95>5ms')
-            if finite(base_frame.get('p95')) and frame['p95'] - base_frame['p95'] > 1:
-                blockers.append('in-window p95 increased by >1ms vs48')
-            if frame['over15_6'] > base_frame['over15_6']:
-                blockers.append('more in-window hitch ticks than48')
-            if frame['maximum'] > 15.6:
-                # Conservative pre-existing magnitude envelope: no larger than
-                # the recorded baseline, and only isolated <=3-tick clusters.
-                preexisting = (finite(base_frame.get('maximum')) and base_frame['maximum'] > 15.6
-                    and frame['maximum'] <= base_frame['maximum']
-                    and 0 < frame.get('longestHitchRun', 0) <= 3
-                    and 0 < base_frame.get('longestHitchRun', 0) <= 3
-                    and frame['over15_6'] <= base_frame['over15_6'])
-                if preexisting:
-                    review.append('pre-existing isolated hitch class; magnitude <=48; inspect both timestamp lists')
-                else:
-                    blockers.append('in-window max>15.6ms without supported pre-existing isolated class')
+            if seconds >= 480:
+                # n2 22.35: predeclared480s envelope, not a fitted current-run bar.
+                duration = frame.get('inWindowSeconds', frame['ticks'] / 64)
+                allowance = max(3, math.floor(3 * duration / 480))
+                if not finite(frame.get('p99')):
+                    incomplete.append('missing in-window p99')
+                elif frame['p99'] > 7.07:
+                    blockers.append('in-window p99>7.07ms (48+1ms predeclared bar)')
+                if frame['over15_6'] > allowance:
+                    blockers.append('in-window hitch count exceeds scaled480s allowance')
+                if frame.get('longestHitchRun', 0) > 3:
+                    blockers.append('non-isolated hitch cluster exceeds3ticks')
+                if frame['maximum'] > 55.07:
+                    blockers.append('in-window maximum>55.07ms')
+            elif frame['maximum'] > 15.6:
+                blockers.append('smoke in-window maximum>15.6ms')
         if candidate['failures']:
             blockers.append('explicit native/plugin error or exception lines; inspect retained witnesses')
     frame_deltas = {field: candidate['frame'].get(field) - baseline['frame'].get(field)
@@ -513,7 +514,7 @@ def main():
         before = read_run(args.baseline, args.start, args.start + args.seconds, jank, kinematics)
         self_check = args.baseline.resolve() == args.candidate.resolve()
         after = before if self_check else read_run(args.candidate, args.start, args.start + args.seconds, jank, kinematics)
-        result = compare(before, after, args.gate, self_check=self_check)
+        result = compare(before, after, args.gate, self_check=self_check, seconds=args.seconds)
         result.update(window=dict(start=args.start, end=args.start + args.seconds, seconds=args.seconds), definitions=DEFINITIONS,
                       baselineRun=before, candidateRun=after, vendorPin=json.loads((VENDOR / 'pin.json').read_text()))
         with args.output.open('x', encoding='utf-8') as stream:
