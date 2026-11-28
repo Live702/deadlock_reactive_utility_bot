@@ -84,6 +84,16 @@ public class BaseAssaultTests
   Assert.Equal(BaseAssaultPolicy.HoldPlinthTop,hold.Reason);Assert.Equal(OnTop,hold.Destination);Assert.True(hold.RequestFire);Assert.True(BaseAssaultPolicy.DirectDestination(hold));
   Assert.Equal(BaseAssaultPolicy.StepOff,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),OnTop,F(curse:true),plinth3D:true).Reason); // curse exit first
  }
+ [Fact] public void Plinth3D_ShrineFireOnlyInsideTheNative450Limit()
+ {
+  float cap=Bot.Perception.TowerDamageLimits.Shrine.DamageCap;Assert.Equal(430f,cap);Assert.Equal(450f,Bot.Perception.TowerDamageLimits.Shrine.NativeRange);
+  var far=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),FarGround,F(),plinth3D:true,shrineFireCap:cap);
+  Assert.False(far.RequestFire);Assert.Equal(BaseAssaultPolicy.OntoPlinthTop,far.Reason); // 900 u away: zero damage natively, so no fire; walk to the top
+  var top=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),OnTop,F(),plinth3D:true,shrineFireCap:cap);
+  Assert.True(top.RequestFire);Assert.Equal(BaseAssaultPolicy.HoldPlinthTop,top.Reason); // on the top (~100 u): inside 430
+  Assert.True(BaseAssaultPolicy.ShrineFireInRange(new(400,0,40),new(0,0,0),cap));     // the plinth-top corner (402 u) is inside
+  Assert.False(BaseAssaultPolicy.ShrineFireInRange(new(300,0,-320),new(0,0,0),cap));  // under the platform at 300 u horizontal: 439 u 3-D, outside
+ }
  [Fact] public void J16_CurseWaveExitStillPrecedesFireAndStand()
  {
   Assert.Equal(BaseAssaultPolicy.StepOff,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F(curse:true)).Reason);
