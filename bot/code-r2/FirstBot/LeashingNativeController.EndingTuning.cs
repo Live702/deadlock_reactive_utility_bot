@@ -71,7 +71,7 @@ internal static partial class LeashingNativeController
                 {
                     state.NativeStates[seen.Handle]=observed;
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_NATIVE_OBSERVATION",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,
-                        target=seen.Handle,role=seen.StructureRole,raw.Phase,raw.AliveState,raw.Damageable,raw.Transitioning,raw.OwnPitEligible,raw.MidBossDamageWindow,seen.Alive,
+                        target=seen.Handle,role=seen.StructureRole,raw.Phase,raw.AliveState,raw.Damageable,raw.NotDamageableCause,raw.Transitioning,raw.OwnPitEligible,raw.MidBossDamageWindow,seen.Alive,
                         source="current field-scoped own sight; no inferred phase/kill/claim"});
                 }
             }
