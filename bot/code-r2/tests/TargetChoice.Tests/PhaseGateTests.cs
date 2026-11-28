@@ -20,6 +20,22 @@ public class PhaseGateTests
    new(BothOtherLanesRoaming:true),new(OtherWalkerThreatened:true,FewerThanTwoDefenders:true,NoWaveNearOwnWalker:true,NoHeroAdvancingOwnWalker:true)})
     Assert.Equal(GamePhase.ROAMING,P().Choose(O(rules:r)).Phase);
  }
+ // n1 16:11: RallyStructure is split out of JoinFight with the identical unlock, so behaviour is unchanged.
+ [Fact] public void RallyStructureUnlocksExactlyWhereJoinFightDoes()
+ {
+  foreach(var (fallen,rules) in new[]{(0,(PhaseRoamingFacts?)null),(0,new PhaseRoamingFacts(BothOtherLanesRoaming:true)),(2,null)})
+  {
+   var d=P().Choose(O(fallen:fallen,rules:rules));
+   Assert.Equal(d.IsUnlocked(PhaseOption.JoinFight),d.IsUnlocked(PhaseOption.RallyStructure));
+   Assert.Equal(d.CanOffer(PhaseOption.JoinFight),d.CanOffer(PhaseOption.RallyStructure));
+  }
+  Assert.False(P().Choose(O()).CanOffer(PhaseOption.RallyStructure));
+  Assert.True(P().Choose(O(fallen:2)).CanOffer(PhaseOption.RallyStructure));
+ }
+ [Fact] public void RallyStructureIsAppendedSoExistingOptionBitsAreUnchanged()
+ {
+  Assert.Equal(13,(int)PhaseOption.JoinFight);Assert.Equal(17,(int)PhaseOption.DefendOwnStructure);Assert.Equal(18,(int)PhaseOption.RallyStructure);
+ }
  // USER 14.45 (FIX G): any T3 base guardian at half health or lower opens ENDING, as well as two Walkers.
  [Fact] public void AnyT3AtHalfHealthOpensEnding()
  {

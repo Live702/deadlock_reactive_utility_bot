@@ -45,9 +45,11 @@ public class UtilityWinnerDiagnosticTests
  }
  [Fact]public void TowerRallySharingJoinFightGateIsNotMislabelledRoamingJoinFight()
  {
-  var row=Emit([O(ActivityKind.PressureStructure,12,45,13092)],[new(UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"),PhaseOption.JoinFight)]);
-  Assert.Equal("TankSupportedTower",row.GetProperty("option").GetString());Assert.Equal("JoinFight",row.GetProperty("phaseOption").GetString());
-  Assert.Equal(JsonValueKind.Null,row.GetProperty("roamingOptionKind").ValueKind);Assert.Equal("SustainedStructurePressure",row.GetProperty("producer").GetString());
+  // n1 16:11: the rally now has its own gate option, so no row of it can be counted as 'join useful fights'.
+  var row=Emit([O(ActivityKind.PressureStructure,12,45,13092)],[new(UtilityWinnerLabel.Phase(PhaseOption.RallyStructure,"SustainedStructureRally"),PhaseOption.RallyStructure)]);
+  Assert.Equal("RallyStructure",row.GetProperty("option").GetString());Assert.Equal("RallyStructure",row.GetProperty("phaseOption").GetString());
+  Assert.NotEqual("JoinFight",row.GetProperty("phaseOption").GetString());
+  Assert.Equal(JsonValueKind.Null,row.GetProperty("roamingOptionKind").ValueKind);Assert.Equal("SustainedStructureRally",row.GetProperty("producer").GetString());
  }
  [Fact]public void IncumbentTieUsesFinalSelectionNotFirstHighestOffer()
  {
