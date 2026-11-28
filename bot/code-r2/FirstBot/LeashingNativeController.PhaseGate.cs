@@ -52,7 +52,8 @@ internal static partial class LeashingNativeController
             if(ratio is>.3f&&distance<=a.Range)strong=true;
             if(!fresh&&e.EvidenceAt is{} at&&frame.Time>=at&&distance<=a.Range+(frame.Time-at)*400)unseen=true;
         }
-        var safety=PhaseSafeArea.Assess(new(lag,near,lead,strong,unseen,OwnStructureCover:LaningPlayEnabled&&CoveredByOwnStructure(a,frame,pawn.Position)?true:null)); // FIX F: behind our structure is safe
+        var safety=PhaseSafeArea.Assess(new(lag,near,lead,strong,unseen,OwnStructureCover:LaningPlayEnabled&&CoveredByOwnStructure(a,frame,pawn.Position)?true:null){EvidenceMode=SafeAreaEvidenceEnabled}); // FIX F: behind our structure is safe
+        EmitSafeAreaVerdict(a,safety,strong,unseen);
         var now=UtilityNow();var rev=new Revision(checked(++a.UtilityObservation));
         var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),rev,new(1),new(0));
         var stamp=new EvidenceStamp(new(now,envelope.ExpiresAfterTick,rev),EvidenceSource.SharedAssessment,new(new(rev.Value),new(rev.Value),rev));
