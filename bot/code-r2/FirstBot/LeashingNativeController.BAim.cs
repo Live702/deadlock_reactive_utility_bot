@@ -61,12 +61,12 @@ internal static partial class LeashingNativeController
         internal static readonly float[] RateEdges=[5,10,20,40,80,160,320];
         internal readonly int[] Rate=new int[RateEdges.Length+1];
         internal float LastYaw=float.NaN,LastAt,AcquiredAt,WindowEnd;internal uint Focus;internal bool Settled;
-        internal int EngagedTicks,FireTicks,Acquisitions,SettledCount,Hits,HeadHits,HeroHits;internal float SettleSum,SettleMax;
+        internal int EngagedTicks,FireTicks,Acquisitions,SettledCount,Hits,HeadHits,HeroHits,WorldHits,Calls;internal float SettleSum,SettleMax;
     }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BAimParity> BAimParities=new();
     private static void BAimObserve(Actor a,CCitadelPlayerPawn pawn,in ValveAimOutput aim,bool fire)
     {
-        var s=BAimParities.GetValue(a,_=>new());float now=GlobalVars.CurTime,yaw=pawn.EyeAngles.Y;
+        var s=BAimParities.GetValue(a,_=>new());float now=GlobalVars.CurTime,yaw=pawn.EyeAngles.Y;s.Calls++;
         if(s.WindowEnd==0)s.WindowEnd=now+10;
         bool engaged=a.Focus!=0&&aim.Phase is "reaction" or "turning" or "tracking";
         if(engaged&&s.Focus!=a.Focus){s.Focus=a.Focus;s.AcquiredAt=now;s.Settled=false;s.Acquisitions++;}
@@ -82,17 +82,22 @@ internal static partial class LeashingNativeController
         EvidenceJournalWorker.EnqueueDiagnostic("N5_B_AIM_PARITY",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,windowSeconds=10,
             engagedTicks=s.EngagedTicks,yawRateEdgesDegPerSecond=BAimParity.RateEdges,yawRateCounts=s.Rate,
             acquisitions=s.Acquisitions,settled=s.SettledCount,settleMeanSeconds=s.SettledCount>0?s.SettleSum/s.SettledCount:(float?)null,settleMaxSeconds=s.SettleMax,
-            fireTicks=s.FireTicks,hits=s.Hits,heroHits=s.HeroHits,headHits=s.HeadHits,
+            fireTicks=s.FireTicks,calls=s.Calls,worldHits=s.WorldHits,hits=s.Hits,heroHits=s.HeroHits,headHits=s.HeadHits,
             profile=new{BAimProfile.TurnRateDegrees,BAimProfile.YawRateMultiplier,BAimProfile.HeroReactionSeconds,BAimProfile.ShotErrorDegrees,BAimProfile.HeadChance,BAimProfile.LeadSeconds},
             scope="observed native view and pre-damage hook requests; hit = primary-weapon damage request from this bot; not applied damage"});
-        Array.Clear(s.Rate);s.EngagedTicks=s.FireTicks=s.Acquisitions=s.SettledCount=s.Hits=s.HeadHits=s.HeroHits=0;s.SettleSum=s.SettleMax=0;s.WindowEnd=now+10;
+        Array.Clear(s.Rate);s.EngagedTicks=s.FireTicks=s.Acquisitions=s.SettledCount=s.Hits=s.HeadHits=s.HeroHits=s.WorldHits=s.Calls=0;s.SettleSum=s.SettleMax=0;s.WindowEnd=now+10;
     }
     internal static void BAimObserveDamage(TakeDamageEvent e)
     {
-        if(!BAimEnabled||e.Info.Attacker is not CCitadelPlayerPawn attacker||!Actors.TryGetValue(attacker.EntityHandle,out var a)||a.BAim==null)return;
+        // Typed lookup: e.Info.Attacker is a base wrapper, so "is CCitadelPlayerPawn" was always false (run 109: hits 0).
+        if(!BAimEnabled||e.Info.Attacker is not{IsValid:true} source||CBaseEntity.FromHandle<CCitadelPlayerPawn>(source.EntityHandle) is not{IsValid:true} attacker||
+            !Actors.TryGetValue(attacker.EntityHandle,out var a)||a.BAim==null)return;
         var weapon=attacker.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(weapon==null||e.Info.Ability?.EntityHandle!=weapon.EntityHandle||e.Info.Damage<=0)return;
-        var s=BAimParities.GetValue(a,_=>new());s.Hits++;if(e.Entity is CCitadelPlayerPawn)s.HeroHits++;
+        var s=BAimParities.GetValue(a,_=>new());
+        // Run 109: 97% of our bullet damage requests went to the world entity (bullets into the ground).
+        if(e.Entity.TeamNum is not(2 or 3)&&CBaseEntity.FromHandle<CNPC_Trooper>(e.Entity.EntityHandle) is null){s.WorldHits++;return;}
+        s.Hits++;if(CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.Entity.EntityHandle) is{IsValid:true})s.HeroHits++;
         try
         {
             var group=SchemaObject.At<Schema.CTakeDamageInfo>(e.Info.Handle).m_iHitGroupId;
