@@ -452,6 +452,7 @@ internal static partial class LeashingNativeController
         var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
+        var unstick=OwnUnstickPlan(a,pawn,intent.MoveRequested&&intent.Stand.HasValue&&!holdDelivered&&!LeashAiGuard.Stopped,ref move);
         var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested&&!holdDelivered,intent.FireRequested));
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
@@ -475,9 +476,11 @@ internal static partial class LeashingNativeController
         else a.NativeOrder.Clear();
         // ApplyMovement supplies locomotion/jump only. Preserve our exact custom view and replace all attack channels below.
         b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
+        float unstickForward=b.Forwardmove,unstickLeft=b.Leftmove;ulong unstickJump=OwnUnstickAxes(unstick,motor.Yaw,ref unstickForward,ref unstickLeft);
+        if(unstick.Kind==Bot.Utility.UnstickPolicy.Kind.Maneuver){b.Forwardmove=unstickForward;b.Leftmove=unstickLeft;}
         var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
         b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
-        ulong movement=encoded.Buttons|(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump);
+        ulong movement=encoded.Buttons|(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|unstickJump;
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
