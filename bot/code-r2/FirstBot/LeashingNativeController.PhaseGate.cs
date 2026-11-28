@@ -42,11 +42,25 @@ internal static partial class LeashingNativeController
         var allies=frame.AdmittedEntities.Where(e=>e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
         float? near=allies.Length>0?allies.Min(e=>Vector3.Distance(pawn.Position,e.Position)):null;
         float? lead=null;int? ownFarm=AdmittedNetWorth(frame.Self);
+        // (c) n8 22:13: per-player net worth (m_PlayerDataGlobal.m_iGoldNetWorth) is networked to every client, both
+        // teams (the Tab scoreboard). Under the flag it is public knowledge: our own and each enemy's net worth.
+        Dictionary<uint,int>? publicWorth=null;
+        if(SafeAreaEvidenceEnabled)
+        {
+            publicWorth=new();
+            foreach(var hero in Entities.ByClass<CCitadelPlayerPawn>())
+                if(hero.IsValid&&hero.PlayerData is{} pd&&pd.GoldNetWorth>0)publicWorth[hero.EntityHandle]=pd.GoldNetWorth;
+            if(publicWorth.TryGetValue(pawn.EntityHandle,out int own))ownFarm=own;
+            foreach(var hero in Entities.ByClass<CCitadelPlayerPawn>())
+                if(hero.IsValid&&hero.TeamNum!=a.Team&&hero.TeamNum is 2 or 3&&ownFarm is>0&&publicWorth.TryGetValue(hero.EntityHandle,out int theirs))
+                    lead=Math.Max(lead??0,(float)theirs/ownFarm.Value-1);
+        }
         bool? strong=false,unseen=SafeAreaEvidenceEnabled?false:null; // (b): no live belief = false, not "unknown"
         foreach(var e in frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true))
         {
             float distance=Vector3.Distance(pawn.Position,e.Position);
-            float? ratio=ownFarm is>0&&AdmittedNetWorth(e) is{} farm?(float)farm/ownFarm.Value-1:null;
+            int? enemyFarm=publicWorth is not null&&publicWorth.TryGetValue(e.Handle,out int pw)?pw:AdmittedNetWorth(e);
+            float? ratio=ownFarm is>0&&enemyFarm is{} farm?(float)farm/ownFarm.Value-1:null;
             if(ratio is{} value)lead=Math.Max(lead??0,value);
             bool fresh=e.EvidenceAt is{} seen&&frame.Time>=seen&&frame.Time-seen<=.25f;
             if(ratio is>.3f&&distance<=a.Range)strong=true;

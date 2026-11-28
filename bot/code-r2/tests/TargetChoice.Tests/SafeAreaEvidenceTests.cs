@@ -60,4 +60,14 @@ public class SafeAreaEvidenceTests
   Assert.Equal(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(120,null,null,false,false){EvidenceMode=true}).State);
   Assert.NotEqual(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(120,null,null,false,null)).State);
  }
+ [Fact] public void C_PublicNetWorthReplacesTheUnknownFarmDefault()
+ {
+  // Unknown lead: 50 u default shrink. Public scoreboard (n8 22:13): even farm gives 0 u; a 50% enemy lead gives 50 u.
+  Assert.Equal(50f,PhaseSafeArea.Assess(new PhaseSafeAreaInput(500,null,null,false,false){EvidenceMode=true}).FarmShrink);
+  Assert.Equal(0f,PhaseSafeArea.Assess(new PhaseSafeAreaInput(500,null,0,false,false){EvidenceMode=true}).FarmShrink);
+  Assert.Equal(50f,PhaseSafeArea.Assess(new PhaseSafeAreaInput(500,null,.5f,false,false){EvidenceMode=true}).FarmShrink,3);
+  // An ally at 580 u: covered when farm is even and nothing unseen (600 - 0 - 0), not with both unknown defaults (600 - 150).
+  Assert.Equal(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(null,580,0,false,false){EvidenceMode=true}).State);
+  Assert.Equal(PhaseSafetyState.Dangerous,PhaseSafeArea.Assess(new PhaseSafeAreaInput(null,580,null,false,null)).State);
+ }
 }
