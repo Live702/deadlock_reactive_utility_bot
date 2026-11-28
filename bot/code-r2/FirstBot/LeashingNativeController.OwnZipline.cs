@@ -15,7 +15,15 @@ using System.Numerics;
 // - Guard: while our own attach state is 1 or more, R3 unstick and every Jump/Mantle bit are suppressed (n8 trap).
 internal static partial class LeashingNativeController
 {
-    internal static readonly bool OwnZiplineEnabled=Environment.GetEnvironmentVariable("N5_OWN_ZIPLINE")=="1"&&ZiplineTravelEnabled;
+    // Read BOTH flags from the environment here. Run 113: "&&ZiplineTravelEnabled" read a static field of another
+    // partial file whose initializer had not run yet (initializers run in compile order; OwnZipline.cs sorts first),
+    // so this was always false and no trip ever ran (0 N5_ZIPLINE_TRAVEL rows).
+    internal static readonly bool OwnZiplineEnabled=Environment.GetEnvironmentVariable("N5_OWN_ZIPLINE")=="1"&&Environment.GetEnvironmentVariable("N5_PHASE_ZIPLINE")=="1";
+    // n1 06:3x (run 113 never left LANING; Valve's hybrid rides in laning: base->lane after respawn/shop, retreat home).
+    // N5_OWN_ZIPLINE_LANING=1: our trip may also be offered in LANING, for the long legs of LanePresence (back to our
+    // wave), Buy (to and from the shop) and RetreatHeal (home), all still under the trip's 60% HP floor and self-safe check.
+    // The same ZiplineTravelPolicy decides: only a FASTER safe route is offered.
+    internal static readonly bool OwnZiplineLaningEnabled=OwnZiplineEnabled&&Environment.GetEnvironmentVariable("N5_OWN_ZIPLINE_LANING")=="1";
     internal const ulong ZiplineBit=1UL<<56,MantleBit=1UL<<48;
     internal const int OwnDismountRetryTicks=32;
     // n8: MaxMountDistance2D "15m" is about 590 u only if 1 m = 39.37 u (units not decoded): an upper bound, so board closer.

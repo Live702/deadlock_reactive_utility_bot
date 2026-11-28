@@ -9,7 +9,7 @@ public class OwnZiplineWiringTests
   Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
  }
  [Fact]public void FlaggedAndRequiresThePhaseZiplineFlag()
-  =>Assert.Contains("Environment.GetEnvironmentVariable(\"N5_OWN_ZIPLINE\")==\"1\"&&ZiplineTravelEnabled",Source("LeashingNativeController.OwnZipline.cs"));
+  =>Assert.Contains("Environment.GetEnvironmentVariable(\"N5_OWN_ZIPLINE\")==\"1\"&&Environment.GetEnvironmentVariable(\"N5_PHASE_ZIPLINE\")==\"1\"",Source("LeashingNativeController.OwnZipline.cs"));
  [Fact]public void OwnBoardingNeverRequestsANativeScheduleAndOffKeepsTheOldRequest()
  {
   string t=Source("LeashingNativeController.ZiplineTravel.cs");
@@ -59,5 +59,43 @@ public class OwnZiplineOrphanRideTests
   Assert.Contains("ScoreStructurePoint(a,pawn.Position,pawn.Position).Total>0",s);
   Assert.Contains("if(z.OrphanFailure!=s.Trip.RetryAfter)",s);
   Assert.Contains("if(OwnZiplineEnabled&&OwnZiplineOrphanRide(a,pawn,cmd))return true;",Source("LeashingNativeController.cs"));
+ }
+}
+// Run 113: 0 zipline trips. OwnZiplineEnabled read ZiplineTravelEnabled from another partial file before its
+// initializer ran, so it was always false. And the trip was ROAMING-only while run 113 never left LANING.
+public class OwnZiplineRun113Tests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void TheFlagIsReadFromTheEnvironmentNotFromAnotherPartialFilesStatic()
+ {
+  string s=Source("LeashingNativeController.OwnZipline.cs");
+  Assert.Contains("OwnZiplineEnabled=Environment.GetEnvironmentVariable(\"N5_OWN_ZIPLINE\")==\"1\"&&Environment.GetEnvironmentVariable(\"N5_PHASE_ZIPLINE\")==\"1\";",s);
+  Assert.DoesNotContain("==\"1\"&&ZiplineTravelEnabled",s);
+ }
+ // The same trap anywhere: a static readonly flag initialised from ANOTHER file's static flag of the partial class.
+ [Fact]public void NoStaticFlagOfThePartialControllerIsInitialisedFromAnotherFilesFlag()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var files=Directory.GetFiles(Path.Combine(root!.FullName,"FirstBot"),"LeashingNativeController*.cs");
+  var declared=new Dictionary<string,string>();
+  var rx=new System.Text.RegularExpressions.Regex(@"static readonly bool (\w+)=([^;]*);");
+  foreach(var f in files)foreach(System.Text.RegularExpressions.Match m in rx.Matches(File.ReadAllText(f)))declared[m.Groups[1].Value]=f;
+  foreach(var f in files)foreach(System.Text.RegularExpressions.Match m in rx.Matches(File.ReadAllText(f)))
+   foreach(var (name,file) in declared)
+    if(file!=f&&System.Text.RegularExpressions.Regex.IsMatch(m.Groups[2].Value,@"\b"+name+@"\b"))
+     Assert.Fail($"{m.Groups[1].Value} in {Path.GetFileName(f)} reads {name} from {Path.GetFileName(file)} at static init");
+ }
+ [Fact]public void LaningScopeIsFlaggedAndNarrow()
+ {
+  string s=Source("LeashingNativeController.OwnZipline.cs"),t=Source("LeashingNativeController.ZiplineTravel.cs");
+  Assert.Contains("OwnZiplineLaningEnabled=OwnZiplineEnabled&&Environment.GetEnvironmentVariable(\"N5_OWN_ZIPLINE_LANING\")==\"1\";",s);
+  Assert.Contains("||OwnZiplineLaningEnabled&&a.Activity is ActivityKind.LanePresence or ActivityKind.Buy or ActivityKind.RetreatHeal;",t);
+  Assert.Contains("s.HealthFraction>=.6f",t);   // the HP floor is unchanged
  }
 }

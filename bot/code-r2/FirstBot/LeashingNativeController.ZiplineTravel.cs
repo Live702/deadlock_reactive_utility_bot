@@ -38,7 +38,7 @@ internal static partial class LeashingNativeController
     }
     private static void CaptureZiplineSafety(Actor a,PolicyFrame frame)
     {
-        if(!ZiplineTravelEnabled||a.PhaseDecision?.Phase<GamePhase.ROAMING||a.PhaseObservation is not{} phase)return;
+        if(!ZiplineTravelEnabled||!OwnZiplineLaningEnabled&&a.PhaseDecision?.Phase<GamePhase.ROAMING||a.PhaseObservation is not{} phase)return;
         var s=ZipFor(a);s.Path=ZiplineCatalogue.Paths.AsSpan().ToArray().FirstOrDefault(p=>p.Lane==a.Lane);
         if(s.Path is null)return;
         var lane=LaneGeometryCatalog.Current[a.Lane];var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
@@ -90,10 +90,12 @@ internal static partial class LeashingNativeController
             if((usingZipline||ownAttach is 1 or 2 or 3)&&!s.BoardRequested){LegacyNativeZiplineAlreadyObserved=true;s.Reason="NativeAlreadyRiding;NoTransportOverride";return false;}
             nativeRideBlocked=LegacyNativeZiplineAlreadyObserved;
         }
-        bool supported=a.Activity is ActivityKind.FarmCamp or ActivityKind.CatchWave or ActivityKind.DefendStructure;
+        bool supported=a.Activity is ActivityKind.FarmCamp or ActivityKind.CatchWave or ActivityKind.DefendStructure
+            ||OwnZiplineLaningEnabled&&a.Activity is ActivityKind.LanePresence or ActivityKind.Buy or ActivityKind.RetreatHeal;
+        bool phaseOk=a.PhaseDecision?.Phase>=GamePhase.ROAMING||OwnZiplineLaningEnabled&&a.PhaseDecision is not null;
         bool safetyFresh=s.Envelope?.Actor==a.UtilityGoals.Actor&&now>=s.SafetyAt&&now-s.SafetyAt<=.25&&s.Path!=null;
         bool assignedLaneKnown=CBaseEntity.FromHandle<CCitadelPlayerController>(a.Controller) is{IsValid:true} controller&&(int)controller.AssignedLane==a.Lane;
-        bool scope=assignedLaneKnown&&(OwnZiplineEnabled||a.Executor==LeashMovementExecutor.Valve)&&a.PhaseDecision?.Phase>=GamePhase.ROAMING&&supported
+        bool scope=assignedLaneKnown&&(OwnZiplineEnabled||a.Executor==LeashMovementExecutor.Valve)&&phaseOk&&supported
             &&original.MoveRequested&&!original.HoldOnly&&original.Stand.HasValue&&original.Actor==a.Handle&&original.Tick==tick
             &&safetyFresh&&physicalKnown&&s.SelfSafe&&s.HealthFraction>=.6f&&PositionEstimate.Finite(pawn.Position)&&!nativeRideBlocked;
         bool ready=ability is{IsValid:true}&&!ability.IsOnCooldown&&zip!=null;
