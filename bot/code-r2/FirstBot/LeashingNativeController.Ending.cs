@@ -32,7 +32,8 @@ internal static partial class LeashingNativeController
         var state=a.Ending;
         if(state.Life!=a.Life){state.Life=a.Life;state.RouteRefusals.Clear();state.NativeStates.Clear();state.FinishSightBackoff.Clear();state.NextReceipt=0;state.TunedSelectedTarget=0;state.NextTunedSelectedReceipt=0;state.NextFinishReceipt=0;}
         OfferPitDefence(a,frame,gate);
-        var assault=BaseAssaultOrderEnabled?AssessBaseAssault(a,frame):default;
+        var assault=BaseAssaultOrderEnabled||EndingWaveEscortEnabled?AssessBaseAssault(a,frame):default;
+        OfferWaveEscort(a,frame,gate,assault);
         if(EndingTuningEnabled){CollectTunedEndingCandidates(a,frame,gate,state,assault);return;}
         var sit=new EndingSituation(phase.Envelope,true,a.Team,World(a.Scene.Self.Value),
             a.Scene.Health.TryValue(out float hp)?hp:float.NaN,

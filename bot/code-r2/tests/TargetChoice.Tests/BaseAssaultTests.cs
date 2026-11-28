@@ -103,3 +103,20 @@ public class SharedFormulaTests
   Assert.Equal(16,BaseAssaultPolicy.PitDefenceScore(0,0,1),4);
  }
 }
+public class EndingWaveEscortTests
+{
+ static BaseAssaultFacts F(params WorldPoint[] troopers)=>new BaseAssaultFacts(0,2,false,0,default,false){FriendlyTroopers=troopers,EnemyPatron=new(0,0,0)};
+ [Fact] public void EscortExistsOnlyWhileTheBackdoorBlocksThePatron()
+ {
+  Assert.True(BaseAssaultPolicy.PatronBackdoorBlocked(F(new WorldPoint(5000,0,0))));
+  Assert.False(BaseAssaultPolicy.PatronBackdoorBlocked(F(new WorldPoint(1000,0,0))));
+  Assert.False(BaseAssaultPolicy.PatronBackdoorBlocked(new BaseAssaultFacts(0,2,false,0,default,false)));
+ }
+ [Fact] public void EscortLaneNeedsOurWaveOnTheEnemyHalf()
+ {Assert.True(BaseAssaultPolicy.EscortLane(12000,20000));Assert.False(BaseAssaultPolicy.EscortLane(9000,20000));Assert.False(BaseAssaultPolicy.EscortLane(null,20000));}
+ [Fact] public void EscortIsScoredByTheSharedFormulaOnly()
+ {
+  Assert.Equal(RoamingPolicy.SharedScore(7.5f,1,20,.1f,.9f),BaseAssaultPolicy.EscortScore(7.5f,20,.1f,.9f),4);
+  Assert.True(BaseAssaultPolicy.EscortScore(7.5f,5,0,1)>BaseAssaultPolicy.EscortScore(7.5f,40,0,1));
+ }
+}

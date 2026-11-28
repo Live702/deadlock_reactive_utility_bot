@@ -51,7 +51,7 @@ internal static partial class LeashingNativeController
             }
         var troopers=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper"&&e.Team==a.Team&&e.Alive==true&&e.Dormant!=true&&e.Fields.HasFlag(PolicyField.Position)).Select(e=>World(e.Position)).ToArray();
         return new(alive,DestroyedEnemyShrines.Count,CurseWaveUntil.TryGetValue(enemy,out var until)&&now<until,defenders,
-            focus!=0?new(true,new(new(focus),new(1),a.UtilityMatch)):default,inRange){FriendlyTroopers=troopers};
+            focus!=0?new(true,new(new(focus),new(1),a.UtilityMatch)):default,inRange){FriendlyTroopers=troopers,EnemyPatron=patron is{} pp?World(pp):null};
     }
     private sealed class BaseAssaultReceipt {internal uint Life;internal readonly Dictionary<ulong,(string? Reason,double Next)> Last=new();}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BaseAssaultReceipt> BaseAssaultReceipts=new();
@@ -97,6 +97,32 @@ internal static partial class LeashingNativeController
         s.Reason=c.Reason;s.Objective=id;s.Next=now+1;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_ASSAULT_SELECTED",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,objective=id,kind=c.Kind.ToString(),
             reason=c.Reason,fire=c.RequestFire,score,point=new{ground.X,ground.Y,ground.Z},scope="H direct offer won the utility selection (escort / plinth / curse exit); not movement or damage proof"});
+    }
+    // H8: ENDING wave escort candidate (N5_ENDING_WAVE_ESCORT, default OFF). Candidate set only; shared formula.
+    internal static readonly bool EndingWaveEscortEnabled=Environment.GetEnvironmentVariable("N5_ENDING_WAVE_ESCORT")=="1";
+    private static void OfferWaveEscort(Actor a,PolicyFrame frame,PhaseGateDecision gate,in BaseAssaultFacts facts)
+    {
+        if(!EndingWaveEscortEnabled||gate.Phase!=GamePhase.ENDING||!gate.CanOffer(PhaseOption.BaseAssault)||!a.Scene.Self.HasValue||!BaseAssaultPolicy.PatronBackdoorBlocked(facts))return;
+        var self=a.Scene.Self.Value;var grounded=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
+        float hpNow=a.Scene.Health.TryValue(out float ownHp)&&ownHp>0?ownHp:1;float health=OwnHealthFraction(a)??1;
+        (int Lane,Vector3 Point,float Score)? best=null;
+        foreach(var (lane,path) in LaneGeometryCatalog.Current)
+        {
+            var own=grounded.Where(t=>t.Team==a.Team&&t.Lane==lane&&t.Alive&&!t.Dormant).ToArray();if(own.Length==0)continue;
+            var front=own.OrderByDescending(t=>path.ProjectXY(t.Position,a.Team).Progress).First();float progress=path.ProjectXY(front.Position,a.Team).Progress;
+            if(!BaseAssaultPolicy.EscortLane(progress,path.Length))continue;
+            var stand=path.AtProgress(MathF.Max(0,progress-300),a.Team);stand.Z=front.Position.Z;
+            var field=MetaBot.Decision.Assessments.Fields.At(stand,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+            float risk=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float incoming)?Math.Max(0,incoming)/hpNow:0;
+            float score=BaseAssaultPolicy.EscortScore(EndingPolicy.BaseValue,Vector3.Distance(self,stand)/RoamingSpeedPrior,risk,health)-ScoreStructurePoint(a,self,stand).Total;
+            if(best is null||score>best.Value.Score)best=(lane,stand,score);
+        }
+        if(best is not{} b)return;
+        a.Snaps++;if(Nav.GetNearestPoint(b.Point,maxDistance:250,hull:0) is not{} ground||!PositionEstimate.Finite(ground))return;
+        var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(b.Score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
+        var c=new EndingCandidate(true,EndingObjectiveKind.Patron,EndingAction.Approach,default,World(ground),default,false,b.Score,"EscortWaveToEnemyBase",false,0,0,0);
+        OfferPhasePlan(a,new(PhaseOption.BaseAssault,ActivityKind.CatchWave,point,0,false,b.Score,c.Reason,0){StableSubject=b.Lane},
+            ()=>EmitBaseAssaultSelected(a,c,ground,b.Score),UtilityWinnerLabel.Phase(PhaseOption.BaseAssault,"EndingWaveEscort"));
     }
     // Defenders: during ENDING two of our bots strongly want to be in our own Patron's pit
     // (USER: two defenders in the pit make the Patron invulnerable). Pit membership is inferred by distance.

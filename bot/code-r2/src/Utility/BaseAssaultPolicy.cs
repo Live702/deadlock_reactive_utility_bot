@@ -14,6 +14,8 @@ public readonly record struct BaseAssaultFacts(int ShrinesAlive,int ShrinesDestr
     // H4: our live troopers (admitted positions). The Patron's backdoor protection (n8 16:53: 65% less player
     // damage, 75 HP/s regen) holds while no enemy (= our) trooper is within ~1,575 u of it.
     public WorldPoint[]? FriendlyTroopers {get;init;}
+    // H8: the enemy Patron's position (admitted), for the ENDING wave-escort candidate's blocked check.
+    public WorldPoint? EnemyPatron {get;init;}
 }
 
 public static class BaseAssaultPolicy
@@ -34,6 +36,12 @@ public static class BaseAssaultPolicy
         EscortWave="EscortWaveIntoBaseBackdoorProtected",AwaitWave="AwaitWaveBackdoorProtected";
     // H-owned destinations bypass the wave staging (they are not lane approaches).
     public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth or EscortWave;
+    // H8 (n2 19:17 GO; USER one-formula rule): an ENDING candidate to escort our own wave toward the enemy base.
+    // It EXISTS only while the Patron is backdoor-blocked and only for a lane whose own wave is on the enemy half;
+    // it is SCORED only by the shared formula, basis = the blocked objective's value. No flat bonus.
+    public static bool PatronBackdoorBlocked(in BaseAssaultFacts f)=>f.EnemyPatron is{} p&&TroopersWithin(f.FriendlyTroopers,p,BackdoorRange)==0;
+    public static bool EscortLane(float? frontProgress,float laneLength)=>frontProgress is{} f&&float.IsFinite(f)&&float.IsFinite(laneLength)&&laneLength>0&&f>laneLength/2;
+    public static float EscortScore(float blockedObjectiveValue,double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(blockedObjectiveValue,1,travelSeconds,risk,healthFraction);
     public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
     {if(troopers is null)return 0;int n=0;foreach(var t in troopers)if(Horizontal(t,target)<=range)n++;return n;}
     private static WorldPoint? Nearest(WorldPoint[]? troopers,WorldPoint target)
