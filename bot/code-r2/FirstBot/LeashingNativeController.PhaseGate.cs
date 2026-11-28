@@ -86,7 +86,7 @@ internal static partial class LeashingNativeController
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
         if(RoamingProgressionEnabled)o=o with{ProgressionRoaming=ProgressionPromotedNow(a)};
         a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled,Rule6OptionUnlock:RoamingRule6UnlockEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
-        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectKillConfirmChase(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
             a.NextPhaseReceipt=clock+1;
