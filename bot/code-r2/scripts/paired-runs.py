@@ -116,7 +116,7 @@ def child_env(plan,path):
 
 def validate_run_role(plan):
  role=plan.get('role');seconds=plan.get('durationSeconds')
- expected=plan.get('outcomeCapSeconds',2400) if plan.get('experiment')=='m1-6v6' and role=='post-landing' else {'smoke':60,'post-landing':480}.get(role)
+ expected=plan.get('outcomeCapSeconds',2400) if plan.get('experiment') in ('m1-6v6','option-b') and role=='post-landing' else {'smoke':60,'post-landing':480}.get(role)
  if expected is None or type(seconds) is not int or seconds!=expected:
   raise ValueError('HELD: invalid run role/duration; smoke60 or post-landing480 required')
  gate=plan.get('gate',{})
@@ -170,7 +170,7 @@ def launch(path,firewall,release,announcement,signature):
    saved=outcome_recording.preserve_outcome(plan['runtime']['root'],plan['label'],prefix)
    subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 outcome demo artifact'],input=json.dumps(saved),text=True,check=True)
  if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
- if plan.get('experiment') in ('lr-ab','m1-6v6'):
+ if plan.get('experiment') in ('lr-ab','m1-6v6','option-b'):
   import types
   compared=types.SimpleNamespace(returncode=0) # A/B uses frame/loss/drain/replay gates, not behavioural comparison
  else:compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds',str(plan['durationSeconds']),'--gate','post-landing','--output',str(prefix)+'-comparison.json'])

@@ -27,4 +27,9 @@ class Wiring(unittest.TestCase):
         merge=SETTLED.index("env.update({k:str(v) for k,v in PROFILE['nativeFlags'].items()})");guard=SETTLED.index('Brain-off (leash) refused')
         self.assertGreater(guard,merge)
 
+class OptionB(unittest.TestCase):
+    def test_cap_and_gate(self):
+        self.assertIn("in ('m1-6v6','option-b') and role=='post-landing'",PAIRED)
+        self.assertIn("in ('lr-ab','m1-6v6','option-b'):",PAIRED)
+
 if __name__=='__main__':unittest.main()
