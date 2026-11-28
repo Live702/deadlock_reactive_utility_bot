@@ -340,6 +340,11 @@ internal static partial class LeashingNativeController
                 score=Estimate.From(pressureScore+bonus,SourceId.Utility,score.Spread,score.Age,estimated:true);
                 a.ActivityTerms[i*ActivityTraceTermCount+2]+=bonus;
             }
+            // N5_PRESSURE_NEEDS_TARGET (run 117: 3,960 of 3,997 TankSupportedTower-labelled winners were this legacy option with
+            // target 0; they walked to the positional standoff, >2,500 u from the tower in 54/56 samples, and never fired;
+            // towers took 8 HP in 10 min). A pressure option with no structure target delivers no structure damage, so it is
+            // unscored and the targeted sustained TankSupportedTower plan or the next real option wins.
+            if(PressureNeedsTargetEnabled&&choices[i]==ActivityKind.PressureStructure&&!target.HasTarget)score=default;
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
             a.WinnerLabels[i]=new(UtilityWinnerLabel.Legacy(choices[i]),HoldOnly:point.HasChoice?point.HoldOnly:null);
             RecordChoiceIdentity(a,i,new((int)choices[i],-1,0));
@@ -436,6 +441,7 @@ internal static partial class LeashingNativeController
         ObserveGuardianStandChoice(a,purpose,choice);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
+    internal static readonly bool PressureNeedsTargetEnabled=Environment.GetEnvironmentVariable("N5_PRESSURE_NEEDS_TARGET")=="1";
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);ExpireUtilityTarget(a);ExpireHeroIntent(a);
