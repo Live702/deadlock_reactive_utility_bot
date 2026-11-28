@@ -44,6 +44,7 @@ def main(diag, snaps):
     observe = any(n == 'N5_NATIVE_BRAIN_OBSERVE' for n, _ in rows(diag, {'N5_NATIVE_BRAIN_OBSERVE'}))
     enemy, maxhp, out = {}, {}, sys.stdout
     for name, o in rows(diag, names):
+        if o.get('event') == 'ability-cast': continue   # n6: cast receipts are events, not schedule frames
         a = o.get('actor')
         if name == 'N5_NATIVE_TARGET_RECEIPT':
             enemy[a] = o.get('enemy'); continue
