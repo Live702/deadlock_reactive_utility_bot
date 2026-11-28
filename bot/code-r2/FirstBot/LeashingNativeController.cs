@@ -228,7 +228,7 @@ internal static partial class LeashingNativeController
         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
-        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;SnapshotTowerFireLimits(a); // think step: plain data for the usercmd-time tower range gate
+        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;SnapshotTowerFireLimits(a); // think step: plain data for the usercmd-time tower range gateSnapshotTowerAggro(a);
         PerfStages.Mark(PerfStages.Stage.Belief,ref perf);
         RefreshStructureHazards(a,frame,pawn);SnapshotLaningPlay(a,frame,self); // FIX F: plain-data copy inside the lease
         ObserveReentryGates(a,grounded);
@@ -449,6 +449,7 @@ internal static partial class LeashingNativeController
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);ExpireUtilityTarget(a);ExpireHeroIntent(a);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
         if(CurseWaveEmergency(a,pawn,cmd))return true; // N5_CURSE_WAVE_EMERGENCY: preempts every ordinary objective
+        if(TowerAggroEmergency(a,pawn,cmd))return true; // N5_TOWER_AGGRO_ESCAPE: instant step-out of tower fire
         if(LeashAiGuard.NativeAim){long perfCmd=PerfStages.Start();bool applied=ApplyNativeAim(a,pawn,cmd);PerfStages.Mark(PerfStages.Stage.Usercmd,ref perfCmd);PerfStages.UsercmdDone();return applied;}
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
