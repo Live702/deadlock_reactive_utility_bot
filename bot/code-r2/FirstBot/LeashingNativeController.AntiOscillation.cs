@@ -79,6 +79,8 @@ internal static partial class LeashingNativeController
         var trip=memory.State;
         if(trip.Phase is not(CampTripPhase.Approaching or CampTripPhase.Farming))return;
         if(winner.Kind==(int)ActivityKind.FarmCamp&&winner.Subject==trip.ActiveCamp+1)return; // OnSelected refreshes the trip
-        trip.NotSelected(a.UtilityGoals.Actor,GlobalVars.CurTime,CampCommitted(a)?2*CampTripState.LostSelectionGraceSeconds:CampTripState.LostSelectionGraceSeconds);
+        var before=trip.Phase;int camp=trip.ActiveCamp;bool committed=CampCommitted(a);
+        trip.NotSelected(a.UtilityGoals.Actor,GlobalVars.CurTime,committed?2*CampTripState.LostSelectionGraceSeconds:CampTripState.LostSelectionGraceSeconds);
+        if(trip.Phase==CampTripPhase.Returning)EmitCampTripEnd(a,memory,camp,before,"SelectorAbandonedReturn",committed,null,null,null,ChoiceLabel(winner));
     }
 }
