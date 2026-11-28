@@ -68,7 +68,15 @@ public class ChooserPriorityTests
  }
  [Fact] public void FarmValuesInTheOneUnit()
  {
-  Assert.True(ChooserPriority.OrbValue(.5f)>0);
+  // Orbs: deny = the whole orb to us; secure only when an enemy could deny it (expired orbs pay 100%).
+  Assert.Equal(.5f*(100+2*10),ChooserPriority.OrbSouls(600),3);
+  float deny=ChooserPriority.OrbValue(SoulHintAction.Deny,600,.5f,false,0);
+  Assert.True(deny>0);
+  Assert.Equal(0,ChooserPriority.OrbValue(SoulHintAction.Secure,600,.5f,false,0));
+  Assert.Equal(deny,ChooserPriority.OrbValue(SoulHintAction.Secure,600,.5f,true,0),3);
+  Assert.True(ChooserPriority.OrbValue(SoulHintAction.Secure,600,.5f,true,1)<deny); // shared with a nearby ally
+  Assert.Equal(0,ChooserPriority.OrbValue(SoulHintAction.None,600,.5f,true,0));
+  Assert.True(ChooserPriority.OrbValue(SoulHintAction.Deny,600,float.NaN,false,0)>0);
   Assert.Equal(0,ChooserPriority.BoxValue(81));Assert.True(ChooserPriority.BoxValue(79)>0);
   Assert.Equal(0,ChooserPriority.BoxValue(float.NaN));
  }
