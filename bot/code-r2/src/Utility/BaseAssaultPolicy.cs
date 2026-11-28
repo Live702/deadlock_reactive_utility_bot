@@ -35,7 +35,7 @@ public static class BaseAssaultPolicy
     public const float BackdoorRange=1575,BackdoorPatronPenalty=4; // applies to the Patron and to shrines (H5)
     public const int ShrinesRequired=2,BlockingDefenders=2,PitDefendersWanted=2;
     public const string ShrinesFirst="ShrinesBeforePatron",StepOff="StepOffPlinthForCurseWave",ExitPit="ExitPitForCurseWave",
-        OntoPlinth="MoveOntoShrinePlinth",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved",
+        OntoPlinth="ShrineStandForLineOfFire",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved",
         BackdoorMitigated="BackdoorMitigated65";
     // H-owned destinations bypass the wave staging (they are not lane approaches).
     public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth;
@@ -60,7 +60,12 @@ public static class BaseAssaultPolicy
             return c with{Action=EndingAction.Approach,Destination=exit,Focus=default,RequestFire=false,
                 Score=c.Score-SharedTravelCost(Distance(self,exit)),Reason=patron?ExitPit:StepOff};
         }
-        if(shrine&&Horizontal(self,target.Position)>PlinthRadius)
+        // J16 (n8 21:34 decode; n2 21:35): the shrine has NO native range, height or plinth gate; damage needs a real
+        // hitbox strike. A shrine Attack that EndingPolicy admitted (own line of fire now, Damageable, not
+        // transitioning, within weapon range) is a FIRE target and is never rewritten. Only when the bot cannot fire
+        // from here is the plinth top (at or above shrine height: run 99's only hits came from 13-22 u above origin)
+        // offered as the preferred stand. The curse-wave exit above is unchanged (USER's plinth semantics).
+        if(shrine&&!(c.Action==EndingAction.Attack&&c.RequestFire)&&Horizontal(self,target.Position)>PlinthRadius)
             return c with{Action=EndingAction.Approach,Destination=target.Position,Focus=default,RequestFire=false,Reason=OntoPlinth};
         // H3, native gate (n8): in phase 2 (PatronPit) >=2 qualified defenders zero Patron damage and 1 halves it.
         // Our Damageable proxy cannot see this gate, so key on the qualified count, not on Damageable.

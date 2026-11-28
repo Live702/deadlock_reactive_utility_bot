@@ -60,6 +60,7 @@ internal static partial class LeashingNativeController
         if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
         var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts);
         if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
+        if(objective.Kind==EndingObjectiveKind.Shrine)TrackShrineFireWindow(a,result,objective,facts);
         return result;
     }
     // H receipt (H6): one row when H rewrites a candidate, on change of (objective, reason) or once a second.
@@ -160,5 +161,34 @@ internal static partial class LeashingNativeController
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated,HoldOnly:selfIn);
         OfferPhasePlan(a,new(PhaseOption.BaseAssault,ActivityKind.BaseDefense,point,0,false,score,selfIn?"HoldOwnPatronPit":"EnterOwnPatronPit",0){StableSubject=1},
             null,UtilityWinnerLabel.Phase(PhaseOption.BaseAssault,"DefendPatronPit"));
+    }
+    // J16 receipt (n2 21:35 item 5): one row when a shrine FIRE offer opens and one when it closes (no fire offer
+    // for that shrine on this actor's next evaluation, or 2 s without one). Offer window, not selection or hit proof;
+    // utility-named damage stays in N5_ENDING_APPLIED_DAMAGE.
+    private sealed class ShrineFireWindow{public double Start,Last;public float? HpBefore;public float? HpLast;public uint Life;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,Dictionary<ulong,ShrineFireWindow>> ShrineFireWindows=new();
+    private static void TrackShrineFireWindow(Actor a,in EndingCandidate c,in EndingObjective objective,in BaseAssaultFacts f)
+    {
+        var windows=ShrineFireWindows.GetValue(a,_=>new());double now=GlobalVars.CurTime;ulong id=objective.Entity.Id.Value;
+        bool fire=c.Available&&c.Action==EndingAction.Attack&&c.RequestFire;
+        windows.TryGetValue(id,out var w);
+        if(w!=null&&(w.Life!=a.Life||!fire||now-w.Last>2))
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_FIRE_WINDOW",new{actor=a.Handle,life=w.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=id,status="closed",
+                seconds=w.Last-w.Start,hpBefore=w.HpBefore,hpAfter=objective.Health??w.HpLast,scope="shrine fire OFFER window; HP is the admitted visible health at open and close"});
+            windows.Remove(id);w=null;
+        }
+        if(!fire)return;
+        if(w==null)
+        {
+            var self=a.Scene.Self.Value;var p=objective.Position;
+            float dx=self.X-p.X,dy=self.Y-p.Y,dz=self.Z-p.Z;
+            windows[id]=w=new(){Start=now,Last=now,HpBefore=objective.Health,HpLast=objective.Health,Life=a.Life};
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_FIRE_WINDOW",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=id,status="opened",
+                distance3d=MathF.Sqrt(dx*dx+dy*dy+dz*dz),zDelta=dz,lineOfFire=objective.SeenNow,damageable=objective.Damageable,hpBefore=objective.Health,
+                backdoor=BaseAssaultPolicy.TroopersWithin(f.FriendlyTroopers,objective.Position,BaseAssaultPolicy.BackdoorRange)==0,reason=c.Reason,
+                scope="shrine fire OFFER window opened (EndingPolicy admission: own LOF, Damageable, not transitioning, within weapon range)"});
+        }
+        w.Last=now;w.HpLast=objective.Health;
     }
 }
