@@ -24,6 +24,7 @@ internal static partial class LeashingNativeController
     // n4: E escape credit scaled to real threat (n2 20:12 condition a). Default OFF; OFF keeps the reviewed E credit.
     internal static readonly bool DangerRealThreatEnabled=Environment.GetEnvironmentVariable("N5_DANGER_REAL_THREAT")=="1";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
+    internal static readonly bool LaneTankedPushEnabled=Environment.GetEnvironmentVariable("N5_LANE_TANKED_PUSH")=="1";
     internal static readonly bool LaneEdgeWaveLineEnabled=Environment.GetEnvironmentVariable("N5_LANE_EDGE_WAVE_LINE")=="1";
     internal static readonly bool LaneTowerEdgeEnabled=Environment.GetEnvironmentVariable("N5_LANE_TOWER_EDGE")=="1";
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
@@ -292,6 +293,11 @@ internal static partial class LeashingNativeController
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_LANE_TOWER_EDGE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,lane=a.Lane,rawProgress,clamped,moved=rawProgress-clamped,
                         towers=tn,edge=new{edge.X,edge.Y,edge.Z},scope="lane reference moved back to the edge of an untanked enemy tower's player range + 100 u (one tank fact)"});}
             }
+        }
+        // N5_LANE_TANKED_PUSH: play under our wave at a tanked enemy tower on our lane (one tank fact; candidate set only).
+        if(LaneTankedPushEnabled&&TankedPushStand(a,self) is{} tankedStand)
+        {
+            reference=PositionEstimate.From(tankedStand,SourceId.Assessment,estimated:true);progress=Estimate.From(lane.ProjectXY(tankedStand,a.Team).Progress,SourceId.Assessment);
         }
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
         AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);
