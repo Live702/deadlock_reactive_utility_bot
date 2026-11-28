@@ -228,6 +228,7 @@ internal static partial class LeashingNativeController
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
         var b=command.Base;if(b==null)return;
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
+        if(running&&a.CurseEscapeOwned)return; // N5_CURSE_WAVE_EMERGENCY owns movement: no hold / stop zeroing this command
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
         bool ownCommandGuard=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
         bool ownCommandFresh=MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(intent.Fresh(tick),intent.DecisionTick,
