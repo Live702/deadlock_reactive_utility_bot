@@ -55,12 +55,10 @@ public class ValveReplicaScheduleTests
   Assert.Equal(ValveSchedule.BotPushLane,sel.Schedule);Assert.Equal(new[]{"retreat","defend"},sel.UnknownSkipped);
   Assert.Equal(ValveSchedule.WaitForReevaluate,Ladder().Select(new()).Schedule); // exhausted: the decoded fallback
  }
- [Fact] public void TimedReevaluationIsAParameterAndOffByDefault()
+ [Fact] public void ThereIsNoTimedReselection()
  {
-  var off=new ValveScheduler(Ladder(R("push",ValveSchedule.BotPushLane,_=>true)));off.Tick(0,ValveTaskStatus.Running,ValveCondition.None,Facts);
-  Assert.Equal(ValveScheduleEnd.None,off.Tick(100,ValveTaskStatus.Running,ValveCondition.None,Facts).Ended);
-  var on=new ValveScheduler(Ladder(R("push",ValveSchedule.BotPushLane,_=>true)),reevaluateSeconds:1);on.Tick(0,ValveTaskStatus.Running,ValveCondition.None,Facts);
-  Assert.Equal(ValveScheduleEnd.Reevaluated,on.Tick(1,ValveTaskStatus.Running,ValveCondition.None,Facts).Ended);
+  var s=new ValveScheduler(Ladder(R("push",ValveSchedule.BotPushLane,_=>true)));s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,Facts);
+  Assert.Equal(ValveScheduleEnd.None,s.Tick(1e6,ValveTaskStatus.Running,ValveCondition.None,Facts).Ended);
  }
 }
 // Spec 1 (6882 SelectSchedule 0x864390): one test per rule, in order. Each starts from all-neutral facts (falls to the
@@ -253,4 +251,110 @@ public class ValveEngageTests
   Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("DefendBase")&&t.Valve==ValveInfo.Omniscient&&t.Replica==ValveInfo.TeamSight);
   Assert.DoesNotContain(ValveFairInfo.Tags,t=>t.Replica==ValveInfo.Omniscient);
  }
+}
+
+// Element 2 (n8 13:29, re-selection cadence): event-driven re-selection only, per-schedule interrupt sets as DATA, and
+// Valve's mid-leg commitment (n2 13:31 / 13:37).
+public class ValveReselectionTests
+{
+ const ValveCondition Rv=ValveCondition.Reevaluate;
+ // The decoded interrupt sets (loader 0x832d00), as the spec tables them. n4's ValveSchedules.Interrupts must equal this.
+ internal static readonly Dictionary<ValveSchedule,ValveCondition> Spec=new()
+ {
+  [ValveSchedule.BotIdle]=Rv,[ValveSchedule.BotAttackEnemy]=Rv,[ValveSchedule.BotUseAbility]=Rv,[ValveSchedule.BotUseZiplineFromBase]=Rv,
+  [ValveSchedule.BotZiplining]=Rv,[ValveSchedule.BotRetreatZipline]=Rv,[ValveSchedule.BotPushLane]=Rv,[ValveSchedule.BotTakeoverSupportAlly]=Rv,
+  [ValveSchedule.BotDefendBase]=Rv|ValveCondition.ObjectiveLost,[ValveSchedule.BotDefendObjective]=Rv|ValveCondition.ObjectiveLost,
+  [ValveSchedule.BotRetreatWalk]=Rv|ValveCondition.ZiplineUsable,
+  [ValveSchedule.BotRetrieveIdol]=Rv|ValveCondition.ObjectiveLost|ValveCondition.HoldingIdol,
+  [ValveSchedule.BotReturnIdol]=Rv|ValveCondition.HealthCritical,
+  [ValveSchedule.WaitForReevaluate]=ValveCondition.None,[ValveSchedule.MoveWithoutGoal]=ValveCondition.None,
+  [ValveSchedule.BotTestSchedule]=Rv|ValveCondition.OutOfAmmo,[ValveSchedule.BotTestIdle]=Rv|ValveCondition.ObjectiveLost,
+ };
+ static readonly ValveDifficulty D=ValveDifficulty.Medium;
+ static ValveBrainFacts F(float hp=100,bool pending=false,bool zipReady=false,bool retrieve=false,bool holding=false,bool reevaluateFlag=false)
+  =>new(){TestModeConVar=-1,BrainDisabled=false,GameState=4,Alive=true,ReevaluateFlag=reevaluateFlag,InFountain=false,HealthPercent=hp,
+   Retreat=ValveRetreat.Decide(D,new(hp,100,ValveLaneFlag.NotModeled,5000,zipReady,zipReady,zipReady)),PendingAbility=pending,DefendBase=false,UsingZipline=false,
+   ZiplineFromBase=false,ReturnIdol=holding,SupportAlly=false,Attack=false,LaneMode=0,LaneGoal=true,RetrieveIdol=retrieve};
+ static ValveScheduler New(){var s=new ValveScheduler(ValveScheduleLadder.Decoded(),Spec);return s;}
+ static ValveSchedulerStep T(ValveScheduler s,double now,ValveTaskStatus st,ValveCondition c,ValveBrainFacts f)=>s.Tick(now,st,c,f);
+ [Fact] public void CompletionOfTheLastTaskReselects()
+ {
+  var s=New();Assert.Equal(ValveSchedule.BotPushLane,T(s,0,ValveTaskStatus.Running,0,F()).Schedule);
+  var a=T(s,1,ValveTaskStatus.Complete,0,F());Assert.Equal((ValveScheduleEnd.None,1),(a.Ended,a.TaskIndex));       // GET_PATH done -> WAIT_FOR_MOVEMENT
+  Assert.Equal(ValveScheduleEnd.Completed,T(s,2,ValveTaskStatus.Complete,0,F()).Ended);                       // arrival -> re-select
+ }
+ [Fact] public void TaskFailureGoesToFailThenReselects()
+ {
+  var s=New();T(s,0,ValveTaskStatus.Running,0,F());
+  var a=T(s,1,ValveTaskStatus.Failed,0,F());Assert.Equal((ValveScheduleEnd.Failed,ValveSchedule.Fail),(a.Ended,a.Schedule));
+  Assert.Equal(ValveSchedule.BotPushLane,T(s,2,ValveTaskStatus.Running,0,F()).Schedule);
+ }
+ [Fact] public void ReevaluateInterruptsAPushLegAndTheAbilityRuleRuns()
+ {
+  var s=New();T(s,0,ValveTaskStatus.Running,0,F());
+  var a=T(s,1,ValveTaskStatus.Running,Rv,F(pending:true));
+  Assert.Equal((ValveScheduleEnd.Interrupted,ValveSchedule.BotUseAbility),(a.Ended,a.Schedule));
+ }
+ [Fact] public void ZiplineUsableInterruptsOnlyAWalkingRetreatAndUpgradesIt()
+ {
+  var s=New();Assert.Equal(ValveSchedule.BotRetreatWalk,T(s,0,ValveTaskStatus.Running,0,F(hp:10)).Schedule);
+  var a=T(s,1,ValveTaskStatus.Running,ValveCondition.ZiplineUsable,F(hp:10,zipReady:true));
+  Assert.Equal((ValveScheduleEnd.Interrupted,ValveSchedule.BotRetreatZipline),(a.Ended,a.Schedule));
+  var p=New();T(p,0,ValveTaskStatus.Running,0,F());
+  Assert.Equal(ValveScheduleEnd.None,T(p,1,ValveTaskStatus.Running,ValveCondition.ZiplineUsable,F()).Ended);   // not in PUSH_LANE's set
+ }
+ [Fact] public void HoldingIdolInterruptsRetrieveIdolAndTheLadderReturnsIt()
+ {
+  var s=New();Assert.Equal(ValveSchedule.BotRetrieveIdol,T(s,0,ValveTaskStatus.Running,0,F(retrieve:true)).Schedule);
+  var a=T(s,1,ValveTaskStatus.Running,ValveCondition.HoldingIdol,F(holding:true));
+  Assert.Equal((ValveScheduleEnd.Interrupted,ValveSchedule.BotReturnIdol),(a.Ended,a.Schedule));
+ }
+ [Fact] public void MidLegCommitmentAPushLegRunsToArrivalAndAnHpDropDoesNotRetreatUntilItEnds()
+ {
+  var s=New();T(s,0,ValveTaskStatus.Running,0,F());T(s,1,ValveTaskStatus.Complete,0,F());                     // walking the leg
+  for(int t=2;t<200;t++)
+  {var r=T(s,t,ValveTaskStatus.Running,0,F(hp:5));Assert.Equal((ValveScheduleEnd.None,ValveSchedule.BotPushLane),(r.Ended,r.Schedule));}
+  var end=T(s,200,ValveTaskStatus.Complete,0,F(hp:5));                                                         // arrival
+  Assert.Equal((ValveScheduleEnd.Completed,ValveSchedule.BotRetreatWalk),(end.Ended,end.Schedule));
+ }
+ [Fact] public void MidLegLowHpRetreatsAsSoonAsReevaluateFires()
+ {
+  var s=New();T(s,0,ValveTaskStatus.Running,0,F());
+  Assert.Equal(ValveScheduleEnd.None,T(s,1,ValveTaskStatus.Running,0,F(hp:5)).Ended);
+  Assert.Equal(ValveSchedule.BotRetreatWalk,T(s,2,ValveTaskStatus.Running,Rv,F(hp:5)).Schedule);               // retreat (8) outranks ability (9)
+ }
+ [Fact] public void UninterruptibleSchedulesIgnoreEveryCondition()
+ {
+  var s=New();var f=F() with{LaneGoal=false};Assert.Equal(ValveSchedule.MoveWithoutGoal,T(s,0,ValveTaskStatus.Running,0,f).Schedule);
+  Assert.Equal(ValveScheduleEnd.None,T(s,1,ValveTaskStatus.Running,(ValveCondition)127,f).Ended);
+ }
+ [Fact] public void ReevaluateIsDeferredWhileGroundOrAirDashingAndConsumedOnceRaised()
+ {
+  Assert.Equal(ValveCondition.None,ValveConditions.Gather(new(true,true,false,null,null,null),out bool c1));Assert.False(c1);
+  Assert.Equal(ValveCondition.None,ValveConditions.Gather(new(true,false,true,null,null,null),out bool c2));Assert.False(c2);
+  Assert.Equal(Rv,ValveConditions.Gather(new(true,false,false,null,null,null),out bool c3));Assert.True(c3);
+  Assert.Equal(ValveCondition.None,ValveConditions.Gather(new(false,false,false,null,null,null),out bool c4));Assert.False(c4);
+ }
+ [Fact] public void AFlagStillPendingWhenTheLegEndsSelectsWaitForReevaluate()
+ {
+  var s=New();T(s,0,ValveTaskStatus.Running,0,F());T(s,1,ValveTaskStatus.Complete,0,F());
+  Assert.Equal(ValveSchedule.WaitForReevaluate,T(s,2,ValveTaskStatus.Complete,0,F(reevaluateFlag:true)).Schedule); // rule 5
+ }
+ [Fact] public void GatherMapsTheOtherConditionsAndNeverRaisesTheThreeWithNoSetter()
+ {
+  Assert.Equal(ValveCondition.ZiplineUsable|ValveCondition.Silenced|ValveCondition.HoldingIdol,ValveConditions.Gather(new(false,false,false,true,true,true),out _));
+  foreach(bool p in new[]{false,true})foreach(bool g in new[]{false,true})foreach(bool a in new[]{false,true})foreach(bool? z in new bool?[]{null,false,true})
+   foreach(bool? si in new bool?[]{null,false,true})foreach(bool? h in new bool?[]{null,false,true})
+    Assert.Equal(ValveCondition.None,ValveConditions.Gather(new(p,g,a,z,si,h),out _)&(ValveCondition.HealthCritical|ValveCondition.ObjectiveLost|ValveCondition.OutOfAmmo));
+ }
+ [Fact] public void NoTimerExistsInTheSchedulerOrAnyHost()
+ {
+  Assert.All(typeof(ValveScheduler).GetConstructors(),c=>Assert.DoesNotContain(c.GetParameters(),p=>p.ParameterType==typeof(double)||p.ParameterType==typeof(float)));
+  Assert.DoesNotContain("Reevaluated",Enum.GetNames<ValveScheduleEnd>());
+  var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
+  foreach(var dir in new[]{"FirstBot","src"})foreach(var f in Directory.EnumerateFiles(Path.Combine(d!.FullName,dir),"*.cs",SearchOption.AllDirectories))
+  {if(f.Contains("/obj/")||f.Contains("/bin/"))continue;var t=File.ReadAllText(f);Assert.DoesNotContain("reevaluateSeconds",t);}
+ }
+ [Fact] public void EveryScheduleWithATaskListHasAnInterruptEntry()
+  =>Assert.All(ValveSchedules.Tasks.Keys.Where(k=>k is not(ValveSchedule.Fail or ValveSchedule.ForcedGo)),k=>Assert.True(Spec.ContainsKey(k),k.ToString()));
 }
