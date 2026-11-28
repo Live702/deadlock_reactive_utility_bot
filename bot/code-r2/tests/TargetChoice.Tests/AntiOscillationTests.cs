@@ -145,3 +145,33 @@ public class AntiOscillationTests
  [Fact] public void IdleTripIgnoresSelectorFeedback()
  {var s=new CampTripState();s.NotSelected(A(),0);s.NotSelected(A(),5);Assert.Equal(CampTripPhase.Idle,s.Phase);}
 }
+public class DestinationThreatTests
+{
+ static readonly ChoiceIdentity Lane=new(0,-1,0),Retreat=new(4,-1,0);
+ // Run 93 loop: the lane stand is under fire (danger 4). The bot is either at the stand or retreated out of range.
+ static int Simulate(bool destinationKeyed)
+ {
+  var g=new OscillationGuard();bool atLane=true;int flips=0;ChoiceIdentity? last=null;
+  for(int k=0;k<300;k++) // 60 s of 0.2 s decisions
+  {
+   double now=k*.2;float standDanger=4,current=atLane?4:0;
+   float? threat=DestinationThreat.Select(destinationKeyed,true,0,standDanger,current);
+   float lane=12-(threat??0)*1.5f+g.Adjust(1,now,Lane,true,false).Delta;
+   float retreat=9+g.Adjust(1,now,Retreat,true,false,escape:true).Delta;
+   var pick=retreat>lane?Retreat:Lane;g.Observe(1,now,pick,[Lane,Retreat]);
+   if(last is{} l&&l!=pick)flips++;last=pick;
+   atLane=pick==Lane; // the bot moves to where the winner puts it
+  }
+  return flips;
+ }
+ [Fact] public void CurrentPositionThreatLoopsEvenWithTheGuard()=>Assert.True(Simulate(false)>=8,$"flips={Simulate(false)}");
+ [Fact] public void StandKeyedThreatHoldsTheRetreat()=>Assert.True(Simulate(true)<=1,$"flips={Simulate(true)}");
+ [Fact] public void FallsBackToCurrentWhenTheStandIsUnknownOrOff()
+ {
+  Assert.Equal(2f,DestinationThreat.Select(false,true,0,5,2));
+  Assert.Equal(2f,DestinationThreat.Select(true,false,0,5,2));
+  Assert.Equal(2f,DestinationThreat.Select(true,true,1,5,2));
+  Assert.Equal(2f,DestinationThreat.Select(true,true,0,float.NaN,2));
+  Assert.Equal(5f,DestinationThreat.Select(true,true,0,5,2));
+ }
+}

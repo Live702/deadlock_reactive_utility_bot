@@ -111,3 +111,14 @@ public sealed class OscillationGuard
     // An external owner (for example the camp trip) reports that the exit cause has resolved.
     public void Lift(ChoiceIdentity id){if(abandoned.TryGetValue(id,out var r)){r.Lifted=true;r.Count=0;}}
 }
+
+// A3 (run 93: CatchOwnWave<->Escape still 4,001 flips with A2's terms applied). Root cause: LanePresence's
+// threat cost was the expected damage at the bot's CURRENT position. In lane under fire the lane was
+// penalised and Escape won; once out of range the cost vanished, the lane won, the bot walked back into
+// the same fire. Score each option's danger where the option puts the bot (its chosen stand).
+public static class DestinationThreat
+{
+    // destinationUnknownThreats: unknown contributors at the stand (non-zero -> incomplete, not a value).
+    public static float? Select(bool enabled,bool hasDestination,int destinationUnknownThreats,float? destinationExpected,float? currentExpected)
+        =>enabled&&hasDestination&&destinationUnknownThreats==0&&destinationExpected is{} d&&float.IsFinite(d)?d:currentExpected;
+}

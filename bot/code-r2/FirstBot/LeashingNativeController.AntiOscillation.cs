@@ -19,6 +19,14 @@ internal static partial class LeashingNativeController
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OscillationState> OscillationStates=new();
     private static void RecordChoiceIdentity(Actor a,int index,ChoiceIdentity id)
     {if((AntiOscillationEnabled||KillPreferenceEnabled)&&(uint)index<32)OscillationStates.GetValue(a,_=>new()).Ids[index]=id;}
+    // A3: the expected damage where this option's chosen stand puts the bot (falls back to the current position).
+    private static Estimate OptionThreat(Actor a,in MetaBot.Decision.Positioning.PositionChoice point)
+    {
+        if(!AntiOscillationEnabled||!point.HasChoice||(uint)point.Id>=(uint)a.Positions.Length)return a.Scene.Threat;
+        var fields=a.Positions[point.Id].Fields;
+        float? chosen=DestinationThreat.Select(true,true,fields.UnknownThreats,fields.ExpectedDamage.TryValue(out float d)?d:null,null);
+        return chosen is{} value?Estimate.From(value,SourceId.Assessment,estimated:true):a.Scene.Threat;
+    }
     private static string ChoiceLabel(ChoiceIdentity id)=>((ActivityKind)id.Kind)+(id.Option<0?"":"/"+(PhaseOption)id.Option)+(id.Subject==0?"":"#"+id.Subject);
     // A2: only TRUE emergencies (hot-stove HP drop, Walker windup) bypass the terms; Escape gets hysteresis instead.
     private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>a.HotView.Active||a.StructureWindupBonus>0
