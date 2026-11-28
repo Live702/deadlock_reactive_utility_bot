@@ -10,7 +10,11 @@ internal static class LeashFiringAuthority
     private static readonly RayBinding Binding=new();
     // N5_FIRE_OCCLUDED (n2 05:04, receipt only): the last fire ray's hit entity, read back on an Occluded denial in the
     // same tick by the same observer. No behaviour reads it.
-    internal readonly record struct RayHit(uint Observer,uint Target,int Tick,uint Hit,float Fraction,bool StartInSolid,bool HitTarget,Vector3 Endpoint);
+    internal readonly record struct RayHit(uint Observer,uint Target,int Tick,uint Hit,float Fraction,bool StartInSolid,bool HitTarget,Vector3 Endpoint,bool ThroughEnemy=false);
+    internal static readonly bool FireThroughEnemyEnabled=Environment.GetEnvironmentVariable("N5_FIRE_THROUGH_ENEMY")=="1";
+    // The current tick's ray for this observer and target passed only because an enemy unit stood in front.
+    internal static uint ThroughEnemyBlocker(uint observer,uint target)
+    {var r=LastRay;return r.ThroughEnemy&&r.Observer==observer&&r.Target==target&&r.Tick==GlobalVars.TickCount?r.Hit:0;}
     internal static RayHit LastRay;
     internal static object? DescribeOccluded(CCitadelPlayerPawn pawn,uint target)
     {
@@ -57,8 +61,13 @@ internal static class LeashFiringAuthority
             if(observer.TeamNum is not(2 or 3))return new(float.NaN,false,false);
             var trace=NativePlanningSight.SightLine(observer,eye,endpoint); // one source with planning sight
             bool hitTarget=trace.HitEntity?.EntityHandle==handles[query.Target];
-            LastRay=new(observer.EntityHandle,handles[query.Target],GlobalVars.TickCount,trace.HitEntity?.EntityHandle??0,trace.Fraction,trace.StartInSolid,hitTarget,endpoint);
-            return new(trace.Fraction,trace.StartInSolid,hitTarget);
+            // N5_FIRE_THROUGH_ENEMY (run 110, default OFF): an enemy hero or trooper standing in front of the target
+            // is not a wall. The shot lands on an enemy, so a player would take it. Structures, the world, nothing, allies
+            // and triggers stay blockers (allies and triggers are already excluded by the one sight mask).
+            bool throughEnemy=!hitTarget&&FireThroughEnemyEnabled&&!trace.StartInSolid&&trace.HitEntity is{IsValid:true} blocker&&
+                blocker.TeamNum!=observer.TeamNum&&blocker.IsAlive&&(blocker is CCitadelPlayerPawn||blocker is CNPC_Trooper); // not the mid boss
+            LastRay=new(observer.EntityHandle,handles[query.Target],GlobalVars.TickCount,trace.HitEntity?.EntityHandle??0,trace.Fraction,trace.StartInSolid,hitTarget,endpoint,throughEnemy);
+            return new(trace.Fraction,trace.StartInSolid,hitTarget||throughEnemy);
         }
     }
     private static Bot.Contracts.FireRayResult CheckRay(CCitadelPlayerPawn pawn,in Bot.Contracts.FireRayQuery query,

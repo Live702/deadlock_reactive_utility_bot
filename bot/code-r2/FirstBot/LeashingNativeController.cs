@@ -61,7 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -514,6 +514,13 @@ internal static partial class LeashingNativeController
         if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
             if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&PerceptionRange.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
         if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
+        if(intent.FireRequested&&LeashFiringAuthority.ThroughEnemyBlocker(a.Handle,a.Focus) is var blocker and not 0)
+        {
+            // Firing into an enemy in front of the target: also let the chooser re-rank (the blocker may be the better target).
+            if(GlobalVars.CurTime>=a.ThroughEnemyRerankAt){a.ThroughEnemyRerankAt=GlobalVars.CurTime+.5f;Scheduler.MarkDirty(a.Handle,DirtyReason.TargetChanged,GlobalVars.TickCount);}
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_FIRE_THROUGH_ENEMY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,blocker,fire,denial=denial.ToString(),
+                scope="ray reached an enemy unit before the target; fire allowed under N5_FIRE_THROUGH_ENEMY"});
+        }
         if(intent.FireRequested&&denial==FireDenial.Occluded&&LeashFiringAuthority.DescribeOccluded(pawn,a.Focus) is{} hit)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_FIRE_OCCLUDED",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,activity=a.Activity.ToString(),hit,
                 scope="what the fire ray hit on an Occluded denial; receipt only, no behaviour reads it"});
