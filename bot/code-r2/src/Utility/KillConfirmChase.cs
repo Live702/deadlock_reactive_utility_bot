@@ -14,6 +14,10 @@ public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEst
 public sealed class KillConfirmChase
 {
     public const double LostSeconds=1.5;          // developer prior: a short break of sight around a corner
+    // N5_CHASE_LAST_SEEN (run 122: 5 chases begun at 200-300 enemy HP, 5 ended TargetLost at 1.6 s unseen): the host may
+    // allow a longer gap; the chase keeps re-pricing every plan (value <= 0 still aborts; the HP floor still applies).
+    public const double LastSeenLostSeconds=3;
+    public double LostLimit {get;init;}=LostSeconds;
     public const float BeginRadius=1300;          // = LaningHeroRadius (existing lane-fight radius)
     public uint Target {get;private set;}
     public bool Active=>Target!=0;
@@ -44,7 +48,7 @@ public sealed class KillConfirmChase
             {
                 bool found=false;
                 foreach(var s in seen)if(s.Handle==Target){LastSeenAt=now;LastPosition=s.Position;LastEstimate=s.Estimate;found=true;break;}
-                if(!found&&!(now-LastSeenAt<=LostSeconds))end=KillConfirmEnd.TargetLost;
+                if(!found&&!(now-LastSeenAt<=LostLimit))end=KillConfirmEnd.TargetLost;
             }
             if(end!=KillConfirmEnd.None)Stop(end);
             return end;

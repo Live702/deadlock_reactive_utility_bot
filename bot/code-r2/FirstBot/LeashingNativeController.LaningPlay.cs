@@ -247,6 +247,7 @@ internal static partial class LeashingNativeController
     // P-a + P-b (n2 08:09 GO; run 118: FightWinnable won 36% to 3:00, eligible at EVEN HP in 302 of 1,464 commits, flat 10
     // basis against a one-unit lane of about 6). N5_FIGHT_ONE_VALUE, needs N5_ONE_VALUE_UNIT. Default OFF.
     // n2 08:37 kills: P(death) = P(lose) x expected incoming damage / our HP, not P(lose) alone. Default OFF.
+    internal static readonly bool FightSplitFireEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_SPLIT_FIRE")=="1";
     internal static readonly bool FightRealDeathEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_REAL_DEATH")=="1";
     internal static readonly bool FightOneValueEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_ONE_VALUE")=="1";
     public const float RecentEnemySeconds=5f; // n2 06:14 condition: enemies seen in the last 5 s count in the fight
@@ -286,7 +287,9 @@ internal static partial class LeashingNativeController
         var v=OneValueEngagements.Fight(GameRules.GameClock,allies.Length,max>0?hp/max:0,allies.Select(Fraction).ToArray(),them,
             Vector3.Distance(self,point)/RoamingSpeedPrior,engagement,rate,a.HealthProfile.ThreatWeight,a.DangerProfile.IncomingMemorySeconds);
         bool confirm=enemyFraction is{} ef&&float.IsFinite(ef)&&ef<=ChooserPriority.ConfirmFraction; // the 1/4 HP confirm keeps its strength
-        float value=FightRealDeathEnabled?OneValueEngagements.RealDeathFightValue(v,shooters*HeroEncounterCost.DpsPerEnemy,hp,Vector3.Distance(self,point)/RoamingSpeedPrior,GameRules.GameClock):v.Value;
+        // N5_FIGHT_SPLIT_FIRE (run 122: 2v2 at <= half HP still -12): enemy fire splits across our participants.
+        float incomingOnUs=shooters*HeroEncounterCost.DpsPerEnemy/(FightSplitFireEnabled?Math.Max(1,participants):1);
+        float value=FightRealDeathEnabled?OneValueEngagements.RealDeathFightValue(v,incomingOnUs,hp,Vector3.Distance(self,point)/RoamingSpeedPrior,GameRules.GameClock):v.Value;
         float score=confirm?MathF.Max(value,legacy.Score):value;
         float now=GlobalVars.CurTime;
         if(!FightOneValueReceipts.TryGetValue(a.Handle,out float next)||now>=next)
