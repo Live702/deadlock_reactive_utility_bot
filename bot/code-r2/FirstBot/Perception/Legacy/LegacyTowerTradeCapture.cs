@@ -66,7 +66,7 @@ internal static partial class LeashingNativeController
             Known(new Hp(Read(a.Scene.Health))),Known(new Hp(Read(a.Scene.MaximumHealth))),
             a.TradeDpsVerified&&a.TradeBulletVerified&&float.IsFinite(a.Dps)?Estimated(new HpPerSecond(a.Dps)):Unknown<HpPerSecond>(),
             a.TradeBulletVerified?Estimated(new Hp(a.Bullet)):Unknown<Hp>(),Known(state.Complete),
-            new(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(targets)),new(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.Events)));
+            new(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(targets)),new(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(state.Events))){MatchSeconds=DeadworksManaged.Api.GameRules.GameClock};
         if(!state.Complete)state.IncompleteInputs++;
         return observation;
     }

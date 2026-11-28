@@ -23,7 +23,11 @@ public sealed record TradeDamageObservation(BotSession Actor, EventId Event, Tim
 public sealed record TowerTradeObservation(MessageEnvelope Envelope, Fact<Hp> OwnHealth,
     Fact<Hp> MaximumHealth, Fact<HpPerSecond> WeaponDps, Fact<Hp> ShotDamage,
     Fact<bool> DamageFeedComplete, OwnedValues<TradeTargetObservation> Targets,
-    OwnedValues<TradeDamageObservation> Damage);
+    OwnedValues<TradeDamageObservation> Damage)
+{
+    // N5_TOWER_EXCHANGE_PRICED: the public game clock, for the one-unit death cost. Null = not provided.
+    public double? MatchSeconds {get;init;}
+}
 
 public sealed record TowerTradeDecision(bool Applied, Optional<EntityRef> Target, float Score,
     float Rank, float ProjectedOutgoing, float ProjectedIncoming, float AggregateOutgoing,

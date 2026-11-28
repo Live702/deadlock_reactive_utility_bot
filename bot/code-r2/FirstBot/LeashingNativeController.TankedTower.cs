@@ -4,6 +4,8 @@ using MetaBot.Model;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool TankedTowerNotDiveEnabled=Environment.GetEnvironmentVariable("N5_TANKED_TOWER_NOT_DIVE")=="1";
+    // A (n2 08:32): price the losing HP exchange at a tanked tower in the one unit instead of refusing it. Default OFF.
+    internal static readonly bool TowerExchangePricedEnabled=Environment.GetEnvironmentVariable("N5_TOWER_EXCHANGE_PRICED")=="1";
     // Disclosed priors: tower DPS = the trade capture's existing StructureDps prior (116); lane trooper HP when not admitted.
     internal const float TankTowerDpsPrior=116,TankTrooperHealthPrior=450;
     // Expected tank time, or null when the classification does not apply: the tower's current target must be an admitted

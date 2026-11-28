@@ -8,7 +8,7 @@ public sealed record TowerTradeProfile(bool Enabled=false, float Horizon=1, floa
     float UnknownApproachSeconds=2, float UnknownEscapeSeconds=2,
     float MinimumExitFraction=.10f, float MinimumKillConfidence=.80f,
     float HealthCurveScale=1, float TowerBias=.7f, float DistancePenalty=.0003f,
-    float TowerExposureWeight=.04f, float RejectedPressureScore=-5, bool TankedTowerNotDive=false);
+    float TowerExposureWeight=.04f, float RejectedPressureScore=-5, bool TankedTowerNotDive=false, bool ExchangePriced=false);
 // Utility-only state, scoped to an owned session/life. Never reads a backend or game object.
 public sealed class TowerTradePolicy
 {
@@ -143,10 +143,33 @@ public sealed class TowerTradePolicy
         if(healthKnown)projectedOut=Math.Min(projectedOut,targetHp);
         float rawNet=outgoing+projectedOut-incoming-projectedIncoming;
         // Objective bonuses cannot launder a losing poke. A projected safe kill is a distinct secured objective.
-        if(rawNet<0&&!killSafe&&kills==0)return Reject("NegativeExchangeWithoutKill",rank);
+        if(rawNet<0&&!killSafe&&kills==0)
+        {
+            // N5_TOWER_EXCHANGE_PRICED (n2 08:01 / 08:32): for a NON-dive tower (our wave tanks it) the losing HP exchange is
+            // PRICED in the one unit instead of refused: the tower damage value minus the death cost of the expected HP lost
+            // (observed hero poke + projected incoming) over the window. Every other refusal above stays as it is.
+            if(!(p.ExchangePriced&&tower&&!dive))return Reject("NegativeExchangeWithoutKill",rank);
+            var priced=PricedExchange(kind,healthKnown?targetHp:(float?)null,effectiveDps,incoming+projectedIncoming,ownHp,entry,duration,f.MatchSeconds);
+            if(priced.Value<=0)return Reject("NegativePricedExchange",rank);
+            return new(true,new(true,t.Entity),priced.Value,rank,projectedOut,projectedIncoming,outgoing,incoming,CurrentDps(),exitHp,float.IsFinite(ttk)?ttk:null,killSafe,false,"PricedExchangeTankedTower");
+        }
         float value=rawNet+(tower?(towerOutgoing+projectedOut)*p.TowerProgressWeight:0)+(kills+(killSafe?1:0))*p.KillBonus;
         float score=value*p.ScorePerHp;
         if(!float.IsFinite(score)||score<=0)return Reject("NonPositiveTradeValue",rank);
         return new(true,new(true,t.Entity),score,rank,projectedOut,projectedIncoming,outgoing,incoming,CurrentDps(),exitHp,float.IsFinite(ttk)?ttk:null,killSafe,dive&&killSafe,"PositiveSupportedTrade");
+    }
+    public readonly record struct PricedExchangeTerms(float Value,float Gain,float Death,float DeathProbability,float DamageShare,float StructureSouls);
+    // One unit (OneValueUnitPolicy): gain = W x structure souls x the health share we remove in the window / (entry + window);
+    // death = the same-unit death cost of P(death) = expected HP lost / our HP (OneValueEngagements, n2 21:34 rule).
+    public static PricedExchangeTerms PricedExchange(EntityKind kind,float? towerHealth,float effectiveDps,float expectedLostHp,float ownHp,float entrySeconds,float windowSeconds,double? matchSeconds)
+    {
+        float souls=kind==EntityKind.Walker?OneValueUnitPolicy.Priors.StructureSoulsFor("walker"):kind==EntityKind.Guardian?OneValueUnitPolicy.Priors.StructureSoulsFor("guardian"):OneValueUnitPolicy.Priors.StructureSouls;
+        float hp=towerHealth is{} h&&float.IsFinite(h)&&h>0?h:OneValueUnitPolicy.Priors.StructureHealth;
+        float window=float.IsFinite(windowSeconds)&&windowSeconds>0?windowSeconds:1;float entry=float.IsFinite(entrySeconds)&&entrySeconds>0?entrySeconds:0;
+        float share=float.IsFinite(effectiveDps)&&effectiveDps>0?Math.Clamp(effectiveDps*window/hp,0,1):0;
+        float gain=OneValueUnitPolicy.Value(souls*share,entry,window);
+        float pDeath=float.IsFinite(ownHp)&&ownHp>0&&float.IsFinite(expectedLostHp)?Math.Clamp(Math.Max(0,expectedLostHp)/ownHp,0,1):1;
+        float death=OneValueEngagements.DeathCost(matchSeconds,pDeath,entry,window);
+        return new(gain-death,gain,death,pDeath,share,souls);
     }
 }
