@@ -1,6 +1,6 @@
 namespace Bot.Contracts;
 public enum GamePhase { LANING, ROAMING, ENDING }
-public enum PhaseOption { Escape,CatchOwnWave,TakeDenySouls,FightWinnable,TankSupportedTower,BuyNextItem,SideCamp,Rune,CatchOtherWave,OtherSafeCamp,Sinners,DefendWalker,Gank,JoinFight,SplitPush,MidBoss,BaseAssault,DefendOwnStructure }
+public enum PhaseOption { Escape,CatchOwnWave,TakeDenySouls,FightWinnable,TankSupportedTower,BuyNextItem,SideCamp,Rune,CatchOtherWave,OtherSafeCamp,Sinners,DefendWalker,Gank,JoinFight,SplitPush,MidBoss,BaseAssault,DefendOwnStructure,RunUrn }
 public enum PhaseSafetyState { Unknown, Safe, Dangerous }
 public sealed record PhaseSafetyAssessment(PhaseSafetyState State,float? BehindWaveUnits,float? NearbyAllyDistance,float FarmShrink,float UnseenShrink,string Reason);
 public sealed record PhaseRoamingFacts(bool? EnemyGuardianDefeated=null,bool? WaveNearEnemyTowerOrConcerned=null,

@@ -86,6 +86,12 @@ internal static partial class LeashingNativeController
             // it back down to the entry stand while ordinary ascent is delivered.
             ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
         }
+        if(!utilityCancellation&&!a.HotCancelNative&&UrnOwnsLocomotion(a,pawn))
+        {
+            ReleaseCommonStop(a,MetaBot.Movement.Legacy.StopIntervalRelease.Translation);
+            // FAB Urn: Valve's native idol schedule owns pickup, carry and cash-in while Urn is our activity.
+            ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+        }
         if(ApplyHoldFrame(a,pawn,scratch,intent,hotOrderCancelled))
         {
             if(a.HoldDelivery.StopOwner.EntryReturned)
