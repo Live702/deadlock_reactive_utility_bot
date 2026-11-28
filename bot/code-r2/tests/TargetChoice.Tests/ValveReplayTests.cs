@@ -65,9 +65,9 @@ public class ValveReplayHostDefendTests
   Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,H,new[]{new ValveReplayTrooper(2,true,V(0,1500))}));
   Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,H,null));                                             // the far enemy hero is not a threat
  }
- [Fact] public void NoSelfIdKeepsTheAnyThreatReadAndNoBaseIsUnknown()
+ [Fact] public void NoSelfIdIsUnknownAndNoBaseIsUnknown()
  {
   var t=new[]{new ValveReplayTrooper(3,true,V(0,1500))};
-  Assert.Equal(true,ValveReplayHost.DefendBase(V(0,0),2,0,H,t));Assert.Null(ValveReplayHost.DefendBase(null,2,1,H,t));
+  Assert.Null(ValveReplayHost.DefendBase(V(0,0),2,0,H,t));Assert.Null(ValveReplayHost.DefendBase(null,2,1,H,t));
  }
 }

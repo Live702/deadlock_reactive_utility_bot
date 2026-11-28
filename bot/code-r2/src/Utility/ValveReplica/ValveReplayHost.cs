@@ -43,8 +43,8 @@ public sealed class ValveReplayHost
     }
     // DEFEND_BASE (n6, GAP 11): threats = enemy heroes + live troopers (when the frame has them) < 2000 u of our base,
     // RESPONDERS = our heroes ranked by distance to base, through ValveDefendDispatcher (literal k+1). Offline there is no
-    // sight, so the census is omniscient. Without the bot's own id (actor 0) the dispatch cannot rank, so the pre-dispatch
-    // "any threat" read is kept, noted as NoSelfId.
+    // sight, so the census is omniscient. Without the bot's own id (actor 0) the dispatch cannot rank: Unknown (null).
+    // Unknown (null): fail closed, as n7 ruled.
     sealed class Zero:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
     public static bool? DefendBase(Vector3? basePoint,int team,uint actor,IReadOnlyList<ValveReplayHero>? heroes,IReadOnlyList<ValveReplayTrooper>? troopers)
     {
@@ -52,16 +52,16 @@ public sealed class ValveReplayHost
         int enemy=team==2?3:2;
         var threats=heroes.Where(h=>h.Team==enemy).Select(h=>new ValveEnemyUnit(h.Position,h.Alive,null))
             .Concat((troopers??[]).Where(x=>x.Team==enemy).Select(x=>new ValveEnemyUnit(x.Position,x.Alive,null))).ToList();
-        if(actor==0)return threats.Any(u=>u.Alive&&H(u.Position,b)<ValveDefendBase.Radius);
+        if(actor==0)return null; // no self id: the dispatch cannot rank, so not hosted (fail closed, n7)
         var ours=heroes.Where(h=>h.Team==team).Select(h=>new ValveAlly(h.Handle,h.Position,h.Alive)).ToList();
         return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
-        uint actor=0,IReadOnlyList<ValveReplayTrooper>? troopers=null)
+        uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;var b=Base(s,t);
-        bool? defend=DefendBase(b,t,actor,heroes,troopers);
+        bool? defend=DefendBase(b,t,self,heroes,troopers);
         // INTERPRETED (run 145): the logged lane is the controller's AssignedLane, which turns 0 for every bot after about
         // 6-10 min while Valve keeps pushing; the brain lane (+0x4990) is not logged. Fallback: the nearest centerline.
         string note="Hosted";
