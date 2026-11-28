@@ -12,10 +12,11 @@ internal static partial class LeashingNativeController
     private sealed class TowerWindow
     {
         internal uint Target,Life;internal string? Role;internal Vector3 Stand;internal float CommittedAt,MaxUntil,ArrivedAt=float.NaN;internal int CommitTick;
-        internal int TankCount;internal float TankSeconds;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
+        internal int TankCount;internal float TankSeconds;internal float UnobservedSince=float.NaN;internal int UnobservedGraces;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
     }
     private static readonly Dictionary<uint,TowerWindow> TowerWindows=new();
     internal const float TowerWindowArrivalRadius=75;
+    internal const float TankUnobservedGraceSeconds=.5f;
     private static TowerWindow? ActiveTowerWindow(Actor a,uint target)
     {
         if(!TankedTowerNotDiveEnabled||!TowerWindows.TryGetValue(a.Handle,out var w)||w.Target!=target)return null;
@@ -28,7 +29,20 @@ internal static partial class LeashingNativeController
     {
         if(emergency)return "Emergency";
         if(healthFraction is{} hp&&hp<=SustainedRetreatPolicy.HealthFloor)return "HealthFloor";
-        if(!tower.Fields.HasFlag(PolicyField.VisibleStructureTarget))return "TankUnobserved";
+        // One tank source: VisibleStructureTarget is set by a SEEN tower target or by n4's inferred tank (N5_TANK_INFERRED_FROM_WAVE,
+        // PolicyPerception). Run 114: 9 of 11 windows released TankUnobserved before arrival, on a single plan without
+        // the fact. The Guardian aggro rule stays a hard release (we hit an enemy hero within 3 s while inside its
+        // 1,338.58 u player sight: our aggro is possible, TankInference.AggroOnUsPossible). Otherwise an unobserved tank is
+        // held for the 0.5 s LOS grace (citadel_bot_brain_stop_shooting_los_time) before it releases.
+        if(!tower.Fields.HasFlag(PolicyField.VisibleStructureTarget))
+        {
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);
+            if(pawn is{IsValid:true}&&Bot.Utility.TankInference.AggroOnUsPossible(HitEnemyHeroWithin(pawn,Bot.Utility.TankInference.AggroSwitchSeconds),
+                Vector3.Distance(pawn.Position,tower.Position)))return "TankUnobserved_AggroPossible";
+            if(float.IsNaN(w.UnobservedSince)){w.UnobservedSince=GlobalVars.CurTime;w.UnobservedGraces++;}
+            return GlobalVars.CurTime-w.UnobservedSince>TankUnobservedGraceSeconds?"TankUnobserved":null;
+        }
+        w.UnobservedSince=float.NaN;
         if(tower.StructureTargetsSelf==true)return "AggroOnUs";
         if(tower.StructureTankedByFriendly!=true)return "TankEnded";
         if(!Bot.Perception.SustainedFireGeometry.FireAdmitted(TowerLimitFor(tower.Handle,w.Role),World(w.Stand),World(tower.Position)))return "OutsideNativeLimits";
@@ -54,7 +68,7 @@ internal static partial class LeashingNativeController
         if(!TowerWindows.Remove(a.Handle,out var w))return;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_WINDOW",new{actor=a.Handle,life=w.Life,target=w.Target,role=w.Role,commitTick=w.CommitTick,releaseTick=GlobalVars.TickCount,
             seconds=GlobalVars.CurTime-w.CommittedAt,arrivedAfter=float.IsNaN(w.ArrivedAt)?(float?)null:w.ArrivedAt-w.CommittedAt,stand=new{w.Stand.X,w.Stand.Y,w.Stand.Z},
-            tankCount=w.TankCount,tankSeconds=w.TankSeconds,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
+            tankCount=w.TankCount,tankSeconds=w.TankSeconds,unobservedGraces=w.UnobservedGraces,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
             scope="one sustained-fire window on an observed friendly-trooper tank; landed = native applied damage events from this bot (shots that dealt 0 are not observable); HP from admitted VisibleResources"});
     }
     // Called from the modifier-event hook: landed native damage from an owned actor onto its window target.
