@@ -27,7 +27,10 @@ public static class BaseAssaultPolicy
     // The disc centre is UNKNOWN (shrine attack target or Patron); measured from the objective.
     // Pit defence is valued as base/Walker defence: DefendWalker's basis 16 in the shared value table, through
     // RoamingPolicy.SharedScore (travel, danger at the pit stand, health). n2 19:17.
-    public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=700,EvadeBonus=6,DefenderFocusBonus=2;
+    // n2 one-formula rule: no flat bonuses. The curse dodge keeps its objective's value and pays the shared travel term
+    // to its exit; pit-defender focus carries the Patron attack's value (what killing defenders unblocks).
+    public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=700,TravelSpeedPrior=280;
+    public static float SharedTravelCost(float distance)=>RoamingPolicy.SharedScore(0,0,MathF.Max(0,distance)/TravelSpeedPrior,0,1)*-1;
     public static float PitDefenceScore(double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(RoamingPolicy.DefendWalkerBasis,1,travelSeconds,risk,healthFraction);
     public const float BackdoorRange=1575,BackdoorPatronPenalty=4; // applies to the Patron and to shrines (H5)
     public const int ShrinesRequired=2,BlockingDefenders=2,PitDefendersWanted=2;
@@ -52,14 +55,17 @@ public static class BaseAssaultPolicy
         if(patron&&!(f.ShrinesAlive==0&&f.ShrinesDestroyed>=ShrinesRequired))
             return c with{Available=false,Focus=default,RequestFire=false,Reason=ShrinesFirst};
         if(f.CurseWave&&(patron||shrine)&&Distance(self,target.Position)<=CurseExitDistance)
-            return c with{Action=EndingAction.Approach,Destination=Away(target.Position,self,CurseExitDistance),Focus=default,RequestFire=false,
-                Score=c.Score+EvadeBonus,Reason=patron?ExitPit:StepOff};
+        {
+            var exit=Away(target.Position,self,CurseExitDistance);
+            return c with{Action=EndingAction.Approach,Destination=exit,Focus=default,RequestFire=false,
+                Score=c.Score-SharedTravelCost(Distance(self,exit)),Reason=patron?ExitPit:StepOff};
+        }
         if(shrine&&Horizontal(self,target.Position)>PlinthRadius)
             return c with{Action=EndingAction.Approach,Destination=target.Position,Focus=default,RequestFire=false,Reason=OntoPlinth};
         // H3, native gate (n8): in phase 2 (PatronPit) >=2 qualified defenders zero Patron damage and 1 halves it.
         // Our Damageable proxy cannot see this gate, so key on the qualified count, not on Damageable.
         if(target.Kind==EndingObjectiveKind.PatronPit&&f.PitDefenders>=1&&f.PitDefender.HasValue)
-            return c with{Action=EndingAction.Attack,Focus=f.PitDefender,RequestFire=f.PitDefenderInRange,Score=c.Score+DefenderFocusBonus,
+            return c with{Action=EndingAction.Attack,Focus=f.PitDefender,RequestFire=f.PitDefenderInRange,
                 Reason=f.PitDefenders>=BlockingDefenders?FocusDefenders:FocusHalvingDefender};
         // H9 (n8 20:06): the backdoor is 65% damage MITIGATION from players while no enemy (our) trooper is within
         // ~1,575 u, not a block. Without our wave the attack keeps its fire and loses value; escorting the wave in
