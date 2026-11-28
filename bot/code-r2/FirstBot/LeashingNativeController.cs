@@ -61,6 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal Vector3 BVelocity;internal int BCapacity;internal uint BOriginFocus;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -108,6 +109,7 @@ internal static partial class LeashingNativeController
             LinearParameterModel[] models=[new(LeashParameterSpecs.Standoff,Read("standoff"),0,0,0),new(LeashParameterSpecs.StepForwardDepth,Read("stepForwardDepth"),0,0,0),new(LeashParameterSpecs.Aggression,Read("aggression"),0,0,0),new(LeashParameterSpecs.DamageBudget(Read("damageOverrunScale")),0,0,0,Read("damageBudgetFraction"))];
             Port=new(Scene,models);Activities=[new LanePresence(Port),new PressureStructure(Port),new RetreatHeal(Port)];Runner=new(new ActivityFaultJournal(faultPath));
             using var bytes=new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.GetProperty("motor").GetRawText()));Motor=new(MotorProfile.Read(bytes),handle);
+            BAim=BAimEnabled?new(BAimProfile,handle):null;
         }
     }
     private static readonly Dictionary<uint,Actor> Actors=new();
@@ -437,6 +439,12 @@ internal static partial class LeashingNativeController
                 var hp=PolicyFields.VisibleHealthIfAdmitted(seen) is{} raw?Estimate.From(raw,SourceId.Admission):default;
                 Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,PerceptionRange.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
                 a.Scene.SetTargets(current);
+                if(a.BAim!=null)
+                {
+                    a.BHero=cls==LeashTargetClass.Hero;a.BOrigin=seen.Position;a.BOriginFocus=a.Focus;a.BSeenAt=GlobalVars.CurTime;
+                    a.BEyeHeight=target is CCitadelPlayerPawn hero&&PositionEstimate.Finite(hero.EyePosition)?MathF.Max(0,hero.EyePosition.Z-hero.Position.Z):0;
+                    a.BVelocity=target.AbsVelocity is var v&&PositionEstimate.Finite(v)?v:default;
+                }
                 // The endpoint is native producer geometry, exposed for LOOK only
                 // after its matching target passes this frame's perception boundary.
                 a.LastFace=PositionEstimate.From(proof.Endpoint,SourceId.Admission);a.TargetAt=GlobalVars.CurTime;
@@ -452,8 +460,18 @@ internal static partial class LeashingNativeController
         var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
-        var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
-            PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested&&!holdDelivered,intent.FireRequested));
+        MotorFrame motorFrame=new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
+            PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested&&!holdDelivered,intent.FireRequested);
+        var motor=a.Motor.Apply(motorFrame);
+        ValveAimOutput bAim=default;
+        if(a.BAim!=null)
+        {
+            // N5_B_AIM: Valve-style view and fire readiness replace the coupled motor's; movement composition is unchanged.
+            bool fresh=a.Focus!=0&&a.BOriginFocus==a.Focus&&a.BOrigin.HasValue&&GlobalVars.CurTime-a.BSeenAt<=.5f; // n8 c.2: 0.5 s LOS grace
+            bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
+                fresh?a.BOrigin:null,a.BEyeHeight,a.BVelocity,intent.FireRequested));
+            if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
+        }
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
         var brain=pawn.BotBrain;
         if(!holdDelivered&&brain is{IsValid:true}&&!LeashAiGuard.Stopped&&PositionEstimate.Finite(pawn.Position)&&PositionEstimate.Finite(pawn.EyePosition)&&PositionEstimate.Finite(move))
@@ -483,6 +501,7 @@ internal static partial class LeashingNativeController
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
         bool fire=!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
         ulong buttons=movement|(fire?(ulong)InputButton.Attack:0);
+        if(a.BAim!=null)buttons|=BAimReload(a,pawn,fire,denial,bAim);
         b.ButtonsPb.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;b.ButtonsPb.Buttonstate3=0;
         if(holdDelivered)ZeroHoldTranslation(cmd);
         // Cached planning range is a diagnostic proposal ONLY. Every Attack still
