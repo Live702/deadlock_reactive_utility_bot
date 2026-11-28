@@ -17,7 +17,12 @@ namespace Bot.Utility.ValveReplica;
 public readonly record struct ValveShadowObservation(
     bool Alive,float Health,float MaxHealth,int? GameState,bool? InFountain,bool? UsingZipline,bool? HoldingIdol,
     float? DistanceToHome2D,bool NativeEnemy,bool NativeEnemyAlive,bool NativeEnemyIsPlayer,Vector3? NativeEnemyPosition,
-    Vector3? OwnBase,Vector3? OwnFront);
+    Vector3? OwnBase,Vector3? OwnFront)
+{
+    // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
+    // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
+    public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
+}
 public readonly record struct ValveShadowAssumption(string Rule,string Input,string Value,string Why);
 public readonly record struct ValveShadowResult(ValveSelection Strict,ValveSelection Assumed,IReadOnlyList<string> Assumptions,
     ValveRetreatDecision Retreat,uint? ReplicaEnemy,string ReplicaEnemyReason);

@@ -7,6 +7,15 @@ namespace Bot.Utility.ValveReplica;
 // shape, so valvecmp / ValveShadowScore can score the replica before a live reference run. Re-selection instants use
 // the live observer's own rule (NativeBrainObserveSampler.Reselected), so offline and live rows are scored alike.
 // A frame is one bot at one sample: Valve's native schedule (and task, when recorded) plus the observation inputs.
+public sealed record ValveReplayTrooper
+{
+    public uint Handle{get;init;}
+    public int Team{get;init;}
+    public int? Lane{get;init;}
+    public float[]? Position{get;init;}
+    public float Health{get;init;}
+    public bool Dormant{get;init;}
+}
 public sealed record ValveReplayFrame
 {
     public uint Actor{get;init;}
@@ -32,6 +41,7 @@ public sealed record ValveReplayFrame
     public int? GameState{get;init;}
     public float? DistanceToHome2D{get;init;}
     public string? Source{get;init;}             // provenance note from the extractor
+    public ValveReplayTrooper[]? Troopers{get;init;} // n4: snapshot trooperEntities at the frame time (all teams)
 }
 public sealed record ValveReplayRow
 {
@@ -65,7 +75,8 @@ public static class ValveReplay
             // Re-selection follows the live rule; an excluded schedule still updates the sampler so the next Valve pick counts.
             bool reselect=sampler.Reselected(f.Actor,life,f.Schedule,f.Task)&&!excluded;
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain,f.UsingZipline,f.HoldingIdol,f.DistanceToHome2D,
-                f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront));
+                f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
+                {Units=Units(f)};
             var sh=ValveShadow.Think(d,o);
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
@@ -88,4 +99,6 @@ public static class ValveReplay
     // One diagnostics-log line in the live receipt's shape: "N5_NATIVE_BRAIN_OBSERVE {json}" with replay=true.
     public static string ToLogLine(ValveReplayRow r)=>"N5_NATIVE_BRAIN_OBSERVE "+JsonSerializer.Serialize(r,Json);
     public static ValveReplayFrame ParseFrame(string jsonLine)=>JsonSerializer.Deserialize<ValveReplayFrame>(jsonLine,Json)!;
+    public static IReadOnlyList<ValveUnitFact> Units(ValveReplayFrame f)
+        =>f.Troopers is null?[]:f.Troopers.Where(t=>V(t.Position) is not null).Select(t=>ValveUnits.Trooper(t.Handle,t.Team,t.Lane,V(t.Position)!.Value,t.Health,t.Dormant)).ToList();
 }

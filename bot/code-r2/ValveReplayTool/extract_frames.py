@@ -6,7 +6,8 @@ Usage: python3 -I extract_frames.py <run>-...-diagnostics.log <run>-...-snapshot
 Native schedule: N5_NATIVE_BRAIN_OBSERVE rows when present (schedule, task, enemy, hp, maxHp), else
 N5_ZIPLINE_NATIVE rows (schedule, usingZipline; no task: re-selection = schedule change or new life).
 Enemy: N5_NATIVE_TARGET_RECEIPT (latest at or before the tick). Hero hp / alive / position, enemy hero position and the
-own Patron (as the base point, INTERPRETED) come from the nearest snapshot by time (snapshot time - 1.27 s ~ game clock).
+own Patron (as the base point, INTERPRETED) and the live troopers (trooperEntities: handle, team, lane, position, health,
+dormant; n4 per n8's 14:40 checklist) come from the nearest snapshot by time (snapshot time - 1.27 s ~ game clock).
 MaxHealth without an observe row: the largest health seen in the current life (INTERPRETED; level-ups raise it).
 """
 import bisect, json, sys
@@ -27,11 +28,13 @@ def main(diag, snaps):
             except (ValueError, KeyError): continue
             heroes = {h['handle']: h for h in o.get('heroes', [])}
             patrons = {s['team']: s['position'] for s in o.get('structures', []) if s.get('role') == 'patron'}
-            snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons))
+            troops = [{'handle': t['handle'], 'team': t['team'], 'lane': t.get('lane'), 'position': [t['position'][k] for k in 'xyz'],
+                       'health': t['health'], 'dormant': bool(t.get('dormant'))} for t in o.get('trooperEntities', []) if t.get('health', 0) > 0]
+            snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons, troops))
     def at(t):
         i = bisect.bisect_left(snap_t, t)
         if i == len(snap_t) or i > 0 and t - snap_t[i-1] <= snap_t[i] - t: i -= 1
-        return snap[i] if snap else ({}, {})
+        return snap[i] if snap else ({}, {}, [])
     names = {'N5_NATIVE_BRAIN_OBSERVE', 'N5_ZIPLINE_NATIVE', 'N5_NATIVE_TARGET_RECEIPT'}
     observe = any(n == 'N5_NATIVE_BRAIN_OBSERVE' for n, _ in rows(diag, {'N5_NATIVE_BRAIN_OBSERVE'}))
     enemy, maxhp, out = {}, {}, sys.stdout
@@ -41,7 +44,7 @@ def main(diag, snaps):
             enemy[a] = o.get('enemy'); continue
         if observe != (name == 'N5_NATIVE_BRAIN_OBSERVE'): continue
         t = o.get('clock') if o.get('clock') is not None else o.get('time', 0)
-        heroes, patrons = at(t)
+        heroes, patrons, troops = at(t)
         me = heroes.get(a, {})
         alive = o.get('alive', me.get('alive', True))
         hp = o.get('hp', me.get('health', 0)) or 0
@@ -61,7 +64,7 @@ def main(diag, snaps):
              'ownBase': [base[k] for k in 'xyz'] if base else None, 'ownFront': None,
              'usingZipline': o.get('usingZipline'), 'inFountain': None, 'holdingIdol': None, 'gameState': None,
              'distanceToHome2D': ((pos['x']-base['x'])**2 + (pos['y']-base['y'])**2) ** .5 if pos and base else None,
-             'source': name}
+             'troopers': troops, 'source': name}
         out.write(json.dumps(f) + '\n')
 
 if __name__ == '__main__':

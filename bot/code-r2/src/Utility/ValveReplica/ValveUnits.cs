@@ -1,0 +1,19 @@
+using System.Numerics;
+namespace Bot.Utility.ValveReplica;
+// Host unit facts (n8 14:40 host-input checklist points 12, 32 and 41: TROOPERS were missing from the candidate and threat
+// sets). Filled LIVE only through existing accessors (n2 14:42: CNPC_Trooper TeamNum / Lane / Position / Health /
+// IsDormant via NativeCandidateInventory, as WorldSnapshot already reads them), and in REPLAY from the snapshots'
+// trooperEntities. SeenByTeam is the fair-information tag: null = not established by team sight (live observe seats have
+// no perception; replay snapshots are server-side), so a FAIR consumer must not treat these as seen.
+public enum ValveUnitKind { Hero, Trooper }
+public readonly record struct ValveUnitFact(uint Handle,int Team,int? Lane,Vector3 Position,float Health,ValveUnitKind Kind,bool Dormant,bool? SeenByTeam);
+public static class ValveUnits
+{
+    public static bool Alive(in ValveUnitFact u)=>u.Health>0;
+    // Enemy units of `ourTeam`, alive and not dormant, in the DEFEND_BASE census / candidate shape.
+    public static List<ValveEnemyUnit> EnemyUnits(IEnumerable<ValveUnitFact> units,int ourTeam)
+        =>units.Where(u=>u.Team!=ourTeam&&u.Team is 2 or 3&&Alive(u)&&!u.Dormant).Select(u=>new ValveEnemyUnit(u.Position,true,u.SeenByTeam)).ToList();
+    public static IEnumerable<ValveUnitFact> Troopers(IEnumerable<ValveUnitFact> units,int team)=>units.Where(u=>u.Kind==ValveUnitKind.Trooper&&u.Team==team);
+    public static ValveUnitFact Trooper(uint handle,int team,int? lane,Vector3 position,float health,bool dormant)
+        =>new(handle,team,lane,position,health,ValveUnitKind.Trooper,dormant,null);
+}

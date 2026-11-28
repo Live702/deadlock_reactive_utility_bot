@@ -18,6 +18,22 @@ public sealed class NativeBrainObserver : N5PluginBase
     public override string Name => "NativeBrainObserver";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_NATIVE_BRAIN_OBSERVE")=="1";
     private readonly NativeBrainObserveSampler _sampler=new();
+    // n4 (n8 14:40 checklist 12/32/41): trooper facts for the replica's inputs, read ONCE per tick through the existing
+    // accessors WorldSnapshot already uses (NativeCandidateInventory + CNPC_Trooper TeamNum/Lane/Position/Health/IsDormant).
+    // No new raw-offset read (n2 14:42). SeenByTeam stays null: the observe seats have no perception.
+    private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> TroopersAt(int tick)
+    {
+        if(tick==_troopersTick)return _troopers;
+        var list=new List<Bot.Utility.ValveReplica.ValveUnitFact>();
+        foreach(var identity in NativeCandidateInventory.For(NativeCandidateInventory.Trooper))
+        {
+            var t=CBaseEntity.FromHandle<CNPC_Trooper>(identity.EntityHandle);
+            if(t is not{IsValid:true}||!t.IsAlive||t.Health<=0)continue;
+            list.Add(Bot.Utility.ValveReplica.ValveUnits.Trooper(t.EntityHandle,t.TeamNum,t.Lane,t.Position,t.Health,t.IsDormant));
+        }
+        _troopersTick=tick;_troopers=list;return list;
+    }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
@@ -47,7 +63,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             var mods=pawn.ModifierProp;
             shadow=ValveShadow.Think(ValveDifficulty.Medium,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
-                null,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,null,null));
+                null,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,null,null)
+                {Units=TroopersAt(tick)});
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
