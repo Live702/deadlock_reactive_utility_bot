@@ -36,6 +36,25 @@ public class ValveReplayTests
   Assert.Equal(6,s.Rows);Assert.Equal(3,s.Assumed.Instants);Assert.Equal(3,s.Strict.Instants);
   Assert.Equal(s.AssumedByNative.Values.Sum(t=>t.Instants),s.Assumed.Instants);Assert.DoesNotContain("SCHED_FORCED_GO",s.AssumedByNative.Keys);
  }
+ [Fact]public void ARespawnIntoTheSameScheduleIsNotAReselectionWhenLifeChangesAreNotCounted()
+ {
+  ValveReplayFrame F(int tick,bool alive,string s)=>new(){Actor=5,Tick=tick,Alive=alive,Health=alive?1000:0,MaxHealth=1000,Schedule=s,Task=0};
+  var fs=new[]{F(1,true,"SCHED_BOT_PUSH_LANE"),F(2,false,"SCHED_BOT_IDLE"),F(3,true,"SCHED_BOT_IDLE"),F(4,true,"SCHED_BOT_PUSH_LANE")};
+  Assert.True(ValveReplay.Run(fs,ValveDifficulty.Medium).ToList()[2].Reselect);                               // live rule: a new life counts
+  var r=ValveReplay.Run(fs,ValveDifficulty.Medium,lifeCountsAsReselect:false).ToList();
+  Assert.True(r[1].Reselect);Assert.False(r[2].Reselect);Assert.True(r[3].Reselect);
+ }
+ [Fact]public void ObservedBrainLaneObjectiveAndAttachStateAreUsedWhenPresent()
+ {
+  var lanes=new Dictionary<int,System.Numerics.Vector3[]>{[1]=Enumerable.Range(-10,21).Select(i=>new System.Numerics.Vector3(0,i*1000,0)).ToArray(),[6]=Enumerable.Range(-10,21).Select(i=>new System.Numerics.Vector3(6000,i*1000,0)).ToArray()};
+  List<object[]> s=[[2,"patron",true,0f,-9500f,0f],[3,"patron",true,0f,9500f,0f],[2,"guardian",true,6000f,-3000f,0f],[3,"guardian",true,6000f,3000f,0f],[2,"guardian",true,0f,-3000f,0f],[3,"guardian",true,0f,3000f,0f]];
+  ValveReplayFrame F(int? brainLane,int? objective,int? attach)=>new(){Actor=5,Tick=1,Team=2,Lane=1,BrainLane=brainLane,LaneObjective=objective,ZipAttachState=attach,Alive=true,Health=900,MaxHealth=1000,
+   Schedule="SCHED_BOT_PUSH_LANE",Task=0,Position=[6000,-8000,0],Structures=s,Heroes=[]};
+  var host=new ValveReplayHost(lanes);
+  Assert.Equal("Hosted",ValveReplay.Run([F(6,null,null)],ValveDifficulty.Medium,host).Single().HostNote);   // brain lane 6 overrides the logged lane 1
+  Assert.Equal("SCHED_BOT_DEFEND_OBJECTIVE",ValveReplay.Run([F(6,2,null)],ValveDifficulty.Medium,host).Single().ReplicaSchedule);   // Valve's objective 2
+  Assert.Equal("SCHED_BOT_ZIPLINING",ValveReplay.Run([F(6,null,3)],ValveDifficulty.Medium,host).Single().ReplicaSchedule);            // attach state 3 = riding
+ }
  [Fact]public void ReplayIsDeterministic()
  {
   var a=Rows().Select(ValveReplay.ToLogLine).ToList();var b=Rows().Select(ValveReplay.ToLogLine).ToList();Assert.Equal(a,b);

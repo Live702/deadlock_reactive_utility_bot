@@ -7,7 +7,13 @@ namespace Bot.Utility.ValveReplica;
 // Hosted facts: rule 15 ATTACK_ENEMY is DEAD on 6882 (Priority >= 1, always 0), so it is forced false; rule 16 objective 2
 // = D; the retreat threshold comes from F. A null host (or null inputs) leaves the shadow's own defaults.
 public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,float GameTime,IReadOnlyList<ValveReplayStructure>? Structures,
-    IReadOnlyList<ValveReplayHero>? Heroes,uint Self,IReadOnlyList<ValveReplayTrooper>? Troopers);
+    IReadOnlyList<ValveReplayHero>? Heroes,uint Self,IReadOnlyList<ValveReplayTrooper>? Troopers)
+{
+    // n7 822b4bd, folded into the SHARED think so live and replay stay identical (n4 tip15): Valve's logged lane objective
+    // (C+0x4998) and pending ability (B+0x1890) take precedence when observed. The Lane argument is the BRAIN lane first.
+    public int? LaneObjective {get;init;}
+    public bool? PendingAbility {get;init;}
+}
 public static class ValveHostedThink
 {
     public static ValveShadowResult Think(ValveDifficulty d,ValveShadowObservation o,ValveReplayHost? host,IValveRandom? rng,in ValveHostInputs x,out ValveReplayHosted? hosted)
@@ -18,11 +24,12 @@ public static class ValveHostedThink
             hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers);
             if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
         }
-        var hv=hosted;var obs=o;
+        var hv=hosted;var obs=o;var xin=x;
         return ValveShadow.Think(d,o,hv is null?null:f=>f with
         {
             LaneGoal=hv.Value.LaneGoal??f.LaneGoal,DefendBase=hv.Value.DefendBase??f.DefendBase,Attack=false,
-            LaneMode=hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):f.LaneMode,
+            LaneMode=xin.LaneObjective??(hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):f.LaneMode),   // Valve's logged objective first
+            PendingAbility=xin.PendingAbility??f.PendingAbility,
             Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,new(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D??float.NaN,false,false,false)):f.Retreat,
         });
     }

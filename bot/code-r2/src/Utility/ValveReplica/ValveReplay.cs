@@ -41,6 +41,12 @@ public sealed record ValveReplayFrame
     public int? GameState{get;init;}
     public float? DistanceToHome2D{get;init;}
     public string? Source{get;init;}             // provenance note from the extractor
+    // Observe fields requested from n2 (15:09): Valve's own brain lane (controller +0x4990) and Director lane objective (+0x4998),
+    // the pawn's zipline attach state, and a pending ability. Absent in runs <= 146; used when present.
+    public int? BrainLane{get;init;}
+    public int? LaneObjective{get;init;}
+    public int? ZipAttachState{get;init;}
+    public bool? PendingAbility{get;init;}
     // Hosting inputs (optional): the snapshot's structures [team, role, alive, x, y, z] and heroes [handle, team, alive, x, y, z].
     public List<object[]>? Structures{get;init;}
     public List<object[]>? Heroes{get;init;}
@@ -82,8 +88,13 @@ public static class ValveReplay
         =>f.Troopers?.Where(t=>!t.Dormant&&V(t.Position) is not null).Select(t=>new ValveReplayTrooper(t.Team,t.Health>0,V(t.Position)!.Value)).ToList();
     public static IReadOnlyList<ValveReplayHero>? Heroes(ValveReplayFrame f)=>f.Heroes?.Where(a=>a[3] is not null&&!(a[3] is JsonElement j&&j.ValueKind==JsonValueKind.Null)).Select(a=>new ValveReplayHero(U(a[0]),I(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])),a.Length>6&&a[6] is not null&&!(a[6] is JsonElement k&&k.ValueKind==JsonValueKind.Null)?I(a[6]):null)).ToList();
     // host: optional hosting (ValveReplayHost); each actor gets its own seeded lane stream (seed = actor handle).
-    public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null)
+    // lifeCountsAsReselect: the live rule (NativeBrainObserveSampler) scores the first row of a new life as a re-selection.
+    // Run 145: 111 of 187 IDLE disagreements are respawns where Valve's death-time IDLE just carries on (same schedule,
+    // task 0, full HP), so Valve did not re-select. false = a new life counts only with a schedule change or task reset
+    // (INTERPRETED; for n2 to rule on the shared sampler).
+    public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null,bool lifeCountsAsReselect=true)
     {
+        var last=new Dictionary<uint,(uint Life,string? Schedule,int? Task)>();
         var sampler=new NativeBrainObserveSampler();var rngs=new Dictionary<uint,ValveRandom>();var prevSched=new Dictionary<uint,string?>();
         foreach(var f in frames)
         {
@@ -93,12 +104,17 @@ public static class ValveReplay
             if(f.Schedule!=(prevSched.TryGetValue(f.Actor,out var q)?q:null))prevSched[f.Actor]=f.Schedule;
             // Re-selection follows the live rule; an excluded schedule still updates the sampler so the next Valve pick counts.
             bool reselect=sampler.Reselected(f.Actor,life,f.Schedule,f.Task)&&!excluded;
-            var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain,f.UsingZipline,f.HoldingIdol,f.DistanceToHome2D,
+            if(!lifeCountsAsReselect&&reselect&&last.TryGetValue(f.Actor,out var lp)&&lp.Life!=life&&lp.Schedule==f.Schedule&&!(f.Task==0&&lp.Task is>0))reselect=false;
+            last[f.Actor]=(life,f.Schedule,f.Task);
+            var pawnV=V(f.Position);
+            bool? riding=f.UsingZipline??(f.ZipAttachState is{} zs?zs==(int)ValveAttachState.Attached:null);
+            var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain??host?.InFountain(f.Team,pawnV),riding,f.HoldingIdol,
+                host is not null?ValveReplayHost.HomeDistance(f.Team,pawnV)??f.DistanceToHome2D:f.DistanceToHome2D,
                 f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
                 {Units=Units(f)};
             ValveRandom? rng=null;
             if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)),out var hosted);
+            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {
