@@ -374,6 +374,7 @@ internal static partial class LeashingNativeController
         ApplyPressureRealPlan(a); // N5_PRESSURE_REAL_PLAN: the targeted tower plan carries the one pressure value
         ApplyAntiOscillation(a);ApplyKillPreference(a);
         ApplyFightHoldFloor(a); // N5_FIGHT_HOLD: LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)
+        ApplyTowerWindowHold(a); // N5_TOWER_WINDOW_HOLD: an open tower window's plan outranks walking away
         ApplyOpenSetHold(a); // N5_OPEN_SET_HOLD: incumbent grace + Escape needs value > 0
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         EmitUtilityWinner(a,selected);
@@ -573,7 +574,8 @@ internal static partial class LeashingNativeController
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
-        bool fire=!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
+        bool towerOutOfRange=TowerFireOutOfRange(a,pawn);
+        bool fire=!towerOutOfRange&&!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
         ulong reload=OwnReload(a,pawn,intent.FireRequested&&!LeashAiGuard.Stopped,ref fire);
         ulong buttons=movement|(fire?(ulong)InputButton.Attack:0)|reload;
         if(a.BAim!=null)buttons|=BAimReload(a,pawn,fire,denial,bAim);
