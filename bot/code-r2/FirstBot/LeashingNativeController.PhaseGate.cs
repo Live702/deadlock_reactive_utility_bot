@@ -148,7 +148,9 @@ internal static partial class LeashingNativeController
     {
         var plan=offer.Plan;var point=ApplyCommonGoalPoint(a,plan.Point,new(100+(uint)plan.Kind));
         NoteFightCommitted(a,plan);
-        a.LastPhaseOffer=offer;a.LastPhaseLife=a.Life;a.LastPhaseSeenAt=GlobalVars.CurTime;a.LastPhaseScore=plan.Score; // N5_OPEN_SET_HOLD incumbent
+        // N5_OPEN_SET_HOLD incumbent. Committing a GRACED re-offer must not refresh its last-offered time (that made the 0.5 s
+        // grace restart every plan and held dead plans indefinitely in run 118).
+        if(!(a.LastPhaseGraced&&ReferenceEquals(offer,a.LastPhaseOffer))){a.LastPhaseOffer=offer;a.LastPhaseLife=a.Life;a.LastPhaseSeenAt=GlobalVars.CurTime;a.LastPhaseScore=plan.Score;}
         if(plan.Kind!=ActivityKind.PressureStructure&&TowerWindows.ContainsKey(a.Handle))ReleaseTowerWindow(a,"NotSelected"); // the bot committed elsewhere
         a.Scene.PhasePlan=plan with{Point=point};a.Scene.UtilityFocusEnabled=false;
         a.Focus=plan.Focus;a.LastFace=default;
