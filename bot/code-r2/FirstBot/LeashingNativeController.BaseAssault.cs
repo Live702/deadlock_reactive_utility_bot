@@ -114,13 +114,7 @@ internal static partial class LeashingNativeController
         // N5_ENDING_STRUCTURE_VALUE (n7 cause 1, run 125: shrine Approach about 5.6 against camps at 35 and 24, so 2 of 6
         // attackers picked it). A base structure is priced in the ONE unit (ChooserPriority.StructureValue: its souls x our
         // damage share per second, as the camps are), not a flat candidate score. The stand danger is still subtracted.
-        float basis=candidate.Score;
-        if(EndingStructureValueEnabled&&EndingStructureRole(candidate.Kind) is{} role)
-        {
-            float? hp=candidate.Focus.HasValue&&a.Admitted.TryGetValue((uint)candidate.Focus.Value.Id.Value,out var target)&&target.VisibleHealth is int h&&h>0?h:null;
-            basis=Bot.Utility.ChooserPriority.StructureValue(role,a.Dps,hp);
-        }
-        float score=basis-ScoreStructurePoint(a,self,ground).Total;
+        float score=EndingStructureBasis(a,candidate)-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
         var c=candidate;
@@ -302,6 +296,21 @@ internal static partial class LeashingNativeController
         =>EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_ROUTE",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,clock=GameRules.GameClock,shrine,result,candidates,
             stand=new{stand.X,stand.Y,stand.Z},self=new{self.X,self.Y,self.Z},
             scope="full nav path to the plinth top, else nearest path-reachable stand within the live 3-D shrine cap, else no offer (N5_PLINTH_ROUTE)"});
+    // ONE price for every ENDING path (OfferBaseAssaultDirect, Ending.cs's offer, and EndingTuning's prepared base plans).
+    // Run 130: the price sat only in OfferBaseAssaultDirect, while the shrine/Patron Approach plans came from the ENDING
+    // paths at about 5.3 (SplitPush 25, camps 23). From the KNOWN structure (public map state: its role; HP when admitted,
+    // else the prior), never a current sighting. Allied heroes near the structure add their DPS to ours (focus fire, B spec).
+    private static float EndingStructureBasis(Actor a,in EndingCandidate candidate)
+    {
+        if(!EndingStructureValueEnabled||EndingStructureRole(candidate.Kind) is not{} role)return candidate.Score;
+        uint objective=(uint)candidate.Objective.Id.Value;
+        a.Admitted.TryGetValue(objective,out var known);
+        float? hp=known is{VisibleHealth:int h}&&h>0?h:null;
+        int allies=0;
+        if(known!=null)foreach(var e in a.Admitted.Values)
+            if(e.Alive==true&&e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Handle!=a.Handle&&Vector3.Distance(e.Position,known.Position)<=1300)allies++;
+        return Bot.Utility.ChooserPriority.StructureValue(role,a.Dps*(1+allies),hp);
+    }
     internal static readonly bool EndingStructureValueEnabled=Environment.GetEnvironmentVariable("N5_ENDING_STRUCTURE_VALUE")=="1";
     internal static string? EndingStructureRole(EndingObjectiveKind kind)=>kind switch{EndingObjectiveKind.Shrine=>"shrine",EndingObjectiveKind.BaseGuardian=>"barrack",EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit=>"patron",_=>null};
     // N5_ENDING_NARROW (n2 10:17/10:18): phases may narrow options. In ENDING, while a base structure is attackable (a

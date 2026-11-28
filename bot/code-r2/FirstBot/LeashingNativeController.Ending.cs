@@ -133,7 +133,7 @@ internal static partial class LeashingNativeController
         float pointDanger=exposure.UnknownThreats==0&&exposure.ExpectedDamage.TryValue(out float incoming)
             &&a.Scene.Health.TryValue(out float currentHp)?Math.Max(0,incoming)/Math.Max(1,currentHp)*4:.6f;
         // Replace the current-point danger term with the shared destination assessment.
-        var score=candidate.Score+candidate.DangerCost-pointDanger-hazard;
+        var score=EndingStructureBasis(a,candidate)+candidate.DangerCost-pointDanger-hazard; // one-unit price (N5_ENDING_STRUCTURE_VALUE)
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),
             Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
