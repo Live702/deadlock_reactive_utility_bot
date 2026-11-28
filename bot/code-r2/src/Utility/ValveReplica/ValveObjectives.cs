@@ -25,9 +25,11 @@ public static class ValveObjectives
     // radius around it (0x82d930: not decoded, so the host supplies it), through SafeSpot.
     public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
     {
-        int best=-1;float bd=float.PositiveInfinity;
-        for(int i=0;i<enemies.Length;i++){var e=enemies[i];if(!e.Alive)continue;float d=H(e.Position,ownBase);if(d<ValveObjectiveData.DefendBaseRadius&&d<bd){bd=d;best=i;}}
-        if(best<0)return ValveClaim.No("NoEnemyWithin2000OfBase");
+        // The firing decision is n6's ValveDefendBase (one rule, defined once); this body adds the claim's target point.
+        var units=new ValveEnemyUnit[enemies.Length];for(int i=0;i<enemies.Length;i++)units[i]=new(enemies[i].Position,enemies[i].Alive,null);
+        var pick=ValveDefendBase.Test(ownBase,units,valveOmniscient:true);
+        if(!pick.Fires)return ValveClaim.No("NoEnemyWithin2000OfBase");
+        int best=Array.IndexOf(units,pick.Target!.Value);
         var t=enemies[best];float a=rng.Float(0,360)*MathF.PI/180;
         var s=new Vector3(t.Position.X+MathF.Cos(a)*aroundRadius,t.Position.Y+MathF.Sin(a)*aroundRadius,t.Position.Z);
         return new(true,ValveSafeSpot.Pick(s,rng,tests).Point,t.Id,"EnemyWithin2000OfBase");
@@ -77,13 +79,12 @@ public static class ValveObjectives
     public readonly record struct AttackFacts(ValveUnit? Enemy,bool EnemyIsPlayer,bool NpcTargetValid,bool PhaseTest,int Relationship,Vector3 OwnBase,Vector3? OwnFront,Vector3? AttackPosition);
     public static ValveClaim AttackGate(in AttackFacts f)
     {
-        if(f.Enemy is not{Alive:true} e)return ValveClaim.No("NoLiveEnemy");
-        if(!f.EnemyIsPlayer&&!f.NpcTargetValid)return ValveClaim.No("NpcTargetInvalid");
-        if(f.PhaseTest)return ValveClaim.No("GamePhase");
-        if(f.Relationship<1)return ValveClaim.No("NotHostile");
-        if(f.OwnFront is{} front&&H(front,e.Position)>ValveObjectiveData.AttackLeashPastFront&&H(e.Position,f.OwnBase)>H(front,f.OwnBase))
-            return ValveClaim.No("Beyond1200PastFront");
-        return new(true,f.AttackPosition,e.Id,"AttackEnemy");
+        // The decision is n6's ValveAttackGate (one rule, defined once); this body names the refusal and fills the target.
+        var e=f.Enemy;
+        bool? fires=ValveAttackGate.Test(new(e.HasValue,e is{Alive:true},f.EnemyIsPlayer,f.NpcTargetValid,f.PhaseTest,f.Relationship>=1,
+            e?.Position??default,f.OwnBase,f.OwnFront));
+        if(fires==true)return new(true,f.AttackPosition,e!.Value.Id,"AttackEnemy");
+        return ValveClaim.No(e is not{Alive:true}?"NoLiveEnemy":!f.EnemyIsPlayer&&!f.NpcTargetValid?"NpcTargetInvalid":f.PhaseTest?"GamePhase":f.Relationship<1?"NotHostile":"Beyond1200PastFront");
     }
 
     // Step 16 DEFEND_OBJECTIVE: only with controller lane mode 2 (meaning not decoded), using LaneGoal's target.
