@@ -67,7 +67,7 @@ def non_firewall_dry(plan,path,out):
   return original_run(argv,*args,**kwargs)
  label=plan['label']+'-dry';h.verify_profile_staging=lambda:stage_guard(plan,prospective=bool(plan.get('bundle')))
  try:
-  subprocess.run=readonly;sys.argv=['runtime-settled.py',str(plan['durationSeconds']),label,'--mode',run_mode(plan),'--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  subprocess.run=readonly;sys.argv=['runtime-settled.py',str(plan['durationSeconds']),label,'--mode',runtime_mode(plan),'--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
   try:h.main()
   except FirewallDeferred:captured=read(Path(plan['runtime']['root'])/'logs'/(label+'-manifest.json'))
   if captured is None:raise ValueError('Dry run did not reach deferred firewall boundary')
@@ -102,14 +102,19 @@ def notify_ready(out):
  ready=read(out/'READY.json');body='To n1 cc n2/n3: RUN52 original60e60s and RUN53 signedL4480s preparation READY HELD, bot-6875, recorderOFF, run48config, no installation/launch. All nonfirewall guardsPASS; USER6875Block+n1 exact-pathcheck+announcement/explicit release stillrequired. Number consumed only at launch, abort shifts following numbers. '+str(out)+'/READY.json; plans '+str(ready['plans'])
  subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 bot6875 RUN52-53 READY HELD nonfirewallPASS'],input=body,text=True,check=True)
 
-RUN_MODES=('native-aim','leash')
+RUN_MODES=('native-aim','leash','observe')  # observe: Valve brain ON, our leash/actor layer detached (runtime-settled --mode snapshot); n2 13:01 approval for the true reference
 def run_mode(plan):
  """Runtime mode from the plan. native-aim = Valve brain on (hybrid); leash = Valve brain OFF,
  our brain owns movement, target, aim and fire (option B), so both executors must be ours."""
  mode=plan.get('mode')
- if mode not in RUN_MODES:raise ValueError('HELD: plan mode must be native-aim or leash')
+ if mode not in RUN_MODES:raise ValueError('HELD: plan mode must be native-aim, leash or observe')
+ if mode=='observe' and plan.get('executors',{})!={'2':'valve','3':'valve'}:raise ValueError('HELD: observe (pure Valve reference) needs executors 2 and 3 = valve')
  if mode=='leash' and plan.get('executors',{})!={'2':'ours','3':'ours'}:raise ValueError('HELD: brain-off (leash) needs executors 2 and 3 = ours')
  return mode
+
+def runtime_mode(plan):
+ """runtime-settled --mode for a plan: observe runs runtime-settled in snapshot mode (no leash, no proto)."""
+ m=run_mode(plan);return 'snapshot' if m=='observe' else m
 
 def child_env(plan,path):
  env=dict(os.environ);env.update(N5_RUNTIME_PROFILE=str(Path(path).resolve()),N5_RUNTIME_PROFILE_SHA256=sha(path),N5_RUNTIME_ROOT=plan['runtime']['root'],N5_SOURCE_ROOT=plan['source']['root'],N5_CANDIDATE_COMMIT=plan['source']['commit'],N5_LEASH_TEAM2_EXECUTOR=plan.get('executors',{}).get('2','ours'),N5_LEASH_TEAM3_EXECUTOR=plan.get('executors',{}).get('3','valve'));return env
@@ -159,7 +164,7 @@ def launch(path,firewall,release,announcement,signature):
   checked=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',plan['runtime']['executableWindows'],'-OutputFile',win(output)],capture_output=True,text=True)
   if checked.returncode or read(output).get('passed') is not True:raise ValueError('Fresh firewall/process guard refused; no installation or launch')
   install_bundle(plan,Path(plan['runtime']['root'])/'prep'/(plan['label']+'-bundle-backup'))
-  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode',run_mode(plan),'--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode',runtime_mode(plan),'--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
   if plan.get('recorder')=='ON':command+=['--capture-utility-boundary','--boundary-seats','2:6,3:6']
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
   if plan.get('nativeFarmingEvidence') or plan.get('runNumber')==67:
