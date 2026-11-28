@@ -164,9 +164,36 @@ internal static partial class LeashingNativeController
         foreach(var t in a.Scene.Targets)if(t.Handle==a.Focus&&t.Alive&&t.AdmittedTick==tick&&t.InPrimaryRange)return intent;
         return null;
     }
+    // N5_PRESSURE_REAL_PLAN (J19, run 120: the targeted TankSupportedTower plan was offered 76 times and selected 0: the
+    // legacy PressureStructure option won 64 of those plans at about 9-10). The two options are the same intent, priced on
+    // two scales: the legacy option carries n4's one-value F7 tower value, the targeted plan the older 30 - stand-danger
+    // scale. Only the targeted plan can deliver damage (focus, stand inside the native limits, window on selection). One
+    // value: the targeted plan for tower T takes max(own, legacy), and the legacy option aimed at T (or at nothing) is
+    // unscored.
+    internal static readonly bool PressureRealPlanEnabled=Environment.GetEnvironmentVariable("N5_PRESSURE_REAL_PLAN")=="1";
+    private static void ApplyPressureRealPlan(Actor a)
+    {
+        if(!PressureRealPlanEnabled||a.PhaseOptionCount<=3)return;
+        var legacy=a.Options[1];
+        if(legacy.Key.Kind!=ActivityKind.PressureStructure||!legacy.Score.TryValue(out float legacyScore))return;
+        for(int i=3;i<a.PhaseOptionCount;i++)
+        {
+            var o=a.Options[i];
+            if(o.Key.Kind!=ActivityKind.PressureStructure||o.Key.Goal/1000!=(int)PhaseOption.TankSupportedTower||!o.Score.TryValue(out float real))continue;
+            if(legacy.Key.Target!=0&&legacy.Key.Target!=o.Key.Target)continue;
+            float value=MathF.Max(real,legacyScore);
+            a.Options[i]=o with{Score=Estimate.From(value,SourceId.Utility,estimated:true)};
+            a.Options[1]=legacy with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+            if(GlobalVars.CurTime>=a.PressureRealPlanReceiptAt){a.PressureRealPlanReceiptAt=GlobalVars.CurTime+1;
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_PRESSURE_REAL_PLAN",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,target=o.Key.Target,realScore=real,legacyScore,value,
+                    scope="targeted tank-supported tower plan takes the one pressure value; the duplicate legacy pressure option is unscored"});}
+            return;
+        }
+    }
 }
 public static class UtilityAbilityIntentSource
 {
     // Game-thread consumer only. null means no current opportunity, never retain a previous request.
     public static AbilityUseIntent? Read(uint packedPawnHandle,int currentTick)=>LeashingNativeController.ReadUtilityAbilityIntent(packedPawnHandle,currentTick);
+
 }
