@@ -51,12 +51,13 @@ internal static partial class LeashingNativeController
     }
     private static Estimate ScoreStructureResponse(Actor a,int activity,Estimate score)
     {
-        float contribution=(activity==2?1:-1)*a.StructureRetreatBonus;
+        float incoming=DangerRealThreatEnabled?RealStructureIncoming(a):a.StructureIncomingBonus; // n2 20:21: 2000 -> real threat
+        float contribution=(activity==2?1:-1)*(incoming+a.StructureWindupBonus);
         float sign=activity==2?1:-1;
-        a.ActivityTerms[activity*ActivityTraceTermCount+7]=sign*a.StructureIncomingBonus;
+        a.ActivityTerms[activity*ActivityTraceTermCount+7]=sign*incoming;
         a.ActivityTerms[activity*ActivityTraceTermCount+8]=sign*a.StructureWindupBonus;
         a.ActivityApproximate[activity]|=3u<<7;
-        Span<float> values=stackalloc float[4]{activity,sign*a.StructureIncomingBonus,sign*a.StructureWindupBonus,a.LastStructureDamage};
+        Span<float> values=stackalloc float[4]{activity,sign*incoming,sign*a.StructureWindupBonus,a.LastStructureDamage};
         // A missing damage timestamp is not serialized as infinity.
         values[3]=float.IsFinite(a.LastStructureDamage)?a.LastStructureDamage:-1;Emit(a,TraceRowType.Terms,values,1410);
         return score.TryValue(out float value)?Estimate.From(value+contribution,SourceId.Utility,score.Spread,score.Age,estimated:true):score;

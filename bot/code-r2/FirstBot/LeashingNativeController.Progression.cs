@@ -62,3 +62,16 @@ internal static partial class LeashingNativeController
         return RoamingProgressionPolicy.EarlyWalkerThreat(nearest,walker.StructureRange??1300,WalkerApproaching(a,walker.Handle,nearest));
     }
 }
+
+internal static partial class LeashingNativeController
+{
+    // n4 real-threat package (N5_DANGER_REAL_THREAT): host reads for DangerRealThreatPolicy. Plain values only.
+    private const float StructureDpsPrior=116; // the existing guardian DPS prior used by the plan's combatant field
+    private static float RealStructureIncoming(Actor a)
+        =>Bot.Utility.DangerRealThreatPolicy.StructureIncoming(a.StructureIncomingBonus,a.DangerProfile.IncomingRetreatWeight,StructureDpsPrior,
+            a.HealthProfile.ThreatWeight,a.Scene.Health.TryValue(out float hp)?hp:float.NaN,a.DangerProfile.IncomingMemorySeconds);
+    private static float RealHotStove(Actor a)
+        =>Bot.Utility.DangerRealThreatPolicy.HotStove(a.HotView.Active,
+            Bot.Utility.OscillationGuard.EmergencyExempt(a.HotView.Active,a.StructureWindupBonus>0,OwnHealthFraction(a),a.HotView.DamageFractionPerSecond),
+            a.HotProfile.RetreatWeight,a.HotView.DamageFractionPerSecond,a.HealthProfile.ThreatWeight,a.DangerProfile.IncomingMemorySeconds);
+}
