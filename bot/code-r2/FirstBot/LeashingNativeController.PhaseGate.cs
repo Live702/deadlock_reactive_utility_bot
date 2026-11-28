@@ -67,7 +67,7 @@ internal static partial class LeashingNativeController
         var o=new PhaseGateObservation(envelope,K(PhaseFallenWalkers.Count),rules,K(new Seconds(clock)),safety,K(pawn.GetCurrency(ECurrencyType.EGold)),U<int>(),
             a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>()){BaseGuardiansAtOrBelowHalf=K(PhaseHalfBaseGuardians.Count)};
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
-        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
+        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled,Rule6OptionUnlock:RoamingRule6UnlockEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
         CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
@@ -104,6 +104,7 @@ internal static partial class LeashingNativeController
             a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
             a.ActivityApproximate[i]=0;
         }
+        ApplyLanePresenceRamp(a);
         ApplyDefendStructureFloor(a); // FIX F: defence outranks walking away while eligible
     }
     private static PhaseOffer? SelectedPhaseOffer(Actor a,OptionKey key)
@@ -128,5 +129,14 @@ internal static partial class LeashingNativeController
         if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_Boss_Tier2)PhaseFallenWalkers.Add(victim.EntityHandle);
         else if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_BarrackBoss)PhaseHalfBaseGuardians.Add(victim.EntityHandle);
         return HookResult.Continue;
+    }
+    // n4 roaming tuning: rule 6, an uncontested own lane is worth less from 12:00 to 18:00 (up to -3).
+    private static void ApplyLanePresenceRamp(Actor a)
+    {
+        if(!RoamingTuningEnabled||!RoamingTuningStates.TryGetValue(a,out var t)||t.Tick!=GlobalVars.TickCount)return;
+        float discount=RoamingTuningPolicy.LanePresenceDiscount(true,GameRules.GameClock,t.OwnLaneContested);
+        if(discount<=0||!a.Options[0].Score.TryValue(out float s))return;
+        a.Options[0]=a.Options[0] with{Score=Estimate.From(s-discount,SourceId.Utility,a.Options[0].Score.Spread,a.Options[0].Score.Age,estimated:true)};
+        a.ActivityTerms[7]-=discount;
     }
 }

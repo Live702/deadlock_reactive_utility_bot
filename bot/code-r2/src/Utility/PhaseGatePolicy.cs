@@ -1,6 +1,6 @@
 using Bot.Contracts;
 namespace Bot.Utility;
-public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2,bool RetainQualifiedRoaming=false);
+public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2,bool RetainQualifiedRoaming=false,bool Rule6OptionUnlock=false);
 public sealed class PhaseGatePolicy
 {
     private readonly PhaseGateProfile p;private BotSession owner;private bool begun;
@@ -62,6 +62,9 @@ public sealed class PhaseGatePolicy
         if(Read(o.MatchElapsed,o,out var clock)&&double.IsFinite(clock.Value)&&clock.Value>=120)unlocked|=Bits(PhaseOption.SideCamp);
         if(Read(o.MatchElapsed,o,out clock)&&double.IsFinite(clock.Value)&&clock.Value>=300)unlocked|=Bits(PhaseOption.Rune);
         if(current>=GamePhase.ROAMING)unlocked|=Bits(PhaseOption.CatchOtherWave,PhaseOption.OtherSafeCamp,PhaseOption.Sinners,PhaseOption.DefendWalker,PhaseOption.Gank,PhaseOption.JoinFight,PhaseOption.SplitPush);
+        // n4 roaming tuning, sub-flag (default OFF; n1/USER ruling): rule 6 unlocks rotation options from 15:00 in LANING.
+        if(current==GamePhase.LANING&&Read(o.MatchElapsed,o,out clock)&&RoamingTuningPolicy.Rule6OptionUnlock(p.Rule6OptionUnlock,clock.Value))
+            unlocked|=Bits(PhaseOption.CatchOtherWave,PhaseOption.Gank,PhaseOption.JoinFight,PhaseOption.SplitPush);
         if(current==GamePhase.ENDING)unlocked|=Bits(PhaseOption.MidBoss,PhaseOption.BaseAssault);
         ulong eligible=unlocked;
         void Remove(PhaseOption x)=>eligible&=~Bits(x);
