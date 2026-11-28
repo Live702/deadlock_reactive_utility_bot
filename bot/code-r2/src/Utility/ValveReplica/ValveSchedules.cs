@@ -64,4 +64,20 @@ public static class ValveSchedules
         [ValveSchedule.BotReturnIdol]=212,[ValveSchedule.BotUseAbility]=199,[ValveSchedule.BotDefendBase]=102,[ValveSchedule.BotZiplining]=98,
         [ValveSchedule.BotRetreatZipline]=89,[ValveSchedule.BotIdle]=38,[ValveSchedule.BotUseZiplineFromBase]=33,[ValveSchedule.BotRetreatWalk]=24,
     };
+    // Interrupt set per schedule (loader 0x832d00; n8 13:29). WAIT_FOR_REEVALUATE, MOVE_WITHOUT_GOAL, FORCED_GO and FAIL:
+    // none. HEALTH_CRITICAL, OBJECTIVE_LOST and OUT_OF_AMMO are listed by the loader but never set for bots on 6882.
+    public static readonly IReadOnlyDictionary<ValveSchedule,ValveCondition> Interrupts=new Dictionary<ValveSchedule,ValveCondition>
+    {
+        [ValveSchedule.BotIdle]=ValveCondition.Reevaluate,[ValveSchedule.BotAttackEnemy]=ValveCondition.Reevaluate,
+        [ValveSchedule.BotUseAbility]=ValveCondition.Reevaluate,[ValveSchedule.BotUseZiplineFromBase]=ValveCondition.Reevaluate,
+        [ValveSchedule.BotZiplining]=ValveCondition.Reevaluate,[ValveSchedule.BotRetreatZipline]=ValveCondition.Reevaluate,
+        [ValveSchedule.BotPushLane]=ValveCondition.Reevaluate,[ValveSchedule.BotTakeoverSupportAlly]=ValveCondition.Reevaluate,
+        [ValveSchedule.BotDefendBase]=ValveCondition.Reevaluate|ValveCondition.ObjectiveLost,
+        [ValveSchedule.BotDefendObjective]=ValveCondition.Reevaluate|ValveCondition.ObjectiveLost,
+        [ValveSchedule.BotRetreatWalk]=ValveCondition.Reevaluate|ValveCondition.ZiplineUsable,
+        [ValveSchedule.BotRetrieveIdol]=ValveCondition.Reevaluate|ValveCondition.ObjectiveLost|ValveCondition.HoldingIdol,
+        [ValveSchedule.BotReturnIdol]=ValveCondition.Reevaluate|ValveCondition.HealthCritical,
+        [ValveSchedule.BotTestSchedule]=ValveCondition.Reevaluate|ValveCondition.OutOfAmmo,
+        [ValveSchedule.BotTestIdle]=ValveCondition.Reevaluate|ValveCondition.ObjectiveLost,
+    };
 }
