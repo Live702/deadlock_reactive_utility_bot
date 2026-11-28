@@ -139,6 +139,7 @@ internal static partial class LeashingNativeController
         float? toCamp=tripMemory.ApproachPoint is{} approachPoint?Vector3.Distance(frame.Self.Position,approachPoint):null;
         bool approachCommitted=CampApproachCommitEnabled&&trip.Phase==CampTripPhase.Approaching&&CampPolicy.ApproachCommitted(toCamp,toWave);
         tripMemory.ApproachCommitted=approachCommitted;
+        CampApproachNoHoldWatch(a,trip,campActor,campNow,activeCamp,frame.Self.Position,toCamp);   // N5_CAMP_APPROACH_NO_HOLD
         var state=trip.Read(new(campActor,campNow,cleared,urgent,a.HotView.Active||a.StructureWindupBonus>0,rosterFresh,toWave)
             {DistanceToCamp=toCamp,Committed=committed,ProgressGuard=CampApproachGuardEnabled,ApproachCommitted=approachCommitted});
         if(CampApproachGuardEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="NoProgressReturn")
@@ -173,6 +174,7 @@ internal static partial class LeashingNativeController
             var definition=PhaseCampProducer.Camps[camp];
             // R1 (n2 04:54): a jungle camp is a candidate only while its occupancy is SEEN (team sight, live member
             // within the last 30 s), and only in ROAMING as an other safe camp.
+            if(CampApproachNoHoldBlocked(a,camp,campNow)){refuse(camp,"ApproachHeldInPlace;Backoff60s");continue;}   // N5_CAMP_APPROACH_NO_HOLD
             if(definition.Jungle&&!JungleOccupancySeen(a.Team,camp)){refuse(camp,"JungleOccupancyNotSeen");continue;}
             bool ownSide=definition.Centre.Y*(a.Team==2?-1:1)>0;
             bool side=ownSide&&camp==sideCamp;
