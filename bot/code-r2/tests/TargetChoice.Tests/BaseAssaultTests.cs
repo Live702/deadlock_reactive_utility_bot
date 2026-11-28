@@ -94,6 +94,15 @@ public class BaseAssaultTests
   Assert.True(BaseAssaultPolicy.ShrineFireInRange(new(400,0,40),new(0,0,0),cap));     // the plinth-top corner (402 u) is inside
   Assert.False(BaseAssaultPolicy.ShrineFireInRange(new(300,0,-320),new(0,0,0),cap));  // under the platform at 300 u horizontal: 439 u 3-D, outside
  }
+ [Fact] public void ShrineLimitIsReadLiveWithAPlausibleFallback()
+ {
+  Assert.Equal(430f,Bot.Perception.TowerDamageLimits.ResolveShrine(450).DamageCap);       // live 6880 value
+  Assert.Equal(480f,Bot.Perception.TowerDamageLimits.ResolveShrine(500).DamageCap);       // a game update moves the cap
+  Assert.Equal(430f,Bot.Perception.TowerDamageLimits.ResolveShrine(null).DamageCap);      // unread: n8's 450
+  Assert.Equal(430f,Bot.Perception.TowerDamageLimits.ResolveShrine(float.NaN).DamageCap); // garbage from the unchecked cast: fallback
+  Assert.Equal(430f,Bot.Perception.TowerDamageLimits.ResolveShrine(5).DamageCap);         // implausible: fallback
+  Assert.True(Bot.Perception.TowerDamageLimits.ResolveShrine(null).FromConstants);Assert.False(Bot.Perception.TowerDamageLimits.ResolveShrine(450).FromConstants);
+ }
  [Fact] public void J16_CurseWaveExitStillPrecedesFireAndStand()
  {
   Assert.Equal(BaseAssaultPolicy.StepOff,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F(curse:true)).Reason);
