@@ -13,7 +13,7 @@ public sealed class LeashScene(int targetCapacity=64)
 {
     private readonly LeashTarget[] targets=new LeashTarget[targetCapacity];private int count;
     public uint Actor;public int Tick;public bool Alive;
-    public bool UtilityFocusEnabled,UtilityFireRequested;public uint UtilityFocus;public long UtilityFocusExpires;public float UtilityFocusValue;
+    public bool UtilityFocusEnabled,UtilityFireRequested,UtilityAllActivities;public uint UtilityFocus;public long UtilityFocusExpires;public float UtilityFocusValue;
     public PositionEstimate Self;public Estimate Health,MaximumHealth,WeaponDamage,Aggression,Threat;
     public PositionChoice LanePoint,TowerPoint,RetreatPoint;
     public PhaseActivityPlan? PhasePlan;
