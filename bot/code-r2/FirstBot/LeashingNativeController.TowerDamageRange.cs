@@ -14,6 +14,7 @@ internal static partial class LeashingNativeController
         if(e.EventData==0||e.Event!=EModifierEvent.DamageTaken||e.Damage is not{} d||d.HealthLost<=0||d.Attacker is not{IsValid:true} attacker||d.Victim is not{IsValid:true} victim||
             !Actors.ContainsKey(attacker.EntityHandle))return;
         string? role=victim.Schema switch{Schema.CNPC_TrooperBoss=>"guardian",Schema.CNPC_Boss_Tier2=>"walker",_=>null};if(role is null)return;
+        if(TankedTowerNotDiveEnabled)TowerWindowDamage(attacker.EntityHandle,victim.EntityHandle,d.HealthLost);
         var from=attacker.Position;var to=victim.Position;float distance=Vector3.Distance(from,to);
         var key=(attacker.EntityHandle,victim.EntityHandle);if(!TowerHits.TryGetValue(key,out var w))TowerHits[key]=w=new(){Role=role,Next=GlobalVars.CurTime+1};
         var limit=TowerLimitFor(victim,role);bool inside=distance<=limit.NativeRange&&SustainedFireGeometry.HeightAllowed(limit,from.Z,to.Z);

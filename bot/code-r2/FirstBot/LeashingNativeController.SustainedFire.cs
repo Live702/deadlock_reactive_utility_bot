@@ -48,35 +48,44 @@ internal static partial class LeashingNativeController
             refusalRows.Add(new{target=currentTower,role=seen?.Fields.HasFlag(PolicyField.StructureIdentity)==true?seen.StructureRole:null,reason,
                 tankedByFriendlyTrooper=sight?seen!.StructureTankedByFriendly:null,targetsSelf=sight?seen!.StructureTargetsSelf:null});
         }
+        uint windowTarget=TankedTowerNotDiveEnabled&&TowerWindows.TryGetValue(a.Handle,out var openWindow)?openWindow.Target:0;bool windowTargetSeen=false;
         int towerCandidates=0;int tradeGateChecked=0,tradeGateUnknownAllowed=0;int snapQueries=0;const int maximumSnapQueries=2;
         foreach(var t in a.Scene.Targets)
         {
             if(t.Class!=LeashTargetClass.Tower)continue;
-            towerCandidates++;currentTower=t.Handle;
+            towerCandidates++;currentTower=t.Handle;if(t.Handle==windowTarget)windowTargetSeen=true;
             TowerTradeDecision? sharedTrade=null;
             if(SustainTradeGateEnabled&&a.Trade is{} trade&&trade.SustainedAssessmentTick==GlobalVars.TickCount)
                 trade.SustainedAssessments.TryGetValue(t.Handle,out sharedTrade);
             if(SustainTradeGateEnabled){tradeGateChecked++;if(sharedTrade is null||sharedTrade.Reason!="PositiveSupportedTrade"&&SustainedTradeGate.Allows(true,sharedTrade))tradeGateUnknownAllowed++;}
-            if(!SustainedTradeGate.Allows(SustainTradeGateEnabled,sharedTrade))
+            var window=ActiveTowerWindow(a,t.Handle); // n2 22:13 (3): inside its bound, value gates do not release a valid window
+            if(window is null&&!SustainedTradeGate.Allows(SustainTradeGateEnabled,sharedTrade))
             {Refuse("NetValue:"+sharedTrade!.Reason);continue;}
-            if(a.HotView.Active||slam){Refuse("Emergency");continue;}
+            if(a.HotView.Active||slam){Refuse("Emergency");if(window!=null)ReleaseTowerWindow(a,"Emergency");continue;}
             if(!t.Alive||t.AdmittedTick!=GlobalVars.TickCount||!t.Position.HasValue){Refuse("TargetNotCurrentAlivePosition");continue;}
             if(!a.Admitted.TryGetValue(t.Handle,out var e)||e.Team==a.Team||e.Alive!=true){Refuse("NotAdmittedAliveEnemy");continue;}
+            if(window!=null&&TowerWindowInvalid(a,e,window,healthFraction,false) is{} invalid)
+            {
+                ReleaseTowerWindow(a,invalid);window=null;
+                if(!SustainedTradeGate.Allows(SustainTradeGateEnabled,sharedTrade)){Refuse("NetValue:"+sharedTrade!.Reason);continue;} // released: the ordinary gate applies again
+            }
+            if(window!=null)TouchTowerWindow(a,window,e,pawn.Position);
             if(!e.Fields.HasFlag(PolicyField.VisibleStructureTarget)){Refuse("NoCurrentStructureSight");continue;}
             if(e.StructureTankedByFriendly!=true){Refuse(e.StructureTargetsSelf==true?"StructureTargetsSelf":"NoObservedFriendlyTank");continue;}
             if(e.EvidenceAt is not{} seen||frame.Time<seen||frame.Time-seen>.25f){Refuse("StaleStructureSight");continue;}
             // Actual admitted grounded friendly wave inside the public range, not an allied hero tanking.
             bool wave=grounded.Any(g=>g.Team==a.Team&&g.Alive&&g.Lane==e.Lane&&Vector3.Distance(g.Position,e.Position)<=(e.StructureRange??1300));
-            if(!wave){Refuse("NoGroundedFriendlyWaveInRange");continue;}
+            if(!wave&&window is null){Refuse("NoGroundedFriendlyWaveInRange");continue;}
             int allies=frame.AdmittedEntities.Count(ally=>ally.Handle!=a.Handle&&ally.Kind is "AlliedHero" or "AllyHero"&&ally.Team==a.Team&&ally.Alive==true&&Vector3.Distance(ally.Position,e.Position)<=(e.StructureRange??1300));
             bool rally=e.Lane!=a.Lane;
             if(rally&&!SustainedPressurePolicy.CanRally(a.PhaseDecision.CanOffer(PhaseOption.RallyStructure),allies,SustainedFireFacts.StructureHealthFraction(e))){Refuse("RallyNotEligible");continue;}
             // n8 20:37: cap the stand inside the native player-damage range of Guardians and Walkers.
             string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;var limit=TowerLimitFor(t.Handle,role);float towerRange=SustainedFireGeometry.CappedRange(workingRange,limit);
-            var raw=SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),towerRange);if(raw is null){Refuse("InvalidStandGeometry");continue;}
+            var raw=window!=null?World(window.Stand):SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),towerRange);if(raw is null){Refuse("InvalidStandGeometry");continue;}
             Vector3 proposed=Vector(raw.Value);bool holding=Vector3.Distance(proposed,pawn.Position)<=25;
-            if(!holding&&snapQueries>=maximumSnapQueries){Refuse("SnapBudget");continue;}
-            Vector3? snap=holding?pawn.Position:Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);if(!holding){a.Snaps++;snapQueries++;}
+            if(window is null&&!holding&&snapQueries>=maximumSnapQueries){Refuse("SnapBudget");continue;}
+            // A persisted window reuses its already-snapped stand: no new nav query.
+            Vector3? snap=window!=null?window.Stand:holding?pawn.Position:Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);if(window is null&&!holding){a.Snaps++;snapQueries++;}
             if(snap is not{} stand||!PositionEstimate.Finite(stand)){Refuse("SnapFailed");continue;}
             if(Vector3.Distance(stand,t.Position.Value)>workingRange*.95f){Refuse("SnappedStandOutsideWorkingRange");continue;}
             if(Vector3.Distance(stand,t.Position.Value)>limit.DamageCap){Refuse("SnappedStandOutsideNativeDamageRange");continue;}
@@ -96,8 +105,10 @@ internal static partial class LeashingNativeController
             bool offered=OfferPhasePlan(a,new(rally?PhaseOption.RallyStructure:PhaseOption.TankSupportedTower,ActivityKind.PressureStructure,point,target,true,
                 point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91),winnerLabel:rally?UtilityWinnerLabel.Phase(PhaseOption.RallyStructure,"SustainedStructureRally"):UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"));
             a.SustainedPressureCommit=offered&&!rally;
+            if(a.SustainedPressureCommit&&point.Point.HasValue&&a.Admitted.TryGetValue(target,out var committedTower))OpenTowerWindow(a,frame,committedTower,point.Point.Value);
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }
+        if(windowTarget!=0&&!windowTargetSeen)ReleaseTowerWindow(a,"TargetNotCurrent");
         EvidenceJournalWorker.EnqueueDiagnostic("N5_SUSTAINED_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision,a.SustainedPressureCommit,
             sustainTradeGate=SustainTradeGateEnabled,tradeGateChecked,tradeGateUnknownAllowed,tradeAssessmentTick=a.Trade?.SustainedAssessmentTick,weaponVDataRange=a.Range,tacticalWorkingRange=workingRange,workingRangeFlag=SustainedWorkingRangeEnabled,ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,towerCandidates,refusals=gates,refusalRows,sightPriority=SustainedSightPriorityEnabled,firstSensingCandidate=a.Candidates.Count>0?a.Candidates[0].EntityHandle:0,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
     }
