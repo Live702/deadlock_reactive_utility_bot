@@ -49,8 +49,9 @@ internal static partial class LeashingNativeController
                     if(d<nearest){nearest=d;focus=e.Handle;inRange=d<=a.Range&&e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire;}
                 }
             }
+        var troopers=frame.AdmittedEntities.Where(e=>e.Kind=="Trooper"&&e.Team==a.Team&&e.Alive==true&&e.Dormant!=true&&e.Fields.HasFlag(PolicyField.Position)).Select(e=>World(e.Position)).ToArray();
         return new(alive,DestroyedEnemyShrines.Count,CurseWaveUntil.TryGetValue(enemy,out var until)&&now<until,defenders,
-            focus!=0?new(true,new(new(focus),new(1),a.UtilityMatch)):default,inRange);
+            focus!=0?new(true,new(new(focus),new(1),a.UtilityMatch)):default,inRange){FriendlyTroopers=troopers};
     }
     private static EndingCandidate ApplyBaseAssault(Actor a,in BaseAssaultFacts facts,in EndingCandidate candidate,in EndingObjective objective)
         =>BaseAssaultOrderEnabled&&a.Scene.Self.HasValue?BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts):candidate;

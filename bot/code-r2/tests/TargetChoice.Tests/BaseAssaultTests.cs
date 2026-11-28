@@ -7,7 +7,7 @@ public class BaseAssaultTests
  static EntityRef E(ulong id)=>new(new(id),new(1),M);
  static EndingObjective O(EndingObjectiveKind kind,float x=0,bool? damageable=true)=>new(E(9),3,kind,new(x,0,0),true,true,true,damageable,false,true,1000);
  static EndingCandidate C(EndingObjectiveKind kind)=>new(true,kind,EndingAction.Attack,E(9),new(0,0,0),new(true,E(9)),true,7,"attack",false,0,0,0);
- static BaseAssaultFacts F(int alive=0,int destroyed=2,bool curse=false,int defenders=0)=>new(alive,destroyed,curse,defenders,defenders>0?new(true,E(77)):default,true);
+ static BaseAssaultFacts F(int alive=0,int destroyed=2,bool curse=false,int defenders=0,bool wave=true)=>new BaseAssaultFacts(alive,destroyed,curse,defenders,defenders>0?new(true,E(77)):default,true){FriendlyTroopers=wave?[new(200,0,0)]:[new(5000,0,0)]};
  static readonly WorldPoint Near=new(100,0,0),Far=new(900,0,0);
  [Theory][InlineData(EndingObjectiveKind.Patron)][InlineData(EndingObjectiveKind.PatronPit)]
  public void PatronWaitsForBothShrines(EndingObjectiveKind kind)
@@ -42,6 +42,27 @@ public class BaseAssaultTests
   Assert.True(dodge.Score>C(kind).Score);
   Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).RequestFire);
  }
+ // H4 (n8 16:53): the Patron's backdoor protection holds while none of our troopers is within ~1,575 u.
+ [Theory][InlineData(EndingObjectiveKind.Patron)][InlineData(EndingObjectiveKind.PatronPit)]
+ public void BackdoorProtectedPatronEscortsTheWaveInsteadOfFiring(EndingObjectiveKind kind)
+ {
+  var c=BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(wave:false));
+  Assert.Equal(BaseAssaultPolicy.EscortWave,c.Reason);Assert.False(c.RequestFire);Assert.Equal(5000,c.Destination.X,1);Assert.True(c.Score<C(kind).Score);
+  Assert.True(BaseAssaultPolicy.DirectDestination(c));
+  Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).RequestFire);
+ }
+ [Fact] public void NoTroopersKnownAwaitsTheWave()
+ {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F() with{FriendlyTroopers=null});Assert.Equal("AwaitWaveBackdoorProtected",c.Reason);Assert.False(c.RequestFire);}
+ [Fact] public void PitDefendersAreStillAttackedUnderBackdoor()
+ {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:2,wave:false));Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);}
+ [Fact] public void ShrineWithoutOurWaveIsStillAttackedButLessPreferred()
+ {
+  var with=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F());
+  var without=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F(wave:false));
+  Assert.True(without.RequestFire);Assert.True(without.Score<with.Score);
+ }
+ [Fact] public void TrooperCountUsesHorizontalBackdoorRange()
+ {Assert.Equal(1,BaseAssaultPolicy.TroopersWithin([new(1500,0,900),new(1700,0,0)],new(0,0,0),BaseAssaultPolicy.BackdoorRange));}
  [Fact] public void NonBaseObjectivesUnchanged()
  {var c=C(EndingObjectiveKind.BaseGuardian);Assert.Equal(c,BaseAssaultPolicy.Apply(c,O(EndingObjectiveKind.BaseGuardian),Far,F(alive:2,destroyed:0,curse:true)));}
  [Theory][InlineData(0,false,0,true)][InlineData(0,false,1,true)][InlineData(0,false,2,false)][InlineData(1,false,0,true)][InlineData(1,false,1,false)][InlineData(2,true,-1,true)][InlineData(3,true,-1,false)][InlineData(2,false,0,false)]
