@@ -51,6 +51,13 @@ public class ValveReplayHostTests
  }
  [Fact]public void ALane0BotTakesTheNearestCenterline()
  {var r=new ValveReplayHost(Lanes).Host(2,0,new(4900,-8000,0),0,S(),[],ValveDifficulty.Hard,new ValveRandom(1));Assert.Equal("Hosted:LaneFromPosition",r.Note);Assert.NotNull(r.LaneGoal);}
+ [Fact]public void HomeIsTheSpawnCentroidAndFountainIsNearIt()
+ {
+  var h=new ValveReplayHost(Lanes);
+  Assert.Equal(new Vector3(-1280,-10016,1231),ValveReplayHost.Home[2]);Assert.Equal(new Vector3(1280,10208,1218),ValveReplayHost.Home[3]);
+  Assert.True(h.InFountain(2,new(-1280,-9500,1231)));Assert.False(h.InFountain(2,new(-1280,-9000,1231)));Assert.Null(h.InFountain(null,new(0,0,0)));
+  Assert.Equal(1016,ValveReplayHost.HomeDistance(2,new(-1280,-9000,0))!.Value,1);
+ }
  [Fact]public void NoStructuresMeansNothingHosted()
   =>Assert.Null(new ValveReplayHost(Lanes).Host(2,1,new(0,0,0),0,[],[],ValveDifficulty.Hard,new ValveRandom(1)).LaneGoal);
  [Fact]public void HostedFactsReplaceTheShadowsAssumptions()

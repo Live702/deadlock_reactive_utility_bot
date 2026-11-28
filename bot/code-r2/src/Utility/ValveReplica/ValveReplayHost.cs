@@ -18,6 +18,13 @@ public sealed class ValveReplayHost
 {
     readonly IReadOnlyDictionary<int,Vector3[]> lanes;   // lane -> nodes ordered from team 2's side
     public ValveReplayHost(IReadOnlyDictionary<int,Vector3[]> lanes)=>this.lanes=lanes;
+    // n8 spec 13 (15:07): HOME = the centroid of the team's info_team_spawn entities (dl_midtown values below) [PUBLIC];
+    // retreat arrival = 2-D < 250 u from it. IN_FOUNTAIN (state 52) is not logged: INTERPRETED as 2-D <= FountainRadius from
+    // home (the fountain volume's extent is not decoded; run 145's fountain-heal IDLE picks sit at a median 99 u, p90 512 u).
+    public static readonly IReadOnlyDictionary<int,Vector3> Home=new Dictionary<int,Vector3>{[2]=new(-1280,-10016,1231),[3]=new(1280,10208,1218)};
+    public float FountainRadius{get;init;}=600;
+    public bool? InFountain(int? team,Vector3? pawn)=>team is{} t&&Home.TryGetValue(t,out var h)&&pawn is{} p?H(p,h)<=FountainRadius:null;
+    public static float? HomeDistance(int? team,Vector3? pawn)=>team is{} t&&Home.TryGetValue(t,out var h)&&pawn is{} p?H(p,h):null;
     sealed class AllPass:IValveSpotTests{public bool IsSafe(Vector3 p,float r)=>true;public bool Reachable(Vector3 p)=>true;}
     static readonly AllPass Pass=new();
     static float H(Vector3 a,Vector3 b){float x=a.X-b.X,y=a.Y-b.Y;return MathF.Sqrt(x*x+y*y);}
