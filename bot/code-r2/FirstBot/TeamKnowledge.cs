@@ -30,6 +30,16 @@ internal static class TeamKnowledge
     {return Views.TryGet(GlobalVars.TickCount,pawn.EntityHandle,out var v)?(v.Alive,v.Eye,v.Angles):(false,new Vector3(float.NaN),new Vector3(float.NaN));}
     private static Vector3 TargetPoint(CBaseEntity target)
     {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=NativePlanningSight.TryBodyPoint(target,out var body)?body:new Vector3(float.NaN);Targets.Store(tick,target.EntityHandle,point);}return point;}
+    // P5 (n2 21:55) diagnostic only: why the last Observe did not admit. Set by Check/Observe; never read by policy.
+    [Flags] internal enum AdmissionReason { None=0,SelfRange=1,SelfFov=2,SelfBudget=4,SelfNoLos=8,SelfStale=16,AllyRange=32,AllyFov=64,AllyBudget=128,AllyNoLos=256,AllyStale=512,NoAllyInRange=1024,ObserverLimit=2048,Other=4096 }
+    private enum CheckOutcome { Visible,Range,Fov,Budget,NoLos,Stale,Other }
+    private static CheckOutcome _lastCheck;
+    internal static AdmissionReason LastObserveReasons {get;private set;}
+    private static AdmissionReason Bit(CheckOutcome o,bool self)=>o switch{
+        CheckOutcome.Range=>self?AdmissionReason.SelfRange:AdmissionReason.AllyRange,CheckOutcome.Fov=>self?AdmissionReason.SelfFov:AdmissionReason.AllyFov,
+        CheckOutcome.Budget=>self?AdmissionReason.SelfBudget:AdmissionReason.AllyBudget,CheckOutcome.NoLos=>self?AdmissionReason.SelfNoLos:AdmissionReason.AllyNoLos,
+        CheckOutcome.Stale=>self?AdmissionReason.SelfStale:AdmissionReason.AllyStale,CheckOutcome.Visible=>AdmissionReason.None,_=>AdmissionReason.Other};
+    internal static readonly bool AdmissionReceiptEnabled=Environment.GetEnvironmentVariable("N5_ADMISSION_RECEIPT")=="1";
     internal static readonly bool TraceBudgetFollowsPlan=Environment.GetEnvironmentVariable("N5_TRACE_BUDGET_FOLLOWS_PLAN")=="1";
     private static SharedTraceBudget Budget=new(){FollowsPlan=TraceBudgetFollowsPlan};
     private enum TargetIssue { TraceBudgetExhausted, ObserverLimit, NoObserver, InvalidObservation, Stale }
@@ -49,6 +59,14 @@ internal static class TeamKnowledge
     internal const float ObserverRange=2500,MaximumNativeAge=.25f;
     internal const int MaximumAlliesPerTarget=16;
     private static float _nextTransmitLog;
+    internal static object LeashPlanBudgetSummary()
+    {
+        var plan=Budget.Statistics().Where(s=>s.Consumer=="leash-plan").ToArray();
+        long traces=plan.Sum(s=>s.NativeTraces),hits=plan.Sum(s=>s.CacheHits),capped=plan.Sum(s=>s.Capped);
+        return new{consumer="leash-plan",traces,cacheHits=hits,capped,cappedShare=traces+hits+capped>0?(double)capped/(traces+hits+capped):(double?)null,
+            followsPlan=Budget.FollowsPlan,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,globalLimit=SharedTraceBudget.GlobalLimit,
+            scope="per run; capped counts every refused Spend, including repeats on one target"};
+    }
     internal static object Counters()=>new{targetIssues=Enum.GetValues<TargetIssue>().ToDictionary(x=>x.ToString(),x=>TargetIssues[(int)x]),policyInput=false,scope="target-dependent sensing workload diagnostics only",observerViewCache=new{Views.Hits,Views.Misses,scope="exact simulation tick native producer facts; no admission lease reuse"},targetPointCache=new{Targets.Hits,Targets.Misses},globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,sliceTime=float.IsFinite(Budget.SliceTime)?Budget.SliceTime:(float?)null,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,traceBudgetFollowsPlan=Budget.FollowsPlan,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
         cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
@@ -91,7 +109,7 @@ internal static class TeamKnowledge
         var view=View(observer);var eye=view.Eye;var angles=view.Angles;var targetPoint=TargetPoint(target);
         if(!Finite(eye)||!Finite(angles)||!Finite(targetPoint)){RecordTargetIssue(TargetIssue.InvalidObservation);return new(Visibility.Unknown,now,"invalid body/observer geometry; no policy admission");}
         if(Vector3.DistanceSquared(eye,targetPoint)>ObserverRange*ObserverRange)
-            return new(Visibility.Hidden,now,source+"; outside developer observer range");
+        {_lastCheck=CheckOutcome.Range;return new(Visibility.Hidden,now,source+"; outside developer observer range");}
         if(!view.Alive){RecordTargetIssue(TargetIssue.NoObserver);return new(Visibility.Unknown,now,"dead or invalid observer");}
         VisibilityEvidence result;
         if(!Budget.TryCached(actor,consumer,observer.EntityHandle,target.EntityHandle,now,out result))
@@ -101,7 +119,7 @@ internal static class TeamKnowledge
                 result=new(Visibility.Hidden,now,"outside developer FOV");
             else
             {
-                if(!Budget.Spend(actor,consumer,now)){RecordTargetIssue(TargetIssue.TraceBudgetExhausted);return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");}
+                if(!Budget.Spend(actor,consumer,now)){RecordTargetIssue(TargetIssue.TraceBudgetExhausted);_lastCheck=CheckOutcome.Budget;return new(Visibility.Unknown,now,"actor/consumer LOS trace share exhausted");}
                 result=DeveloperPerception.ObserveFrom(observer,eye,angles,target,targetPoint);
             }
             Budget.Store(observer.EntityHandle,target.EntityHandle,now,result);
@@ -109,8 +127,9 @@ internal static class TeamKnowledge
         if(!float.IsFinite(result.ObservedAt) || result.ObservedAt>now || now-result.ObservedAt>MaximumNativeAge)
         {
             RecordTargetIssue(TargetIssue.Stale);
-            result=new(Visibility.Unknown,now,"stale sensing result; no policy admission");
+            result=new(Visibility.Unknown,now,"stale sensing result; no policy admission");_lastCheck=CheckOutcome.Stale;
         }
+        else if(AdmissionReceiptEnabled)_lastCheck=result.State==Visibility.Visible?CheckOutcome.Visible:result.State==Visibility.Hidden?(result.Source.Contains("outside developer FOV",StringComparison.Ordinal)?CheckOutcome.Fov:CheckOutcome.NoLos):CheckOutcome.Other;
         if(result.State==Visibility.Unknown)RecordTargetIssue(TargetIssue.InvalidObservation);
         bool self=source=="self-LOS";
         return result with {Source=source+": "+result.Source,Fields=PolicyFields.Seen|(self?PolicyField.SelfLineOfFire:PolicyField.None),
@@ -127,9 +146,10 @@ internal static class TeamKnowledge
         if(entity.TeamNum==pawn.TeamNum && (entity.Is<CCitadelPlayerPawn>() || entity.Is<CNPC_Trooper>()))
             return new(Visibility.Visible,now,"team-known: minimap allies, USER-confirmed policy 2026.11.25",PolicyFields.TeamKnown);
         Tracked[entity.EntityHandle]=now;
-        bool unknown=false;
-        var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
+        bool unknown=false;LastObserveReasons=AdmissionReason.None;
+        _lastCheck=CheckOutcome.Other;var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
         if(self.State==Visibility.Visible) return self;
+        LastObserveReasons|=Bit(_lastCheck,true);
         unknown=self.State==Visibility.Unknown;
         if(now<_alliesAt || now-_alliesAt>.2f)
         {
@@ -147,15 +167,17 @@ internal static class TeamKnowledge
         var possible=AllySamples.Where(a=>a.Entity.EntityHandle!=actor && a.Team==team &&
             Vector3.DistanceSquared(a.Position,targetPoint)<=ObserverRange*ObserverRange)
             .OrderBy(a=>Vector3.DistanceSquared(a.Position,targetPoint)).ToArray();
+        if(possible.Length==0)LastObserveReasons|=AdmissionReason.NoAllyInRange;
         foreach(var sample in possible.Take(MaximumAlliesPerTarget))
         {
-            var ally=sample.Entity;
+            var ally=sample.Entity;_lastCheck=CheckOutcome.Other;
             var result=Check(pawn.EntityHandle,consumer,ally,entity,
                 "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional");
-            if(result.State==Visibility.Visible) return result;
+            if(result.State==Visibility.Visible){LastObserveReasons=AdmissionReason.None;return result;}
+            LastObserveReasons|=Bit(_lastCheck,false);
             unknown|=result.State==Visibility.Unknown;
         }
-        if(possible.Length>MaximumAlliesPerTarget){unknown=true;RecordTargetIssue(TargetIssue.ObserverLimit);}
+        if(possible.Length>MaximumAlliesPerTarget){unknown=true;RecordTargetIssue(TargetIssue.ObserverLimit);LastObserveReasons|=AdmissionReason.ObserverLimit;}
         return new(unknown?Visibility.Unknown:Visibility.Hidden,now,"team-shared LOS union, developer default; no admitting observer; coverage bounded");
     }
 }

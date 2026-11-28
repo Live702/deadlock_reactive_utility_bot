@@ -66,6 +66,10 @@ public sealed class PolicyPerception : N5PluginBase
             runeConsumer=RuneSightConsumer.For(enabled),selfOnly="phase-state",weightedConsumers=SharedTraceBudget.RegisteredConsumers.ToArray(),
             globalCap=SharedTraceBudget.GlobalLimit,scope="one startup receipt; no new ray quota; OFF preserves legacy arm"});
     }
+    // P5 N5_ADMISSION_RECEIPT (n2 21:55), diagnostic only: per actor, the latest leash-plan capture's enemy-hero visibility
+    // verdicts with the reason bits of the checks that failed. Never read by policy.
+    internal readonly record struct HeroAdmissionSample(uint Target,int Reasons,bool Visible,float Distance);
+    internal static readonly Dictionary<uint,List<HeroAdmissionSample>> LeashPlanHeroAdmission=new();
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> entities,string consumer,bool requireSelfShot=false)
     {
         ValidateConsumerName(consumer);
@@ -77,6 +81,7 @@ public sealed class PolicyPerception : N5PluginBase
         var observerSensing=TeamKnowledge.Sensing(pawn); // frozen before any target-dependent work
         double observeMs=0,visibilityMs=0;int candidateCount=0;
         var visibility=new Dictionary<uint,VisibilityEvidence>();
+        if(TeamKnowledge.AdmissionReceiptEnabled&&consumer=="leash-plan"){if(!LeashPlanHeroAdmission.TryGetValue(pawn.EntityHandle,out var list))LeashPlanHeroAdmission[pawn.EntityHandle]=list=new();list.Clear();}
         foreach(var entity in entities.Where(e=>e!=null && e.IsValid && e.EntityHandle!=pawn.EntityHandle).DistinctBy(e=>e.EntityHandle))
         {
             if(LeashingNativeController.RuneCollectionFixEnabled&&SharedTraceBudget.IsNoRayConsumer(consumer))
@@ -91,6 +96,8 @@ public sealed class PolicyPerception : N5PluginBase
                 var observed=SharedWorldFact(entity,pawn.TeamNum);
                 observeMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;stage=Stopwatch.GetTimestamp();
                 visibility[entity.EntityHandle]=requireSelfShot?TeamKnowledge.ObserveAction(pawn,entity,consumer):TeamKnowledge.Observe(pawn,entity,observed,consumer);
+                if(TeamKnowledge.AdmissionReceiptEnabled&&consumer=="leash-plan"&&!requireSelfShot&&observed.Kind=="EnemyHero")
+                    LeashPlanHeroAdmission.GetValueOrDefault(pawn.EntityHandle)?.Add(new(entity.EntityHandle,(int)TeamKnowledge.LastObserveReasons,visibility[entity.EntityHandle].State==Visibility.Visible,System.Numerics.Vector3.Distance(pawn.Position,entity.Position)));
                 if(LeashingNativeController.RuneOptionEnabled&&observed.Kind=="RunePickup"&&visibility[entity.EntityHandle] is{State:Visibility.Visible,SelfLineOfFire:true} runeSight&&runeSight.Observer==pawn.EntityHandle)
                 {
                     visibility[entity.EntityHandle]=runeSight with{Fields=runeSight.Fields|PolicyField.RuneAvailability};
