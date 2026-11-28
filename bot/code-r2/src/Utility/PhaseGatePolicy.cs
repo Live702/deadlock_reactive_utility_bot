@@ -49,6 +49,8 @@ public sealed class PhaseGatePolicy
         else if(t3){desired=GamePhase.ENDING;reason="AnyT3AtOrBelowHalfHealth";}
         else if(current==GamePhase.ROAMING&&p.RetainQualifiedRoaming)reason="QualifiedRoamingSticky;ReturnWaveIsActivity";
         else if(roam.Open==true){desired=GamePhase.ROAMING;reason=roam.Rule;}
+        else if(o.ProgressionRoaming&&current==GamePhase.LANING){desired=GamePhase.ROAMING;reason="R6_ProgressionPromoted";}
+        else if(o.ProgressionRoaming&&current==GamePhase.ROAMING)reason="R6_ProgressionSticky";
         else if(walkers&&roam.Open==false){desired=GamePhase.LANING;reason="NoRoamingCondition";}
         else reason="UnknownKeepPhase";
         if(!double.IsFinite(now)||desired is null||desired==current)waiting=false;

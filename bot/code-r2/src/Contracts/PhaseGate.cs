@@ -14,6 +14,9 @@ public sealed record PhaseGateObservation(MessageEnvelope Envelope,Fact<int> Fal
     // USER 14.45 (corrected 14.42): any T3 (base guardian, npc_barrack_boss, either team) at half health or lower
     // (destroyed included) opens ENDING. Count of such base guardians; null = not observed.
     public Fact<int>? BaseGuardiansAtOrBelowHalf {get;init;}
+    // n4 roaming progression (N5_ROAMING_PROGRESSION; USER 18:38): this hero was promoted by the team's
+    // staggered 15:00-23:00 schedule. Sticky once set; ENDING still takes precedence.
+    public bool ProgressionRoaming {get;init;}
 }
 public sealed record PhaseGateDecision(bool Enabled,GamePhase Phase,ulong UnlockedMask,ulong EligibleMask,string Reason,bool Changed)
 {
