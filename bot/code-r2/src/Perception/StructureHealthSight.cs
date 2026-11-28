@@ -16,6 +16,12 @@ public readonly record struct StructureHealthAdmission(StructureHealthSource Sou
 
 public static class StructureHealthSight
 {
+    // n2 22:56: a last-seen structure HP older than this (disclosed prior) is Unknown for KillProjected, the dive decision
+    // and the finisher. Valuation readers may still use older values with their age. seenAt null = this frame's evidence.
+    public const float KillProjectionMaximumAgeSeconds=Bot.Contracts.StructureHealthAge.KillProjectionMaximumAgeSeconds;
+    public static bool CountsForKill(float? seenAt,float now)
+        =>seenAt is not{} at||float.IsFinite(at)&&float.IsFinite(now)&&now>=at&&now-at<=KillProjectionMaximumAgeSeconds;
+    public static float? Age(float? seenAt,float now)=>seenAt is{} at&&float.IsFinite(at)&&float.IsFinite(now)&&now>=at?now-at:null;
     public static StructureHealthRule RuleFor(string? role)=>role switch
     {
         "shrine"=>StructureHealthRule.Always,

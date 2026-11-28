@@ -12,7 +12,9 @@ public static class EndingFinishPolicy
         {EndingObjectiveKind.Shrine=>ShrineReadyBonus,EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit=>PatronReadyBonus,_=>0}
         :!target.Objective.Transitioning&&target.Objective.Damageable!=false?c.Kind switch
         {EndingObjectiveKind.Shrine=>ShrineApproachBonus,EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit=>PatronApproachBonus,_=>0}:0;
-        bool kill=c.RequestFire&&target.Objective.Health is{} hp&&float.IsFinite(hp)&&hp>0&&float.IsFinite(self.Dps)&&self.Dps>0&&hp/self.Dps<=KillWindowSeconds;
+        // n2 22:56: a remembered objective HP older than 5 s is Unknown for the kill confirmation (valuation keeps it).
+        bool hpFresh=target.Objective.HealthAgeSeconds is not{} hpAge||hpAge<=StructureHealthAge.KillProjectionMaximumAgeSeconds;
+        bool kill=c.RequestFire&&hpFresh&&target.Objective.Health is{} hp&&float.IsFinite(hp)&&hp>0&&float.IsFinite(self.Dps)&&self.Dps>0&&hp/self.Dps<=KillWindowSeconds;
         return c with{Score=c.Score+bonus+(kill?KillConfirmationBonus:0),Reason=c.RequestFire
             ?kill?"CurrentQualifiedEndingKillWindow":"CurrentQualifiedEndingFire"
             :"EndingApproach;"+ReadinessBlocker(self,target)};

@@ -14,7 +14,7 @@ public enum EndingAction { Approach, Attack, ObserveTransition }
 public readonly record struct EndingObjective(
     EntityRef Entity, int Team, EndingObjectiveKind Kind, WorldPoint Position,
     bool PositionKnown, bool? Alive, bool SeenNow, bool? Damageable,
-    bool Transitioning, bool? OwnPitEligible, float? Health, bool? MidBossDamageWindow=null);
+    bool Transitioning, bool? OwnPitEligible, float? Health, bool? MidBossDamageWindow=null, float? HealthAgeSeconds=null);
 
 public readonly record struct EndingSituation(
     MessageEnvelope Envelope, bool Unlocked, int Team, WorldPoint Self, float Health, float MaximumHealth,
@@ -25,3 +25,6 @@ public readonly record struct EndingCandidate(
     WorldPoint Destination, Optional<EntityRef> Focus, bool RequestFire, float Score, string Reason,
     bool UsedDangerPrior, float TravelCost, float DangerCost, float HealthCost);
 
+
+// n2 22:56 (N5_STRUCTURE_HP_SIGHT): one source for the kill-projection age cap on a remembered structure HP (disclosed prior).
+public static class StructureHealthAge { public const float KillProjectionMaximumAgeSeconds=5; }

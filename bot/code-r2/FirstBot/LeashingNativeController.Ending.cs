@@ -68,7 +68,8 @@ internal static partial class LeashingNativeController
             bool ownSeen=seen.Fields.HasFlag(PolicyField.EndingObjective)&&seen.Fields.HasFlag(PolicyField.SelfLineOfFire)&&seen.SelfLineOfFire;
             var objective=new EndingObjective(new(new(seen.Handle),new(1),a.UtilityMatch),seen.Team,kind,World(seen.Position),
                 seen.Fields.HasFlag(PolicyField.Position),seen.Alive,ownSeen,raw?.Damageable,raw?.Transitioning??false,raw?.OwnPitEligible,
-                seen.Fields.HasFlag(PolicyField.VisibleResources)?seen.VisibleHealth:null,raw?.MidBossDamageWindow);
+                seen.Fields.HasFlag(PolicyField.VisibleResources)?seen.VisibleHealth:null,raw?.MidBossDamageWindow,
+                StructureHpSight.Enabled&&seen.Fields.HasFlag(PolicyField.VisibleResources)?Bot.Perception.StructureHealthSight.Age(seen.VisibleHealthAt,frame.Time):null);
             var option=EndingPolicy.Evaluate(kind==EndingObjectiveKind.MidBoss?sit with{WeaponRange=Math.Min(sit.WeaponRange,MidBossFireRules.WorkingRange)}:sit,objective);
             option=ApplyBaseAssault(a,assault,option,objective);if(!option.Available)continue;considered++;
             if(kind==EndingObjectiveKind.MidBoss)
