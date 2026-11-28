@@ -10,7 +10,8 @@ internal static class LeashFiringAuthority
     private static readonly RayBinding Binding=new();
     // N5_FIRE_OCCLUDED (n2 05:04, receipt only): the last fire ray's hit entity, read back on an Occluded denial in the
     // same tick by the same observer. No behaviour reads it.
-    internal readonly record struct RayHit(uint Observer,uint Target,int Tick,uint Hit,float Fraction,bool StartInSolid,bool HitTarget,Vector3 Endpoint,bool ThroughEnemy=false);
+    internal readonly record struct RayHit(uint Observer,uint Target,int Tick,uint Hit,float Fraction,bool StartInSolid,bool HitTarget,Vector3 Endpoint,bool ThroughEnemy=false,bool Reused=false);
+    internal static readonly bool FireSightReuseEnabled=Environment.GetEnvironmentVariable("N5_FIRE_SIGHT_REUSE")=="1";
     internal static readonly bool FireThroughEnemyEnabled=Environment.GetEnvironmentVariable("N5_FIRE_THROUGH_ENEMY")=="1";
     // The current tick's ray for this observer and target passed only because an enemy unit stood in front.
     internal static uint ThroughEnemyBlocker(uint observer,uint target)
@@ -24,6 +25,7 @@ internal static class LeashFiringAuthority
     {
         if(!LastRays.TryGetValue(pawn.EntityHandle,out var r)||r.Target!=target||r.Tick!=GlobalVars.TickCount)
             return new{kind="NoRayThisTick",cached=true,scope="this tick's Occluded verdict came from the per-tick ray cache or an earlier query; hit not re-read"};
+        if(r.Reused)return new{kind="ReusedOwnSightBlocked",reused=true,scope="blocked verdict reused from this tick's own-sight ray; hit entity not re-traced"};
         var hit=r.Hit==0?null:CBaseEntity.FromHandle(r.Hit);var aimed=CBaseEntity.FromHandle(target);
         string designer=hit?.DesignerName??"";
         string kind=hit==null?(r.StartInSolid?"StartInSolid":"NoEntity"):
@@ -104,7 +106,18 @@ internal static class LeashFiringAuthority
         {proof=proof with {AdmissionDenial=FireDenial.OutsideFov};return new(Visibility.Hidden,now,"leash firing: outside own FOV");}
         var query=new Bot.Contracts.FireRayQuery(Binding.Identify(pawn.EntityHandle),Binding.Identify(target.EntityHandle),
             new(tick),new(eye.X,eye.Y,eye.Z),new(endpoint.X,endpoint.Y,endpoint.Z));
-        var result=CheckRay(pawn,query,new(tick),now,fov);
+        // N5_FIRE_SIGHT_REUSE (run 109: Deferred 164 of 1,156 focused samples): this tick's own-sight result for the same
+        // observer and target is the SAME query (one mask, a6bbdd3; one body point, fef4d2d), so reuse it instead of
+        // spending a firing trace. Only ray-based results are reused (an FOV reject is not a ray). When fire-through-enemy
+        // needs the hit entity of a blocked line, a real trace is spent.
+        Bot.Contracts.FireRayResult result;
+        if(FireSightReuseEnabled&&TeamKnowledge.TryOwnSight(pawn.EntityHandle,target.EntityHandle,out var own)&&own.State!=Visibility.Unknown&&
+            !own.Source.Contains("FOV",StringComparison.Ordinal)&&(own.State==Visibility.Visible||!FireThroughEnemyEnabled))
+        {
+            result=new(Bot.Contracts.KnowledgeState.Known,own.State==Visibility.Visible,false,new(tick),now,fov);
+            LastRays[pawn.EntityHandle]=new(pawn.EntityHandle,target.EntityHandle,tick,0,float.NaN,false,own.State==Visibility.Visible,endpoint,Reused:true);
+        }
+        else result=CheckRay(pawn,query,new(tick),now,fov);
         if(result.BudgetDenied)
         {proof=proof with {AdmissionDenial=FireDenial.Deferred};return new(Visibility.Unknown,now,"leash firing: dedicated trace deferred");}
         var evidence=new VisibilityEvidence(result.State==Bot.Contracts.KnowledgeState.Unknown?Visibility.Unknown:
