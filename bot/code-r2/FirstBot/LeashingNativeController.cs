@@ -386,6 +386,7 @@ internal static partial class LeashingNativeController
         ApplyPressureRealPlan(a); // N5_PRESSURE_REAL_PLAN: the targeted tower plan carries the one pressure value
         ApplyAntiOscillation(a);ApplyKillPreference(a);
         ApplySwitchCostPriced(a); // N5_SWITCH_COST_PRICED: challengers pay the real switch time (n2 GO 10:47)
+        ApplyWindowNoPoke(a); // N5_WINDOW_NO_POKE: no hero poke near the tower while its F7 window is open
         ApplyFightHoldFloor(a); // N5_FIGHT_HOLD: LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)
         ApplyOpenSetHold(a); // N5_OPEN_SET_HOLD: incumbent grace + Escape needs value > 0
         ApplyTowerWindowHold(a); // N5_TOWER_WINDOW_HOLD: after the grace, so a re-added window plan is lifted too

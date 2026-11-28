@@ -35,4 +35,9 @@ public class TowerAggroEscapeTests
   Assert.Equal(1400,e.X,2);Assert.Equal(0,e.Y,2);Assert.Equal(10,e.Z,2);
   Assert.Null(TowerAggroEscape.ExitPoint(Vector3.Zero,Vector3.Zero,1300));
  }
+ [Fact] public void HeroDamageNearTheTowerDrawsAggro()
+ {
+  Assert.True(TowerAggroEscape.DrawsAggro(new(600,0,0),Vector3.Zero));
+  Assert.False(TowerAggroEscape.DrawsAggro(new(601,0,0),Vector3.Zero));
+ }
 }
