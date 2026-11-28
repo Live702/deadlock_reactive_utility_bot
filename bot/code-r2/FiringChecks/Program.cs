@@ -43,7 +43,7 @@ Require(nearOrders.Update(1,11,Vector3.Zero,new(108.2f,0,0),18,float.NaN)==MoveO
 var limited=new MotorOutput(0,0,20,30,false,false,"reaction");Vector3 sourceEye=new(10000,-10000,1000),look=LeashExecutionRules.LookPoint(sourceEye,limited),direction=look-sourceEye;
 float reconstructedYaw=MathF.Atan2(direction.Y,direction.X)*180/MathF.PI,reconstructedPitch=-MathF.Atan2(direction.Z,new Vector2(direction.X,direction.Y).Length())*180/MathF.PI;
 Require(MathF.Abs(reconstructedYaw-limited.Yaw)<.001f&&MathF.Abs(reconstructedPitch-limited.Pitch)<.001f,"ApplyMovement lookAt reconstructs our limited angles, not target snap angles");
-Require(LeashExecutionRules.InRange(Vector3.Zero,new(2500,0,0),2500)&&!LeashExecutionRules.InRange(Vector3.Zero,new(2500.1f,0,0),2500)&&!LeashExecutionRules.InRange(Vector3.Zero,new(float.NaN,0,0),2500),"observer range clips proposals including the boundary and invalid coordinates");
+Require(RangeIn(Vector3.Zero,new(2500,0,0),2500)&&!RangeIn(Vector3.Zero,new(2500.1f,0,0),2500)&&!RangeIn(Vector3.Zero,new(float.NaN,0,0),2500),"observer range clips proposals including the boundary and invalid coordinates");
 Require(Check(valid,current:false)==FireDenial.StaleIntent,"stale activity intent denied");
 Require(Check(valid,tick:11)==FireDenial.QueryMismatch&&Check(valid,observer:0x3000042)==FireDenial.QueryMismatch&&Check(valid,target:0x4000043)==FireDenial.QueryMismatch,"tick or full-handle generation mismatch denies fire");
 Require(valid.Denial(valid.Observer,valid.Target,10,Vector3.One,Vector3.UnitX,true,true,true,true)==FireDenial.QueryMismatch,"changed trace origin denied");
@@ -80,3 +80,6 @@ foreach(string name in new[]{"cautious","aggressive"})
     Console.WriteLine($"PASS {name}: outside-FOV look reacquired/aligned at {firstFire:F3}s under synthetic native-aim feedback");
 }
 Console.WriteLine("PASS current-fire denial classification, identity/query freshness, reaction and retained admitted-look acquisition; no native execution.");
+
+// LeashExecutionRules.InRange(eye,point,range) became InRange(PointRangeAssessment) in 161a50e; same assessment, same boundary.
+static bool RangeIn(Vector3 eye,Vector3 point,float range)=>LeashExecutionRules.InRange(new Bot.Perception.PointRangeAssessmentService().Assess(new(eye.X,eye.Y,eye.Z),new(point.X,point.Y,point.Z),new(range)));
