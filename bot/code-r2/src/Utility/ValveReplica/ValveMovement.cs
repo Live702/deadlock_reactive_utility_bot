@@ -15,8 +15,8 @@ public static class ReplicaMovementConstants
     // Recovery (doc: "Recovery").
     public const int ProbeCount=4;public const float ProbeLength=400,ProbeStepDegrees=90,DashScoreMin=.2f,DashRandomMin=.3f,MantleRetrySeconds=.3f,AttemptWindowSeconds=30;
     // npc_player_bot_brain nav VData on 6882 (consumers are nav; not decoded).
-    public const float JumpMaxRise=350,AirJumpMin=200,JumpMaxDrop=1024,JumpMaxDist=200,JumpMinDist=50,NavGoalTolerance=32,MaxPathDistance=1300,MinLanePathDistance=250,FaceTargetDistance=1200;
-    public const float BrainTurnRate=15;   // units not decoded in the doc; carried as data
+    public const float JumpMaxRise=350,AirJumpMin=200,JumpMaxDrop=1024,JumpMaxDist=200,JumpMinDist=50,NavGoalTolerance=ValveBrainData.NavGoalTolerance,MaxPathDistance=ValveBrainData.MaxPathDistance,MinLanePathDistance=ValveBrainData.MinLanePathDistance,FaceTargetDistance=ValveBrainData.FaceTargetDistance;   // defined once: ValveBrainData
+    public const float BrainTurnRate=ValveBrainData.TurnRate;   // defined once: ValveBrainData (units not decoded)
 }
 
 // Held/pressed key bits as the doc names them (the host maps these onto its own InputButton values).
@@ -166,7 +166,7 @@ public sealed class ValveNavigationUse
     {
         if(followerFailed||Path is not{Count:>0} p)return ValveTaskStatus.Failed;
         var end=p[^1];float dx=end.X-pawn.X,dy=end.Y-pawn.Y;
-        return MathF.Sqrt(dx*dx+dy*dy)<=ReplicaMovementConstants.NavGoalTolerance?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+        return MathF.Sqrt(dx*dx+dy*dy)<=ValveBrainData.NavGoalTolerance?ValveTaskStatus.Complete:ValveTaskStatus.Running;
     }
 }
 // n8 13:13 B.2: the lane (controller +0x4990) writer is NOT decoded; the replica keeps the lane the host assigns. The lane

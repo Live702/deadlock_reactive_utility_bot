@@ -46,14 +46,7 @@ public static class ValveZiplineTasks
     public static void FaceNode(ref ReplicaCommand cmd,Vector3 eye,Vector3 node)
     {cmd.ViewYaw=ValveAim.YawTo(eye,node);cmd.ViewPitch=ValveAim.PitchTo(eye,node);cmd.FaceOverride=true;}
 
-    // TASK_BOT_EXECUTE_ZIPLINE_ABILITY (0x81fb90): with the ability ready and the node admitted, HOLD Zipline (bit 56) in
-    // the held mask. Mount uses the Zipline key, not Use. Returns whether it held.
-    public static bool Execute(ref ReplicaCommand cmd,bool abilityReady,bool nodeAdmitted)
-    {
-        if(!abilityReady||!nodeAdmitted)return false;
-        cmd.Held|=ReplicaKeys.Zipline;return true;
-    }
-
+    // TASK_BOT_EXECUTE_ZIPLINE_ABILITY: see ValveZiplineTaskStatus.Execute (spec 10, the one definition).
     // Riding: modifier state 89, or attach state 3 (run 72 showed Attached with 89 false: accept either).
     public static bool Riding(bool usingZipline,ValveAttachState attach)=>usingZipline||attach==ValveAttachState.Attached;
 

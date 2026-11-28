@@ -44,6 +44,11 @@ public class ValvePushLaneTests
   // lane = +x, side = (lane.y, -lane.x, 0) = (0,-1,0): +150 moves to y = -150.
   Assert.Equal(new Vector3(5000,-150,0),r.Unsnapped);Assert.Equal(new Vector3(5000,-150,0),r.Point);
  }
+ [Fact]public void TheSideOffsetRangeComesFromTheDifficultyProfile()
+ {
+  var rng=new Script(10,1,0,0);var d=ValveDifficulty.Hard with{EngageLaneSideDist=50};
+  ValveStandPoint.Choose(F(own:new(5000,0,0),enemy:new(6000,0,0)),d,rng,AllOk);Assert.Equal((-50f,50f),rng.Calls[0]);
+ }
  [Fact]public void TheSideOffsetIsReRolledEveryCall()
  {
   var rng=new ValveRandom(7);var f=F(own:new(5000,0,0),enemy:new(6000,0,0));
@@ -164,5 +169,7 @@ public class ValveObjectiveTests
   Assert.Equal(1200,ValveObjectiveData.AttackLeashPastFront);Assert.Equal(2000,ValveObjectiveData.DefendBaseRadius);
   Assert.Equal(236.2206f,ValveLaneData.SafeSpotTargetRadius,3);Assert.Equal(275.5907f,ValveLaneData.SafeSpotSafetyRadius,3);
   Assert.Equal(200,ValveLaneData.EngageLaneSideDist);
+  foreach(var d in new[]{ValveDifficulty.Easy,ValveDifficulty.Medium,ValveDifficulty.Hard,ValveDifficulty.Guided})
+  {Assert.Equal(ValveLaneData.EngageLaneSideDist,d.EngageLaneSideDist);Assert.Equal(ValveLaneData.SafeSpotTargetRadius,d.SafeSpotTargetRadius*ValveLaneData.MetresToUnits,3);Assert.Equal(3,d.SafeSpotSamplesMax);}
  }
 }

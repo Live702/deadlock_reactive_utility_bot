@@ -19,7 +19,7 @@ Code: `src/Utility/ValveReplica/ValvePushLane.cs` and `ValveObjectives.cs`, name
 | RETRIEVE_IDOL: out of scope | `RetrieveIdol` | 1 test |
 
 **Inferences, marked in the code:**
-- Front-table writer: the host feeds our own lane's most advanced trooper group, per n8.
+- Front-table writer: SUPERSEDED. The front is the Director's geometric point (spec 9, `ValveDirectorFront`), not a trooper position.
 - SafeSpot sampling: a uniform angle and a uniform radius.
 - The zipline enemy distance is taken as 3-D metres.
 - The defend-base ranking is nearest, per n8's replica rule.
@@ -38,7 +38,7 @@ Code: `src/Utility/ValveReplica/ValvePushLane.cs` and `ValveObjectives.cs`, name
 
 | Answer | Code | Test (`ValveNavigationUseTests`) |
 |---|---|---|
-| B.1 The front is the front table; feed our most advanced troopers. The pullback is 197 / 79 / 0 / 197 u. | `ValveLaneFront` (unchanged) | `SafetyPullbackInUnits` |
+| B.1 The front is the front table (now written by `ValveDirectorFront`, spec 9; the trooper stand-in is superseded). The pullback is 197 / 79 / 0 / 197 u. | `ValveLaneFront` (unchanged) | `SafetyPullbackInUnits` |
 | B.1 The stand is recomputed at every reselection; the only hysteresis is d < 250. | `ValveLaneGoal` (unchanged) | `EachReselectionRecomputesTheStandWithAFreshSideOffset` |
 | B.1 / B.3 NavGoalTolerance 32 is the follower's arrival, separate from 250 | `ValveNavigationUse.Follow` | `TheFollowerArrivesInside32uNot250u` |
 | B.2 The lane writer is not decoded: keep the host's lane. The lane knobs are data. | `ValveLaneAssignment` | `TheLaneIsTheHostsAndTheLaneKnobsAreData` |
