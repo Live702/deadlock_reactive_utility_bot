@@ -17,6 +17,9 @@ public sealed record ValveDifficulty(
     float HeavyMeleeChance, float? HeavyMeleeChanceInReload, float ParryChance, float ParryNoLosPenalty, float ParryChanceEscalation, float? ParryMeleeChargeDetectionPct)
 {
     // Unauthored fields read by the loader; defaults not found (n8 02.50 "Unknown").
+    // Spec 2 (n8 12:57): CBotDifficultyDefinition constructor defaults (profile +0xfc / +0x100); no 6882 difficulty authors them.
+    public int LowHealth {get;init;}=20;
+    public int LowHealthPushed {get;init;}=15;
     public float? EngageDistance {get;init;}
     public float? EngageLastHitThreshold {get;init;}
     public float? EngageDistanceLastHitMult {get;init;}

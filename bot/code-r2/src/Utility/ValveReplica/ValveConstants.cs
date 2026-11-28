@@ -26,13 +26,16 @@ public enum ValveSchedule
     Unknown=0, Idle, TestIdle, TestSchedule, FutureIdle, PushLane, AttackEnemy, DefendBase, DefendObjective, RetrieveIdol, ReturnIdol,
     UseAbility, UseZiplineFromBase, Ziplining, RetreatZipline, RetreatWalk, MoveToLocation, TakeoverSupportAlly,
     // Seen in the run-106 tally but not in the SCHED_BOT_* classification list.
-    ForcedGo, MoveWithoutGoal
+    ForcedGo, MoveWithoutGoal,
+    // n6 (schedule layer): the decoded fallback and the failure schedule the CAI loop needs (generic loader 0x6e3360).
+    WaitForReevaluate, Fail
 }
 public static class ValveSchedules
 {
     public static string NativeName(ValveSchedule s)=>s switch
     {
         ValveSchedule.ForcedGo=>"FORCED_GO",ValveSchedule.MoveWithoutGoal=>"MOVE_WITHOUT_GOAL",ValveSchedule.Unknown=>"",
+        ValveSchedule.WaitForReevaluate=>"WAIT_FOR_REEVALUATE",ValveSchedule.Fail=>"FAIL",
         _=>"SCHED_BOT_"+string.Concat(s.ToString().Select((c,i)=>i>0&&char.IsUpper(c)?"_"+c:c.ToString())).ToUpperInvariant()
     };
     public static ValveSchedule FromNative(string? name)
