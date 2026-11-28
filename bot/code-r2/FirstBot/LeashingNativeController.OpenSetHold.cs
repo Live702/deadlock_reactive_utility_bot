@@ -14,7 +14,13 @@ using Bot.Contracts;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool OpenSetHoldEnabled=Environment.GetEnvironmentVariable("N5_OPEN_SET_HOLD")=="1";
-    internal const float OpenSetGraceSeconds=.5f;
+    // n1/n9 08:37 (run 120: laning flips 4-7.7 per bot-minute, 25% just past the 0.5 s grace): the grace length is a
+    // flag, default 0.5 s, about 2 s for run 121. The dead-plan guards stay in force: an executor refusal, a lost or
+    // out-of-reach target, or a safety exit releases at once, and a graced commit never refreshes the timer.
+    internal static readonly float OpenSetGraceSeconds=float.TryParse(Environment.GetEnvironmentVariable("N5_OPEN_SET_GRACE_SECONDS"),
+        System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var g)&&float.IsFinite(g)&&g>0&&g<=5?g:.5f;
+    // At the 0.5 s default the grace bridges a single plan (B12); a longer grace may bridge consecutive absent plans.
+    private static bool ConsecutiveGraceAllowed(Actor a)=>OpenSetGraceSeconds>.5f||!a.LastPhaseGraced;
     // The held plan is still executable: its target (if any) is alive and admitted, and a camp plan's trip is still
     // Approaching/Farming (an ApproachTripBudgetReturn or any return means the executor refused).
     private static bool OpenSetPlanAlive(Actor a,PhaseActivityPlan p)
@@ -42,7 +48,7 @@ internal static partial class LeashingNativeController
             // Hold the CHOICE, never a dead plan (run 118, n9 08:12: bots stuck 20%; SideCamp held while the camp trip refused,
             // FightWinnable held with the target out of reach). Grace bridges ONE plan only, never twice in a row, and never
             // when the plan's executor refuses or its target is gone.
-            else if(!safety&&!a.LastPhaseGraced&&now-a.LastPhaseSeenAt<=OpenSetGraceSeconds&&OpenSetPlanAlive(a,p)&&
+            else if(!safety&&ConsecutiveGraceAllowed(a)&&now-a.LastPhaseSeenAt<=OpenSetGraceSeconds&&OpenSetPlanAlive(a,p)&&
                 a.PhaseOptionCount<a.Options.Length&&a.PhaseOffers.TryAdd(a.PhaseDecision,p.Option,a.LastPhaseScore,last))
             {
                 int i=a.PhaseOptionCount++;
@@ -66,7 +72,7 @@ internal static partial class LeashingNativeController
         {
             a.NextOpenSetReceipt=now+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_OPEN_SET_HOLD",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,grace,graceScore=grace!=null?a.LastPhaseScore:(float?)null,
-                escapeZeroRemoved=removed,totalGraces=a.OpenSetGraces,totalEscapeZero=a.EscapeZeroRemoved,activity=a.Activity.ToString(),
+                escapeZeroRemoved=removed,totalGraces=a.OpenSetGraces,graceSeconds=OpenSetGraceSeconds,absentFor=grace!=null?now-a.LastPhaseSeenAt:(float?)null,totalEscapeZero=a.EscapeZeroRemoved,activity=a.Activity.ToString(),
                 scope="incumbent phase plan re-offered for <=0.5 s when absent; Escape at score <= 0 unselectable; safety exits disable both"});
         }
     }
