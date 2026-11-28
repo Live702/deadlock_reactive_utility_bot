@@ -89,6 +89,8 @@ internal static partial class LeashingNativeController
             // A persisted window reuses its already-snapped stand: no new nav query.
             Vector3? snap=window!=null?window.Stand:holding?pawn.Position:Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);if(window is null&&!holding){a.Snaps++;snapQueries++;}
             if(snap is not{} stand||!PositionEstimate.Finite(stand)){Refuse("SnapFailed");continue;}
+            if(window is null&&StandSnap3DEnabled&&!StandValid3D(stand,t.Position.Value,limit,workingRange)&&
+                Snap3DAlternate(pawn.Position,t.Position.Value,towerRange,limit,workingRange,ref snapQueries,a) is{} alternate)stand=alternate;
             if(Vector3.Distance(stand,t.Position.Value)>workingRange*.95f){Refuse("SnappedStandOutsideWorkingRange");continue;}
             if(Vector3.Distance(stand,t.Position.Value)>limit.DamageCap){Refuse("SnappedStandOutsideNativeDamageRange");continue;}
             if(!SustainedFireGeometry.HeightAllowed(limit,stand.Z,t.Position.Value.Z)){Refuse("StandBelowGuardianHeight");continue;}
@@ -162,6 +164,30 @@ internal static partial class LeashingNativeController
             intent.Envelope.Actor.Life.Value!=a.Life||tick<intent.Envelope.Issued.Tick.Value||tick>intent.Envelope.ExpiresAfterTick.Value||
             !intent.Focus.Target.HasValue||intent.Focus.Target.Value.Id.Value!=a.Focus||a.HotView.Active||a.StructureWindupBonus>0)return null;
         foreach(var t in a.Scene.Targets)if(t.Handle==a.Focus&&t.Alive&&t.AdmittedTick==tick&&t.InPrimaryRange)return intent;
+        return null;
+    }
+    // N5_STAND_SNAP_3D (J19 part C, n2 08:32): the planar stand is built at OUR Z and the 250 u Nav snap can drop it onto
+    // lower lane ground or slide it sideways, so the snapped point failed the 3-D damage cap (run 120:
+    // SnappedStandOutsideNativeDamageRange 28) or the Guardian height gate (StandBelowGuardianHeight 23). When the first
+    // snap fails, try bounded alternates: at the TOWER's height, at 0.8 / 0.7 / 0.6 x the capped range, on the same bearing
+    // and then +/-30 deg. Keep the first that passes the same three checks. At most StandSnap3DExtraQueries more snaps.
+    internal static readonly bool StandSnap3DEnabled=Environment.GetEnvironmentVariable("N5_STAND_SNAP_3D")=="1";
+    internal const int StandSnap3DExtraQueries=4;
+    private static bool StandValid3D(Vector3 stand,Vector3 tower,TowerDamageLimit limit,float workingRange)
+        =>Vector3.Distance(stand,tower)<=MathF.Min(workingRange*.95f,limit.DamageCap)&&SustainedFireGeometry.HeightAllowed(limit,stand.Z,tower.Z);
+    private static Vector3? Snap3DAlternate(Vector3 self,Vector3 tower,float range,TowerDamageLimit limit,float workingRange,ref int snapQueries,Actor a)
+    {
+        var flat=new Vector2(self.X-tower.X,self.Y-tower.Y);if(flat.LengthSquared()<1||!float.IsFinite(range)||range<=0)return null;
+        float bearing=MathF.Atan2(flat.Y,flat.X);int used=0;
+        foreach(float turn in new[]{0f,30f,-30f})
+        foreach(float fraction in new[]{.8f,.7f,.6f})
+        {
+            if(used>=StandSnap3DExtraQueries)return null;
+            float b=bearing+turn*MathF.PI/180,r=range*fraction;
+            var raw=new Vector3(tower.X+MathF.Cos(b)*r,tower.Y+MathF.Sin(b)*r,tower.Z); // the tower's height, not ours
+            used++;snapQueries++;a.Snaps++;
+            if(Nav.GetNearestPoint(raw,maxDistance:250,hull:0) is{} p&&PositionEstimate.Finite(p)&&StandValid3D(p,tower,limit,workingRange))return p;
+        }
         return null;
     }
     // N5_PRESSURE_REAL_PLAN (J19, run 120: the targeted TankSupportedTower plan was offered 76 times and selected 0: the
