@@ -10,13 +10,42 @@ internal static partial class LeashingNativeController
 {
     internal static bool TargetChoiceActive=>TargetChoiceEnabled;
     private static readonly bool TargetChoiceEnabled=Environment.GetEnvironmentVariable("N5_TARGET_CHOICE")=="1";
+    // P1 (n2 02:01): rank hero and trooper candidates by the shared kill value (TargetKillValue); default OFF.
+    internal static readonly bool TargetKillValueEnabled=Environment.GetEnvironmentVariable("N5_TARGET_KILL_VALUE")=="1";
+    // P2 (n2 02:01): hold a lane pick through a sight gap of at most the native reveal 0.25 s (16 ticks); default OFF.
+    internal static readonly bool TargetSightHoldEnabled=Environment.GetEnvironmentVariable("N5_TARGET_SIGHT_HOLD")=="1";
+    internal const int SightHoldTicks=16;
+    // P1: seen health only. Exact HP when the admitted entity carries it (troopers; heroes under own line of fire with the
+    // exact binding), else a hero's admitted 10% bin times its admitted maximum (or the prior). No VisibleResources = unseen.
+    private static TargetKillValueEstimate KillValueFor(Actor a,CCitadelPlayerPawn pawn,LeashTarget t,ObservedEntity e,float? incoming)
+        =>KillValueFor(a,t.Class==LeashTargetClass.Hero,e,incoming,pawn.Health);
+    private static TargetKillValueEstimate KillValueFor(Actor a,bool hero,ObservedEntity e,float? incoming,float ownHealth)
+    {
+        float? seen=null,maximum=null;
+        if(e.Fields.HasFlag(PolicyField.VisibleResources))
+        {
+            maximum=e.VisibleMaximumHealth is int m&&m>0?m:null;
+            if(e.VisibleHealth is int h&&h>0)seen=h;
+            else if(hero&&e.VisibleHealthFraction is float fraction&&float.IsFinite(fraction)&&fraction>=0)
+                seen=MathF.Max(fraction,.05f)*(maximum??TargetKillValue.Priors.HeroHealth); // a 0 bin is alive: its lower half
+        }
+        return TargetKillValue.Assess(hero,seen,maximum,a.Dps,GameRules.GameClock,incoming??0,ownHealth);
+    }
     private static uint ChooseUtilityTarget(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,uint activityFocus)
     {
-        a.ChoicePolicy??=new(new(Enabled:true,KillInProgressBonus:KillPreferenceEnabled?KillInProgressBonus:0));a.ChoiceThreats??=new();
+        a.ChoicePolicy??=new(new(Enabled:true,KillInProgressBonus:KillPreferenceEnabled?KillInProgressBonus:0,SharedKillValue:TargetKillValueEnabled,
+            SightGapHoldSeconds:TargetSightHoldEnabled?TargetChoicePolicy.MaximumSightGapHoldSeconds:0));a.ChoiceThreats??=new();
+        List<object>? killValues=TargetKillValueEnabled?new():null;
         var now=UtilityNow();var revision=new Revision(checked(++a.UtilityObservation));
         var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),revision,new(1),new(0));
         var snapshot=LegacyTargetChoiceCapture.Capture(envelope,pawn,frame,a.Targets,a.Team,a.Lane,a.Range,a.WeaponRangeVerified,
-            a.Activity==ActivityKind.LanePresence,a.ChoiceThreats,KillPreferenceEnabled?(handle,fraction)=>KillProgress(a,handle,fraction):null);
+            a.Activity==ActivityKind.LanePresence,a.ChoiceThreats,KillPreferenceEnabled?(handle,fraction)=>KillProgress(a,handle,fraction):null,
+            TargetKillValueEnabled?(t,e,incoming)=>
+            {
+                var v=KillValueFor(a,pawn,t,e,incoming);
+                if(killValues!.Count<8)killValues.Add(new{target=t.Handle,hero=t.Class==LeashTargetClass.Hero,v.Value,v.Souls,v.ThreatSouls,v.Health,v.HealthSeen,v.TimeToKill,v.KillProbability,v.ContactSeconds,v.DpsPrior});
+                return v.Value;
+            }:null);
         var choice=a.ChoicePolicy.Choose(snapshot);
         if(HeroFinisherAdmission.Enabled&&a.Activity==ActivityKind.LanePresence&&a.Trade?.HeroDecision is{} finisher)
             choice=HeroFinisherCompatibility.PromoteCommonFocus(a.Scene,snapshot,choice,finisher);
@@ -28,6 +57,7 @@ internal static partial class LeashingNativeController
         a.Scene.UtilityFocusValue=choice.Value;a.Scene.UtilityFireRequested=choice.Fire==FireDisposition.Request;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_CHOICE",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,decision=a.Decision+1,
             observation=revision.Value,focus,fire=choice.Fire.ToString(),tier=choice.Tier.ToString(),choice.Value,choice.Reason,expires=a.Scene.UtilityFocusExpires,
+            killValue=TargetKillValueEnabled,killValues,killValueW=TargetKillValueEnabled?OneValueUnitPolicy.W:(float?)null,sightHold=TargetSightHoldEnabled,
             ownsFocus,pressureFocusPreserved=ownsFocus?(uint?)null:activityFocus,killPreference=KillPreferenceEnabled,focusKillInProgress=KillPreferenceEnabled&&focus!=0?KillProgress(a,focus,null):null,eligibleInputs=snapshot.Candidates.Count,finisherFacts=choice.Tier==TargetChoiceTier.ProjectedHeroFinisher?"Qualified current hero policy + native health snapshot; producer age Unknown":"No authorized hero finisher; ordinary choice retained",
             scope="common Utility focus; SetEnemy submission/readback, shots and kills are separate; native cease/exclusivity unsupported"});
         return ownsFocus?focus:activityFocus;

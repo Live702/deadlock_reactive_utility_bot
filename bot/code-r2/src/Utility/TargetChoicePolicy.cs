@@ -3,14 +3,17 @@ namespace Bot.Utility;
 
 public sealed record TargetChoiceProfile(bool Enabled=false, double MaximumAge=.25,
     double DwellSeconds=.20, float SwitchMargin=.15f, double FinisherHorizon=.25, double PromotionHoldSeconds=.5,
-    float KillInProgressBonus=0f);
+    float KillInProgressBonus=0f,bool SharedKillValue=false,double SightGapHoldSeconds=0);
 
 // No backend, native enemy, movement or aim implementation participates in the decision.
 public sealed class TargetChoicePolicy
 {
     private readonly TargetChoiceProfile p;
     private BotSession owner;private bool begun;private EntityRef? incumbent;
-    private double adopted,last=double.NegativeInfinity,promotionUntil;
+    private double adopted,last=double.NegativeInfinity,promotionUntil,incumbentSeen=double.NegativeInfinity;
+    private float incumbentValue;private TargetChoiceTier incumbentTier;
+    // P2 N5_TARGET_SIGHT_HOLD: at most the native reveal duration (0.25 s), the team-sight-memory age cap.
+    public const double MaximumSightGapHoldSeconds=.25;
     private TargetChoiceTier protectedTier,lastTier;
     public TargetChoicePolicy(TargetChoiceProfile profile)
     {
@@ -19,7 +22,8 @@ public sealed class TargetChoicePolicy
             !double.IsFinite(profile.DwellSeconds)||profile.DwellSeconds<0||profile.DwellSeconds>.5||
             !float.IsFinite(profile.SwitchMargin)||profile.SwitchMargin<0||
             !double.IsFinite(profile.FinisherHorizon)||profile.FinisherHorizon<=0||profile.FinisherHorizon>.25||
-            !float.IsFinite(profile.KillInProgressBonus)||profile.KillInProgressBonus<0||profile.KillInProgressBonus>2)
+            !float.IsFinite(profile.KillInProgressBonus)||profile.KillInProgressBonus<0||profile.KillInProgressBonus>2||
+            !double.IsFinite(profile.SightGapHoldSeconds)||profile.SightGapHoldSeconds<0||profile.SightGapHoldSeconds>MaximumSightGapHoldSeconds)
             throw new ArgumentException("Invalid target-choice profile");
         p=profile;
     }
@@ -42,20 +46,29 @@ public sealed class TargetChoicePolicy
         if(!begun||owner!=f.Envelope.Actor||now<last){owner=f.Envelope.Actor;begun=true;incumbent=null;}
         last=now;
         if(!double.IsFinite(now)||f.Envelope.ExpiresAfterTick.Value<f.Envelope.Issued.Tick.Value||!Fresh(f.CombatAllowed,f,out bool combat,true)||!combat)
-        {incumbent=null;return None("CombatNotPermitted");}
+        {incumbent=null;incumbentSeen=double.NegativeInfinity;return None("CombatNotPermitted");}
         bool ready=Fresh(f.WeaponReady,f,out bool canFire,true)&&canFire;
-        var ranked=new List<(EntityRef Id,TargetChoiceTier Tier,float Value)>();var ids=new HashSet<EntityRef>();
+        var ranked=new List<(EntityRef Id,TargetChoiceTier Tier,float Value)>();var ids=new HashSet<EntityRef>();bool incumbentGone=false;
         foreach(var c in f.Candidates.AsSpan())
         {
             if(!ids.Add(c.Entity)){incumbent=null;return None("AmbiguousDuplicateIdentity");}
+            // P2: a hold is only for a sight gap. A current fact that the incumbent is dead or not an enemy ends it.
+            if(c.Entity==incumbent&&(Fresh(c.Alive,f,out bool liveNow,true)&&!liveNow||Fresh(c.Enemy,f,out bool enemyNow,true)&&!enemyNow))incumbentGone=true;
             if(c.Entity.Match!=owner.Match||c.Entity.Id.Value==0||!Fresh(c.Admitted,f,out bool admitted,true)||!admitted||
                 !Fresh(c.Enemy,f,out bool enemy,true)||!enemy||!Fresh(c.Alive,f,out bool alive,true)||!alive||
                 !Fresh(c.InRange,f,out bool range,true)||!range||!Fresh(c.Kind,f,out var kind,true)||kind is not(EntityKind.Hero or EntityKind.Trooper)||
                 !Fresh(c.OrdinaryValue,f,out float value)||!float.IsFinite(value))continue;
             var tier=TargetChoiceTier.Ordinary;
-            if(kind==EntityKind.Trooper&&Bounded(c.WaveValue)&&Fresh(c.WaveValue,f,out var wave)&&float.IsFinite(wave.Value)&&wave.Value-Error(c.WaveValue)>0)
+            if(p.SharedKillValue)
+            {
+                // P1: one number for heroes and troopers; the Wave/Threat tiers and the kill-progress bonus are replaced
+                // (threat and seen health are terms inside the value). The Finisher tier below is unchanged.
+                if(c.KillValue is not{} kv||!Fresh(kv,f,out float shared)||!float.IsFinite(shared)||shared<0)continue;
+                value=shared;
+            }
+            else if(kind==EntityKind.Trooper&&Bounded(c.WaveValue)&&Fresh(c.WaveValue,f,out var wave)&&float.IsFinite(wave.Value)&&wave.Value-Error(c.WaveValue)>0)
             {tier=TargetChoiceTier.Wave;value=Math.Clamp(wave.Value-(float)Error(c.WaveValue),0,1);}
-            if(Bounded(c.DamageToUs)&&Fresh(c.DamageToUs,f,out var threat)&&float.IsFinite(threat.Value)&&threat.Value-Error(c.DamageToUs)>0)
+            if(!p.SharedKillValue&&Bounded(c.DamageToUs)&&Fresh(c.DamageToUs,f,out var threat)&&float.IsFinite(threat.Value)&&threat.Value-Error(c.DamageToUs)>0)
             {tier=TargetChoiceTier.Threat;value=(float)Math.Clamp((threat.Value-Error(c.DamageToUs))/100,0,1);}
             if(kind==EntityKind.Hero&&ready&&Bounded(c.EffectiveHpUpper)&&Bounded(c.EffectiveDpsLower)&&Bounded(c.AttackLatency)&&Bounded(c.OpportunityWindow)&&Fresh(c.EffectiveHpUpper,f,out var hp)&&Fresh(c.EffectiveDpsLower,f,out var dps)&&
                 Fresh(c.AttackLatency,f,out var delay)&&Fresh(c.OpportunityWindow,f,out var window))
@@ -67,11 +80,24 @@ public sealed class TargetChoicePolicy
                 {tier=TargetChoiceTier.ProjectedHeroFinisher;value=(float)(1/(1+ttk));}
             }
             // Elimination preference: finish the trooper we are already damaging (within its tier).
-            if(p.KillInProgressBonus>0&&kind==EntityKind.Trooper&&c.KillProgress is{} killProgress&&Fresh(killProgress,f,out var progress)&&float.IsFinite(progress.Value)&&progress.Value>0)
+            if(!p.SharedKillValue&&p.KillInProgressBonus>0&&kind==EntityKind.Trooper&&c.KillProgress is{} killProgress&&Fresh(killProgress,f,out var progress)&&float.IsFinite(progress.Value)&&progress.Value>0)
                 value+=p.KillInProgressBonus*Math.Clamp(progress.Value,0,1);
             ranked.Add((c.Entity,tier,value));
         }
-        if(ranked.Count==0){incumbent=null;return None("NoEligibleInRangeHeroOrTrooper");}
+        // P2: the incumbent dropped out of this revision (not admitted / not in range) without a current fact that it is
+        // gone. Keep it for at most SightGapHoldSeconds from when it was LAST ranked (seen, in range); a hold never
+        // refreshes that time. A fresh candidate worth more than the held value plus the switch margin still wins.
+        if(p.SightGapHoldSeconds>0&&incumbent is{} held&&!incumbentGone&&ranked.FindIndex(x=>x.Id==held)<0&&now-incumbentSeen<=p.SightGapHoldSeconds)
+        {
+            var challenger=ranked.Count==0?((EntityRef Id,TargetChoiceTier Tier,float Value)?)null:ranked.OrderByDescending(x=>x.Tier).ThenByDescending(x=>x.Value).First();
+            if(challenger is not{} ch||ch.Tier<incumbentTier||ch.Tier==incumbentTier&&ch.Value-incumbentValue<=p.SwitchMargin)
+            {
+                lastTier=incumbentTier;
+                return new(true,new(FocusMode.ExplicitTarget,new(true,held),f.Envelope.Observation,OwnedValues<EntityRef>.Empty),
+                    FireDisposition.None,incumbentTier,incumbentValue,"HeldThroughSightGap_LastSeenInRange");
+            }
+        }
+        if(ranked.Count==0){incumbent=null;incumbentSeen=double.NegativeInfinity;return None("NoEligibleInRangeHeroOrTrooper");}
         var best=ranked.OrderByDescending(x=>x.Tier).ThenByDescending(x=>x.Value).ThenBy(x=>x.Id.Id.Value).ThenBy(x=>x.Id.Generation.Value).First();
         var old=ranked.FindIndex(x=>x.Id==incumbent);
         if(old>=0&&ranked[old].Id!=best.Id&&ranked[old].Tier==best.Tier&&
@@ -84,7 +110,7 @@ public sealed class TargetChoicePolicy
         {incumbent=best.Id;adopted=now;protectedTier=best.Tier;promotionUntil=now+p.PromotionHoldSeconds;}
         else if(best.Tier>lastTier)
         {protectedTier=best.Tier;promotionUntil=now+p.PromotionHoldSeconds;}
-        lastTier=best.Tier;
+        lastTier=best.Tier;incumbentSeen=now;incumbentValue=best.Value;incumbentTier=best.Tier;
         return new(true,new(FocusMode.ExplicitTarget,new(true,best.Id),f.Envelope.Observation,OwnedValues<EntityRef>.Empty),
             ready?FireDisposition.Request:FireDisposition.None,best.Tier,best.Value,"UtilityNamedFocus_NotKillOrFireProof");
     }

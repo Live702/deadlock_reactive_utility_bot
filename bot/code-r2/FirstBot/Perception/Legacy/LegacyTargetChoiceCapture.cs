@@ -9,7 +9,7 @@ namespace MetaBot.Perception.Legacy;
 internal static class LegacyTargetChoiceCapture
 {
     internal static TargetChoiceObservation Capture(MessageEnvelope envelope,CCitadelPlayerPawn pawn,PolicyFrame frame,
-        IReadOnlyList<LeashTarget> targets,int team,int lane,float range,bool verifiedRange,bool combat,TargetChoiceThreatHistory threats,Func<uint,float?,float?>? killProgress=null)
+        IReadOnlyList<LeashTarget> targets,int team,int lane,float range,bool verifiedRange,bool combat,TargetChoiceThreatHistory threats,Func<uint,float?,float?>? killProgress=null,Func<LeashTarget,ObservedEntity,float?,float?>? killValue=null)
     {
         var stamp=new EvidenceStamp(new(envelope.Issued,envelope.ExpiresAfterTick,envelope.Observation),EvidenceSource.SharedAssessment,new(new(envelope.Observation.Value),new(envelope.Observation.Value),envelope.Observation));
         Fact<T> K<T>(T value)=>new(KnowledgeState.Known,new(true,value),default,stamp);
@@ -34,7 +34,9 @@ internal static class LegacyTargetChoiceCapture
             values.Add(new(id,K(t.Class==LeashTargetClass.Hero?EntityKind.Hero:EntityKind.Trooper),K(current),K(admitted.Team!=team),K(t.Alive&&admitted.Alive==true),
                 geometry?K(t.InPrimaryRange):U<bool>(),proximity,U<Hp>(),U<HpPerSecond>(),U<Seconds>(),U<Seconds>(),
                 incoming is{} dps?K(new HpPerSecond(dps)):U<HpPerSecond>(),wave)
-                {KillProgress=t.Class==LeashTargetClass.Minion&&killProgress?.Invoke(t.Handle,admitted.VisibleHealthFraction) is{} progress?K(new Fraction(progress)):U<Fraction>()});
+                {KillProgress=t.Class==LeashTargetClass.Minion&&killProgress?.Invoke(t.Handle,admitted.VisibleHealthFraction) is{} progress?K(new Fraction(progress)):U<Fraction>(),
+                 // P1: computed from the CURRENT admitted entity only (current=false -> Unknown, never a remembered HP).
+                 KillValue=killValue is null?null:current&&killValue(t,admitted,incoming) is{} kv&&float.IsFinite(kv)?K(kv):U<float>()});
         }
         return new(envelope,K(combat&&frame.Sensing==SensingStatus.Ready),ready,new(values.ToArray()));
     }

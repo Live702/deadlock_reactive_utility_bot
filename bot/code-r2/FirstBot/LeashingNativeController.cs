@@ -31,7 +31,7 @@ internal static partial class LeashingNativeController
         internal Bot.Utility.PhaseGatePolicy? PhasePolicy;internal Bot.Contracts.PhaseGateObservation? PhaseObservation;
         internal Bot.Contracts.PhaseGateDecision? PhaseDecision;internal readonly Bot.Utility.PhaseOfferSet<PhaseOffer> PhaseOffers=new();
         internal readonly Dictionary<ActivityKind,IActivity> PhaseActivities=[];internal int PhaseOptionCount=3;internal float NextPhaseReceipt;
-        internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus,ChoiceLife;
+        internal Bot.Utility.TargetChoicePolicy? ChoicePolicy;internal Bot.Perception.TargetChoiceThreatHistory? ChoiceThreats;internal uint ChoiceLegacyFocus,ChoiceLife;internal uint SightHoldHandle,SightHoldLife;internal int SightHoldTick=-1;internal long TargetSourceUtility,TargetSourceActivity,TargetSourceHeld,TargetSourceNativeFree,TargetSourceRune,TargetSourceSoul;internal int TargetSourceNextReceipt;
         internal uint Handle,Controller,Life=1;internal int Team,Lane;internal JsonDocument Profile;
         internal uint TradePrimaryWeapon;internal float TradeNominalShot,HeroCycleSeconds;internal Estimate HeroSelfPointScore;internal TradeState? Trade;internal bool TradeBulletVerified,TradeDpsVerified;
         internal readonly LeashScene Scene=new();internal readonly Belief Belief=new();internal readonly ActivityRunner Runner;
@@ -82,7 +82,7 @@ internal static partial class LeashingNativeController
         internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
         internal LeashMovementExecutor Executor;
         internal readonly LegacyPerceptionFacade Perception=new();
-        internal Vector2 NativeWorldMove;internal bool CurseEscapeOwned;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
+        internal Vector2 NativeWorldMove;internal bool CurseEscapeOwned;internal int NativeAdmissionTick=-1;internal uint NativeChosen;internal bool NativeHeld;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
         internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
         internal long NativeGunFired,NativeConfirmedTrooperKills;

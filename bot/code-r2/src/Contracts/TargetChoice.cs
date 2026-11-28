@@ -10,6 +10,9 @@ public sealed record TargetChoiceCandidate(EntityRef Entity, Fact<EntityKind> Ki
     // Kill in progress: our own recent damage on this unit, scaled by how far it is down (0..1).
     // Unknown (default) contributes nothing. Troopers only: hero damage keeps its poke value without a kill.
     public Fact<Fraction>? KillProgress {get;init;}
+    // P1 N5_TARGET_KILL_VALUE: the shared-unit kill value (TargetKillValue). Unknown (default) = not eligible
+    // while the profile ranks by shared value.
+    public Fact<float>? KillValue {get;init;}
 }
 public sealed record TargetChoiceObservation(MessageEnvelope Envelope, Fact<bool> CombatAllowed,
     Fact<bool> WeaponReady, OwnedValues<TargetChoiceCandidate> Candidates);

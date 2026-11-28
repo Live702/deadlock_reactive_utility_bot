@@ -19,6 +19,38 @@ internal static partial class LeashingNativeController
         var context=new NativeFocusContext(pawn,a.NativeCandidate,a.Range,tick);
         a.Perception.RefreshFocus(a.Scene,a.Activity,a.Focus,tick,in context,LegacyNativeFocusReader.Instance,ref a.NativeChosen);
         if(TargetChoiceEnabled&&a.Scene.UtilityFocusEnabled&&!UtilityTargetDelivery.Choose(a.Scene,a.Activity).HasTarget)a.NativeChosen=0;
+        a.NativeHeld=false;
+        if(!TargetSightHoldEnabled||!TargetChoiceEnabled)return;
+        // P2 N5_TARGET_SIGHT_HOLD: remember the lane pick only when it was delivered seen AND in primary range this tick.
+        if(a.NativeChosen!=0&&a.Scene.UtilityFocusEnabled&&a.Activity==ActivityKind.LanePresence)
+        {
+            foreach(ref readonly var t in a.Scene.Targets)
+                if(t.Handle==a.NativeChosen&&t.InPrimaryRange&&t.AdmittedTick==tick){a.SightHoldHandle=t.Handle;a.SightHoldTick=tick;a.SightHoldLife=a.Life;break;}
+            return;
+        }
+        // Sight gap: the same Utility focus, same life, at most 16 ticks (native reveal 0.25 s) from the last seen-in-range
+        // delivery (a hold never refreshes it), and the entity still alive. Valve keeps its enemy instead of picking freely.
+        if(a.NativeChosen==0&&a.Scene.UtilityFocusEnabled&&a.Activity==ActivityKind.LanePresence&&a.Focus!=0&&a.Focus==a.SightHoldHandle&&
+            a.SightHoldLife==a.Life&&a.SightHoldTick>=0&&tick-a.SightHoldTick<=SightHoldTicks&&
+            CBaseEntity.FromHandle(a.SightHoldHandle) is{IsValid:true,IsAlive:true})
+        {a.NativeChosen=a.SightHoldHandle;a.NativeHeld=true;}
+    }
+    // P3 (n2 02:01, measurement only): who supplied the native enemy, counted per SetNativeEnemy call.
+    internal static readonly bool TargetSourceShareEnabled=Environment.GetEnvironmentVariable("N5_TARGET_SOURCE_SHARE")=="1";
+    private static void CountTargetSource(Actor a,bool rune,bool soul,bool chosen,int tick)
+    {
+        if(!TargetSourceShareEnabled)return;
+        if(rune)a.TargetSourceRune++;else if(soul)a.TargetSourceSoul++;else if(!chosen)a.TargetSourceNativeFree++;
+        else if(a.NativeHeld)a.TargetSourceHeld++;
+        else if(TargetChoiceEnabled&&a.Scene.UtilityFocusEnabled&&a.Activity==ActivityKind.LanePresence)a.TargetSourceUtility++;
+        else a.TargetSourceActivity++;
+        if(tick<a.TargetSourceNextReceipt)return;
+        a.TargetSourceNextReceipt=tick+640;
+        long total=a.TargetSourceUtility+a.TargetSourceActivity+a.TargetSourceHeld+a.TargetSourceNativeFree+a.TargetSourceRune+a.TargetSourceSoul;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_SOURCE_SHARE",new{actor=a.Handle,life=a.Life,tick,total,utility=a.TargetSourceUtility,activity=a.TargetSourceActivity,
+            held=a.TargetSourceHeld,nativeFree=a.TargetSourceNativeFree,rune=a.TargetSourceRune,soul=a.TargetSourceSoul,
+            nativeFreeShare=total>0?(double)a.TargetSourceNativeFree/total:(double?)null,activityNow=a.Activity.ToString(),
+            scope="cumulative per actor since plugin start, one count per SetNativeEnemy call (frame and command phases); utility = lane TargetChoice focus delivered, activity = another activity's focus, nativeFree = no target from us, Valve picks"});
     }
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
@@ -31,6 +63,7 @@ internal static partial class LeashingNativeController
         ObserveSoulOrbsTick(); // N5_SOUL_ORBS census, independent of rune facing and HINT
         CBaseEntity? soulTarget=null;bool soulFacing=!runeFacing&&TrySoulOrbTarget(a,pawn,tick,out soulTarget); // N5_SOUL_HINT: orb window only
         var chosen=runeFacing?runeTarget:soulFacing?soulTarget:a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
+        CountTargetSource(a,runeFacing,soulFacing,chosen!=null,tick);
         if(chosen==null)
         {
             a.NativeChosen=0;
