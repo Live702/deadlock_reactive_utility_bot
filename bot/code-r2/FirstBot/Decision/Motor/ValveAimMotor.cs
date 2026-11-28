@@ -49,6 +49,9 @@ public sealed class ValveAimMotor
     public const float ResyncDegrees=45; // an engine-forced view change (respawn, teleport) larger than this resyncs
     public ValveAimMotor(ValveAimProfile profile,uint seed){profile.Validate();p=profile;rng=seed==0?0x9E3779B9u:seed;}
     static float Wrap(float a){a%=360;return a>180?a-360:a< -180?a+360:a;}
+    // Another owner drove the view this tick (no focus, an activity facing point such as the camp sweep): our tracked
+    // view follows the command, so the next acquisition starts from where the view really is.
+    public void Follow(float pitch,float yaw){if(!float.IsFinite(pitch)||!float.IsFinite(yaw))return;tracked=true;trackedPitch=Math.Clamp(Wrap(pitch),-89,89);trackedYaw=Wrap(yaw);acquired=false;}
     float Next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xFFFFFF)/(float)0x1000000;} // [0,1)
     public ValveAimOutput Apply(in ValveAimFrame f)
     {

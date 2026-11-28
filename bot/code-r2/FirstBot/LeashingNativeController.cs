@@ -482,7 +482,10 @@ internal static partial class LeashingNativeController
                 NativePlanningSight.TryBodyPoint(chosen,out var body))lookAt=body;
             bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
                 lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested));
-            if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
+            // No target, but the activity faces somewhere (camp inspection sweep, movement LOOK): the coupled motor's view
+            // drives (run 113: under B the held no-focus yaw overrode the sweep, the camp out of FOV in 46% of near-camp rows).
+            if(bAim.Phase=="no-focus"&&intent.Face.HasValue&&motor.Phase!="invalid-own-frame")a.BAim.Follow(motor.Pitch,motor.Yaw);
+            else if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
         }
         if(a.BAim!=null)BAimRerankGate(a);
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
