@@ -96,7 +96,16 @@ internal static partial class LeashingNativeController
             if(route is null)return false;          // no reachable stand within the cap: do not stall below the plinth
             ground=route.Value;
         }
-        float score=candidate.Score-ScoreStructurePoint(a,self,ground).Total;
+        // N5_ENDING_STRUCTURE_VALUE (n7 cause 1, run 125: shrine Approach about 5.6 against camps at 35 and 24, so 2 of 6
+        // attackers picked it). A base structure is priced in the ONE unit (ChooserPriority.StructureValue: its souls x our
+        // damage share per second, as the camps are), not a flat candidate score. The stand danger is still subtracted.
+        float basis=candidate.Score;
+        if(EndingStructureValueEnabled&&EndingStructureRole(candidate.Kind) is{} role)
+        {
+            float? hp=candidate.Focus.HasValue&&a.Admitted.TryGetValue((uint)candidate.Focus.Value.Id.Value,out var target)&&target.VisibleHealth is int h&&h>0?h:null;
+            basis=Bot.Utility.ChooserPriority.StructureValue(role,a.Dps,hp);
+        }
+        float score=basis-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
         var c=candidate;
@@ -266,4 +275,24 @@ internal static partial class LeashingNativeController
         =>EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_ROUTE",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,clock=GameRules.GameClock,shrine,result,candidates,
             stand=new{stand.X,stand.Y,stand.Z},self=new{self.X,self.Y,self.Z},
             scope="full nav path to the plinth top, else nearest path-reachable stand within the live 3-D shrine cap, else no offer (N5_PLINTH_ROUTE)"});
+    internal static readonly bool EndingStructureValueEnabled=Environment.GetEnvironmentVariable("N5_ENDING_STRUCTURE_VALUE")=="1";
+    internal static string? EndingStructureRole(EndingObjectiveKind kind)=>kind switch{EndingObjectiveKind.Shrine=>"shrine",EndingObjectiveKind.BaseGuardian=>"barrack",EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit=>"patron",_=>null};
+    // N5_ENDING_NARROW (n2 10:17/10:18): phases may narrow options. In ENDING, while a base structure is attackable (a
+    // BaseAttack plan is offered on this plan), jungle camps, other waves and sinners are closed; CatchOwnWave stays.
+    internal static readonly bool EndingNarrowEnabled=Environment.GetEnvironmentVariable("N5_ENDING_NARROW")=="1";
+    private static readonly PhaseOption[] EndingNarrowClosed=[PhaseOption.SideCamp,PhaseOption.OtherSafeCamp,PhaseOption.CatchOtherWave,PhaseOption.Sinners];
+    private static void ApplyEndingNarrow(Actor a)
+    {
+        if(!EndingNarrowEnabled||a.PhaseDecision is not{Phase:GamePhase.ENDING})return;
+        bool attackable=false;
+        for(int i=3;i<a.PhaseOptionCount;i++)if(a.Options[i].Key.Kind==ActivityKind.BaseAttack&&a.Options[i].Score.HasValue){attackable=true;break;}
+        if(!attackable)return;
+        int closed=0;
+        for(int i=3;i<a.PhaseOptionCount;i++)
+            if(Array.IndexOf(EndingNarrowClosed,(PhaseOption)(a.Options[i].Key.Goal/1000))>=0&&a.Options[i].Score.HasValue)
+            {a.Options[i]=a.Options[i] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};closed++;}
+        if(closed>0&&GlobalVars.CurTime>=a.EndingNarrowReceiptAt){a.EndingNarrowReceiptAt=GlobalVars.CurTime+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_NARROW",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,closed,
+                scope="ENDING with a base structure attackable: camps, other waves and sinners closed; CatchOwnWave kept"});}
+    }
 }
