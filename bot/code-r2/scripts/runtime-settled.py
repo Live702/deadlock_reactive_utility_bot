@@ -488,7 +488,9 @@ def main():
         reader=threading.Thread(target=capture_output,daemon=True);reader.start()
         manifest['frameReceiptEvidence']=str(prefix)+'-timing-receipts.jsonl'
         manifest['launcherPID']=process.pid;record(manifest_path,manifest)
-        deadline=time.monotonic()+a.seconds+180
+        from wall_backstop import backstop_seconds,effective_rate_receipt
+        process_started=time.monotonic();deadline=process_started+backstop_seconds(a.seconds) # n2 23:57: wall is a backstop; the game clock stops the run
+        manifest['wallBackstopSeconds']=round(backstop_seconds(a.seconds),1)
         while process.poll() is None:
             if leash:
                 state=manifest['leashAiGuard']
@@ -550,6 +552,9 @@ def main():
         times=[datetime.datetime.fromisoformat(sample['utc'].replace('Z','+00:00')) for sample in samples]
         manifest['pollObservedGapsMs']=[(b-a).total_seconds()*1000 for a,b in zip(times,times[1:])]
         after=live_hashes();record(Path(str(prefix)+'-live-after.json'),after)
+        try:manifest['effectiveRate']=effective_rate_receipt(str(prefix)+'-evidence-completions.jsonl.diagnostics.log',time.monotonic()-process_started)
+        except NameError:manifest['effectiveRate']=dict(status='UNKNOWN: process never started')
+        except Exception as error:manifest['effectiveRate']=dict(status='UNKNOWN: '+type(error).__name__)
         manifest.update(endUTC=utc(),elapsedMonotonic=time.monotonic()-manifest['startMonotonic'],liveUnchanged=before==after,sawListenSocket=saw_socket)
         record(Path(str(prefix)+'-socket-list.json'),samples);record(manifest_path,manifest)
         if before!=after:raise RuntimeError('LIVE HASH OR METADATA CHANGED; PAUSE and mail n1 with versions; harness live_hashes/digest use only rb reads.')
