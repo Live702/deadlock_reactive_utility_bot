@@ -4,8 +4,10 @@ namespace Bot.Utility.ValveReplica;
 // the host casts through the EXISTING usercmd path (n2: no new e.Force). Per-ability can-cast / range / target-validity
 // virtuals are Unknown and arrive as host inputs.
 public enum ValveShopPath { RandomUpgrades, UpgradesInOrder, GuidedOrTakeover }
-public readonly record struct ValveShopItem(string Name,int Tier,bool Disabled,bool OwnedOrBlocked,bool Eligible);
-public readonly record struct ValveShopChoice(string? Item,ValveShopPath Path,int Candidates,string Reason);
+// Spec 6 as UPDATED 13:41 (CORE). Unknown helpers arrive as host booleans; null fails closed.
+public readonly record struct ValveShopItem(string Name,int Tier,bool Disabled,bool Excluded /*0x55d7a0*/,bool Owned,bool Blocked /*0x55d9f0*/,bool Eligible /*0xc71da0(pawn,item,7)*/);
+public readonly record struct ValveBuyNowFacts(bool? Field78IsOne,bool? C6f0f0,bool? Controller864e30,bool? C626c0,bool? Check8650c0);
+public readonly record struct ValveShopChoice(string? Item,ValveShopPath Path,int Candidates,int MinimumTier,bool? BuyNow,string Reason);
 public static class ValveShop
 {
     // Per-bot stagger so bots do not shop on the same tick: (entity index mod 32) / 32 x 0.5 s.
@@ -13,25 +15,39 @@ public static class ValveShop
     // The think interval is a parameter (value Unknown); the gate field (+0x1370) arrives as a host boolean.
     public static bool ShouldThink(double now,double lastShop,float interval,int entityIndex,bool gate)
         =>gate&&now>=lastShop+interval+Stagger(entityIndex);
-    // Candidate filter, in the described order: not disabled, not owned/blocked, tier >= minimum, not a duplicate, eligible.
+    // Minimum tier: inventory FULL (owned == capacity, capacity = 0xc6da40(pawn) + 8) -> min(lowest owned tier, 4) + 1;
+    // otherwise 1.
+    public const int MaxTierCap=4;
+    public static int MinimumTier(IReadOnlyList<int> ownedTiers,int capacity)
+        =>capacity>0&&ownedTiers.Count>=capacity&&ownedTiers.Count>0?Math.Min(ownedTiers.Min(),MaxTierCap)+1:1;
+    // Filters in the 13:41 order: not disabled, not excluded, tier >= minimum, not owned, not blocked, eligible.
     public static List<ValveShopItem> Candidates(IEnumerable<ValveShopItem> items,int minimumTier)
     {
         var list=new List<ValveShopItem>();
         foreach(var i in items)
         {
-            if(i.Disabled||i.OwnedOrBlocked||i.Tier<minimumTier)continue;
-            if(list.Any(x=>x.Name==i.Name))continue;
-            if(!i.Eligible)continue;
+            if(i.Disabled||i.Excluded||i.Tier<minimumTier||i.Owned||i.Blocked||!i.Eligible)continue;
             list.Add(i);
         }
         return list;
     }
-    // purchase_random_upgrades: a uniform random candidate. The other two paths are not decoded: no choice (logged).
-    public static ValveShopChoice Choose(ValveShopPath path,IReadOnlyList<ValveShopItem> candidates,IValveRandom rng)
+    // Buy now if: +0x78 == 1, OR 0xc6f0f0(pawn, X), OR (0x864e30(controller) AND 0xc626c0(pawn, X) AND the 0x8650c0
+    // check). Read as "in the shop or allowed anywhere, else only on a shop trip" (inference). Unknown parts fail closed.
+    public static bool? BuyNow(in ValveBuyNowFacts f)
     {
-        if(candidates.Count==0)return new(null,path,0,"NoCandidates");
-        if(path!=ValveShopPath.RandomUpgrades)return new(null,path,candidates.Count,"PathNotDecoded");
-        return new(candidates[rng.Int(0,candidates.Count-1)].Name,path,candidates.Count,"RandomCandidate");
+        if(f.Field78IsOne==true||f.C6f0f0==true)return true;
+        if(f.Controller864e30==true&&f.C626c0==true&&f.Check8650c0==true)return true;
+        bool anyUnknown=f.Field78IsOne is null||f.C6f0f0 is null||f.Controller864e30 is null||f.C626c0 is null||f.Check8650c0 is null;
+        return anyUnknown?null:false;
+    }
+    // The main think (0x858a40): a uniform random candidate, then the buy-now verdict. CHOICE + LOG ONLY: nothing buys
+    // (USER-gated). The sibling paths (0x859130 / 0x877d20, read as in-order and guided) are not decoded: no choice.
+    public static ValveShopChoice Choose(ValveShopPath path,IReadOnlyList<ValveShopItem> candidates,int minimumTier,Func<ValveShopItem,ValveBuyNowFacts> buyNowFacts,IValveRandom rng)
+    {
+        if(path!=ValveShopPath.RandomUpgrades)return new(null,path,candidates.Count,minimumTier,null,"PathNotDecoded");
+        if(candidates.Count==0)return new(null,path,0,minimumTier,null,"NoCandidates");
+        var x=candidates[rng.Int(0,candidates.Count-1)];var now=BuyNow(buyNowFacts(x));
+        return new(x.Name,path,candidates.Count,minimumTier,now,now==true?"BuyNow(logged only)":now==false?"WaitForShopTrip":"BuyNowUnknown");
     }
     public static ValveShopPath PathFor(ValveDifficulty d)=>d.PurchaseRandomUpgrades?ValveShopPath.RandomUpgrades:d.PurchaseUpgradesInOrder?ValveShopPath.UpgradesInOrder:ValveShopPath.GuidedOrTakeover;
 }

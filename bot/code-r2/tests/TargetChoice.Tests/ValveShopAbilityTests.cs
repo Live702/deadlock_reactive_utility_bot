@@ -9,19 +9,37 @@ public class ValveShopAbilityTests
   Assert.Equal(0f,ValveShop.Stagger(0));Assert.Equal(.25f,ValveShop.Stagger(16));Assert.Equal(.25f,ValveShop.Stagger(48));Assert.Equal(31/32f*.5f,ValveShop.Stagger(31));
   Assert.False(ValveShop.ShouldThink(10,9,1,16,true));Assert.True(ValveShop.ShouldThink(10.25,9,1,16,true));Assert.False(ValveShop.ShouldThink(99,0,1,0,false));
  }
- [Fact] public void CandidateFilterOrderAndDedupe()
+ static ValveShopItem I(string n,int tier=2,bool dis=false,bool exc=false,bool own=false,bool blk=false,bool elig=true)=>new(n,tier,dis,exc,own,blk,elig);
+ [Fact] public void MinimumTierWhenFull()
  {
-  var items=new[]{new ValveShopItem("a",1,false,false,true),new ValveShopItem("b",2,true,false,true),new ValveShopItem("c",2,false,true,true),
-   new ValveShopItem("d",0,false,false,true),new ValveShopItem("a",3,false,false,true),new ValveShopItem("e",2,false,false,false),new ValveShopItem("f",2,false,false,true)};
-  Assert.Equal(["a","f"],ValveShop.Candidates(items,1).Select(i=>i.Name));
+  Assert.Equal(1,ValveShop.MinimumTier([1,2],9));                     // not full
+  Assert.Equal(2,ValveShop.MinimumTier([1,3,2],3));                   // full: lowest 1 -> 2
+  Assert.Equal(5,ValveShop.MinimumTier([4,4],2));Assert.Equal(5,ValveShop.MinimumTier([5,6],2)); // capped at 4 -> 5
+  Assert.Equal(1,ValveShop.MinimumTier([],0));
  }
- [Fact] public void ChoiceRandomPathOnlyAndNeverBuys()
+ [Fact] public void FilterOrderPer1341()
  {
-  var c=new[]{new ValveShopItem("x",1,false,false,true),new ValveShopItem("y",1,false,false,true)};
-  Assert.Equal("y",ValveShop.Choose(ValveShopPath.RandomUpgrades,c,new Ints(1)).Item);
-  var inOrder=ValveShop.Choose(ValveShopPath.UpgradesInOrder,c,new Ints(0));Assert.Null(inOrder.Item);Assert.Equal("PathNotDecoded",inOrder.Reason);
-  Assert.Equal("NoCandidates",ValveShop.Choose(ValveShopPath.RandomUpgrades,[],new Ints(0)).Reason);
+  var items=new[]{I("a"),I("b",dis:true),I("c",exc:true),I("d",tier:1),I("e",own:true),I("f",blk:true),I("g",elig:false),I("h",tier:3)};
+  Assert.Equal(["a","h"],ValveShop.Candidates(items,2).Select(i=>i.Name));
+ }
+ [Fact] public void ChoiceRandomThenBuyNowLoggedOnly()
+ {
+  var c=new[]{I("x"),I("y")};
+  var yes=ValveShop.Choose(ValveShopPath.RandomUpgrades,c,1,_=>new(true,null,null,null,null),new Ints(1));
+  Assert.Equal("y",yes.Item);Assert.True(yes.BuyNow);Assert.Equal("BuyNow(logged only)",yes.Reason);
+  var trip=ValveShop.Choose(ValveShopPath.RandomUpgrades,c,1,_=>new(false,false,true,true,false),new Ints(0));Assert.False(trip.BuyNow);Assert.Equal("WaitForShopTrip",trip.Reason);
+  var unk=ValveShop.Choose(ValveShopPath.RandomUpgrades,c,1,_=>new(false,null,false,false,false),new Ints(0));Assert.Null(unk.BuyNow);
+  Assert.Equal("PathNotDecoded",ValveShop.Choose(ValveShopPath.UpgradesInOrder,c,1,_=>default,new Ints(0)).Reason);
+  Assert.Equal("NoCandidates",ValveShop.Choose(ValveShopPath.RandomUpgrades,[],1,_=>default,new Ints(0)).Reason);
+  Assert.True(ValveShop.BuyNow(new(false,false,true,true,true)));
   Assert.Equal(ValveShopPath.RandomUpgrades,ValveShop.PathFor(ValveDifficulty.Easy));Assert.Equal(ValveShopPath.UpgradesInOrder,ValveShop.PathFor(ValveDifficulty.Medium));
+ }
+ [Fact] public void PerceptionRollAndUnknownMovementData()
+ {
+  var d=ValveDifficulty.Hard;
+  Assert.Equal(12,d.SensingTickInterval);Assert.Equal(.75f,d.VisualReactionTime);Assert.Equal(15,d.LosCheckInterval);
+  Assert.Equal(2f,d.RollFrequency);Assert.Equal(.4f,d.RollChance);Assert.Equal(1.6f,d.RollChanceLowHealthScale);
+  Assert.Null(d.JumpSometimes);Assert.Null(d.BonusRunSpeed);
  }
  [Fact] public void AbilityProfileDefaultsAndTimerConstant()
  {

@@ -40,6 +40,15 @@ public sealed record ValveDifficulty(
     public float AbilityFriendlyLifeThreshold {get;init;}=70;
     public float AbilityWindowSize {get;init;}=.85f;
     public float AbilityMinCastRangeFriendly {get;init;}=800; // spec 7
+    // Coverage element 29 (n8 13:18 index, constructor): perception timing. DATA only; consumers not decoded.
+    public int SensingTickInterval {get;init;}=12;
+    public float VisualReactionTime {get;init;}=.75f;
+    public int LosCheckInterval {get;init;}=15;
+    // Element 32: roll frequency (roll chance 0.4 and the low-HP x1.6 are above). DATA only; the roll consumer is not decoded.
+    public float RollFrequency {get;init;}=2;
+    // Element 33: named in the constructor, VALUES NOT GIVEN in n8's specs: Unknown until n8 states them.
+    public float? JumpSometimes {get;init;}
+    public float? BonusRunSpeed {get;init;}
     public const float MetresToUnits=39.3701f;
     public float SafetyDistanceBehindAllyCreepsUnits=>SafetyDistanceBehindAllyCreeps*MetresToUnits;
     // Still UNKNOWN (no authored value, no constructor default found).
