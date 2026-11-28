@@ -217,7 +217,7 @@ internal static partial class LeashingNativeController
 internal static partial class LeashingNativeController
 {
     internal static readonly bool PlinthRouteEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_ROUTE")=="1";
-    private sealed class PlinthRouteState{internal ulong Shrine;internal bool? TopReachable;internal Vector3? Stand;internal bool NoStand;internal double At=double.NegativeInfinity;
+    private sealed class PlinthRouteState{internal ulong Shrine;internal bool? TopReachable;internal Vector3? Top;internal Vector3? Stand;internal bool NoStand;internal double At=double.NegativeInfinity;
         internal Queue<Vector3> Pending=new();internal uint Life;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PlinthRouteState> PlinthRoutes=new();
     // Returns: the stand to use (top or alternative). null = unreachable within the cap (offer withdrawn).
@@ -227,6 +227,7 @@ internal static partial class LeashingNativeController
         var s=PlinthRoutes.GetValue(a,_=>new());double now=GlobalVars.CurTime;ulong id=c.Objective.Id.Value;
         if(s.Shrine!=id||s.Life!=a.Life||now-s.At>Bot.Utility.PlinthRoute.RecheckSeconds&&s.Pending.Count==0)
         {s.Shrine=id;s.Life=a.Life;s.TopReachable=null;s.Stand=null;s.NoStand=false;s.Pending.Clear();s.At=now;}
+        s.Top=top;   // n7 R2b: the dash climb aims at the top when no full path reaches it
         if(Vector3.Distance(self,top)>Bot.Utility.PlinthRoute.CheckRadius)return top;
         if(s.TopReachable==true)return top;
         if(s.Stand is{} known)return known;

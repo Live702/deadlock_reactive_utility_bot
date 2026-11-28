@@ -16,7 +16,7 @@ internal static partial class LeashingNativeController
     // N5_PLINTH_DASH_CLIMB=1 (needs N5_PLINTH_CLIMB=1). Movement inputs only: dash (Innate1), Jump, Mantle, Forward.
     internal static readonly bool PlinthDashClimbEnabled=PlinthClimbEnabled&&Environment.GetEnvironmentVariable("N5_PLINTH_DASH_CLIMB")=="1";
     internal const float PlinthShrineRadius=500;
-    private sealed class PlinthClimbState{internal readonly PlinthClimbPolicy Policy=new();internal readonly DashClimbPolicy Dash=new();internal int DashClimbed,DashFailed,DashAborted;internal uint Life;internal Vector3[] Shrines=new Vector3[8];internal int Count;internal float At=float.NegativeInfinity;internal int Climbed,Failed;}
+    private sealed class PlinthClimbState{internal readonly PlinthClimbPolicy Policy=new();internal readonly Dictionary<ulong,DashClimbPolicy> Dash=new();internal int DashClimbed,DashFailed,DashAborted;internal uint Life;internal Vector3[] Shrines=new Vector3[8];internal int Count;internal float At=float.NegativeInfinity;internal int Climbed,Failed;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PlinthClimbState> PlinthClimbs=new();
 
     // INSIDE the plan lease: enemy shrine positions as plain values.
@@ -33,20 +33,26 @@ internal static partial class LeashingNativeController
     {
         climbing=false;
         if(!PlinthClimbEnabled||!PlinthClimbs.TryGetValue(a,out var s))return 0;
-        if(s.Life!=a.Life){s.Life=a.Life;}
+        if(s.Life!=a.Life){s.Life=a.Life;s.Dash.Clear();}   // 2 attempts per edge per life
         bool near=false;float age=GlobalVars.CurTime-s.At;
         if(moveWanted&&age>=0&&age<=.5f)for(int i=0;i<s.Count;i++)
             if(MathF.Sqrt((goal.X-s.Shrines[i].X)*(goal.X-s.Shrines[i].X)+(goal.Y-s.Shrines[i].Y)*(goal.Y-s.Shrines[i].Y))<=PlinthShrineRadius){near=true;break;}
-        if(PlinthDashClimbEnabled)
+        // n2 07:5x gates: only when n4's route check found NO full nav path to the top (TopReachable==false); aims at that
+        // TOP (n4 then routes the goal to a ground stand or withdraws it); at most 2 attempts per edge; HP above 30%.
+        if(PlinthDashClimbEnabled&&PlinthRouteEnabled&&PlinthRoutes.TryGetValue(a,out var route)&&route.Life==a.Life&&route.TopReachable==false&&route.Top is{} top)
         {
-            var dash=s.Dash.Observe(GlobalVars.CurTime,World(pawn.Position),World(goal),near,onZipline);
+            if(!s.Dash.TryGetValue(route.Shrine,out var edge))s.Dash[route.Shrine]=edge=new();
+            float hpFraction=pawn.GetMaxHealth() is int mh&&mh>0?(float)pawn.Health/mh:0;
+            bool nearTop=false;for(int i=0;i<s.Count;i++)if(MathF.Sqrt((top.X-s.Shrines[i].X)*(top.X-s.Shrines[i].X)+(top.Y-s.Shrines[i].Y)*(top.Y-s.Shrines[i].Y))<=PlinthShrineRadius){nearTop=true;break;}
+            var dash=edge.Observe(GlobalVars.CurTime,World(pawn.Position),World(top),nearTop&&age>=0&&age<=.5f,onZipline,hpFraction);
+            goal=top;
             if(dash.Started||dash.Judged)
             {
                 if(dash.Judged){if(dash.Climbed)s.DashClimbed++;else if(dash.Aborted)s.DashAborted++;else s.DashFailed++;}
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_DASH_CLIMB",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,evt=dash.Started?"AttemptStarted":"Judged",
-                    attempt=dash.Attempt,climbed=dash.Judged?dash.Climbed:(bool?)null,aborted=dash.Judged?dash.Aborted:(bool?)null,zBefore=dash.ZBefore,zNow=pawn.Position.Z,goalZ=goal.Z,
+                    shrine=route.Shrine,hpFraction,attempt=dash.Attempt,climbed=dash.Judged?dash.Climbed:(bool?)null,aborted=dash.Judged?dash.Aborted:(bool?)null,zBefore=dash.ZBefore,zNow=pawn.Position.Z,goalZ=goal.Z,
                     horizontal=Vector2.Distance(new(pawn.Position.X,pawn.Position.Y),new(goal.X,goal.Y)),climbedTotal=s.DashClimbed,failedTotal=s.DashFailed,abortedTotal=s.DashAborted,
-                    scope="dash (Innate1) + dash-jump at 0.40 s + air jump at 0.93 s + Mantle held 0.95-1.25 s toward a 135-300 u plinth top after a 1.5 s stall; climbed = z within 60 u of the top at 2 s; untested (n8 margin ~28 u)"});
+                    scope="only when N5_PLINTH_ROUTE found no full path to the top; HP > 30%; max 2 attempts per edge. dash (Innate1) + dash-jump at 0.40 s + air jump at 0.93 s + Mantle held 0.95-1.25 s toward the 135-300 u top after a 1.5 s stall; climbed = z within 60 u of the top at 2 s; untested (n8 margin ~28 u)"});
             }
             if(dash.Active)
             {
