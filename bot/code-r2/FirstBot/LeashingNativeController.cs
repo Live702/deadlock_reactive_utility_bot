@@ -484,6 +484,7 @@ internal static partial class LeashingNativeController
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested&&!holdDelivered,intent.FireRequested);
         var motor=a.Motor.Apply(motorFrame);
         ValveAimOutput bAim=default;
+        if(a.BAim!=null&&a.BOriginFocus!=a.Focus)a.BHero=a.Focus!=0&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Focus) is{IsValid:true}; // public class, not a sighting
         if(a.BAim!=null)
         {
             // N5_B_AIM: Valve-style view and fire readiness replace the coupled motor's; movement composition is unchanged.

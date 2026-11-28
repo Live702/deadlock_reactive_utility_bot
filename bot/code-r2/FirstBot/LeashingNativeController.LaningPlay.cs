@@ -21,6 +21,10 @@ internal static partial class LeashingNativeController
     // here and read by the next decision's ChoosePoint.
     private readonly record struct OwnStructureSnap(SafePositionKind Kind,Vector3 Position,float Range,int? Lane,float? HealthFraction);
     private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;public uint FightTarget;public uint FightLife;public float? FightEnemyFraction;public float FightSeenAt=float.NegativeInfinity;}
+    // N5_FIGHT_RADIUS (run 111: all 212 FightWinnable winners targeted a hero absent from the bot's own sight; hero focus
+    // was 100% OutsideObserverRange, 0 hero hits). The lane fight is for heroes within our own observer range (the range
+    // our eyes confirm and our fire check accepts); farther fights belong to roaming's JoinFight/Gank, which price travel.
+    internal static readonly bool FightRadiusEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_RADIUS")=="1";
     internal static readonly bool FightCommitEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_COMMIT")=="1";
     // The hot-stove reaction rescored copied points between plans; it may reuse a snapshot this young (seconds).
     private const float LaningSnapshotMaxAge=1f;
@@ -143,7 +147,7 @@ internal static partial class LeashingNativeController
         // FAB ALWAYS: fight an enemy I can beat, including a diver inside our structure range.
         var fight=LaningStates.GetValue(a,_=>new());
         bool holding=FightCommitEnabled&&a.Activity==ActivityKind.FightHero&&fight.FightLife==a.Life&&fight.FightTarget!=0;
-        foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true)
+        foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true&&(!FightRadiusEnabled||Vector3.DistanceSquared(x.Position,self)<=TeamKnowledge.ObserverRange*TeamKnowledge.ObserverRange))
             .OrderBy(x=>holding&&x.Handle==fight.FightTarget?0:1).ThenBy(x=>Vector3.DistanceSquared(x.Position,self)).Take(3))
         {
             bool committed=holding&&enemy.Handle==fight.FightTarget;
