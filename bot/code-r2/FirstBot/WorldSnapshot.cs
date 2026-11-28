@@ -35,12 +35,18 @@ public sealed class WorldSnapshot : N5PluginBase
     protected override void OnUnloadCore() { _journal=null; }
 
     protected override void OnStartupServerCore() { _next = 0; _sequence = 0; LaneGeometryCatalog.Reset(); }
+    private static readonly bool SkipFrontDiagnostic=Environment.GetEnvironmentVariable("N5_PERF_SKIP_FRONT_DIAGNOSTIC")=="1";
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
         long perfSnap=PerfStages.Start();
-        if(simulating && GlobalVars.IsValid)FrontObserver.AdvancePolicies();
+        // Perf S4 (corrected; flag N5_PERF_SKIP_FRONT_DIAGNOSTIC, default OFF): the snapshot's serialize/hash/write
+        // already run on the evidence worker (run 103: the whole 1 Hz pass is ~0.008 ms/frame). The 0.43 ms/frame is
+        // this per-frame DIAGNOSTIC farm-choice capture (one actor per tick, every live trooper as a candidate, consumer
+        // front-farm-choice). No decision reads it; the flag skips it in leash mode (drops N5_FRONT_POLICY_CHOICE and
+        // frees its shared trace budget).
+        if(simulating && GlobalVars.IsValid&&!(SkipFrontDiagnostic&&LeashingNativeController.Enabled))FrontObserver.AdvancePolicies();
         PerfStages.Mark(PerfStages.Stage.SnapshotFront,ref perfSnap);
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime < _next) return;
         try{SnapshotPass();}finally{PerfStages.Mark(PerfStages.Stage.SnapshotPass,ref perfSnap);}
