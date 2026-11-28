@@ -127,6 +127,9 @@ internal static partial class LeashingNativeController
         }
         if(a.SustainedHealthRetreatSuppressed)
             a.Options[2]=a.Options[2] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        // N5_ESCAPE_NO_PROGRESS: every retreat stand is retired (stalled) -> Escape is not a candidate; emergencies keep it.
+        if(EscapeNoProgressEnabled&&EscapeAllRetired(a)&&!OscillationExempt(a,new((int)ActivityKind.RetreatHeal,-1,0)))
+            a.Options[2]=a.Options[2] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
         foreach(var offer in a.PhaseOffers)
         {
             int i=a.PhaseOptionCount++;var p=offer.Plan;

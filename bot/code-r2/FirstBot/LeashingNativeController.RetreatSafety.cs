@@ -89,3 +89,34 @@ internal static partial class LeashingNativeController
         return replaced;
     }
 }
+internal static partial class LeashingNativeController
+{
+    // N5_ESCAPE_NO_PROGRESS (n1 09:01 GO): an escape goal that makes no progress for 2 s is retired for 10 s, so the
+    // scorer takes another reachable stand; with none left, Escape is unscored and the next-best option wins.
+    internal static readonly bool EscapeNoProgressEnabled=Environment.GetEnvironmentVariable("N5_ESCAPE_NO_PROGRESS")=="1";
+    public const double EscapeRetireSeconds=10;public const float EscapeRetireRadius=300f;
+    private sealed class EscapeProgressState{internal readonly Bot.Utility.GoalProgressWatch Watch=new();internal readonly List<(Vector3 At,double Until)> Retired=new();internal uint Life;internal bool AllRetired;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,EscapeProgressState> EscapeProgress=new();
+    private static void ObserveEscapeProgress(Actor a,CCitadelPlayerPawn pawn,bool escaping)
+    {
+        var s=EscapeProgress.GetValue(a,_=>new());double now=GlobalVars.CurTime;
+        if(s.Life!=a.Life){s.Life=a.Life;s.Retired.Clear();s.Watch.Reset();}
+        s.Retired.RemoveAll(r=>now>=r.Until||now<r.Until-EscapeRetireSeconds-1);
+        // All candidate stands this plan retired? (recomputed from the positions the scorer saw)
+        int live=0,known=0;
+        for(int i=0;i<a.PositionCount;i++)if(a.Positions[i].Point.HasValue){known++;if(!EscapeStandRetired(a,a.Positions[i].Point.Value))live++;}
+        s.AllRetired=known>0&&live==0;
+        if(!escaping||!a.Scene.RetreatPoint.Point.HasValue){s.Watch.Reset();return;}
+        var goal=a.Scene.RetreatPoint.Point.Value;
+        if(s.Watch.Observe(now,Vector3.Distance(pawn.Position,goal),goal.X,goal.Y,goal.Z))
+        {
+            s.Retired.Add((goal,now+EscapeRetireSeconds));s.Watch.Reset();
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ESCAPE_NO_PROGRESS",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,kind="Escape",goal=new{goal.X,goal.Y,goal.Z},
+                self=new{pawn.Position.X,pawn.Position.Y,pawn.Position.Z},retired=s.Retired.Count,
+                scope="escape goal made < 100 u progress in 2 s: stands within 300 u retired for 10 s; Escape unscored if none remain (emergencies exempt)"});
+        }
+    }
+    private static bool EscapeStandRetired(Actor a,Vector3 at)
+        =>EscapeProgress.TryGetValue(a,out var s)&&s.Life==a.Life&&s.Retired.Any(r=>GlobalVars.CurTime<r.Until&&Vector3.Distance(r.At,at)<=EscapeRetireRadius);
+    private static bool EscapeAllRetired(Actor a)=>EscapeProgress.TryGetValue(a,out var s)&&s.Life==a.Life&&s.AllRetired;
+}

@@ -101,7 +101,7 @@ public sealed class CampTripState
    if(o.ProgressGuard&&!double.IsFinite(inspectionAt)&&o.DistanceToCamp is{} g&&float.IsFinite(g)&&g>ArrivalDistance)
    {
     if(double.IsNaN(progressAt)){progressAt=o.Now;progressDistance=g;}
-    else if(o.Now-progressAt>=NoProgressSeconds){stalled=progressDistance-g<NoProgressDistance;progressAt=o.Now;progressDistance=g;}
+    else if(o.Now-progressAt>=(o.NoProgressSeconds??NoProgressSeconds)){stalled=progressDistance-g<(o.NoProgressDistance??NoProgressDistance);progressAt=o.Now;progressDistance=g;}
    }
    reason=o.Emergency?"EmergencyReturn":o.UrgentWave&&!o.ApproachCommitted?"CatchWaveReturn":o.CampCleared?"ObservedClearReturn":o.Now-started>=MaximumTripSeconds?"ApproachTripBudgetReturn":stalled?"NoProgressReturn":double.IsFinite(inspectionAt)&&o.Now-inspectionAt>=InspectionSeconds?"InspectionUnknownReturn":"ApproachPublicCamp;OccupancyUnknown";
    if(reason!="ApproachPublicCamp;OccupancyUnknown"){phase=CampTripPhase.Returning;returnAt=o.Now;}
