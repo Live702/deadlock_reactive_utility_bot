@@ -1,0 +1,134 @@
+using Bot.Contracts;
+
+namespace Bot.Replica;
+
+// USER 12:52 ruling (root 2026.11.28-12.52_user-thinking_valve-brain-replica.md): a faithful homebrew replica of Valve's
+// bot brain, re-implemented from n8's written description (no code copied). This file is the movement executor, from
+// n8's 2026.11.28-04.16_research_valve-movement-zipline-aim-fire-6882.md section (a). Pure and deterministic: the host
+// supplies the clock, positions, view, probe scores and the random draws, and maps keys onto its input bits.
+// Every value here is cited to that doc; anything the doc marks Unknown is a parameter, never a guess baked in.
+public static class ReplicaMovementConstants
+{
+    // Brain constructor defaults read on 6882 (doc: "Stuck detection").
+    public const float StuckDistance=32,StuckTime=1.5f,StuckTimeAir=3,MajorStuckTime=30,VerticalAttachOffset=16;
+    public const int MajorStuckAttemptCount=30;
+    // Recovery (doc: "Recovery").
+    public const int ProbeCount=4;public const float ProbeLength=400,ProbeStepDegrees=90,DashScoreMin=.2f,DashRandomMin=.3f,MantleRetrySeconds=.3f,AttemptWindowSeconds=30;
+    // npc_player_bot_brain nav VData on 6882 (consumers are nav; not decoded).
+    public const float JumpMaxRise=350,AirJumpMin=200,JumpMaxDrop=1024,JumpMaxDist=200,JumpMinDist=50,NavGoalTolerance=32,MaxPathDistance=1300,MinLanePathDistance=250,FaceTargetDistance=1200;
+    public const float BrainTurnRate=15;   // units not decoded in the doc; carried as data
+}
+
+// Held/pressed key bits as the doc names them (the host maps these onto its own InputButton values).
+[Flags]public enum ReplicaKeys : ulong { None=0, Forward=0x8, Back=0x10, MoveLeft=0x200, MoveRight=0x400, Innate1=1UL<<44, Mantle=0x0001000000000000 }
+
+// The per-tick scratch: zeroed after every submit, so every axis and button is re-decided every tick (doc: "The
+// per-tick order"). Order of writers: combat, aim, movement, nav bookkeeping, then the builder (stuck evaluator, then
+// possibly recovery: the LAST writer, which may overwrite view, axes and buttons).
+public struct ReplicaCommand
+{
+    public float Forward,Left;public ReplicaKeys Held,Pressed;public float? ViewYaw,ViewPitch;public bool FaceOverride;
+    public static ReplicaCommand Fresh=>default;
+}
+
+public enum ReplicaMotorKind : byte { Ordinary, Zipline, MoveWithoutGoal }
+
+public static class ReplicaSteering
+{
+    // Doc "Ordinary steering": desired direction by task kind.
+    //   Zipline: toward the chosen zipline node. Ordinary: the path follower's direction.
+    //   MOVE_WITHOUT_GOAL: own velocity; if zero, toward the enemy; else facing forward.
+    public static WorldPoint DesiredDirection(ReplicaMotorKind kind,WorldPoint pathDirection,WorldPoint zipNodeDirection,WorldPoint velocity,WorldPoint? towardEnemy,WorldPoint viewForward)
+        =>kind switch
+        {
+            ReplicaMotorKind.Zipline=>zipNodeDirection,
+            ReplicaMotorKind.MoveWithoutGoal=>!IsZero(velocity)?velocity:towardEnemy is{} e&&!IsZero(e)?e:viewForward,
+            _=>pathDirection,
+        };
+    public static bool IsZero(WorldPoint d)=>d.X==0&&d.Y==0&&d.Z==0;
+
+    // Axes are the flattened direction projected on the flattened view forward/left at FULL magnitude: no slow-down
+    // near the goal and no deadzone. The view is NOT turned by movement.
+    public static void Apply(ref ReplicaCommand cmd,WorldPoint dir,float viewYawDegrees,bool movementDisabled,bool innate1Held,bool dead,bool taskIsMovement)
+    {
+        if(movementDisabled||innate1Held||dead||!taskIsMovement)return;
+        if(IsZero(dir))return;
+        float h=MathF.Sqrt(dir.X*dir.X+dir.Y*dir.Y);
+        float fx=0,fy=0;if(h>0){fx=dir.X/h;fy=dir.Y/h;}      // vertical-only direction: zero axes (traversal may still mantle)
+        double yaw=viewYawDegrees*Math.PI/180;float vx=(float)Math.Cos(yaw),vy=(float)Math.Sin(yaw);
+        float F=fx*vx+fy*vy,L=fx*-vy+fy*vx;                  // left = forward rotated +90 degrees (Source: +y is left of +x)
+        cmd.Forward=F;cmd.Left=L;
+        if(F>0)cmd.Held|=ReplicaKeys.Forward;else if(F<0)cmd.Held|=ReplicaKeys.Back;
+        if(L>0)cmd.Held|=ReplicaKeys.MoveLeft;else if(L<0)cmd.Held|=ReplicaKeys.MoveRight;
+    }
+}
+
+public enum ReplicaNavType : byte { Ground=0, Jump=1, Drop=2, Climb=3 }
+
+public static class ReplicaTraversal
+{
+    // Doc "Jump and mantle traversal": Valve traverses with Mantle, never an ordinary Jump. For a Jump or Climb waypoint
+    // above step height: face it (aim yields that tick), and press Mantle if airborne, or the motor timer elapsed, or
+    // the Mantle ability is usable; then the motor timer resets. Mantle may fire with zero horizontal axes.
+    public readonly record struct Result(bool Face,bool PressMantle,bool ResetMotorTimer);
+    public static Result Evaluate(bool stateLowBit,ReplicaNavType waypointType,float waypointZ,float ownZ,float stepHeight,bool airborne,bool motorTimerElapsed,bool mantleUsable)
+    {
+        if(stateLowBit)return default;
+        if(waypointType is not(ReplicaNavType.Jump or ReplicaNavType.Climb)||!(waypointZ>ownZ+stepHeight))return default;
+        bool press=airborne||motorTimerElapsed||mantleUsable;
+        return new(true,press,press);
+    }
+    public static void Apply(ref ReplicaCommand cmd,in Result r,float faceYaw)
+    {
+        if(r.Face){cmd.ViewYaw=faceYaw;cmd.FaceOverride=true;}
+        if(r.PressMantle)cmd.Pressed|=ReplicaKeys.Mantle;
+    }
+}
+
+// Doc "Stuck detection" (inside the builder) and "Recovery".
+public sealed class ReplicaStuck
+{
+    public enum Verdict : byte { None, Progress, Suppressed, Waiting, Recover, MajorEscape }
+    WorldPoint anchor;double longTimer=double.NaN,shortTimer=double.NaN;readonly Queue<double> attempts=new();
+    public int RecentAttempts=>attempts.Count;public double ShortTimer=>shortTimer;public double LongTimer=>longTimer;
+    static float H(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
+    public void Reset(double now,WorldPoint own){anchor=own;longTimer=now;shortTimer=now;}
+    // Progress is HORIZONTAL only. The major escape (Valve: teleport to a GameRules point) is reported, never performed:
+    // our executor has no setters, so the host abandons the goal and re-paths instead.
+    public Verdict Evaluate(double now,WorldPoint own,bool airborne,bool holdingIdol,bool busy,bool taskDisallows,bool stunned,bool commandRestricted)
+    {
+        Prune(now);
+        if(double.IsNaN(longTimer)||H(own,anchor)>ReplicaMovementConstants.StuckDistance){Reset(now,own);return Verdict.Progress;}
+        if(!holdingIdol&&(now-longTimer>ReplicaMovementConstants.MajorStuckTime||attempts.Count>ReplicaMovementConstants.MajorStuckAttemptCount))return Verdict.MajorEscape;
+        if(busy||taskDisallows||stunned||commandRestricted)return Verdict.Suppressed;
+        double threshold=airborne?ReplicaMovementConstants.StuckTimeAir:ReplicaMovementConstants.StuckTime;
+        return now-shortTimer>threshold?Verdict.Recover:Verdict.Waiting;
+    }
+    public readonly record struct Recovery(bool Dash,float Yaw,int BestProbe,float BestScore);
+    // yaw0 and the two random draws come from the host. probeScores[k] scores the 400 u probe at yaw0 + 90k (the probe
+    // scoring itself is Unknown in the doc; the host supplies it). First best wins ties (strictly-greater keeps the earlier).
+    public Recovery Recover(ref ReplicaCommand cmd,double now,float yaw0,ReadOnlySpan<float> probeScores,float random)
+    {
+        int best=0;float bestScore=float.NegativeInfinity;
+        for(int k=0;k<ReplicaMovementConstants.ProbeCount&&k<probeScores.Length;k++)if(probeScores[k]>bestScore){bestScore=probeScores[k];best=k;}
+        float yaw=Wrap(yaw0+ReplicaMovementConstants.ProbeStepDegrees*best);
+        cmd.ViewYaw=yaw;cmd.ViewPitch=0;cmd.FaceOverride=true;      // overrides aim this tick
+        bool dash=bestScore>=ReplicaMovementConstants.DashScoreMin&&random>=ReplicaMovementConstants.DashRandomMin;
+        if(dash)
+        {
+            cmd.Forward=1;cmd.Left=0;
+            cmd.Held&=~(ReplicaKeys.Back|ReplicaKeys.MoveLeft|ReplicaKeys.MoveRight|ReplicaKeys.Mantle);
+            cmd.Held|=ReplicaKeys.Forward|ReplicaKeys.Innate1;
+            shortTimer=now;                                              // next try after a full StuckTime
+        }
+        else
+        {
+            cmd.Pressed|=ReplicaKeys.Mantle;
+            shortTimer=now-ReplicaMovementConstants.StuckTime+ReplicaMovementConstants.MantleRetrySeconds;   // next try in 0.3 s
+        }
+        Prune(now);attempts.Enqueue(now);
+        return new(dash,yaw,best,bestScore);
+    }
+    void Prune(double now){while(attempts.Count>0&&now-attempts.Peek()>ReplicaMovementConstants.AttemptWindowSeconds)attempts.Dequeue();}
+    static float Wrap(float d){d%=360;if(d<0)d+=360;return d;}
+}
