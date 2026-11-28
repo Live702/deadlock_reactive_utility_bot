@@ -520,6 +520,7 @@ internal static partial class LeashingNativeController
         var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
+        move=ApplyTowerReentryBlock(a,move); // N5_TOWER_AGGRO_ESCAPE: no re-entry for 3 s and while the beam is on us
         OwnGuardianGoalGuard(a,pawn,intent.MoveRequested&&intent.Stand.HasValue,ref move);   // N5_GUARDIAN_GOAL_GUARD
         bool onZipline=OwnOnZipline(pawn);   // R4 guard: no unstick, Jump or Mantle while latching or riding
         var unstick=OwnUnstickPlan(a,pawn,intent.MoveRequested&&intent.Stand.HasValue&&!holdDelivered&&!LeashAiGuard.Stopped&&!onZipline,ref move);
