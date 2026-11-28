@@ -50,7 +50,13 @@ public class OwnZiplineOrphanRideTests
  {
   string s=Source("LeashingNativeController.OwnZipline.cs");
   Assert.Contains("s.Trip.Active||s.Trip.Stage!=Bot.Contracts.ZiplineTravelStage.Failed||!OwnOnZipline(pawn))return false;",s);
-  Assert.Contains("b.ButtonsPb.Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++;z.OrphanNextTick=tick+OwnDismountRetryTicks;",s);
+  Assert.Contains("z.OrphanNextTick=tick+OwnDismountRetryTicks;",s);
+  Assert.Contains("b.ButtonsPb.Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++;",s);
+  // n2 04:47 landing gate: never drop on LandingSafetyWithdrawn; otherwise only where the existing safe-landing predicate holds.
+  Assert.True(s.IndexOf("string? why=OrphanDropRefusal(",StringComparison.Ordinal)<s.IndexOf("Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++",StringComparison.Ordinal));
+  Assert.Contains("StartsWith(\"LandingSafetyWithdrawn\",StringComparison.Ordinal)==true)return \"landing unsafe\";",s);
+  Assert.Contains("s.Safety[nearest].Safe!=true",s);Assert.Contains("now-s.SafetyAt<=.25",s);
+  Assert.Contains("ScoreStructurePoint(a,pawn.Position,pawn.Position).Total>0",s);
   Assert.Contains("if(z.OrphanFailure!=s.Trip.RetryAfter)",s);
   Assert.Contains("if(OwnZiplineEnabled&&OwnZiplineOrphanRide(a,pawn,cmd))return true;",Source("LeashingNativeController.cs"));
  }

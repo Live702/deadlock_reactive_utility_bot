@@ -78,10 +78,35 @@ internal static partial class LeashingNativeController
         // One failure = one RetryAfter stamp (s.Reason can change every tick after the trip lets go).
         if(z.OrphanFailure!=s.Trip.RetryAfter){z.OrphanFailure=s.Trip.RetryAfter;z.OrphanReason=s.Reason;z.OrphanPresses=0;z.OrphanNextTick=tick;}
         if(tick<z.OrphanNextTick)return true;
-        b.ButtonsPb.Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++;z.OrphanNextTick=tick+OwnDismountRetryTicks;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ZIPLINE_ORPHAN_DISMOUNT",new{actor=a.Handle,life=a.Life,tick,failure=z.OrphanReason,attachState=state,presses=z.OrphanPresses,
+        z.OrphanNextTick=tick+OwnDismountRetryTicks;
+        // n2 04:47 landing gate. LandingSafetyWithdrawn = the trip itself judged the landing unsafe: ride on. Any other
+        // failure drops only where the existing safe-landing predicate holds at the CURRENT position: the trip's own
+        // fresh (<=0.25 s) node safety (phase safe area + no admitted structure danger or hot stove) at the nearest
+        // path node, and no admitted structure danger at the drop point itself. Otherwise ride on and re-test in 0.5 s.
+        string? why=OrphanDropRefusal(a,pawn,s,z.OrphanReason);
+        if(why!=null)
+        {
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ZIPLINE_ORPHAN_DISMOUNT",new{actor=a.Handle,life=a.Life,tick,failure=z.OrphanReason,attachState=state,presses=z.OrphanPresses,
+                action="rode-on: "+why,position=new{pawn.Position.X,pawn.Position.Y,pawn.Position.Z},path=s.Route.Path,s.Route.Direction,
+                scope="failed trip still attached; drop refused by the landing gate, re-tested every 0.5 s"});
+            return true;
+        }
+        b.ButtonsPb.Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ZIPLINE_ORPHAN_DISMOUNT",new{actor=a.Handle,life=a.Life,tick,failure=z.OrphanReason,attachState=state,presses=z.OrphanPresses,action="MantleDropPress",
             position=new{pawn.Position.X,pawn.Position.Y,pawn.Position.Z},path=s.Route.Path,s.Route.Direction,
             scope="our trip failed while still attached (e.g. WrongDirection, RideTimeout): fresh usercmd Mantle press every 0.5 s until attach 0; press is input, not detach"});
         return true;
+    }
+    private static string? OrphanDropRefusal(Actor a,CCitadelPlayerPawn pawn,ZiplineTravelHost s,string? failure)
+    {
+        if(failure?.StartsWith("LandingSafetyWithdrawn",StringComparison.Ordinal)==true)return "landing unsafe";
+        if(s.Path is null||s.Safety.Count==0)return "landing safety unknown";
+        double now=GlobalVars.CurTime;
+        if(!(now>=s.SafetyAt&&now-s.SafetyAt<=.25))return "landing safety stale";
+        var here=World(pawn.Position);int nearest=-1;float best=float.PositiveInfinity;
+        for(int i=0;i<s.Path.Nodes.Count&&i<s.Safety.Count;i++){float d=Bot.Utility.ZiplineTravelPolicy.Distance(here,s.Path.Nodes[i].Position);if(d<best){best=d;nearest=i;}}
+        if(nearest<0||s.Safety[nearest].Safe!=true)return "drop point unsafe (nearest node not safe)";
+        if(ScoreStructurePoint(a,pawn.Position,pawn.Position).Total>0)return "drop point inside admitted structure danger";
+        return null;
     }
 }
