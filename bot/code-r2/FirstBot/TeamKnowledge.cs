@@ -101,6 +101,9 @@ internal static class TeamKnowledge
     }
     private static void BeginBudget(float now)
     {if(Budget.SliceTime!=now)Budget.BeginTick(now,BotOwnership.Snapshot().Where(BotOwnership.IsInitialized));}
+    // This tick's own-sight verdict for (observer, target), if one was traced or FOV-rejected; no trace is spent.
+    internal static bool TryOwnSight(uint observer,uint target,out VisibilityEvidence result)
+    {BeginBudget(GlobalVars.CurTime);return Budget.TryCached(observer,"leash-firing-reuse",observer,target,GlobalVars.CurTime,out result);}
     internal static bool SpendFiringTrace(uint actor)
     {if(LeashAiGuard.NativeAim)return false;BeginBudget(GlobalVars.CurTime);return Budget.Spend(actor,"leash-firing",GlobalVars.CurTime);}
     private static VisibilityEvidence Check(uint actor,string consumer,CBaseEntity observer,CBaseEntity target,string source)

@@ -475,6 +475,10 @@ internal static partial class LeashingNativeController
             // Not freshly seen by the firing capture (e.g. still outside our FOV): turn onto the planning-admitted LOOK point,
             // which is never firing authority, so the view reaches the target before the FOV gate.
             Vector3? lookAt=fresh?a.BOrigin:face.HasValue?face.Value:null;
+            // A phase offer (fight, chase) clears LastFace, so a newly chosen target had no LOOK point until it was already
+            // inside our FOV (run 109: OutsideFov 263 of 1,156). Turn at once onto the planning-admitted target's body point.
+            if(lookAt==null&&a.Focus!=0&&a.Admitted.ContainsKey(a.Focus)&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} chosen&&
+                NativePlanningSight.TryBodyPoint(chosen,out var body))lookAt=body;
             bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
                 lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested));
             if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
