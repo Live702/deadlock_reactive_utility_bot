@@ -42,26 +42,23 @@ public class BaseAssaultTests
   Assert.True(dodge.Score>C(kind).Score);
   Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).RequestFire);
  }
- // H4 (n8 16:53): the Patron's backdoor protection holds while none of our troopers is within ~1,575 u.
- [Theory][InlineData(EndingObjectiveKind.Patron)][InlineData(EndingObjectiveKind.PatronPit)]
- public void BackdoorProtectedPatronEscortsTheWaveInsteadOfFiring(EndingObjectiveKind kind)
+ // H9 (n8 20:06): the backdoor is 65% damage mitigation, not a block: fire is kept, value drops.
+ [Theory][InlineData(EndingObjectiveKind.Patron)][InlineData(EndingObjectiveKind.PatronPit)][InlineData(EndingObjectiveKind.Shrine)]
+ public void BackdoorMitigatesValueButKeepsFire(EndingObjectiveKind kind)
  {
   var c=BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(wave:false));
-  Assert.Equal(BaseAssaultPolicy.EscortWave,c.Reason);Assert.False(c.RequestFire);Assert.Equal(5000,c.Destination.X,1);Assert.True(c.Score<C(kind).Score);
-  Assert.True(BaseAssaultPolicy.DirectDestination(c));
-  Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).RequestFire);
+  Assert.Equal(BaseAssaultPolicy.BackdoorMitigated,c.Reason);Assert.True(c.RequestFire);Assert.Equal(E(9),c.Focus.Value);Assert.True(c.Score<C(kind).Score);
+  Assert.False(BaseAssaultPolicy.DirectDestination(c));
+  var with=BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F());Assert.True(with.RequestFire);Assert.Equal(C(kind).Score,with.Score);
  }
- [Fact] public void NoTroopersKnownAwaitsTheWave()
- {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F() with{FriendlyTroopers=null});Assert.Equal("AwaitWaveBackdoorProtected",c.Reason);Assert.False(c.RequestFire);}
+ [Fact] public void NoTroopersKnownIsMitigatedNotBlocked()
+ {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F() with{FriendlyTroopers=null});Assert.Equal(BaseAssaultPolicy.BackdoorMitigated,c.Reason);Assert.True(c.RequestFire);}
  [Fact] public void PitDefendersAreStillAttackedUnderBackdoor()
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:2,wave:false));Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);}
- // H5, run 95: shrines name backdoorprotectiontrigger and read Damageable=false without our troopers.
- [Fact] public void ShrineWithoutOurWaveEscortsTheWaveFirst()
+ [Fact] public void ShrineFarFromThePlinthStillMovesOntoItFirst()
  {
-  var without=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F(wave:false));
-  Assert.Equal(BaseAssaultPolicy.EscortWave,without.Reason);Assert.False(without.RequestFire);Assert.Equal(5000,without.Destination.X,1);
+  Assert.Equal(BaseAssaultPolicy.OntoPlinth,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F(wave:false)).Reason);
   Assert.Equal(BaseAssaultPolicy.OntoPlinth,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F()).Reason);
-  Assert.True(BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F()).RequestFire);
  }
  [Fact] public void TrooperCountUsesHorizontalBackdoorRange()
  {Assert.Equal(1,BaseAssaultPolicy.TroopersWithin([new(1500,0,900),new(1700,0,0)],new(0,0,0),BaseAssaultPolicy.BackdoorRange));}

@@ -51,8 +51,10 @@ internal static class NativeEndingObservation
             {
                 int health=shrine.m_nBuildingHealth;bool destroyed=shrine.m_bDestroyed;
                 fact=fact with{Alive=destroyed?false:health>0?true:null,VisibleHealth=health};
-                damageable=damageable is{} canDamage?canDamage&&shrine.m_bActive&&!destroyed&&health>0:null;
-                cause??=destroyed?"destroyed":health<=0?"noHealth":!shrine.m_bActive?"inactive":null;
+                // n8 20:06: m_bActive is never set by the game; shrines need no activation. Damageable = not destroyed,
+                // health > 0 and no invulnerable state (the modifier check above).
+                damageable=damageable is{} canDamage?canDamage&&!destroyed&&health>0:null;
+                cause??=destroyed?"destroyed":health<=0?"noHealth":null;
             }
             return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit,midWindow){CurseWaveCasting=curse,NotDamageableCause=damageable==false?cause:null}};
         }
