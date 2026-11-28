@@ -5,53 +5,52 @@ using Xunit;
 public class ValveDirectorTests
 {
  static Vector3 Same(Vector3 p)=>p;
- // FRONT (decoded: C1 = 8 minutes, r = floor(minutes)/8; C2 = 5 u).
- [Fact]public void RStepsByWholeMinutesOverTheEightMinuteLaningPhase()
- {
-  Assert.Equal(0,ValveDirectorFront.R(59));Assert.Equal(1/8f,ValveDirectorFront.R(60));Assert.Equal(1/8f,ValveDirectorFront.R(119));
-  Assert.Equal(.5f,ValveDirectorFront.R(240));Assert.Equal(1,ValveDirectorFront.R(480));Assert.Equal(1,ValveDirectorFront.R(3000));Assert.Equal(0,ValveDirectorFront.R(-5));
- }
- // n2 13:51: r is floor(game MINUTES) / 8, not seconds / 8 (which would reach the objective by 0:08).
+ // FRONT (spec 12): r = floor(live minutes)/8; C2 = 5 raw units; blend when the lane flow at P0 points along d.
+ static Vector3 Along(Vector3 _)=>new(1,0,0);static Vector3 Against(Vector3 _)=>new(-1,0,0);
  [Theory][InlineData(8f,0f)][InlineData(240f,.5f)][InlineData(480f,1f)][InlineData(720f,1f)]
  public void RAt0_08_4_00_8_00_12_00(float seconds,float r)
  {
   Assert.Equal(r,ValveDirectorFront.R(seconds));
-  var f=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),seconds,p=>p+new Vector3(10,0,0)).Front.X;   // node ahead: blend
+  var f=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),seconds,Along).Front.X;
   Assert.Equal((1-r)*(1000-5*r)+r*5000,f,1);
-  if(seconds==8)Assert.Equal(1000,f,1);            // at 0:08 the front is still at our structure
+  if(seconds==8)Assert.Equal(1000,f,1);
  }
  [Fact]public void C1AndC2AreNamed()
  {
   Assert.Equal("citadel_trooper_laning_gold_rules_end_time",ValveDirectorFront.C1Name);Assert.Equal(8,ValveDirectorFront.C1LaningEndMinutes);
   Assert.Equal("citadel_bot_safety_distance_behind_ally_creeps",ValveDirectorFront.C2Name);Assert.Equal(5,ValveDirectorFront.C2PullbackUnits);
  }
- [Fact]public void AtGameStartTheFrontIsTheStructure()
+ [Fact]public void RStepsByWholeMinutes()
+ {Assert.Equal(0,ValveDirectorFront.R(59));Assert.Equal(1/8f,ValveDirectorFront.R(60));Assert.Equal(1/8f,ValveDirectorFront.R(119));Assert.Equal(0,ValveDirectorFront.R(-5));}
+ [Fact]public void FlowAgainstDKeepsP0()
+ {var r=ValveDirectorFront.Compute(new(1000,0,50),default,new(5000,0,0),240,Against);Assert.False(r.Blended);Assert.Equal(997.5f,r.Front.X,2);Assert.Equal(r.P0,r.Front);}
+ [Fact]public void FlowAlongDBlends()
+ {var r=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),240,Along);Assert.True(r.Blended);Assert.Equal(.5f*997.5f+.5f*5000,r.Front.X,1);}
+ [Fact]public void NoSUsesTheBasePoint()=>Assert.Equal(new Vector3(-100,0,0),ValveDirectorFront.Compute(null,new(-100,0,0),new(5000,0,0),0,Along).P0);
+ // S and O (spec 12).
+ static readonly Vector3[] Path=Enumerable.Range(0,21).Select(i=>new Vector3(0,-10000+i*1000,0)).ToArray();   // team 2's lane, own base to enemy
+ static List<ValveLaneTower> T(bool g2=true,bool w3=true)=>[new(2,1,"guardian",g2,new(0,-3000,0)),new(2,1,"walker",true,new(0,-6000,0)),new(2,1,"barrack",true,new(0,-8000,0)),
+  new(3,1,"guardian",true,new(0,3000,0)),new(3,1,"walker",w3,new(0,6000,0))];
+ static readonly Vector3 B2=new(0,-9500,0),B3=new(0,9500,0);
+ [Fact]public void SIsOurOutermostStandingTowerAndBarracksDoNotCount()
+ {Assert.Equal(-3000,ValveFrontPoints.S(T(),2,1,B2)!.Value.Y);Assert.Equal(-6000,ValveFrontPoints.S(T(g2:false),2,1,B2)!.Value.Y);}
+ [Fact]public void OIsTheFirstNodeAtTheGuardiansSightRangeOnOurSide()
+ {var o=ValveFrontPoints.O(T(),2,1,B2,B3,Path);Assert.Equal(1000,o.Y);Assert.True(Vector3.Distance(o,new(0,3000,0))>=1338.58f);}   // 3000-1000=2000 >= 1338.58; 2000 (1000 u) is not
+ [Fact]public void OUsesTheWalkersRangeWhenTheGuardianIsDown()
  {
-  var r=ValveDirectorFront.Compute(new(1000,0,100),default,new(5000,0,0),30,Same);
-  Assert.Equal(0,r.R);Assert.Equal(new Vector3(1000,0,100),r.P0);
+  var towers=T().Select(x=>x.Team==3&&x.Role=="guardian"?x with{Alive=false}:x).ToList();
+  Assert.Equal(5000,ValveFrontPoints.O(towers,2,1,B2,B3,Path).Y);   // walker at 6000, range 944: node 5000 is 1000 away
  }
- [Fact]public void P0IsTheStructureMinusDTimesC2TimesRWithoutTheMetreFactor()
+ [Fact]public void NoEnemyTowerMeansOurOwnBasePoint()
+ {var towers=T().Where(x=>x.Team!=3).ToList();Assert.Equal(B2,ValveFrontPoints.O(towers,2,1,B2,B3,Path));}
+ [Fact]public void AtEightMinutesTheFrontIsAtO()
  {
-  var r=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),240,Same);   // r = 0.5
-  Assert.Equal(1000-5*.5f,r.P0.X,3);
+  var s=ValveFrontPoints.S(T(),2,1,B2);var o=ValveFrontPoints.O(T(),2,1,B2,B3,Path);
+  Assert.Equal(1000,ValveDirectorFront.Compute(s,B2,o,480,p=>ValveFrontPoints.Flow(Path,p)).Front.Y,1);
  }
- [Fact]public void ANodeBehindP0KeepsP0AtTheStructuresHeight()
- {
-  var r=ValveDirectorFront.Compute(new(1000,0,50),default,new(5000,0,0),240,p=>p-new Vector3(10,0,0));
-  Assert.True(r.NodeBehind);Assert.Equal(997.5f,r.Front.X,2);Assert.Equal(50,r.Front.Z,3);
- }
- [Fact]public void ANodeAheadBlendsP0TowardTheObjectiveByR()
- {
-  var r=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),240,p=>p+new Vector3(10,0,0));
-  Assert.False(r.NodeBehind);Assert.Equal(.5f*997.5f+.5f*5000,r.Front.X,1);
- }
- [Fact]public void AfterLaningTheFrontReachesTheLaneObjectiveWhenTheNodeIsAhead()
-  =>Assert.Equal(5000,ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),600,p=>p+new Vector3(10,0,0)).Front.X,1);
- [Fact]public void NoStructureUsesTheBasePoint()
-  =>Assert.Equal(new Vector3(-100,0,0),ValveDirectorFront.Compute(null,new(-100,0,0),new(5000,0,0),0,Same).P0);
  [Fact]public void TheFrontFeedsThePushLaneStand()
  {
-  var f=ValveDirectorFront.Compute(new(3000,0,0),new(0,0,0),new(6000,0,0),0,Same).Front;
+  var f=ValveDirectorFront.Compute(new(3000,0,0),new(0,0,0),new(6000,0,0),0,Along).Front;
   Assert.True(ValveLaneFront.TryGet(new(new(2000,0,0),new(0,0,0),null,null,f,null,null,null),ValveDifficulty.Hard.SafetyDistanceBehindAllyCreeps,out var p,out _));
   Assert.Equal(3000,p.X,1);
  }
