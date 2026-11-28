@@ -61,6 +61,15 @@ public class ValveAimMotorTests
   Assert.False(o.ReactionReady);                        // a fresh acquisition after another owner drove the view
   Assert.Equal(40-150f/64,o.Yaw,2);                    // steps from the followed 40 deg, not from the old 0 deg
  }
+ [Fact] public void FireOnTargetNeedsTheViewOnTheBody()
+ {
+  var m=new ValveAimMotor(new(ShotErrorDegrees:0),1);
+  float down=MathF.Atan2(64,1000)*180/MathF.PI;                                                // the body point is below the eye
+  var body=new ValveAimFrame(7,false,0,1/64f,Eye,down,0,Ahead,0,default,true,TargetRadius:16); // 16 u at 1000 u = 0.92 deg
+  Assert.True(m.Apply(body with{NativeYaw=1.2f}).AimAligned);                                  // 0.92 + 0.5 settle
+  Assert.False(m.Apply(body with{NativeYaw=1.6f,Now=1/64f}).AimAligned);                       // off the body: hold fire
+  Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(body with{NativeYaw=20,TargetRadius=0}).AimAligned); // no radius: Valve cone
+ }
  [Fact] public void NonHeroTargetsHaveNoReaction()
   =>Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(10,0,Ahead,hero:false)).ReactionReady);
  [Fact] public void YawTurnIsCappedAtTenTimesTurnRatePerSecond()
