@@ -114,7 +114,9 @@ internal static partial class LeashingNativeController
         var here=World(pawn.Position);int nearest=-1;float best=float.PositiveInfinity;
         for(int i=0;i<s.Path.Nodes.Count&&i<s.Safety.Count;i++){float d=Bot.Utility.ZiplineTravelPolicy.Distance(here,s.Path.Nodes[i].Position);if(d<best){best=d;nearest=i;}}
         if(nearest<0||s.Safety[nearest].Safe!=true)return "drop point unsafe (nearest node not safe)";
-        if(ScoreStructurePoint(a,pawn.Position,pawn.Position).Total>0)return "drop point inside admitted structure danger";
+        // Run 124: Total>0 is ALWAYS true (the danger kernel never reaches 0), so every drop was refused. Under
+        // N5_ZIPLINE_FRONT_SAFE use the radius test (inside an untanked Guardian range / Walker radius + margins).
+        if(ZiplineFrontSafeEnabled?NodeInStructureDanger(a,pawn.Position):ScoreStructurePoint(a,pawn.Position,pawn.Position).Total>0)return "drop point inside admitted structure danger";
         return null;
     }
 }

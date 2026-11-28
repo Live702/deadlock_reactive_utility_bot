@@ -15,6 +15,8 @@ using System.Runtime.CompilerServices;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool ZiplineTravelEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ZIPLINE")=="1";
+    internal static readonly bool ZiplineTripHoldEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_TRIP_HOLD")=="1";
+    internal const float TripHoldGoalDrift=4000;
     internal static readonly bool ZiplineNavGroundEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_NAV_GROUND")=="1";
     // n1 08:4x ruling (n2 to confirm): before the first wave meets (game clock under 90 s, or our front still unknown)
     // the lane's zipline-safety front is our own Guardian, so the base-to-lane ride Valve's bots take is safe.
@@ -111,7 +113,12 @@ internal static partial class LeashingNativeController
         bool supported=a.Activity is ActivityKind.FarmCamp or ActivityKind.CatchWave or ActivityKind.DefendStructure
             ||OwnZiplineLaningEnabled&&a.Activity is ActivityKind.LanePresence or ActivityKind.Buy or ActivityKind.RetreatHeal;
         bool phaseOk=a.PhaseDecision?.Phase>=GamePhase.ROAMING||OwnZiplineLaningEnabled&&a.PhaseDecision is not null;
-        bool safetyFresh=s.Envelope?.Actor==a.UtilityGoals.Actor&&now>=s.SafetyAt&&now-s.SafetyAt<=.25&&s.Path!=null;
+        // Run 124 (first real boards; every trip then failed StaleWithdrawnOrTripTimeout within ~0.2 s): plans run at
+        // ~4.6 Hz, so a 0.25 s safety age is often exceeded. Under N5_ZIPLINE_TRIP_HOLD the age limit is 1 s, and once
+        // the trip is Boarding or later the scope no longer needs the per-tick goal to stay within 300 u (a LanePresence
+        // goal follows the wave), only the same actor and life, same lane and a goal within TripHoldGoalDrift.
+        float safetyAge=ZiplineTripHoldEnabled?1f:.25f;
+        bool safetyFresh=s.Envelope?.Actor==a.UtilityGoals.Actor&&now>=s.SafetyAt&&now-s.SafetyAt<=safetyAge&&s.Path!=null;
         bool assignedLaneKnown=CBaseEntity.FromHandle<CCitadelPlayerController>(a.Controller) is{IsValid:true} controller&&(int)controller.AssignedLane==a.Lane;
         bool scope=assignedLaneKnown&&(OwnZiplineEnabled||a.Executor==LeashMovementExecutor.Valve)&&phaseOk&&supported
             &&original.MoveRequested&&!original.HoldOnly&&original.Stand.HasValue&&original.Actor==a.Handle&&original.Tick==tick
@@ -161,7 +168,10 @@ internal static partial class LeashingNativeController
             }
         }
         if(!s.Trip.Active){EmitZiplineTravel(a,s,tick);return false;}
-        scope&=original.Stand.HasValue&&s.Trip.SameGoal(World(original.Stand.Value));
+        bool committed=ZiplineTripHoldEnabled&&s.Trip.Stage is ZiplineTravelStage.Boarding or ZiplineTravelStage.Riding or ZiplineTravelStage.Detaching;
+        if(committed)scope=s.Owner==a.UtilityGoals.Actor&&s.Route.Lane==a.Lane&&original.Stand.HasValue&&
+            Vector3.Distance(original.Stand.Value,Vector(s.Trip.Goal))<=TripHoldGoalDrift&&PositionEstimate.Finite(pawn.Position);
+        else scope&=original.Stand.HasValue&&s.Trip.SameGoal(World(original.Stand.Value));
         bool landingSafe=safetyFresh&&s.Route.Exit>=0&&s.Route.Exit<s.Safety.Count&&s.Safety[s.Route.Exit].Safe==true;
         var physical=pawn.Schema as Schema.CCitadelPlayerPawn;
         bool grounded=physical?.m_hGroundEntity is{IsValid:true};

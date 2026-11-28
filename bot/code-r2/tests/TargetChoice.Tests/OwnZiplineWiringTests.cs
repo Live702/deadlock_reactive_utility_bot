@@ -153,3 +153,24 @@ public class ZiplineRun120Tests
   Assert.Contains("GameRules.GameClock<ZiplineOpeningSeconds||frontKnown is null",t);
  }
 }
+// Run 124: first real boards (0>1>2>3), then every trip failed StaleWithdrawnOrTripTimeout ~0.2 s after boarding, and the
+// orphan landing gate refused every drop (Total>0 is always true).
+public class ZiplineRun124Tests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void ACommittedTripKeepsItsScopeAndSafetyAgeIsOneSecondUnderTheFlag()
+ {
+  string t=Source("LeashingNativeController.ZiplineTravel.cs");
+  Assert.Contains("ZiplineTripHoldEnabled=Environment.GetEnvironmentVariable(\"N5_ZIPLINE_TRIP_HOLD\")==\"1\";",t);
+  Assert.Contains("float safetyAge=ZiplineTripHoldEnabled?1f:.25f;",t);
+  Assert.Contains("bool committed=ZiplineTripHoldEnabled&&s.Trip.Stage is ZiplineTravelStage.Boarding or ZiplineTravelStage.Riding or ZiplineTravelStage.Detaching;",t);
+  Assert.Contains("else scope&=original.Stand.HasValue&&s.Trip.SameGoal(World(original.Stand.Value));",t);   // flag OFF unchanged
+ }
+ [Fact]public void TheOrphanLandingGateUsesTheRadiusTestNotAnEpsilon()
+  =>Assert.Contains("if(ZiplineFrontSafeEnabled?NodeInStructureDanger(a,pawn.Position):ScoreStructurePoint(a,pawn.Position,pawn.Position).Total>0)",Source("LeashingNativeController.OwnZipline.cs"));
+}
