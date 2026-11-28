@@ -1,0 +1,46 @@
+using Bot.Contracts;
+using Bot.Perception;
+using Xunit;
+// N5_SAFE_AREA_EVIDENCE (n2 22:11). OFF must be exactly today's expression; (a) no cover + no enemy = Unknown.
+public class SafeAreaEvidenceTests
+{
+ // Verbatim copy of the pre-change PhaseSafeArea.Assess state rule (c65205a).
+ static PhaseSafetyState Legacy(PhaseSafeAreaInput x)
+ {
+  float farm=x.EnemyFarmLead is{} f&&float.IsFinite(f)?Math.Clamp(f,0,3)*100:50;
+  float unseen=x.UnseenEnemyArriving==false?0:x.UnknownEnemyMargin;
+  if(x.StrongEnemyNearby==true||x.UnseenEnemyArriving==true)return PhaseSafetyState.Dangerous;
+  bool wave=x.BehindWaveUnits is{} lag&&float.IsFinite(lag)&&lag>0&&lag>=farm+unseen;
+  bool allies=x.NearbyAllyDistance is{} d&&float.IsFinite(d)&&d>=0&&d<=Math.Max(0,x.TeammateRadius-farm-unseen);
+  bool cover=x.OwnStructureCover==true;
+  return wave||allies||cover?PhaseSafetyState.Safe:x.BehindWaveUnits is null&&x.NearbyAllyDistance is null?PhaseSafetyState.Unknown:PhaseSafetyState.Dangerous;
+ }
+ static readonly float?[] Lags=[null,-500,0,50,149,150,151,1000,float.NaN];
+ static readonly float?[] Allies=[null,0,300,449,450,451,600,601,5000,float.NaN];
+ static readonly float?[] Leads=[null,0,.3f,1,5];
+ static readonly bool?[] Tri=[null,false,true];
+ static IEnumerable<PhaseSafeAreaInput> Grid()
+ {
+  foreach(var l in Lags)foreach(var al in Allies)foreach(var le in Leads)foreach(var s in Tri)foreach(var u in Tri)foreach(var c in Tri)
+   yield return new(l,al,le,s,u,OwnStructureCover:c);
+ }
+ [Fact] public void OffIsExactlyTodaysExpressionOnAGrid()
+ {
+  int n=0;
+  foreach(var x in Grid()){Assert.Equal(Legacy(x),PhaseSafeArea.Assess(x).State);n++;}
+  Assert.Equal(9*10*5*27,n);
+ }
+ [Fact] public void A_NoCoverWithNothingAdmittedIsUnknown()
+ {
+  var x=new PhaseSafeAreaInput(null,5000,null,false,null){EvidenceMode=true};
+  var r=PhaseSafeArea.Assess(x);Assert.Equal(PhaseSafetyState.Unknown,r.State);Assert.Equal(PhaseSafeArea.NoCoverUnknown,r.Reason);
+  Assert.Equal(PhaseSafetyState.Dangerous,PhaseSafeArea.Assess(x with{EvidenceMode=false}).State); // today: Dangerous
+  Assert.Equal(PhaseSafetyState.Unknown,PhaseSafeArea.Assess(new PhaseSafeAreaInput(-300,null,null,false,null){EvidenceMode=true}).State); // ahead of the wave
+ }
+ [Fact] public void A_StrongOrUnseenEnemyStillMakesItDangerous()
+ {
+  Assert.Equal(PhaseSafetyState.Dangerous,PhaseSafeArea.Assess(new PhaseSafeAreaInput(null,5000,null,true,null){EvidenceMode=true}).State);
+  Assert.Equal(PhaseSafetyState.Dangerous,PhaseSafeArea.Assess(new PhaseSafeAreaInput(null,5000,null,false,true){EvidenceMode=true}).State);
+  Assert.Equal(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(500,null,null,false,null){EvidenceMode=true}).State); // covered stays Safe
+ }
+}
