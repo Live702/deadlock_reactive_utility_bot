@@ -30,6 +30,7 @@ internal static partial class LeashingNativeController
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
     {
+        public int BaseAttackNextReceipt;
         internal readonly EndingState Ending=new();
         internal Bot.Utility.PhaseGatePolicy? PhasePolicy;internal Bot.Contracts.PhaseGateObservation? PhaseObservation;
         internal Bot.Contracts.PhaseGateDecision? PhaseDecision;internal readonly Bot.Utility.PhaseOfferSet<PhaseOffer> PhaseOffers=new();
