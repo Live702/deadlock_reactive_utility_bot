@@ -41,4 +41,35 @@ internal static partial class LeashingNativeController
         float rate=field.UnknownThreats>0||notSafe?MathF.Max(known,a.HealthProfile.UnknownThreatFraction):known;
         return DangerRealThreatPolicy.Threat(a.HealthProfile.ThreatWeight,rate,a.DangerProfile.IncomingMemorySeconds);
     }
+    // F7: the tank fact is EXACTLY n6's TankWindowSeconds (b559d2e; only with N5_TANKED_TOWER_NOT_DIVE), which already
+    // requires our trooper as the tower's target, no aggro on us, and the stand inside FireAdmitted(TowerLimitFor) - so
+    // our DPS lands. Null = no tank window: the old term applies. Tower HP: the admitted visible value (aged values allowed).
+    private static readonly Dictionary<uint,(string Key,float Next)> F7Receipts=new();
+    private static float? TowerPressureOneValue(Actor a,MetaBot.Model.PolicyFrame frame,Bot.Contracts.TowerTradeDecision trade,in MetaBot.Decision.Positioning.PositionChoice point)
+    {
+        if(!TankedTowerNotDiveEnabled||!trade.Target.HasValue||!point.Point.HasValue||!a.Scene.Self.HasValue)return null;
+        // Rail 1 (n2 condition e): at or below the 30% retreat floor F7 does not apply; RetreatHeal keeps its strength.
+        if(OwnHealthFraction(a) is not{} hpFraction||hpFraction<=SustainedRetreatPolicy.HealthFloor)return null;
+        uint handle=(uint)trade.Target.Value.Id.Value;
+        MetaBot.Model.ObservedEntity? tower=null;foreach(var e in frame.AdmittedEntities)if(e.Handle==handle){tower=e;break;}
+        if(tower==null||tower.Kind!="Structure")return null;
+        var stand=point.Point.Value;
+        if(TankWindowSeconds(a,frame,tower,stand) is not{} tank||tank<=0)return null;
+        string? role=tower.Fields.HasFlag(MetaBot.Model.PolicyField.StructureIdentity)?tower.StructureRole:null;
+        float? hp=tower.Fields.HasFlag(MetaBot.Model.PolicyField.VisibleResources)?tower.VisibleHealth:null;
+        float travel=System.Numerics.Vector3.Distance(a.Scene.Self.Value,stand)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond;
+        float value=OneValueUnitPolicy.OwnLaneTowerPressure(travel,a.Dps,hp,role,tank);
+        float clear=MathF.Min(tank,OneValueUnitPolicy.Priors.ClearSeconds);
+        float share=float.IsFinite(a.Dps)&&a.Dps>0?Math.Clamp(a.Dps*clear/(hp is>0?hp.Value:OneValueUnitPolicy.Priors.StructureHealth),0,1):0;
+        string key=role+"/"+MathF.Round(value,1);float now=GlobalVars.CurTime;
+        if(!F7Receipts.TryGetValue(a.Handle,out var last)||last.Key!=key&&now>=last.Next)
+        {
+            F7Receipts[a.Handle]=(key,now+1);
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_F7_TOWER_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,tower=handle,role,value,
+                souls=OneValueUnitPolicy.Priors.WaveSouls+OneValueUnitPolicy.Priors.StructureSoulsFor(role)*share,structureSouls=OneValueUnitPolicy.Priors.StructureSoulsFor(role),share,
+                clear,tank,travel,towerHealth=hp,landedDps=a.Dps,danger="real-threat option threat cost at the stand (slot 6)",
+                scope="F7 own-lane tower pressure (one value unit) while our wave tanks the tower; replaces the trade term only then"});
+        }
+        return value;
+    }
 }

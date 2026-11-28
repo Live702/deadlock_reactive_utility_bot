@@ -43,10 +43,15 @@ public static class OneValueUnitPolicy
     // shared unit enters as the difference from that anchor (0 when alone, at the wave).
     public static float OwnWaveAdjustment(float travelSeconds,int alliesOnIt)=>Wave(travelSeconds,alliesOnIt)-Priors.OwnWaveValueToday;
     // Split push: the enemy wave it clears plus the soul-equivalent of the structure damage done in the clear time.
-    public static float SplitPush(float travelSeconds,float ourDpsOnStructure,float? structureHealth,string? role=null)
+    public static float SplitPush(float travelSeconds,float ourDpsOnStructure,float? structureHealth,string? role=null,float? clearSeconds=null)
     {
+        float clear=clearSeconds is{} cs&&float.IsFinite(cs)&&cs>0?MathF.Min(cs,Priors.ClearSeconds):Priors.ClearSeconds;
         float hp=structureHealth is{} h&&float.IsFinite(h)&&h>0?h:Priors.StructureHealth;
-        float damageShare=float.IsFinite(ourDpsOnStructure)&&ourDpsOnStructure>0?Math.Clamp(ourDpsOnStructure*Priors.ClearSeconds/hp,0,1):0;
-        return Value(Priors.WaveSouls+Priors.StructureSoulsFor(role)*damageShare,travelSeconds,Priors.ClearSeconds);
+        float damageShare=float.IsFinite(ourDpsOnStructure)&&ourDpsOnStructure>0?Math.Clamp(ourDpsOnStructure*clear/hp,0,1):0;
+        return Value(Priors.WaveSouls+Priors.StructureSoulsFor(role)*damageShare,travelSeconds,clear);
     }
+    // F7 (n2 23:12): own-lane tower pressure while OUR wave tanks the tower = the same split-push value, the clear time
+    // capped at the tank time (n6's TankWindow), DPS counted only when it can land (the stand inside FireAdmitted).
+    public static float OwnLaneTowerPressure(float travelSeconds,float landedDps,float? towerHealth,string? role,float tankSeconds)
+        =>float.IsFinite(tankSeconds)&&tankSeconds>0?SplitPush(travelSeconds,landedDps,towerHealth,role,tankSeconds):0;
 }

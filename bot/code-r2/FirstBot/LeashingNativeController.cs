@@ -306,6 +306,13 @@ internal static partial class LeashingNativeController
                 score=TowerTradeCompatibility.PressureScore(true,trade,score);
                 if(score.TryValue(out float calibrated))a.ActivityTerms[i*ActivityTraceTermCount+2]=calibrated-before;
                 a.ActivityApproximate[i]|=1u<<2;
+                // F7 (N5_ONE_VALUE_UNIT; n2 23:12): while our wave tanks this tower (n6's TankWindow), the pressure value is
+                // the shared one-unit split-push value; otherwise the trade term above stands unchanged.
+                if(OneValueUnitEnabled&&TowerPressureOneValue(a,frame,trade,point) is{} f7)
+                {
+                    score=Estimate.From(before+f7,SourceId.Utility,score.Spread,score.Age,estimated:true);
+                    a.ActivityTerms[i*ActivityTraceTermCount+2]=f7;
+                }
                 score=ScoreHotStoveResponse(a,i,score);
             }
             else score=ScoreHotStoveResponse(a,i,ScoreStructureResponse(a,i,score));
