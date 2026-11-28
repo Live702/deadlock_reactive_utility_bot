@@ -70,8 +70,10 @@ internal static partial class LeashingNativeController
                 if(!SustainedTradeGate.Allows(SustainTradeGateEnabled,sharedTrade)){Refuse("NetValue:"+sharedTrade!.Reason);continue;} // released: the ordinary gate applies again
             }
             if(window!=null)TouchTowerWindow(a,window,e,pawn.Position);
-            if(!e.Fields.HasFlag(PolicyField.VisibleStructureTarget)){Refuse("NoCurrentStructureSight");continue;}
-            if(e.StructureTankedByFriendly!=true){Refuse(e.StructureTargetsSelf==true?"StructureTargetsSelf":"NoObservedFriendlyTank");continue;}
+            // An active window inside its 0.5 s unobserved-tank grace (TowerWindowInvalid owns that decision) keeps its offer.
+            bool graced=window!=null&&!e.Fields.HasFlag(PolicyField.VisibleStructureTarget);
+            if(!graced&&!e.Fields.HasFlag(PolicyField.VisibleStructureTarget)){Refuse("NoCurrentStructureSight");continue;}
+            if(!graced&&e.StructureTankedByFriendly!=true){Refuse(e.StructureTargetsSelf==true?"StructureTargetsSelf":"NoObservedFriendlyTank");continue;}
             if(e.EvidenceAt is not{} seen||frame.Time<seen||frame.Time-seen>.25f){Refuse("StaleStructureSight");continue;}
             // Actual admitted grounded friendly wave inside the public range, not an allied hero tanking.
             bool wave=grounded.Any(g=>g.Team==a.Team&&g.Alive&&g.Lane==e.Lane&&Vector3.Distance(g.Position,e.Position)<=(e.StructureRange??1300));
