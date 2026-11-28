@@ -23,8 +23,19 @@ internal static partial class LeashingNativeController
     private static readonly ValveAimResearchAdapter NativeAdapter=new();
     private static readonly NativeTargetReceiptSampler TargetReceiptSampler=new();
     private static readonly NativeTargetReceiptSampler CommandReceiptSampler=new();
+    // Perf S2 N5_SKIP_COMMAND_ENEMY_REASSERT (n4 22:32; n2 22:33, own flag). Within one tick the chosen target is fixed
+    // (RefreshNativeTarget, the soul census and the expiries are per tick), so when the frame path already set a chosen
+    // target this tick the per-command call only re-asserts the same target. Skipping it delays the re-assert by up to
+    // 1 tick in the cases where the native brain changed its enemy in between (run 103: ~100 per run).
+    internal static readonly bool SkipCommandEnemyReassertEnabled=Environment.GetEnvironmentVariable("N5_SKIP_COMMAND_ENEMY_REASSERT")=="1";
+    private static long CommandEnemySkipped,CommandEnemyReasserted;private static int CommandEnemyReceiptTick=-1;
     private static void SetNativeEnemy(Actor a,CCitadelPlayerPawn pawn,int tick,string phase)
     {
+        if(phase=="command")
+        {
+            if(SkipCommandEnemyReassertEnabled&&a.FrameEnemyTick==tick&&a.FrameEnemyLife==a.Life&&a.FrameEnemyChosen!=0){CommandEnemySkipped++;EmitCommandEnemyReceipt(tick);return;}
+            CommandEnemyReasserted++;EmitCommandEnemyReceipt(tick);
+        }
         ExpireUtilityTarget(a);ExpireHeroIntent(a);
         RefreshNativeTarget(a,pawn,tick);
         bool runeFacing=TryRuneFacingTarget(a,pawn,tick,out var runeTarget);
@@ -33,13 +44,14 @@ internal static partial class LeashingNativeController
         var chosen=runeFacing?runeTarget:soulFacing?soulTarget:a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
         {
-            a.NativeChosen=0;
+            a.NativeChosen=0;if(phase=="frame"){a.FrameEnemyTick=tick;a.FrameEnemyLife=a.Life;a.FrameEnemyChosen=0;}
             uint? enemy=pawn.BotBrain is{IsValid:true} brain?brain.Enemy?.EntityHandle:null;
             if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,null,enemy,enemy,"no-choice -> native free"),false,out long freeCoalesced))
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,status="no-choice -> native free",enemy,coalesced=freeCoalesced,policyInput=false,scope="USER-approved F17 research exception; unchanged target receipts sampled per64ticks; no SetEnemy correction"});
             return;
         }
         var receipt=NativeAdapter.TickTarget(pawn,chosen);
+        if(phase=="frame"){a.FrameEnemyTick=tick;a.FrameEnemyLife=a.Life;a.FrameEnemyChosen=chosen.EntityHandle;}
         bool exceptional=receipt.DisagreesBefore==true||receipt.DisagreesAfter==true||receipt.EnemyChangedBetweenSamples==true;
         if(TargetReceiptSampler.ShouldEmit(a.Handle,phase,tick,new(a.Life,receipt.Chosen,receipt.EnemyBefore,receipt.EnemyAfter,receipt.Status),exceptional,out long coalesced))
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_TARGET_RECEIPT",new{actor=a.Handle,life=a.Life,command=a.NativeInputCalls,tick,phase,runeFacing,soulFacing,receipt,coalesced,scope="unchanged target receipts sampled per64ticks; changes/disagreements immediate; command receipts unchanged"});
@@ -48,6 +60,12 @@ internal static partial class LeashingNativeController
             Span<float> values=stackalloc float[3]{a.NativeChosen&65535,a.NativeChosen>>16,receipt.DisagreesAfter==true?1:0};
             var h=Header(a,TraceRowType.Parameter,120,0x80000000) with {Target=receipt.EnemyBefore??0,Valid=7};Trace?.Append(in h,values);
         }
+    }
+    private static void EmitCommandEnemyReceipt(int tick)
+    {
+        if(tick%640!=0||CommandEnemyReceiptTick==tick)return;CommandEnemyReceiptTick=tick;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_COMMAND_ENEMY_REASSERT",new{tick,flag=SkipCommandEnemyReassertEnabled,skipped=CommandEnemySkipped,reasserted=CommandEnemyReasserted,
+            scope="cumulative per-command SetNativeEnemy calls skipped (frame path set a chosen target this tick, same life) against run; every 640 ticks"});
     }
     // Default OFF pending native arrival/jump and fidelity confirmation (n2 20.54.12).
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
