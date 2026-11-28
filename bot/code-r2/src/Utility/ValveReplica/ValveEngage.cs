@@ -19,6 +19,8 @@ public static class ValveFairInfo
         new("AttackPosition.weaponRange",ValveInfo.Own,ValveInfo.Own,"own weapon"),
         new("DefendBase.enemyUnitsNear(base,2000)",ValveInfo.Omniscient,ValveInfo.TeamSight,"Valve walks the whole entity list (OMNISCIENT); the replica counts only units our team (heroes, troopers, STRUCTURES) can see"),
         new("DefendBaseFair.admittedEnemies",ValveInfo.Omniscient,ValveInfo.TeamSight,"n4 ValveObjectives.DefendBaseFair: only admitted (team-seen) units"),
+        new("DefendBase.responders(ourHeroes by distance to base)",ValveInfo.OwnTeam,ValveInfo.OwnTeam,"our own team's hero positions (GAP 11; teammates are always known)"),
+        new("DefendBase.threatCount k",ValveInfo.Omniscient,ValveInfo.TeamSight,"k counts the same threat list: Valve's is omniscient; the replica's is team-seen only, so k never counts a hidden enemy"),
         new("DefendBaseFair.ownStructureHpLoss",ValveInfo.Unknown,ValveInfo.OwnTeam,"our own structures' HP loss (HUD fact, BASE_UNDER_ATTACK); Valve's use of it is not decoded"),
         new("Attack.laneFront F",ValveInfo.OwnTeam,ValveInfo.OwnTeam,"our own wave's front"),
         new("Attack.basePoint B",ValveInfo.Public,ValveInfo.Public,"map knowledge"),
@@ -85,6 +87,41 @@ public static class ValveDefendBase
             if(dist<bd){bd=dist;best=u;}
         }
         return new(best is not null,best,unseen);
+    }
+}
+// GAP 11, DEFEND_BASE dispatch (n8 13:40, spec 4 step 10 DECODED). Threats A = alive enemy units < 2000 u (2-D) of our
+// base (fair: team-seen only, as Test). Responders B = our team's heroes sorted ascending by 2-D distance to our base
+// (the reference point is inference). Our bot defends only if its rank is within |A| = k, so the k allies nearest the
+// base respond and the rest keep their other activity. Stand: the NEAREST threat + enemy_hero_engage_distance
+// (profile +0xe0, 10 m = 394 u) at a uniform random angle in [0, 360), then SafeSpot.
+// Reading: the decode says "index i <= |A|". With a 0-based index, read literally, that admits k+1 responders. The
+// replica rule (n8) says k. Both readings are parameterised (n2's rule for open readings); the default is KNearest.
+public enum ValveDispatchReading { KNearest, LiteralZeroBasedIndexLeK }
+public readonly record struct ValveAlly(ulong Id,Vector3 Position,bool Alive);
+public readonly record struct ValveDefendDispatch(bool Defends,int Threats,int Rank,ValveEnemyUnit? NearestThreat,Vector3? Stand,int UnseenIgnored,string Reason);
+public static class ValveDefendDispatcher
+{
+    public const float EngageRadius=10f*ValveDifficulty.MetresToUnits; // enemy_hero_engage_distance default 10 m = 393.7 u
+    static float D2(Vector3 a,Vector3 b){float x=a.X-b.X,y=a.Y-b.Y;return MathF.Sqrt(x*x+y*y);}
+    public static ValveDefendDispatch Dispatch(Vector3 basePoint,IReadOnlyList<ValveEnemyUnit> units,IReadOnlyList<ValveAlly> ourHeroes,ulong self,
+        IValveRandom rng,Func<Vector3,Vector3> safeSpot,bool valveOmniscient=false,ValveDispatchReading reading=ValveDispatchReading.KNearest,float standRadius=EngageRadius)
+    {
+        int k=0,unseen=0;ValveEnemyUnit? nearest=null;float nd=float.MaxValue;
+        foreach(var u in units)
+        {
+            if(!u.Alive)continue;float d=D2(u.Position,basePoint);if(!(d<ValveDefendBase.Radius))continue;
+            if(!valveOmniscient&&u.SeenByTeam!=true){unseen++;continue;}
+            k++;if(d<nd){nd=d;nearest=u;}
+        }
+        if(k==0)return new(false,0,0,null,null,unseen,"NoThreat");
+        var order=ourHeroes.Where(h=>h.Alive).OrderBy(h=>D2(h.Position,basePoint)).ThenBy(h=>h.Id).ToList();
+        int index=order.FindIndex(h=>h.Id==self);
+        if(index<0)return new(false,k,0,nearest,null,unseen,"SelfNotAResponder");
+        bool within=reading==ValveDispatchReading.KNearest?index+1<=k:index<=k;
+        if(!within)return new(false,k,index+1,nearest,null,unseen,"NotAmongNearestK");
+        float angle=rng.Float(0,360)*MathF.PI/180;
+        var t=nearest!.Value.Position;var stand=safeSpot(new Vector3(t.X+standRadius*MathF.Cos(angle),t.Y+standRadius*MathF.Sin(angle),t.Z));
+        return new(true,k,index+1,nearest,stand,unseen,"Defend");
     }
 }
 // Spec 4 rule 15 (ATTACK_ENEMY gate). Attack the current enemy unless it is more than 1200 u past our wave front on
