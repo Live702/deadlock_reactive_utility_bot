@@ -209,11 +209,19 @@ public sealed class CombatController : N5PluginBase
         if(state.Kind=="off") {Actors.Remove(pawn.EntityHandle);return true;}
         return true;
     }
+    // N5_COMBAT observe receipt (n2 allowed 14:5x): the receipts (never the control or the B-aim parity hook) also cover
+    // the UNOWNED observe-fixture seats, so a Valve-reference run has Valve's own damage, kills and ability events. Read-only.
+    static bool Receipted(uint h)=>BotOwnership.Contains(h)||ObserveFixture.Lanes.ContainsKey(h);
     protected override HookResult OnTakeDamageCore(TakeDamageEvent e)
     {
+        if(ObserveFixture.Lanes.ContainsKey(e.Entity.EntityHandle))
+            Log("native-damage-taken",new{actor=e.Entity.EntityHandle,observeSeat=true,attacker=e.Info.Attacker?.EntityHandle,
+                attackerClass=e.Info.Attacker is{} at?NativeTargetFacts.Classify(at,e.Entity.TeamNum).ToString():"unknown",
+                amount=e.Info.Damage,ability=e.Info.Ability?.DesignerName,damageType=e.Info.CitadelDamageType.ToString(),healthBefore=e.Entity.Health,
+                evidence="native pre-damage hook on an observe seat (victim); observe-only"});
         uint? actor=e.Info.Attacker?.EntityHandle;
         if(actor is {} owned && BotOwnership.Contains(owned)) LeashingNativeController.BAimObserveDamage(e); // N5_B_AIM_PARITY hits
-        if(actor is {} a && BotOwnership.Contains(a)) Log("native-damage-hook",new{actor=a,target=e.Entity.EntityHandle,
+        if(actor is {} a && Receipted(a)) Log("native-damage-hook",new{actor=a,observeSeat=ObserveFixture.Lanes.ContainsKey(a),target=e.Entity.EntityHandle,
             targetClass=NativeTargetFacts.Classify(e.Entity,e.Info.Attacker!.TeamNum).ToString(),amount=e.Info.Damage,
             ability=e.Info.Ability?.DesignerName,damageType=e.Info.CitadelDamageType.ToString(),healthBefore=e.Entity.Health,
             evidence="native pre-damage hook; applied damage/kill requires subsequent native state/event"});
@@ -224,13 +232,13 @@ public sealed class CombatController : N5PluginBase
         if(e.EventData==0) return;
         try
         {
-            if(e.Event==EModifierEvent.DamageTaken && e.Damage is {} damage && damage.Attacker is {} attacker && BotOwnership.Contains(attacker.EntityHandle))
-                Log("native-applied-damage",new{actor=attacker.EntityHandle,target=damage.Victim?.EntityHandle,
+            if(e.Event==EModifierEvent.DamageTaken && e.Damage is {} damage && damage.Attacker is {} attacker && Receipted(attacker.EntityHandle))
+                Log("native-applied-damage",new{actor=attacker.EntityHandle,observeSeat=ObserveFixture.Lanes.ContainsKey(attacker.EntityHandle),target=damage.Victim?.EntityHandle,
                     targetClass=damage.Victim is {} victim?NativeTargetFacts.Classify(victim,attacker.TeamNum).ToString():"unknown",
                     damage.HealthBefore,damage.HealthLost,damage.DamageDealt,damage.PreModifiedDamage,
                     source="native DamageTaken modifier result; event delivery remains runtime-unverified"});
-            if(e.Event is EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityExecuted && e.Ability is {} cast && cast.Caster is {} caster && BotOwnership.Contains(caster.EntityHandle))
-                Log("native-ability-event",new{actor=caster.EntityHandle,eventName=e.Event.ToString(),ability=cast.Ability?.AbilityName,
+            if(e.Event is EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityExecuted && e.Ability is {} cast && cast.Caster is {} caster && Receipted(caster.EntityHandle))
+                Log("native-ability-event",new{actor=caster.EntityHandle,observeSeat=ObserveFixture.Lanes.ContainsKey(caster.EntityHandle),eventName=e.Event.ToString(),ability=cast.Ability?.AbilityName,
                     target=cast.Target?.EntityHandle,targetClass=cast.Target is {} victim?NativeTargetFacts.Classify(victim,caster.TeamNum).ToString():"unknown-no-native-target",
                     intendedTarget=Actors.GetValueOrDefault(caster.EntityHandle)?.Target,
                     intendedClass=Actors.GetValueOrDefault(caster.EntityHandle)?.Kind,
@@ -262,7 +270,7 @@ public sealed class CombatController : N5PluginBase
         using var callbackCost=PluginFrameCosts.Measure(Name,"Killed");
         int victimIndex=e.GetInt("entindex_killed",-1),attackerIndex=e.GetInt("entindex_attacker",-1);
         var attacker=attackerIndex>=0?CBaseEntity.FromIndex(attackerIndex):null;var victim=victimIndex>=0?CBaseEntity.FromIndex(victimIndex):null;
-        if(attacker!=null && BotOwnership.Contains(attacker.EntityHandle)) Log("native-kill-event",new{actor=attacker.EntityHandle,
+        if(attacker!=null && Receipted(attacker.EntityHandle)) Log("native-kill-event",new{actor=attacker.EntityHandle,observeSeat=ObserveFixture.Lanes.ContainsKey(attacker.EntityHandle),
             victimIndex,target=victim?.EntityHandle,targetClass=victim==null?"unknown-deleted":NativeTargetFacts.Classify(victim,attacker.TeamNum).ToString(),
             evidence="native event; no scripted death; camp completion unknown until all camp members are attributed"});
         return HookResult.Continue;
