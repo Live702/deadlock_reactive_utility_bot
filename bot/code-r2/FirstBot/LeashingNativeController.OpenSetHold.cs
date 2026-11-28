@@ -65,7 +65,10 @@ internal static partial class LeashingNativeController
         {
             var o=a.Options[i];
             bool escape=o.Key.Kind==ActivityKind.RetreatHeal||i>=3&&o.Key.Goal/1000==(int)PhaseOption.Escape;
-            if(escape&&o.Score.TryValue(out float s)&&s<=0){a.Options[i]=o with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};removed++;}
+            // Only ENTERING Escape needs value > 0: the incumbent Escape is never removed by this rule (run 128 L4 flap).
+            bool incumbent=escape&&(i<3?a.Activity==ActivityKind.RetreatHeal:a.LastPhaseOffer is{} lp&&lp.Plan.Option==PhaseOption.Escape&&a.Activity==lp.Plan.Kind);
+            if(o.Score.TryValue(out float s)&&Bot.Utility.EscapeValueRule.RemoveZeroValueEscape(escape,s,incumbent,false))
+            {a.Options[i]=o with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};removed++;}
         }
         a.EscapeZeroRemoved+=removed;
         if((grace!=null||removed>0)&&now>=a.NextOpenSetReceipt)
