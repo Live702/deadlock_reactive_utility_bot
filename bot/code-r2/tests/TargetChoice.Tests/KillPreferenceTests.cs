@@ -46,8 +46,17 @@ public class KillPreferenceTests
  {
   var s=new CampTripState();s.Selected(Actor(),3,0);
   Assert.Equal(CampTripPhase.Farming,s.Read(O(3,fresh:false,committed:true)).Phase);
-  Assert.Equal("LostRosterReturn",s.Read(O(4.5,fresh:false,committed:true)).Reason);
+  Assert.Equal(CampTripPhase.Farming,s.Read(O(5.5,fresh:false,committed:true)).Phase);
+  Assert.Equal("LostRosterReturn",s.Read(O(6.5,fresh:false,committed:true)).Reason);
  }
  [Fact] public void CommittedCampStillHonoursTripBudget()
  {var s=new CampTripState();s.Selected(Actor(),3,0);Assert.Equal("TripBudgetReturn",s.Read(O(45,committed:true)).Reason);}
+ // B2, run 92: committed camps were refused mid-clear by the wave gate, and CatchOwnWave (~19.7) beat camp+4 (~17.8).
+ [Fact] public void WaveGateDoesNotDropACommittedCamp()
+ {
+  Assert.Equal("WaveNotPushedPastCamp",CampPolicy.WaveGateRefusal(false,3,100,0));
+  Assert.Equal("NoFriendlyWaveForCampLane",CampPolicy.WaveGateRefusal(false,0,float.NegativeInfinity,0));
+  Assert.Null(CampPolicy.WaveGateRefusal(true,0,float.NegativeInfinity,0));Assert.Null(CampPolicy.WaveGateRefusal(true,3,100,0));
+  Assert.Null(CampPolicy.WaveGateRefusal(false,3,400,0));
+ }
 }
