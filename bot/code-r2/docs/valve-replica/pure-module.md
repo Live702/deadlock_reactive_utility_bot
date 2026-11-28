@@ -19,7 +19,7 @@ Namespace `Bot.Utility.ValveReplica`, folder `src/Utility/ValveReplica/`. Docs i
 | ValveMovement.cs | n7 | movement executor (moved from src/Utility/Replica, namespace Bot.Replica) |
 | ValveEngage.cs | n6 | spec 5 engage / under-fire; the ValveInfo fair-information tags (ValveFairInfo.Tags); the rule-10 DEFEND_BASE predicate |
 | ValvePushLane.cs | n7 | PUSH_LANE stand, safe spot, lane goal (spec 3) |
-| ValveObjectives.cs | n7 | objective step bodies (spec 4); DEFEND_BASE tagged ValveInfo.Omniscient, DefendBaseFair = the TeamSight substitute (n4) |
+| ValveObjectives.cs | n7 (RetrieveIdol: n4) | objective step bodies (spec 4); DEFEND_BASE tagged ValveInfo.Omniscient, DefendBaseFair = the TeamSight substitute (n4) |
 | ValveRngStreams.cs | n4 | one IValveRandom per bot per subsystem, seeded from (match, bot, subsystem) |
 
 New code goes in this folder and namespace; add a row here.

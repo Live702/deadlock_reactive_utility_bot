@@ -163,7 +163,6 @@ public class ValveObjectiveTests
   Assert.False(ValveObjectives.DefendObjective(1,push).Claims);
   Assert.False(ValveObjectives.DefendObjective(2,push with{Verdict=ValveLaneGoal.Verdict.Arrived}).Claims);
  }
- [Fact]public void RetrieveIdolIsOutOfScope()=>Assert.False(ValveObjectives.RetrieveIdol().Claims);
  [Fact]public void ConstantsMatchTheSpec()
  {
   Assert.Equal(1200,ValveObjectiveData.AttackLeashPastFront);Assert.Equal(2000,ValveObjectiveData.DefendBaseRadius);

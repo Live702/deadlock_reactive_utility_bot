@@ -102,6 +102,25 @@ public static class ValveObjectives
         =>laneMode!=2?ValveClaim.No("LaneModeNot2")
           :laneGoal.Verdict is ValveLaneGoal.Verdict.Push or ValveLaneGoal.Verdict.PushLeg?new(true,laneGoal.Target,null,"DefendObjective"):ValveClaim.No("LaneGoalFalse");
 
-    // Step 17 RETRIEVE_IDOL: outline only; out of MVP scope unless USER adds idols.
-    public static ValveClaim RetrieveIdol()=>ValveClaim.No("OutOfScope");
+    // Step 17 RETRIEVE_IDOL (0x81df20, CORE 13:42; REQUIRED per n2 14:37), from n8's spec 4 prose:
+    //  1. NOT late game: game time <= late_game_time_minutes x 360 (the literal Valve unit, ValveObjectivePlanner.LateGame);
+    //  2. the Director's pawn -> target assignment (written by housekeeping 0x872cb0 within idol_care_distance 4500; the
+    //     assignment rule itself is not decoded, so the host supplies the assignment); none -> no claim;
+    //  3. the target's class must be 44 (the idol) or 15 (read as a carried/dropped idol state, inference);
+    //  4. the approach point is the target's world-space centre offset at a random angle (RandomFloat x 360; the offset
+    //     radius is not stated, so it is a parameter, default 0 = the centre); it must pass the reachability test (host,
+    //     hull 18 x 0.5 + 71, step 16, limit 10000);
+    //  5. COND_HOLDING_IDOL then interrupts RETRIEVE_IDOL and the ladder reaches RETURN_IDOL (spec 8; ValveSchedules.Interrupts).
+    public readonly record struct ValveIdolAssignment(ulong Target,int TargetClass,Vector3 Centre);
+    public const int IdolClass=44,IdolCarriedOrDroppedClass=15;
+    public static ValveClaim RetrieveIdol(float gameTimeSeconds,ValveIdolAssignment? assignment,Func<Vector3,bool> reachable,IValveRandom rng,float approachRadius=0)
+    {
+        if(ValveObjectivePlanner.LateGame(gameTimeSeconds))return ValveClaim.No("LateGame");
+        if(assignment is not{} a)return ValveClaim.No("NoIdolAssignment");
+        if(a.TargetClass is not(IdolClass or IdolCarriedOrDroppedClass))return ValveClaim.No("NotAnIdolClass");
+        float ang=rng.Float(0,1)*360*MathF.PI/180;
+        var p=new Vector3(a.Centre.X+MathF.Cos(ang)*approachRadius,a.Centre.Y+MathF.Sin(ang)*approachRadius,a.Centre.Z);
+        if(!reachable(p))return ValveClaim.No("IdolUnreachable");
+        return new(true,p,a.Target,"RetrieveIdol");
+    }
 }
