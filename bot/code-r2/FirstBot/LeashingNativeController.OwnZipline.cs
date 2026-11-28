@@ -20,7 +20,7 @@ internal static partial class LeashingNativeController
     internal const int OwnDismountRetryTicks=32;
     // n8: MaxMountDistance2D "15m" is about 590 u only if 1 m = 39.37 u (units not decoded): an upper bound, so board closer.
     internal const float OwnMountDistance=400;
-    private sealed class OwnZiplineInput{internal uint Life;internal bool Holding,EdgeSent;internal int HoldTicks,DismountPresses,NextDismountTick;internal string States="";internal int? LastState;internal int Receipts;}
+    private sealed class OwnZiplineInput{internal uint Life;internal bool Holding,EdgeSent;internal int HoldTicks,DismountPresses,NextDismountTick;internal string States="";internal int? LastState;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OwnZiplineInput> OwnZiplineInputs=new();
 
     internal static int? OwnZiplineAttachState(CCitadelPlayerPawn pawn)
