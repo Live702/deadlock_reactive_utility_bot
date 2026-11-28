@@ -13,6 +13,10 @@ public static class SustainedFireGeometry
     public static bool HeightAllowed(string? role,float standZ,float targetZ)=>role!="guardian"||float.IsFinite(standZ)&&float.IsFinite(targetZ)&&standZ>=targetZ-GuardianHeightAllowance;
     // Working range scaled so the whole 0.65-0.9 stand band ends at the damage cap.
     public static float CappedRange(float range,string? role)=>MathF.Min(range,DamageCap(role)/.9f);
+    // n1 21:0x live read: the same rules on a limit resolved from the struck structure's own VData (TowerDamageLimits).
+    public static float CappedRange(float range,TowerDamageLimit limit)=>MathF.Min(range,limit.DamageCap/.9f);
+    public static bool HeightAllowed(TowerDamageLimit limit,float standZ,float targetZ)
+        =>!limit.HeightGated||float.IsFinite(standZ)&&float.IsFinite(targetZ)&&standZ>=targetZ-limit.HeightAllowance;
     public static float WorkingRange(float verifiedWeaponRange,bool tactical)
         =>!float.IsFinite(verifiedWeaponRange)||verifiedWeaponRange<=0?float.NaN:tactical?Math.Min(verifiedWeaponRange,TacticalRangePrior):verifiedWeaponRange;
     // Effective range is a declared development fraction of the verified primary range.
