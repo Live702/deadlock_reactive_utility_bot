@@ -77,6 +77,7 @@ internal static partial class LeashingNativeController
     {
         if(attacker?.Schema is not(Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2)&&!(EndingContentEnabled&&attacker?.Schema is Schema.CNPC_BarrackBoss or Schema.CNPC_Boss_Tier3))return;
         a.LastStructureDamage=GlobalVars.CurTime;a.NextPlan=GlobalVars.CurTime;
+        if(attacker is{IsValid:true})OpenReentryGate(a,attacker);
         Scheduler.MarkDirty(a.Handle,DirtyReason.Damage,GlobalVars.TickCount);
         Span<float> value=stackalloc float[1]{a.LastStructureDamage};var h=Header(a,TraceRowType.Terms,1411) with {Target=attacker.EntityHandle,Valid=1};Trace?.Append(in h,value);
     }
