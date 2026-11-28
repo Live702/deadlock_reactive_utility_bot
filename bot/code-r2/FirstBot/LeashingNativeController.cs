@@ -268,7 +268,7 @@ internal static partial class LeashingNativeController
             // Target utility ranks shots; an unattractive distant shot is not a tax on walking to lane.
             float opportunity=i==1&&trade is null&&target.HasTarget&&target.Target.InPrimaryRange?target.Score:0; // Pressure only; local target ranking/fire remains unchanged
             var score=LeashActivityScoring.Score(value,opportunity,i==1&&a.Activity==ActivityKind.PressureStructure?a.Port.OverBudgetCost:K(0),
-                a.Scene.Health,a.Scene.MaximumHealth,a.Scene.Threat,a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
+                a.Scene.Health,a.Scene.MaximumHealth,OptionThreat(a,point),a.HealthProfile,new(choices[i],target.HasTarget?target.Target.Handle:0,0),
                 a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null,a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,LeashActivityScoring.TermCount),out a.ActivityApproximate[i]);
             if(i==0&&HeroFinisherAdmission.Enabled&&a.Scene.HeroFinisherOverrideEnabled&&a.Trade?.HeroDecision is{Target.HasValue:true} hero)
                 score=TowerTradeCompatibility.PressureScore(true,hero,score);
@@ -284,7 +284,9 @@ internal static partial class LeashingNativeController
             if(i==2&&DangerOptionSpecificEnabled&&point.Point.HasValue&&score.TryValue(out float retreatScore))
             {
                 // FIX E: retreat escapes the shared destination penalty and is credited with the danger it leaves.
-                float escape=Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,self).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
+                // A3: credit the danger the retreat avoids at the LANE STAND, not at the current position (which vanishes once out).
+                var dangerFrom=AntiOscillationEnabled&&a.Scene.LanePoint.Point.HasValue?a.Scene.LanePoint.Point.Value:self;
+                float escape=Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,dangerFrom).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
                 score=Estimate.From(retreatScore+escape,SourceId.Utility,score.Spread,score.Age,estimated:true);
                 a.ActivityTerms[i*ActivityTraceTermCount+7]+=escape;
             }
