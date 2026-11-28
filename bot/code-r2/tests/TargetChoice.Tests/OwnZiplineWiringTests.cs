@@ -37,3 +37,21 @@ public class OwnZiplineWiringTests
   Assert.Contains("OwnZiplineAttachState(pawn) is >=1",Source("LeashingNativeController.OwnZipline.cs"));
  }
 }
+// Run 109 follow-up: a failed trip while still attached drops off instead of riding to the end.
+public class OwnZiplineOrphanRideTests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void OnlyAfterOurTripFailedWhileAttachedWithAFreshMantleRetried()
+ {
+  string s=Source("LeashingNativeController.OwnZipline.cs");
+  Assert.Contains("s.Trip.Active||s.Trip.Stage!=Bot.Contracts.ZiplineTravelStage.Failed||!OwnOnZipline(pawn))return false;",s);
+  Assert.Contains("b.ButtonsPb.Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++;z.OrphanNextTick=tick+OwnDismountRetryTicks;",s);
+  Assert.Contains("if(z.OrphanFailure!=s.Trip.RetryAfter)",s);
+  Assert.Contains("if(OwnZiplineEnabled&&OwnZiplineOrphanRide(a,pawn,cmd))return true;",Source("LeashingNativeController.cs"));
+ }
+}

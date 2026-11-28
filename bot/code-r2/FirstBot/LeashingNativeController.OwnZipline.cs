@@ -20,7 +20,7 @@ internal static partial class LeashingNativeController
     internal const int OwnDismountRetryTicks=32;
     // n8: MaxMountDistance2D "15m" is about 590 u only if 1 m = 39.37 u (units not decoded): an upper bound, so board closer.
     internal const float OwnMountDistance=400;
-    private sealed class OwnZiplineInput{internal uint Life;internal bool Holding,EdgeSent;internal int HoldTicks,DismountPresses,NextDismountTick;internal string States="";internal int? LastState;}
+    private sealed class OwnZiplineInput{internal uint Life;internal bool Holding,EdgeSent;internal int HoldTicks,DismountPresses,NextDismountTick;internal string States="";internal int? LastState;internal int OrphanPresses,OrphanNextTick;internal double OrphanFailure=double.NaN;internal string? OrphanReason;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OwnZiplineInput> OwnZiplineInputs=new();
 
     internal static int? OwnZiplineAttachState(CCitadelPlayerPawn pawn)
@@ -64,5 +64,24 @@ internal static partial class LeashingNativeController
         var d=at-pawn.EyePosition;float flat=MathF.Sqrt(d.X*d.X+d.Y*d.Y);
         if(flat<1||b.Viewangles is not{} v)return;
         v.Y=MathF.Atan2(d.Y,d.X)*180/MathF.PI;v.X=pitch?-MathF.Atan2(d.Z,flat)*180/MathF.PI:0;
+    }
+    // Run 109 follow-up (WrongDirection etc.): our trip FAILED while we are still latched or riding. The trip releases
+    // control, so without this we would ride to the end of the line. Drop off with a fresh usercmd Mantle press, retried
+    // every 0.5 s until the attach state is 0; no axes, Jump or Attack meanwhile. Only after OUR trip failed.
+    private static bool OwnZiplineOrphanRide(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
+    {
+        if(!ZiplineTrips.TryGetValue(a,out var s)||s.Trip.Active||s.Trip.Stage!=Bot.Contracts.ZiplineTravelStage.Failed||!OwnOnZipline(pawn))return false;
+        var z=OwnZiplineInputs.GetValue(a,_=>new());if(z.Life!=a.Life){OwnZiplineInputs.Remove(a);z=new(){Life=a.Life};OwnZiplineInputs.Add(a,z);}
+        var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
+        if(a.NativeOrder.Active){CancelNativeOrder(a,pawn);a.NativeOrder.Clear();}
+        int tick=GlobalVars.TickCount;int? state=OwnZiplineAttachState(pawn);
+        // One failure = one RetryAfter stamp (s.Reason can change every tick after the trip lets go).
+        if(z.OrphanFailure!=s.Trip.RetryAfter){z.OrphanFailure=s.Trip.RetryAfter;z.OrphanReason=s.Reason;z.OrphanPresses=0;z.OrphanNextTick=tick;}
+        if(tick<z.OrphanNextTick)return true;
+        b.ButtonsPb.Buttonstate1=MantleBit;b.ButtonsPb.Buttonstate2=MantleBit;z.OrphanPresses++;z.OrphanNextTick=tick+OwnDismountRetryTicks;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ZIPLINE_ORPHAN_DISMOUNT",new{actor=a.Handle,life=a.Life,tick,failure=z.OrphanReason,attachState=state,presses=z.OrphanPresses,
+            position=new{pawn.Position.X,pawn.Position.Y,pawn.Position.Z},path=s.Route.Path,s.Route.Direction,
+            scope="our trip failed while still attached (e.g. WrongDirection, RideTimeout): fresh usercmd Mantle press every 0.5 s until attach 0; press is input, not detach"});
+        return true;
     }
 }
