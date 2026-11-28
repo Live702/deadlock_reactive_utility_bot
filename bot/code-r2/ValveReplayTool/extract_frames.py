@@ -2,6 +2,8 @@
 """Extract replay frames for valve-replay from an existing run's logs (read-only).
 
 Usage: python3 -I extract_frames.py <run>-...-diagnostics.log <run>-...-snapshots.jsonl > frames.jsonl
+       python3 -I extract_frames.py <ref-run>-...-diagnostics.log --structure-positions ValveReplayTool/structure-positions-6882.json > frames.jsonl
+       (observe-mode reference runs without snapshots: everything from N5_NATIVE_BRAIN_OBSERVE + N5_STRUCTURE_STATE)
 
 Native schedule: N5_NATIVE_BRAIN_OBSERVE rows when present (schedule, task, enemy, hp, maxHp), else
 N5_ZIPLINE_NATIVE rows (schedule, usingZipline; no task: re-selection = schedule change or new life).
@@ -20,6 +22,38 @@ def rows(path, names):
             if sp > 0 and line[:sp] in names:
                 try: yield line[:sp], json.loads(line[sp+1:])
                 except ValueError: pass
+
+def main_observe(diag, table):
+    """Reference runs (observe mode, no snapshots): positions and heroes from N5_NATIVE_BRAIN_OBSERVE itself; structures from
+    N5_STRUCTURE_STATE (team, role, lane, alive) placed by the static position table (INTERPRETED: same map, 6882)."""
+    pos_table = json.load(open(table))['positions']
+    struct, heroes, out = {}, {}, sys.stdout
+    for name, o in rows(diag, {'N5_STRUCTURE_STATE', 'N5_NATIVE_BRAIN_OBSERVE'}):
+        if name == 'N5_STRUCTURE_STATE':
+            struct[o['handle']] = o; continue
+        a = o['actor']
+        heroes[a] = [a, o.get('team'), bool(o.get('alive')), o.get('x'), o.get('y'), o.get('z')]
+        slots, structs = {}, []
+        for h, s in sorted(struct.items()):
+            key = f"{s['team']}|{s['role']}|{s.get('lane') if s['role'] in ('guardian', 'walker', 'barrack') else 0}"
+            plist = pos_table.get(key)
+            if not plist: continue
+            k = slots.get(key, 0); slots[key] = k + 1
+            p = plist[min(k, len(plist) - 1)]
+            structs.append([s['team'], s['role'], bool(s.get('alive', True)), p[0], p[1], p[2]])
+        e = o.get('enemy'); eh = heroes.get(e) if e else None
+        base = next((s for s in structs if s[0] == o.get('team') and s[1] == 'patron'), None)
+        x, y = o.get('x'), o.get('y')
+        f = {'actor': a, 'tick': o.get('tick', 0), 'time': o.get('clock') if o.get('clock') is not None else o.get('time', 0),
+             'team': o.get('team'), 'lane': o.get('lane'), 'alive': bool(o.get('alive')), 'health': o.get('hp', 0) or 0,
+             'maxHealth': o.get('maxHp') or o.get('hp') or 0, 'schedule': None if o.get('schedule') == 'SCHED_NONE' else o.get('schedule'),
+             'task': o.get('task'), 'enemy': e, 'enemyAlive': bool(eh[2]) if eh else e is not None, 'enemyIsPlayer': eh is not None,
+             'enemyPosition': eh[3:6] if eh else None, 'position': [x, y, o.get('z')] if x is not None else None,
+             'ownBase': base[3:6] if base else None, 'ownFront': None, 'usingZipline': None, 'inFountain': None,
+             'holdingIdol': None, 'gameState': None,
+             'distanceToHome2D': ((x - base[3]) ** 2 + (y - base[4]) ** 2) ** .5 if base and x is not None else None,
+             'source': name, 'structures': structs, 'heroes': list(heroes.values())}
+        out.write(json.dumps(f) + '\n')
 
 def main(diag, snaps):
     snap_t, snap = [], []
@@ -74,5 +108,6 @@ def main(diag, snaps):
         out.write(json.dumps(f) + '\n')
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3: sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) == 4 and sys.argv[2] == '--structure-positions': main_observe(sys.argv[1], sys.argv[3])
+    elif len(sys.argv) == 3: main(sys.argv[1], sys.argv[2])
+    else: sys.exit(__doc__)

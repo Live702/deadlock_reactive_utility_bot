@@ -10,6 +10,7 @@ The replay scores the replica against Valve's own recorded schedule picks withou
      1. `N5_NATIVE_BRAIN_OBSERVE`, which has a task index, for the reference runs;
      2. otherwise `N5_ZIPLINE_NATIVE`, which has the schedule only.
    - The enemy comes from `N5_NATIVE_TARGET_RECEIPT`. Health, position and the enemy hero's position come from the nearest snapshot.
+   - **Reference runs (observe mode, no snapshots):** `extract_frames.py <diag.log> --structure-positions ValveReplayTool/structure-positions-6882.json`. Positions, health and heroes come from `N5_NATIVE_BRAIN_OBSERVE`. Structures come from `N5_STRUCTURE_STATE` (team, role, lane, alive), placed by the static 6882 position table, which is built from run 106's snapshot. These are map entities, so it is INTERPRETED as the same map.
 2. **Replay:**
 
        dotnet run --project ValveReplayTool -- /var/tmp/runNNN-frames.jsonl /var/tmp/runNNN-replica.log [--difficulty Medium]
