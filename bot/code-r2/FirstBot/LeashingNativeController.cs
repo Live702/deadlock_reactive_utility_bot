@@ -24,6 +24,7 @@ internal static partial class LeashingNativeController
     // n4: E escape credit scaled to real threat (n2 20:12 condition a). Default OFF; OFF keeps the reviewed E credit.
     internal static readonly bool DangerRealThreatEnabled=Environment.GetEnvironmentVariable("N5_DANGER_REAL_THREAT")=="1";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
+    internal static readonly bool LaneEdgeWaveLineEnabled=Environment.GetEnvironmentVariable("N5_LANE_EDGE_WAVE_LINE")=="1";
     internal static readonly bool LaneTowerEdgeEnabled=Environment.GetEnvironmentVariable("N5_LANE_TOWER_EDGE")=="1";
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
@@ -284,6 +285,8 @@ internal static partial class LeashingNativeController
             if(clamped<rawProgress)
             {
                 var edge=lane.AtProgress(clamped,a.Team);if(a.Wave.HasValue)edge.Z=a.Wave.Value.Z;
+                // B N5_LANE_EDGE_WAVE_LINE: with our wave within 1,300 u of the untanked tower, stand on the tower->wave line.
+                if(LaneEdgeWaveLineEnabled&&WaveLineEdge(a,frame) is{} onLine)edge=onLine;
                 reference=PositionEstimate.From(edge,SourceId.Assessment,estimated:true);progress=Estimate.From(clamped,SourceId.Assessment);
                 if(GlobalVars.CurTime>=a.NextLaneEdgeReceipt){a.NextLaneEdgeReceipt=GlobalVars.CurTime+1;
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_LANE_TOWER_EDGE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,lane=a.Lane,rawProgress,clamped,moved=rawProgress-clamped,

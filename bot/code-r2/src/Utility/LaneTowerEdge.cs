@@ -11,6 +11,16 @@ public static class LaneTowerEdge
     // n8 6882 VData: Guardian m_flSightRangePlayers 1338.58; Walker initial player sight 1200 (m_flSightRangePlayers 944).
     public const float GuardianPlayerRange=1338.58f,WalkerPlayerRange=1200f,Margin=100f,Step=50f;
     public static float PlayerRange(bool walker)=>walker?WalkerPlayerRange:GuardianPlayerRange;
+    // B (n2 08:32): while our wave is within 1,300 u of an untanked tower, hold the edge ON THE WAVE'S LINE: the point on
+    // the ray from the tower through our wave's centre at the tower's player range + margin (directly behind the wave).
+    public const float WaveNearTower=1300f;
+    public static Vector3? OnWaveLine(Vector3 tower,Vector3 waveCentre,bool walker)
+    {
+        var d=new Vector2(waveCentre.X-tower.X,waveCentre.Y-tower.Y);
+        if(!float.IsFinite(d.X)||!float.IsFinite(d.Y)||d.Length()<1||d.Length()>WaveNearTower)return null;
+        var u=Vector2.Normalize(d)*(PlayerRange(walker)+Margin);
+        return new(tower.X+u.X,tower.Y+u.Y,waveCentre.Z);
+    }
     // Walk the progress back (toward our side) until the lane point is outside every untanked tower's range + margin.
     public static float Clamp(float progress,Func<float,Vector3> at,ReadOnlySpan<(Vector3 Position,bool Walker,bool Tanked)> towers,float minimumProgress=0)
     {
