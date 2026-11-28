@@ -1,0 +1,50 @@
+namespace Bot.Utility;
+
+// N5_ONE_VALUE_UNIT F5 + F6 (n2 rulings 21:14 conditions 6-8, 21:16, 21:19; n4 split 21:21). Fights and Walker defence
+// scored in the ONE value unit, OneValueUnitPolicy.Value (one W, no second calibration). Sources: n8 21:17
+// 2026.11.27-21.17_research_soul-values-per-source-6880.md; every undecoded value is a disclosed prior in
+// OneValueEngagements.Priors. Inputs are admitted facts only (legitimate-sight boundary, n8 18:57) or priors.
+public readonly record struct FightValueEstimate(float Value,float Gain,float Loss,float Bounty,float Share,float WinProbability,float ActionSeconds,int Participants);
+public static class OneValueEngagements
+{
+    public static class Priors
+    {
+        // Hero kill bounty (n8: min 200, max 2200 over 2400 s; the LINEAR ramp shape is read from names, not decoded
+        // = disclosed prior). The bounty is not exposed to an observer, so it is a prior, not an admitted fact.
+        public const float HeroBountyMinSouls=200,HeroBountyMaxSouls=2200,HeroBountyRampSeconds=2400;
+        // Per-participant share by participant count (n8, sourced). Participants = this bot + allies on the target.
+        public static readonly float[] HeroKillShares=[1.25f,.575f,.283f,.175f,.11f,.083f];
+        // Undecoded developer priors.
+        public const float UnknownEnemyHealthFraction=1; // an enemy whose HP is not admitted counts at full strength
+    }
+    // n2 21:16 denominator floor: no engagement shorter than HeroEncounterCost's minimum (1 s).
+    public const float MinimumActionSeconds=(float)HeroEncounterCost.MinimumEngagementSeconds;
+
+    public static float HeroBounty(double? matchSeconds)
+    {
+        float t=matchSeconds is{} s&&double.IsFinite(s)?(float)Math.Clamp(s,0,Priors.HeroBountyRampSeconds):0;
+        return Priors.HeroBountyMinSouls+(Priors.HeroBountyMaxSouls-Priors.HeroBountyMinSouls)*t/Priors.HeroBountyRampSeconds;
+    }
+    public static float KillShare(int participants)=>Priors.HeroKillShares[Math.Clamp(participants,1,Priors.HeroKillShares.Length)-1];
+    // P(win) from admitted health only: our side's summed HP fractions against theirs (unknown enemy HP = full).
+    public static float WinProbability(float ownHealthFraction,IReadOnlyList<float?> allyHealthFractions,IReadOnlyList<float?> enemyHealthFractions)
+    {
+        static float F(float? x,float unknown)=>x is{} v&&float.IsFinite(v)?Math.Clamp(v,0,1):unknown;
+        float us=F(ownHealthFraction,0);foreach(var x in allyHealthFractions)us+=F(x,0);
+        float them=0;foreach(var x in enemyHealthFractions)them+=F(x,Priors.UnknownEnemyHealthFraction);
+        return us+them<=0?0:us/(us+them);
+    }
+    // F5: V = W x bounty x share x P(win) / (travel + engagement) minus the real-threat loss
+    // (DangerRealThreatPolicy.Threat on the admitted incoming rate). Destination danger and health cost are applied
+    // by the Offer pipeline, not here. Sharing is the native kill-share table, so alliesOnIt is 0 in Value().
+    public static FightValueEstimate Fight(double? matchSeconds,int alliesOnTarget,float ownHealthFraction,IReadOnlyList<float?> allyHealthFractions,
+        IReadOnlyList<float?> enemyHealthFractions,float travelSeconds,double? engagementSeconds,float incomingLossFractionPerSecond,float threatWeight,float horizonSeconds)
+    {
+        int participants=1+Math.Max(0,alliesOnTarget);
+        float bounty=HeroBounty(matchSeconds),share=KillShare(participants),win=WinProbability(ownHealthFraction,allyHealthFractions,enemyHealthFractions);
+        float action=engagementSeconds is{} e&&double.IsFinite(e)&&e>0?MathF.Max(MinimumActionSeconds,(float)e):(float)HeroEncounterCost.DefaultEngagementSeconds;
+        float gain=OneValueUnitPolicy.Value(bounty*share*win,MathF.Max(0,float.IsFinite(travelSeconds)?travelSeconds:0),action);
+        float loss=DangerRealThreatPolicy.Threat(threatWeight,incomingLossFractionPerSecond,horizonSeconds);
+        return new(gain-loss,gain,loss,bounty,share,win,action,participants);
+    }
+}

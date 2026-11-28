@@ -43,7 +43,10 @@ public static class RoamingPolicy
         float health=Math.Clamp(o.OwnHealth/o.MaximumHealth,0,1);
         float risk=encounter is{} expected?expected/o.OwnHealth:0;
         // N5_ONE_VALUE_UNIT (F1): the shared souls-per-second value replaces basis x opportunity minus log travel.
-        float score=sharedValue is{} shared&&float.IsFinite(shared)?shared-risk*5-(1-health)*3:SharedScore(basis,c.Opportunity,c.TravelSeconds,risk,health);
+        // F5 (n6): a fight's shared value already carries its loss through the real-threat rule, so the legacy
+        // encounter risk term is not charged twice. HeroEncounterCost's projected-floor refusal above still applies.
+        bool lossInValue=c.Kind is RoamingOptionKind.JoinFight or RoamingOptionKind.Gank;
+        float score=sharedValue is{} shared&&float.IsFinite(shared)?shared-(lossInValue?0:risk*5)-(1-health)*3:SharedScore(basis,c.Opportunity,c.TravelSeconds,risk,health);
         return new(c,true,score,prior?"DeclaredOpportunityMinusTravelSurvivalAndHeroIncomingPrior":"DeclaredOpportunityMinusTravelAndSurvivalCost");
     }
 }
