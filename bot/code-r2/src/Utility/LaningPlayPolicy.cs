@@ -16,7 +16,12 @@ public readonly record struct DefendStructureInput(float OwnHealthFraction,Lanin
     IReadOnlyList<StructureAttacker> Attackers,float OwnDps,SafePositionKind Kind=SafePositionKind.Guardian,bool Shrine=false);
 public readonly record struct DefendAssessment(bool Eligible,float Score,uint Focus,float IncomingDps,string Reason);
 public readonly record struct LaningFightInput(float OwnHealthFraction,float? EnemyHealthFraction,bool EnemyInsideOwnStructureRange,
-    bool DestinationInsideEnemyStructureRange,LaningThreatPicture Heroes,float TravelSeconds);
+    bool DestinationInsideEnemyStructureRange,LaningThreatPicture Heroes,float TravelSeconds)
+{
+    // N5_FIGHT_COMMIT (J5): this actor is already fighting this enemy (same life). The "beatable" test then uses the
+    // stay band instead of the entry band; every safety exit is unchanged.
+    public bool Committed{get;init;}
+}
 public readonly record struct LaningAssessment(bool Eligible,float Score,string Reason);
 
 public static class LaningPlayPolicy
@@ -132,7 +137,9 @@ public static class LaningPlayPolicy
         =>float.IsFinite(bestWalkAway)?MathF.Max(score,bestWalkAway+DefendMargin):score;
 
     // ---- Fight an enemy I can beat (F; FAB ALWAYS) ----
-    public const float FightBasis=10f,DiverBonus=6f;
+    public const float FightBasis=10f,DiverBonus=6f,FightEnterRatio=.9f,FightStayRatio=1.1f;
+    // A committed fight remembers the enemy HP bar it saw this long (human-observable memory, not a hidden read).
+    public const float FightSightMemorySeconds=1f;
     public static LaningAssessment Fight(LaningFightInput x)
     {
         if(!float.IsFinite(x.OwnHealthFraction))return new(false,0,"OwnHealthUnknown");
@@ -141,9 +148,14 @@ public static class LaningPlayPolicy
         if(x.DestinationInsideEnemyStructureRange&&!x.EnemyInsideOwnStructureRange)return new(false,0,"WouldDiveEnemyStructure");
         if(!float.IsFinite(x.TravelSeconds)||x.TravelSeconds<0)return new(false,0,"InvalidTravel");
         bool diver=x.EnemyInsideOwnStructureRange&&x.OwnHealthFraction>=.25f;
-        bool weaker=x.EnemyHealthFraction is{} e&&float.IsFinite(e)&&e<x.OwnHealthFraction*.9f;
+        // Hysteresis (J5, run 106: 76% of fight exits were the option vanishing, not being outscored). Enter while the enemy
+        // is below 0.9 x our HP fraction; once committed, stay until it is at or above 1.1 x. Both bars fall mid-fight, so
+        // a single 0.9 threshold flickered plan to plan. The score is unchanged: one formula, only the open set is stickier.
+        float ratio=x.Committed?FightStayRatio:FightEnterRatio;
+        bool weaker=x.EnemyHealthFraction is{} e&&float.IsFinite(e)&&e<x.OwnHealthFraction*ratio;
         if(!diver&&!weaker)return new(false,0,x.EnemyHealthFraction is null?"EnemyHealthUnknown":"NotBeatable");
+        bool held=x.Committed&&!diver&&!(x.EnemyHealthFraction<x.OwnHealthFraction*FightEnterRatio);
         float score=FightBasis+(diver?DiverBonus:0)-MathF.Log(1+x.TravelSeconds)*.65f-(1-Math.Clamp(x.OwnHealthFraction,0,1))*3;
-        return new(true,score,diver?"DiverInsideOwnStructureRange":"EnemyWeaker");
+        return new(true,score,diver?"DiverInsideOwnStructureRange":held?"EnemyWeaker_CommittedStayBand":"EnemyWeaker");
     }
 }
