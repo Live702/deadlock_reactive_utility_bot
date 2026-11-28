@@ -7,6 +7,13 @@ using MetaBot.Decision.Scheduling;
 // usercmd PB route; see ValveAimMotor for the model and its sources. Default OFF; nothing changes without the flag.
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool BFireOnTargetEnabled=Environment.GetEnvironmentVariable("N5_B_FIRE_ON_TARGET")=="1";
+    // The target's horizontal half-width from its native collision bounds (public geometry); 0 = unknown -> Valve cone.
+    private static float BTargetRadius(uint focus)
+    {
+        if(focus==0||CBaseEntity.FromHandle(focus) is not{IsValid:true} t||t.Collision is not{IsValid:true} c)return 0;
+        var size=c.Maxs-c.Mins;float r=MathF.Min(size.X,size.Y)*.5f;return float.IsFinite(r)&&r>0?r:0;
+    }
     internal static readonly bool BAimEnabled=Environment.GetEnvironmentVariable("N5_B_AIM")=="1";
     static float EnvFloat(string name,float fallback)=>float.TryParse(Environment.GetEnvironmentVariable(name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v)?v:fallback;
     // Head chance and shot error are unauthored Valve difficulty values (n8: "UNKNOWN"); overridable without a rebuild.

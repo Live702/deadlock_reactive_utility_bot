@@ -33,7 +33,7 @@ public sealed record ValveAimProfile(float TurnRateDegrees=15,float YawRateMulti
 }
 // Target: the admitted target's origin and eye height (eye height 0 = use the origin, as for a point target).
 public readonly record struct ValveAimFrame(uint Focus,bool FocusIsHero,float Now,float Delta,Vector3 Eye,float NativePitch,float NativeYaw,
-    Vector3? TargetOrigin,float TargetEyeHeight,Vector3 TargetVelocity,bool FireRequested);
+    Vector3? TargetOrigin,float TargetEyeHeight,Vector3 TargetVelocity,bool FireRequested,float TargetRadius=0);
 // ErrorDegrees = the per-shot offset applied; ViewErrorDegrees = the 3-D angle between the OBSERVED native view and the
 // true aim point (NaN without a target).
 public readonly record struct ValveAimOutput(float Pitch,float Yaw,bool ReactionReady,bool AimAligned,string Phase,float ErrorDegrees,bool Head,Vector3 AimPoint,float ViewErrorDegrees=float.NaN);
@@ -98,7 +98,12 @@ public sealed class ValveAimMotor
             phase=!ready?"reaction":MathF.Abs(Wrap(desiredYaw-yaw))<=p.SettleDegrees?"tracking":"turning";
         }
         // Alignment is judged on the OBSERVED native view against the true aim point, never on the requested view.
-        bool aligned=ready&&Dot(f.NativePitch,f.NativeYaw,d)>=p.FireConeDot;
+        // N5_B_FIRE_ON_TARGET (TargetRadius > 0): fire only when the observed view is on the body, i.e. within the
+        // target's angular radius plus the settle tolerance. Valve's 0.9 cone (25.8 deg) let shots leave while the
+        // view was still turning (run 114: 34% world hits in the first 0.5 s after acquisition, 17% later).
+        bool aligned=ready&&(f.TargetRadius>0&&float.IsFinite(f.TargetRadius)
+            ?viewError<=MathF.Atan2(f.TargetRadius,d.Length())*180/MathF.PI+p.SettleDegrees
+            :Dot(f.NativePitch,f.NativeYaw,d)>=p.FireConeDot);
         trackedPitch=pitch;trackedYaw=yaw;
         return new(pitch,yaw,ready,aligned,phase,error,head,point,viewError);
     }

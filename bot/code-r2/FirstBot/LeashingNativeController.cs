@@ -498,10 +498,14 @@ internal static partial class LeashingNativeController
             if(lookAt==null&&a.Focus!=0&&a.Admitted.ContainsKey(a.Focus)&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} chosen&&
                 NativePlanningSight.TryBodyPoint(chosen,out var body))lookAt=body;
             bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
-                lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested));
+                lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested,BFireOnTargetEnabled?BTargetRadius(a.Focus):0));
             // No target, but the activity faces somewhere (camp inspection sweep, movement LOOK): the coupled motor's view
             // drives (run 113: under B the held no-focus yaw overrode the sweep, the camp out of FOV in 46% of near-camp rows).
-            if(bAim.Phase=="no-focus"&&intent.Face.HasValue&&motor.Phase!="invalid-own-frame")a.BAim.Follow(motor.Pitch,motor.Yaw);
+            // Pitch stays LEVEL with no target (run 114, n5: the no-focus view looked down 22% of the time, because facing
+            // points such as stand/goal points sit on the ground; Valve's run 105 no-enemy pitch is level, p50 -0.6).
+            // Yaw comes from the facing point; pitch is B's level-eased pitch.
+            if(bAim.Phase=="no-focus"&&intent.Face.HasValue&&motor.Phase!="invalid-own-frame")
+            {motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,motor.Yaw,motor.ReactionReady,motor.AimAligned,"b-facing-level");a.BAim.Follow(bAim.Pitch,motor.Yaw);}
             else if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
         }
         if(a.BAim!=null)BAimRerankGate(a);
