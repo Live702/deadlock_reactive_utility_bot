@@ -1,5 +1,5 @@
 using Bot.Contracts;
-using Bot.Replica;
+using Bot.Utility.ValveReplica;
 using Xunit;
 // One test per element of n8's 04:16 movement-executor description (section a), so each element is shown understood.
 public class ReplicaMovementTests

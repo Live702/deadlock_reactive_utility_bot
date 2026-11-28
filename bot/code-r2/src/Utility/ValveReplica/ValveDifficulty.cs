@@ -16,19 +16,37 @@ public sealed record ValveDifficulty(
     float SafetyDistanceBehindAllyCreeps, bool? FightMidboss, bool? FightForIdol,
     float HeavyMeleeChance, float? HeavyMeleeChanceInReload, float ParryChance, float ParryNoLosPenalty, float ParryChanceEscalation, float? ParryMeleeChargeDetectionPct)
 {
-    // Unauthored fields read by the loader; defaults not found (n8 02.50 "Unknown").
-    public float? EngageDistance {get;init;}
+    // Unauthored fields with their CBotDifficultyDefinition constructor defaults (n8 spec 3, 13:00, constructor 0x73c1c0).
+    public float? EngageDistance {get;init;}=1000;
+    public float? EngageDistanceLastHitMult {get;init;}=1;   // n8: "engage_*_mult 1"
+    public float EngageLaneSideDist {get;init;}=200;
+    public float EngagePlayerSideDist {get;init;}=200;
+    public float SafetyDistanceAwayFromTowerRange {get;init;}=1; // metres; consumer Unknown (n8 spec 3 note 1)
+    public float LaneChangeDuration {get;init;}=10;
+    public float ChooseLaneOnInterval {get;init;}=3;
+    public bool ChooseBalancedLanes {get;init;}=true;
+    public float MaxMeleeAttackMemory {get;init;}=20;
+    public float RollChance {get;init;}=.4f;
+    public float RollChanceLowHealthScale {get;init;}=1.6f;
+    public float LowHealth {get;init;}=20;                    // retreat spec (12:57), profile +0xfc
+    public float SafeSpotTargetRadius {get;init;}=6; // metres
+    public float SafeSpotSafetyRadius {get;init;}=7; // metres
+    public int SafeSpotSamplesMin {get;init;}=1;
+    public int SafeSpotSamplesMax {get;init;}=3;
+    public const float MetresToUnits=39.3701f;
+    public float SafetyDistanceBehindAllyCreepsUnits=>SafetyDistanceBehindAllyCreeps*MetresToUnits;
+    // Still UNKNOWN (no authored value, no constructor default found).
     public float? EngageLastHitThreshold {get;init;}
-    public float? EngageDistanceLastHitMult {get;init;}
     public float? AttackMissChance {get;init;}
     public float? AttackEnemiesInaccuracyScale {get;init;}
     public float? AttackEnemiesInaccuracyDistance {get;init;}
     public float? AttackEnemiesInaccuracyDistanceScale {get;init;}
     public float? AttackEnemiesInaccuracyThreatScale {get;init;}
+    public const float DefaultUseAbilityCooldown=1,DefaultMaxAttackerMemory=6;
 
     public static readonly ValveDifficulty Easy=new(ValveDifficultyLevel.Easy,10f,5,true,false,true,75,0,4,20,0,50,null,.5f,.5f,.5f,1,null,60,10,20,20,5,null,null,0,0,0,10f,.02f,0);
-    public static readonly ValveDifficulty Medium=new(ValveDifficultyLevel.Medium,3f,5,true,true,false,0,null,3,35,25,100,500,1,1,1,2,.02f,1,80,80,40,2,false,true,.1f,.5f,.1f,1f,.05f,null);
-    public static readonly ValveDifficulty Hard=new(ValveDifficultyLevel.Hard,null,1,true,true,false,0,null,2.5f,40,25,100,500,1,1.25f,1.25f,3,.05f,1,80,100,40,0,false,true,.1f,1,.2f,.5f,.2f,10);
+    public static readonly ValveDifficulty Medium=new(ValveDifficultyLevel.Medium,3f,5,true,true,false,0,DefaultMaxAttackerMemory,3,35,25,100,500,1,1,1,2,.02f,1,80,80,40,2,false,true,.1f,.5f,.1f,1f,.05f,null);
+    public static readonly ValveDifficulty Hard=new(ValveDifficultyLevel.Hard,DefaultUseAbilityCooldown,1,true,true,false,0,DefaultMaxAttackerMemory,2.5f,40,25,100,500,1,1.25f,1.25f,3,.05f,1,80,100,40,0,false,true,.1f,1,.2f,.5f,.2f,10);
     public static ValveDifficulty For(ValveDifficultyLevel l)=>l switch{ValveDifficultyLevel.Easy=>Easy,ValveDifficultyLevel.Medium=>Medium,ValveDifficultyLevel.Hard=>Hard,ValveDifficultyLevel.Guided=>Guided,_=>throw new ArgumentOutOfRangeException(nameof(l))};
     public static readonly ValveDifficulty Guided=new(ValveDifficultyLevel.Guided,20f,5,true,false,true,75,0,2,20,0,50,null,.5f,.5f,.5f,0,null,200,0,0,20,5,null,null,0,0,0,10f,.02f,0);
 }

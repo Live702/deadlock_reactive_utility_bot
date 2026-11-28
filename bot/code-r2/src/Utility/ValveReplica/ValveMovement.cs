@@ -1,6 +1,6 @@
 using Bot.Contracts;
 
-namespace Bot.Replica;
+namespace Bot.Utility.ValveReplica;
 
 // USER 12:52 ruling (root 2026.11.28-12.52_user-thinking_valve-brain-replica.md): a faithful homebrew replica of Valve's
 // bot brain, re-implemented from n8's written description (no code copied). This file is the movement executor, from

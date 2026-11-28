@@ -19,36 +19,6 @@ public static class ValveBrainData
     public const float SeenGracePeriod=1.75f;       // m_flSeenGracePeriod: candidates kept after sensing stops
     public static readonly float? MinAbilityAimTime=null;     // m_flMinAbilityAimTime: value Unknown
 }
-// Schedule vocabulary (n8 6872 classification: 17 SCHED_BOT_* names; n8 counts 16 on 6882, which one is absent is Unknown) as DATA only. Selection logic (the
-// SelectSchedule ladder) is n6's (n1 12:56 split). The run-106 tally gives the observed mix.
-public enum ValveSchedule
-{
-    Unknown=0, Idle, TestIdle, TestSchedule, FutureIdle, PushLane, AttackEnemy, DefendBase, DefendObjective, RetrieveIdol, ReturnIdol,
-    UseAbility, UseZiplineFromBase, Ziplining, RetreatZipline, RetreatWalk, MoveToLocation, TakeoverSupportAlly,
-    // Seen in the run-106 tally but not in the SCHED_BOT_* classification list.
-    ForcedGo, MoveWithoutGoal
-}
-public static class ValveSchedules
-{
-    public static string NativeName(ValveSchedule s)=>s switch
-    {
-        ValveSchedule.ForcedGo=>"FORCED_GO",ValveSchedule.MoveWithoutGoal=>"MOVE_WITHOUT_GOAL",ValveSchedule.Unknown=>"",
-        _=>"SCHED_BOT_"+string.Concat(s.ToString().Select((c,i)=>i>0&&char.IsUpper(c)?"_"+c:c.ToString())).ToUpperInvariant()
-    };
-    public static ValveSchedule FromNative(string? name)
-    {
-        if(string.IsNullOrEmpty(name))return ValveSchedule.Unknown;
-        foreach(var s in Enum.GetValues<ValveSchedule>())if(s!=ValveSchedule.Unknown&&(NativeName(s)==name||NativeName(s)=="SCHED_BOT_"+name))return s;
-        return ValveSchedule.Unknown;
-    }
-    // Run 106 native schedule tally (evidence/n7-brain-off-checklist/run106-native-schedule-tally.txt via n8 12:50).
-    public static readonly IReadOnlyDictionary<ValveSchedule,int> Run106Tally=new Dictionary<ValveSchedule,int>
-    {
-        [ValveSchedule.ForcedGo]=20598,[ValveSchedule.PushLane]=6335,[ValveSchedule.MoveWithoutGoal]=4079,[ValveSchedule.RetrieveIdol]=270,
-        [ValveSchedule.ReturnIdol]=212,[ValveSchedule.UseAbility]=199,[ValveSchedule.DefendBase]=102,[ValveSchedule.Ziplining]=98,
-        [ValveSchedule.RetreatZipline]=89,[ValveSchedule.Idle]=38,[ValveSchedule.UseZiplineFromBase]=33,[ValveSchedule.RetreatWalk]=24,
-    };
-}
 // The combat decision order (0x854260): the first step that acts wins the update; the gun is last, then movement.
 public enum ValveCombatStep { AbilityUse, Parry, Melee, Reload, Roll, GunAttack }
 public static class ValveCombatOrder

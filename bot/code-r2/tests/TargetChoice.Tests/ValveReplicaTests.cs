@@ -31,23 +31,29 @@ public class ValveReplicaTests
   var m=ValveDifficulty.Medium;
   Assert.Equal(3f,m.UseAbilityCooldown);Assert.Equal(100f,m.AuthoredShortLastHitThreshold);Assert.Equal(500f,m.AuthoredShortLastHitDistance);
   Assert.Equal(80f,m.AttemptSecureOrbPct);Assert.Equal(2f,m.SafetyDistanceBehindAllyCreeps);Assert.False(m.FightMidboss);Assert.True(m.FightForIdol);
-  Assert.Null(ValveDifficulty.Hard.UseAbilityCooldown);Assert.Equal(10f,ValveDifficulty.Hard.ParryMeleeChargeDetectionPct);Assert.Equal(1f,ValveDifficulty.Hard.HeavyMeleeChanceInReload);
-  Assert.Equal(0f,ValveDifficulty.Easy.MaxAttackerMemory);Assert.Null(m.MaxAttackerMemory);Assert.Equal(200f,ValveDifficulty.Guided.AttemptOrbStartTime);
+  Assert.Equal(1f,ValveDifficulty.Hard.UseAbilityCooldown);                              // constructor defaultAssert.Equal(10f,ValveDifficulty.Hard.ParryMeleeChargeDetectionPct);Assert.Equal(1f,ValveDifficulty.Hard.HeavyMeleeChanceInReload);
+  Assert.Equal(0f,ValveDifficulty.Easy.MaxAttackerMemory);Assert.Equal(6f,m.MaxAttackerMemory);Assert.Equal(6f,ValveDifficulty.Hard.MaxAttackerMemory);Assert.Equal(200f,ValveDifficulty.Guided.AttemptOrbStartTime);
   Assert.Equal(75f,ValveDifficulty.Easy.ReloadPct);Assert.Equal(ValveDifficultyLevel.Guided,ValveDifficulty.For(ValveDifficultyLevel.Guided).Level);
   foreach(var d in new[]{ValveDifficulty.Easy,m,ValveDifficulty.Hard,ValveDifficulty.Guided})
-  {Assert.Null(d.EngageDistance);Assert.Null(d.EngageLastHitThreshold);Assert.Null(d.EngageDistanceLastHitMult);Assert.Null(d.AttackMissChance);
+  {Assert.Equal(1000f,d.EngageDistance);Assert.Equal(1f,d.EngageDistanceLastHitMult);Assert.Equal(200f,d.EngageLaneSideDist);Assert.Equal(200f,d.EngagePlayerSideDist);
+   Assert.Equal(1f,d.SafetyDistanceAwayFromTowerRange);Assert.Equal(10f,d.LaneChangeDuration);Assert.Equal(3f,d.ChooseLaneOnInterval);Assert.True(d.ChooseBalancedLanes);
+   Assert.Equal(20f,d.MaxMeleeAttackMemory);Assert.Equal(.4f,d.RollChance);Assert.Equal(1.6f,d.RollChanceLowHealthScale);Assert.Equal(20f,d.LowHealth);
+   Assert.Equal(6f,d.SafeSpotTargetRadius);Assert.Equal(7f,d.SafeSpotSafetyRadius);Assert.Equal(1,d.SafeSpotSamplesMin);Assert.Equal(3,d.SafeSpotSamplesMax);
+   Assert.Null(d.EngageLastHitThreshold);Assert.Null(d.AttackMissChance);
    Assert.Null(d.AttackEnemiesInaccuracyScale);Assert.Null(d.AttackEnemiesInaccuracyDistance);Assert.Null(d.AttackEnemiesInaccuracyDistanceScale);Assert.Null(d.AttackEnemiesInaccuracyThreatScale);}
  }
  [Fact] public void ScheduleVocabularyRoundTrips()
  {
-  Assert.Equal("SCHED_BOT_PUSH_LANE",ValveSchedules.NativeName(ValveSchedule.PushLane));
-  Assert.Equal("SCHED_BOT_USE_ZIPLINE_FROM_BASE",ValveSchedules.NativeName(ValveSchedule.UseZiplineFromBase));
-  Assert.Equal("SCHED_BOT_TAKEOVER_SUPPORT_ALLY",ValveSchedules.NativeName(ValveSchedule.TakeoverSupportAlly));
+  Assert.Equal("SCHED_BOT_PUSH_LANE",ValveSchedules.NativeName(ValveSchedule.BotPushLane));
+  Assert.Equal("SCHED_BOT_USE_ZIPLINE_FROM_BASE",ValveSchedules.NativeName(ValveSchedule.BotUseZiplineFromBase));
+  Assert.Equal("SCHED_BOT_TAKEOVER_SUPPORT_ALLY",ValveSchedules.NativeName(ValveSchedule.BotTakeoverSupportAlly));
   // 17 SCHED_BOT_* names in the 6872 classification; n8 counts 16 on 6882 (which one is absent: Unknown).
   Assert.Equal(17,Enum.GetValues<ValveSchedule>().Count(s=>ValveSchedules.NativeName(s).StartsWith("SCHED_BOT_")));
-  foreach(var s in Enum.GetValues<ValveSchedule>())if(s!=ValveSchedule.Unknown)Assert.Equal(s,ValveSchedules.FromNative(ValveSchedules.NativeName(s)));
-  Assert.Equal(ValveSchedule.RetreatWalk,ValveSchedules.FromNative("RETREAT_WALK"));Assert.Equal(ValveSchedule.Unknown,ValveSchedules.FromNative("NOPE"));
-  Assert.Equal(20598,ValveSchedules.Run106Tally[ValveSchedule.ForcedGo]);Assert.Equal(6335,ValveSchedules.Run106Tally[ValveSchedule.PushLane]);Assert.Equal(12,ValveSchedules.Run106Tally.Count);
+  foreach(var s in Enum.GetValues<ValveSchedule>())if(s!=ValveSchedule.None)Assert.Equal(s,ValveSchedules.FromNative(ValveSchedules.NativeName(s)));
+  Assert.Equal(ValveSchedule.BotRetreatWalk,ValveSchedules.FromNative("RETREAT_WALK"));Assert.Equal(ValveSchedule.ForcedGo,ValveSchedules.FromNative("FORCED_GO"));
+  Assert.Equal(ValveSchedule.None,ValveSchedules.FromNative("NOPE"));
+  Assert.False(ValveSchedules.Tasks.ContainsKey(ValveSchedule.BotMoveToLocation));
+  Assert.Equal(20598,ValveSchedules.Run106Tally[ValveSchedule.ForcedGo]);Assert.Equal(6335,ValveSchedules.Run106Tally[ValveSchedule.BotPushLane]);Assert.Equal(12,ValveSchedules.Run106Tally.Count);
  }
  [Fact] public void CombatOrderFirstActingStepWins()
  {
@@ -58,7 +64,15 @@ public class ValveReplicaTests
  // ---- priority ----
  static ValveDifficulty Known=>ValveDifficulty.Medium with{EngageDistance=1000,EngageLastHitThreshold=100,EngageDistanceLastHitMult=2,MaxAttackerMemory=4};
  static ValvePriorityInput Hero(float hp,float d2)=>new(true,true,true,false,hp,d2,ValveTargetClass.Player,false,false,false,false,false,false,false,null,false,false,false);
- [Fact] public void PriorityUnknownDefaultsGiveNull()=>Assert.Null(ValvePriority.Score(Hero(50,0),ValveDifficulty.Medium));
+ // n2 13:02 re-check: with spec 3's defaults only engage_last_hit_threshold is still Unknown, so the score stays null.
+ [Fact] public void PriorityUnknownLastHitThresholdGivesNull()=>Assert.Null(ValvePriority.Score(Hero(50,0),ValveDifficulty.Medium));
+ [Fact] public void LiteralGateWithSpec3DefaultsIsHeroMultTimes1000()
+ {
+  var d=ValveDifficulty.Hard with{EngageLastHitThreshold=100};                         // R = 1.25 * 1000 * 1 = 1250 for a last-hit hero
+  Assert.True(ValvePriority.Score(Hero(100,1249f*1249f),d)>0);Assert.Equal(0,ValvePriority.Score(Hero(100,1251f*1251f),d));
+  Assert.Equal(0,ValvePriority.Score(Hero(101,1),d));                                    // above the threshold: R = 0 as read literally
+  Assert.Equal(196.85f,ValveDifficulty.Easy.SafetyDistanceBehindAllyCreepsUnits,2);Assert.Equal(0f,ValveDifficulty.Hard.SafetyDistanceBehindAllyCreepsUnits);
+ }
  [Fact] public void PriorityLiteralRangeGateZeroesNonLastHitAndNonHero()
  {
   Assert.Equal(0,ValvePriority.Score(Hero(500,1),Known));                                   // not last-hit: R=0

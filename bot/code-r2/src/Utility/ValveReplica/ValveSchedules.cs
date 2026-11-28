@@ -1,5 +1,5 @@
 namespace Bot.Utility.ValveReplica;
-// N5_VALVE_REPLICA, schedule layer (USER 12:52 ruling; n6). DATA re-described from n8's 6872 schedule classification
+// N5_VALVE_REPLICA schedule VOCABULARY (owner n4 per n2 13:02; first authored by n6). DATA re-described from n8's 6872 schedule classification
 // (2026.11.25-23.37_effort_native-bot-reuse/binary/schedule-classification-6872-n8/bot-schedule-registration-groups.json,
 // bot loader RVA 0x832360; generic loader 0x6e3360 adds FAIL / FORCED_GO). No decompiled code is copied: these are the
 // schedule names and their ordered task names, as data. 6882 confirmation of every list is pending n8.
@@ -13,7 +13,9 @@ public enum ValveSchedule
 {
     None, BotIdle, WaitForReevaluate, MoveWithoutGoal, BotAttackEnemy, BotUseAbility, BotDefendObjective, BotDefendBase,
     BotUseZiplineFromBase, BotZiplining, BotRetreatWalk, BotRetreatZipline, BotPushLane, BotRetrieveIdol, BotReturnIdol,
-    BotTakeoverSupportAlly, BotTestSchedule, BotTestIdle, Fail, ForcedGo
+    BotTakeoverSupportAlly, BotTestSchedule, BotTestIdle, Fail, ForcedGo,
+    // In the 6872 SCHED_BOT_* classification, task lists not decoded (n4): no entry in Tasks.
+    BotMoveToLocation, BotFutureIdle
 }
 public static class ValveSchedules
 {
@@ -47,5 +49,19 @@ public static class ValveSchedules
         ValveSchedule.WaitForReevaluate=>"SCHED_WAIT_FOR_REEVALUATE",ValveSchedule.MoveWithoutGoal=>"SCHED_MOVE_WITHOUT_GOAL",
         ValveSchedule.Fail=>"SCHED_FAIL",ValveSchedule.ForcedGo=>"SCHED_FORCED_GO",ValveSchedule.None=>"",
         _=>"SCHED_BOT_"+System.Text.RegularExpressions.Regex.Replace(s.ToString()[3..],"(?<=[a-z])(?=[A-Z])","_").ToUpperInvariant()
+    };
+    public static ValveSchedule FromNative(string? name)
+    {
+        if(string.IsNullOrEmpty(name))return ValveSchedule.None;
+        foreach(var s in Enum.GetValues<ValveSchedule>())
+            if(s!=ValveSchedule.None&&(NativeName(s)==name||NativeName(s)=="SCHED_BOT_"+name||NativeName(s)=="SCHED_"+name))return s;
+        return ValveSchedule.None;
+    }
+    // Run 106 native schedule tally (evidence/n7-brain-off-checklist/run106-native-schedule-tally.txt, via n8 12:50).
+    public static readonly IReadOnlyDictionary<ValveSchedule,int> Run106Tally=new Dictionary<ValveSchedule,int>
+    {
+        [ValveSchedule.ForcedGo]=20598,[ValveSchedule.BotPushLane]=6335,[ValveSchedule.MoveWithoutGoal]=4079,[ValveSchedule.BotRetrieveIdol]=270,
+        [ValveSchedule.BotReturnIdol]=212,[ValveSchedule.BotUseAbility]=199,[ValveSchedule.BotDefendBase]=102,[ValveSchedule.BotZiplining]=98,
+        [ValveSchedule.BotRetreatZipline]=89,[ValveSchedule.BotIdle]=38,[ValveSchedule.BotUseZiplineFromBase]=33,[ValveSchedule.BotRetreatWalk]=24,
     };
 }
