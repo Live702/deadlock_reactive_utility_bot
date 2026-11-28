@@ -24,11 +24,11 @@ public static class BaseAssaultPolicy
     // CurseExitDistance (H4, n8 16:53): the aoe_wave ring reaches 12 m = ~472 u in ~0.63 s; 472 + bot radius + margin.
     // The disc centre is UNKNOWN (shrine attack target or Patron); measured from the objective.
     public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=700,EvadeBonus=6,DefenderFocusBonus=2,DefendPitScore=16;
-    public const float BackdoorRange=1575,BackdoorPatronPenalty=4,BackdoorShrinePenalty=1.5f;
+    public const float BackdoorRange=1575,BackdoorPatronPenalty=4; // applies to the Patron and to shrines (H5)
     public const int ShrinesRequired=2,BlockingDefenders=2,PitDefendersWanted=2;
     public const string ShrinesFirst="ShrinesBeforePatron",StepOff="StepOffPlinthForCurseWave",ExitPit="ExitPitForCurseWave",
         OntoPlinth="MoveOntoShrinePlinth",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved",
-        EscortWave="EscortWaveIntoBaseBackdoorProtected";
+        EscortWave="EscortWaveIntoBaseBackdoorProtected",AwaitWave="AwaitWaveBackdoorProtected";
     // H-owned destinations bypass the wave staging (they are not lane approaches).
     public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth or EscortWave;
     public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
@@ -45,6 +45,9 @@ public static class BaseAssaultPolicy
         if(f.CurseWave&&(patron||shrine)&&Distance(self,target.Position)<=CurseExitDistance)
             return c with{Action=EndingAction.Approach,Destination=Away(target.Position,self,CurseExitDistance),Focus=default,RequestFire=false,
                 Score=c.Score+EvadeBonus,Reason=patron?ExitPit:StepOff};
+        // H5 (run 95: 0 own shrine damage; every sighting Damageable=false): shrines name backdoorprotectiontrigger
+        // (n8 entity dump), so without our troopers they are protected like the Patron: escort the wave in first.
+        if(shrine&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)return Escort(c,f,target);
         if(shrine&&Horizontal(self,target.Position)>PlinthRadius)
             return c with{Action=EndingAction.Approach,Destination=target.Position,Focus=default,RequestFire=false,Reason=OntoPlinth};
         // H3, native gate (n8): in phase 2 (PatronPit) >=2 qualified defenders zero Patron damage and 1 halves it.
@@ -53,15 +56,14 @@ public static class BaseAssaultPolicy
             return c with{Action=EndingAction.Attack,Focus=f.PitDefender,RequestFire=f.PitDefenderInRange,Score=c.Score+DefenderFocusBonus,
                 Reason=f.PitDefenders>=BlockingDefenders?FocusDefenders:FocusHalvingDefender};
         // H4 backdoor: no own trooper near the Patron -> escort the nearest own trooper in instead of firing.
-        if(patron&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)
-        {
-            var escort=Nearest(f.FriendlyTroopers,target.Position);
-            return c with{Action=EndingAction.Approach,Destination=escort??c.Destination,Focus=default,RequestFire=false,
-                Score=c.Score-BackdoorPatronPenalty,Reason=escort.HasValue?EscortWave:"AwaitWaveBackdoorProtected"};
-        }
-        // Shrines: whether they share the backdoor modifier is UNKNOWN (n8); a soft preference for our wave only.
-        if(shrine&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)return c with{Score=c.Score-BackdoorShrinePenalty};
+        if(patron&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)return Escort(c,f,target);
         return c;
+    }
+    private static EndingCandidate Escort(in EndingCandidate c,in BaseAssaultFacts f,in EndingObjective target)
+    {
+        var escort=Nearest(f.FriendlyTroopers,target.Position);
+        return c with{Action=EndingAction.Approach,Destination=escort??c.Destination,Focus=default,RequestFire=false,
+            Score=c.Score-BackdoorPatronPenalty,Reason=escort.HasValue?EscortWave:AwaitWave};
     }
     // Defenders: keep two bots in our Patron's pit. alliesInPit counts allies (self included when
     // in the pit); rank is self's 0-based order by distance among allies outside the pit.

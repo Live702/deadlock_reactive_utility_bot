@@ -14,6 +14,8 @@ public sealed record EndingObjectiveObservation(int? Phase,int? AliveState,bool?
 {
     // Fix H: Patron seen in the cast delay of citadel_ability_tier3boss_aoe_wave (best curse-wave match; unverified on 6880).
     public bool? CurseWaveCasting {get;init;}
+    // H5: why the objective reads not damageable (invulnerable / bulletInvulnerable / inactive / destroyed / noHealth); null when damageable or unknown.
+    public string? NotDamageableCause {get;init;}
 }
 public sealed record RuneAvailability(bool? Active,bool? Interactive);
 public sealed record ObservedEntity

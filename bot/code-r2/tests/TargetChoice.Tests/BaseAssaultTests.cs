@@ -55,11 +55,13 @@ public class BaseAssaultTests
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F() with{FriendlyTroopers=null});Assert.Equal("AwaitWaveBackdoorProtected",c.Reason);Assert.False(c.RequestFire);}
  [Fact] public void PitDefendersAreStillAttackedUnderBackdoor()
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:2,wave:false));Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);}
- [Fact] public void ShrineWithoutOurWaveIsStillAttackedButLessPreferred()
+ // H5, run 95: shrines name backdoorprotectiontrigger and read Damageable=false without our troopers.
+ [Fact] public void ShrineWithoutOurWaveEscortsTheWaveFirst()
  {
-  var with=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F());
-  var without=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F(wave:false));
-  Assert.True(without.RequestFire);Assert.True(without.Score<with.Score);
+  var without=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F(wave:false));
+  Assert.Equal(BaseAssaultPolicy.EscortWave,without.Reason);Assert.False(without.RequestFire);Assert.Equal(5000,without.Destination.X,1);
+  Assert.Equal(BaseAssaultPolicy.OntoPlinth,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F()).Reason);
+  Assert.True(BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F()).RequestFire);
  }
  [Fact] public void TrooperCountUsesHorizontalBackdoorRange()
  {Assert.Equal(1,BaseAssaultPolicy.TroopersWithin([new(1500,0,900),new(1700,0,0)],new(0,0,0),BaseAssaultPolicy.BackdoorRange));}

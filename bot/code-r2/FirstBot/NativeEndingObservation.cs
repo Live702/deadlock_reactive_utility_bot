@@ -22,12 +22,14 @@ internal static class NativeEndingObservation
     {
         if(!Enabled||evidence.State!=Visibility.Visible||!evidence.SelfLineOfFire
             ||!evidence.Fields.HasFlag(PolicyField.EndingObjective))return fact;
-        bool? damageable=null,pit=null,midWindow=null,curse=null;int? phase=null,state=null;bool transitioning=false;
+        bool? damageable=null,pit=null,midWindow=null,curse=null;int? phase=null,state=null;bool transitioning=false;string? cause=null;
         try
         {
             if(entity.ModifierProp is{} modifiers)
-                damageable=!modifiers.HasModifierState(EModifierState.Invulnerable)
-                    &&!modifiers.HasModifierState(EModifierState.BulletInvulnerable);
+            {
+                bool invulnerable=modifiers.HasModifierState(EModifierState.Invulnerable),bullet=modifiers.HasModifierState(EModifierState.BulletInvulnerable);
+                damageable=!invulnerable&&!bullet;cause=invulnerable?"invulnerable":bullet?"bulletInvulnerable":null;
+            }
             if(LeashingNativeController.MidBossOptionEnabled&&entity.Schema is Schema.CNPC_MidBoss mid)
             {
                 var bossModifiers=entity.ModifierProp;
@@ -50,8 +52,9 @@ internal static class NativeEndingObservation
                 int health=shrine.m_nBuildingHealth;bool destroyed=shrine.m_bDestroyed;
                 fact=fact with{Alive=destroyed?false:health>0?true:null,VisibleHealth=health};
                 damageable=damageable is{} canDamage?canDamage&&shrine.m_bActive&&!destroyed&&health>0:null;
+                cause??=destroyed?"destroyed":health<=0?"noHealth":!shrine.m_bActive?"inactive":null;
             }
-            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit,midWindow){CurseWaveCasting=curse}};
+            return fact with{EndingObjective=new(phase,state,damageable,transitioning,pit,midWindow){CurseWaveCasting=curse,NotDamageableCause=damageable==false?cause:null}};
         }
         catch(Exception error)
         {
