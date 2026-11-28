@@ -8,6 +8,17 @@ internal static class TeamKnowledge
     private static readonly Dictionary<(uint Actor,uint Target),Transmission> Transmit=new();
     private static readonly Dictionary<uint,float> Tracked=new();
     private static CBaseEntity[] Allies=[];
+    // N5_TEAM_VISION_NATIVE (default OFF): troopers do not reveal; structures sense at native radii; damage reveals.
+    internal static readonly bool NativeVisionEnabled=Environment.GetEnvironmentVariable("N5_TEAM_VISION_NATIVE")=="1";
+    private sealed record StructureSample(uint Handle,int Team,Vector3 Position,string Role);
+    private static StructureSample[] StructureSamples=[];
+    private static readonly Dictionary<(int Team,uint Attacker),float> DamageReveals=new();
+    // Called from the native pre-damage hook: an enemy hero that hit one of team T's heroes or structures.
+    internal static void RecordDamageReveal(int victimTeam,CBaseEntity? attacker)
+    {
+        if(!NativeVisionEnabled||attacker is not{IsValid:true}||!attacker.Is<CCitadelPlayerPawn>()||attacker.TeamNum==victimTeam||victimTeam is not(2 or 3))return;
+        DamageReveals[(victimTeam,attacker.EntityHandle)]=GlobalVars.CurTime;
+    }
     private static float _alliesAt=-1;
     private sealed record AllySample(CBaseEntity Entity,int Team,Vector3 Position);
     private static AllySample[] AllySamples=[];private static int _observerTick=-1;
@@ -132,7 +143,19 @@ internal static class TeamKnowledge
         unknown=self.State==Visibility.Unknown;
         if(now<_alliesAt || now-_alliesAt>.2f)
         {
-            Allies=Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().Concat(Entities.ByClass<CNPC_Trooper>()).ToArray();
+            Allies=NativeVisionEnabled
+                // n8 18:57: lane troopers do NOT reveal.
+                ?Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().ToArray()
+                :Entities.ByClass<CCitadelPlayerPawn>().Cast<CBaseEntity>().Concat(Entities.ByClass<CNPC_Trooper>()).ToArray();
+            if(NativeVisionEnabled)
+            {
+                var list=new List<StructureSample>();
+                // Existing structure inventory (categories 0 Guardian, 1 Walker, 3 Patron); no new entity scan.
+                foreach(var (category,role) in new[]{(0,"guardian"),(1,"walker"),(3,"patron")})
+                    foreach(var e in StructureIdentityInventory.For(category))if(e.IsValid&&e.IsAlive)list.Add(new(e.EntityHandle,e.TeamNum,e.Position,role));
+                StructureSamples=list.ToArray();
+                foreach(var stale in DamageReveals.Where(x=>now-x.Value>Bot.Perception.NativeTeamVision.DamageRevealSeconds*4).Select(x=>x.Key).ToArray())DamageReveals.Remove(stale);
+            }
             _alliesAt=now;_observerTick=-1;
         }
         // Cache producer-side native ally facts only within this exact simulation tick.
@@ -155,6 +178,15 @@ internal static class TeamKnowledge
             unknown|=result.State==Visibility.Unknown;
         }
         if(possible.Length>MaximumAlliesPerTarget){unknown=true;RecordTargetIssue(TargetIssue.ObserverLimit);}
+        if(NativeVisionEnabled)
+        {
+            // Damage reveal (n8: 1-2 s), then structure sensing at native radii (radius-only; LOS not decoded).
+            if(DamageReveals.TryGetValue((team,entity.EntityHandle),out float hitAt)&&Bot.Perception.NativeTeamVision.DamageRevealed(hitAt,now))
+                return new(Visibility.Visible,now,"native damage reveal: hit our hero or structure within 1.5 s",PolicyFields.Seen,Observer:null);
+            foreach(var s in StructureSamples)
+                if(s.Team==team&&Bot.Perception.NativeTeamVision.StructureSenses(s.Role,Vector3.Distance(s.Position,targetPoint)))
+                    return new(Visibility.Visible,now,"native structure sensing: our "+s.Role+" within its radius",PolicyFields.Seen,Observer:s.Handle);
+        }
         return new(unknown?Visibility.Unknown:Visibility.Hidden,now,"team-shared LOS union, developer default; no admitting observer; coverage bounded");
     }
 }

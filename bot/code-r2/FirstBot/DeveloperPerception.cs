@@ -12,7 +12,8 @@ internal static class DeveloperPerception
     private static float? ReadFov()
     {
         var configured=Environment.GetEnvironmentVariable("N5_DEV_FOV");
-        if(configured==null)return 120f;
+        // N5_TEAM_VISION_NATIVE: the native hero cone is about 162 degrees (n8); an explicit N5_DEV_FOV still wins.
+        if(configured==null)return Environment.GetEnvironmentVariable("N5_TEAM_VISION_NATIVE")=="1"?Bot.Perception.NativeTeamVision.HeroConeDegrees:120f;
         return float.TryParse(configured,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var value) && float.IsFinite(value) && value>0 && value<=360?value:null;
     }
     internal static bool Enabled=>_enabledOverride??InitiallyEnabled;
