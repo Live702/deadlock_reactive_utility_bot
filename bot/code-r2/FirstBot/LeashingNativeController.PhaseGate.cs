@@ -40,12 +40,12 @@ internal static partial class LeashingNativeController
         float? lag=a.Front.TryValue(out float f)?f-laneGeometry.ProjectXY(pawn.Position,a.Team).Progress:null;
         var allies=frame.AdmittedEntities.Where(e=>e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
         float? near=allies.Length>0?allies.Min(e=>Vector3.Distance(pawn.Position,e.Position)):null;
-        float? lead=null;int? ownFarm=frame.Self.Hero?.Farm.NetWorth;
+        float? lead=null;int? ownFarm=AdmittedNetWorth(frame.Self);
         bool? strong=false,unseen=null;
         foreach(var e in frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true))
         {
             float distance=Vector3.Distance(pawn.Position,e.Position);
-            float? ratio=ownFarm is>0&&e.Hero?.Farm.NetWorth is{} farm?(float)farm/ownFarm.Value-1:null;
+            float? ratio=ownFarm is>0&&AdmittedNetWorth(e) is{} farm?(float)farm/ownFarm.Value-1:null;
             if(ratio is{} value)lead=Math.Max(lead??0,value);
             bool fresh=e.EvidenceAt is{} seen&&frame.Time>=seen&&frame.Time-seen<=.25f;
             if(ratio is>.3f&&distance<=a.Range)strong=true;

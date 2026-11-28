@@ -16,7 +16,13 @@ internal static partial class LeashingNativeController
     internal static readonly bool DangerOptionSpecificEnabled=Environment.GetEnvironmentVariable("N5_DANGER_OPTION_SPECIFIC")=="1";
     internal static readonly bool LaningPlayEnabled=Environment.GetEnvironmentVariable("N5_LANING_PLAY")=="1";
     private const float LaningHeroRadius=1300f,TrooperAttackReach=700f,HeroAttackReach=1300f,WaveSafeRadius=600f;
-    private sealed class LaningPlayState{public PolicyFrame? Frame;public bool Contested;}
+    // Plain-data copy of our structures, taken INSIDE the leash-plan lease (SnapshotLaningPlay). No perception
+    // view is retained past its lease: run 92 logged 29M read-after-completed-lease rows when a PolicyFrame was kept
+    // here and read by the next decision's ChoosePoint.
+    private readonly record struct OwnStructureSnap(SafePositionKind Kind,Vector3 Position,float Range,int? Lane,float? HealthFraction);
+    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;}
+    // The hot-stove reaction rescored copied points between plans; it may reuse a snapshot this young (seconds).
+    private const float LaningSnapshotMaxAge=1f;
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,LaningPlayState> LaningStates=new();
 
     private static SafePositionKind? OwnKind(string? role)=>role switch
@@ -31,14 +37,13 @@ internal static partial class LeashingNativeController
         =>lane is not{} l||!LaneGeometryCatalog.Current.TryGetValue(l,out var path)||path.ProjectXY(point,a.Team).Progress<=path.ProjectXY(anchor,a.Team).Progress+100;
 
     // USER: model safety as safe positions. Our wave is one; a fairly healthy own structure is safer.
-    private static SafePosition[] SafePositions(Actor a,PolicyFrame frame,Vector3 point)
+    private static OwnStructureSnap Snap(ObservedEntity e)=>new(OwnKind(e.StructureRole)!.Value,e.Position,RangeOf(e),e.Lane,e.VisibleHealthFraction);
+    private static SafePosition[] SafePositions(Actor a,PolicyFrame frame,Vector3 point)=>SafePositions(a,OwnStructures(a,frame).Select(Snap).ToArray(),point);
+    private static SafePosition[] SafePositions(Actor a,OwnStructureSnap[] structures,Vector3 point)
     {
-        var list=new List<SafePosition>(6);
-        foreach(var e in OwnStructures(a,frame))
-        {
-            var kind=OwnKind(e.StructureRole)!.Value;
-            list.Add(new(kind,Vector3.Distance(point,e.Position),RangeOf(e),kind==SafePositionKind.BaseStructure||BehindAlong(a,e.Lane,point,e.Position),e.VisibleHealthFraction));
-        }
+        var list=new List<SafePosition>(structures.Length+1);
+        foreach(var e in structures)
+            list.Add(new(e.Kind,Vector3.Distance(point,e.Position),e.Range,e.Kind==SafePositionKind.BaseStructure||BehindAlong(a,e.Lane,point,e.Position),e.HealthFraction));
         if(a.Wave.HasValue)list.Add(new(SafePositionKind.Wave,Vector3.Distance(point,a.Wave.Value),WaveSafeRadius,BehindAlong(a,a.Lane,point,a.Wave.Value),null));
         return list.ToArray();
     }
@@ -63,13 +68,17 @@ internal static partial class LeashingNativeController
         }
         return list;
     }
+    // Hero is projected only with ScoreboardFarm AND HeroResources; check the (unaudited) field mask first so an
+    // entity that lacks them is not read (each such read logs an unadmitted-field violation and yields null anyway).
+    internal static int? AdmittedNetWorth(ObservedEntity e)
+        =>e.Fields.HasFlag(PolicyField.ScoreboardFarm)&&e.Fields.HasFlag(PolicyField.HeroResources)?e.Hero?.Farm.NetWorth:null;
     private static LaningThreatPicture HeroPicture(Actor a,PolicyFrame frame,Vector3 point,float hpFraction)
     {
-        int? ownFarm=frame.Self.Hero?.Farm.NetWorth;int enemies=0,allies=0;bool stronger=false;
+        int? ownFarm=AdmittedNetWorth(frame.Self);int enemies=0,allies=0;bool stronger=false;
         foreach(var e in frame.AdmittedEntities)
         {
             if(e.Alive!=true||Vector3.Distance(e.Position,point)>LaningHeroRadius)continue;
-            if(e.Kind=="EnemyHero"){enemies++;if(ownFarm is>0&&e.Hero?.Farm.NetWorth is{} farm&&farm>ownFarm.Value*1.3f)stronger=true;}
+            if(e.Kind=="EnemyHero"){enemies++;if(ownFarm is>0&&AdmittedNetWorth(e) is{} farm&&farm>ownFarm.Value*1.3f)stronger=true;}
             else if(e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Handle!=a.Handle)allies++;
         }
         return new(hpFraction,enemies,allies,stronger);
@@ -79,14 +88,24 @@ internal static partial class LeashingNativeController
     // Safe-position bonus for a candidate point (used by ChoosePoint). Zero when the flag is off.
     private static float LaningPositionBonus(Actor a,Vector3 point)
     {
-        if(!LaningPlayEnabled||!LaningStates.TryGetValue(a,out var state)||state.Frame is not{} frame)return 0;
-        return LaningPlayPolicy.PositionBonus(SafePositions(a,frame,point),state.Contested);
+        if(!LaningPlayEnabled||!LaningStates.TryGetValue(a,out var state)||!(GlobalVars.CurTime-state.Time is>=0 and<=LaningSnapshotMaxAge))return 0;
+        return LaningPlayPolicy.PositionBonus(SafePositions(a,state.Structures,point),state.Contested);
+    }
+    // Called in Plan right after admission, before any ChoosePoint, while the leash-plan lease is live.
+    private static void SnapshotLaningPlay(Actor a,PolicyFrame frame,Vector3 self)
+    {
+        if(!LaningPlayEnabled)return;
+        var state=LaningStates.GetValue(a,_=>new());var own=OwnStructures(a,frame).ToArray();
+        state.Structures=own.Select(Snap).ToArray();state.Time=GlobalVars.CurTime;
+        // Contested: an enemy is on one of our structures that we stand near, or an enemy hero dives inside its range.
+        state.Contested=own.Any(s=>Near(a,self,s)&&Attackers(a,frame,s).Count>0)||
+            frame.AdmittedEntities.Any(x=>x.Kind=="EnemyHero"&&x.Alive==true&&own.Any(s=>Vector3.Distance(x.Position,s.Position)<=RangeOf(s)));
     }
 
     static void CollectLaningPlayCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
         if(!LaningPlayEnabled)return;
-        var state=LaningStates.GetValue(a,_=>new());var self=frame.Self.Position;state.Frame=frame;state.Contested=false;
+        var self=frame.Self.Position;
         if(!PhaseGateEnabled||a.PhaseDecision is null||!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max)||max<=0)return;
         float fraction=hp/max;int id=900;
         // Structure defence is an objective like any other: reduce the DPS our structure takes. Base defence
@@ -97,7 +116,6 @@ internal static partial class LeashingNativeController
             var kind=OwnKind(s.StructureRole)!.Value;float distance=Vector3.Distance(self,s.Position);
             if(!LaningPlayPolicy.Answers(kind,distance,RangeOf(s)))continue;
             var attackers=Attackers(a,frame,s);if(attackers.Count==0)continue;
-            if(distance<=RangeOf(s)+LaningPlayPolicy.JustBehindRadius*2)state.Contested=true;
             bool shrine=s.StructureRole=="shrine";
             var assessed=LaningPlayPolicy.DefendStructure(new(fraction,HeroPicture(a,frame,s.Position,fraction),s.VisibleHealthFraction,attackers,a.Dps,kind,shrine));
             EvidenceJournalWorker.EnqueueDiagnostic("N5_LANING_DEFEND",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,structure=s.Handle,role=s.StructureRole,distance,structureHealth=s.VisibleHealthFraction,
@@ -128,7 +146,7 @@ internal static partial class LeashingNativeController
             bool enemyTower=frame.AdmittedEntities.Any(x=>x.Kind=="Structure"&&x.Team!=a.Team&&x.Alive==true&&Vector3.Distance(x.Position,point)<=RangeOf(x));
             var assessed=LaningPlayPolicy.Fight(new(fraction,enemy.VisibleHealthFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior));
             if(!assessed.Eligible)continue;
-            if(diver){state.Contested=true;Scheduler.MarkDirty(a.Handle,DirtyReason.Admission,GlobalVars.TickCount);} // punish a diver promptly
+            if(diver){Scheduler.MarkDirty(a.Handle,DirtyReason.Admission,GlobalVars.TickCount);} // punish a diver promptly
             a.Snaps++;if(Nav.GetNearestPoint(point,maxDistance:250,hull:0) is not{} snapped)continue;
             var choice=new PositionChoice(true,++id,PositionEstimate.From(snapped,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
             OfferPhasePlan(a,new(PhaseOption.FightWinnable,ActivityKind.FightHero,choice,enemy.Handle,true,assessed.Score,assessed.Reason,id),null,UtilityWinnerLabel.Phase(PhaseOption.FightWinnable));
