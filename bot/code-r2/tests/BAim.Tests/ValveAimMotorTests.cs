@@ -70,6 +70,25 @@ public class ValveAimMotorTests
   Assert.False(m.Apply(body with{NativeYaw=1.6f,Now=1/64f}).AimAligned);                       // off the body: hold fire
   Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(body with{NativeYaw=20,TargetRadius=0}).AimAligned); // no radius: Valve cone
  }
+ // Run 115: the gate refused our own +/-3 deg shot offset on heroes (Alignment view error p50 2.81 deg).
+ [Fact] public void FireOnTargetAcceptsTheDeliberateShotOffset()
+ {
+  float down=MathF.Atan2(64,1000)*180/MathF.PI;
+  var m=new ValveAimMotor(new(ShotErrorDegrees:3),9);
+  var f=new ValveAimFrame(7,true,10,1/64f,Eye,down,0,Ahead,0,default,true,TargetRadius:16,ShotIntervalSeconds:.1f); // body 0.92 deg at 1000 u; 10 shots/s
+  float y=0,p=down;int aligned=0,offBody=0;
+  for(int i=0;i<128;i++)
+  {
+   var o=m.Apply(f with{Now=10+i/64f,NativeYaw=y,NativePitch=p});y=o.Yaw;p=o.Pitch;
+   if(i>=64){if(o.AimAligned)aligned++;if(MathF.Abs(o.ErrorDegrees)>1.42f)offBody++;}
+  }
+  Assert.True(offBody>0);                 // the deliberate offset often leaves the body...
+  Assert.True(aligned>=48);               // ...yet the gate fires on most settled ticks (was refused in run 115)
+  int rolls=0;float last=float.NaN;var r=new ValveAimMotor(new(ShotErrorDegrees:3),9);y=0;p=down;
+  for(int i=0;i<64;i++){var o=r.Apply(f with{Now=20+i/64f,NativeYaw=y,NativePitch=p});y=o.Yaw;p=o.Pitch;if(o.ErrorDegrees!=last)rolls++;last=o.ErrorDegrees;}
+  Assert.InRange(rolls,1,11);             // at most one offset per 0.1 s shot, never per tick
+  Assert.False(m.Apply(f with{Now=12,NativeYaw=y+10,NativePitch=p}).AimAligned); // still turning: no fire
+ }
  [Fact] public void NonHeroTargetsHaveNoReaction()
   =>Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(10,0,Ahead,hero:false)).ReactionReady);
  [Fact] public void YawTurnIsCappedAtTenTimesTurnRatePerSecond()
