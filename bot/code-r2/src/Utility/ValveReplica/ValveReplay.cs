@@ -32,7 +32,14 @@ public sealed record ValveReplayFrame
     public int? GameState{get;init;}
     public float? DistanceToHome2D{get;init;}
     public string? Source{get;init;}             // provenance note from the extractor
+    // DEFEND_BASE hosting (n6): our team's heroes and the enemy units (heroes + troopers) from the nearest snapshot.
+    // Offline logs carry no sight, so the census is Valve's OMNISCIENT read (labelled in the row).
+    public ValveReplayUnit[]? OwnHeroes{get;init;}
+    public ValveReplayUnit[]? EnemyUnits{get;init;}
+    public bool? LaneGoal{get;init;}             // n7's lane-goal hosting, when present
+    public int? LaneMode{get;init;}
 }
+public sealed record ValveReplayUnit{public ulong Id{get;init;}public float X{get;init;}public float Y{get;init;}public float Z{get;init;}public bool Alive{get;init;}}
 public sealed record ValveReplayRow
 {
     public uint Actor{get;init;} public uint Life{get;init;} public int Tick{get;init;} public double Time{get;init;}
@@ -46,6 +53,7 @@ public sealed record ValveReplayRow
     public uint? ReplicaEnemy{get;init;} public string? ReplicaEnemyReason{get;init;}
     public bool? ReplicaRetreat{get;init;} public string? ReplicaRetreatReason{get;init;}
     public bool Excluded{get;init;} public string? ExcludedReason{get;init;}
+    public int? DefendThreats{get;init;} public int? DefendRank{get;init;} public string? DefendCensus{get;init;}
     public bool Replay{get;init;}=true; public bool ObserveOnly{get;init;}=true; public int Commands{get;init;}
     public string? Source{get;init;}
 }
@@ -64,8 +72,10 @@ public static class ValveReplay
             bool excluded=f.Schedule is not null&&NotValveChoice.Contains(f.Schedule);
             // Re-selection follows the live rule; an excluded schedule still updates the sampler so the next Valve pick counts.
             bool reselect=sampler.Reselected(f.Actor,life,f.Schedule,f.Task)&&!excluded;
+            var defend=DefendBase(f);
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain,f.UsingZipline,f.HoldingIdol,f.DistanceToHome2D,
-                f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront));
+                f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
+                {DefendBase=defend?.Defends,LaneGoal=f.LaneGoal,LaneMode=f.LaneMode};
             var sh=ValveShadow.Think(d,o);
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
@@ -78,8 +88,19 @@ public static class ValveReplay
                 ReplicaEnemy=sh.ReplicaEnemy,ReplicaEnemyReason=sh.ReplicaEnemyReason,
                 ReplicaRetreat=sh.Retreat.Retreat,ReplicaRetreatReason=sh.Retreat.Reason,
                 Excluded=excluded,ExcludedReason=excluded?"NotValveChoice:"+f.Schedule:null,Source=f.Source,
+                DefendThreats=defend?.Threats,DefendRank=defend?.Rank,DefendCensus=defend is null?null:"omniscient-offline (no sight in logs)",
             };
         }
+    }
+    // DEFEND_BASE from the frame (null when the frame lacks the census, so rule 10 stays Unknown / assumed). The angle draw
+    // uses a fixed stream (only Defends / Threats / Rank are consumed here). SafeSpot is identity offline.
+    sealed class Zero:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
+    public static ValveDefendDispatch? DefendBase(ValveReplayFrame f)
+    {
+        if(f.OwnHeroes is null||f.EnemyUnits is null||V(f.OwnBase) is not{} b)return null;
+        var enemies=f.EnemyUnits.Select(u=>new ValveEnemyUnit(new(u.X,u.Y,u.Z),u.Alive,null)).ToList();
+        var ours=f.OwnHeroes.Select(h=>new ValveAlly(h.Id,new(h.X,h.Y,h.Z),h.Alive)).ToList();
+        return ValveDefendDispatcher.Dispatch(b,enemies,ours,f.Actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK); // the faithful default (n2 14:06), explicit
     }
     public static ValveShadowRow ToScoreRow(ValveReplayRow r)
         =>new(r.Actor,r.Life,r.Excluded?null:r.Schedule,r.Task,r.Reselect,r.ReplicaSchedule,r.ReplicaRule,r.ReplicaScheduleAssumed,r.ReplicaRuleAssumed,r.ReplicaScheduleAssumedThink);

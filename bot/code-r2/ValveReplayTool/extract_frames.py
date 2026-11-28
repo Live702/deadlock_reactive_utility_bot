@@ -27,11 +27,13 @@ def main(diag, snaps):
             except (ValueError, KeyError): continue
             heroes = {h['handle']: h for h in o.get('heroes', [])}
             patrons = {s['team']: s['position'] for s in o.get('structures', []) if s.get('role') == 'patron'}
-            snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons))
+            # n6 (DEFEND_BASE hosting): troopers by team, for the enemy-unit census; matchState for rule 3.
+            troops = [t for t in o.get('trooperEntities', []) if not t.get('dormant')]
+            snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons, troops, o.get('matchState')))
     def at(t):
         i = bisect.bisect_left(snap_t, t)
         if i == len(snap_t) or i > 0 and t - snap_t[i-1] <= snap_t[i] - t: i -= 1
-        return snap[i] if snap else ({}, {})
+        return snap[i] if snap else ({}, {}, [], None)
     names = {'N5_NATIVE_BRAIN_OBSERVE', 'N5_ZIPLINE_NATIVE', 'N5_NATIVE_TARGET_RECEIPT'}
     observe = any(n == 'N5_NATIVE_BRAIN_OBSERVE' for n, _ in rows(diag, {'N5_NATIVE_BRAIN_OBSERVE'}))
     enemy, maxhp, out = {}, {}, sys.stdout
@@ -41,7 +43,7 @@ def main(diag, snaps):
             enemy[a] = o.get('enemy'); continue
         if observe != (name == 'N5_NATIVE_BRAIN_OBSERVE'): continue
         t = o.get('clock') if o.get('clock') is not None else o.get('time', 0)
-        heroes, patrons = at(t)
+        heroes, patrons, troops, match = at(t)
         me = heroes.get(a, {})
         alive = o.get('alive', me.get('alive', True))
         hp = o.get('hp', me.get('health', 0)) or 0
@@ -62,6 +64,13 @@ def main(diag, snaps):
              'usingZipline': o.get('usingZipline'), 'inFountain': None, 'holdingIdol': None, 'gameState': None,
              'distanceToHome2D': ((pos['x']-base['x'])**2 + (pos['y']-base['y'])**2) ** .5 if pos and base else None,
              'source': name}
+        # n6 (DEFEND_BASE hosting): our heroes and the enemy units (heroes + live troopers), positions from the snapshot.
+        def unit(i, p, alive): return {'id': i, 'x': p['x'], 'y': p['y'], 'z': p['z'], 'alive': bool(alive)}
+        if team is not None:
+            f['ownHeroes'] = [unit(h, v['position'], v.get('alive')) for h, v in heroes.items() if v.get('team') == team and v.get('position')]
+            f['enemyUnits'] = [unit(h, v['position'], v.get('alive')) for h, v in heroes.items() if v.get('team') != team and v.get('position')] + \
+                              [unit(x['handle'], x['position'], (x.get('health') or 0) > 0) for x in troops if x.get('team') != team and x.get('position')]
+        if match is not None: f['gameState'] = 6 if match == 'PostGame' else 4   # rule 3: 6 = post-game (inferred); 4 = any other known state
         out.write(json.dumps(f) + '\n')
 
 if __name__ == '__main__':

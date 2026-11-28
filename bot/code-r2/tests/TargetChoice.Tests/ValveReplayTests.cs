@@ -50,3 +50,30 @@ public class ValveReplayTests
  [Fact]public void AFrameRoundTripsThroughJson()
  {var f=Fixture()[2];Assert.Equal("SCHED_BOT_RETREAT_WALK",f.Schedule);Assert.Equal(5000f,f.DistanceToHome2D);Assert.Equal(1000f,f.MaxHealth);}
 }
+// n6 replay hosting: DEFEND_BASE from the frame census through the dispatcher; hosted facts replace assumptions.
+public class ValveReplayHostingTests
+{
+ static ValveReplayUnit U(ulong id,float x,float y,bool alive=true)=>new(){Id=id,X=x,Y=y,Alive=alive};
+ static ValveReplayFrame F(uint actor,ValveReplayUnit[] ours,ValveReplayUnit[] enemies)=>new(){Actor=actor,Alive=true,Health=1000,MaxHealth=1000,
+  Schedule="SCHED_BOT_PUSH_LANE",OwnBase=new float[]{0,0,0},OwnHeroes=ours,EnemyUnits=enemies,Team=2};
+ [Fact] public void DefendBaseIsDispatchedFromTheFrameCensus()
+ {
+  var ours=new[]{U(1,100,0),U(2,200,0),U(3,300,0)};var enemies=new[]{U(9,0,1500),U(8,0,5000)};
+  Assert.True(ValveReplay.DefendBase(F(1,ours,enemies))!.Value.Defends);Assert.True(ValveReplay.DefendBase(F(2,ours,enemies))!.Value.Defends);  // k=1 -> 2 (literal)
+  Assert.False(ValveReplay.DefendBase(F(3,ours,enemies))!.Value.Defends);Assert.Equal(1,ValveReplay.DefendBase(F(3,ours,enemies))!.Value.Threats);
+  Assert.Null(ValveReplay.DefendBase(F(1,ours,enemies) with{EnemyUnits=null}));                                                        // no census: Unknown
+ }
+ [Fact] public void AHostedDefendBaseReplacesTheAssumptionAndDrivesRule10()
+ {
+  var ours=new[]{U(1,100,0)};var row=ValveReplay.Run(new[]{F(1,ours,new[]{U(9,0,1500)})},ValveDifficulty.Medium).Single();
+  Assert.Equal("SCHED_BOT_DEFEND_BASE",row.ReplicaScheduleAssumed);Assert.Equal("SCHED_BOT_DEFEND_BASE",row.ReplicaSchedule);   // decided in STRICT too
+  Assert.Equal((int?)1,row.DefendThreats);Assert.StartsWith("omniscient-offline",row.DefendCensus);
+ }
+ [Fact] public void HostedFactsAreNotListedAsAssumptions()
+ {
+  var o=new ValveShadowObservation(true,1000,1000,4,false,false,false,null,false,false,false,null,null,null){DefendBase=false,LaneGoal=true,LaneMode=0};
+  var r=ValveShadow.Think(ValveDifficulty.Medium,o);
+  Assert.DoesNotContain(r.Assumptions,a=>a.Contains(":DefendBase=")||a.Contains(":LaneGoal=")||a.Contains(":LaneMode="));
+  Assert.Equal(ValveSchedule.BotPushLane,r.Strict.Schedule);                                                                      // no longer Unknown in STRICT
+ }
+}
