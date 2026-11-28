@@ -48,4 +48,11 @@ public class CurseWaveGenericCentreTests
         if(!CurseWaveEscape.InsideAny(self,centres))return;
         Assert.False(CurseWaveEscape.InsideAny(CurseWaveEscape.ExitPoint(self,centres),centres));
     }
+ // Run 130: 587 u from the centre is outside the 472 u ring (0 HP lost) though inside the 590 u exit margin.
+ [Fact] public void RingIsTheWavesReachNotTheExitMargin()
+ {
+  var c=new Bot.Contracts.WorldPoint(0,0,0);
+  Assert.False(CurseWaveEscape.InRing(new(587,0,0),c));Assert.True(CurseWaveEscape.Inside(new(587,0,0),c));
+  Assert.True(CurseWaveEscape.InRing(new(400,0,0),c));Assert.False(CurseWaveEscape.InRing(new(400,0,401),c)); // height band
+ }
 }

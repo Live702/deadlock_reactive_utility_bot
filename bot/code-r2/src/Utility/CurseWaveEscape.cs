@@ -27,6 +27,10 @@ public static class CurseWaveEscape
     // Generic sources (n1 23:12): a telegraphed curse AoE may have several candidate centres while its true centre is not
     // decoded. Inside = within the exit radius of ANY centre; the exit must be outside ALL of them.
     public static bool InsideAny(WorldPoint self,IReadOnlyList<WorldPoint> centres){foreach(var c in centres)if(Inside(self,c))return true;return false;}
+    // The wave's own reach (n8 09:36: radius up to 472 u, height band 400 u), as opposed to the escape's 590 u exit target.
+    public const float HeightBand=400;
+    public static bool InRing(WorldPoint self,WorldPoint centre)=>Finite(self)&&Finite(centre)&&Horizontal(self,centre)<=RingRadius&&MathF.Abs(self.Z-centre.Z)<=HeightBand;
+    public static bool InRingAny(WorldPoint self,IReadOnlyList<WorldPoint> centres){foreach(var c in centres)if(InRing(self,c))return true;return false;}
     public static WorldPoint ExitPoint(WorldPoint self,IReadOnlyList<WorldPoint> centres)
     {
         WorldPoint? best=null;float bestTravel=float.PositiveInfinity;

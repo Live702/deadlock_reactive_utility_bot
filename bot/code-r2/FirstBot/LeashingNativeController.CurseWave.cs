@@ -80,7 +80,7 @@ internal static partial class LeashingNativeController
         {
             s.OutcomeDone=true;int hp=(int)pawn.Health;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_CURSE_WAVE_OUTCOME",new{actor=a.Handle,life=a.Life,episode=s.Episode,source=s.Source,tick=GlobalVars.TickCount,secondsAfterCommand=now-s.CommandAt,
-                distanceAtCommand=s.DistanceAtCommand,distanceNow=Nearest(self,s.Centres),outsideNow=!CurseWaveEscape.InsideAny(self,s.Centres),stunnedAtCommand=s.Stunned,
+                distanceAtCommand=s.DistanceAtCommand,distanceNow=Nearest(self,s.Centres),outsideNow=!CurseWaveEscape.InsideAny(self,s.Centres),outsideRingNow=!CurseWaveEscape.InRingAny(self,s.Centres),stunnedAtCommand=s.Stunned,
                 hpAtCommand=s.HpAtCommand,hpNow=hp,hpLost=Math.Max(0,s.HpAtCommand-hp),scope="position and own HP 3.5 s after the escape command; hpLost includes all damage sources; 'cursed' debuff receipt pending n8's modifier name"});
         }
         CurseWave? wave=null;
