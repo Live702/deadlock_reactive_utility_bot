@@ -92,14 +92,22 @@ internal static partial class LeashingNativeController
         {
             var o=a.Options[i];if(!o.Score.TryValue(out float s))continue;
             if(i>=3&&o.Key.Kind==ActivityKind.PressureStructure&&o.Key.Target==w.Target&&o.Key.Goal/1000==(int)PhaseOption.TankSupportedTower)held=i;
-            else if(o.Key.Kind is ActivityKind.DefendStructure or ActivityKind.BaseDefense or ActivityKind.FightHero or ActivityKind.Gank or ActivityKind.RetreatHeal)continue;
+            // USER order (n2 09:15): structure damage (7) is above hero damage (9). Only a CONFIRM (priority 3: the
+            // kill-confirm chase, or a hero target at <= 1/4 HP), defence of our structures, and a positive Escape (Survive)
+            // break a window. Every other fight counts as walking away (run 123: all 4 NotSelected releases were won by a
+            // non-confirm FightWinnable, two at negative scores).
+            else if(o.Key.Kind is ActivityKind.DefendStructure or ActivityKind.BaseDefense or ActivityKind.RetreatHeal)continue;
             else if(i>=3&&o.Key.Goal/1000==(int)PhaseOption.Escape)continue;
+            else if(o.Key.Kind is ActivityKind.FightHero or ActivityKind.Gank&&IsConfirmFight(a,o.Key))continue;
             else walkAway=MathF.Max(walkAway,s);
         }
         if(held<0||!a.Options[held].Score.TryValue(out float f)||!float.IsFinite(walkAway)||f>walkAway+LaningPlayPolicy.DefendMargin)return;
         a.Options[held]=a.Options[held] with{Score=Estimate.From(walkAway+LaningPlayPolicy.DefendMargin,SourceId.Utility,estimated:true)};
         w.HoldLifts++;
     }
+    private static bool IsConfirmFight(Actor a,OptionKey key)
+        =>key.Goal==(int)PhaseOption.FightWinnable*1000+KillChaseCandidateId||key.Target!=0&&a.Admitted.TryGetValue(key.Target,out var e)&&
+          e.VisibleHealthFraction is float f&&float.IsFinite(f)&&f<=Bot.Utility.ChooserPriority.ConfirmFraction;
     // N5_TOWER_FIRE_IN_RANGE (run 121: B fired 6 damage requests at the tower from about 1,200 u; the Guardian's native
     // player-damage range is 944 u (900 cap), so none applied). No fire on a Guardian/Walker focus from outside the SAME
     // resolved limit the stand uses (SustainedFireGeometry.FireAdmitted).
