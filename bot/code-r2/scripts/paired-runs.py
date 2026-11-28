@@ -120,6 +120,9 @@ def launch(path,firewall,release,announcement,signature):
  plan=read(path)
  from launch_hold import require_no_hold
  require_no_hold(path,PROJECT,'launcher start (before swap, install or process)') # n2 13.32 hold breach
+ from swap_settle import settle_after_restore
+ settled=settle_after_restore(PROJECT/'bot/swap-state.json') # run93 16.13 transient PermissionError
+ if settled:print('SWAP_SETTLE_WAITED_S',round(settled,1),flush=True);require_no_hold(path,PROJECT,'after swap settle wait')
  validate_run_role(plan) # before the lease, guard, bundle writes or native launch
  ready=Path(path).parent/'READY.json';dry=Path(path).parent/(plan['role']+'-non-firewall.json')
  if not ready.is_file() or not dry.is_file() or read(dry).get('status')!='PASS_NON_FIREWALL':raise ValueError('HELD: staged non-firewall preparation incomplete')
