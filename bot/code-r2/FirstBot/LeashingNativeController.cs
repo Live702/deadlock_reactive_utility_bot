@@ -176,7 +176,8 @@ internal static partial class LeashingNativeController
         a.SelfPoseKnown=pawn.BodyComponent?.SceneNode!=null&&PositionEstimate.Finite(pawn.Position);
         if(a.SelfPoseKnown)a.HoldHistory.Observe(a.Life,pawn.Position,GlobalVars.CurTime);
         a.Scene.Tick=GlobalVars.TickCount;a.Scene.Alive=pawn.IsAlive;a.Scene.Self=OwnPosition(pawn);a.Scene.Health=K(pawn.Health);a.Scene.MaximumHealth=K(pawn.GetMaxHealth());
-        var primary=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
+        // Perf (behaviour-neutral): the weapon slot is only read until the weapon is bound (its only use).
+        var primary=a.WeaponBound?null:pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
             {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TradeCaptureEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TradeCaptureEnabled)a.TradeDpsVerified=true;}if(ProjectedTowerKillEnabled||HeroFinisherAdmission.Enabled){a.TradePrimaryWeapon=primary.EntityHandle;a.TradeNominalShot=a.Bullet*Math.Max(1,w.m_iBullets);if(HeroFinisherAdmission.Enabled)a.HeroCycleSeconds=w.m_flCycleTime;}a.WeaponBound=true;break;}
@@ -193,11 +194,22 @@ internal static partial class LeashingNativeController
         AddRoamingProducerCandidates(a,self);AddRuneProducerCandidates(a,self);
         // Producer scheduling only: spend bounded sensing slots on nearest possible enemies
         // before optional public-structure enrichment. Ordering grants no policy knowledge.
-        a.Candidates.Sort((x,y)=>{
-            int Group(CBaseEntity e)=>e.TeamNum==a.Team?((RoamingOptionsEnabled||SideCampsEnabled)?3:2):e.Schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:(RoamingOptionsEnabled||SideCampsEnabled)&&e.Schema is Schema.CNPC_TrooperNeutral?2:0;
-            int c=Group(x).CompareTo(Group(y));if(c!=0)return c;
-            if((RoamingOptionsEnabled||SideCampsEnabled)&&x.Schema is Schema.CNPC_TrooperNeutral&&y.Schema is Schema.CNPC_TrooperNeutral){c=a.RoamingProducerRanks.GetValueOrDefault(x.EntityHandle).CompareTo(a.RoamingProducerRanks.GetValueOrDefault(y.EntityHandle));if(c!=0)return c;}
-            c=Vector3.DistanceSquared(self,x.Position).CompareTo(Vector3.DistanceSquared(self,y.Position));return c!=0?c:x.EntityHandle.CompareTo(y.EntityHandle);});
+        // Perf (behaviour-neutral): the same total order as before, but each candidate's group, neutral flag, roaming
+        // rank and distance are read ONCE (native TeamNum/Schema/Position calls) instead of in every comparison.
+        // Array.Sort and List.Sort share one introsort, so identical comparisons give the identical permutation.
+        bool roamSort=RoamingOptionsEnabled||SideCampsEnabled;
+        var sortKeys=new (int Group,bool Neutral,int Rank,float Distance,uint Handle,CBaseEntity Entity)[a.Candidates.Count];
+        for(int k=0;k<sortKeys.Length;k++)
+        {
+            var e=a.Candidates[k];var schema=e.Schema;bool neutral=schema is Schema.CNPC_TrooperNeutral;
+            int group=e.TeamNum==a.Team?(roamSort?3:2):schema is Schema.CNPC_TrooperBoss or Schema.CNPC_Boss_Tier2?1:roamSort&&neutral?2:0;
+            sortKeys[k]=(group,neutral,roamSort&&neutral?a.RoamingProducerRanks.GetValueOrDefault(e.EntityHandle):0,Vector3.DistanceSquared(self,e.Position),e.EntityHandle,e);
+        }
+        Array.Sort(sortKeys,(x,y)=>{
+            int c=x.Group.CompareTo(y.Group);if(c!=0)return c;
+            if(roamSort&&x.Neutral&&y.Neutral){c=x.Rank.CompareTo(y.Rank);if(c!=0)return c;}
+            c=x.Distance.CompareTo(y.Distance);return c!=0?c:x.Handle.CompareTo(y.Handle);});
+        for(int k=0;k<sortKeys.Length;k++)a.Candidates[k]=sortKeys[k].Entity;
         PrioritizeCampSensing(a);
         PrioritizeSustainedStructureSensing(a,self);
         PrioritizeEndingSensing(a,self);

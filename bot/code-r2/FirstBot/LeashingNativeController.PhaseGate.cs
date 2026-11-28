@@ -11,7 +11,8 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool PhaseTransitionFixEnabled=Environment.GetEnvironmentVariable("N5_PHASE_TRANSITION_FIX")=="1";
-    internal static bool PhaseGateEnabled=>Environment.GetEnvironmentVariable("N5_PHASE_GATE")=="1";
+    // Perf: environment read once (no code sets it at runtime); was a P/Invoke + string per access, ~20-35 per plan.
+    internal static readonly bool PhaseGateEnabled=Environment.GetEnvironmentVariable("N5_PHASE_GATE")=="1";
     private sealed record PhaseOffer(PhaseActivityPlan Plan,Action? OnSelected,UtilityWinnerLabel WinnerLabel);
     private static readonly HashSet<uint> PhaseFallenWalkers=[];
     // USER 14.45: any T3 (barrack boss) seen at half health or lower, or dead, opens ENDING. Latched, shared.
