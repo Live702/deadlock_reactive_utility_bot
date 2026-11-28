@@ -137,3 +137,32 @@ public class GuardianGuardStrictTests
   Assert.True(r.Changed);Assert.False(Bot.Utility.GuardianGoalGuard.Inside(r.Goal,g)&&MathF.Sqrt((r.Goal.X-8100)*(r.Goal.X-8100)+(r.Goal.Y-1900)*(r.Goal.Y-1900))<1300);
  }
 }
+
+// n5 07:35 J21: run 116/117 ENDING goals fenced by far Guardians' route rule.
+public class GuardianGuardJ21Tests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void AFarGuardianWhoseDiskALongLineCutsDoesNotBendTheRoute()
+ {
+  // Run 116 receipt: Amber at ~14,000 u from a PressureStructure goal; the line cut the mid Sapphire Guardian (0,1792)
+  // 7,000 u away from us. Not imminent: unchanged.
+  var g=new Bot.Utility.GuardianGoalGuard.Guardian(1,new(0,1792,0),1000,false);
+  Assert.False(Bot.Utility.GuardianGoalGuard.Apply(new(-7292,789,0),new(6500,3500,0),[g]).Changed);
+ }
+ [Fact]public void ANearCrossingIsStillGuarded()
+ {
+  var g=new Bot.Utility.GuardianGoalGuard.Guardian(1,new(0,-1792,0),1300,false);
+  Assert.True(Bot.Utility.GuardianGoalGuard.Apply(new(-87,1041,0),new(1500,-2600,0),[g]).Changed);   // 1,704 u away: imminent
+ }
+ [Fact]public void EndingStructureAttacksAreExemptAndOnlyLaneGuardiansAreGuarded()
+ {
+  string s=Source("LeashingNativeController.GuardianGoalGuard.cs");
+  Assert.Contains("if(a.PhaseDecision?.Phase==GamePhase.ENDING&&a.Activity is ActivityKind.PressureStructure or ActivityKind.BaseAttack)return;",s);
+  Assert.Contains("e.StructureRole!=\"guardian\"",s);   // lane Guardians (tier 1) only: not barrack/T3, shrine, patron, walker
+ }
+}
