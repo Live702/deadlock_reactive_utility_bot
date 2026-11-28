@@ -1,0 +1,56 @@
+using System.Numerics;
+using Bot.Utility.ValveReplica;
+using Xunit;
+// Offline replay hosting (n1 14:4x): LaneGoal and DefendBase computed from recorded snapshots with the replica's own rules.
+public class ValveReplayHostTests
+{
+ // One straight lane 1 along +y from team 2's base (y = -10000) to team 3's (y = +10000), nodes every 1000 u.
+ static readonly Dictionary<int,Vector3[]> Lanes=new(){[1]=Enumerable.Range(-10,21).Select(i=>new Vector3(0,i*1000,0)).ToArray(),[4]=Enumerable.Range(-10,21).Select(i=>new Vector3(5000,i*1000,0)).ToArray()};
+ static List<ValveReplayStructure> S(bool ownGuardianAlive=true)=>[
+  new(2,"patron",true,new(0,-9500,0)),new(3,"patron",true,new(0,9500,0)),
+  new(2,"guardian",ownGuardianAlive,new(0,-3000,0)),new(2,"walker",true,new(0,-6000,0)),
+  new(3,"guardian",true,new(0,3000,0)),new(3,"walker",true,new(0,6000,0)),
+  new(3,"guardian",true,new(5000,3000,0))];
+ [Fact]public void AStructuresLaneIsTheNearestCenterline()
+ {var h=new ValveReplayHost(Lanes);Assert.Equal(1,h.LaneOf(new(100,0,0)));Assert.Equal(4,h.LaneOf(new(4800,0,0)));}
+ [Fact]public void TheFrontStartsAtOurMostForwardStructureAndWalksToTheNearestEnemyStructure()
+ {
+  var h=new ValveReplayHost(Lanes);
+  Assert.Equal(-3000,h.Front(S(),2,1,0)!.Value.Y,1);                       // 0:00: at our guardian (most forward)
+  Assert.Equal(3000,h.Front(S(),2,1,600)!.Value.Y,1);                      // 10:00: at their guardian (r = 1, node ahead)
+  Assert.Equal(-6000,h.Front(S(ownGuardianAlive:false),2,1,0)!.Value.Y,1); // our guardian dead: the walker
+  Assert.Equal(3000,h.Front(S(),3,1,0)!.Value.Y,1);                        // team 3's own front, from its side
+ }
+ sealed class Mid:IValveRandom{public float Float(float lo,float hi)=>(lo+hi)/2;public int Int(int lo,int hi)=>lo;}   // side 0, SafeSpot 1 sample at 118 u
+ [Fact]public void APawnAtItsStandHasNoLaneGoalAndAFarPawnHasOne()
+ {
+  var h=new ValveReplayHost(Lanes);var d=ValveDifficulty.Hard;   // 0 m pull-back
+  var near=h.Host(2,1,new(0,-3000,0),0,S(),[],d,new Mid());
+  Assert.Equal("Hosted",near.Note);Assert.False(near.LaneGoal);Assert.Equal(ValveLaneGoal.Verdict.Arrived,near.Verdict);
+  var far=h.Host(2,1,new(0,-8000,0),0,S(),[],d,new Mid());
+  Assert.True(far.LaneGoal);Assert.Equal(ValveLaneGoal.Verdict.PushLeg,far.Verdict);
+ }
+ [Fact]public void DefendBaseIsAnAliveEnemyHeroWithin2000OfOurBase()
+ {
+  var h=new ValveReplayHost(Lanes);
+  Assert.True(h.Host(2,1,new(0,-8000,0),0,S(),[new(9,3,true,new(0,-8000,0))],ValveDifficulty.Hard,new ValveRandom(1)).DefendBase);
+  Assert.False(h.Host(2,1,new(0,-8000,0),0,S(),[new(9,3,true,new(0,-7000,0))],ValveDifficulty.Hard,new ValveRandom(1)).DefendBase);
+  Assert.False(h.Host(2,1,new(0,-8000,0),0,S(),[new(9,3,false,new(0,-9000,0))],ValveDifficulty.Hard,new ValveRandom(1)).DefendBase);
+ }
+ [Fact]public void NoStructuresMeansNothingHosted()
+  =>Assert.Null(new ValveReplayHost(Lanes).Host(2,1,new(0,0,0),0,[],[],ValveDifficulty.Hard,new ValveRandom(1)).LaneGoal);
+ [Fact]public void HostedFactsReplaceTheShadowsAssumptions()
+ {
+  var o=new ValveShadowObservation(true,900,1000,null,false,false,false,5000,false,false,false,null,null,null);
+  var plain=ValveShadow.Think(ValveDifficulty.Medium,o);
+  Assert.Equal(ValveSchedule.BotPushLane,plain.Assumed.Schedule);                       // assumed LaneGoal = true
+  var hosted=ValveShadow.Think(ValveDifficulty.Medium,o,f=>f with{LaneGoal=false});
+  Assert.Equal(ValveSchedule.MoveWithoutGoal,hosted.Assumed.Schedule);Assert.Equal(ValveSchedule.MoveWithoutGoal,hosted.Strict.Schedule);
+ }
+ [Fact]public void ConfusionCountsOnlyValveChosenReselections()
+ {
+  ValveReplayRow R(string v,string? y,bool re=true,bool ex=false)=>new(){Schedule=v,ReplicaSchedule=y,ReplicaScheduleAssumed=y,Reselect=re,Excluded=ex};
+  var c=ValveReplay.Confusion([R("A","A"),R("A","B"),R("A","B"),R("C","B",re:false),R("SCHED_FORCED_GO","B",ex:true)],assumed:false);
+  Assert.Equal(1,c[("A","A")]);Assert.Equal(2,c[("A","B")]);Assert.Equal(2,c.Count);
+ }
+}

@@ -40,7 +40,9 @@ public static class ValveShadow
         new("16 DefendObjective","LaneMode","not 2","controller +0x4998 meaning not decoded"),
         new("18 PushLane","LaneGoal","true","spec 3's StandPoint falls back to the enemy base, so a lane goal always exists unless Arrived; lane fronts not hosted"),
     };
-    public static ValveShadowResult Think(ValveDifficulty d,in ValveShadowObservation o)
+    // host: optional HOSTED facts (the offline replay adapter, n7 14:4x) applied to both readings after the defaults, so a
+    // fact the host can compute (LaneGoal, DefendBase, ...) replaces the strict null / assumed constant. null = unchanged.
+    public static ValveShadowResult Think(ValveDifficulty d,in ValveShadowObservation o,Func<ValveBrainFacts,ValveBrainFacts>? host=null)
     {
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
         var retreat=ValveRetreat.Decide(d,new(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D??float.NaN,false,false,false));
@@ -62,6 +64,7 @@ public static class ValveShadow
             ReevaluateFlag=false,PendingAbility=false,DefendBase=false,ZiplineFromBase=false,ReturnIdol=o.HoldingIdol??false,
             Attack=attackAssumed,LaneMode=0,LaneGoal=true,
         };
+        if(host is not null){strict=host(strict);assumed=host(assumed);}
         var L=ValveScheduleLadder.Decoded();
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
             null,"PriorityUnknown: engage_last_hit_threshold / attack_enemies_inaccuracy_* not decoded; ATTACK row uses Valve's CAI enemy");

@@ -16,6 +16,13 @@ The replay scores the replica against Valve's own recorded schedule picks withou
 
    - It writes one `N5_NATIVE_BRAIN_OBSERVE {json}` line per frame, in the live receipt's field names, with `replay: true`. So valvecmp can read the output exactly as it reads a live diagnostics log.
    - It prints the strict and assumed agreement **at Valve's re-selection instants only** (n2 13:38), plus the per-think agreement as information.
+2b. **Hosting** (`--lanes config/lane-selected.json`). This computes the facts the live shadow only assumes, using the replica's own rules (`ValveReplayHost`):
+   - **LaneGoal:** the Director front for both teams (spec 9), then the PUSH_LANE stand and LaneGoal (spec 3), measured from the recorded pawn. The lane centerlines serve as the nodes.
+   - **DefendBase:** an alive enemy hero within 2,000 u of our Patron.
+   - The front also feeds the attack leash.
+   - The INTERPRETED inputs are listed in the `ValveReplayHost.cs` header.
+   - The tool also prints a **CLEAN** score: re-selections that do not come straight after our FORCED_GO. It also prints a Valve → replica **confusion** table, and the constant-floor baseline (always picking Valve's most common schedule).
+
 3. **Scoring rules**, the same as the live shadow:
    - A re-selection is a schedule change, a task reset to 0, or a new life. `NativeBrainObserveSampler.Reselected` is shared with the live observer.
    - `SCHED_FORCED_GO` is **our** forcing, not Valve's choice, so those rows are excluded (`excluded: true`). They still advance the re-selection state.
