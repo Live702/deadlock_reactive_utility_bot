@@ -22,7 +22,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
         int tick=GlobalVars.TickCount;
-        foreach(var handle in BotOwnership.Snapshot())
+        foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
         {
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
         }

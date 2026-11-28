@@ -398,6 +398,7 @@ public sealed partial class FirstBot : N5PluginBase
         }
         if(LeashingNativeController.Enabled&&GameRules.IsValid&&!LeashAiGuard.Verify())
         {_inputs.Clear();return;}
+        TickObserveFixture();
         if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)
         {
@@ -468,6 +469,13 @@ public sealed partial class FirstBot : N5PluginBase
         }
         _initialized.Add(pawn.EntityHandle);
         BotOwnership.MarkInitialized(pawn.EntityHandle);
+        if(ObserveFixture.Lanes.TryGetValue(pawn.EntityHandle,out int observeLane))
+        {
+            // The leash fixture's ready-time lane call, for an UNOWNED observe seat; nothing else.
+            bool observeAssigned=pawn.SetBotLane((LaneColor)observeLane);
+            Log("observe-lane-assignment-ready",new{handle=pawn.EntityHandle,lane=observeLane,result=observeAssigned,observedBotLane=(int)pawn.BotLane});
+            return;
+        }
         if (!_owned.TryGetValue(pawn.EntityHandle, out var state)) return;
         state.Ready = true;
         if(state.IntendedLane is{} lane)
@@ -481,6 +489,7 @@ public sealed partial class FirstBot : N5PluginBase
     }
     protected override void OnStartupServerCore()
     {
+        ObserveFixture.Reset();_observeFixtureDone=false;_observeFixtureAttempts=0;_observeFixtureNext=0;
         ControllerHost.Reset();
         RecordOnlyControl.Reset();
         _compositionBudget.Clear();

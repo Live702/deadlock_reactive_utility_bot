@@ -7,6 +7,37 @@ public sealed partial class FirstBot
 {
     private static Vector3 planar(LaneGeometry lane,int team,Vector3 seed)
     {var next=lane.AtProgress(lane.ProjectXY(seed,team).Progress+100,team);var delta=next-seed;delta.Z=0;return delta.LengthSquared()>1?Vector3.Normalize(new Vector3(-delta.Y,delta.X,0)):Vector3.UnitX;}
+    // Seat placement shared by the leash fixture and the observe fixture (N5_OBSERVE_FIXTURE): identical snap, guard
+    // and spawn rules, so a Valve-reference run starts from the same positions as our runs. Returns null on refusal.
+    private List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>? PlanLeashSeats(ReadOnlySpan<LeashingSeat> seats,bool sixVSix,Func<LeashingSeat,bool> alreadyAdded)
+    {
+        StructureIdentityInventory.Prime();NativeCandidateInventory.Prime();
+        var plans=new List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>();
+        foreach(var seat in seats)
+        {
+            // A partial native-add failure can be retried without duplicating any seat.
+            if(alreadyAdded(seat))continue;
+            var lane=LaneGeometryCatalog.Current[seat.Lane];
+            var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team);
+            if(guardian==null){Log("refused",new{seat.Team,seat.Lane,reason="sourced own guardian missing"});return null;}
+            var seed=LeashingFixture.LaneSpawn(lane,seat.Team,ApprovedGroundMovement.Pinned(seat.Lane),guardian.Value);
+            if(sixVSix){var direction=planar(lane,seat.Team,seed);seed+=direction*(seat.Ordinal==0?-80:80);}
+            var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
+            float? displacement=snap==null?null:Vector3.Distance(seed,snap.Value);
+            bool accepted=displacement<=50;
+            if(snap is{} point)
+            {
+                accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
+            }
+            Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
+                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
+            if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return null;}
+            var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
+            plans.Add((seat,snap!.Value,walkGoal));
+        }
+
+        return plans;
+    }
     private bool TryAddLeashingFixture()
     {
         if(!LeashAiGuard.Verify(force:true))return false;
@@ -18,30 +49,8 @@ public sealed partial class FirstBot
         if(!new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey))
         {Log("refused",new{reason="three selected lane geometries required for both teams"});return false;}
 
-        StructureIdentityInventory.Prime();NativeCandidateInventory.Prime();
-        var plans=new List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>();
-        foreach(var seat in LeashingFixture.Seats)
-        {
-            // A partial native-add failure can be retried without duplicating any seat.
-            if(_owned.Values.Any(state=>state.Mode==seat.Mode))continue;
-            var lane=LaneGeometryCatalog.Current[seat.Lane];
-            var guardian=ApprovedGroundMovement.ClassifierReference.Guardian(seat.Lane,seat.Team);
-            if(guardian==null){Log("refused",new{seat.Team,seat.Lane,reason="sourced own guardian missing"});return false;}
-            var seed=LeashingFixture.LaneSpawn(lane,seat.Team,ApprovedGroundMovement.Pinned(seat.Lane),guardian.Value);
-            if(LeashingFixture.M1){var direction=planar(lane,seat.Team,seed);seed+=direction*(seat.Ordinal==0?-80:80);}
-            var snap=Nav.GetNearestPoint(seed,maxDistance:500,hull:0);
-            float? displacement=snap==null?null:Vector3.Distance(seed,snap.Value);
-            bool accepted=displacement<=50;
-            if(snap is{} point)
-            {
-                accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
-            }
-            Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
-                maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
-            if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return false;}
-            var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
-            plans.Add((seat,snap!.Value,walkGoal));
-        }
+        var plans=PlanLeashSeats(LeashingFixture.Seats,LeashingFixture.M1,seat=>_owned.Values.Any(state=>state.Mode==seat.Mode));
+        if(plans==null)return false;
 
         // Both embedded persona files must be present before mutating the fixture.
         foreach(int team in new[]{2,3})
