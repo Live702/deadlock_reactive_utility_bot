@@ -16,6 +16,12 @@ public readonly record struct StructureHealthAdmission(StructureHealthSource Sou
 
 public static class StructureHealthSight
 {
+    // n2 22:56 item 2 (disclosed prior): a last-seen tower HP OLDER than this is Unknown for KillProjected, the dive
+    // decision and the finisher. Valuation readers (F1 split push, Ending tuning) may still use it with its age.
+    public const float KillProjectionMaximumAge=5;
+    // seenAt null = this frame's evidence (live, or the flag is OFF): usable. Exactly 5 s old is still usable.
+    public static bool UsableForKillProjection(float? seenAt,float now)
+        =>seenAt is not{} at||float.IsFinite(at)&&float.IsFinite(now)&&at<=now&&now-at<=KillProjectionMaximumAge;
     public static StructureHealthRule RuleFor(string? role)=>role switch
     {
         "shrine"=>StructureHealthRule.Always,

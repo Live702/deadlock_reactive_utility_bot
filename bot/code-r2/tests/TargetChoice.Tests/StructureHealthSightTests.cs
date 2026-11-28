@@ -84,3 +84,31 @@ public class StructureHealthSightTests
   Assert.DoesNotContain("m_vecFOWEntities",sight.Replace("(m_vecFOWEntities)","").Replace("m_vecFOWEntities receipt",""));
  }
 }
+// n2 22:56 item 2: the 5 s age cap for KillProjected / dive / finisher.
+public class StructureHealthKillAgeCapTests
+{
+ [Theory][InlineData(100f,104.9f,true)][InlineData(100f,105.1f,false)][InlineData(100f,105f,true)][InlineData(100f,100f,true)][InlineData(100f,140f,false)]
+ public void AnAgeOf4Point9ProjectsAnd5Point1IsUnknown(float seenAt,float now,bool usable)=>Assert.Equal(usable,StructureHealthSight.UsableForKillProjection(seenAt,now));
+ [Fact]public void LiveOrFlagOffHpIsUsable()=>Assert.True(StructureHealthSight.UsableForKillProjection(null,100));
+ [Theory][InlineData(float.NaN,100f)][InlineData(101f,100f)][InlineData(100f,float.NaN)]
+ public void InvalidOrFutureSightTimesAreNotUsable(float seenAt,float now)=>Assert.False(StructureHealthSight.UsableForKillProjection(seenAt,now));
+ [Fact]public void TheRememberedAgeFromTheMemoryDrivesTheCap()
+ {
+  var m=new StructureHealthMemory();
+  StructureHealthSight.Admit(m,2,50,"guardian",true,new(4000,5500,4000/5500f,0),100);
+  var at49=StructureHealthSight.Admit(m,2,50,"guardian",false,new(1,5500,0,0),104.9f);
+  var at51=StructureHealthSight.Admit(m,2,50,"guardian",false,new(1,5500,0,0),105.1f);
+  Assert.True(StructureHealthSight.UsableForKillProjection(at49.Sample.SeenAt,104.9f));
+  Assert.False(StructureHealthSight.UsableForKillProjection(at51.Sample.SeenAt,105.1f));
+  Assert.Equal(4000,at51.Sample.Health);   // valuation readers still get the value with its age
+ }
+ [Fact]public void TheTradeCaptureAppliesTheCapUnderTheFlag()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  string s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","Perception","Legacy","LegacyTowerTradeCapture.cs"));
+  Assert.Contains("bool fresh=!StructureHpSight.Enabled||Bot.Perception.StructureHealthSight.UsableForKillProjection(e.VisibleHealthAt,frame.Time);",s);
+  Assert.Contains("var health=current&&fresh&&PolicyFields.VisibleHealthIfAdmitted(e)",s);
+  Assert.Contains("ProjectedTowerKillEnabled&&current&&health.Value.HasValue",s);   // the finisher forecast is fed by the same capped fact
+ }
+}
