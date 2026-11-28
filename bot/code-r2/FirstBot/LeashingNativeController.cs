@@ -395,6 +395,7 @@ internal static partial class LeashingNativeController
         a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(pawn.Position,atOld),SourceId.Assessment));
         PrepareGuardianStand(a,pawn); // sets PositionCount: 9, or 10 with the raised-ground Guardian stand
         CaptureGuardianGoalFacts(a); // N5_GUARDIAN_GOAL_GUARD: snapshot inside the lease; the usercmd reads plain values only
+        CapturePlinthFacts(a); // N5_PLINTH_CLIMB: enemy shrine positions inside the lease
     }
     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
@@ -531,11 +532,12 @@ internal static partial class LeashingNativeController
         else a.NativeOrder.Clear();
         // ApplyMovement supplies locomotion/jump only. Preserve our exact custom view and replace all attack channels below.
         b.Viewangles!.X=motor.Pitch;b.Viewangles.Y=motor.Yaw;
+        ulong climb=OwnPlinthClimb(a,pawn,move,intent.MoveRequested&&intent.Stand.HasValue&&!holdDelivered&&!LeashAiGuard.Stopped,onZipline,b,out bool climbing);   // R2, may set axes and yaw
         float unstickForward=b.Forwardmove,unstickLeft=b.Leftmove;ulong unstickJump=OwnUnstickAxes(unstick,motor.Yaw,ref unstickForward,ref unstickLeft);
-        if(unstick.Kind==Bot.Utility.UnstickPolicy.Kind.Maneuver){b.Forwardmove=unstickForward;b.Leftmove=unstickLeft;}
+        if(unstick.Kind==Bot.Utility.UnstickPolicy.Kind.Maneuver&&!climbing){b.Forwardmove=unstickForward;b.Leftmove=unstickLeft;}
         var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
         b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
-        ulong movement=encoded.Buttons|(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|unstickJump);
+        ulong movement=encoded.Buttons|(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|(climbing?0:unstickJump)|(PlinthClimbEnabled?(b.ButtonsPb.Buttonstate1&MantleBit)|climb:0));
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
