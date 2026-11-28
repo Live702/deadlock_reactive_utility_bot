@@ -28,6 +28,11 @@ The replay scores the replica against Valve's own recorded schedule picks withou
    - A re-selection is a schedule change, a task reset to 0, or a new life. `NativeBrainObserveSampler.Reselected` is shared with the live observer.
    - `SCHED_FORCED_GO` is **our** forcing, not Valve's choice, so those rows are excluded (`excluded: true`). They still advance the re-selection state.
 
+**Options:**
+- `--fountain-radius 600`: the IN_FOUNTAIN stand-in, the 2-D distance from the spawn-centroid home (n8 spec 13).
+- `--life-reselect false`: a respawn into the same schedule is not scored, because Valve's death-time IDLE carries on. The default `true` matches the live rule.
+- **Observe fields** are used when the receipt carries them: `brainLane`, `laneObjective`, `zipAttachState`, `pendingAbility`, `inFountain`, `usingZipline` and `holdingIdol`.
+
 **Limits** (INTERPRETED, for n9):
 - Older runs have no task index, so a re-pick of the same schedule is invisible.
 - Without an observe row, maxHealth is the largest health seen in the life.

@@ -35,7 +35,7 @@ def main_observe(diag, table):
         if name == 'N5_STRUCTURE_STATE':
             struct[o['handle']] = o; continue
         a = o['actor']
-        heroes[a] = [a, o.get('team'), bool(o.get('alive')), o.get('x'), o.get('y'), o.get('z'), o.get('lane')]
+        heroes[a] = [a, o.get('team'), bool(o.get('alive')), o.get('x'), o.get('y'), o.get('z'), o.get('brainLane', o.get('lane'))]
         slots, structs = {}, []
         for h, s in sorted(struct.items()):
             key = f"{s['team']}|{s['role']}|{s.get('lane') if s['role'] in ('guardian', 'walker', 'barrack') else 0}"
@@ -55,7 +55,12 @@ def main_observe(diag, table):
              'ownBase': base[3:6] if base else None, 'ownFront': None, 'usingZipline': None, 'inFountain': None,
              'holdingIdol': None, 'gameState': None,
              'distanceToHome2D': ((x - HOME[o.get('team')][0]) ** 2 + (y - HOME[o.get('team')][1]) ** 2) ** .5 if o.get('team') in HOME and x is not None else None,
-             'brainLane': o.get('brainLane'), 'source': name, 'structures': structs, 'heroes': list(heroes.values())}
+             'source': name, 'structures': structs, 'heroes': list(heroes.values()),
+             # observe fields when the receipt carries them (requested 15:09; absent in runs <= 146)
+             'brainLane': o.get('brainLane'), 'laneObjective': o.get('laneObjective'), 'zipAttachState': o.get('zipAttachState'),
+             'pendingAbility': o.get('pendingAbility')}
+        for k in ('inFountain', 'usingZipline', 'holdingIdol'):
+            if o.get(k) is not None: f[k] = o[k]
         out.write(json.dumps(f) + '\n')
 
 def main(diag, snaps):
