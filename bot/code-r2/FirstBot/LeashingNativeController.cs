@@ -61,7 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -184,7 +184,7 @@ internal static partial class LeashingNativeController
         var primary=a.WeaponBound?null:pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
         if(!a.WeaponBound&&primary is{IsValid:true}&&primary.Schema is Schema.CCitadel_Ability_PrimaryWeapon weapon&&weapon.VData is{} data)
             foreach(var pair in data.m_mapWeaponInfos)if(pair.Key=="primary")
-            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TradeCaptureEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TradeCaptureEnabled)a.TradeDpsVerified=true;}if(ProjectedTowerKillEnabled||HeroFinisherAdmission.Enabled){a.TradePrimaryWeapon=primary.EntityHandle;a.TradeNominalShot=a.Bullet*Math.Max(1,w.m_iBullets);if(HeroFinisherAdmission.Enabled)a.HeroCycleSeconds=w.m_flCycleTime;}a.WeaponBound=true;break;}
+            {var w=pair.Value;if(float.IsFinite(w.m_flRange)&&w.m_flRange>0){a.Range=w.m_flRange;a.WeaponRangeVerified=true;}if(float.IsFinite(w.m_flBulletDamage)&&w.m_flBulletDamage>0){a.Bullet=w.m_flBulletDamage;if(TradeCaptureEnabled)a.TradeBulletVerified=true;}if(w.m_flCycleTime>0){a.WeaponCycleSeconds=w.m_flCycleTime;a.Dps=a.Bullet*Math.Max(1,w.m_iBullets)/w.m_flCycleTime;if(TradeCaptureEnabled)a.TradeDpsVerified=true;}if(ProjectedTowerKillEnabled||HeroFinisherAdmission.Enabled){a.TradePrimaryWeapon=primary.EntityHandle;a.TradeNominalShot=a.Bullet*Math.Max(1,w.m_iBullets);if(HeroFinisherAdmission.Enabled)a.HeroCycleSeconds=w.m_flCycleTime;}a.WeaponBound=true;break;}
         ObserveCommonGoalCompletion(a);
         a.Scene.WeaponDamage=Prior(a.Bullet);
     }
@@ -498,7 +498,7 @@ internal static partial class LeashingNativeController
             if(lookAt==null&&a.Focus!=0&&a.Admitted.ContainsKey(a.Focus)&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} chosen&&
                 NativePlanningSight.TryBodyPoint(chosen,out var body))lookAt=body;
             bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
-                lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested,BFireOnTargetEnabled?BTargetRadius(a.Focus):0));
+                lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested,BFireOnTargetEnabled?BTargetRadius(a.Focus):0,a.WeaponCycleSeconds));
             // No target, but the activity faces somewhere (camp inspection sweep, movement LOOK): the coupled motor's view
             // drives (run 113: under B the held no-focus yaw overrode the sweep, the camp out of FOV in 46% of near-camp rows).
             // Pitch stays LEVEL with no target (run 114, n5: the no-focus view looked down 22% of the time, because facing

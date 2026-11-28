@@ -33,7 +33,7 @@ public sealed record ValveAimProfile(float TurnRateDegrees=15,float YawRateMulti
 }
 // Target: the admitted target's origin and eye height (eye height 0 = use the origin, as for a point target).
 public readonly record struct ValveAimFrame(uint Focus,bool FocusIsHero,float Now,float Delta,Vector3 Eye,float NativePitch,float NativeYaw,
-    Vector3? TargetOrigin,float TargetEyeHeight,Vector3 TargetVelocity,bool FireRequested,float TargetRadius=0);
+    Vector3? TargetOrigin,float TargetEyeHeight,Vector3 TargetVelocity,bool FireRequested,float TargetRadius=0,float ShotIntervalSeconds=0);
 // ErrorDegrees = the per-shot offset applied; ViewErrorDegrees = the 3-D angle between the OBSERVED native view and the
 // true aim point (NaN without a target).
 public readonly record struct ValveAimOutput(float Pitch,float Yaw,bool ReactionReady,bool AimAligned,string Phase,float ErrorDegrees,bool Head,Vector3 AimPoint,float ViewErrorDegrees=float.NaN);
@@ -45,7 +45,7 @@ public sealed class ValveAimMotor
     // Valve keeps its OWN tracked pitch and yaw (n8 b.1-2: trackedPitch +0x17b4, view.yaw +0x17ac) and steps them; it
     // does not step from the eye angles. Stepping from the native view fed the engine's view punch back every tick, so
     // with no focus the pitch crept up to -89 (run 109, n9: own pitch p50 -42 against Valve's -0.6).
-    bool tracked;float trackedPitch,trackedYaw;
+    bool tracked;float trackedPitch,trackedYaw;float lastRollAt=float.NegativeInfinity;
     public const float ResyncDegrees=45; // an engine-forced view change (respawn, teleport) larger than this resyncs
     public ValveAimMotor(ValveAimProfile profile,uint seed){profile.Validate();p=profile;rng=seed==0?0x9E3779B9u:seed;}
     static float Wrap(float a){a%=360;return a>180?a-360:a< -180?a+360:a;}
@@ -81,8 +81,12 @@ public sealed class ValveAimMotor
         if(ready&&f.FireRequested&&p.ShotErrorDegrees>0)
         {
             bool settled=errorRolled&&MathF.Abs(Wrap(errorYawGoal-yaw))<=p.SettleDegrees&&MathF.Abs(errorPitchGoal-pitch)<=p.SettleDegrees;
-            if(!errorRolled||settled)
+            // Per SHOT (n8 b.6): at most one new offset per weapon cycle. Re-rolling on every settled tick (about every tick
+            // with the 15 deg pitch step) shook the view +/-3 deg per tick and kept the fire gate a tick behind (run 115).
+            bool shotDue=!(f.ShotIntervalSeconds>0&&float.IsFinite(f.ShotIntervalSeconds))||f.Now-lastRollAt>=f.ShotIntervalSeconds;
+            if(!errorRolled||settled&&shotDue)
             {
+                lastRollAt=f.Now;
                 float amplitude=p.ShotErrorDegrees/(f.FocusIsHero?1:p.NonHeroErrorDivisor);
                 error=(Next()*2-1)*amplitude;errorRolled=true;
             }
@@ -101,11 +105,19 @@ public sealed class ValveAimMotor
         // N5_B_FIRE_ON_TARGET (TargetRadius > 0): fire only when the observed view is on the body, i.e. within the
         // target's angular radius plus the settle tolerance. Valve's 0.9 cone (25.8 deg) let shots leave while the
         // view was still turning (run 114: 34% world hits in the first 0.5 s after acquisition, 17% later).
+        // Measured against the INTENDED aim (true point + this shot's offset), not the true point: run 115 hero
+        // Alignment denials had view error p50 2.81 deg, i.e. our own deliberate +/-3 deg offset. The gate still stops
+        // shots while the view is turning (it must reach its intended point), and lets the Valve-matched noise fire.
         bool aligned=ready&&(f.TargetRadius>0&&float.IsFinite(f.TargetRadius)
-            ?viewError<=MathF.Atan2(f.TargetRadius,d.Length())*180/MathF.PI+p.SettleDegrees
+            ?AngleBetween(f.NativePitch,f.NativeYaw,desiredPitch,desiredYaw)<=MathF.Atan2(f.TargetRadius,d.Length())*180/MathF.PI+p.SettleDegrees
             :Dot(f.NativePitch,f.NativeYaw,d)>=p.FireConeDot);
         trackedPitch=pitch;trackedYaw=yaw;
         return new(pitch,yaw,ready,aligned,phase,error,head,point,viewError);
+    }
+    static float AngleBetween(float pitchA,float yawA,float pitchB,float yawB)
+    {
+        static Vector3 F(float p,float y){float cp=MathF.Cos(p*MathF.PI/180),sp=MathF.Sin(p*MathF.PI/180);return new(cp*MathF.Cos(y*MathF.PI/180),cp*MathF.Sin(y*MathF.PI/180),-sp);}
+        return MathF.Acos(Math.Clamp(Vector3.Dot(F(pitchA,yawA),F(pitchB,yawB)),-1,1))*180/MathF.PI;
     }
     static float Dot(float pitch,float yaw,Vector3 d)
     {
