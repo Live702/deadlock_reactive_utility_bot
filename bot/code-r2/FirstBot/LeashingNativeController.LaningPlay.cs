@@ -20,7 +20,7 @@ internal static partial class LeashingNativeController
     // view is retained past its lease: run 92 logged 29M read-after-completed-lease rows when a PolicyFrame was kept
     // here and read by the next decision's ChoosePoint.
     private readonly record struct OwnStructureSnap(SafePositionKind Kind,Vector3 Position,float Range,int? Lane,float? HealthFraction);
-    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;public uint FightTarget;public uint FightLife;public float? FightEnemyFraction;public float FightSeenAt=float.NegativeInfinity;}
+    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;public uint FightTarget;public uint FightLife;public float? FightEnemyFraction;public float FightSeenAt=float.NegativeInfinity;public float HoldReceiptAt;}
     // N5_FIGHT_RADIUS (run 111: all 212 FightWinnable winners targeted a hero absent from the bot's own sight; hero focus
     // was 100% OutsideObserverRange, 0 hero hits). The lane fight is for heroes within our own observer range (the range
     // our eyes confirm and our fire check accepts); farther fights belong to roaming's JoinFight/Gank, which price travel.
@@ -159,7 +159,10 @@ internal static partial class LeashingNativeController
             if(committed&&enemyFraction is{} seenFraction){fight.FightEnemyFraction=seenFraction;fight.FightSeenAt=GlobalVars.CurTime;}
             else if(committed&&enemyFraction is null&&GlobalVars.CurTime-fight.FightSeenAt<=LaningPlayPolicy.FightSightMemorySeconds)enemyFraction=fight.FightEnemyFraction;
             bool diver=OwnStructures(a,frame).Any(s=>Vector3.Distance(enemy.Position,s.Position)<=RangeOf(s));
-            var offset=self-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700);
+            // N5_FIGHT_HOLD contact: when the fire check on this committed target reported Occluded / out of range in the last
+            // 0.5 s, close in to half the usual offset so the line of fire and range come back (the mover re-plans every 0.2 s).
+            bool lostContact=FightHoldEnabled&&committed&&a.FightContactLostTarget==enemy.Handle&&GlobalVars.CurTime-a.FightContactLostAt<=.5f;
+            var offset=self-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700)*(lostContact?.5f:1);
             var point=enemy.Position+offset;
             bool enemyTower=frame.AdmittedEntities.Any(x=>x.Kind=="Structure"&&x.Team!=a.Team&&x.Alive==true&&Vector3.Distance(x.Position,point)<=RangeOf(x));
             var assessed=LaningPlayPolicy.Fight(new(fraction,enemyFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior){Committed=committed,FocusFire=FightFocusFireEnabled});
@@ -189,6 +192,29 @@ internal static partial class LeashingNativeController
         if(defend<0||!a.Options[defend].Score.TryValue(out float d))return;
         float floor=LaningPlayPolicy.DefendFloor(d,walkAway);
         if(floor!=d)a.Options[defend]=a.Options[defend] with{Score=Estimate.From(floor,SourceId.Utility,estimated:true)};
+    }
+    // N5_FIGHT_HOLD (run 114, n9 06:53: 27 engagements against Valve's 210, the biggest 204 damage, targets left at about
+    // 55% HP; after a hero burst 59% switched away: Escape 27, SideCamp 13, CatchOwnWave 12). While this life is committed
+    // to a fight that is still offered (eligible: stay band and safety gates), it outranks every walk-away option, like
+    // the defence floor. Defence, other hero fights and REAL safety exits are not overridden: own HP <= 1/8 (USER
+    // priority 2, Survive), the hot-stove HP drop, and a structure windup.
+    internal static readonly bool FightHoldEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_HOLD")=="1";
+    private static void ApplyFightHoldFloor(Actor a)
+    {
+        if(!FightHoldEnabled||!FightCommitEnabled||a.Activity!=ActivityKind.FightHero||!LaningStates.TryGetValue(a,out var fight)||fight.FightLife!=a.Life||fight.FightTarget==0)return;
+        if(a.HotView.Active||a.StructureWindupBonus>0||OwnHealthFraction(a) is not{} hp||hp<=Bot.Utility.ChooserPriority.SurviveFraction)return;
+        int held=-1;float walkAway=float.NegativeInfinity;
+        for(int i=0;i<a.PhaseOptionCount;i++)
+        {
+            var o=a.Options[i];if(!o.Score.TryValue(out float s))continue;
+            if(o.Key.Kind==ActivityKind.FightHero&&o.Key.Target==fight.FightTarget&&o.Key.Goal/1000==(int)PhaseOption.FightWinnable)held=i;
+            else if(o.Key.Kind is not(ActivityKind.DefendStructure or ActivityKind.BaseDefense or ActivityKind.FightHero or ActivityKind.Gank))walkAway=MathF.Max(walkAway,s);
+        }
+        if(held<0||!a.Options[held].Score.TryValue(out float f)||!float.IsFinite(walkAway)||f>walkAway+LaningPlayPolicy.DefendMargin)return;
+        a.Options[held]=a.Options[held] with{Score=Estimate.From(walkAway+LaningPlayPolicy.DefendMargin,SourceId.Utility,estimated:true)};
+        if(GlobalVars.CurTime>=fight.HoldReceiptAt){fight.HoldReceiptAt=GlobalVars.CurTime+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_HOLD",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,target=fight.FightTarget,fightScore=f,walkAway,ownHp=hp,
+                scope="committed eligible fight lifted to walk-away + margin; safety exits not overridden"});}
     }
     // N5_FIGHT_COMMIT: the commitment is to the fight actually SELECTED (CommitPhaseOffer), not merely offered.
     private static void NoteFightCommitted(Actor a,PhaseActivityPlan plan)
