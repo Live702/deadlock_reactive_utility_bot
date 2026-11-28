@@ -104,10 +104,12 @@ internal static partial class LeashingNativeController
         if(decision.Commit&&decision.Target.HasValue&&points.TryGetValue((uint)decision.Target.Value.Id.Value,out var point))
         {
             uint target=(uint)decision.Target.Value.Id.Value;bool rally=rallies.Contains(target);
+            // F7 (run 116: 10 windows, 0 arrived, 0 landed; the bot was 1,000-1,700 u away and walked elsewhere): the window
+            // opened when the plan was OFFERED, so it ran while another option won. It now opens only when this plan is SELECTED.
+            Action? onSelected=rally||!point.Point.HasValue?null:()=>{if(a.Admitted.TryGetValue(target,out var selectedTower))OpenTowerWindow(a,frame,selectedTower,point.Point!.Value);};
             bool offered=OfferPhasePlan(a,new(rally?PhaseOption.RallyStructure:PhaseOption.TankSupportedTower,ActivityKind.PressureStructure,point,target,true,
-                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91),winnerLabel:rally?UtilityWinnerLabel.Phase(PhaseOption.RallyStructure,"SustainedStructureRally"):UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"));
+                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91),onSelected,winnerLabel:rally?UtilityWinnerLabel.Phase(PhaseOption.RallyStructure,"SustainedStructureRally"):UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"));
             a.SustainedPressureCommit=offered&&!rally;
-            if(a.SustainedPressureCommit&&point.Point.HasValue&&a.Admitted.TryGetValue(target,out var committedTower))OpenTowerWindow(a,frame,committedTower,point.Point.Value);
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }
         if(windowTarget!=0&&!windowTargetSeen)ReleaseTowerWindow(a,"TargetNotCurrent");
