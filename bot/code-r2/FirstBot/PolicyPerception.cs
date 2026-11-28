@@ -70,6 +70,20 @@ public sealed class PolicyPerception : N5PluginBase
     // verdicts with the reason bits of the checks that failed. Never read by policy.
     internal readonly record struct HeroAdmissionSample(uint Target,int Reasons,bool Visible,float Distance);
     internal static readonly Dictionary<uint,List<HeroAdmissionSample>> LeashPlanHeroAdmission=new();
+    internal static readonly bool TankInferredEnabled=Environment.GetEnvironmentVariable("N5_TANK_INFERRED_FROM_WAVE")=="1";
+    private static int FriendlyTroopTick=-1;private static readonly Dictionary<int,System.Numerics.Vector3[]> FriendlyTroops=new();
+    private static bool InferTanked(CCitadelPlayerPawn pawn,CBaseEntity tower,MetaBot.Model.ObservedEntity observed)
+    {
+        if(FriendlyTroopTick!=GlobalVars.TickCount)
+        {
+            FriendlyTroopTick=GlobalVars.TickCount;FriendlyTroops.Clear();
+            foreach(var g in Entities.ByClass<CNPC_Trooper>().Where(t=>t.IsValid&&t.IsAlive&&t.TeamNum is 2 or 3).GroupBy(t=>t.TeamNum))
+                FriendlyTroops[g.Key]=g.Select(t=>t.Position).ToArray(); // own-team troopers are team-known (minimap)
+        }
+        if(!FriendlyTroops.TryGetValue(pawn.TeamNum,out var own))return false;
+        float range=observed.StructureRange is{} r&&float.IsFinite(r)&&r>0?r:1300f;
+        return Bot.Utility.TankInference.Tanked(tower.Position,range,pawn.Position,own);
+    }
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> entities,string consumer,bool requireSelfShot=false)
     {
         ValidateConsumerName(consumer);
@@ -124,6 +138,14 @@ public sealed class PolicyPerception : N5PluginBase
                 {
                     var enriched=NativeHeroKnowledge.EnrichRemote(pawn,entity,observed,visibility[entity.EntityHandle]);
                     observed=enriched.Item1;visibility[entity.EntityHandle]=enriched.Item2;
+                }
+                // N5_TANK_INFERRED_FROM_WAVE: after Enrich (no native target read), only when the tower's target was NOT seen.
+                if(TankInferredEnabled&&consumer=="leash-plan"&&observed.Kind=="Structure"&&entity.TeamNum!=pawn.TeamNum&&
+                    !visibility[entity.EntityHandle].Fields.HasFlag(PolicyField.VisibleStructureTarget)&&InferTanked(pawn,entity,observed))
+                {
+                    observed=observed with{StructureTankedByFriendly=true,StructureTargetsSelf=null};
+                    visibility[entity.EntityHandle]=visibility[entity.EntityHandle] with{Fields=visibility[entity.EntityHandle].Fields|PolicyField.VisibleStructureTarget,
+                        Source=visibility[entity.EntityHandle].Source+"; tank INFERRED from our troopers inside its range (positions, team-known)"};
                 }
                 facts.Add(observed with {KnowledgeSource=visibility[entity.EntityHandle].Source});
             }
