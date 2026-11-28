@@ -7,7 +7,7 @@ namespace Bot.Utility;
 // ENDING, full option set, wave play included). Promotion below moves heroes into that posture on schedule.
 // Map-wide considerations at 23:00: peel for team fights, help teammates being ganked, push out lanes, the
 // likelihood of killing enemy Walkers, protect friendly Walkers detected EARLY before damage, and global farm.
-// Flag N5_ROAMING_PROGRESSION (default OFF). All weights below are developer defaults, not USER thresholds.
+// Flag N5_ROAMING_PROGRESSION (default OFF). Radii and the schedule shape are developer defaults, not USER thresholds.
 public enum MapWideConsideration { None, PeelTeamFight, PeelGankedTeammate, PushOutLane, KillEnemyWalker, ProtectWalkerEarly, GlobalFarm }
 public readonly record struct ProgressionHero(uint Handle,int Team,GamePhase Phase,bool? OwnLaneContested,bool Promoted);
 
@@ -15,10 +15,8 @@ public static class RoamingProgressionPolicy
 {
     public const double UnlockSeconds=900,FortyPercentSeconds=1020,MapWideSeconds=1380;
     public const float FortyPercent=.4f;
-    // Score side (developer defaults): rotation bases reach 2x at 23:00. USER 18:43: wave play after laning is
-    // map-wide lane PLAY and must not be suppressed; the ramp moves bots into the map-wide posture. So the own-lane
-    // LanePresence decay stays modest: up to 3 when uncontested, none when contested.
-    public const float MaximumBasisScale=2f,UncontestedLaneDiscount=3f,ContestedLaneDiscount=0f;
+    // USER 18:45: ONE shared reactive-utility formula. The progression only WIDENS THE CANDIDATE SET over time;
+    // it adds no phase- or time-specific score terms. (Bonus, basis-scale and lane-decay terms were removed.)
     // Early Walker protection: an enemy unit inside this radius of our Walker, but outside its weapon range, is an
     // approach. Positions only; no damage or aggro read. 3500 u is about 89 m (developer default).
     public const float EarlyWalkerRadius=3500f;
@@ -56,31 +54,7 @@ public static class RoamingProgressionPolicy
         return result;
     }
 
-    public static bool Rotation(RoamingOptionKind kind)
-        =>kind is RoamingOptionKind.OtherWave or RoamingOptionKind.Gank or RoamingOptionKind.JoinFight
-            or RoamingOptionKind.SplitPush or RoamingOptionKind.DefendWalker;
-    public static float BasisScale(bool enabled,RoamingOptionKind kind,double? clock)
-        =>enabled&&Rotation(kind)?1+(MaximumBasisScale-1)*MapWide(clock):1;
-    public static float LanePresenceDiscount(bool enabled,double? clock,bool ownLaneContested)
-        =>enabled?(ownLaneContested?ContestedLaneDiscount:UncontestedLaneDiscount)*MapWide(clock):0;
-
-    // Additive map-wide bonus per consideration, scaled by MapWide (0 at 15:00, full at 23:00).
-    public static float Bonus(MapWideConsideration c,double? clock,float? enemyWalkerHealthFraction=null)
-    {
-        float w=MapWide(clock);
-        return c switch
-        {
-            MapWideConsideration.PeelGankedTeammate=>5*w,
-            MapWideConsideration.PeelTeamFight=>4*w,
-            MapWideConsideration.ProtectWalkerEarly=>4*w,
-            MapWideConsideration.PushOutLane=>3*w,
-            // Likelihood of the kill: only from a visible Walker health fraction; unknown health adds nothing.
-            MapWideConsideration.KillEnemyWalker=>enemyWalkerHealthFraction is{} f&&float.IsFinite(f)?6*w*Math.Clamp(1-f,0,1):0,
-            MapWideConsideration.GlobalFarm=>2*w,
-            _=>0
-        };
-    }
-
+    // Receipt tag only: which map-wide consideration produced a candidate. Never a score input.
     // A teammate is being ganked when the enemies near it outnumber our heroes near it (the teammate included).
     // We peel when our arrival makes it at least even.
     public static bool TeammateGanked(int enemiesNearAlly,int alliesNearAllyIncludingIt)=>enemiesNearAlly>=1&&enemiesNearAlly>alliesNearAllyIncludingIt;

@@ -165,16 +165,16 @@ internal static partial class LeashingNativeController
                 heroCostReceipts.Add(new{kind=kind.ToString(),target=focus,admittedHeroCount,expectedEngagementSeconds=engagementSeconds,
                     estimate=HeroEncounterCost.Assess(hp,max,admittedHeroCount,engagementSeconds,damage),source="existing admitted hero facts plus declared DPS/time prior; not measured incoming damage or safe-exit proof"});
             }
-            var assessed=RoamingPolicy.Assess(obs,c,HeroEncounterCostEnabled,admittedHeroCount,engagementSeconds,MathF.Max(RoamingTuningPolicy.BasisScale(RoamingTuningEnabled,kind,roamClock),RoamingProgressionPolicy.BasisScale(RoamingProgressionEnabled,kind,roamClock)));
+            var assessed=RoamingPolicy.Assess(obs,c,HeroEncounterCostEnabled,admittedHeroCount,engagementSeconds,RoamingTuningPolicy.BasisScale(RoamingTuningEnabled&&!RoamingProgressionEnabled,kind,roamClock)); // USER 18:45: no time score ramp under progression
             if(!assessed.Eligible){refusals.Add(new(kind.ToString(),lane,focus,null,"Policy",assessed.Reason));return;}
             float danger=ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
             assessed=assessed with{Score=assessed.Score-danger-healthCost};
             if(RoamingProgressionEnabled)
             {
+                // Receipt tag only (USER 18:45: one shared formula; no consideration-specific score).
                 if(kind==RoamingOptionKind.OtherSafeCamp&&consideration==MapWideConsideration.None)consideration=MapWideConsideration.GlobalFarm;
-                float bonus=RoamingProgressionPolicy.Bonus(consideration,roamClock,walkerHealth);
-                if(consideration!=MapWideConsideration.None)assessed=assessed with{Score=assessed.Score+bonus,Reason=assessed.Reason+";MapWide:"+consideration+"+"+bonus.ToString("0.00")};
+                if(consideration!=MapWideConsideration.None)assessed=assessed with{Reason=assessed.Reason+";MapWide:"+consideration+(walkerHealth is{} wh?";walkerHealth="+wh.ToString("0.00"):"")};
             }
             assessedOptions.Add((assessed,option,activity,selected,subject));
         }

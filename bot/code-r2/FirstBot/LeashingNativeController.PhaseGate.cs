@@ -135,8 +135,9 @@ internal static partial class LeashingNativeController
     private static void ApplyLanePresenceRamp(Actor a)
     {
         if(!RoamingTuningEnabled&&!RoamingProgressionEnabled||!RoamingTuningStates.TryGetValue(a,out var t)||t.Tick!=GlobalVars.TickCount)return;
-        float discount=MathF.Max(RoamingTuningPolicy.LanePresenceDiscount(RoamingTuningEnabled,GameRules.GameClock,t.OwnLaneContested),
-            RoamingProgressionPolicy.LanePresenceDiscount(RoamingProgressionEnabled,GameRules.GameClock,t.OwnLaneContested)); // progression: up to 3 uncontested, 0 contested by 23:00
+        // USER 18:45 (one shared formula): with progression ON the time-based LanePresence discount is off; the
+        // progression widens the candidate set instead. Tuning-only runs keep their reviewed behaviour.
+        float discount=RoamingProgressionEnabled?0:RoamingTuningPolicy.LanePresenceDiscount(RoamingTuningEnabled,GameRules.GameClock,t.OwnLaneContested);
         if(discount<=0||!a.Options[0].Score.TryValue(out float s))return;
         a.Options[0]=a.Options[0] with{Score=Estimate.From(s-discount,SourceId.Utility,a.Options[0].Score.Spread,a.Options[0].Score.Age,estimated:true)};
         a.ActivityTerms[7]-=discount;

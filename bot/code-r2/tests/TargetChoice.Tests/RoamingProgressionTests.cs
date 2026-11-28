@@ -43,30 +43,6 @@ public class RoamingProgressionTests
   var heroes=new[]{H(1,2,promoted:true),H(2,2)};
   Assert.Contains(1u,RoamingProgressionPolicy.Promote(heroes,600)); // never demoted, even before the window
  }
- [Fact] public void ScoreRampAndLanePresenceDecay()
- {
-  Assert.Equal(1,RoamingProgressionPolicy.BasisScale(true,RoamingOptionKind.OtherWave,900));
-  Assert.Equal(1.5f,RoamingProgressionPolicy.BasisScale(true,RoamingOptionKind.OtherWave,1140),3);
-  Assert.Equal(2,RoamingProgressionPolicy.BasisScale(true,RoamingOptionKind.DefendWalker,1380));
-  Assert.Equal(1,RoamingProgressionPolicy.BasisScale(true,RoamingOptionKind.SideCamp,1380)); // side camp is laning (n2 18:39)
-  Assert.Equal(1,RoamingProgressionPolicy.BasisScale(false,RoamingOptionKind.OtherWave,1380));
-  Assert.Equal(3,RoamingProgressionPolicy.LanePresenceDiscount(true,1380,false));
-  Assert.Equal(0,RoamingProgressionPolicy.LanePresenceDiscount(true,1380,true)); // contested own wave keeps full value (USER 18:43)
-  Assert.Equal(0,RoamingProgressionPolicy.LanePresenceDiscount(false,1380,false));
-  // Run 95 own-wave LanePresence winner about 15; at 23:00 a perfect other-lane wave (11*2=22) plus push-out (+3) clears 15-3=12;
-  // own-wave play is not suppressed: it keeps at least 80% of its value.
-  Assert.True(15-RoamingProgressionPolicy.LanePresenceDiscount(true,1380,false)>=.8f*15);
-  Assert.True(11*RoamingProgressionPolicy.BasisScale(true,RoamingOptionKind.OtherWave,1380)+RoamingProgressionPolicy.Bonus(MapWideConsideration.PushOutLane,1380)>15-RoamingProgressionPolicy.LanePresenceDiscount(true,1380,false));
- }
- [Fact] public void ConsiderationBonuses()
- {
-  Assert.Equal(0,RoamingProgressionPolicy.Bonus(MapWideConsideration.PeelGankedTeammate,900));
-  Assert.Equal(5,RoamingProgressionPolicy.Bonus(MapWideConsideration.PeelGankedTeammate,1380));
-  Assert.True(RoamingProgressionPolicy.Bonus(MapWideConsideration.PeelGankedTeammate,1380)>RoamingProgressionPolicy.Bonus(MapWideConsideration.PeelTeamFight,1380));
-  Assert.Equal(0,RoamingProgressionPolicy.Bonus(MapWideConsideration.KillEnemyWalker,1380,null)); // unknown health adds nothing
-  Assert.Equal(4.5f,RoamingProgressionPolicy.Bonus(MapWideConsideration.KillEnemyWalker,1380,.25f),3);
-  Assert.Equal(0,RoamingProgressionPolicy.Bonus(MapWideConsideration.None,1380));
- }
  [Fact] public void PeelAndTeamFightRules()
  {
   Assert.True(RoamingProgressionPolicy.TeammateGanked(2,1));Assert.False(RoamingProgressionPolicy.TeammateGanked(1,1));Assert.False(RoamingProgressionPolicy.TeammateGanked(0,1));
