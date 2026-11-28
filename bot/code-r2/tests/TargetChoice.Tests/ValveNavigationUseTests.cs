@@ -96,6 +96,13 @@ public class ValveNavigationUseTests
    Assert.Equal(ValveDefendBase.Test(default,[new ValveEnemyUnit(e,true,null)],true).Fires,d);
   }
  }
+ // Reference §6.1: the claim body's default stand radius is the dispatcher's 394 u.
+ [Fact]public void DefendBaseClaimDefaultsToTheDispatchersEngageRadius()
+ {
+  var c=ValveObjectives.DefendBase(default,[new ValveUnit(1,new(1000,0,0),true)],new Fixed0(),new Ok());
+  Assert.Equal(1000+ValveDefendDispatcher.EngageRadius,c.Target!.Value.X,2);Assert.Equal(393.7f,ValveDefendDispatcher.EngageRadius,1);
+ }
+ sealed class Fixed0:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
  // B.2 order: PUSH_LANE yields only by ladder order: anything above step 18 wins.
  [Fact]public void PushLaneYieldsOnlyToRulesAboveIt()
  {
