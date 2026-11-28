@@ -11,9 +11,20 @@ public static class OneValueUnitPolicy
     // lands; none is a measured game constant.
     public static class Priors
     {
-        public const float WaveSouls=200f;          // one lane trooper wave (developer prior)
+        // Disclosed prior with derivation (n2 A3): troopers per wave (prior 4) x trooper value (n8 6880: 100 + 2 per
+        // minute; ~100 early) x expected pickup share (prior 0.5: half paid instantly, half as an orb we may not
+        // secure). Spawn cadence is not decoded.
+        public const float WaveSouls=200f;
         public const float ClearSeconds=15f;        // = Roaming catchableEstimateSeconds (existing prior)
-        public const float StructureSouls=300f;     // soul-equivalent of a lane structure's objective value (prior)
+        public const float StructureSouls=300f;     // FALLBACK only, for an unknown structure role (disclosed prior)
+        // n8 21:18, 6880 generic_data m_ObjectiveParams (sourced): Guardian 1375, Walker 3675, base guardian 1000,
+        // shrine 2000. Paid instantly; the near-player / team split (m_NearPlayerSplitPct 25) is Unknown.
+        public static float StructureSoulsFor(string? role)=>role switch{"guardian"=>1375f,"walker"=>3675f,"barrack"=>1000f,"shrine"=>2000f,_=>StructureSouls};
+        // n8 21:18 (CHECKED against run 99): each of n heroes within 2165 u of a dying trooper gets this share.
+        public const float ShareRadiusUnits=2165f;
+        public static readonly float[] HeroShare=[1f,.54f,.36f,.25f,.20f,.16f];
+        // A2: the commitment time (travel + action) is floored at 1 s so a near-zero engagement cannot blow up V.
+        public const float MinimumCommitSeconds=1f;
         public const float StructureHealth=3000f;   // lane structure HP when not admitted (prior)
         public const float OwnWaveValueToday=14f;   // run 101 CatchOwnWave median winner score (n4 21:13 audit)
         public const float SpeedUnitsPerSecond=280f; // = RoamingSpeedPrior (existing travel prior)
@@ -23,17 +34,19 @@ public static class OneValueUnitPolicy
     public static float Value(float souls,float travelSeconds,float actionSeconds,int alliesOnIt=0)
     {
         if(!float.IsFinite(souls)||souls<=0||!float.IsFinite(travelSeconds)||travelSeconds<0||!float.IsFinite(actionSeconds)||actionSeconds<=0)return 0;
-        return W*souls/(1+Math.Max(0,alliesOnIt))/(travelSeconds+actionSeconds);
+        return W*souls*Share(alliesOnIt)/MathF.Max(Priors.MinimumCommitSeconds,travelSeconds+actionSeconds);
     }
+    // A1: native share for n = allies already on it + this bot; 6+ heroes get the last entry.
+    public static float Share(int alliesOnIt)=>Priors.HeroShare[Math.Clamp(Math.Max(0,alliesOnIt),0,Priors.HeroShare.Length-1)];
     public static float Wave(float travelSeconds,int alliesOnIt)=>Value(Priors.WaveSouls,travelSeconds,Priors.ClearSeconds,alliesOnIt);
     // F1/F3 for the legacy own-wave (LanePresence) option: its score embeds today's ~14 own-wave value, so the
     // shared unit enters as the difference from that anchor (0 when alone, at the wave).
     public static float OwnWaveAdjustment(float travelSeconds,int alliesOnIt)=>Wave(travelSeconds,alliesOnIt)-Priors.OwnWaveValueToday;
     // Split push: the enemy wave it clears plus the soul-equivalent of the structure damage done in the clear time.
-    public static float SplitPush(float travelSeconds,float ourDpsOnStructure,float? structureHealth)
+    public static float SplitPush(float travelSeconds,float ourDpsOnStructure,float? structureHealth,string? role=null)
     {
         float hp=structureHealth is{} h&&float.IsFinite(h)&&h>0?h:Priors.StructureHealth;
         float damageShare=float.IsFinite(ourDpsOnStructure)&&ourDpsOnStructure>0?Math.Clamp(ourDpsOnStructure*Priors.ClearSeconds/hp,0,1):0;
-        return Value(Priors.WaveSouls+Priors.StructureSouls*damageShare,travelSeconds,Priors.ClearSeconds);
+        return Value(Priors.WaveSouls+Priors.StructureSoulsFor(role)*damageShare,travelSeconds,Priors.ClearSeconds);
     }
 }

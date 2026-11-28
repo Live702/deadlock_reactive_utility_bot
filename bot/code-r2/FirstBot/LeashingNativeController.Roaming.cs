@@ -141,7 +141,7 @@ internal static partial class LeashingNativeController
         if(OneValueUnitEnabled)
         {
             var ov=OneValueStates.GetValue(a,_=>new());ov.Tick=GlobalVars.TickCount;ov.HasWave=ownFriendlyWave!=null;
-            if(ownFriendlyWave!=null){ov.Travel=Vector3.Distance(frame.Self.Position,ownFriendlyWave.Position)/RoamingSpeedPrior;ov.Allies=allies.Count(e=>Vector3.Distance(e.Position,ownFriendlyWave.Position)<=1200);}
+            if(ownFriendlyWave!=null){ov.Travel=Vector3.Distance(frame.Self.Position,ownFriendlyWave.Position)/RoamingSpeedPrior;ov.Allies=allies.Count(e=>Vector3.Distance(e.Position,ownFriendlyWave.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits);}
         }
         if(RoamingTuningEnabled||RoamingProgressionEnabled)
         {
@@ -178,10 +178,10 @@ internal static partial class LeashingNativeController
             // F2 (n2 condition 3): under the flag, danger = the real-threat rule at the DESTINATION stand from the plan's
             // admitted damage field. No chord in prior units and no new path query; a candidate has no planned route
             // yet, so this is destination-only (stated in the receipt).
-            float danger=OneValueUnitEnabled?DestinationRealThreat(a,destination,hp,safetyRemoved):ScoreStructurePoint(a,frame.Self.Position,destination).Total;
+            float danger=OneValueUnitEnabled?DestinationRealThreat(a,frame,destination,hp,safetyRemoved):ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
             if(OneValueUnitEnabled)oneValueReceipts.Add(new{kind=kind.ToString(),lane,target=focus,value=oneValue,travel=c.TravelSeconds,clear=OneValueUnitPolicy.Priors.ClearSeconds,
-                divisor=1+alliesOnIt,danger,dangerSource="real-threat at destination only; no planned route for an unchosen candidate",healthCost});
+                share=OneValueUnitPolicy.Share(alliesOnIt),heroesOnIt=1+alliesOnIt,danger,dangerSource="real-threat at destination only; no planned route for an unchosen candidate",healthCost});
             assessed=assessed with{Score=assessed.Score-danger-healthCost};
             if(RoamingProgressionEnabled)
             {
@@ -194,7 +194,7 @@ internal static partial class LeashingNativeController
         if(WaveReactiveEnabled&&SideCampWaveExceptionEnabled&&ownFriendlyWave!=null&&ownCatchable==true&&ownUncovered==true)
         {
             var ownPoint=paths[a.Lane].AtProgress(Math.Max(0,paths[a.Lane].ProjectXY(ownFriendlyWave.Position,a.Team).Progress-300),a.Team);ownPoint.Z=ownFriendlyWave.Position.Z;
-            int ownAllies=allies.Count(e=>Vector3.Distance(e.Position,ownFriendlyWave.Position)<=1200); // F3: excluding this bot
+            int ownAllies=allies.Count(e=>Vector3.Distance(e.Position,ownFriendlyWave.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits); // F3/A1: excluding this bot
             Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOwnWave,ActivityKind.CatchWave,ownPoint,a.Lane,catchable:true,
                 oneValue:OneValueUnitPolicy.Wave(Vector3.Distance(frame.Self.Position,ownPoint)/RoamingSpeedPrior,ownAllies),alliesOnIt:ownAllies);
         }
@@ -210,7 +210,8 @@ internal static partial class LeashingNativeController
             Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOtherWave,ActivityKind.CatchWave,point,lane,opportunity:(useful?1:.8f)/(1+supported),catchable:WaveReactivity.EstimatedCatchable(useful,Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior),
                 consideration:useful?MapWideConsideration.PushOutLane:MapWideConsideration.None,
                 // F1/F3: souls per second; no enemy wave there = the existing 0.8 prior on the souls.
-                oneValue:OneValueUnitPolicy.Value(OneValueUnitPolicy.Priors.WaveSouls*(useful?1:.8f),Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior,OneValueUnitPolicy.Priors.ClearSeconds,supported),alliesOnIt:supported);
+                oneValue:OneValueUnitPolicy.Value(OneValueUnitPolicy.Priors.WaveSouls*(useful?1:.8f),Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior,OneValueUnitPolicy.Priors.ClearSeconds,
+                    allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits)),alliesOnIt:allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits));
             var tower=RoamingTuningEnabled
                 // Public geometry: the enemy lane tower whose range holds our wave; aggro is not admitted that far away.
                 ?frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.StructureRole is "guardian" or "walker"
@@ -226,7 +227,7 @@ internal static partial class LeashingNativeController
                 float? towerHealth=tower.Fields.HasFlag(PolicyField.VisibleResources)?tower.VisibleHealth:null;
                 Offer(RoamingOptionKind.SplitPush,PhaseOption.SplitPush,ActivityKind.PressureStructure,point,lane,tower.Handle,opportunity:1,
                     consideration:walkerTarget?MapWideConsideration.KillEnemyWalker:MapWideConsideration.PushOutLane,walkerHealth:walkerHealth,
-                    oneValue:OneValueUnitPolicy.SplitPush(Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior,a.Dps,towerHealth));
+                    oneValue:OneValueUnitPolicy.SplitPush(Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior,a.Dps,towerHealth,tower.StructureRole));
             }
         }
         foreach(var walker in frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Alive==true))
