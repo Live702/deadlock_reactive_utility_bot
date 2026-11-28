@@ -2,6 +2,7 @@ using System.Numerics;
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using MetaBot.Decision.Motor;
+using MetaBot.Decision.Scheduling;
 // Option B (USER 03:55): N5_B_AIM=1 with the Valve brain OFF (N5_LEASH_NATIVE_AIM unset). Our view, fire and reload on the
 // usercmd PB route; see ValveAimMotor for the model and its sources. Default OFF; nothing changes without the flag.
 internal static partial class LeashingNativeController
@@ -35,5 +36,18 @@ internal static partial class LeashingNativeController
         }
         a.BReload=why;
         return why!=null?(ulong)InputButton.Reload:0;
+    }
+    // Per-tick target layer (Valve's enemy-choice dirty gate, n8 a.1): the planner re-ranks every 0.2 s; between plans a
+    // focus that died, became invalid, or has not been seen for the 0.5 s LOS grace marks this actor dirty once, so the
+    // next scheduler slot (one actor per tick) re-runs the choice (ChooseUtilityTarget / N5_TARGET_KILL_VALUE) at once.
+    private static void BAimRerankGate(Actor a)
+    {
+        if(a.Focus==0||a.BDirtyFocus==a.Focus)return;
+        float now=GlobalVars.CurTime,lastSeen=MathF.Max(a.BOriginFocus==a.Focus?a.BSeenAt:-1000,a.TargetAt);
+        bool gone=CBaseEntity.FromHandle(a.Focus) is not{IsValid:true} e||e.Health<=0;
+        if(!gone&&now-lastSeen<=.5f)return;
+        a.BDirtyFocus=a.Focus;Scheduler.MarkDirty(a.Handle,DirtyReason.TargetChanged,GlobalVars.TickCount);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_B_RERANK",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,
+            reason=gone?"FocusGone":"UnseenPastGrace",sinceSeen=now-lastSeen});
     }
 }
