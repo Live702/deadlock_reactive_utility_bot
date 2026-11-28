@@ -9,8 +9,10 @@ using MetaBot;
 // bot's own position / HP / team / lane, and writes a diagnostic row. It attaches nothing, hooks nothing, writes no
 // field and issues no command: no MoveTo, no movement or usercmd input, no target set, no DIRECTION_COMMAND. Runs in
 // any mode; the true-Valve reference is snapshot mode (leash off). Rows coalesce: immediate on change, else ~1 Hz.
-// With N5_VALVE_REPLICA=1 the row also carries the replica SHADOW (ValveShadow): replicaSchedule (strict, fail-closed),
-// replicaScheduleAssumed (declared assumptions), replicaRule / replicaRuleAssumed, replicaUnknown, replicaEnemy. Log only.
+// With N5_VALVE_REPLICA=1 the row also carries the replica SHADOW (ValveShadow). At Valve's re-selection instants only
+// (reselect=true): replicaSchedule (strict, fail-closed),
+// replicaScheduleAssumed (declared assumptions), replicaRule / replicaRuleAssumed, replicaUnknown. Every row: replicaScheduleThink /
+// replicaScheduleAssumedThink (information only), replicaEnemy. Log only.
 public sealed class NativeBrainObserver : N5PluginBase
 {
     public override string Name => "NativeBrainObserver";
@@ -49,13 +51,19 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
-        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy,replicaSchedule+"|"+replicaScheduleAssumed),out bool changed,out long coalesced))return;
+        bool reselect=_sampler.Reselected(handle,life,schedule,task);   // Valve re-selected: the ONLY instants the replica pick is scored
+        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         var p=pawn.Position;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,alive,schedule,task,taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
-            replicaSchedule,replicaRule=shadow?.Strict.Rule,replicaUnknown=shadow?.Strict.UnknownSkipped,
-            replicaScheduleAssumed,replicaRuleAssumed=shadow?.Assumed.Rule,replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
+            reselect,
+            // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).
+            replicaSchedule=reselect?replicaSchedule:null,replicaRule=reselect?shadow?.Strict.Rule:null,replicaUnknown=reselect?shadow?.Strict.UnknownSkipped:null,
+            replicaScheduleAssumed=reselect?replicaScheduleAssumed:null,replicaRuleAssumed=reselect?shadow?.Assumed.Rule:null,
+            // Information only: the replica's pick on this row whether or not Valve re-selected.
+            replicaScheduleThink=replicaSchedule,replicaScheduleAssumedThink=replicaScheduleAssumed,
+            replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
             replicaRetreat=shadow is{} sr?new{sr.Retreat.Retreat,sr.Retreat.Reason,sr.Retreat.HealthPercent,sr.Retreat.Threshold}:null,
             observeOnly=true,policyInput=false,commands=0,
