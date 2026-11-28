@@ -159,8 +159,9 @@ internal static partial class LeashingNativeController
         bool approachCommitted=CampApproachCommitEnabled&&trip.Phase==CampTripPhase.Approaching&&CampPolicy.ApproachCommitted(toCamp,toWave);
         tripMemory.ApproachCommitted=approachCommitted;
         var state=trip.Read(new(campActor,campNow,cleared,urgent,a.HotView.Active||a.StructureWindupBonus>0,rosterFresh,toWave)
-            {DistanceToCamp=toCamp,Committed=committed,ProgressGuard=CampApproachGuardEnabled,ApproachCommitted=approachCommitted});
-        if(CampApproachGuardEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="NoProgressReturn")
+            {DistanceToCamp=toCamp,Committed=committed,ProgressGuard=CampApproachGuardEnabled||EscapeNoProgressEnabled,ApproachCommitted=approachCommitted,
+             NoProgressSeconds=EscapeNoProgressEnabled?Bot.Utility.GoalProgressWatch.Window:null,NoProgressDistance=EscapeNoProgressEnabled?Bot.Utility.GoalProgressWatch.MinimumGain:null});
+        if((CampApproachGuardEnabled||EscapeNoProgressEnabled)&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="NoProgressReturn")
             tripMemory.Backoff.NoProgress(campActor,state.Camp,campNow);
         if(previousTripPhase is CampTripPhase.Approaching or CampTripPhase.Farming&&state.Phase is CampTripPhase.Returning or CampTripPhase.Idle)
             EmitCampTripEnd(a,tripMemory,activeCamp,previousTripPhase,state.Reason,committed,urgent,rosterFresh,cleared,null);
