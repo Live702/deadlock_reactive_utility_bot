@@ -169,6 +169,7 @@ public class ZiplineRun124Tests
   Assert.Contains("ZiplineTripHoldEnabled=Environment.GetEnvironmentVariable(\"N5_ZIPLINE_TRIP_HOLD\")==\"1\";",t);
   Assert.Contains("float safetyAge=ZiplineTripHoldEnabled?1f:.25f;",t);
   Assert.Contains("bool committed=ZiplineTripHoldEnabled&&s.Trip.Stage is ZiplineTravelStage.Boarding or ZiplineTravelStage.Riding or ZiplineTravelStage.Detaching;",t);
+  Assert.Contains("scope=owner&&PositionEstimate.Finite(pawn.Position);",t);   // run 125: committed trip needs only the same actor and life
   Assert.Contains("else scope&=original.Stand.HasValue&&s.Trip.SameGoal(World(original.Stand.Value));",t);   // flag OFF unchanged
  }
  [Fact]public void TheOrphanLandingGateUsesTheRadiusTestNotAnEpsilon()

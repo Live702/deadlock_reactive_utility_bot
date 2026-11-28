@@ -169,8 +169,20 @@ internal static partial class LeashingNativeController
         }
         if(!s.Trip.Active){EmitZiplineTravel(a,s,tick);return false;}
         bool committed=ZiplineTripHoldEnabled&&s.Trip.Stage is ZiplineTravelStage.Boarding or ZiplineTravelStage.Riding or ZiplineTravelStage.Detaching;
-        if(committed)scope=s.Owner==a.UtilityGoals.Actor&&s.Route.Lane==a.Lane&&original.Stand.HasValue&&
-            Vector3.Distance(original.Stand.Value,Vector(s.Trip.Goal))<=TripHoldGoalDrift&&PositionEstimate.Finite(pawn.Position);
+        if(committed)
+        {
+            // Run 125: the 4,000 u drift / lane / stand checks still failed the trip ~0.3 s into the ride (the
+            // opening LanePresence goal jumps when the first wave spawns). A committed trip now needs only the same
+            // actor and life; the ride policy's own aborts (WrongDirection, RideTimeout, landing safety) decide the rest.
+            // Receipt-only: which of the old checks would have failed.
+            bool owner=s.Owner==a.UtilityGoals.Actor,lane=s.Route.Lane==a.Lane,stand=original.Stand.HasValue,
+                drift=stand&&Vector3.Distance(original.Stand.Value,Vector(s.Trip.Goal))<=TripHoldGoalDrift;
+            scope=owner&&PositionEstimate.Finite(pawn.Position);
+            if(!(lane&&stand&&drift)&&tick>=s.NextReceipt)
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_ZIPLINE_TRIP_HOLD",new{actor=a.Handle,life=a.Life,tick,stage=s.Trip.Stage.ToString(),owner,lane,stand,drift,
+                    goalDistance=stand?Vector3.Distance(original.Stand.Value,Vector(s.Trip.Goal)):(float?)null,activity=a.Activity.ToString(),
+                    scope="committed zipline trip kept although the lane/stand/4,000 u goal checks would have failed it"});
+        }
         else scope&=original.Stand.HasValue&&s.Trip.SameGoal(World(original.Stand.Value));
         bool landingSafe=safetyFresh&&s.Route.Exit>=0&&s.Route.Exit<s.Safety.Count&&s.Safety[s.Route.Exit].Safe==true;
         var physical=pawn.Schema as Schema.CCitadelPlayerPawn;
