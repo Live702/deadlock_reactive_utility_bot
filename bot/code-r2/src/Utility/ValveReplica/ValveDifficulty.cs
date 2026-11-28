@@ -29,6 +29,7 @@ public sealed record ValveDifficulty(
     public float RollChance {get;init;}=.4f;
     public float RollChanceLowHealthScale {get;init;}=1.6f;
     public float LowHealth {get;init;}=20;                    // retreat spec (12:57), profile +0xfc
+    public float LowHealthPushed {get;init;}=15;              // retreat spec (12:57), profile +0x100 (n6)
     public float SafeSpotTargetRadius {get;init;}=6; // metres
     public float SafeSpotSafetyRadius {get;init;}=7; // metres
     public int SafeSpotSamplesMin {get;init;}=1;
