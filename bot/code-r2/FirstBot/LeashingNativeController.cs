@@ -40,14 +40,14 @@ internal static partial class LeashingNativeController
         internal readonly Dictionary<uint,int> RoamingProducerRanks=new(12);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
         internal readonly List<LaneStructure> RetreatStructures=[];internal readonly List<uint> RetreatSelfAggro=[];internal float NextRetreatSafetyReceipt;
-        internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[9];internal readonly PositionScore[] PositionTrace=new PositionScore[9];
+        internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[10];internal readonly PositionScore[] PositionTrace=new PositionScore[10];internal int PositionCount=9; // slot 9: N5_GUARDIAN_RAISED_STAND only
         internal readonly float[] ActivityTerms=new float[32*ActivityTraceTermCount]; // schema IDs1001..1009
         internal readonly uint[] ActivityApproximate=new uint[32];
         internal readonly LeashHealthProfile HealthProfile;
         internal readonly StructureDangerProfile DangerProfile;
         internal readonly Bot.Utility.CommonGoalState UtilityGoals=new();internal readonly Bot.Contracts.BotId UtilityIdentity=new(++nextUtilityBotId);internal readonly Bot.Contracts.MatchId UtilityMatch=new(utilityMatchGeneration);internal ulong UtilityObservation,UtilityCompletionEvent;
         internal PositionEstimate CommittedGoal=>CommonCommittedGoal(this);internal bool WeaponRangeVerified;internal ulong AppliedUtilityUrgency;
-        internal readonly float[] CommitmentCosts=new float[9];
+        internal readonly float[] CommitmentCosts=new float[10];
         internal readonly BearingBuffer Bearings=new();
         internal readonly PositionNetProfile NetProfile;internal readonly HoldPositionHistory HoldHistory;internal bool SelfPoseKnown;
         internal bool SlamZoneThreat;internal readonly HotStoveProfile HotProfile;internal readonly HotStoveState HotStove;internal HotStoveView HotView;
@@ -55,7 +55,7 @@ internal static partial class LeashingNativeController
         internal bool HotPending,HotCancelNative;internal uint HotLife=1;internal int HotTriggerTick=-1,HotResponseTick=-1;
         internal readonly List<StructureHazard> StructureHazards=new(32);
         internal readonly Dictionary<uint,float> SeenStompUntil=new(),VisibleWalkerAt=new();
-        internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[9];
+        internal readonly StructureDangerTerms[] DangerTerms=new StructureDangerTerms[10];
         internal float LastStructureDamage=float.NegativeInfinity,StructureRetreatBonus,StructureIncomingBonus,StructureWindupBonus;
 
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
@@ -279,6 +279,7 @@ internal static partial class LeashingNativeController
         a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
+        ReceiptGuardianStand(a);
         PerfStages.Mark(PerfStages.Stage.ChoosePoints,ref perf);
         Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;PerfStages.Mark(PerfStages.Stage.TowerTrade,ref perf);
         if(!TowerTradeEnabled)trade=null;
@@ -381,16 +382,18 @@ internal static partial class LeashingNativeController
         var atOld=retainedPoint.HasValue?retainedPoint.Value:pawn.Position;
         a.DangerTerms[8]=ScoreStructurePoint(a,pawn.Position,atOld);
         a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(pawn.Position,atOld),SourceId.Assessment));
+        PrepareGuardianStand(a,pawn); // sets PositionCount: 9, or 10 with the raised-ground Guardian stand
     }
     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
         var p=a.Profile.RootElement.GetProperty("position");var weights=new PositionWeights(p.GetProperty("threat").GetSingle(),p.GetProperty("safety").GetSingle(),p.GetProperty("travel").GetSingle(),p.GetProperty("safetyFloor").GetSingle(),p.GetProperty("hysteresis").GetSingle());
         bool enabled=PositionValueEnabled(a);bool ongoing=enabled&&a.UtilityGoals.MayRetainIncumbent;var shots=enabled?CurrentPositionShots(a):[];
-        Span<PositionNetTerms> net=stackalloc PositionNetTerms[a.Positions.Length];Span<HoldPositionTerms> hold=stackalloc HoldPositionTerms[a.Positions.Length];net.Clear();hold.Clear();
-        Span<PositionCandidate> scoring=stackalloc PositionCandidate[a.Positions.Length];
+        int count=a.PositionCount;
+        Span<PositionNetTerms> net=stackalloc PositionNetTerms[count];Span<HoldPositionTerms> hold=stackalloc HoldPositionTerms[count];net.Clear();hold.Clear();
+        Span<PositionCandidate> scoring=stackalloc PositionCandidate[count];
         // Net damage replaces this profile's old one-second threat cost, avoiding a duplicate ordinary incoming-damage tax.
         if(enabled)weights=weights with{Threat=0};
-        for(int i=0;i<a.Positions.Length;i++)
+        for(int i=0;i<count;i++)
         {
             var candidate=a.Positions[i];Vector3 at=candidate.Point.HasValue?candidate.Point.Value:i<a.Proposals.Length?a.Proposals[i]:pawn.Position;
             Estimate attractor=reference.HasValue?Estimate.From(attractionWeight*(2*MathF.Exp(-Vector3.Distance(at,reference.Value)/500)+(Vector3.Distance(pawn.Position,reference.Value)-Vector3.Distance(at,reference.Value))*.002f),SourceId.DeveloperPrior,estimated:true):default;
@@ -413,8 +416,9 @@ internal static partial class LeashingNativeController
             a.Positions[i]=candidate with {Attractor=attractor};
             scoring[i]=a.Positions[i] with {RetiredByUtility=candidate.Point.HasValue&&!IsCommonGoalCandidate(a,purpose,at),StructureUnsafe=RetreatStructureSafeEnabled&&purpose==2&&candidate.Point.HasValue&&!RetreatStructureSafety.Allows(pawn.Position,at,a.RetreatStructures)};
         }
-        var choice=PositionalScorer.Choose(scoring,a.PositionTrace,weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
+        var choice=PositionalScorer.Choose(scoring,a.PositionTrace.AsSpan(0,count),weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
         if(RetreatStructureSafeEnabled&&purpose==2)choice=EnsureRetreatStructureSafe(a,pawn,choice);
+        ObserveGuardianStandChoice(a,purpose,choice);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
     internal static bool Apply(CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
