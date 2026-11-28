@@ -24,6 +24,10 @@ internal static partial class LeashingNativeController
     private sealed class RoamingTuningState{public int Tick=-1;public bool OwnLaneContested;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,RoamingTuningState> RoamingTuningStates=new();
     private const float RoamingUnitsPerMetre=39.37f; // config/travel-reference-inputs.json sourced conversion.
+    // MVP audit (n1 05:10), default OFF: (a) join fights only within 60 m; (b)/(c) after the lane Walker falls, the
+    // split push crashes the wave into the T3 base guardian.
+    internal static readonly bool FightJoinRadiusEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_JOIN_RADIUS")=="1";
+    internal static readonly bool PushT3AfterWalkerEnabled=Environment.GetEnvironmentVariable("N5_PUSH_T3_AFTER_WALKER")=="1";
     private const float RoamingSpeedPrior=280; // Conservative developer travel estimate, not a route guarantee.
     private static void AddRoamingProducerCandidates(Actor a,Vector3 self)
     {
@@ -217,7 +221,8 @@ internal static partial class LeashingNativeController
                     allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits)),alliesOnIt:allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits));
             var tower=RoamingTuningEnabled
                 // Public geometry: the enemy lane tower whose range holds our wave; aggro is not admitted that far away.
-                ?frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.StructureRole is "guardian" or "walker"
+                ?frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true
+                    &&ChooserPriority.SplitPushRole(e.StructureRole,frame.AdmittedEntities.Any(w=>w.Kind=="Structure"&&w.Team!=a.Team&&w.Lane==lane&&w.StructureRole=="walker"&&w.Alive==true),PushT3AfterWalkerEnabled)
                     &&Vector3.Distance(e.Position,wave.Position)<=(e.StructureRange??1300))
                     .OrderBy(e=>Vector3.DistanceSquared(e.Position,wave.Position)).FirstOrDefault()
                 :frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true)
@@ -268,6 +273,8 @@ internal static partial class LeashingNativeController
             }
             if(!beatable)continue;
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800)||consideration==MapWideConsideration.PeelGankedTeammate;
+            // (a) USER: join fights within 60 m (about 2,360 u); a farther fight is not a candidate.
+            if(fighting&&FightJoinRadiusEnabled&&!ChooserPriority.JoinFightInReach(Vector3.Distance(frame.Self.Position,enemy.Position))){refusals.Add(new("JoinFight",enemy.Lane??a.Lane,enemy.Handle,null,"Collector","FightBeyond60m"));continue;}
             float? fightValue=OneValueUnitEnabled?OneValueFight(a,enemy,point,nearby,enemies,hp,max,roamClock,frame.Self.Position).Value:null; // F5
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1),consideration:consideration,oneValue:fightValue,alliesOnIt:nearby.Length);
         }

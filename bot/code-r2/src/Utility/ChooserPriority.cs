@@ -128,6 +128,20 @@ public static class ChooserPriority
             "shrine" or "patron"=>OwnStructureTier.Base,_=>OwnStructureTier.None};
     }
     public static OwnStructureTier Max(OwnStructureTier a,OwnStructureTier b)=>a>=b?a:b;
+    // (e) USER's peel order for choosing WHICH own structure to defend: base > Walker > T3 > Guardian; score breaks ties.
+    public static OwnStructureTier TierOf(string? ownRole)=>Threatens(ownRole,0,null);
+    public static bool DefendBetter(string? role,float score,string? bestRole,float bestScore,bool haveBest)
+    {
+        if(!float.IsFinite(score))return false;if(!haveBest)return true;
+        var t=TierOf(role);var b=TierOf(bestRole);
+        return t!=b?t>b:score>bestScore;
+    }
+    // (a) USER: join fights within 60 m; Source units read as inches (n1 default), so about 2,360 u.
+    public const float JoinFightRadius=2360f;
+    public static bool JoinFightInReach(float distance)=>float.IsFinite(distance)&&distance>=0&&distance<=JoinFightRadius;
+    // (b)/(c) After our wave's lane Walker falls, the next structure the wave crashes into is the T3 base guardian.
+    public static bool SplitPushRole(string? role,bool laneWalkerAlive,bool afterWalkerEnabled)
+        =>role is "guardian" or "walker"||afterWalkerEnabled&&!laneWalkerAlive&&role=="barrack";
 
     // One sortable key: band dominates, then the existing tier inside it (finisher first), then V.
     public static int Rank(PriorityBand band,TargetChoiceTier tier)=>(int)band*8+(int)tier;
