@@ -27,7 +27,7 @@ internal static partial class LeashingNativeController
         internal MessageEnvelope? Envelope;internal float SafetyAt,HealthFraction;internal bool SelfSafe;
         internal ZiplineRoute Route;internal Vector3 Board,Exit;internal ZiplineTripCommand Command;
         internal int Frame=-100,NextPlan,NextReceipt;internal ulong ConsumedPulse;internal BotSession Owner;
-        internal bool BoardRequested;internal string Reason="Idle";internal long Boards,Dismounts;internal int OwnBoardPulses,OwnBoardNextTick;
+        internal bool BoardRequested;internal string Reason="Idle";internal long Boards,Dismounts;
     }
     private static readonly ConditionalWeakTable<Actor,ZiplineTravelHost> ZiplineTrips=new();
     private static ZiplineTravelHost ZipFor(Actor a)
@@ -93,7 +93,7 @@ internal static partial class LeashingNativeController
         bool supported=a.Activity is ActivityKind.FarmCamp or ActivityKind.CatchWave or ActivityKind.DefendStructure;
         bool safetyFresh=s.Envelope?.Actor==a.UtilityGoals.Actor&&now>=s.SafetyAt&&now-s.SafetyAt<=.25&&s.Path!=null;
         bool assignedLaneKnown=CBaseEntity.FromHandle<CCitadelPlayerController>(a.Controller) is{IsValid:true} controller&&(int)controller.AssignedLane==a.Lane;
-        bool scope=assignedLaneKnown&&a.Executor==LeashMovementExecutor.Valve&&a.PhaseDecision?.Phase>=GamePhase.ROAMING&&supported
+        bool scope=assignedLaneKnown&&(OwnZiplineEnabled||a.Executor==LeashMovementExecutor.Valve)&&a.PhaseDecision?.Phase>=GamePhase.ROAMING&&supported
             &&original.MoveRequested&&!original.HoldOnly&&original.Stand.HasValue&&original.Actor==a.Handle&&original.Tick==tick
             &&safetyFresh&&physicalKnown&&s.SelfSafe&&s.HealthFraction>=.6f&&PositionEstimate.Finite(pawn.Position)&&!nativeRideBlocked;
         bool ready=ability is{IsValid:true}&&!ability.IsOnCooldown&&zip!=null;
@@ -112,7 +112,7 @@ internal static partial class LeashingNativeController
                     a.Snaps++;var exit=Nav.GetNearestPoint(landing.Point,maxDistance:100,hull:0);
                     if(board is{} b&&exit is{} e&&PositionEstimate.Finite(b)&&PositionEstimate.Finite(e)
                         &&Vector3.Distance(b,boarding.Point)<=100&&Vector3.Distance(e,landing.Point)<=100
-                        &&Vector3.Distance(b,Vector(offer.EntryRope))<=650&&Vector3.Distance(e,Vector(offer.ExitRope))<=350
+                        &&Vector3.Distance(b,Vector(offer.EntryRope))<=(OwnZiplineEnabled?OwnMountDistance:650)&&Vector3.Distance(e,Vector(offer.ExitRope))<=350
                         &&ApprovedGroundMovement.RailDistance(a.Lane,b)>100&&ApprovedGroundMovement.RailDistance(a.Lane,e)>100)
                     {
                         s.Route=offer;s.Board=b;s.Exit=e;s.BoardRequested=false;s.Owner=a.UtilityGoals.Actor;
@@ -136,10 +136,9 @@ internal static partial class LeashingNativeController
         s.Frame=tick;s.Reason=s.Command.Reason;
         if(s.Command.RequestBoard)
         {
-            // R4 (N5_OWN_ZIPLINE): no native schedule; our own Zipline press at pre-AbilityThink (ApplyZiplineTravelPort).
-            string schedule=OwnZiplineEnabled?"OWN_ZIPLINE_PRESS":ZiplineTravelPolicy.BoardingSchedule(s.Path!,a.Team,s.Route.Direction);
+            // R4 (N5_OWN_ZIPLINE): no native schedule; our own usercmd Zipline hold (OwnZiplineCommand).
+            string schedule=OwnZiplineEnabled?"OWN_USERCMD_ZIPLINE_HOLD":ZiplineTravelPolicy.BoardingSchedule(s.Path!,a.Team,s.Route.Direction);
             bool accepted=OwnZiplineEnabled||pawn.BotBrain is{IsValid:true} brain&&brain.SetSchedule(schedule);
-            if(OwnZiplineEnabled){s.OwnBoardPulses=0;s.OwnBoardNextTick=tick;}
             s.BoardRequested=accepted;s.Boards++;a.NativeOrder.Clear();
             RecordZiplineMetricRequest(a,true,accepted);
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ZIPLINE_BOARD_REQUEST",new{actor=a.Handle,life=a.Life,tick,schedule,accepted,
@@ -169,7 +168,7 @@ internal static partial class LeashingNativeController
         var pawn=c.GetHeroPawn();if(pawn is not{IsValid:true,IsAlive:true}||!Actors.TryGetValue(pawn.EntityHandle,out var a)
             ||a.Controller!=c.EntityHandle||a.Life!=seat.Life||!ZiplineTrips.TryGetValue(a,out var s))return;
         int tick=GlobalVars.TickCount;
-        if(OwnZiplineBoardPress(e,a,pawn,s,tick))return;
+        if(OwnZiplineEnabled)return;   // R4: our usercmd owns board and dismount input; the Force below is the flag-OFF path only
         // A pulse cannot turn into a ground hop after an unobserved detach.
         if(!ZiplineTravelPolicy.DismountAllowed(s.Owner,a.UtilityGoals.Actor,s.Frame,tick,s.Trip.Active,
             s.Command.RequestDismount,s.Command.Pulse,s.ConsumedPulse,pawn.ModifierProp?.HasModifierState(EModifierState.UsingZipline)))return;

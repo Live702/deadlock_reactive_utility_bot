@@ -454,7 +454,8 @@ internal static partial class LeashingNativeController
         var face=a.Focus!=0&&a.LastFace.HasValue?PositionEstimate.From(a.LastFace.Value,SourceId.LastSeen,
             age:MathF.Max(0,GlobalVars.CurTime-a.TargetAt),precision:a.LastFace.Precision,estimated:true):intent.Face;
         Vector3 move=intent.Stand.HasValue?intent.Stand.Value:pawn.Position;
-        var unstick=OwnUnstickPlan(a,pawn,intent.MoveRequested&&intent.Stand.HasValue&&!holdDelivered&&!LeashAiGuard.Stopped,ref move);
+        bool onZipline=OwnOnZipline(pawn);   // R4 guard: no unstick, Jump or Mantle while latching or riding
+        var unstick=OwnUnstickPlan(a,pawn,intent.MoveRequested&&intent.Stand.HasValue&&!holdDelivered&&!LeashAiGuard.Stopped&&!onZipline,ref move);
         var motor=a.Motor.Apply(new(pawn.EntityHandle,a.Focus,GlobalVars.TickCount,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.Position,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
             PositionEstimate.From(move,SourceId.OwnNative),face,intent.MoveRequested&&!holdDelivered,intent.FireRequested));
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
@@ -482,7 +483,7 @@ internal static partial class LeashingNativeController
         if(unstick.Kind==Bot.Utility.UnstickPolicy.Kind.Maneuver){b.Forwardmove=unstickForward;b.Leftmove=unstickLeft;}
         var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
         b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
-        ulong movement=encoded.Buttons|(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|unstickJump;
+        ulong movement=encoded.Buttons|(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|unstickJump);
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
