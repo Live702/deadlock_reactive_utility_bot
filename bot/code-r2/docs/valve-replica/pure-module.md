@@ -12,6 +12,7 @@ Namespace `Bot.Utility.ValveReplica`, folder `src/Utility/ValveReplica/`. Docs i
 | ValveTargeting.cs | n4 | priority, enemy chooser |
 | ValveAim.cs | n4 | aim tracking, jitter, no-target, per-shot error, RNG interface |
 | ValveGun.cs | n4 | gun gate, reload |
+| ValveAbilityRule.cs | n4 | spec 7: the generic data-driven ability rule (8 ordered steps, range ladder, 0.85 window, T 9 aura), the Infernus kit as VData facts (Flame Dash bot-prevented) |
 | ValveShopAndAbilities.cs | n4 | spec 6: shop stagger/filter/choice (LOG ONLY, no buy) and the ability chooser (slot only; the host casts via the existing usercmd path) |
 | ValveScheduler.cs, ValveScheduleLadder.cs | n6 | CAI scheduling loop, SelectSchedule ladder (consumes ValveSchedules) |
 | ValveRetreat.cs | n6 | retreat trigger and chooser (spec 2, corrected 13:02: no hold) |

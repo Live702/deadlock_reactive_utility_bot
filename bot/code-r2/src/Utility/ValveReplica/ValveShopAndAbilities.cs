@@ -42,8 +42,10 @@ public sealed class ValveAbilityChooser
     public const int NoPending=0xffff;
     public int Pending {get;private set;}=NoPending;
     public double LastChoice {get;private set;}=double.NegativeInfinity;
-    // Timer: use_ability_cooldown plus the brain constant +0xcb4 (0.5 s). The boundary (>= vs >) is Unknown; >= here.
-    public static bool TimerReady(double now,double last,float cooldown)=>now-last>=cooldown+ValveBrainData.AbilityTimerConstant;
+    // Timer. Spec 7 (13:12, the fuller read): interval = use_ability_cooldown. Spec 6 (13:04) added the brain constant
+    // +0xcb4 (0.5 s). CONFLICT pending n8; spec 7 is followed (extra 0). The boundary (>= vs >) is Unknown; >= here.
+    public const float TimerExtraSeconds=0f;
+    public static bool TimerReady(double now,double last,float cooldown)=>now-last>=cooldown+TimerExtraSeconds;
     public ValveAbilityChoice Think(double now,ValveDifficulty d,bool hasLiveEnemy,IReadOnlyList<ValveAbilityOption> abilities,IValveRandom rng)
     {
         if(Pending!=NoPending)return new(null,0,"AbilityPending");
@@ -55,6 +57,14 @@ public sealed class ValveAbilityChooser
         if(c.Count==0)return new(null,0,"NoCandidates");
         Pending=c[rng.Int(0,c.Count-1)].Slot;
         return new(Pending,c.Count,"RandomCandidate");
+    }
+    // Spec 7: the same chooser over the data-driven rule. Candidates are the abilities whose verdict is Candidate.
+    public ValveAbilityChoice ThinkKit(double now,ValveDifficulty d,bool hasLiveEnemy,in ValveAbilityContext x,IReadOnlyList<(ValveAbilityData Data,ValveAbilityState State)> kit,IValveRandom rng)
+    {
+        bool gate=ValveAbilityRule.EnemyGate(hasLiveEnemy,x.EnemyPassesPawnCheck);
+        var ctx=x;
+        var opts=kit.Select(k=>new ValveAbilityOption(k.Data.Slot,ValveAbilityRule.Evaluate(k.Data,k.State,ctx,d)==ValveAbilityVerdict.Candidate,true,true)).ToList();
+        return Think(now,d,gate,opts,rng);
     }
     // SCHED_BOT_USE_ABILITY completes or fails: the pending word is reset (the small 0x7d8bb0 writer, read as a clear).
     public void Clear()=>Pending=NoPending;

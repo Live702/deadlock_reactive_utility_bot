@@ -32,15 +32,15 @@ public class ValveShopAbilityTests
  }
  [Fact] public void AbilityChooserGateTimerEnemyAndRandomPick()
  {
-  var a=new ValveAbilityChooser();var d=ValveDifficulty.Medium;                        // cooldown 3 + 0.5
+  var a=new ValveAbilityChooser();var d=ValveDifficulty.Medium;                        // cooldown 3 (spec 7: no +0.5)
   var opts=new[]{new ValveAbilityOption(1,true,true,true),new ValveAbilityOption(2,false,true,true),new ValveAbilityOption(3,true,true,true),new ValveAbilityOption(4,true,false,true)};
   Assert.Equal("NoLiveEnemy",a.Think(10,d,false,opts,new Ints(0)).Reason);
   var c=a.Think(10,d,true,opts,new Ints(1));Assert.Equal(3,c.Slot);Assert.Equal(2,c.Candidates);Assert.Equal(3,a.Pending);
   Assert.Equal("AbilityPending",a.Think(20,d,true,opts,new Ints(0)).Reason);
   a.Clear();Assert.Equal(ValveAbilityChooser.NoPending,a.Pending);
-  Assert.Equal("Cooldown",a.Think(13.4,d,true,opts,new Ints(0)).Reason);
-  Assert.Equal(1,a.Think(13.5,d,true,opts,new Ints(0)).Slot);                           // exactly 3.5 s
-  Assert.True(ValveAbilityChooser.TimerReady(1.5,0,1));Assert.False(ValveAbilityChooser.TimerReady(1.49,0,1));
+  Assert.Equal("Cooldown",a.Think(12.9,d,true,opts,new Ints(0)).Reason);
+  Assert.Equal(1,a.Think(13.0,d,true,opts,new Ints(0)).Slot);                           // exactly 3 s
+  Assert.True(ValveAbilityChooser.TimerReady(1,0,1));Assert.False(ValveAbilityChooser.TimerReady(.99,0,1));Assert.Equal(0f,ValveAbilityChooser.TimerExtraSeconds);
   var b=new ValveAbilityChooser();Assert.Equal("NoCandidates",b.Think(0,d,true,[new ValveAbilityOption(1,false,false,false)],new Ints(0)).Reason);
   Assert.Equal("Cooldown",b.Think(1,d,true,opts,new Ints(0)).Reason);                  // an empty think still starts the timer
  }

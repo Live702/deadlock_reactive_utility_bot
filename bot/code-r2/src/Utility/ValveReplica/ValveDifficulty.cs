@@ -39,6 +39,7 @@ public sealed record ValveDifficulty(
     public float AbilityMinCastRange {get;init;}=800;
     public float AbilityFriendlyLifeThreshold {get;init;}=70;
     public float AbilityWindowSize {get;init;}=.85f;
+    public float AbilityMinCastRangeFriendly {get;init;}=800; // spec 7
     public const float MetresToUnits=39.3701f;
     public float SafetyDistanceBehindAllyCreepsUnits=>SafetyDistanceBehindAllyCreeps*MetresToUnits;
     // Still UNKNOWN (no authored value, no constructor default found).
