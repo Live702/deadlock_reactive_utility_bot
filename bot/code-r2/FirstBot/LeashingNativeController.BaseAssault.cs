@@ -96,6 +96,14 @@ internal static partial class LeashingNativeController
             if(route is null)return false;          // no reachable stand within the cap: do not stall below the plinth
             ground=route.Value;
         }
+        // n1 10:1x N5_PLINTH_STAGING: far out, a ground staging point at the plinth's foot first; the top only inside 1,000 u.
+        if(top&&PlinthStagingEnabled&&Bot.Utility.PlinthStaging.Query(World(self),World(ground)) is{} q)
+        {
+            a.Snaps++;var stage=Nav.GetNearestPoint(Vector(q),maxDistance:400,hull:0);
+            bool ok=stage is{} sg&&PositionEstimate.Finite(sg)&&Bot.Utility.PlinthStaging.Accept(World(sg),World(ground));
+            EmitPlinthStaging(a,candidate,self,ground,stage,ok);
+            if(ok)ground=stage!.Value;
+        }
         // N5_ENDING_STRUCTURE_VALUE (n7 cause 1, run 125: shrine Approach about 5.6 against camps at 35 and 24, so 2 of 6
         // attackers picked it). A base structure is priced in the ONE unit (ChooserPriority.StructureValue: its souls x our
         // damage share per second, as the camps are), not a flat candidate score. The stand danger is still subtracted.
@@ -214,6 +222,16 @@ internal static partial class LeashingNativeController
                 scope="shrine fire OFFER window opened (EndingPolicy admission: own LOF, Damageable, not transitioning, within weapon range)"});
         }
         w.Last=now;w.HpLast=objective.Health;
+    }
+    internal static readonly bool PlinthStagingEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_STAGING")=="1";
+    private static readonly Dictionary<(uint,ulong),bool> PlinthStagingLast=new();
+    private static void EmitPlinthStaging(Actor a,in EndingCandidate c,Vector3 self,Vector3 top,Vector3? stage,bool ok)
+    {
+        var key=(a.Handle,c.Objective.Id.Value);if(PlinthStagingLast.TryGetValue(key,out var last)&&last==ok)return;PlinthStagingLast[key]=ok;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_STAGING",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=c.Objective.Id.Value,staged=ok,
+            stage=stage is{} s?new{s.X,s.Y,s.Z}:null,top=new{top.X,top.Y,top.Z},self=new{self.X,self.Y,self.Z},
+            distanceToTop=Vector2.Distance(new(self.X,self.Y),new(top.X,top.Y)),
+            scope="two-stage shrine approach: beyond 1,000 u the goal is a ground staging point 700 u from the shrine at pit-floor z (nav-snapped, >= 150 u below the top); inside 1,000 u the top (route check, climbs)"});
     }
     internal static readonly bool ShrinePlinth3DEnabled=Environment.GetEnvironmentVariable("N5_SHRINE_PLINTH_3D")=="1";
     // Receipt per actor/shrine on change: did the nav snap at the plinth z land ON the top (within tolerance)?
