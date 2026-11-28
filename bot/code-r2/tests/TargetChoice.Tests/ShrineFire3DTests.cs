@@ -26,6 +26,21 @@ public class ShrineFire3DTests
   Assert.False(A(Attack(),new(360,0,750),true).RequestFire);                    // 437 u 3-D: beyond the 430 margin
   Assert.True(A(Attack(),new(360,0,750),false).RequestFire);                    // flag OFF: the 450 live cap
  }
+ [Fact]public void Run130OnTheTopFiresEvenWhenTheShrineIsNotSeenNow()
+ {
+  var unseen=new EndingObjective(E(9),3,EndingObjectiveKind.Shrine,Shrine,true,true,false,null,false,true,null);   // SeenNow false, Damageable unknown
+  var r=BaseAssaultPolicy.Apply(Approach(),unseen,new(357,0,985),F(),plinth3D:true,shrineFireCap:450,shrineFire3D:true);   // run 130: ~380 u 3-D on the top
+  Assert.True(r.RequestFire);
+  Assert.Null(BaseAssaultPolicy.ShrineFire3DRefusal(new(357,0,985),unseen,430,false));
+ }
+ [Fact]public void RefusalReasonsAreNamed()
+ {
+  var dead=new EndingObjective(E(9),3,EndingObjectiveKind.Shrine,Shrine,true,false,true,true,false,true,0);
+  var immune=new EndingObjective(E(9),3,EndingObjectiveKind.Shrine,Shrine,true,true,true,false,false,true,5000);
+  Assert.Equal("ShrineDead",BaseAssaultPolicy.ShrineFire3DRefusal(new(100,0,1000),dead,430,false));
+  Assert.Equal("NotDamageable",BaseAssaultPolicy.ShrineFire3DRefusal(new(100,0,1000),immune,430,false));
+  Assert.StartsWith("Beyond400u3D",BaseAssaultPolicy.ShrineFire3DRefusal(new(318,0,750),O(),430,false));
+ }
  [Fact]public void OnTheTopItHoldsAndFires()
  {
   var r=A(Approach(),new(100,0,1010),true);Assert.True(r.RequestFire);Assert.Equal(BaseAssaultPolicy.HoldPlinthTop,r.Reason);
