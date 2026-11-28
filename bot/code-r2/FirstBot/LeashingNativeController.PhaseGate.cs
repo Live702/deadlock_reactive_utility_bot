@@ -118,7 +118,7 @@ internal static partial class LeashingNativeController
             a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
             a.ActivityApproximate[i]=0;
         }
-        ApplyLanePresenceRamp(a);
+        ApplyLanePresenceRamp(a);ApplyOneValueOwnWave(a); // F1+F3 (N5_ONE_VALUE_UNIT)
         ApplyDefendStructureFloor(a); // FIX F: defence outranks walking away while eligible
     }
     private static PhaseOffer? SelectedPhaseOffer(Actor a,OptionKey key)

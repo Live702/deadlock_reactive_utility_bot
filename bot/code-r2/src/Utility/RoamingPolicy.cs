@@ -9,7 +9,7 @@ public static class RoamingPolicy
     public const float DefendWalkerBasis=16;
     public static float SharedScore(float basis,float opportunity,double travelSeconds,float risk,float healthFraction)
         =>basis*Math.Clamp(opportunity,0,1)-MathF.Log(1+(float)Math.Max(0,travelSeconds))*.65f-risk*5-(1-Math.Clamp(healthFraction,0,1))*3;
-    public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c,bool heroEncounterCost=false,int? admittedHeroCount=null,double? engagementSeconds=null,float basisScale=1)
+    public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c,bool heroEncounterCost=false,int? admittedHeroCount=null,double? engagementSeconds=null,float basisScale=1,float? sharedValue=null)
     {
         RoamingAssessment No(string reason)=>new(c,false,0,reason);
         if(c.Kind is RoamingOptionKind.SideCamp or RoamingOptionKind.OtherSafeCamp)return CampPolicy.Assess(o,c);
@@ -42,7 +42,8 @@ public static class RoamingPolicy
         }
         float health=Math.Clamp(o.OwnHealth/o.MaximumHealth,0,1);
         float risk=encounter is{} expected?expected/o.OwnHealth:0;
-        float score=SharedScore(basis,c.Opportunity,c.TravelSeconds,risk,health);
+        // N5_ONE_VALUE_UNIT (F1): the shared souls-per-second value replaces basis x opportunity minus log travel.
+        float score=sharedValue is{} shared&&float.IsFinite(shared)?shared-risk*5-(1-health)*3:SharedScore(basis,c.Opportunity,c.TravelSeconds,risk,health);
         return new(c,true,score,prior?"DeclaredOpportunityMinusTravelSurvivalAndHeroIncomingPrior":"DeclaredOpportunityMinusTravelAndSurvivalCost");
     }
 }
