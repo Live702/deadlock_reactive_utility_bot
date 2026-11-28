@@ -149,6 +149,7 @@ internal static partial class LeashingNativeController
             }
         }
         // FAB ALWAYS: fight an enemy I can beat, including a diver inside our structure range.
+        if(FightOneValueEnabled)ObserveRecentEnemies(a.Team,frame);
         var fight=LaningStates.GetValue(a,_=>new());
         bool holding=FightCommitEnabled&&a.Activity==ActivityKind.FightHero&&fight.FightLife==a.Life&&fight.FightTarget!=0;
         foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true&&(!FightRadiusEnabled||Vector3.DistanceSquared(x.Position,self)<=TeamKnowledge.ObserverRange*TeamKnowledge.ObserverRange))
@@ -165,7 +166,11 @@ internal static partial class LeashingNativeController
             var offset=self-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700)*(lostContact?.5f:1);
             var point=enemy.Position+offset;
             bool enemyTower=frame.AdmittedEntities.Any(x=>x.Kind=="Structure"&&x.Team!=a.Team&&x.Alive==true&&Vector3.Distance(x.Position,point)<=RangeOf(x));
-            var assessed=LaningPlayPolicy.Fight(new(fraction,enemyFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior){Committed=committed,FocusFire=FightFocusFireEnabled});
+            var picture=HeroPicture(a,frame,enemy.Position,fraction);
+            int recentEnemies=FightOneValueEnabled?RecentEnemiesNear(a.Team,enemy.Position).Length:0;
+            if(FightOneValueEnabled&&recentEnemies>picture.EnemyHeroesNear)picture=picture with{EnemyHeroesNear=recentEnemies}; // P-b: seen in the last 5 s
+            var assessed=LaningPlayPolicy.Fight(new(fraction,enemyFraction,diver,enemyTower,picture,Vector3.Distance(self,point)/RoamingSpeedPrior){Committed=committed,FocusFire=FightFocusFireEnabled});
+            if(FightOneValueEnabled&&OneValueUnitEnabled&&assessed.Eligible&&!diver)assessed=FightInOneUnit(a,frame,enemy,point,self,fraction,enemyFraction,assessed,recentEnemies);
             if(committed)EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_COMMIT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,enemy=enemy.Handle,
                 own=fraction,enemyFraction,remembered=enemy.VisibleHealthFraction is null&&enemyFraction is not null,assessed.Eligible,assessed.Score,assessed.Reason,
                 scope="held-fight eligibility under the stay band; selection input, not fight outcome"});
@@ -235,4 +240,60 @@ internal static partial class LeashingNativeController
         if(fight.FightTarget==plan.Focus&&fight.FightLife==a.Life)return;
         fight.FightTarget=plan.Focus;fight.FightLife=a.Life;fight.FightEnemyFraction=null;fight.FightSeenAt=float.NegativeInfinity;
     }
+}
+
+internal static partial class LeashingNativeController
+{
+    // P-a + P-b (n2 08:09 GO; run 118: FightWinnable won 36% to 3:00, eligible at EVEN HP in 302 of 1,464 commits, flat 10
+    // basis against a one-unit lane of about 6). N5_FIGHT_ONE_VALUE, needs N5_ONE_VALUE_UNIT. Default OFF.
+    internal static readonly bool FightOneValueEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_ONE_VALUE")=="1";
+    public const float RecentEnemySeconds=5f; // n2 06:14 condition: enemies seen in the last 5 s count in the fight
+    private static readonly Dictionary<int,Dictionary<uint,(Vector3 Pos,float? Fraction,float At)>> RecentEnemies=new();
+    private static void ObserveRecentEnemies(int team,PolicyFrame frame)
+    {
+        var m=RecentEnemies.TryGetValue(team,out var x)?x:RecentEnemies[team]=new();float now=GlobalVars.CurTime;
+        foreach(var e in frame.AdmittedEntities)
+        {
+            if(e.Kind!="EnemyHero"||!e.Fields.HasFlag(PolicyField.Position))continue;
+            if(e.Alive==false){m.Remove(e.Handle);continue;}
+            if(e.Alive==true)m[e.Handle]=(e.Position,e.Fields.HasFlag(PolicyField.VisibleResources)?e.VisibleHealthFraction:null,now);
+        }
+        foreach(var k in m.Where(p=>now-p.Value.At>RecentEnemySeconds||now<p.Value.At).Select(p=>p.Key).ToArray())m.Remove(k);
+    }
+    // Enemies seen in the last 5 s within 1,300 u of `at` (last-seen positions; public sight memory, no hidden read).
+    private static (uint Handle,Vector3 Pos,float? Fraction)[] RecentEnemiesNear(int team,Vector3 at)
+        =>RecentEnemies.TryGetValue(team,out var m)?m.Where(p=>Vector3.Distance(p.Value.Pos,at)<=LaningHeroRadius).Select(p=>(p.Key,p.Value.Pos,p.Value.Fraction)).ToArray():[];
+    private static LaningAssessment FightInOneUnit(Actor a,PolicyFrame frame,ObservedEntity enemy,Vector3 point,Vector3 self,float fraction,float? enemyFraction,LaningAssessment legacy,int recentEnemies)
+    {
+        if(!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max)||max<=0)return legacy;
+        var allies=frame.AdmittedEntities.Where(e=>e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Handle!=a.Handle&&e.Alive==true&&Vector3.Distance(e.Position,self)<=LaningHeroRadius).ToArray();
+        // Current admitted enemies, plus remembered ones (seen <= 5 s ago) as unseen-health participants.
+        var current=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)).ToList();
+        foreach(var r in RecentEnemiesNear(a.Team,enemy.Position))
+            if(!current.Any(e=>e.Handle==r.Handle))current.Add(new ObservedEntity(r.Handle,a.Team==2?3:2,r.Pos,"EnemyHero",Alive:true,Fields:PolicyField.Position|PolicyField.Kind|PolicyField.Alive));
+        // Time to kill from the SEEN bar (exact HP when admitted, else the 10% bin x the seen or prior maximum) over our
+        // DPS x participants (allies at our DPS prior). F5's own default (2 s) would overvalue a full-HP fight.
+        float maxEnemy=enemy.Fields.HasFlag(PolicyField.VisibleResources)&&enemy.VisibleMaximumHealth is int vm&&vm>0?vm:TargetKillValue.Priors.HeroHealth;
+        float enemyHp=enemy.Fields.HasFlag(PolicyField.ExactHeroResources)&&enemy.Fields.HasFlag(PolicyField.VisibleResources)&&enemy.VisibleHealth is int eh&&eh>0?eh
+            :(enemyFraction is{} sf&&float.IsFinite(sf)?MathF.Max(sf,.05f):1f)*maxEnemy;
+        int participants=1+allies.Length;
+        double? engagement=float.IsFinite(a.Dps)&&a.Dps>0?enemyHp/(a.Dps*participants):null;
+        var them=current.Where(e=>Vector3.Distance(e.Position,enemy.Position)<=LaningHeroRadius).Select(Fraction).ToArray();
+        int shooters=Math.Max(1,current.Count(e=>Vector3.Distance(e.Position,point)<=LaningHeroRadius));
+        float rate=hp>0?shooters*HeroEncounterCost.DpsPerEnemy/hp:0;
+        var v=OneValueEngagements.Fight(GameRules.GameClock,allies.Length,max>0?hp/max:0,allies.Select(Fraction).ToArray(),them,
+            Vector3.Distance(self,point)/RoamingSpeedPrior,engagement,rate,a.HealthProfile.ThreatWeight,a.DangerProfile.IncomingMemorySeconds);
+        bool confirm=enemyFraction is{} ef&&float.IsFinite(ef)&&ef<=ChooserPriority.ConfirmFraction; // the 1/4 HP confirm keeps its strength
+        float score=confirm?MathF.Max(v.Value,legacy.Score):v.Value;
+        float now=GlobalVars.CurTime;
+        if(!FightOneValueReceipts.TryGetValue(a.Handle,out float next)||now>=next)
+        {
+            FightOneValueReceipts[a.Handle]=now+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_ONE_VALUE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,enemy=enemy.Handle,own=fraction,enemyFraction,
+                legacy=legacy.Score,value=v.Value,enemyHp,engagement,v.Gain,v.Loss,v.DeathCost,v.WinProbability,v.Bounty,v.Share,v.ActionSeconds,v.Participants,confirm,score,recentEnemies,
+                scope="FightWinnable in the one unit (F5: bounty x share x P(win) per second minus HP loss and death); 1/4 HP confirm keeps max(legacy, value)"});
+        }
+        return legacy with{Score=score,Reason=legacy.Reason+(confirm?";OneValueConfirm":";OneValue")};
+    }
+    private static readonly Dictionary<uint,float> FightOneValueReceipts=new();
 }
