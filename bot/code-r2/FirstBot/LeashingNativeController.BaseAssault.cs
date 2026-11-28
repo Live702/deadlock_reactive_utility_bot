@@ -58,7 +58,7 @@ internal static partial class LeashingNativeController
     private static EndingCandidate ApplyBaseAssault(Actor a,in BaseAssaultFacts facts,in EndingCandidate candidate,in EndingObjective objective)
     {
         if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
-        var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts);
+        var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts,ShrinePlinth3DEnabled);
         if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
         if(objective.Kind==EndingObjectiveKind.Shrine)TrackShrineFireWindow(a,result,objective,facts);
         return result;
@@ -80,8 +80,12 @@ internal static partial class LeashingNativeController
     private static bool OfferBaseAssaultDirect(Actor a,in EndingCandidate candidate)
     {
         if(!candidate.Available||!a.Scene.Self.HasValue)return false;
-        var self=a.Scene.Self.Value;var proposed=Vector(candidate.Destination);proposed.Z=self.Z;
-        a.Snaps++;if(Nav.GetNearestPoint(proposed,maxDistance:400,hull:0) is not{} ground||!PositionEstimate.Finite(ground))return false;
+        var self=a.Scene.Self.Value;var proposed=Vector(candidate.Destination);
+        bool top=ShrinePlinth3DEnabled&&candidate.Reason is BaseAssaultPolicy.OntoPlinthTop or BaseAssaultPolicy.HoldPlinthTop;
+        if(!top)proposed.Z=self.Z; // plinth top: snap at the plinth z, not at our own (ground) z
+        a.Snaps++;if(Nav.GetNearestPoint(proposed,maxDistance:400,hull:0) is not{} ground||!PositionEstimate.Finite(ground))
+        {if(top)EmitPlinthSnap(a,candidate,proposed,null);return false;}
+        if(top)EmitPlinthSnap(a,candidate,proposed,ground);
         float score=candidate.Score-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
@@ -190,5 +194,17 @@ internal static partial class LeashingNativeController
                 scope="shrine fire OFFER window opened (EndingPolicy admission: own LOF, Damageable, not transitioning, within weapon range)"});
         }
         w.Last=now;w.HpLast=objective.Health;
+    }
+    internal static readonly bool ShrinePlinth3DEnabled=Environment.GetEnvironmentVariable("N5_SHRINE_PLINTH_3D")=="1";
+    // Receipt per actor/shrine on change: did the nav snap at the plinth z land ON the top (within tolerance)?
+    private static readonly Dictionary<(uint,ulong),string> PlinthSnapLast=new();
+    private static void EmitPlinthSnap(Actor a,in EndingCandidate c,Vector3 proposed,Vector3? ground)
+    {
+        string status=ground is not{} g?"NoNavPointWithin400":MathF.Abs(g.Z-proposed.Z)<=BaseAssaultPolicy.PlinthHeightTolerance?"SnappedOnTop":"SnappedOffTop";
+        var key=(a.Handle,c.Objective.Id.Value);if(PlinthSnapLast.TryGetValue(key,out var last)&&last==status)return;PlinthSnapLast[key]=status;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_PLINTH_SNAP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,shrine=c.Objective.Id.Value,status,
+            proposed=new{proposed.X,proposed.Y,proposed.Z},ground=ground is{} p?new{p.X,p.Y,p.Z}:null,dz=ground is{} q?q.Z-proposed.Z:(float?)null,fire=c.RequestFire,
+            self=a.Scene.Self.HasValue?new{a.Scene.Self.Value.X,a.Scene.Self.Value.Y,a.Scene.Self.Value.Z}:null,
+            scope="plinth-top stand snap (N5_SHRINE_PLINTH_3D); SnappedOffTop = the nav mesh nearest point is not on the top"});
     }
 }
