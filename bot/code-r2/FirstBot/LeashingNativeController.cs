@@ -464,9 +464,11 @@ internal static partial class LeashingNativeController
             a.Positions[i]=candidate with {Attractor=attractor};
             scoring[i]=a.Positions[i] with {RetiredByUtility=candidate.Point.HasValue&&!IsCommonGoalCandidate(a,purpose,at),StructureUnsafe=RetreatStructureSafeEnabled&&purpose==2&&candidate.Point.HasValue&&!RetreatStructureSafety.Allows(pawn.Position,at,a.RetreatStructures)};
             if(EscapeNoProgressEnabled&&purpose==2&&candidate.Point.HasValue&&EscapeStandRetired(a,at))scoring[i]=scoring[i] with{RetiredByUtility=true}; // stalled stand, 10 s
+            if(RetreatRouteSafeEnabled&&purpose==2&&candidate.Point.HasValue&&RetreatLegCrossesUntanked(a,pawn.Position,at))scoring[i]=scoring[i] with{RetiredByUtility=true}; // (b) leg through an untanked tower
         }
         var choice=PositionalScorer.Choose(scoring,a.PositionTrace.AsSpan(0,count),weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
         if(RetreatStructureSafeEnabled&&purpose==2)choice=EnsureRetreatStructureSafe(a,pawn,choice);
+        if(RetreatRouteSafeEnabled&&purpose==2)choice=EnsureRetreatExitsTower(a,pawn,choice); // (a) start inside: exit first
         // N5_ESCAPE_REAL_STAND is applied AFTER selection (Plan), never to the point Escape is scored at: a synthetic step
         // must not raise Escape's threat-avoided credit (run 109: Escape 20.5% -> 37% of LANING).
         ObserveGuardianStandChoice(a,purpose,choice);

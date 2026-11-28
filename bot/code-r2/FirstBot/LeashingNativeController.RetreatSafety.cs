@@ -120,3 +120,43 @@ internal static partial class LeashingNativeController
         =>EscapeProgress.TryGetValue(a,out var s)&&s.Life==a.Life&&s.Retired.Any(r=>GlobalVars.CurTime<r.Until&&Vector3.Distance(r.At,at)<=EscapeRetireRadius);
     private static bool EscapeAllRetired(Actor a)=>EscapeProgress.TryGetValue(a,out var s)&&s.Life==a.Life&&s.AllRetired;
 }
+internal static partial class LeashingNativeController
+{
+    // N5_RETREAT_ROUTE_SAFE (n2 09:33): retreat never routes through, or lingers inside, an UNTANKED enemy tower's range.
+    internal static readonly bool RetreatRouteSafeEnabled=Environment.GetEnvironmentVariable("N5_RETREAT_ROUTE_SAFE")=="1";
+    private static float RetreatRouteNextReceipt;
+    // (b) A towers we are already inside is handled by (a); the leg test applies to the others.
+    private static bool RetreatLegCrossesUntanked(Actor a,Vector3 self,Vector3 at)
+    {
+        foreach(var hz in a.StructureHazards)
+        {
+            if(hz.Tanked)continue;float r=Bot.Utility.RetreatRouteSafety.PlayerRange(hz.Walker);
+            if(Bot.Utility.RetreatRouteSafety.Inside(self,hz.Position,r))continue;
+            if(Bot.Utility.RetreatRouteSafety.LegCrosses(self,at,hz.Position,r))return true;
+        }
+        return false;
+    }
+    // (a) Starting inside an untanked tower's range: the stand is straight away from it, just past its range.
+    private static PositionChoice EnsureRetreatExitsTower(Actor a,CCitadelPlayerPawn pawn,PositionChoice choice)
+    {
+        Vector3 self=pawn.Position;StructureHazard? inside=null;float best=float.PositiveInfinity;
+        foreach(var hz in a.StructureHazards)
+        {
+            if(hz.Tanked)continue;float r=Bot.Utility.RetreatRouteSafety.PlayerRange(hz.Walker);
+            float d=Vector2.Distance(new(self.X,self.Y),new(hz.Position.X,hz.Position.Y));
+            if(d<r&&d<best){best=d;inside=hz;}
+        }
+        if(inside is not{} t)return choice;
+        if(Bot.Utility.RetreatRouteSafety.ExitStand(self,t.Position,Bot.Utility.RetreatRouteSafety.PlayerRange(t.Walker)) is not{} exit)return choice;
+        a.Snaps++;var snapped=Nav.GetNearestPoint(exit,maxDistance:250,hull:0);var point=snapped is{} s&&PositionEstimate.Finite(s)?s:exit;
+        var replaced=new PositionChoice(true,97,PositionEstimate.From(point,snapped!=null?SourceId.NativeRouteSample:SourceId.DeveloperPrior,estimated:true),RetreatFallbackScore(a,self,point),false,EstimateStatus.Estimated,HoldOnly:false);
+        if(GlobalVars.CurTime>=RetreatRouteNextReceipt)
+        {
+            RetreatRouteNextReceipt=GlobalVars.CurTime+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_RETREAT_ROUTE_SAFE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,tower=t.Handle,walker=t.Walker,distance=best,
+                exit=new{point.X,point.Y,point.Z},snapped=snapped!=null,original=choice.Point.HasValue?new{choice.Point.Value.X,choice.Point.Value.Y}:null,
+                scope="retreat started inside an untanked enemy tower's player range: stand straight away past it (a); legs crossing other untanked ranges retired (b)"});
+        }
+        return replaced;
+    }
+}
