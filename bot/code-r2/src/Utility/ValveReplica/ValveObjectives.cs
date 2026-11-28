@@ -11,8 +11,6 @@ public static class ValveObjectiveData
     public static float ZiplineFromBaseEnemyUnits=>ZiplineFromBaseEnemyMetres*ValveLaneData.MetresToUnits;   // ~1181 u
 }
 public readonly record struct ValveUnit(ulong Id,Vector3 Position,bool Alive);
-// Information tag (n1 ruling via n2 13:13): which replica rules read more than a fair player could know.
-public enum ValveInformation { Fair, Omniscient }
 public readonly record struct ValveClaim(bool Claims,Vector3? Target,ulong? Subject,string Reason)
 {
     public static ValveClaim No(string why)=>new(false,null,null,why);
@@ -36,11 +34,11 @@ public static class ValveObjectives
     }
 
     // DEFEND_BASE as Valve reads it: ANY live enemy unit near our base, seen or not. Tagged OMNISCIENT.
-    public const ValveInformation DefendBaseInformation=ValveInformation.Omniscient;
+    public const ValveInfo DefendBaseInformation=ValveInfo.Omniscient;   // n6 ValveFairInfo tag scheme
     // The FAIR substitute (n2 13:13): only enemies ADMITTED by team sight, plus our own structures' HP loss (the
     // BASE_UNDER_ATTACK HUD fact). With an admitted enemy within 2000 u it is Valve's rule on admitted units; else, when
     // an own base structure is losing HP, the target is that structure through SafeSpot (no enemy position invented).
-    public const ValveInformation DefendBaseFairInformation=ValveInformation.Fair;
+    public const ValveInfo DefendBaseFairInformation=ValveInfo.TeamSight;
     public static ValveClaim DefendBaseFair(Vector3 ownBase,ReadOnlySpan<ValveUnit> admittedEnemies,Vector3? attackedOwnStructure,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
     {
         var seen=DefendBase(ownBase,admittedEnemies,aroundRadius,rng,tests);

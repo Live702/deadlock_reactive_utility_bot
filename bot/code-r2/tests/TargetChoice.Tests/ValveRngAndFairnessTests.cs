@@ -20,8 +20,8 @@ public class ValveRngAndFairnessTests
  }
  [Fact] public void DefendBaseIsTaggedOmniscientAndTheSubstituteFair()
  {
-  Assert.Equal(ValveInformation.Omniscient,ValveObjectives.DefendBaseInformation);
-  Assert.Equal(ValveInformation.Fair,ValveObjectives.DefendBaseFairInformation);
+  Assert.Equal(ValveInfo.Omniscient,ValveObjectives.DefendBaseInformation);
+  Assert.Equal(ValveInfo.TeamSight,ValveObjectives.DefendBaseFairInformation);
  }
  [Fact] public void FairDefendBaseUsesAdmittedEnemiesThenOwnHpLoss()
  {
