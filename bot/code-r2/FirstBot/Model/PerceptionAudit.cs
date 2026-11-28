@@ -16,6 +16,25 @@ public sealed class PerceptionAudit
     private readonly List<int> _sampledTicks=new();
     private byte[] _chain=new byte[32];private int _completedTicks,_lastCompletedTick=-1;
     public PerceptionAudit(Action<object>? violation=null)=>_violation=violation;
+    // Perf S3 (n2 22:33; flag N5_PERCEPTION_VIOLATION_COALESCE, set by the host): FIELD-READ violations
+    // (unadmitted-field, read-after-completed-lease) are counted per (reason, consumer, field); only the FIRST
+    // example row per key per run is emitted. Counts drain through TakeViolationCounts(). Rejection counters and
+    // every other violation kind are unchanged.
+    public bool CoalesceFieldReads {get;init;}
+    private readonly Dictionary<(string Reason,string Consumer,string Field),long> _coalesced=new();
+    private readonly HashSet<(string Reason,string Consumer,string Field)> _exampled=new();
+    private bool Coalesced(string reason,string consumer,string field)
+    {
+        if(!CoalesceFieldReads)return false;
+        var key=(reason,consumer,field);_coalesced[key]=_coalesced.GetValueOrDefault(key)+1;
+        if(_exampled.Add(key))return false; // the first example row per key per run is still emitted
+        _rejections[reason]=_rejections.GetValueOrDefault(reason)+1;return true;
+    }
+    public IReadOnlyList<object> TakeViolationCounts()
+    {
+        var rows=_coalesced.Select(p=>(object)new{reason=p.Key.Reason,consumer=p.Key.Consumer,field=p.Key.Field,count=p.Value}).ToArray();
+        _coalesced.Clear();return rows;
+    }
     private void Reject(string reason,object detail)
     {_rejections[reason]=_rejections.GetValueOrDefault(reason)+1;_violation?.Invoke(new{reason,detail});}
 
@@ -44,10 +63,11 @@ public sealed class PerceptionAudit
     }
     private void Read(long id,uint handle,PolicyField field,string consumer,float time,int tick)
     {
-        if(!_leases.TryGetValue(id,out var lease)){Reject("read-after-completed-lease",new{id,handle,field=field.ToString(),consumer,time,tick});return;}
+        if(!_leases.TryGetValue(id,out var lease)){if(!Coalesced("read-after-completed-lease",consumer,field.ToString()))Reject("read-after-completed-lease",new{id,handle,field=field.ToString(),consumer,time,tick});return;}
         var key=(handle,field);lease.Reads[key]=lease.Reads.GetValueOrDefault(key)+1;
         lease.Entities.TryGetValue(handle,out var entity);
-        if(entity==null || !entity.Fields.HasFlag(field))Reject("unadmitted-field",new{id,lease.Tick,lease.Consumer,handle,field=field.ToString(),lease.Frame.Time,source=entity?.KnowledgeSource});
+        if((entity==null || !entity.Fields.HasFlag(field))&&!Coalesced("unadmitted-field",lease.Consumer,field.ToString()))
+            Reject("unadmitted-field",new{id,lease.Tick,lease.Consumer,handle,field=field.ToString(),lease.Frame.Time,source=entity?.KnowledgeSource});
     }
     public IReadOnlyList<PerceptionAuditRow> Drain(int maximumRows=int.MaxValue)
     {

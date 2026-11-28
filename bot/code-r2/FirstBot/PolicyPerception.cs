@@ -11,7 +11,8 @@ public sealed class PolicyPerception : N5PluginBase
 {
     public override string Name=>"PolicyPerception";
     private static PerceptionAudit Audit=NewAudit();
-    private static PerceptionAudit NewAudit()=>new(detail=>EvidenceJournalWorker.EnqueueDiagnostic("N5_PERCEPTION_VIOLATION",detail));
+    internal static readonly bool CoalesceViolations=Environment.GetEnvironmentVariable("N5_PERCEPTION_VIOLATION_COALESCE")=="1";
+    private static PerceptionAudit NewAudit()=>new(detail=>EvidenceJournalWorker.EnqueueDiagnostic("N5_PERCEPTION_VIOLATION",detail)){CoalesceFieldReads=CoalesceViolations};
     private static readonly List<double> Costs=new();
     private static int _auditTick=-1;private static float _nextSummary;
     private static string? AuditJournal;
@@ -169,6 +170,9 @@ public sealed class PolicyPerception : N5PluginBase
         if(!force && GlobalVars.CurTime<_nextSummary)return;
         _nextSummary=PeriodicWorkSchedule.Next(GlobalVars.CurTime,1,0);
         var summary=Audit.TakeSummary();
+        if(CoalesceViolations&&Audit.TakeViolationCounts() is{Count:>0} counts)
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_PERCEPTION_VIOLATION_COUNTS",new{time=GlobalVars.CurTime,tick=GlobalVars.TickCount,windowSeconds=1,counts,
+                scope="perf S3: field-read violations counted per (reason, consumer, field) over the last ~1 s; the first example row per key per run is still N5_PERCEPTION_VIOLATION"});
         double drainMs=Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds;stageStart=Stopwatch.GetTimestamp();
         string payload=JsonSerializer.Serialize(new{time=GlobalVars.CurTime,summary,
             rejectedTotal=_rejectedTotal,violations="every rejected use or field read emitted immediately as N5_PERCEPTION_VIOLATION; counters in summary",producerCost=CostStatistics.Summarize(Costs),transport="complete hash-verified JSONL audit, not a full console line",
