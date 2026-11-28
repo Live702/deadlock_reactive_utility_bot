@@ -83,13 +83,12 @@ public static class ValveObjectives
     public readonly record struct AttackFacts(ValveUnit? Enemy,bool EnemyIsPlayer,bool NpcTargetValid,bool PhaseTest,int Relationship,Vector3 OwnBase,Vector3? OwnFront,Vector3? AttackPosition);
     public static ValveClaim AttackGate(in AttackFacts f)
     {
-        if(f.Enemy is not{Alive:true} e)return ValveClaim.No("NoLiveEnemy");
-        if(!f.EnemyIsPlayer&&!f.NpcTargetValid)return ValveClaim.No("NpcTargetInvalid");
-        if(f.PhaseTest)return ValveClaim.No("GamePhase");
-        if(f.Relationship<1)return ValveClaim.No("NotHostile");
-        if(f.OwnFront is{} front&&H(front,e.Position)>ValveObjectiveData.AttackLeashPastFront&&H(e.Position,f.OwnBase)>H(front,f.OwnBase))
-            return ValveClaim.No("Beyond1200PastFront");
-        return new(true,f.AttackPosition,e.Id,"AttackEnemy");
+        // The decision is n6's ValveAttackGate (one rule, defined once); this body names the refusal and fills the target.
+        var e=f.Enemy;
+        bool? fires=ValveAttackGate.Test(new(e.HasValue,e is{Alive:true},f.EnemyIsPlayer,f.NpcTargetValid,f.PhaseTest,f.Relationship>=1,
+            e?.Position??default,f.OwnBase,f.OwnFront));
+        if(fires==true)return new(true,f.AttackPosition,e!.Value.Id,"AttackEnemy");
+        return ValveClaim.No(e is not{Alive:true}?"NoLiveEnemy":!f.EnemyIsPlayer&&!f.NpcTargetValid?"NpcTargetInvalid":f.PhaseTest?"GamePhase":f.Relationship<1?"NotHostile":"Beyond1200PastFront");
     }
 
     // Step 16 DEFEND_OBJECTIVE: only with controller lane mode 2 (meaning not decoded), using LaneGoal's target.
