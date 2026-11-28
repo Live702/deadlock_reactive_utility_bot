@@ -25,6 +25,11 @@ public static class ValveObjectives
     // radius around it (0x82d930: not decoded, so the host supplies it), through SafeSpot.
     // ONE entry point (n1/n2 13:24): the predicate and the target choice are n6's ValveDefendBase.Test; this is the step
     // body (the stand around the target through SafeSpot). Valve's rule reads every unit: valveOmniscient = true.
+    // Reference §6.1 / gap 11 (n6 826ecff): the stand radius is enemy_hero_engage_distance (10 m = 394 u) and only the k
+    // allies nearest the base respond; ValveDefendDispatcher.Dispatch is the one definition of WHO defends and WHERE.
+    // This claim body is the per-bot "would claim" view (no responder rank); use the dispatcher's radius here too.
+    public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,IValveRandom rng,IValveSpotTests tests)
+        =>DefendBase(ownBase,enemies,ValveDefendDispatcher.EngageRadius,rng,tests);
     public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
         =>DefendBaseVia(ownBase,enemies,seen:null,valveOmniscient:true,aroundRadius,rng,tests,"EnemyWithin2000OfBase","NoEnemyWithin2000OfBase");
     static ValveClaim DefendBaseVia(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,bool? seen,bool valveOmniscient,float aroundRadius,IValveRandom rng,IValveSpotTests tests,string yes,string no)
