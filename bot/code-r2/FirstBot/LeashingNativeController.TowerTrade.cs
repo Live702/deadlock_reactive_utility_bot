@@ -51,7 +51,7 @@ internal static partial class LeashingNativeController
             HeroPolicy=new(new(Enabled:HeroFinisherAdmission.Enabled));
             Policy=new(new(Enabled:true,UnknownHpOutcome:p.UnknownOutcome,UnknownTankDps:p.UnknownDamage,
                 HealthCurveScale:p.HealthCurveScale,TowerBias:actor.Scene.TargetWeights.Tower,
-                DistancePenalty:actor.Scene.TargetWeights.DistancePenalty,TowerExposureWeight:p.TowerExposureWeight));
+                DistancePenalty:actor.Scene.TargetWeights.DistancePenalty,TowerExposureWeight:p.TowerExposureWeight,TankedTowerNotDive:TankedTowerNotDiveEnabled));
         }
         internal EntityRef Identify(Actor a,uint handle)
         {

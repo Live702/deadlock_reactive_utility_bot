@@ -13,6 +13,10 @@ public sealed record TradeTargetObservation(EntityRef Entity, Fact<EntityKind> K
     // Optional post-mitigation damage-rate forecast; separate from shot accuracy.
     public Fact<HpPerSecond>? EffectiveDpsLower {get;init;}
     public Fact<Fraction>? DamageModelConfidence {get;init;}
+    // N5_TANKED_TOWER_NOT_DIVE (n2 22:13): set by Perception only when the tower's current target is an admitted friendly
+    // trooper, it is not targeting us, and our stand is inside the native damage limits. The value is the expected tank
+    // time = friendly troopers in the tower range x their HP / tower DPS (disclosed priors).
+    public Fact<Seconds>? TankWindow {get;init;}
 }
 public sealed record TradeDamageObservation(BotSession Actor, EventId Event, TimePoint At,
     Hp Incoming, Hp Outgoing, Hp TowerOutgoing, bool ConfirmedOwnKill);
