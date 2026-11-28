@@ -83,16 +83,12 @@ internal static class LeashFiringAuthority
         proof=new(pawn.EntityHandle,target.EntityHandle,tick,eye,endpoint,false,false,false,FireDenial.Invalid);
         if(!DeveloperPerception.Enabled||DeveloperPerception.FieldOfView is not{} fov||!pawn.IsAlive||!target.IsValid||!target.IsAlive)
             return new(Visibility.Unknown,now,"leash firing: unavailable producer/observer/target");
-        // Feet may be below the traversable surface. Use the physical body's vertical
-        // centre when native bounds exist; yaw rotation does not change this height.
+        // ONE target point with planning sight (n7 05:11 replay of run 108: 97% of Occluded denials had no unit on the
+        // line, 82% at troopers ~790 u away on flat ground, i.e. the ray clipped the ground near the target's feet).
+        // NativePlanningSight.TryBodyPoint is the rotated, scaled bounds centre. No body point = Unknown, never the feet.
         // This is producer geometry, never a look input until the target is admitted.
-        if(target.Collision is{IsValid:true} collision)
-        {
-            var min=collision.Mins;var max=collision.Maxs;
-            if(!PositionEstimate.Finite(min)||!PositionEstimate.Finite(max)||max.Z<min.Z)
-                return new(Visibility.Unknown,now,"leash firing: invalid target collision bounds");
-            endpoint.Z+=(min.Z+max.Z)*.5f;
-        }
+        if(!NativePlanningSight.TryBodyPoint(target,out endpoint))
+            return new(Visibility.Unknown,now,"leash firing: no target body point (bounds/scene node unavailable)");
         proof=proof with {Endpoint=endpoint};
         if(!PositionEstimate.Finite(eye)||!PositionEstimate.Finite(endpoint)||!PositionEstimate.Finite(pawn.EyeAngles))
             return new(Visibility.Unknown,now,"leash firing: invalid query geometry");
