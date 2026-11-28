@@ -61,7 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal PhaseOffer? LastPhaseOffer;internal uint LastPhaseLife;internal float LastPhaseSeenAt=-1000,LastPhaseScore;internal float NextOpenSetReceipt;internal int OpenSetGraces,EscapeZeroRemoved;internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -348,6 +348,7 @@ internal static partial class LeashingNativeController
         AppendPhaseOptions(a);
         ApplyAntiOscillation(a);ApplyKillPreference(a);
         ApplyFightHoldFloor(a); // N5_FIGHT_HOLD: LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)
+        ApplyOpenSetHold(a); // N5_OPEN_SET_HOLD: incumbent grace + Escape needs value > 0
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         EmitUtilityWinner(a,selected);
         ObserveAntiOscillation(a,selected);PerfStages.Mark(PerfStages.Stage.PhaseOptionsSelect,ref perf);
