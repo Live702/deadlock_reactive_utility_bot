@@ -3,6 +3,16 @@ namespace Bot.Perception;
 public static class SustainedFireGeometry
 {
     public const float TacticalRangePrior=1200;
+    // n8 20:37 (6880): the Guardian zeroes player damage beyond m_flInvulRange 944.882 u (3-D) or when it stands more
+    // than citadel_t1_boss_attackable_height_diff 20 u above the attacker; the Walker beyond m_flInvulModifierRange
+    // 866.142 u. Caps keep margin for origin offsets. Other structures have no position gate.
+    public const float GuardianNativeRange=944.882f,WalkerNativeRange=866.142f,GuardianDamageCap=900,WalkerDamageCap=820,GuardianHeightAllowance=20;
+    public static float DamageCap(string? role)=>role switch{"guardian"=>GuardianDamageCap,"walker"=>WalkerDamageCap,_=>float.PositiveInfinity};
+    public static float NativeRange(string? role)=>role switch{"guardian"=>GuardianNativeRange,"walker"=>WalkerNativeRange,_=>float.PositiveInfinity};
+    // The Guardian's TOO_LOW gate: our stand must not be more than 20 u below it.
+    public static bool HeightAllowed(string? role,float standZ,float targetZ)=>role!="guardian"||float.IsFinite(standZ)&&float.IsFinite(targetZ)&&standZ>=targetZ-GuardianHeightAllowance;
+    // Working range scaled so the whole 0.65-0.9 stand band ends at the damage cap.
+    public static float CappedRange(float range,string? role)=>MathF.Min(range,DamageCap(role)/.9f);
     public static float WorkingRange(float verifiedWeaponRange,bool tactical)
         =>!float.IsFinite(verifiedWeaponRange)||verifiedWeaponRange<=0?float.NaN:tactical?Math.Min(verifiedWeaponRange,TacticalRangePrior):verifiedWeaponRange;
     // Effective range is a declared development fraction of the verified primary range.
