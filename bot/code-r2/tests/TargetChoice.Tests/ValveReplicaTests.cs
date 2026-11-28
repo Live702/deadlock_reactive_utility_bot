@@ -37,7 +37,7 @@ public class ValveReplicaTests
   foreach(var d in new[]{ValveDifficulty.Easy,m,ValveDifficulty.Hard,ValveDifficulty.Guided})
   {Assert.Equal(1000f,d.EngageDistance);Assert.Equal(1f,d.EngageDistanceLastHitMult);Assert.Equal(200f,d.EngageLaneSideDist);Assert.Equal(200f,d.EngagePlayerSideDist);
    Assert.Equal(1f,d.SafetyDistanceAwayFromTowerRange);Assert.Equal(10f,d.LaneChangeDuration);Assert.Equal(3f,d.ChooseLaneOnInterval);Assert.True(d.ChooseBalancedLanes);
-   Assert.Equal(20f,d.MaxMeleeAttackMemory);Assert.Equal(.4f,d.RollChance);Assert.Equal(1.6f,d.RollChanceLowHealthScale);Assert.Equal(20f,d.LowHealth);
+   Assert.Equal(20f,d.MaxMeleeAttackMemory);Assert.Equal(.4f,d.RollChance);Assert.Equal(1.6f,d.RollChanceLowHealthScale);Assert.Equal(20,d.LowHealth);Assert.Equal(15,d.LowHealthPushed);
    Assert.Equal(6f,d.SafeSpotTargetRadius);Assert.Equal(7f,d.SafeSpotSafetyRadius);Assert.Equal(1,d.SafeSpotSamplesMin);Assert.Equal(3,d.SafeSpotSamplesMax);
    Assert.Null(d.EngageLastHitThreshold);Assert.Null(d.AttackMissChance);
    Assert.Null(d.AttackEnemiesInaccuracyScale);Assert.Null(d.AttackEnemiesInaccuracyDistance);Assert.Null(d.AttackEnemiesInaccuracyDistanceScale);Assert.Null(d.AttackEnemiesInaccuracyThreatScale);}
