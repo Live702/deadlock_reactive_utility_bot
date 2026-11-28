@@ -117,6 +117,9 @@ internal static partial class LeashingNativeController
         }
     }
     private static bool TowerFireOutOfRange(Actor a,CCitadelPlayerPawn pawn)
-        =>TowerFireInRangeEnabled&&a.Focus!=0&&a.TowerFireLimits.TryGetValue(a.Focus,out var t)&&
-          !Bot.Perception.SustainedFireGeometry.FireAdmitted(t.Limit,World(pawn.Position),World(t.Position));
+    {
+        if(!TowerFireInRangeEnabled||a.Focus==0||!a.TowerFireLimits.TryGetValue(a.Focus,out var tower))return false;
+        var limit=tower.Limit; // the live-resolved TowerLimitFor value, snapshotted in the think step (one source)
+        return !Bot.Perception.SustainedFireGeometry.FireAdmitted(limit,World(pawn.Position),World(tower.Position));
+    }
 }
