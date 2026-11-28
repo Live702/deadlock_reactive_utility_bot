@@ -22,6 +22,10 @@ public static class ValvePriority
         bool lastHit=t.Health<=lht;
         float r=(t.IsHero?d.EngageDistanceHeroMult:0)*ed*(lastHit?lhm:0);
         if(t.DistanceSquared>r*r)return 0;
+        // INTERPRETED (n7 14:0x): with R = 0 (every non-last-hit target under the threshold-0 default) a target at exactly 0
+        // distance passes the gate and the next line is 0/0 = NaN in Valve's float maths too (its int truncation of NaN is
+        // the x86 "indefinite" value). Measure-zero in play; the replica returns 0 here instead of a NaN priority.
+        if(r*r<=0)return 0;
         if(t.IsHero&&t.HeroFlagEc4)return 0;
         if(t.Unkillable||t.UnkillableHidden)return 0;
         float b=Base;

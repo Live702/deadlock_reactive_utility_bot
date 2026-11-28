@@ -19,6 +19,9 @@ public sealed record ValveDifficulty(
     // Unauthored fields with their CBotDifficultyDefinition constructor defaults (n8 spec 3, 13:00, constructor 0x73c1c0).
     public float? EngageDistance {get;init;}=1000;
     public float? EngageDistanceLastHitMult {get;init;}=1;   // n8: "engage_*_mult 1"
+    // n8 13:18 (coverage index, answer 2): the constructor's QWORD at +0x18 zeroes +0x1c, so engage_last_hit_threshold
+    // defaults to 0. Units (absolute HP vs fraction) and whether the authored short key is read: pending n8 (n7 14:01).
+    public float? EngageLastHitThreshold {get;init;}=0;
     public float EngageLaneSideDist {get;init;}=200;
     public float EngagePlayerSideDist {get;init;}=200;
     public float SafetyDistanceAwayFromTowerRange {get;init;}=1; // metres; consumer Unknown (n8 spec 3 note 1)
@@ -43,7 +46,6 @@ public sealed record ValveDifficulty(
     public const float MetresToUnits=39.3701f;
     public float SafetyDistanceBehindAllyCreepsUnits=>SafetyDistanceBehindAllyCreeps*MetresToUnits;
     // Still UNKNOWN (no authored value, no constructor default found).
-    public float? EngageLastHitThreshold {get;init;}
     public float? AttackMissChance {get;init;}
     public float? AttackEnemiesInaccuracyScale {get;init;}
     public float? AttackEnemiesInaccuracyDistance {get;init;}
