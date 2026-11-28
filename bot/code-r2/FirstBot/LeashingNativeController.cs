@@ -251,7 +251,7 @@ internal static partial class LeashingNativeController
                 {
                     // n8 20:37: a Guardian/Walker only counts as in fire range where its native gate lets our damage land.
                     string? towerRole=tower&&original.Fields.HasFlag(PolicyField.StructureIdentity)?original.StructureRole:null;
-                    if(towerRole is "guardian" or "walker"&&candidate.InPrimaryRange&&!Bot.Perception.SustainedFireGeometry.FireAdmitted(towerRole,World(pawn.Position),World(fact.Position.Value)))candidate=candidate with{InPrimaryRange=false};
+                    if(towerRole is "guardian" or "walker"&&candidate.InPrimaryRange&&!Bot.Perception.SustainedFireGeometry.FireAdmitted(TowerLimitFor(fact.Handle,towerRole),World(pawn.Position),World(fact.Position.Value)))candidate=candidate with{InPrimaryRange=false};
                     a.Targets.Add(candidate);
                 }
             }

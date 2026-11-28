@@ -23,6 +23,18 @@ public static class SustainedFireGeometry
     }
     // Working range scaled so the whole 0.65-0.9 stand band ends at the damage cap.
     public static float CappedRange(float range,string? role)=>MathF.Min(range,DamageCap(role)/.9f);
+    // n1 21:0x live read: the same rules on a limit resolved from the struck structure's own VData (TowerDamageLimits).
+    public static float CappedRange(float range,TowerDamageLimit limit)=>MathF.Min(range,limit.DamageCap/.9f);
+    public static bool HeightAllowed(TowerDamageLimit limit,float standZ,float targetZ)
+        =>!limit.HeightGated||float.IsFinite(standZ)&&float.IsFinite(targetZ)&&standZ>=targetZ-limit.HeightAllowance;
+    // n2 21:16 amend 2: fire admission reads the SAME resolved limit as the stand cap (one source).
+    public static bool FireAdmitted(TowerDamageLimit limit,WorldPoint attacker,WorldPoint target)
+    {
+        float range=limit.NativeRange;if(float.IsPositiveInfinity(range))return true;
+        if(!Finite(attacker)||!Finite(target))return false;
+        float dx=attacker.X-target.X,dy=attacker.Y-target.Y,dz=attacker.Z-target.Z;
+        return MathF.Sqrt(dx*dx+dy*dy+dz*dz)<=range-FireAdmissionMargin&&HeightAllowed(limit,attacker.Z,target.Z);
+    }
     public static float WorkingRange(float verifiedWeaponRange,bool tactical)
         =>!float.IsFinite(verifiedWeaponRange)||verifiedWeaponRange<=0?float.NaN:tactical?Math.Min(verifiedWeaponRange,TacticalRangePrior):verifiedWeaponRange;
     // Effective range is a declared development fraction of the verified primary range.
