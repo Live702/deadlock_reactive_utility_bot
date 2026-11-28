@@ -1,0 +1,74 @@
+using System.Numerics;
+namespace Bot.Utility.ValveReplica;
+// Target class as the brain classifies it (only the classes the priority reads).
+public enum ValveTargetClass { Other, Player, Trooper, Sentry, TrooperBoss, Shrine, Walker, BaseGuardian, Patron }
+public readonly record struct ValvePriorityInput(
+    bool Alive, bool IsHeroPawn, bool IsHero, bool IsHuman, float Health, float DistanceSquared, ValveTargetClass Class,
+    bool HeroFlagEc4, bool Unkillable, bool UnkillableHidden,
+    bool BotTrooperCounterAbove10, bool LaneFlagA, bool LaneFlagB, bool BotPawnSpecialState,
+    float? SecondsSinceItHitUs, bool AnotherBotTargetsIt, bool NoLivingPlayerOnScannedTeam, bool GlobalDesignatedTimerTarget);
+// Priority (n8 02.50 "PriorityEvaluator"). Unknown-meaning predicates (F(bot,4)>10, the lane flags, the pawn special
+// state, +0xec4) are inputs, not guesses. The range gate is implemented as read literally (each conditional factor is 0
+// when its condition is false); n8 flags it for a runtime check.
+public static class ValvePriority
+{
+    public const float Base=5f;
+    public static bool IsObjective(ValveTargetClass c)=>c is ValveTargetClass.TrooperBoss or ValveTargetClass.Shrine or ValveTargetClass.Walker or ValveTargetClass.BaseGuardian or ValveTargetClass.Patron;
+    // Returns null when a needed difficulty value is Unknown (the gate cannot be evaluated).
+    public static float? Score(in ValvePriorityInput t,ValveDifficulty d)
+    {
+        if(!t.Alive)return 0;
+        if(d.EngageLastHitThreshold is not{} lht||d.EngageDistance is not{} ed||d.EngageDistanceLastHitMult is not{} lhm)return null;
+        bool lastHit=t.Health<=lht;
+        float r=(t.IsHero?d.EngageDistanceHeroMult:0)*ed*(lastHit?lhm:0);
+        if(t.DistanceSquared>r*r)return 0;
+        if(t.IsHero&&t.HeroFlagEc4)return 0;
+        if(t.Unkillable||t.UnkillableHidden)return 0;
+        float b=Base;
+        if(t.IsHero)b*=d.EngagePriorityHeroMult;
+        if(t.IsHuman)b*=d.EngagePriorityHumanMult;
+        float s=b+b*(1-t.DistanceSquared/(r*r));
+        if(lastHit)s+=.5f*b;
+        if(t.BotTrooperCounterAbove10&&t.Class==ValveTargetClass.Trooper)s+=b;
+        if(t.LaneFlagA&&!t.IsHero)s+=b;
+        if(t.LaneFlagB&&t.IsHero)s+=b;
+        if(t.BotPawnSpecialState&&t.IsHero)s+=20*b;
+        if(t.Class==ValveTargetClass.Sentry)s+=b;
+        if(t.SecondsSinceItHitUs is{} since&&d.MaxAttackerMemory is{} mem&&mem>0)s+=Math.Clamp(1-since/mem,0,mem); // mem 0: the clamp upper bound is 0, so the term is 0
+        if(t.IsHero&&t.AnotherBotTargetsIt)s-=2*b;
+        if(t.NoLivingPlayerOnScannedTeam&&IsObjective(t.Class))s+=20*b;
+        if(t.GlobalDesignatedTimerTarget)s+=10;
+        return s;
+    }
+    // The slot-523 wrapper truncates to int (toward zero).
+    public static int Truncated(float s)=>(int)s;
+}
+public readonly record struct ValveCandidate(uint Handle,float DistanceSquared,int Priority,bool LosWithinRange);
+public sealed class ValveEnemyChooser
+{
+    public double RepickDeadline {get;private set;}=double.NegativeInfinity;
+    public uint Current {get;private set;}
+    public double TimeEnemyChanged {get;private set;}=double.NegativeInfinity;
+    public static float VisibilityRange(float weaponField58,float weaponField5c)=>.5f*(weaponField58+weaponField5c);
+    public bool ShouldChooseNew(double now,bool currentValid,bool choiceDirty)
+        =>Current!=0&&!currentValid||choiceDirty||now>RepickDeadline;
+    // Sort priority descending, then distance squared ascending; first with LOS within range, else the top one.
+    public static uint? Best(IReadOnlyList<ValveCandidate> list)
+    {
+        if(list.Count==0)return null;
+        var sorted=list.OrderByDescending(c=>c.Priority).ThenBy(c=>c.DistanceSquared).ToList();
+        foreach(var c in sorted)if(c.LosWithinRange)return c.Handle;
+        return sorted[0].Handle;
+    }
+    // ChooseEnemy: nothing remembered -> no change; otherwise re-pick when due; SetEnemy writes the change time only on change.
+    public uint Think(double now,IReadOnlyList<ValveCandidate> remembered,bool currentValid,bool choiceDirty)
+    {
+        if(remembered.Count==0)return Current;
+        if(!ShouldChooseNew(now,currentValid,choiceDirty))return Current;
+        RepickDeadline=now+ValveBrainData.RepickSeconds;
+        if(Best(remembered) is{} b&&b!=Current){Current=b;TimeEnemyChanged=now;}
+        return Current;
+    }
+    // Candidate cleanup: kept SeenGracePeriod after its last sensing refresh.
+    public static bool Retained(double now,double lastSensed)=>now-lastSensed<=ValveBrainData.SeenGracePeriod;
+}
