@@ -89,8 +89,8 @@ public class ValveNavigationUseTests
   for(int x=-2000;x<=9000;x+=250)for(int y=-1500;y<=1500;y+=750)foreach(var front in new Vector3?[]{null,new(5000,0,0)})
   {
    var e=new Vector3(x,y,0);
-   var mine=ValveObjectives.AttackGate(new(new ValveUnit(1,e,true),true,true,false,1,default,front,new(1,1,1))).Claims;
-   var theirs=ValveAttackGate.Test(new(true,true,true,true,false,true,e,default,front));
+   var mine=ValveObjectives.AttackGate(new(new ValveUnit(1,e,true),true,true,false,1,default,front,new(1,1,1),Priority:1)).Claims;
+   var theirs=ValveAttackGate.Test(new(true,true,true,true,false,true,e,default,front){Priority=1});
    Assert.Equal(theirs==true,mine);
    var d=ValveObjectives.DefendBase(default,[new ValveUnit(1,e,true)],0,new ValveRandom(1),new Ok()).Claims;
    Assert.Equal(ValveDefendBase.Test(default,[new ValveEnemyUnit(e,true,null)],true).Fires,d);

@@ -35,6 +35,7 @@ public sealed record ValveReplayFrame
     // Hosting inputs (optional): the snapshot's structures [team, role, alive, x, y, z] and heroes [handle, team, alive, x, y, z].
     public List<object[]>? Structures{get;init;}
     public List<object[]>? Heroes{get;init;}
+    public List<object[]>? Troopers{get;init;}   // n6: [team, alive, x, y, z] live non-dormant troopers (DEFEND_BASE census)
 }
 public sealed record ValveReplayRow
 {
@@ -67,6 +68,7 @@ public static class ValveReplay
     static string S(object o)=>o is JsonElement e?e.GetString()!:Convert.ToString(o)!;
     static uint U(object o)=>o is JsonElement e?e.GetUInt32():Convert.ToUInt32(o);
     public static IReadOnlyList<ValveReplayStructure>? Structures(ValveReplayFrame f)=>f.Structures?.Select(a=>new ValveReplayStructure(I(a[0]),S(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
+    public static IReadOnlyList<ValveReplayTrooper>? Troopers(ValveReplayFrame f)=>f.Troopers?.Select(a=>new ValveReplayTrooper(I(a[0]),B(a[1]),new(F(a[2]),F(a[3]),F(a[4])))).ToList();
     public static IReadOnlyList<ValveReplayHero>? Heroes(ValveReplayFrame f)=>f.Heroes?.Select(a=>new ValveReplayHero(U(a[0]),I(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
     // host: optional hosting (ValveReplayHost); each actor gets its own seeded lane stream (seed = actor handle).
     public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null)
@@ -86,7 +88,7 @@ public static class ValveReplay
             if(host is not null)
             {
                 if(!rngs.TryGetValue(f.Actor,out var rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng);
+                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng,f.Actor,Troopers(f));
                 if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
             }
             var hv=hosted;

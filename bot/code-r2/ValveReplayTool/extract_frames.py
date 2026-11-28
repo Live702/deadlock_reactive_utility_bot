@@ -32,11 +32,14 @@ def main(diag, snaps):
                        for s in o.get('structures', []) if s.get('position')]
             hlist = [[h['handle'], h['team'], bool(h.get('alive')), h['position']['x'], h['position']['y'], h['position']['z']]
                      for h in o.get('heroes', []) if h.get('position')]
-            snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons, structs, hlist))
+            # n6: live enemy-unit census for DEFEND_BASE (troopers are in the snapshot's trooperEntities): [team, alive, x, y, z]
+            troops = [[t['team'], (t.get('health') or 0) > 0, t['position']['x'], t['position']['y'], t['position']['z']]
+                      for t in o.get('trooperEntities', []) if t.get('position') and not t.get('dormant')]
+            snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons, structs, hlist, troops))
     def at(t):
         i = bisect.bisect_left(snap_t, t)
         if i == len(snap_t) or i > 0 and t - snap_t[i-1] <= snap_t[i] - t: i -= 1
-        return snap[i] if snap else ({}, {}, [], [])
+        return snap[i] if snap else ({}, {}, [], [], [])
     names = {'N5_NATIVE_BRAIN_OBSERVE', 'N5_ZIPLINE_NATIVE', 'N5_NATIVE_TARGET_RECEIPT'}
     observe = any(n == 'N5_NATIVE_BRAIN_OBSERVE' for n, _ in rows(diag, {'N5_NATIVE_BRAIN_OBSERVE'}))
     enemy, maxhp, out = {}, {}, sys.stdout
@@ -46,7 +49,7 @@ def main(diag, snaps):
             enemy[a] = o.get('enemy'); continue
         if observe != (name == 'N5_NATIVE_BRAIN_OBSERVE'): continue
         t = o.get('clock') if o.get('clock') is not None else o.get('time', 0)
-        heroes, patrons, structs, hlist = at(t)
+        heroes, patrons, structs, hlist, troops = at(t)
         me = heroes.get(a, {})
         alive = o.get('alive', me.get('alive', True))
         hp = o.get('hp', me.get('health', 0)) or 0
@@ -66,7 +69,7 @@ def main(diag, snaps):
              'ownBase': [base[k] for k in 'xyz'] if base else None, 'ownFront': None,
              'usingZipline': o.get('usingZipline'), 'inFountain': None, 'holdingIdol': None, 'gameState': None,
              'distanceToHome2D': ((pos['x']-base['x'])**2 + (pos['y']-base['y'])**2) ** .5 if pos and base else None,
-             'source': name, 'structures': structs, 'heroes': hlist}
+             'source': name, 'structures': structs, 'heroes': hlist, 'troopers': troops}
         out.write(json.dumps(f) + '\n')
 
 if __name__ == '__main__':

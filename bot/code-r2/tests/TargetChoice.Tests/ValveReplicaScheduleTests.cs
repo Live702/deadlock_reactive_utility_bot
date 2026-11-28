@@ -229,7 +229,13 @@ public class ValveEngageTests
  }
  // Rule 15 ATTACK gate
  static ValveAttackGateInput G(System.Numerics.Vector3 e,System.Numerics.Vector3? front,bool player=true,bool? npc=true,bool? phase=false,bool? hostile=true,bool alive=true)
-  =>new(true,alive,player,npc,phase,hostile,e,V(0,0),front);
+  =>new(true,alive,player,npc,phase,hostile,e,V(0,0),front){Priority=1}; // gate logic beyond the dead Priority check
+ [Fact] public void Rule15IsDeadOn6882PriorityIsAlwaysZero()
+ {
+  Assert.Equal(false,ValveAttackGate.Test(G(V(100,0),null) with{Priority=0}));
+  Assert.Equal(false,ValveAttackGate.Test(new(true,true,true,true,false,true,V(100,0),V(0,0),null)));          // the default is the decoded 0
+  Assert.Equal("PriorityZeroDead",ValveObjectives.AttackGate(new(new ValveUnit(1,V(100,0),true),true,true,false,1,default,null,null)).Reason);
+ }
  [Fact] public void AttackGateLeashesToTheWaveFront()
  {
   Assert.Equal(true,ValveAttackGate.Test(G(V(3000,0),V(2000,0))));                                         // within 1200 of front
