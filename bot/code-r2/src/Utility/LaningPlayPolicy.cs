@@ -36,6 +36,21 @@ public static class LaningPlayPolicy
         return destinationDanger+MathF.Max(0,currentDanger-destinationDanger);
     }
 
+    // N5_DANGER_REAL_THREAT (n2 20:12 condition a; default OFF). The escape credit is the REAL threat it avoids:
+    // expected incoming damage over the next N seconds, relative to current HP, at our position minus at the
+    // escape destination, from admitted facts only (the same damage field every option's threat cost uses).
+    // Weighted by the shared activity ThreatWeight, the same weight LanePresence and Pressure pay per HP fraction,
+    // so a healthy bot facing troopers only, or covered by its own tower (tanked: zero exposure), earns about 0.
+    // No flat cap and no phase term. Unknown exposure uses the shared UnknownThreatFraction prior (per second).
+    public static float RealThreatEscapeCredit(float threatWeight,float? selfDamagePerSecond,float? destinationDamagePerSecond,
+        float health,float horizonSeconds,float unknownThreatFraction)
+    {
+        if(!float.IsFinite(threatWeight)||threatWeight<=0||!float.IsFinite(health)||health<=0||!float.IsFinite(horizonSeconds)||horizonSeconds<=0)return 0;
+        float Rate(float? d)=>d is{} v&&float.IsFinite(v)&&v>=0?v/health:float.IsFinite(unknownThreatFraction)&&unknownThreatFraction>=0?unknownThreatFraction:0;
+        float avoided=MathF.Max(0,Rate(selfDamagePerSecond)-Rate(destinationDamagePerSecond))*horizonSeconds;
+        return threatWeight*MathF.Min(1,avoided); // at most the whole HP is at stake over the horizon
+    }
+
     // ---- Safe positions (F) ----
     // USER ranking: under our Walker > just behind our T3s in base > just behind a Guardian > our wave.
     public static float Strength(SafePositionKind kind)=>kind switch

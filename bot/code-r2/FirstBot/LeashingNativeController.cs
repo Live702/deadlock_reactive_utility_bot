@@ -21,6 +21,8 @@ using MetaBot.Decision.Trace;
 using MetaBot.Decision.Fixtures;
 internal static partial class LeashingNativeController
 {
+    // n4: E escape credit scaled to real threat (n2 20:12 condition a). Default OFF; OFF keeps the reviewed E credit.
+    internal static readonly bool DangerRealThreatEnabled=Environment.GetEnvironmentVariable("N5_DANGER_REAL_THREAT")=="1";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
@@ -303,7 +305,12 @@ internal static partial class LeashingNativeController
             if(i==2&&DangerOptionSpecificEnabled&&point.Point.HasValue&&score.TryValue(out float retreatScore))
             {
                 // FIX E: retreat escapes the shared destination penalty and is credited with the danger it leaves.
-                float escape=Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,self).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
+                float escape=DangerRealThreatEnabled
+                    // n2 20:12 (a): credit = real threat avoided (expected damage over N s / HP), not structure-danger units.
+                    ?Bot.Utility.LaningPlayPolicy.RealThreatEscapeCredit(a.HealthProfile.ThreatWeight,a.Scene.Threat.TryValue(out float selfThreat)?selfThreat:null,
+                        OptionThreat(a,point).TryValue(out float destThreat)?destThreat:null,a.Scene.Health.TryValue(out float ownHealth)?ownHealth:float.NaN,
+                        a.DangerProfile.IncomingMemorySeconds,a.HealthProfile.UnknownThreatFraction)
+                    :Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,self).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
                 score=Estimate.From(retreatScore+escape,SourceId.Utility,score.Spread,score.Age,estimated:true);
                 a.ActivityTerms[i*ActivityTraceTermCount+7]+=escape;
             }
