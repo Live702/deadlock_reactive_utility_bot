@@ -378,8 +378,8 @@ def main():
             if plugin!='N5PluginBase':raise RuntimeError('Uninstrumented native plugin class: '+plugin)
     manifest['expectedPlugins']=sorted(set(name for source in (SOURCE_ROOT/'FirstBot').rglob('*.cs') if 'obj' not in source.parts and 'bin' not in source.parts for name in re.findall(r'public override string Name\s*=>\s*"([^"]+)"',source.read_text())))
     guard=GUARD_ROOT/'assert-runtime.ps1';observer=GUARD_ROOT/'observe-runtime.ps1'
-    manifest['scripts']={str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,GUARD_ROOT/'resolve-allowed-dns.ps1',GUARD_ROOT/'steam-reresolution.py']}
-    manifest['scripts'].update({str(p.resolve()) if v4 else str(p.relative_to(ROOT)):digest(p) for p in [TOOL_ROOT/'scripts/series_004.py',TOOL_ROOT/'scripts/check-004.py',TOOL_ROOT/'scripts/acceptance_004.py',TOOL_ROOT/'scripts/frozen_004.py']})
+    manifest['scripts']={str(p.resolve()) if v4 or not p.resolve().is_relative_to(ROOT) else str(p.relative_to(ROOT)):digest(p) for p in [Path(__file__),guard,observer,GUARD_ROOT/'resolve-allowed-dns.ps1',GUARD_ROOT/'steam-reresolution.py']}
+    manifest['scripts'].update({str(p.resolve()) if v4 or not p.resolve().is_relative_to(ROOT) else str(p.relative_to(ROOT)):digest(p) for p in [TOOL_ROOT/'scripts/series_004.py',TOOL_ROOT/'scripts/check-004.py',TOOL_ROOT/'scripts/acceptance_004.py',TOOL_ROOT/'scripts/frozen_004.py']})
     guard_file=Path(str(prefix)+'-guard.json')
     invocation=['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',win(exe),'-OutputFile',win(guard_file)]
     manifest['guardInvocation']=invocation;record(manifest_path,manifest)
