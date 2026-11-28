@@ -53,6 +53,33 @@ public sealed class NativeBrainObserver : N5PluginBase
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
         }
     }
+    // The current task's name from the decoded task lists (ValveSchedules.Tasks; 6872 classification), e.g. BotAimAbility /
+    // BotUseAbility inside SCHED_BOT_USE_ABILITY. null when the schedule or index is unknown.
+    internal static string? TaskName(string? schedule,int? task)
+        =>schedule is not null&&task is int i&&ValveSchedules.Tasks.TryGetValue(ValveSchedules.FromNative(schedule),out var list)&&i>=0&&i<list.Length?list[i].ToString():null;
+    // ABILITY CAST receipt (n1 15:0x: the 401 USE_ABILITY disagreements were unobserved). On every native cast-started /
+    // executed event by an observed bot, one row: the ability, its SLOT, its target, and the native schedule and task at
+    // that moment. Read-only: the event is only read. event="ability-cast" separates it from the think rows.
+    protected override void OnModifierEventCore(ModifierEvent e)
+    {
+        if(!Enabled)return;
+        try
+        {
+            if(e.Event is not(EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityExecuted)||e.Ability is not{} cast||cast.Caster is not{} caster)return;
+            uint handle=caster.EntityHandle;
+            if(!BotOwnership.Contains(handle)&&!ObserveFixture.Lanes.ContainsKey(handle))return;
+            var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
+            string? schedule=null;int? task=null;
+            if(pawn?.BotBrain is{IsValid:true} brain){schedule=brain.Schedule;if(brain.Schema is Schema.CAI_BaseNPC schema)task=schema.m_Scheduler.m_ScheduleState.m_nCurTask;}
+            var ability=cast.Ability;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="ability-cast",actor=handle,tick=GlobalVars.TickCount,time=GlobalVars.CurTime,
+                clock=GameRules.IsValid?GameRules.GameClock:(float?)null,castEvent=e.Event.ToString(),ability=ability?.AbilityName,
+                slot=ability is null?(int?)null:(int)ability.AbilitySlot,slotName=ability?.AbilitySlot.ToString(),target=cast.Target?.EntityHandle,
+                schedule,task,taskName=TaskName(schedule,task),observeOnly=true,policyInput=false,commands=0,
+                scope="OBSERVE-ONLY native ability cast (modifier event read); scores the replica ability chooser offline"});
+        }
+        catch{} // a read failure must never affect the game
+    }
     private void Observe(uint handle,int tick)
     {
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
@@ -82,8 +109,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         bool reselect=_sampler.Reselected(handle,life,schedule,task);   // Valve re-selected: the ONLY instants the replica pick is scored
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         var p=pawn.Position;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
-            team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,alive,schedule,task,taskStatus,enemy,
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
+            team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
             // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).

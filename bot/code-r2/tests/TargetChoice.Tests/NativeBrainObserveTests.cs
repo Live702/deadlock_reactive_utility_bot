@@ -55,4 +55,20 @@ public class NativeBrainObserveTests
   Assert.True(s.Reselected(7,2,"SCHED_BOT_ATTACK_ENEMY",0));                      // new life
   Assert.False(s.Reselected(9,1,null,null));                                      // no native schedule: nothing to score
  }
+ // Ability observe (n1 15:0x): the cast receipt and the task name, read-only.
+ [Fact] public void AbilityCastsAreReceiptedWithSlotTargetScheduleAndTask()
+ {
+  var s=Src();
+  foreach(var f in new[]{"@event=\"ability-cast\"","castEvent=","ability=ability?.AbilityName","slot=","slotName=","target=cast.Target?.EntityHandle","schedule,task,taskName=TaskName(schedule,task)"})Assert.Contains(f,s);
+  Assert.Contains("EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityExecuted",s);
+  Assert.Contains("!BotOwnership.Contains(handle)&&!ObserveFixture.Lanes.ContainsKey(handle)",s);  // observed bots only
+  Assert.Contains("@event=\"think\"",s);Assert.Contains("taskName=TaskName(schedule,task)",s);
+ }
+ [Fact] public void TheUseAbilityTaskNamesComeFromTheDecodedList()
+ {
+  var t=Bot.Utility.ValveReplica.ValveSchedules.Tasks[Bot.Utility.ValveReplica.ValveSchedules.FromNative("SCHED_BOT_USE_ABILITY")];
+  Assert.Equal(new[]{"BotAimAbility","BotUseAbility"},t.Select(x=>x.ToString()));
+ }
+ [Fact] public void TheReplayExtractorSkipsCastRowsAsFrames()
+  =>Assert.Contains("if o.get('event') == 'ability-cast': continue",File.ReadAllText(Path.Combine(Root().FullName,"ValveReplayTool","extract_frames.py")));
 }
