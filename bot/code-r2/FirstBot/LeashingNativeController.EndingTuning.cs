@@ -205,7 +205,7 @@ internal static partial class LeashingNativeController
             var field=MetaBot.Decision.Assessments.Fields.At(pointGround,a.Team,
                 System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
             float exposure=field.UnknownThreats==0&&field.ExpectedDamage.TryValue(out float damage)?Math.Max(0,damage)/Math.Max(1,hp)*4:.6f;
-            var supported=EndingSupportPolicy.ApplyToPrepared(c,entry.Support,true);
+            var supported=EndingSupportPolicy.ApplyToPrepared(c with{Score=EndingStructureBasis(a,c)},entry.Support,true); // one-unit price
             var support=new{enabled=EndingSupportEnabled,applied=supported.Score!=c.Score,bonus=supported.Score-c.Score,
                 allyCount=entry.Support.AllyCount,distance=entry.Support.Distance,healthFraction=entry.Support.HealthFraction,
                 radius=EndingSupportPolicy.Radius,maximumBonus=EndingSupportPolicy.MaximumBonus,retreatFloor=SustainedRetreatPolicy.HealthFloor,entry.Support.Reason};

@@ -12,3 +12,17 @@ public class EndingStructureValueTests
   Assert.Equal(ChooserPriority.StructureValue("walker",80,20000),patron,3);    // the Patron is valued as a Walker's souls
  }
 }
+// Run 130: the shrine/Patron plans sat at about 5.3 against SplitPush 25 and camps 23. With the one-unit price and the
+// allies' DPS (focus fire), a full-HP shrine (8,775 HP) with 2 allies and the Patron (20,000 HP) with 1 ally beat both.
+public class EndingStructureValueRun130Tests
+{
+ [Fact] public void Run130ShrineAndPatronOutpriceSplitPushAndCamps()
+ {
+  const float splitPush=25,camp=23,ourDps=80;
+  float shrineAlone=ChooserPriority.StructureValue("shrine",ourDps,8775);
+  Assert.True(shrineAlone<splitPush);                                           // alone it still loses (19.1): why allies count
+  Assert.True(ChooserPriority.StructureValue("shrine",ourDps*3,8775)>splitPush); // 2 allies
+  Assert.True(ChooserPriority.StructureValue("patron",ourDps*2,20000)>splitPush); // 1 ally
+  Assert.True(ChooserPriority.StructureValue("shrine",ourDps,null)>camp);         // HP unknown: the prior, not a sighting
+ }
+}
