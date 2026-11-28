@@ -212,6 +212,7 @@ public sealed class CombatController : N5PluginBase
     protected override HookResult OnTakeDamageCore(TakeDamageEvent e)
     {
         uint? actor=e.Info.Attacker?.EntityHandle;
+        if(actor is {} owned && BotOwnership.Contains(owned)) LeashingNativeController.BAimObserveDamage(e); // N5_B_AIM_PARITY hits
         if(actor is {} a && BotOwnership.Contains(a)) Log("native-damage-hook",new{actor=a,target=e.Entity.EntityHandle,
             targetClass=NativeTargetFacts.Classify(e.Entity,e.Info.Attacker!.TeamNum).ToString(),amount=e.Info.Damage,
             ability=e.Info.Ability?.DesignerName,damageType=e.Info.CitadelDamageType.ToString(),healthBefore=e.Entity.Health,

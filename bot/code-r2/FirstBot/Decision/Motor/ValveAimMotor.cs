@@ -12,6 +12,14 @@ namespace MetaBot.Decision.Motor;
 //  - lead: LeadSeconds x target velocity. Valve uses none (n8 b.4), so the default is 0.
 //  - fire: hold Attack on every update where the native view is inside the FireConeDot cone and reaction has passed (n8 c.2).
 //  - reload: Reload(...) below (n8 c.3).
+// Defaults = Valve 6882 (aim parity, run 109): TurnRate 15 and yaw x10 (m_flTurnRate, ApproachAngle 10 x rate x dt);
+// HeroReaction .75 (citadel_bot_brain_enemy_reaction_time, read live in run 105); ShotError 3 = medium
+// attack_enemies_inaccuracy (citadel_default_bot_difficulty = 1, read live in run 105), /6 on non-heroes; wander 0
+// (citadel_bot_brain_aim_inaccuracy = 0); HeadChance 0 (6882 has no head roll; deliberate misses are against humans
+// only); Lead 0 (6882 never reads target velocity); FireConeDot .9; reload ladder per n8 c.3.
+// ONE deliberate divergence: Valve re-rolls the per-shot offset on every attacking update; we re-roll once the view has
+// settled on the previous offset (same amplitude and distribution), because a per-update re-roll is visible jitter (jank).
+// Unknown in Valve (unauthored): threat and distance error scales, so they are 1 here.
 public sealed record ValveAimProfile(float TurnRateDegrees=15,float YawRateMultiplier=10,float AimHeightFraction=.75f,float HeroReactionSeconds=.75f,
     float ShotErrorDegrees=3,float NonHeroErrorDivisor=6,float FireConeDot=.9f,float HeadChance=0,float LeadSeconds=0,float SettleDegrees=.5f,
     float ReloadFarDistance=1200,float ReloadGoneSeconds=.5f,float ReloadIdleSeconds=.75f)
