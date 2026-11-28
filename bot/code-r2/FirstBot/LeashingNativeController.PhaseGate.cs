@@ -88,7 +88,7 @@ internal static partial class LeashingNativeController
         if(RoamingProgressionEnabled)o=o with{ProgressionRoaming=ProgressionPromotedNow(a)};
         if(EndingPerSideEnabled)o=o with{Sides=EndingSidesFor(a.Team)};
         a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled,Rule6OptionUnlock:RoamingRule6UnlockEnabled,PerSideEnding:EndingPerSideEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);ReceiptEndingSide(a,a.PhaseDecision);
-        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectKillConfirmChase(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectBaseUnderAttack(a,frame,a.PhaseDecision);CollectKillConfirmChase(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
             a.NextPhaseReceipt=clock+1;
