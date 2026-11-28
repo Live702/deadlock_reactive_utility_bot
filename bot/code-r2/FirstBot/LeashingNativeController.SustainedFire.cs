@@ -38,12 +38,21 @@ internal static partial class LeashingNativeController
         float? healthFraction=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float ownFraction)?ownFraction:null;
         float workingRange=SustainedFireGeometry.WorkingRange(a.Range,SustainedWorkingRangeEnabled);
         bool slam=a.StructureWindupBonus>0;var gates=new Dictionary<string,int>();
-        void Refuse(string reason)=>gates[reason]=gates.GetValueOrDefault(reason)+1;
+        // n2 22:13 refusal rows: per tower candidate, its handle, role and tank state with the reason (diagnostic only).
+        var refusalRows=new List<object>(4);uint currentTower=0;
+        void Refuse(string reason)
+        {
+            gates[reason]=gates.GetValueOrDefault(reason)+1;
+            ObservedEntity? seen=a.Admitted.TryGetValue(currentTower,out var known)?known:null;
+            bool sight=seen?.Fields.HasFlag(PolicyField.VisibleStructureTarget)==true;
+            refusalRows.Add(new{target=currentTower,role=seen?.Fields.HasFlag(PolicyField.StructureIdentity)==true?seen.StructureRole:null,reason,
+                tankedByFriendlyTrooper=sight?seen!.StructureTankedByFriendly:null,targetsSelf=sight?seen!.StructureTargetsSelf:null});
+        }
         int towerCandidates=0;int tradeGateChecked=0,tradeGateUnknownAllowed=0;int snapQueries=0;const int maximumSnapQueries=2;
         foreach(var t in a.Scene.Targets)
         {
             if(t.Class!=LeashTargetClass.Tower)continue;
-            towerCandidates++;
+            towerCandidates++;currentTower=t.Handle;
             TowerTradeDecision? sharedTrade=null;
             if(SustainTradeGateEnabled&&a.Trade is{} trade&&trade.SustainedAssessmentTick==GlobalVars.TickCount)
                 trade.SustainedAssessments.TryGetValue(t.Handle,out sharedTrade);
@@ -90,7 +99,7 @@ internal static partial class LeashingNativeController
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }
         EvidenceJournalWorker.EnqueueDiagnostic("N5_SUSTAINED_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision,a.SustainedPressureCommit,
-            sustainTradeGate=SustainTradeGateEnabled,tradeGateChecked,tradeGateUnknownAllowed,tradeAssessmentTick=a.Trade?.SustainedAssessmentTick,weaponVDataRange=a.Range,tacticalWorkingRange=workingRange,workingRangeFlag=SustainedWorkingRangeEnabled,ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,towerCandidates,refusals=gates,sightPriority=SustainedSightPriorityEnabled,firstSensingCandidate=a.Candidates.Count>0?a.Candidates[0].EntityHandle:0,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
+            sustainTradeGate=SustainTradeGateEnabled,tradeGateChecked,tradeGateUnknownAllowed,tradeAssessmentTick=a.Trade?.SustainedAssessmentTick,weaponVDataRange=a.Range,tacticalWorkingRange=workingRange,workingRangeFlag=SustainedWorkingRangeEnabled,ordinaryRetreatSuppressed=a.SustainedHealthRetreatSuppressed,healthFraction,heroDamage,healthFloor=SustainedRetreatPolicy.HealthFloor,heroDamageMemory=SustainedRetreatPolicy.HeroDamageMemorySeconds,candidates=targets.Count,towerCandidates,refusals=gates,refusalRows,sightPriority=SustainedSightPriorityEnabled,firstSensingCandidate=a.Candidates.Count>0?a.Candidates[0].EntityHandle:0,snapQueries,maximumSnapQueries,scope="current admitted friendly-wave tank; hot stove/slam cancel; finite danger cost kept; native firing/damage unproven"});
     }
     private static void RecordSustainedHeroDamage(Actor a,uint attacker)
     {
