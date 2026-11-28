@@ -43,6 +43,20 @@ public static class ValveSafeSpot
         }
         return new(s,n,-1);
     }
+    // The difficulty profile's SafeSpot fields (profile +0xd8 / +0xdc in metres, +0xe4 / +0xe8 samples) as Valve reads them.
+    public static Result Pick(Vector3 s,IValveRandom rng,IValveSpotTests tests,ValveDifficulty d)
+        =>PickWith(s,rng,tests,d.SafeSpotTargetRadius*ValveLaneData.MetresToUnits,d.SafeSpotSafetyRadius*ValveLaneData.MetresToUnits,d.SafeSpotSamplesMin,d.SafeSpotSamplesMax);
+    static Result PickWith(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius,float safetyRadius,int min,int max)
+    {
+        int n=rng.Int(min,max);
+        for(int i=0;i<n;i++)
+        {
+            float a=rng.Float(0,360)*MathF.PI/180,r=rng.Float(0,targetRadius);
+            var c=new Vector3(s.X+MathF.Cos(a)*r,s.Y+MathF.Sin(a)*r,s.Z);
+            if(tests.IsSafe(c,safetyRadius)&&tests.Reachable(c))return new(c,n,i);
+        }
+        return new(s,n,-1);
+    }
 }
 
 public static class ValveLaneFront
@@ -72,9 +86,9 @@ public static class ValveStandPoint
             var lane=Vector3.Normalize(q-p);                          // 3-D
             var side=new Vector3(lane.Y,-lane.X,0);
             side=side.LengthSquared()>0?Vector3.Normalize(side):Vector3.Zero;
-            float r=rng.Float(-ValveLaneData.EngageLaneSideDist,ValveLaneData.EngageLaneSideDist);   // fresh each call
+            float r=rng.Float(-d.EngageLaneSideDist,d.EngageLaneSideDist);   // profile +0x2c (default 200), fresh each call
             var s=p+side*r;
-            return new(Source.FrontSide,ValveSafeSpot.Pick(s,rng,tests).Point,p,r,s);
+            return new(Source.FrontSide,ValveSafeSpot.Pick(s,rng,tests,d).Point,p,r,s);
         }
         if(f.FallbackPathPoint is{} fp)return new(Source.FallbackPath,fp,null,0,fp);
         if(f.EnemyBase is{} eb)return new(Source.FallbackEnemyBase,eb,null,0,eb);
@@ -96,7 +110,7 @@ public static class ValveLaneGoal
         if(d2>ValveBrainData.MaxPathDistance)
         {
             var leg=f.Pawn+Vector3.Normalize(g-f.Pawn)*ValveBrainData.MaxPathDistance;
-            return new(Verdict.PushLeg,ValveSafeSpot.Pick(leg,rng,tests).Point,st,d2);
+            return new(Verdict.PushLeg,ValveSafeSpot.Pick(leg,rng,tests,d).Point,st,d2);
         }
         if(d2>=ValveBrainData.MinLanePathDistance)return new(Verdict.Push,g,st,d2);
         return new(Verdict.Arrived,null,st,d2);

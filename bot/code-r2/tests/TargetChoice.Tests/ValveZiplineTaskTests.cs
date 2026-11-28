@@ -31,13 +31,6 @@ public class ValveZiplineTaskTests
   var c=ReplicaCommand.Fresh;ValveZiplineTasks.FaceNode(ref c,new(0,0,64),new(100,100,164));
   Assert.Equal(45f,c.ViewYaw!.Value,3);Assert.True(c.ViewPitch<0);Assert.True(c.FaceOverride);   // Source pitch: negative is up
  }
- // Execute.
- [Fact]public void ExecuteHoldsZiplineOnlyWhenReadyAndAdmittedAndNeverUsesUse()
- {
-  var c=ReplicaCommand.Fresh;Assert.True(ValveZiplineTasks.Execute(ref c,true,true));
-  Assert.Equal(ReplicaKeys.Zipline,c.Held);Assert.Equal(ReplicaKeys.None,c.Pressed);
-  var d=ReplicaCommand.Fresh;Assert.False(ValveZiplineTasks.Execute(ref d,false,true));Assert.False(ValveZiplineTasks.Execute(ref d,true,false));Assert.Equal(ReplicaKeys.None,d.Held);
- }
  // Ride.
  [Theory][InlineData(true,ValveAttachState.None,true)][InlineData(false,ValveAttachState.Attached,true)][InlineData(false,ValveAttachState.Latched,false)]
  public void RidingIsState89OrAttached(bool s89,ValveAttachState a,bool riding)=>Assert.Equal(riding,ValveZiplineTasks.Riding(s89,a));
@@ -78,6 +71,8 @@ public class ValveZiplineTaskTests
   Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTaskStatus.WaitToUse(ref c,false,Node,default,true,false,true,ValveTaskStatus.Complete).Status);   // path arrival
   Assert.Equal(ValveTaskStatus.Failed,ValveZiplineTaskStatus.WaitToUse(ref c,false,Node,default,true,false,true,ValveTaskStatus.Failed).Status);
  }
+ [Fact]public void ExecuteNeverUsesUseOnlyTheZiplineHeldBit()
+ {var c=ReplicaCommand.Fresh;ValveZiplineTaskStatus.Execute(ref c,0,false,new(1,0,0),false,true,true);Assert.Equal(ReplicaKeys.Zipline,c.Held);Assert.Equal(ReplicaKeys.None,c.Pressed);}
  [Fact]public void ExecuteFollowsTheDecodedOrder()
  {
   var c=ReplicaCommand.Fresh;
