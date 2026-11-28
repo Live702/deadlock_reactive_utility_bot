@@ -41,6 +41,13 @@ public class ShrineFire3DTests
   Assert.Equal("NotDamageable",BaseAssaultPolicy.ShrineFire3DRefusal(new(100,0,1000),immune,430,false));
   Assert.StartsWith("Beyond400u3D",BaseAssaultPolicy.ShrineFire3DRefusal(new(318,0,750),O(),430,false));
  }
+ [Fact]public void TheReceiptDeDuplicatesOnTheVerdictKindNotTheDistance()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  string s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","LeashingNativeController.BaseAssault.cs"));
+  Assert.Contains("last.Last==kind&&now<last.Next",s);Assert.DoesNotContain("last.Last==verdict",s);
+ }
  [Fact]public void OnTheTopItHoldsAndFires()
  {
   var r=A(Approach(),new(100,0,1010),true);Assert.True(r.RequestFire);Assert.Equal(BaseAssaultPolicy.HoldPlinthTop,r.Reason);

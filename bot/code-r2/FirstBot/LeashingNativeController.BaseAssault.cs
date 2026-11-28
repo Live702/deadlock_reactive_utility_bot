@@ -240,8 +240,11 @@ internal static partial class LeashingNativeController
         var self=World(a.Scene.Self!.Value);
         string verdict=after.RequestFire?"Admitted":Bot.Utility.BaseAssaultPolicy.ShrineFire3DRefusal(self,o,cap,before.Action==EndingAction.Attack&&before.RequestFire)??"RefusedUpstream";
         double now=GlobalVars.CurTime;
-        if(ShrineFire3DLast.TryGetValue(a.Handle,out var last)&&last.Last==verdict&&now<last.Next)return;
-        ShrineFire3DLast[a.Handle]=(now+1,verdict);
+        // Run 132: the verdict text carries the distance, so comparing it whole let every frame through (65 rows/s).
+        // De-duplicate on the verdict kind only; the distance is still in the row.
+        int paren=verdict.IndexOf('(');string kind=paren<0?verdict:verdict[..paren];
+        if(ShrineFire3DLast.TryGetValue(a.Handle,out var last)&&last.Last==kind&&now<last.Next)return;
+        ShrineFire3DLast[a.Handle]=(now+1,kind);
         float d3=MathF.Sqrt((self.X-o.Position.X)*(self.X-o.Position.X)+(self.Y-o.Position.Y)*(self.Y-o.Position.Y)+(self.Z-o.Position.Z)*(self.Z-o.Position.Z));
         EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_FIRE_3D",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=o.Entity.Id.Value,verdict,
             distance3d=d3,zDelta=self.Z-o.Position.Z,cap3d=cap,upstreamAction=before.Action.ToString(),upstreamFire=before.RequestFire,seenNow=o.SeenNow,damageable=o.Damageable,alive=o.Alive,
