@@ -13,6 +13,7 @@ using System.Numerics;
 // It reads only the admitted frame plus the public alive state of the committed handle (death is public).
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool ChaseTeamSightEnabled=Environment.GetEnvironmentVariable("N5_CHASE_TEAM_SIGHT")=="1";
     internal static readonly bool KillConfirmChaseEnabled=Environment.GetEnvironmentVariable("N5_KILL_CONFIRM_CHASE")=="1";
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,KillConfirmChase> KillChases=new();
     internal static readonly bool ChaseLastSeenEnabled=Environment.GetEnvironmentVariable("N5_CHASE_LAST_SEEN")=="1";
@@ -25,9 +26,13 @@ internal static partial class LeashingNativeController
         var seen=new List<KillConfirmSighting>(5);
         foreach(var e in frame.AdmittedEntities)
         {
-            if(e.Kind!="EnemyHero"||e.Alive!=true||e.Team==a.Team||!(e.EvidenceAt is{} at&&float.IsFinite(at)&&frame.Time>=at&&frame.Time-at<=.25f))continue;
+            // N5_CHASE_TEAM_SIGHT (n2 2b): for the ACTIVE chase target, any admitted sighting (own LOS, ally LOS, native team
+            // reveal memory) up to the chase's lost limit old keeps it, from its own observation time. Beginning needs fresh sight.
+            bool chased=ChaseTeamSightEnabled&&chase.Active&&e.Handle==chase.Target;
+            float maxAge=chased?(float)chase.LostLimit:.25f;
+            if(e.Kind!="EnemyHero"||e.Alive!=true||e.Team==a.Team||!(e.EvidenceAt is{} at&&float.IsFinite(at)&&frame.Time>=at&&frame.Time-at<=maxAge))continue;
             var estimate=KillValueFor(a,true,e,null,hp,FightFocusFireEnabled?AlliedHeroesNear(a,frame,e.Position):0);
-            seen.Add(new(e.Handle,estimate,World(e.Position),Vector3.Distance(self,e.Position),e.VisibleHealthFraction));
+            seen.Add(new(e.Handle,estimate,World(e.Position),Vector3.Distance(self,e.Position),e.VisibleHealthFraction,chased?e.EvidenceAt:null));
         }
         string? pursuitWhy=null;
         bool wasActive=chase.Active;uint target=chase.Target;
