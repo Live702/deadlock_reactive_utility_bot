@@ -40,6 +40,13 @@ public class DashClimbPolicyTests
   for(double t=0;t<29;t+=.05)if(At(p,t,s).Started)n++;
   Assert.Equal(DashClimbPolicy.MaxAttempts,n);
  }
+ [Fact]public void NotAtOrBelow30PercentHp()
+ {
+  var s=new WorldPoint(300,-7135,760);
+  Assert.False(DashClimbPolicy.Applies(s,Top,true,false,.30f));Assert.True(DashClimbPolicy.Applies(s,Top,true,false,.31f));
+  var p=new DashClimbPolicy();p.Observe(0,s,Top,true,false,.2f);Assert.False(p.Observe(2,s,Top,true,false,.2f).Started);
+ }
+ [Fact]public void AtMostTwoAttemptsPerEdge()=>Assert.Equal(2,DashClimbPolicy.MaxAttempts);
  static string Source(string file)
  {
   var root=new DirectoryInfo(AppContext.BaseDirectory);
@@ -51,6 +58,9 @@ public class DashClimbPolicyTests
   string s=Source("LeashingNativeController.PlinthClimb.cs");
   Assert.Contains("PlinthDashClimbEnabled=PlinthClimbEnabled&&Environment.GetEnvironmentVariable(\"N5_PLINTH_DASH_CLIMB\")==\"1\";",s);
   Assert.Contains("bits|=(ulong)InputButton.Innate1;",s);
-  Assert.DoesNotContain("InputButton.Ability",s);Assert.DoesNotContain("ExecuteAbility",s);Assert.DoesNotContain("Force(",s);
+  Assert.DoesNotContain("InputButton.Ability",s);
+  // n2 07:5x: only when n4's route check found no full path to the top; one policy (2 attempts) per shrine edge.
+  Assert.Contains("PlinthRoutes.TryGetValue(a,out var route)&&route.Life==a.Life&&route.TopReachable==false&&route.Top is{} top",s);
+  Assert.Contains("if(!s.Dash.TryGetValue(route.Shrine,out var edge))s.Dash[route.Shrine]=edge=new();",s);Assert.DoesNotContain("ExecuteAbility",s);Assert.DoesNotContain("Force(",s);
  }
 }
