@@ -284,9 +284,7 @@ internal static partial class LeashingNativeController
             if(i==2&&DangerOptionSpecificEnabled&&point.Point.HasValue&&score.TryValue(out float retreatScore))
             {
                 // FIX E: retreat escapes the shared destination penalty and is credited with the danger it leaves.
-                // A3: credit the danger the retreat avoids at the LANE STAND, not at the current position (which vanishes once out).
-                var dangerFrom=AntiOscillationEnabled&&a.Scene.LanePoint.Point.HasValue?a.Scene.LanePoint.Point.Value:self;
-                float escape=Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,dangerFrom).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
+                float escape=Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,self).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
                 score=Estimate.From(retreatScore+escape,SourceId.Utility,score.Spread,score.Age,estimated:true);
                 a.ActivityTerms[i*ActivityTraceTermCount+7]+=escape;
             }
