@@ -22,6 +22,14 @@ public enum ValveScheduleEnd { None, Completed, Failed, Interrupted }
 //  the flag stays pending and fires after the dash. Once raised, the flag is consumed (the host clears it).
 //  ZIPLINE_USABLE: 0x3bfbc0(pawn) == 0 (read as the zipline ability ready; host fact). SILENCED: modifier state 17.
 //  HOLDING_IDOL: modifier state 155.
+// Brain +0x1898 (n4): raised by every ability pick (spec 7) and two undecoded writers; the host passes Pending into
+// ValveConditionFacts.ReevaluatePending and calls Consume() when Gather reports reevaluateConsumed.
+public sealed class ValveReevaluateFlag
+{
+    public bool Pending {get;private set;}
+    public void Raise()=>Pending=true;
+    public void Consume(bool consumed){if(consumed)Pending=false;}
+}
 public readonly record struct ValveConditionFacts(bool ReevaluatePending,bool GroundDashing,bool AirDashing,bool? ZiplineUsable,bool? Silenced,bool? HoldingIdol);
 public static class ValveConditions
 {
@@ -46,9 +54,9 @@ public sealed class ValveScheduler
     public double StartedAt{get;private set;}=double.NaN;
     public string Rule{get;private set;}="";
     public bool RetreatLatch{get;private set;} // brain +0x1720: set by the retreat rule (8), cleared by zipline-from-base (12)
-    // interrupts: the per-schedule interrupt sets (n4's ValveSchedules.Interrupts, loader 0x832d00). Empty = none.
+    // interrupts: the per-schedule interrupt sets; default = ValveSchedules.Interrupts (loader 0x832d00).
     public ValveScheduler(ValveScheduleLadder ladder,IReadOnlyDictionary<ValveSchedule,ValveCondition>? interrupts=null)
-    {this.ladder=ladder;this.interrupts=interrupts??new Dictionary<ValveSchedule,ValveCondition>();}
+    {this.ladder=ladder;this.interrupts=interrupts??ValveSchedules.Interrupts;}
     public ValveTask? CurrentTask=>ValveSchedules.Tasks.TryGetValue(Current,out var t)&&TaskIndex<t.Length?t[TaskIndex]:null;
 
     // One tick: apply the current task's status and the live conditions, then re-select if the schedule ended.

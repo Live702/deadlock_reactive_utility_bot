@@ -37,8 +37,10 @@ public static class ValveShop
 }
 public readonly record struct ValveAbilityOption(int Slot,bool CanCast,bool InRange,bool TargetValid);
 public readonly record struct ValveAbilityChoice(int? Slot,int Candidates,string Reason);
-public sealed class ValveAbilityChooser
+public sealed class ValveAbilityChooser(ValveReevaluateFlag? reevaluate=null)
 {
+    // Element 2: every pick raises the brain reevaluate flag, so the running schedule is interrupted and rule 9 runs USE_ABILITY.
+    public ValveReevaluateFlag? Reevaluate=>reevaluate;
     public const int NoPending=0xffff;
     public int Pending {get;private set;}=NoPending;
     public double LastChoice {get;private set;}=double.NegativeInfinity;
@@ -55,7 +57,7 @@ public sealed class ValveAbilityChooser
         var c=abilities.Where(x=>x.CanCast&&x.InRange&&x.TargetValid).ToList(); // filter order Unknown; all three required
         LastChoice=now; // UNKNOWN whether an empty evaluation restarts the timer; read here as "the timer is the evaluation cadence"
         if(c.Count==0)return new(null,0,"NoCandidates");
-        Pending=c[rng.Int(0,c.Count-1)].Slot;
+        Pending=c[rng.Int(0,c.Count-1)].Slot;reevaluate?.Raise();
         return new(Pending,c.Count,"RandomCandidate");
     }
     // Spec 7: the same chooser over the data-driven rule. Candidates are the abilities whose verdict is Candidate.
