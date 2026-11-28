@@ -80,6 +80,19 @@ public static class OneValueEngagements
         float death=OneValueUnitPolicy.Value((1-win)*deathSouls,MathF.Max(0,float.IsFinite(travelSeconds)?travelSeconds:0),action);
         return new(gain-loss-death,gain,loss,bounty,share,win,action,participants,death,deathSouls,respawn);
     }
+    // Kill conversion (n2 08:37; run 120: 1 kill in 10 min). F5's death term treats LOSING the fight as DYING:
+    // (1 - P(win)) x death souls over the (short) action window, so every fight scored negative (a full-HP 2v1 -14, a
+    // 75-HP confirm -105) and no fight brought an enemy low. Dying needs both losing AND taking the damage:
+    //   P(death) = clamp(expected incoming DPS x action / own HP) x (1 - P(win));
+    //   the gain also needs the enemy to stay: x P1's KillProbability(time to kill, hero contact 3 s).
+    public static float RealDeathFightValue(FightValueEstimate v,float incomingDps,float ownHealth,float travelSeconds,double? matchSeconds)
+    {
+        float pDeath=DeathProbability(incomingDps,v.ActionSeconds,ownHealth)*Math.Clamp(1-v.WinProbability,0,1);
+        // The kill also needs the enemy to stay: P1's shared kill value (TargetKillValue) uses the same hero contact
+        // window (3 s) over the time to kill. A healthy hero disengages long before a 10 s kill.
+        float stays=TargetKillValue.KillProbability(v.ActionSeconds,TargetKillValue.Priors.HeroContactSeconds);
+        return v.Gain*stays-v.Loss-DeathCost(matchSeconds,pDeath,MathF.Max(0,float.IsFinite(travelSeconds)?travelSeconds:0),v.ActionSeconds);
+    }
     // F6: V = W x WalkerSouls x P(it falls without us) / (travel + defend), shared among allies already defending.
     // P(falls) = the share of its time-to-fall that passes before we could arrive and finish defending.
     public static WalkerDefenceEstimate Walker(float? walkerHealth,int enemyHeroesNear,int enemyTroopersNear,float travelSeconds,int alliesDefending)
