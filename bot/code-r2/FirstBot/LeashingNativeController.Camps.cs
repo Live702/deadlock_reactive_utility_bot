@@ -102,6 +102,12 @@ internal static partial class LeashingNativeController
         }
         return HookResult.Continue;
     }
+    // A4d: one full-rate (Critical) receipt per trip end with its real cause, so committed exits are visible
+    // (the 1 Hz N5_CAMP_TRIP masked most of them as ReturnToCurrentWave).
+    private static void EmitCampTripEnd(Actor a,CampTripMemory trip,int camp,CampTripPhase from,string reason,bool committed,bool? urgent,bool? rosterFresh,bool? cleared,string? winner)
+        =>EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP_END",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,camp,from=from.ToString(),reason,
+            committed,campDamage=trip.DamageCamp==camp?trip.Damage:0,urgent,rosterFresh,cleared,winner,hotStove=a.HotView.Active,windup=a.StructureWindupBonus>0,
+            scope="trip end at the transition, full rate; winner names the selector choice for SelectorAbandonedReturn"});
     private delegate void CampOffer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus,float opportunity,float? damage,bool complete,Action? selected,bool approach=false,bool visibleMember=false,int camp=-1);
     // ONE camp module: ALWAYS and ROAMING both feed this collector and the same CampPolicy.
     private static int CollectPhaseCamps(Actor a,PolicyFrame frame,PhaseGateDecision gate,bool allowOtherCamps,CampOffer offer,Func<Vector3,int,bool> safe,Action<int,string> refuse)
@@ -126,6 +132,8 @@ internal static partial class LeashingNativeController
             {DistanceToCamp=tripMemory.ApproachPoint is{} approachPoint?Vector3.Distance(frame.Self.Position,approachPoint):null,Committed=committed,ProgressGuard=CampApproachGuardEnabled});
         if(CampApproachGuardEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="NoProgressReturn")
             tripMemory.Backoff.NoProgress(campActor,state.Camp,campNow);
+        if(previousTripPhase is CampTripPhase.Approaching or CampTripPhase.Farming&&state.Phase is CampTripPhase.Returning or CampTripPhase.Idle)
+            EmitCampTripEnd(a,tripMemory,activeCamp,previousTripPhase,state.Reason,committed,urgent,rosterFresh,cleared,null);
         if(CampVisibleAttackEnabled&&previousTripPhase==CampTripPhase.Approaching&&state.Phase==CampTripPhase.Returning&&state.Reason=="InspectionUnknownReturn")
             tripMemory.Backoff.UnknownInspection(campActor,state.Camp,campNow);
         if(state.Phase==CampTripPhase.Returning&&gate.CanOffer(PhaseOption.CatchOwnWave)&&returnWave.HasValue&&safe(returnWave.Value,a.Lane))
