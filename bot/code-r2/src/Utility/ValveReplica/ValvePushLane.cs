@@ -1,6 +1,6 @@
 using System.Numerics;
 namespace Bot.Utility.ValveReplica;
-// N5_VALVE_REPLICA spec 3 (n8 _scratch/valve-replica/spec/2026.11.28-13.10_spec_valve-push-lane-stand.md): the PUSH_LANE
+// N5_VALVE_REPLICA spec 3 (n8 _scratch/valve-replica/spec/2026.11.28-12.59_spec_valve-push-lane-stand.md): the PUSH_LANE
 // stand point on 6882, re-implemented from the prose only. Pure: the host supplies the lane node(s), the two front
 // positions, the base points, the fallback lane-path point and the safety / reachability tests; every random draw comes
 // from the seeded IValveRandom (one per bot, per n2), so a seed replays a game exactly.
