@@ -63,15 +63,15 @@ internal static partial class LeashingNativeController
             bool rally=e.Lane!=a.Lane;
             if(rally&&!SustainedPressurePolicy.CanRally(a.PhaseDecision.CanOffer(PhaseOption.RallyStructure),allies,SustainedFireFacts.StructureHealthFraction(e))){Refuse("RallyNotEligible");continue;}
             // n8 20:37: cap the stand inside the native player-damage range of Guardians and Walkers.
-            string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;float towerRange=SustainedFireGeometry.CappedRange(workingRange,role);
+            string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;var limit=TowerLimitFor(t.Handle,role);float towerRange=SustainedFireGeometry.CappedRange(workingRange,limit);
             var raw=SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),towerRange);if(raw is null){Refuse("InvalidStandGeometry");continue;}
             Vector3 proposed=Vector(raw.Value);bool holding=Vector3.Distance(proposed,pawn.Position)<=25;
             if(!holding&&snapQueries>=maximumSnapQueries){Refuse("SnapBudget");continue;}
             Vector3? snap=holding?pawn.Position:Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);if(!holding){a.Snaps++;snapQueries++;}
             if(snap is not{} stand||!PositionEstimate.Finite(stand)){Refuse("SnapFailed");continue;}
             if(Vector3.Distance(stand,t.Position.Value)>workingRange*.95f){Refuse("SnappedStandOutsideWorkingRange");continue;}
-            if(Vector3.Distance(stand,t.Position.Value)>SustainedFireGeometry.DamageCap(role)){Refuse("SnappedStandOutsideNativeDamageRange");continue;}
-            if(!SustainedFireGeometry.HeightAllowed(role,stand.Z,t.Position.Value.Z)){Refuse("StandBelowGuardianHeight");continue;}
+            if(Vector3.Distance(stand,t.Position.Value)>limit.DamageCap){Refuse("SnappedStandOutsideNativeDamageRange");continue;}
+            if(!SustainedFireGeometry.HeightAllowed(limit,stand.Z,t.Position.Value.Z)){Refuse("StandBelowGuardianHeight");continue;}
             var danger=ScoreStructurePoint(a,pawn.Position,stand);if(!float.IsFinite(danger.Total)){Refuse("InvalidDanger");continue;}
             var id=LegacyTargetChoiceCapture.Identity(t.Handle,a.UtilityMatch);
             targets.Add(new(id,DamageFact(envelope,true),DamageFact(envelope,true),DamageFact(envelope,World(stand)),DamageFact(envelope,true),DamageFact(envelope,new Units(Vector3.Distance(pawn.Position,t.Position.Value)))){NearbyAlliedHeroes=DamageFact(envelope,allies)});
