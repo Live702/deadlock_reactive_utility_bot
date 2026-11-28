@@ -20,7 +20,7 @@ public static class ReplicaMovementConstants
 }
 
 // Held/pressed key bits as the doc names them (the host maps these onto its own InputButton values).
-[Flags]public enum ReplicaKeys : ulong { None=0, Forward=0x8, Back=0x10, MoveLeft=0x200, MoveRight=0x400, Innate1=1UL<<44, Mantle=0x0001000000000000 }
+[Flags]public enum ReplicaKeys : ulong { None=0, Forward=0x8, Back=0x10, MoveLeft=0x200, MoveRight=0x400, Innate1=1UL<<44, Mantle=0x0001000000000000, Zipline=1UL<<56 }
 
 // The per-tick scratch: zeroed after every submit, so every axis and button is re-decided every tick (doc: "The
 // per-tick order"). Order of writers: combat, aim, movement, nav bookkeeping, then the builder (stuck evaluator, then
