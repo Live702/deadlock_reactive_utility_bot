@@ -121,7 +121,7 @@ def child_env(plan,path):
 
 def validate_run_role(plan):
  role=plan.get('role');seconds=plan.get('durationSeconds')
- expected=plan.get('outcomeCapSeconds',2400) if plan.get('experiment') in ('m1-6v6','option-b') and role=='post-landing' else {'smoke':60,'post-landing':480}.get(role)
+ expected=plan.get('outcomeCapSeconds',2400) if plan.get('experiment') in ('m1-6v6','option-b','reference-pure-valve') and role=='post-landing' else {'smoke':60,'post-landing':480}.get(role)
  if expected is None or type(seconds) is not int or seconds!=expected:
   raise ValueError('HELD: invalid run role/duration; smoke60 or post-landing480 required')
  gate=plan.get('gate',{})
