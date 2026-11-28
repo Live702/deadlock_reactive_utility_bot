@@ -11,6 +11,16 @@ public static class SustainedFireGeometry
     public static float NativeRange(string? role)=>role switch{"guardian"=>GuardianNativeRange,"walker"=>WalkerNativeRange,_=>float.PositiveInfinity};
     // The Guardian's TOO_LOW gate: our stand must not be more than 20 u below it.
     public static bool HeightAllowed(string? role,float standZ,float targetZ)=>role!="guardian"||float.IsFinite(standZ)&&float.IsFinite(targetZ)&&standZ>=targetZ-GuardianHeightAllowance;
+    // Fire admission (n2 follow-up to the stand cap): a Guardian/Walker is a FIRE target only from where its native
+    // gate lets player damage land: 3-D distance within the native range less a 20 u origin margin, and the height rule.
+    public const float FireAdmissionMargin=20;
+    public static bool FireAdmitted(string? role,WorldPoint attacker,WorldPoint target)
+    {
+        float range=NativeRange(role);if(float.IsPositiveInfinity(range))return true;
+        if(!Finite(attacker)||!Finite(target))return false;
+        float dx=attacker.X-target.X,dy=attacker.Y-target.Y,dz=attacker.Z-target.Z;
+        return MathF.Sqrt(dx*dx+dy*dy+dz*dz)<=range-FireAdmissionMargin&&HeightAllowed(role,attacker.Z,target.Z);
+    }
     // Working range scaled so the whole 0.65-0.9 stand band ends at the damage cap.
     public static float CappedRange(float range,string? role)=>MathF.Min(range,DamageCap(role)/.9f);
     public static float WorkingRange(float verifiedWeaponRange,bool tactical)

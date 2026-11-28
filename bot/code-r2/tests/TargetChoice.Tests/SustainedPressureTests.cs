@@ -101,3 +101,9 @@ public class TowerDamageRangeTests
  [Theory][InlineData("guardian",80,100,true)][InlineData("guardian",79,100,false)][InlineData("walker",0,100,true)][InlineData(null,0,100,true)][InlineData("guardian",float.NaN,100,false)]
  public void GuardianTooLowGate(string? role,float standZ,float targetZ,bool expected)=>Assert.Equal(expected,Bot.Perception.SustainedFireGeometry.HeightAllowed(role,standZ,targetZ));
 }
+public class TowerFireAdmissionTests
+{
+ [Theory][InlineData("guardian",920,0,true)][InlineData("guardian",930,0,false)][InlineData("guardian",500,-30,false)][InlineData("walker",840,0,true)][InlineData("walker",850,0,false)][InlineData("barrack",5000,0,true)]
+ public void FireOnlyWhereTheNativeGateLetsDamageLand(string role,float x,float z,bool expected)
+  =>Assert.Equal(expected,Bot.Perception.SustainedFireGeometry.FireAdmitted(role,new(x,0,z),new(0,0,0)));
+}
