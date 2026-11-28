@@ -36,7 +36,6 @@ public static class ValveShadow
         new("10 DefendBase","DefendBase","false","team-sight enemy census near base not hosted yet"),
         new("12 ZiplineFromBase","ZiplineFromBase","false","lane zip boarding point not hosted"),
         new("13 ReturnIdol","ReturnIdol","= HoldingIdol","return sites not hosted; a holder is assumed to have one"),
-        new("15 Attack","NPC validity test 0xc6f8e0","true","test not decoded"),
         new("16 DefendObjective","LaneMode","not 2","controller +0x4998 meaning not decoded"),
         new("18 PushLane","LaneGoal","true","spec 3's StandPoint falls back to the enemy base, so a lane goal always exists unless Arrived; lane fronts not hosted"),
     };

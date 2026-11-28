@@ -7,7 +7,7 @@ namespace Bot.Utility.ValveReplica;
 // shape, so valvecmp / ValveShadowScore can score the replica before a live reference run. Re-selection instants use
 // the live observer's own rule (NativeBrainObserveSampler.Reselected), so offline and live rows are scored alike.
 // A frame is one bot at one sample: Valve's native schedule (and task, when recorded) plus the observation inputs.
-public sealed record ValveReplayTrooper
+public sealed record ValveReplayTrooperJson
 {
     public uint Handle{get;init;}
     public int Team{get;init;}
@@ -44,7 +44,7 @@ public sealed record ValveReplayFrame
     // Hosting inputs (optional): the snapshot's structures [team, role, alive, x, y, z] and heroes [handle, team, alive, x, y, z].
     public List<object[]>? Structures{get;init;}
     public List<object[]>? Heroes{get;init;}
-    public ValveReplayTrooper[]? Troopers{get;init;} // n4: snapshot trooperEntities at the frame time (all teams)
+    public ValveReplayTrooperJson[]? Troopers{get;init;} // snapshot trooperEntities (n4 shape; n6's census converts it below)
 }
 public sealed record ValveReplayRow
 {
@@ -77,6 +77,9 @@ public static class ValveReplay
     static string S(object o)=>o is JsonElement e?e.GetString()!:Convert.ToString(o)!;
     static uint U(object o)=>o is JsonElement e?e.GetUInt32():Convert.ToUInt32(o);
     public static IReadOnlyList<ValveReplayStructure>? Structures(ValveReplayFrame f)=>f.Structures?.Select(a=>new ValveReplayStructure(I(a[0]),S(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
+    // n6's DEFEND_BASE census shape from the one 'troopers' field: live, non-dormant troopers (team, alive, position).
+    public static IReadOnlyList<ValveReplayTrooper>? Troopers(ValveReplayFrame f)
+        =>f.Troopers?.Where(t=>!t.Dormant&&V(t.Position) is not null).Select(t=>new ValveReplayTrooper(t.Team,t.Health>0,V(t.Position)!.Value)).ToList();
     public static IReadOnlyList<ValveReplayHero>? Heroes(ValveReplayFrame f)=>f.Heroes?.Select(a=>new ValveReplayHero(U(a[0]),I(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
     // host: optional hosting (ValveReplayHost); each actor gets its own seeded lane stream (seed = actor handle).
     public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null)
@@ -97,7 +100,7 @@ public static class ValveReplay
             if(host is not null)
             {
                 if(!rngs.TryGetValue(f.Actor,out var rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng);
+                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng,f.Actor,Troopers(f));
                 if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
             }
             var hv=hosted;

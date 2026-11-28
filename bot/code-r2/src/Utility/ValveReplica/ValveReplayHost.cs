@@ -10,9 +10,10 @@ namespace Bot.Utility.ValveReplica;
 //   S ("our next lane structure", 0x829470) = our most forward alive lane structure, else our base point;
 //   O ("the lane objective point", 0x82e4e0) = the nearest alive enemy lane structure from our side, else the enemy base;
 //   base point (0xa1e7f0) = the team's Patron position; SafeSpot tests = all pass (the safety test is CORE);
-//   DefendBase threats = enemy HEROES only (troopers are not in the snapshots), so it under-counts.
+//   DefendBase threats = enemy heroes + troopers (snapshot trooperEntities), dispatched to the k+1 nearest responders (n6).
 public readonly record struct ValveReplayStructure(int Team,string Role,bool Alive,Vector3 Position);
 public readonly record struct ValveReplayHero(uint Handle,int Team,bool Alive,Vector3 Position);
+public readonly record struct ValveReplayTrooper(int Team,bool Alive,Vector3 Position);
 public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Verdict? Verdict,Vector3? OwnFront,Vector3? EnemyFront,bool? DefendBase,string Note,float? StandDistance2D=null,Vector3? Stand=null);
 public sealed class ValveReplayHost
 {
@@ -41,11 +42,27 @@ public sealed class ValveReplayHost
         Vector3 O=theirs.Count==0?(Base(s,enemy)??path[^1]):theirs.OrderBy(x=>Nearest(path,x.Position)).First().Position;
         return ValveDirectorFront.Compute(S,b,O,gameTime,p=>path[Nearest(path,p)]).Front;
     }
-    public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng)
+    // DEFEND_BASE (n6, GAP 11): threats = enemy heroes + live troopers (when the frame has them) < 2000 u of our base,
+    // RESPONDERS = our heroes ranked by distance to base, through ValveDefendDispatcher (literal k+1). Offline there is no
+    // sight, so the census is omniscient. Without the bot's own id (actor 0) the dispatch cannot rank, so the pre-dispatch
+    // "any threat" read is kept, noted as NoSelfId.
+    sealed class Zero:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
+    public static bool? DefendBase(Vector3? basePoint,int team,uint actor,IReadOnlyList<ValveReplayHero>? heroes,IReadOnlyList<ValveReplayTrooper>? troopers)
+    {
+        if(basePoint is not{} b||heroes is null)return null;
+        int enemy=team==2?3:2;
+        var threats=heroes.Where(h=>h.Team==enemy).Select(h=>new ValveEnemyUnit(h.Position,h.Alive,null))
+            .Concat((troopers??[]).Where(x=>x.Team==enemy).Select(x=>new ValveEnemyUnit(x.Position,x.Alive,null))).ToList();
+        if(actor==0)return threats.Any(u=>u.Alive&&H(u.Position,b)<ValveDefendBase.Radius);
+        var ours=heroes.Where(h=>h.Team==team).Select(h=>new ValveAlly(h.Handle,h.Position,h.Alive)).ToList();
+        return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;
+    }
+    public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
+        uint actor=0,IReadOnlyList<ValveReplayTrooper>? troopers=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;var b=Base(s,t);
-        bool? defend=b is{} bp&&heroes is not null?heroes.Any(h=>h.Team==enemy&&h.Alive&&H(h.Position,bp)<ValveDefendBase.Radius):null;
+        bool? defend=DefendBase(b,t,actor,heroes,troopers);
         if(lane is not{} l||!lanes.ContainsKey(l)||pawn is not{} p||b is null)return new(null,null,null,null,defend,"NoLaneOrPawn");
         var own=Front(s,t,l,gameTime);var foe=Front(s,enemy,l,gameTime);
         var path=Path(l,t);int i=Nearest(path,p);

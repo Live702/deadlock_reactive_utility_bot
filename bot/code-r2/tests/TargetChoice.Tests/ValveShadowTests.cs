@@ -25,12 +25,15 @@ public class ValveShadowTests
  {Assert.Equal(("04 NotAlive",ValveSchedule.BotIdle),(T(O(alive:false)).Strict.Rule,T(O(alive:false)).Strict.Schedule));Assert.Equal("03 GameOver",T(O(state:6)).Strict.Rule);}
  [Fact] public void FountainBelow90IdlesInBothReadings()=>Assert.Equal(ValveSchedule.BotIdle,T(O(hp:50,fountain:true)).Strict.Schedule);
  [Fact] public void RidingAZiplineIsZiplining()=>Assert.Equal(ValveSchedule.BotZiplining,T(O(zip:true)).Assumed.Schedule);
- [Fact] public void NativeHeroEnemyAttacksInBothReadingsNpcEnemyIsUnknownStrict()
+ [Fact] public void Rule15IsDeadSoNoEnemyEverYieldsAttackInEitherReading()
  {
-  var hero=T(O(enemy:true,player:true));                                                                   // training test decoded false; heroes skip the NPC test
-  Assert.Equal(ValveSchedule.BotAttackEnemy,hero.Strict.Schedule);Assert.Equal(ValveSchedule.BotAttackEnemy,hero.Assumed.Schedule);
-  var npc=T(O(enemy:true,player:false));
-  Assert.Equal(ValveSchedule.BotAttackEnemy,npc.Assumed.Schedule);Assert.Contains("15 Attack",npc.Strict.UnknownSkipped); // the NPC test is still undecoded
+  // n8 14:47: the ATTACK gate needs Priority >= 1 and Priority is always 0 on 6882. Hero or NPC, Valve's CAI enemy never
+  // makes the replica pick ATTACK_ENEMY; it is decided false (not Unknown) in STRICT too.
+  foreach(bool player in new[]{true,false})
+  {
+   var r=T(O(enemy:true,player:player));
+   Assert.Equal(ValveSchedule.BotPushLane,r.Assumed.Schedule);Assert.DoesNotContain("15 Attack",r.Strict.UnknownSkipped);
+  }
  }
  [Fact] public void HoldingIdolReturnsAssumed()=>Assert.Equal(ValveSchedule.BotReturnIdol,T(O(idol:true)).Assumed.Schedule);
  [Fact] public void EveryAssumptionIsDeclaredAndReported()

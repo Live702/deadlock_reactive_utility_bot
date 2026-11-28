@@ -132,8 +132,14 @@ public static class ValveDefendDispatcher
 // Spec 4 rule 15 (ATTACK_ENEMY gate). Attack the current enemy unless it is more than 1200 u past our wave front on
 // the enemy's side. Undecoded tests (NPC validity, game phase, hostility) are nullable: null -> Unknown (fail closed).
 // PhaseBlocks = 0xa378d0, CORRECTED by n8 13:30 to the TRAINING / tutorial-mode test: false in every match (n2 13:31).
+// Priority (n8 14:41, live/dead audit 14:47): the gate also requires (int) Priority >= 1 of the enemy. Priority (slot 523)
+// is ALWAYS 0 on 6882, so rule 15 is DEAD: the default 0 makes the gate false. A positive value exists only for tests of
+// the rest of the gate.
 public readonly record struct ValveAttackGateInput(bool HasEnemy,bool EnemyAlive,bool EnemyIsPlayer,bool? EnemyPassesNpcTest,bool? PhaseBlocks,
-    bool? Hostile,Vector3 Enemy,Vector3 BasePoint,Vector3? LaneFront);
+    bool? Hostile,Vector3 Enemy,Vector3 BasePoint,Vector3? LaneFront)
+{
+    public int Priority{get;init;} // decoded constant on 6882: 0
+}
 public static class ValveAttackGate
 {
     public const float FrontLeash=1200; // brain +0xcb8 (constructor)
@@ -141,6 +147,7 @@ public static class ValveAttackGate
     public static bool? Test(in ValveAttackGateInput x)
     {
         if(!x.HasEnemy||!x.EnemyAlive)return false;
+        if(x.Priority<1)return false;   // DEAD on 6882: Priority is always 0 (n8 14:47)
         if(!x.EnemyIsPlayer){if(x.EnemyPassesNpcTest is null)return null;if(x.EnemyPassesNpcTest==false)return false;}
         if(x.PhaseBlocks is null)return null;if(x.PhaseBlocks==true)return false;
         if(x.Hostile is null)return null;if(x.Hostile==false)return false;

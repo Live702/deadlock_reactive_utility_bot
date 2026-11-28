@@ -139,7 +139,7 @@ public class ValveObjectiveTests
  [Fact]public void TakeoverSupportNeverFiresForOurBots()=>Assert.False(ValveObjectives.TakeoverSupportAlly(false).Claims);
  // Attack gate: lane along +x, our front at x=5000.
  static ValveObjectives.AttackFacts A(Vector3 enemy,bool alive=true,bool player=true,bool npcOk=true,bool phase=false,int rel=1,bool noFront=false)
-  =>new(new ValveUnit(5,enemy,alive),player,npcOk,phase,rel,Base,noFront?null:new Vector3(5000,0,0),new(4000,0,0));
+  =>new(new ValveUnit(5,enemy,alive),player,npcOk,phase,rel,Base,noFront?null:new Vector3(5000,0,0),new(4000,0,0),Priority:1); // gate logic beyond the dead Priority check
  [Fact]public void AttackGateLeashesEnemiesMoreThan1200PastOurFront()
  {
   Assert.True(ValveObjectives.AttackGate(A(new(6200,0,0))).Claims);                 // exactly 1200 past: attack

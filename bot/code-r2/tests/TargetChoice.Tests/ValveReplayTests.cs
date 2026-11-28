@@ -50,3 +50,24 @@ public class ValveReplayTests
  [Fact]public void AFrameRoundTripsThroughJson()
  {var f=Fixture()[2];Assert.Equal("SCHED_BOT_RETREAT_WALK",f.Schedule);Assert.Equal(5000f,f.DistanceToHome2D);Assert.Equal(1000f,f.MaxHealth);}
 }
+// n6: the replay host's DEFEND_BASE runs the GAP 11 dispatcher on enemy heroes + troopers (literal k+1).
+public class ValveReplayHostDefendTests
+{
+ static System.Numerics.Vector3 V(float x,float y)=>new(x,y,0);
+ static readonly ValveReplayHero[] H={new(1,2,true,V(100,0)),new(2,2,true,V(200,0)),new(3,2,true,V(300,0)),new(9,3,true,V(0,9000))};
+ [Fact] public void OneTrooperThreatDispatchesTwoOfThreeResponders()
+ {
+  var t=new[]{new ValveReplayTrooper(3,true,V(0,1500))};
+  Assert.Equal(new[]{true,true,false},new uint[]{1,2,3}.Select(a=>ValveReplayHost.DefendBase(V(0,0),2,a,H,t)==true).ToArray());
+ }
+ [Fact] public void TroopersCountAsThreatsAndOwnTroopersDoNot()
+ {
+  Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,H,new[]{new ValveReplayTrooper(2,true,V(0,1500))}));
+  Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,H,null));                                             // the far enemy hero is not a threat
+ }
+ [Fact] public void NoSelfIdKeepsTheAnyThreatReadAndNoBaseIsUnknown()
+ {
+  var t=new[]{new ValveReplayTrooper(3,true,V(0,1500))};
+  Assert.Equal(true,ValveReplayHost.DefendBase(V(0,0),2,0,H,t));Assert.Null(ValveReplayHost.DefendBase(null,2,1,H,t));
+ }
+}
