@@ -15,6 +15,15 @@ internal static partial class LeashingNativeController
         internal int TankCount;internal float TankSeconds;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
     }
     private static readonly Dictionary<uint,TowerWindow> TowerWindows=new();
+    // n2 22:28 (1), n8 22:27: a player-owned danger event within 600 u gives the Guardian a 3 s NON-refreshing forced aggro.
+    // After a window releases for AggroOnUs on a Guardian, no sustained re-commit to it for that 3 s. The Walker has none.
+    internal const float GuardianAggroLockSeconds=3;
+    private static readonly Dictionary<(uint Actor,uint Tower),float> GuardianAggroLocks=new();
+    private static bool GuardianAggroLocked(Actor a,uint tower)
+    {
+        if(!TankedTowerNotDiveEnabled||!GuardianAggroLocks.TryGetValue((a.Handle,tower),out var until))return false;
+        if(GlobalVars.CurTime<until)return true;GuardianAggroLocks.Remove((a.Handle,tower));return false;
+    }
     internal const float TowerWindowArrivalRadius=75;
     private static TowerWindow? ActiveTowerWindow(Actor a,uint target)
     {
@@ -52,9 +61,11 @@ internal static partial class LeashingNativeController
     private static void ReleaseTowerWindow(Actor a,string reason)
     {
         if(!TowerWindows.Remove(a.Handle,out var w))return;
+        float? lockUntil=null;
+        if(reason=="AggroOnUs"&&w.Role=="guardian"){lockUntil=GlobalVars.CurTime+GuardianAggroLockSeconds;GuardianAggroLocks[(a.Handle,w.Target)]=lockUntil.Value;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_WINDOW",new{actor=a.Handle,life=w.Life,target=w.Target,role=w.Role,commitTick=w.CommitTick,releaseTick=GlobalVars.TickCount,
             seconds=GlobalVars.CurTime-w.CommittedAt,arrivedAfter=float.IsNaN(w.ArrivedAt)?(float?)null:w.ArrivedAt-w.CommittedAt,stand=new{w.Stand.X,w.Stand.Y,w.Stand.Z},
-            tankCount=w.TankCount,tankSeconds=w.TankSeconds,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
+            tankCount=w.TankCount,tankSeconds=w.TankSeconds,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,guardianAggroLockSeconds=lockUntil.HasValue?GuardianAggroLockSeconds:(float?)null,
             scope="one sustained-fire window on an observed friendly-trooper tank; landed = native applied damage events from this bot (shots that dealt 0 are not observable); HP from admitted VisibleResources"});
     }
     // Called from the modifier-event hook: landed native damage from an owned actor onto its window target.

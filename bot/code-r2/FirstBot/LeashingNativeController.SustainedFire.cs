@@ -58,6 +58,7 @@ internal static partial class LeashingNativeController
             if(SustainTradeGateEnabled&&a.Trade is{} trade&&trade.SustainedAssessmentTick==GlobalVars.TickCount)
                 trade.SustainedAssessments.TryGetValue(t.Handle,out sharedTrade);
             if(SustainTradeGateEnabled){tradeGateChecked++;if(sharedTrade is null||sharedTrade.Reason!="PositiveSupportedTrade"&&SustainedTradeGate.Allows(true,sharedTrade))tradeGateUnknownAllowed++;}
+            if(GuardianAggroLocked(a,t.Handle)){Refuse("GuardianAggroLock3s");continue;} // n2 22:28 (1)
             var window=ActiveTowerWindow(a,t.Handle); // n2 22:13 (3): inside its bound, value gates do not release a valid window
             if(window is null&&!SustainedTradeGate.Allows(SustainTradeGateEnabled,sharedTrade))
             {Refuse("NetValue:"+sharedTrade!.Reason);continue;}
