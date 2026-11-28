@@ -29,7 +29,7 @@ public static class LeashingFixture
         =>team switch {2=>amberPin,3=>GuardianApproach(lane,team,ownGuardian),_=>throw new ArgumentOutOfRangeException(nameof(team))};
     private static readonly LeashingSeat[] seats=[new(2,1),new(2,4),new(2,6),new(3,1),new(3,4),new(3,6)];
     private static readonly LeashingSeat[] m1Seats=[new(2,1,0),new(2,1,1),new(2,4,0),new(2,4,1),new(2,6,0),new(2,6,1),new(3,1,0),new(3,1,1),new(3,4,0),new(3,4,1),new(3,6,0),new(3,6,1)];
-    public static bool M1=>Environment.GetEnvironmentVariable("N5_M1_SIX_V_SIX")=="1";
+    public static readonly bool M1=Environment.GetEnvironmentVariable("N5_M1_SIX_V_SIX")=="1";
     public static ReadOnlySpan<LeashingSeat> Seats=>M1?m1Seats:seats;
     public static string PersonaForTeam(int team)=>ResolvePersona(team,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_PERSONA"),Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_PERSONA"));
     public static string ResolvePersona(int team,string? team2,string? team3)
