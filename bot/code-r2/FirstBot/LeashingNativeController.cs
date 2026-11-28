@@ -61,7 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal Vector3 BVelocity;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -443,7 +443,6 @@ internal static partial class LeashingNativeController
                 {
                     a.BHero=cls==LeashTargetClass.Hero;a.BOrigin=seen.Position;a.BOriginFocus=a.Focus;a.BSeenAt=GlobalVars.CurTime;
                     a.BEyeHeight=target is CCitadelPlayerPawn hero&&PositionEstimate.Finite(hero.EyePosition)?MathF.Max(0,hero.EyePosition.Z-hero.Position.Z):0;
-                    a.BVelocity=target.AbsVelocity is var v&&PositionEstimate.Finite(v)?v:default;
                 }
                 // The endpoint is native producer geometry, exposed for LOOK only
                 // after its matching target passes this frame's perception boundary.
@@ -470,7 +469,7 @@ internal static partial class LeashingNativeController
             // N5_B_AIM: Valve-style view and fire readiness replace the coupled motor's; movement composition is unchanged.
             bool fresh=a.Focus!=0&&a.BOriginFocus==a.Focus&&a.BOrigin.HasValue&&GlobalVars.CurTime-a.BSeenAt<=.5f; // n8 c.2: 0.5 s LOS grace
             bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
-                fresh?a.BOrigin:null,a.BEyeHeight,a.BVelocity,intent.FireRequested));
+                fresh?a.BOrigin:null,a.BEyeHeight,default,intent.FireRequested));
             if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
         }
         if(a.BAim!=null)BAimRerankGate(a);
