@@ -61,7 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -550,6 +550,7 @@ internal static partial class LeashingNativeController
         if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
             if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&PerceptionRange.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
         if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
+        if(a.Activity==ActivityKind.FightHero&&denial is FireDenial.Occluded or FireDenial.OutsideObserverRange or FireDenial.OutsidePrimaryRange){a.FightContactLostTarget=a.Focus;a.FightContactLostAt=GlobalVars.CurTime;}
         if(intent.FireRequested&&LeashFiringAuthority.ThroughEnemyBlocker(a.Handle,a.Focus) is var blocker and not 0)
         {
             // Firing into an enemy in front of the target: also let the chooser re-rank (the blocker may be the better target).

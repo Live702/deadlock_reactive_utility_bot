@@ -136,6 +136,7 @@ internal static partial class LeashingNativeController
         }
         ApplyLanePresenceRamp(a);ApplyOneValueOwnWave(a); // F1+F3 (N5_ONE_VALUE_UNIT)
         ApplyDefendStructureFloor(a); // FIX F: defence outranks walking away while eligible
+        ApplyFightHoldFloor(a); // N5_FIGHT_HOLD: a committed winnable fight outranks walking away
     }
     private static PhaseOffer? SelectedPhaseOffer(Actor a,OptionKey key)
     {
