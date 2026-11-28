@@ -24,7 +24,8 @@ public static class ValveDirectorFront
     // n8 13:48 (spec 9 RESOLVED): C1 = citadel_trooper_laning_gold_rules_end_time = 8 (minutes); r = floor(match minutes) / 8,
     // clamped to 1: the front walks from our structure to the lane objective over the 8-minute laning phase in whole-minute
     // steps. C2 = citadel_bot_safety_distance_behind_ally_creeps = 5, used WITHOUT the metre factor (a 5 x r unit pull-back).
-    public const float C1LaningEndMinutes=8,C2PullbackUnits=5;
+    public const string C1Name="citadel_trooper_laning_gold_rules_end_time",C2Name="citadel_bot_safety_distance_behind_ally_creeps";
+    public const float C1LaningEndMinutes=8,C2PullbackUnits=5;   // C1 in MINUTES (r uses floor(game minutes), never seconds)
     public static float R(float gameTimeSeconds)=>float.IsFinite(gameTimeSeconds)&&gameTimeSeconds>0?MathF.Min(MathF.Floor(gameTimeSeconds/60)/C1LaningEndMinutes,1):0;
     public static Result Compute(Vector3? structure,Vector3 basePoint,Vector3 objective,float gameTimeSeconds,Func<Vector3,Vector3> nearestNode)
         =>ComputeWith(structure,basePoint,objective,R(gameTimeSeconds),C2PullbackUnits,nearestNode);

@@ -11,6 +11,20 @@ public class ValveDirectorTests
   Assert.Equal(0,ValveDirectorFront.R(59));Assert.Equal(1/8f,ValveDirectorFront.R(60));Assert.Equal(1/8f,ValveDirectorFront.R(119));
   Assert.Equal(.5f,ValveDirectorFront.R(240));Assert.Equal(1,ValveDirectorFront.R(480));Assert.Equal(1,ValveDirectorFront.R(3000));Assert.Equal(0,ValveDirectorFront.R(-5));
  }
+ // n2 13:51: r is floor(game MINUTES) / 8, not seconds / 8 (which would reach the objective by 0:08).
+ [Theory][InlineData(8f,0f)][InlineData(240f,.5f)][InlineData(480f,1f)][InlineData(720f,1f)]
+ public void RAt0_08_4_00_8_00_12_00(float seconds,float r)
+ {
+  Assert.Equal(r,ValveDirectorFront.R(seconds));
+  var f=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),seconds,p=>p+new Vector3(10,0,0)).Front.X;   // node ahead: blend
+  Assert.Equal((1-r)*(1000-5*r)+r*5000,f,1);
+  if(seconds==8)Assert.Equal(1000,f,1);            // at 0:08 the front is still at our structure
+ }
+ [Fact]public void C1AndC2AreNamed()
+ {
+  Assert.Equal("citadel_trooper_laning_gold_rules_end_time",ValveDirectorFront.C1Name);Assert.Equal(8,ValveDirectorFront.C1LaningEndMinutes);
+  Assert.Equal("citadel_bot_safety_distance_behind_ally_creeps",ValveDirectorFront.C2Name);Assert.Equal(5,ValveDirectorFront.C2PullbackUnits);
+ }
  [Fact]public void AtGameStartTheFrontIsTheStructure()
  {
   var r=ValveDirectorFront.Compute(new(1000,0,100),default,new(5000,0,0),30,Same);
