@@ -11,11 +11,29 @@ public enum TowerAggroReason { None, TargetsUs, PredictedHeroDamage }
 public static class TowerAggroEscape
 {
     public const float AggroRadius=600f,AggroSeconds=3f,ExitMargin=100f; // n8 aggro rule (600 u, 3 s); margin: developer prior
+    // n2 09:23 (1): a beam ON US means step out regardless of trooper cover; cover only qualifies the PREDICTION.
     public static TowerAggroReason Decide(bool insideRange,bool? targetsUs,bool friendlyTrooperInRange,bool heroHitWithinAggroSeconds,float selfToTower)
     {
         if(!insideRange||!float.IsFinite(selfToTower))return TowerAggroReason.None;
-        if(targetsUs is{} seen)return seen&&!friendlyTrooperInRange?TowerAggroReason.TargetsUs:TowerAggroReason.None;
-        return heroHitWithinAggroSeconds&&selfToTower<=AggroRadius?TowerAggroReason.PredictedHeroDamage:TowerAggroReason.None;
+        if(targetsUs is{} seen)return seen?TowerAggroReason.TargetsUs:TowerAggroReason.None;
+        return heroHitWithinAggroSeconds&&selfToTower<=AggroRadius&&!friendlyTrooperInRange?TowerAggroReason.PredictedHeroDamage:TowerAggroReason.None;
+    }
+    // n2 09:23 (2): USER priority 1 (base peel at OUR base) and a confirm on an enemy at <= 1/8 HP keep priority.
+    public const float ConfirmExceptionFraction=1f/8;
+    public static bool Excepted(bool basePeel,float? confirmTargetHealthFraction)
+        =>basePeel||confirmTargetHealthFraction is{} f&&float.IsFinite(f)&&f<=ConfirmExceptionFraction;
+    // n2 09:23 (3): after an escape, no re-entry into that tower's range for >= BlockSeconds AND until the beam is off us
+    // (n8: the 3 s aggro does not refresh).
+    public const float BlockSeconds=3f;
+    public static bool BlockActive(float now,float escapeEndedAt,bool beamOnUs)
+        =>float.IsFinite(now)&&float.IsFinite(escapeEndedAt)&&(now-escapeEndedAt<BlockSeconds||beamOnUs);
+    // A move goal inside the blocked range is moved radially to its edge (+ margin); goals outside are unchanged.
+    public static Vector3 ClampOutside(Vector3 goal,Vector3 tower,float range)
+    {
+        var d=new Vector2(goal.X-tower.X,goal.Y-tower.Y);float r=range+ExitMargin;
+        if(!float.IsFinite(range)||d.LengthSquared()>=r*r)return goal;
+        if(d.LengthSquared()<1)return goal; // no bearing: leave it to the escape itself
+        d=Vector2.Normalize(d)*r;return new(tower.X+d.X,tower.Y+d.Y,goal.Z);
     }
     // Radially out of the tower's range plus a margin; the host snaps it to the nav mesh.
     public static Vector3? ExitPoint(Vector3 self,Vector3 tower,float range)
