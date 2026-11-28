@@ -36,6 +36,9 @@ public sealed class OscillationGuard
     private readonly Dictionary<ChoiceIdentity,Abandonment> abandoned=new();
     private readonly HashSet<ChoiceIdentity> scratch=new();
     private ChoiceIdentity? current;private double since=double.NegativeInfinity,last=double.NegativeInfinity;private uint life;private bool begun;
+    // n2 16.02.39 required: at or below the retreat floor (30%) RetreatHeal keeps its exemption.
+    public static bool LowHealthRetreatExempt(bool retreatHeal,float? healthFraction)
+        =>retreatHeal&&healthFraction is{} hp&&float.IsFinite(hp)&&hp<=SustainedRetreatPolicy.HealthFloor;
     public OscillationGuard(OscillationProfile? profile=null){p=profile??new();p.Validate();}
     public OscillationProfile Profile=>p;
     public ChoiceIdentity? Current=>current;

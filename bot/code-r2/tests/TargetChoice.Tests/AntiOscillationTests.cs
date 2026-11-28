@@ -88,6 +88,10 @@ public class AntiOscillationTests
   Assert.Equal(Retreat,DecideEscape(g,1.0,10,9));
   Assert.Equal(Lane,DecideEscape(g,3.0,10,5));
  }
+ [Theory][InlineData(true,.30f,true)][InlineData(true,.10f,true)][InlineData(true,.31f,false)][InlineData(false,.10f,false)][InlineData(true,null,false)][InlineData(true,float.NaN,false)]
+ public void LowHealthRetreatKeepsExemption(bool retreat,float? hp,bool expected)=>Assert.Equal(expected,OscillationGuard.LowHealthRetreatExempt(retreat,hp));
+ [Fact] public void LowHealthRetreatEscapesWithoutTheEnterMargin()
+ {var g=new OscillationGuard();DecideEscape(g,0,10,5);float e=10.6f+g.Adjust(1,.2,Retreat,true,OscillationGuard.LowHealthRetreatExempt(true,.25f),escape:true).Delta;Assert.Equal(10.6f,e,3);}
  [Fact] public void TrueEmergencyEscapesInstantly()
  {var g=new OscillationGuard();DecideEscape(g,0,10,5);Assert.Equal(Retreat,DecideEscape(g,.2,10,10.1f,emergency:true));}
  [Fact] public void ReturningToWaveAfterEscapePaysTheReturnPenalty()
