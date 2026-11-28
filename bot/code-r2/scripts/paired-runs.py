@@ -67,7 +67,7 @@ def non_firewall_dry(plan,path,out):
   return original_run(argv,*args,**kwargs)
  label=plan['label']+'-dry';h.verify_profile_staging=lambda:stage_guard(plan,prospective=bool(plan.get('bundle')))
  try:
-  subprocess.run=readonly;sys.argv=['runtime-settled.py',str(plan['durationSeconds']),label,'--mode',runtime_mode(plan),'--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  subprocess.run=readonly;sys.argv=['runtime-settled.py',str(plan['durationSeconds']),label,'--mode',runtime_mode(plan)]+persona_args(plan)
   try:h.main()
   except FirewallDeferred:captured=read(Path(plan['runtime']['root'])/'logs'/(label+'-manifest.json'))
   if captured is None:raise ValueError('Dry run did not reach deferred firewall boundary')
@@ -111,6 +111,10 @@ def run_mode(plan):
  if mode=='observe' and plan.get('executors',{})!={'2':'valve','3':'valve'}:raise ValueError('HELD: observe (pure Valve reference) needs executors 2 and 3 = valve')
  if mode=='leash' and plan.get('executors',{})!={'2':'ours','3':'ours'}:raise ValueError('HELD: brain-off (leash) needs executors 2 and 3 = ours')
  return mode
+
+def persona_args(plan):
+ """Leash personas only drive our leash layer; runtime-settled refuses them without leash, so observe passes none."""
+ return [] if run_mode(plan)=='observe' else ['--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
 
 def runtime_mode(plan):
  """runtime-settled --mode for a plan: observe runs runtime-settled in snapshot mode (no leash, no proto)."""
@@ -164,7 +168,7 @@ def launch(path,firewall,release,announcement,signature):
   checked=subprocess.run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',win(guard),'-ExpectedExecutable',plan['runtime']['executableWindows'],'-OutputFile',win(output)],capture_output=True,text=True)
   if checked.returncode or read(output).get('passed') is not True:raise ValueError('Fresh firewall/process guard refused; no installation or launch')
   install_bundle(plan,Path(plan['runtime']['root'])/'prep'/(plan['label']+'-bundle-backup'))
-  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode',runtime_mode(plan),'--team2-persona','leash-aggressive','--team3-persona','leash-cautious']
+  command=[sys.executable,'-B',str(TOOL/'scripts/runtime-settled.py'),str(plan['durationSeconds']),plan['label'],'--mode',runtime_mode(plan)]+persona_args(plan)
   if plan.get('recorder')=='ON':command+=['--capture-utility-boundary','--boundary-seats','2:6,3:6']
   result=subprocess.run(command,env=child_env(plan,path));prefix=Path(plan['runtime']['root'])/'logs'/plan['label'];gate=plan['gate']
   if plan.get('nativeFarmingEvidence') or plan.get('runNumber')==67:
