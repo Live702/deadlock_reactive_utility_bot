@@ -92,15 +92,15 @@ public sealed partial class SoulObserver : N5PluginBase
     { int value=e.GetInt(key,int.MinValue);return value==int.MinValue?null:value; }
     private static bool? Boolean(GameEvent e,string key)
     { bool a=e.GetBool(key,false),b=e.GetBool(key,true);return a==b?a:null; }
-    // N5_SOUL_ORBS: missed orbs (nobody shot it in its window). Field names per game.gameevents are not verified here,
-    // so every candidate key is logged raw; a missing key reads null.
+    // N5_SOUL_ORBS: missed orbs. game.gameevents (n8 export) declares entindex_player, type, amount; no orb index.
+    // Run 96 logged 0 of these against 46 currency_denied, so whether the server fires it is itself unverified.
     [GameEventHandler("currency_missed")]
     public HookResult Missed(GameEvent e)
     {
         if(!LeashingNativeController.SoulOrbsEnabled)return HookResult.Continue;
         using var callbackCost=PluginFrameCosts.Measure(Name,"Missed");
-        int? orbIndex=Integer(e,"entindex_orb");
-        Log("missed-event",new{actor=e.GetPlayerPawn("userid")?.EntityHandle,orbIndex,orbHandleAtEvent=orbIndex is {} j?CBaseEntity.FromIndex(j)?.EntityHandle:null,
+        int? playerIndex=Integer(e,"entindex_player");
+        Log("missed-event",new{playerIndex,actor=playerIndex is {} i?CBaseEntity.FromIndex(i)?.EntityHandle:null,
             amount=Integer(e,"amount"),type=Integer(e,"type"),scope="raw currency_missed; earner/team attribution not established"});
         return HookResult.Continue;
     }
