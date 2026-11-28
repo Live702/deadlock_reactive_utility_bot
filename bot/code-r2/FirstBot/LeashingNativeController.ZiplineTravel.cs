@@ -15,6 +15,7 @@ using System.Runtime.CompilerServices;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool ZiplineTravelEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ZIPLINE")=="1";
+    internal static readonly bool ZiplineFrontSafeEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_FRONT_SAFE")=="1";
     internal static readonly bool ZiplineNativeRideGuardEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_NATIVE_RIDE_GUARD")=="1";
     // Compatibility control arm ONLY. The fixed arm never reads or writes this match-global latch.
     private static bool LegacyNativeZiplineAlreadyObserved;
@@ -52,7 +53,12 @@ internal static partial class LeashingNativeController
             bool threat=enemies.Any(e=>Vector3.Distance(e.Position,point)<=1400);
             var assessment=PhaseSafeArea.Assess(new(lag,near,null,threat,null));
             bool admittedDanger=ScoreStructurePoint(a,frame.Self.Position,point).Total>0||HotStoveCost.At(frame.Self.Position,point,a.HotView,a.HotProfile)>0;
-            safe[i]=new(i,assessment.State==PhaseSafetyState.Unknown?null:assessment.State==PhaseSafetyState.Safe&&!admittedDanger);
+            // n2 pre-ruling (06:5x): a node BEHIND our own front is team-known safe. Under N5_ZIPLINE_FRONT_SAFE a node with
+            // lag >= 0 behind our known front, no admitted enemy hero within 1,400 u and no admitted structure / hot-stove
+            // danger is Safe, even inside the 150 u wave margin or with no ally near. Widening only: anything else keeps
+            // the existing assessment (run 114: every route declined).
+            bool behindFront=ZiplineFrontSafeEnabled&&lag is{} behind&&float.IsFinite(behind)&&behind>=0&&!threat&&!admittedDanger;
+            safe[i]=new(i,behindFront?true:assessment.State==PhaseSafetyState.Unknown?null:assessment.State==PhaseSafetyState.Safe&&!admittedDanger);
         }
         s.Safety=new(safe);s.SafetyAt=frame.Time;s.Envelope=phase.Envelope;
         s.SelfSafe=phase.Safety.State==PhaseSafetyState.Safe&&!enemies.Any(e=>Vector3.Distance(e.Position,frame.Self.Position)<1400);

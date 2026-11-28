@@ -99,3 +99,20 @@ public class OwnZiplineRun113Tests
   Assert.Contains("s.HealthFraction>=.6f",t);   // the HP floor is unchanged
  }
 }
+// n2 pre-ruling: a zipline node behind our own front is team-known safe (N5_ZIPLINE_FRONT_SAFE), run 114 declined all.
+public class ZiplineFrontSafeTests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void BehindOurFrontWithNoThreatOrDangerIsSafeAndEverythingElseUnchanged()
+ {
+  string t=Source("LeashingNativeController.ZiplineTravel.cs");
+  Assert.Contains("ZiplineFrontSafeEnabled=Environment.GetEnvironmentVariable(\"N5_ZIPLINE_FRONT_SAFE\")==\"1\";",t);
+  Assert.Contains("bool behindFront=ZiplineFrontSafeEnabled&&lag is{} behind&&float.IsFinite(behind)&&behind>=0&&!threat&&!admittedDanger;",t);
+  Assert.Contains("safe[i]=new(i,behindFront?true:assessment.State==PhaseSafetyState.Unknown?null:assessment.State==PhaseSafetyState.Safe&&!admittedDanger);",t);
+ }
+}
