@@ -132,3 +132,49 @@ public sealed class ReplicaStuck
     void Prune(double now){while(attempts.Count>0&&now-attempts.Peek()>ReplicaMovementConstants.AttemptWindowSeconds)attempts.Dequeue();}
     static float Wrap(float d){d%=360;if(d<0)d+=360;return d;}
 }
+
+// n8 13:13 answers to n7 (part B.3, "Navigation use"), folded in here. How a schedule's goal reaches the path follower:
+//  - each chooser writes the brain's target slot (+0x1714);
+//  - the schedule's FIRST task (GET_PATH_TO_LOCATION / _TO_TARGET / _TO_ENEMY / GET_PATH_TO_LAST_POSITION) builds a FRESH
+//    path from the slot at every task start (every reselection), then WAIT_FOR_MOVEMENT (or WAIT_MOVEMENT_RETREAT /
+//    WAIT_FOR_MOVEMENT_TO_USE_ZIPLINE) follows it through the steering above;
+//  - a failed path task fails the schedule (SCHED_FAIL), and the ladder reselects (ValveScheduler);
+//  - the follower's arrival is NavGoalTolerance 32 u, separate from LaneGoal's 250 u "already at the stand";
+//  - MaxPathDistance 1300 TRUNCATES, and only inside LaneGoal (push, defend objective): no other goal is capped here.
+// The host's builder and follower do the nav work; the arrival metric (2-D vs 3-D) is not stated: 2-D here (inference).
+public sealed class ValveNavigationUse
+{
+    public System.Numerics.Vector3? TargetSlot{get;private set;}
+    public IReadOnlyList<System.Numerics.Vector3>? Path{get;private set;}
+    public int PathsBuilt{get;private set;}
+    public static bool IsPathTask(ValveTask t)=>t is ValveTask.BotGetPathToLocation or ValveTask.BotGetPathToTarget or ValveTask.BotGetPathToEnemy or ValveTask.GetPathToLastPosition;
+    public static bool IsFollowTask(ValveTask t)=>t is ValveTask.WaitForMovement or ValveTask.BotWaitMovementRetreat or ValveTask.BotWaitForMovementToUseZipline;
+    // The chooser that claimed the step fills the slot (spec 4 ValveClaim.Target / LaneGoal target). null clears it.
+    public void Fill(System.Numerics.Vector3? target)=>TargetSlot=target;
+    // Task start of a path task: a fresh path from the slot, uncapped. No slot or no path = Failed.
+    public ValveTaskStatus StartPathTask(System.Numerics.Vector3 pawn,Func<System.Numerics.Vector3,System.Numerics.Vector3,IReadOnlyList<System.Numerics.Vector3>?> build)
+    {
+        Path=null;
+        if(TargetSlot is not{} goal)return ValveTaskStatus.Failed;
+        var p=build(pawn,goal);PathsBuilt++;
+        if(p is null||p.Count==0)return ValveTaskStatus.Failed;
+        Path=p;return ValveTaskStatus.Complete;
+    }
+    // A follow tick: Complete inside NavGoalTolerance (2-D) of the path end; Failed when the follower reports failure or
+    // there is no path; else Running.
+    public ValveTaskStatus Follow(System.Numerics.Vector3 pawn,bool followerFailed)
+    {
+        if(followerFailed||Path is not{Count:>0} p)return ValveTaskStatus.Failed;
+        var end=p[^1];float dx=end.X-pawn.X,dy=end.Y-pawn.Y;
+        return MathF.Sqrt(dx*dx+dy*dy)<=ReplicaMovementConstants.NavGoalTolerance?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+    }
+}
+// n8 13:13 B.2: the lane (controller +0x4990) writer is NOT decoded; the replica keeps the lane the host assigns. The lane
+// knobs (choose_lane_on_interval 3, lane_change_duration 10, choose_balanced_lanes true; ValveDifficulty) are data only.
+// There is NO roaming schedule: Valve's bots "roam" only by lane change; SCHED_BOT_MOVE_TO_LOCATION has no loader
+// registration (6872) and is never selected.
+public static class ValveLaneAssignment
+{
+    public static int Lane(int hostLane)=>hostLane;
+    public static readonly ValveSchedule[] NeverSelected=[ValveSchedule.BotMoveToLocation];
+}
