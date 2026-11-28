@@ -441,8 +441,12 @@ internal static partial class LeashingNativeController
                 a.Scene.SetTargets(current);
                 if(a.BAim!=null)
                 {
-                    a.BHero=cls==LeashTargetClass.Hero;a.BOrigin=seen.Position;a.BOriginFocus=a.Focus;a.BSeenAt=GlobalVars.CurTime;
-                    a.BEyeHeight=target is CCitadelPlayerPawn hero&&PositionEstimate.Finite(hero.EyePosition)?MathF.Max(0,hero.EyePosition.Z-hero.Position.Z):0;
+                    a.BHero=cls==LeashTargetClass.Hero;a.BOriginFocus=a.Focus;a.BSeenAt=GlobalVars.CurTime;
+                    // Heroes: origin + fraction x eye height (n8 b.3). Every other target: the firing proof's body centre,
+                    // never the origin (a trooper's origin is its feet, so aiming there shot the ground).
+                    bool heroEye=target is CCitadelPlayerPawn hero&&PositionEstimate.Finite(hero.EyePosition);
+                    a.BEyeHeight=heroEye?MathF.Max(0,((CCitadelPlayerPawn)target).EyePosition.Z-seen.Position.Z):0;
+                    a.BOrigin=heroEye||!PositionEstimate.Finite(proof.Endpoint)?seen.Position:proof.Endpoint;
                 }
                 // The endpoint is native producer geometry, exposed for LOOK only
                 // after its matching target passes this frame's perception boundary.
