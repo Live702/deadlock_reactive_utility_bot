@@ -3,7 +3,7 @@ namespace Bot.Utility.ValveReplica;
 // Offline replay HOSTING (n1 14:4x): facts the live shadow assumes, computed from recorded snapshots with the replica's own
 // rules, so the replay scores Valve's ladder on hosted inputs instead of assumptions.
 //   LaneGoal (rules 16/18): ValveDirectorFront (spec 9) for both teams -> ValveLaneGoal (spec 3) from the pawn.
-//   DefendBase (rule 10): an alive enemy within 2000 u (2-D) of our base point (Valve's omniscient read).
+//   DefendBase (rule 10): n6's ValveDefendDispatcher (threats < 2000 u of our base, k nearest responders), omniscient.
 // INTERPRETED inputs (no native read offline), each marked:
 //   lane path nodes = the recorded lane centerlines (config/lane-selected.json), ordered from team 2's base;
 //   a structure's lane = the nearest centerline (2-D); lane structures = guardian, walker, barrack;
@@ -41,11 +41,19 @@ public sealed class ValveReplayHost
         Vector3 O=theirs.Count==0?(Base(s,enemy)??path[^1]):theirs.OrderBy(x=>Nearest(path,x.Position)).First().Position;
         return ValveDirectorFront.Compute(S,b,O,gameTime,p=>path[Nearest(path,p)]).Front;
     }
-    public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng)
+    public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,uint? self=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;var b=Base(s,t);
-        bool? defend=b is{} bp&&heroes is not null?heroes.Any(h=>h.Team==enemy&&h.Alive&&H(h.Position,bp)<ValveDefendBase.Radius):null;
+        // DEFEND_BASE through n6's dispatcher (gap 11): threats = alive enemy heroes < 2000 u of our base (omniscient, as Valve),
+        // responders = our heroes; only the k nearest the base defend. self is needed: see HostFor.
+        bool? defend=null;
+        if(b is{} bp&&heroes is not null&&self is{} me)
+        {
+            var units=heroes.Where(h=>h.Team==enemy).Select(h=>new ValveEnemyUnit(h.Position,h.Alive,null)).ToList();
+            var allies=heroes.Where(h=>h.Team==t).Select(h=>new ValveAlly(h.Handle,h.Position,h.Alive)).ToList();
+            defend=ValveDefendDispatcher.Dispatch(bp,units,allies,me,rng,x=>x,valveOmniscient:true).Defends;
+        }
         if(lane is not{} l||!lanes.ContainsKey(l)||pawn is not{} p||b is null)return new(null,null,null,null,defend,"NoLaneOrPawn");
         var own=Front(s,t,l,gameTime);var foe=Front(s,enemy,l,gameTime);
         var path=Path(l,t);int i=Nearest(path,p);

@@ -86,7 +86,7 @@ public static class ValveReplay
             if(host is not null)
             {
                 if(!rngs.TryGetValue(f.Actor,out var rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng);
+                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng,f.Actor);
                 if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
             }
             var hv=hosted;

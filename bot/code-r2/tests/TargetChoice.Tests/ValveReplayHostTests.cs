@@ -30,12 +30,14 @@ public class ValveReplayHostTests
   var far=h.Host(2,1,new(0,-8000,0),0,S(),[],d,new Mid());
   Assert.True(far.LaneGoal);Assert.Equal(ValveLaneGoal.Verdict.PushLeg,far.Verdict);
  }
- [Fact]public void DefendBaseIsAnAliveEnemyHeroWithin2000OfOurBase()
+ [Fact]public void DefendBaseUsesTheDispatcherOnlyTheKNearestAlliesRespond()
  {
-  var h=new ValveReplayHost(Lanes);
-  Assert.True(h.Host(2,1,new(0,-8000,0),0,S(),[new(9,3,true,new(0,-8000,0))],ValveDifficulty.Hard,new ValveRandom(1)).DefendBase);
-  Assert.False(h.Host(2,1,new(0,-8000,0),0,S(),[new(9,3,true,new(0,-7000,0))],ValveDifficulty.Hard,new ValveRandom(1)).DefendBase);
-  Assert.False(h.Host(2,1,new(0,-8000,0),0,S(),[new(9,3,false,new(0,-9000,0))],ValveDifficulty.Hard,new ValveRandom(1)).DefendBase);
+  var h=new ValveReplayHost(Lanes);var d=ValveDifficulty.Hard;
+  ValveReplayHero me=new(1,2,true,new(0,-8000,0)),closer=new(2,2,true,new(0,-9000,0)),threat=new(9,3,true,new(0,-8500,0));
+  Assert.True(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1),self:1).DefendBase);              // 1 threat, I am nearest
+  Assert.False(h.Host(2,1,me.Position,0,S(),[me,closer,threat],d,new ValveRandom(1),self:1).DefendBase);     // 1 threat, an ally is nearer
+  Assert.False(h.Host(2,1,me.Position,0,S(),[me,new(9,3,true,new(0,-7000,0))],d,new ValveRandom(1),self:1).DefendBase);   // 2500 u: no threat
+  Assert.Null(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1)).DefendBase);                     // self unknown: not hosted
  }
  [Fact]public void NoStructuresMeansNothingHosted()
   =>Assert.Null(new ValveReplayHost(Lanes).Host(2,1,new(0,0,0),0,[],[],ValveDifficulty.Hard,new ValveRandom(1)).LaneGoal);
