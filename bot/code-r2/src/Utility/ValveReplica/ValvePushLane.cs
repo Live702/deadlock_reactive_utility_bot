@@ -1,0 +1,104 @@
+using System.Numerics;
+namespace Bot.Utility.ValveReplica;
+// N5_VALVE_REPLICA spec 3 (n8 _scratch/valve-replica/spec/2026.11.28-13.10_spec_valve-push-lane-stand.md): the PUSH_LANE
+// stand point on 6882, re-implemented from the prose only. Pure: the host supplies the lane node(s), the two front
+// positions, the base points, the fallback lane-path point and the safety / reachability tests; every random draw comes
+// from the seeded IValveRandom (one per bot, per n2), so a seed replays a game exactly.
+public static class ValveLaneData
+{
+    public const float MetresToUnits=39.3701f;                          // the spec's x 39.3701 (and / 0.0254)
+    public const float EngageLaneSideDist=200;                          // engage_lane_side_dist default (profile +0x2c), not authored
+    public const float SafeSpotTargetRadius=6*MetresToUnits,SafeSpotSafetyRadius=7*MetresToUnits;   // 236 u / 276 u
+    public const int SafeSpotSamplesMin=1,SafeSpotSamplesMax=3;
+    public const float FallbackPathMin=250,FallbackPathMax=750;         // the fallback walker's window (0x8a9da0)
+    public const float SafetyDistanceDefaultMetres=5;                   // constructor default (profile +0x34)
+}
+
+// The lane facts for one bot at one plan. Null = absent / invalid in Valve's terms.
+public readonly record struct ValveLaneFacts(
+    Vector3 Pawn, Vector3 OwnBase,
+    Vector3? NearestLaneNode,          // 0xc3f1a0: the lane node nearest the pawn for its team and lane
+    Vector3? NodeOneStepTowardBase,    // 0xc3e0b0: that node stepped one node toward our base
+    Vector3? OwnFront,                 // this team's front-table entry for the lane (writer not decoded: by use, our wave front)
+    Vector3? EnemyFront,               // the ENEMY team's entry for the same lane
+    Vector3? FallbackPathPoint,        // first lane-path point the walker accepts within 250..750 u (host; acceptance rule Unknown)
+    Vector3? EnemyBase);               // 0xa1e7f0(GameRules, enemy team): the fallback of the fallback (inference)
+
+// SafeSpot (0x823360) tests; internals of the safety test are Unknown, so the host supplies both.
+public interface IValveSpotTests { bool IsSafe(Vector3 point,float safetyRadius); bool Reachable(Vector3 point); }
+
+public static class ValveSafeSpot
+{
+    // 1..3 samples around S within 236 u; first safe AND reachable wins, else S itself. The sample distribution is not
+    // decoded beyond "random draws within the target radius": we draw a uniform angle and a uniform radius (inference).
+    public readonly record struct Result(Vector3 Point,int Samples,int Chosen);   // Chosen -1 = none passed, S returned
+    public static Result Pick(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius=ValveLaneData.SafeSpotTargetRadius,float safetyRadius=ValveLaneData.SafeSpotSafetyRadius)
+    {
+        int n=rng.Int(ValveLaneData.SafeSpotSamplesMin,ValveLaneData.SafeSpotSamplesMax);
+        for(int i=0;i<n;i++)
+        {
+            float a=rng.Float(0,360)*MathF.PI/180,r=rng.Float(0,targetRadius);
+            var c=new Vector3(s.X+MathF.Cos(a)*r,s.Y+MathF.Sin(a)*r,s.Z);
+            if(tests.IsSafe(c,safetyRadius)&&tests.Reachable(c))return new(c,n,i);
+        }
+        return new(s,n,-1);
+    }
+}
+
+public static class ValveLaneFront
+{
+    // LaneFront (0x826a20): P = our front pulled back along the lane toward our base by the safety distance.
+    public static bool TryGet(in ValveLaneFacts f,float safetyMetres,out Vector3 p,out Vector3 dir)
+    {
+        p=default;var v=f.OwnBase-f.Pawn;
+        Vector3? n=f.NearestLaneNode;
+        if(n is{} node&&(node-f.OwnBase).LengthSquared()>v.LengthSquared())n=f.NodeOneStepTowardBase??node;   // node is beyond us: one step toward base
+        dir=n is{} m&&(m-f.Pawn).LengthSquared()>0?Vector3.Normalize(m-f.Pawn):v.LengthSquared()>0?Vector3.Normalize(v):Vector3.Zero;
+        if(f.OwnFront is not{} front)return false;
+        p=front+dir*safetyMetres*ValveLaneData.MetresToUnits;
+        return true;
+    }
+}
+
+public static class ValveStandPoint
+{
+    public enum Source : byte { FrontSide, FallbackPath, FallbackEnemyBase, None }
+    public readonly record struct Result(Source Source,Vector3? Point,Vector3? Front,float SideOffset,Vector3? Unsnapped);
+    // StandPoint (0x829e20).
+    public static Result Choose(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
+    {
+        if(ValveLaneFront.TryGet(f,d.SafetyDistanceBehindAllyCreeps,out var p,out _)&&f.EnemyFront is{} q&&(q-p).LengthSquared()>0)
+        {
+            var lane=Vector3.Normalize(q-p);                          // 3-D
+            var side=new Vector3(lane.Y,-lane.X,0);
+            side=side.LengthSquared()>0?Vector3.Normalize(side):Vector3.Zero;
+            float r=rng.Float(-ValveLaneData.EngageLaneSideDist,ValveLaneData.EngageLaneSideDist);   // fresh each call
+            var s=p+side*r;
+            return new(Source.FrontSide,ValveSafeSpot.Pick(s,rng,tests).Point,p,r,s);
+        }
+        if(f.FallbackPathPoint is{} fp)return new(Source.FallbackPath,fp,null,0,fp);
+        if(f.EnemyBase is{} eb)return new(Source.FallbackEnemyBase,eb,null,0,eb);
+        return new(Source.None,null,null,0,null);
+    }
+}
+
+public static class ValveLaneGoal
+{
+    public enum Verdict : byte { Push, PushLeg, Arrived, NoStand }
+    public readonly record struct Result(Verdict Verdict,Vector3? Target,ValveStandPoint.Result Stand,float Distance2D);
+    // LaneGoal (0x81da20), the push gate: legs of at most 1300 u (2-D test, 3-D step), arrived inside 250 u (2-D), where
+    // the ladder falls through to SCHED_MOVE_WITHOUT_GOAL.
+    public static Result Evaluate(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
+    {
+        var st=ValveStandPoint.Choose(f,d,rng,tests);
+        if(st.Point is not{} g)return new(Verdict.NoStand,null,st,float.NaN);
+        float d2=MathF.Sqrt((g.X-f.Pawn.X)*(g.X-f.Pawn.X)+(g.Y-f.Pawn.Y)*(g.Y-f.Pawn.Y));
+        if(d2>ValveBrainData.MaxPathDistance)
+        {
+            var leg=f.Pawn+Vector3.Normalize(g-f.Pawn)*ValveBrainData.MaxPathDistance;
+            return new(Verdict.PushLeg,ValveSafeSpot.Pick(leg,rng,tests).Point,st,d2);
+        }
+        if(d2>=ValveBrainData.MinLanePathDistance)return new(Verdict.Push,g,st,d2);
+        return new(Verdict.Arrived,null,st,d2);
+    }
+}
