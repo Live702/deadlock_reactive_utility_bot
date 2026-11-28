@@ -12,6 +12,7 @@ Namespace `Bot.Utility.ValveReplica`, folder `src/Utility/ValveReplica/`. Docs i
 | ValveTargeting.cs | n4 | priority, enemy chooser |
 | ValveAim.cs | n4 | aim tracking, jitter, no-target, per-shot error, RNG interface |
 | ValveGun.cs | n4 | gun gate, reload |
+| ValveShopAndAbilities.cs | n4 | spec 6: shop stagger/filter/choice (LOG ONLY, no buy) and the ability chooser (slot only; the host casts via the existing usercmd path) |
 | ValveScheduler.cs, ValveScheduleLadder.cs | n6 | CAI scheduling loop, SelectSchedule ladder (consumes ValveSchedules) |
 | ValveRetreat.cs (to come) | n6 | retreat trigger |
 | ValveMovement.cs | n7 | movement executor (moved from src/Utility/Replica, namespace Bot.Replica) |
@@ -42,6 +43,8 @@ Every element is pinned by `tests/TargetChoice.Tests/ValveReplicaTests.cs`. Diff
 | No-target fallback: R per invocation, pitch to 0 | A | `ValveAim.NoTarget` | NoTargetFallback... |
 | Per-shot error: /6 non-player, threat scale, strict distance step, one scalar on both axes, 1 or 4 attempts, additive bands, miss roll only on human heroes | A, T | `ValvePerturb` | Amplitude..., SameScalar..., ForcedMiss... |
 | Gun gate: disable semantics, disarmed, weapon/reload, reaction (players, current enemy), LOS time written before later gates, grace with equality passing, dot 0.9, ATTACK2 above half range | T (c), A | `ValveGun` | GunGate..., DisableGunAttacks..., ForwardVector |
+| Shop (spec 6): stagger (idx mod 32)/32 x 0.5, filter order, random path only, other paths not decoded, never buys | spec 6 | `ValveShop` | ValveShopAbilityTests |
+| Ability chooser (spec 6): pending 0xffff gate, cooldown + 0.5 s timer, live enemy, can-cast/range/target inputs, random pick, clear; profile 0.5/800/70/0.85 | spec 6 | `ValveAbilityChooser` | ValveShopAbilityTests |
 | Reload ladder: empty <1%, idle top-off, far (<0.5 and >1200), gone (<0.5 and >0.5 s), not shooting; reload_pct NOT read | T (c) | `ValveReload` | ReloadLadder |
 
 Unknowns, kept as inputs or null rather than guessed: engage_last_hit_threshold, attack_miss_chance and the four inaccuracy scale/distance fields (no constructor default found); F(bot,4); the lane flags; the pawn special state; vfuncs 0xcd8/0xc80; 0x808180; 0x841040; the threat predicates; the ChooseEnemy preconditions; m_flMinAbilityAimTime; the time base dt (read as frame time, giving 150 deg/s).

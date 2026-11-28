@@ -33,6 +33,11 @@ public sealed record ValveDifficulty(
     public float SafeSpotSafetyRadius {get;init;}=7; // metres
     public int SafeSpotSamplesMin {get;init;}=1;
     public int SafeSpotSamplesMax {get;init;}=3;
+    // Ability chooser profile fields (spec 6; constructor 0x73c1c0).
+    public float ProjectileRangeScale {get;init;}=.5f;
+    public float AbilityMinCastRange {get;init;}=800;
+    public float AbilityFriendlyLifeThreshold {get;init;}=70;
+    public float AbilityWindowSize {get;init;}=.85f;
     public const float MetresToUnits=39.3701f;
     public float SafetyDistanceBehindAllyCreepsUnits=>SafetyDistanceBehindAllyCreeps*MetresToUnits;
     // Still UNKNOWN (no authored value, no constructor default found).

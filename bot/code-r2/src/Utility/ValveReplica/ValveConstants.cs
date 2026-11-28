@@ -17,7 +17,10 @@ public static class ValveBrainData
     public const float ReloadEnemyFarPct=.5f,EnemyDistanceForReload=1200f,ReloadEnemyLoSPct=.5f,ReloadEnemyLosTime=.5f,MinShootTimeToReload=.75f;
     public const float RepickSeconds=.2f;           // BestEnemy sets the re-pick deadline now + 0.2
     public const float SeenGracePeriod=1.75f;       // m_flSeenGracePeriod: candidates kept after sensing stops
-    public static readonly float? MinAbilityAimTime=null;     // m_flMinAbilityAimTime: value Unknown
+    // Brain +0xcb4. n8 02.50 named the VData field read by the aim routine m_flMinAbilityAimTime (value Unknown); spec 6
+    // reads the brain constant at +0xcb4 as 0.5 in the ability chooser's timer. Same offset: 0.5 s.
+    public const float AbilityTimerConstant=.5f;
+    public static readonly float? MinAbilityAimTime=AbilityTimerConstant;
 }
 // The combat decision order (0x854260): the first step that acts wins the update; the gun is last, then movement.
 public enum ValveCombatStep { AbilityUse, Parry, Melee, Reload, Roll, GunAttack }

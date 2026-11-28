@@ -19,7 +19,7 @@ public class ValveReplicaTests
   Assert.Equal(32f,ValveBrainData.NavGoalTolerance);Assert.Equal(1200f,ValveBrainData.FaceTargetDistance);
   Assert.Equal(.5f,ValveBrainData.ReloadEnemyFarPct);Assert.Equal(1200f,ValveBrainData.EnemyDistanceForReload);Assert.Equal(.5f,ValveBrainData.ReloadEnemyLoSPct);
   Assert.Equal(.5f,ValveBrainData.ReloadEnemyLosTime);Assert.Equal(.75f,ValveBrainData.MinShootTimeToReload);
-  Assert.Equal(.2f,ValveBrainData.RepickSeconds);Assert.Equal(1.75f,ValveBrainData.SeenGracePeriod);Assert.Null(ValveBrainData.MinAbilityAimTime);
+  Assert.Equal(.2f,ValveBrainData.RepickSeconds);Assert.Equal(1.75f,ValveBrainData.SeenGracePeriod);Assert.Equal(.5f,ValveBrainData.MinAbilityAimTime);
   Assert.InRange(MathF.Acos(ValveConVars.AimAngleAttack)*180/MathF.PI,25.8f,25.9f);
  }
  [Fact] public void DifficultyAuthoredValuesAndUnknowns()
