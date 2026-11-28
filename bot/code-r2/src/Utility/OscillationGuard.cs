@@ -37,6 +37,10 @@ public sealed class OscillationGuard
     private readonly HashSet<ChoiceIdentity> scratch=new();
     private ChoiceIdentity? current;private double since=double.NegativeInfinity,last=double.NegativeInfinity;private uint life;private bool begun;
     // n2 16.02.39 required: at or below the retreat floor (30%) RetreatHeal keeps its exemption.
+    // A4b (run 95: hot-stove tripped on tower bursts and switched the guard off): hot-stove alone exempts a
+    // frame only on a real HP emergency (<= the 30% retreat floor); a Walker windup always does.
+    public static bool EmergencyExempt(bool hotStove,bool walkerWindup,float? healthFraction)
+        =>walkerWindup||hotStove&&healthFraction is{} hp&&float.IsFinite(hp)&&hp<=SustainedRetreatPolicy.HealthFloor;
     public static bool LowHealthRetreatExempt(bool retreatHeal,float? healthFraction)
         =>retreatHeal&&healthFraction is{} hp&&float.IsFinite(hp)&&hp<=SustainedRetreatPolicy.HealthFloor;
     public OscillationGuard(OscillationProfile? profile=null){p=profile??new();p.Validate();}
