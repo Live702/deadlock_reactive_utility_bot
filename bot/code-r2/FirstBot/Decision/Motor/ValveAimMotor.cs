@@ -1,0 +1,94 @@
+using System.Numerics;
+namespace MetaBot.Decision.Motor;
+// Option B aim and fire (N5_B_AIM, default OFF). Re-implemented from n8's written description of Valve's 6882 bot aim
+// (research doc 2026.11.28-02.50, mail 02:52). No code was copied; constants marked "n8" are from that description,
+// the others are developer priors because the authored difficulty values are unread.
+//  - reaction: HeroReactionSeconds after an enemy change, hero targets only (n8 c.2).
+//  - aim point: target origin + AimHeightFraction x eye height (n8 b.3); with HeadChance (rolled once per acquisition) the eye.
+//  - turn: yaw approaches at YawRateMultiplier x TurnRate deg/s, pitch at most TurnRate deg per update (n8 b.1-2). Capped and linear.
+//  - per-shot error: while firing, one random +/- offset (amplitude ShotErrorDegrees, / NonHeroErrorDivisor against non-heroes)
+//    applied to both pitch and yaw (n8 b.6). It is re-rolled only when the view has settled on the previous offset,
+//    so the view never jitters tick to tick.
+//  - lead: LeadSeconds x target velocity. Valve uses none (n8 b.4), so the default is 0.
+//  - fire: hold Attack on every update where the native view is inside the FireConeDot cone and reaction has passed (n8 c.2).
+//  - reload: Reload(...) below (n8 c.3).
+public sealed record ValveAimProfile(float TurnRateDegrees=15,float YawRateMultiplier=10,float AimHeightFraction=.75f,float HeroReactionSeconds=.75f,
+    float ShotErrorDegrees=3,float NonHeroErrorDivisor=6,float FireConeDot=.9f,float HeadChance=0,float LeadSeconds=0,float SettleDegrees=.5f,
+    float ReloadFarDistance=1200,float ReloadGoneSeconds=.5f,float ReloadIdleSeconds=.75f)
+{
+    public void Validate()
+    {
+        foreach(float v in new[]{TurnRateDegrees,YawRateMultiplier,NonHeroErrorDivisor,SettleDegrees})if(!float.IsFinite(v)||v<=0)throw new ArgumentException("ValveAimProfile rate/divisor must be positive");
+        foreach(float v in new[]{HeroReactionSeconds,ShotErrorDegrees,LeadSeconds,ReloadFarDistance,ReloadGoneSeconds,ReloadIdleSeconds})if(!float.IsFinite(v)||v<0)throw new ArgumentException("ValveAimProfile time/error must be non-negative");
+        if(!(AimHeightFraction is >=0 and <=1)||!(HeadChance is >=0 and <=1)||!(FireConeDot is >=-1 and <=1))throw new ArgumentException("ValveAimProfile fraction out of range");
+    }
+}
+// Target: the admitted target's origin and eye height (eye height 0 = use the origin, as for a point target).
+public readonly record struct ValveAimFrame(uint Focus,bool FocusIsHero,float Now,float Delta,Vector3 Eye,float NativePitch,float NativeYaw,
+    Vector3? TargetOrigin,float TargetEyeHeight,Vector3 TargetVelocity,bool FireRequested);
+public readonly record struct ValveAimOutput(float Pitch,float Yaw,bool ReactionReady,bool AimAligned,string Phase,float ErrorDegrees,bool Head,Vector3 AimPoint);
+public readonly record struct ReloadFrame(int Clip,int Capacity,bool Reloading,bool HasEnemy,float EnemyDistance,float EnemyGoneSeconds,float SinceLastShot);
+public sealed class ValveAimMotor
+{
+    readonly ValveAimProfile p;uint rng;
+    uint focus;bool acquired,head;float acquiredAt,error,errorPitchGoal,errorYawGoal;bool errorRolled;
+    public ValveAimMotor(ValveAimProfile profile,uint seed){profile.Validate();p=profile;rng=seed==0?0x9E3779B9u:seed;}
+    static float Wrap(float a){a%=360;return a>180?a-360:a< -180?a+360:a;}
+    float Next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xFFFFFF)/(float)0x1000000;} // [0,1)
+    public ValveAimOutput Apply(in ValveAimFrame f)
+    {
+        float pitch=f.NativePitch,yaw=f.NativeYaw;
+        if(!float.IsFinite(pitch)||!float.IsFinite(yaw)||!float.IsFinite(f.Now)||!float.IsFinite(f.Delta)||f.Delta<=0||!PositionEstimate.Finite(f.Eye))
+            return new(0,0,false,false,"invalid-own-frame",0,false,default);
+        if(f.Focus==0||f.TargetOrigin is not{} origin||!PositionEstimate.Finite(origin)){acquired=false;return new(pitch,yaw,false,false,"no-focus",0,false,default);}
+        if(!acquired||focus!=f.Focus||f.Now<acquiredAt)
+        {acquired=true;focus=f.Focus;acquiredAt=f.Now;head=f.FocusIsHero&&p.HeadChance>0&&Next()<p.HeadChance;errorRolled=false;error=0;}
+        float height=float.IsFinite(f.TargetEyeHeight)&&f.TargetEyeHeight>0?f.TargetEyeHeight:0;
+        var lead=float.IsFinite(f.TargetVelocity.LengthSquared())?f.TargetVelocity*p.LeadSeconds:default;
+        var point=origin+new Vector3(0,0,height*(head?1:p.AimHeightFraction))+lead;
+        var d=point-f.Eye;if(d.LengthSquared()<.001f)return new(pitch,yaw,false,false,"coincident",0,head,point);
+        float trueYaw=MathF.Atan2(d.Y,d.X)*180/MathF.PI,truePitch=-MathF.Atan2(d.Z,new Vector2(d.X,d.Y).Length())*180/MathF.PI;
+        bool ready=!f.FocusIsHero||f.Now-acquiredAt>=p.HeroReactionSeconds;
+        float dt=MathF.Min(f.Delta,.1f);
+        // Per-shot error: rolled while firing, re-rolled only once the view has settled on the previous offset goal.
+        if(ready&&f.FireRequested&&p.ShotErrorDegrees>0)
+        {
+            bool settled=errorRolled&&MathF.Abs(Wrap(errorYawGoal-yaw))<=p.SettleDegrees&&MathF.Abs(errorPitchGoal-pitch)<=p.SettleDegrees;
+            if(!errorRolled||settled)
+            {
+                float amplitude=p.ShotErrorDegrees/(f.FocusIsHero?1:p.NonHeroErrorDivisor);
+                error=(Next()*2-1)*amplitude;errorRolled=true;
+            }
+        }
+        float desiredYaw=trueYaw+error,desiredPitch=truePitch+error;errorYawGoal=desiredYaw;errorPitchGoal=desiredPitch;
+        string phase="reaction";
+        if(ready)
+        {
+            float yawStep=p.YawRateMultiplier*p.TurnRateDegrees*dt,pitchStep=p.TurnRateDegrees;
+            yaw=Wrap(yaw+Math.Clamp(Wrap(desiredYaw-yaw),-yawStep,yawStep));
+            pitch=Math.Clamp(pitch+Math.Clamp(desiredPitch-pitch,-pitchStep,pitchStep),-89,89);
+            phase=MathF.Abs(Wrap(desiredYaw-yaw))<=p.SettleDegrees?"tracking":"turning";
+        }
+        // Alignment is judged on the OBSERVED native view against the true aim point, never on the requested view.
+        bool aligned=ready&&Dot(f.NativePitch,f.NativeYaw,d)>=p.FireConeDot;
+        return new(pitch,yaw,ready,aligned,phase,error,head,point);
+    }
+    static float Dot(float pitch,float yaw,Vector3 d)
+    {
+        float cp=MathF.Cos(pitch*MathF.PI/180),sp=MathF.Sin(pitch*MathF.PI/180),cy=MathF.Cos(yaw*MathF.PI/180),sy=MathF.Sin(yaw*MathF.PI/180);
+        var forward=new Vector3(cp*cy,cp*sy,-sp);return Vector3.Dot(forward,Vector3.Normalize(d));
+    }
+    // n8 c.3 reload ladder. Returns the first rule that fires, or null.
+    public static string? Reload(in ReloadFrame r,ValveAimProfile p)
+    {
+        if(r.Reloading||r.Capacity<=0||r.Clip<0)return null;
+        float clip=r.Clip/(float)r.Capacity;
+        if(clip<.01f)return "ClipEmpty";
+        if(clip>=1)return null;
+        if(!r.HasEnemy)return "NoEnemyClipNotFull";
+        if(clip<.5f&&r.EnemyDistance>p.ReloadFarDistance)return "HalfClipEnemyFar";
+        if(clip<.5f&&r.EnemyGoneSeconds>=p.ReloadGoneSeconds)return "HalfClipEnemyGone";
+        if(r.SinceLastShot>=p.ReloadIdleSeconds)return "NotShooting";
+        return null;
+    }
+}
