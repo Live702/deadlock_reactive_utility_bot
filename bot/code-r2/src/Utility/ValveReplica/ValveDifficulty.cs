@@ -20,7 +20,9 @@ public sealed record ValveDifficulty(
     public float? EngageDistance {get;init;}=1000;
     public float? EngageDistanceLastHitMult {get;init;}=1;   // n8: "engage_*_mult 1"
     // n8 13:18 (coverage index, answer 2): the constructor's QWORD at +0x18 zeroes +0x1c, so engage_last_hit_threshold
-    // defaults to 0. Units (absolute HP vs fraction) and whether the authored short key is read: pending n8 (n7 14:01).
+    // defaults to 0. n8 14:04 (element 31 DECODED): lastHit = threshold >= target HEALTH; the authored short keys
+    // last_hit_threshold / last_hit_distance are NOT schema fields (no such string in the 6882 dll; the KV3 serializer
+    // names only the long keys), so they are IGNORED. Valve's bots have no working last hit on 6882.
     public float? EngageLastHitThreshold {get;init;}=0;
     public float EngageLaneSideDist {get;init;}=200;
     public float EngagePlayerSideDist {get;init;}=200;
