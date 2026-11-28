@@ -297,6 +297,8 @@ internal static partial class LeashingNativeController
                 score=Estimate.From(pressureScore+bonus,SourceId.Utility,score.Spread,score.Age,estimated:true);
                 a.ActivityTerms[i*ActivityTraceTermCount+2]+=bonus;
             }
+            if(i==0&&Bot.Utility.LanePushPolicy.EndingEscort(EndingWavePushEnabled,a.PhaseDecision?.Phase==Bot.Contracts.GamePhase.ENDING,a.Front.TryValue(out float escortFront)?escortFront:null,lane.Length) is>0 and var escortBonus&&score.TryValue(out float laneScore))
+            {score=Estimate.From(laneScore+escortBonus,SourceId.Utility,score.Spread,score.Age,estimated:true);a.ActivityTerms[i*ActivityTraceTermCount+2]+=escortBonus;}
             a.Options[i]=new(new(choices[i],target.HasTarget?target.Target.Handle:0,0),score);
             a.WinnerLabels[i]=new(UtilityWinnerLabel.Legacy(choices[i]),HoldOnly:point.HasChoice?point.HoldOnly:null);
             RecordChoiceIdentity(a,i,new((int)choices[i],-1,0));
