@@ -9,19 +9,32 @@ namespace Bot.Utility;
 //  PitDefenders: H3 QUALIFIED enemy defenders: inside the native trigger_tier3phase2_shield volume
 //   (PatronPitVolume, n8 15:43 hull) for longer than the AllyPitTimeMin prior, alive and not dormant.
 public readonly record struct BaseAssaultFacts(int ShrinesAlive,int ShrinesDestroyed,bool CurseWave,
-    int PitDefenders,Optional<EntityRef> PitDefender,bool PitDefenderInRange);
+    int PitDefenders,Optional<EntityRef> PitDefender,bool PitDefenderInRange)
+{
+    // H4: our live troopers (admitted positions). The Patron's backdoor protection (n8 16:53: 65% less player
+    // damage, 75 HP/s regen) holds while no enemy (= our) trooper is within ~1,575 u of it.
+    public WorldPoint[]? FriendlyTroopers {get;init;}
+}
 
 public static class BaseAssaultPolicy
 {
     // Developer priors. PlinthRadius: inside the shrine's authored InvulnRange 450 (n4; meaning not
     // verified). PitRadius: Patron phase-1 pit radius 550 (6875 vdata). CurseExitDistance: the
     // aoe_wave range 1000 (6875) plus margin. None is a measured 6880 value.
-    public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=1200,EvadeBonus=6,DefenderFocusBonus=2,DefendPitScore=16;
+    // CurseExitDistance (H4, n8 16:53): the aoe_wave ring reaches 12 m = ~472 u in ~0.63 s; 472 + bot radius + margin.
+    // The disc centre is UNKNOWN (shrine attack target or Patron); measured from the objective.
+    public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=700,EvadeBonus=6,DefenderFocusBonus=2,DefendPitScore=16;
+    public const float BackdoorRange=1575,BackdoorPatronPenalty=4,BackdoorShrinePenalty=1.5f;
     public const int ShrinesRequired=2,BlockingDefenders=2,PitDefendersWanted=2;
     public const string ShrinesFirst="ShrinesBeforePatron",StepOff="StepOffPlinthForCurseWave",ExitPit="ExitPitForCurseWave",
-        OntoPlinth="MoveOntoShrinePlinth",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved";
+        OntoPlinth="MoveOntoShrinePlinth",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved",
+        EscortWave="EscortWaveIntoBaseBackdoorProtected";
     // H-owned destinations bypass the wave staging (they are not lane approaches).
-    public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth;
+    public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth or EscortWave;
+    public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
+    {if(troopers is null)return 0;int n=0;foreach(var t in troopers)if(Horizontal(t,target)<=range)n++;return n;}
+    private static WorldPoint? Nearest(WorldPoint[]? troopers,WorldPoint target)
+    {WorldPoint? best=null;float d=float.PositiveInfinity;if(troopers!=null)foreach(var t in troopers){float x=Horizontal(t,target);if(x<d){d=x;best=t;}}return best;}
     public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f)
     {
         if(!c.Available||!Finite(self)||!Finite(target.Position))return c;
@@ -39,6 +52,15 @@ public static class BaseAssaultPolicy
         if(target.Kind==EndingObjectiveKind.PatronPit&&f.PitDefenders>=1&&f.PitDefender.HasValue)
             return c with{Action=EndingAction.Attack,Focus=f.PitDefender,RequestFire=f.PitDefenderInRange,Score=c.Score+DefenderFocusBonus,
                 Reason=f.PitDefenders>=BlockingDefenders?FocusDefenders:FocusHalvingDefender};
+        // H4 backdoor: no own trooper near the Patron -> escort the nearest own trooper in instead of firing.
+        if(patron&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)
+        {
+            var escort=Nearest(f.FriendlyTroopers,target.Position);
+            return c with{Action=EndingAction.Approach,Destination=escort??c.Destination,Focus=default,RequestFire=false,
+                Score=c.Score-BackdoorPatronPenalty,Reason=escort.HasValue?EscortWave:"AwaitWaveBackdoorProtected"};
+        }
+        // Shrines: whether they share the backdoor modifier is UNKNOWN (n8); a soft preference for our wave only.
+        if(shrine&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)return c with{Score=c.Score-BackdoorShrinePenalty};
         return c;
     }
     // Defenders: keep two bots in our Patron's pit. alliesInPit counts allies (self included when
