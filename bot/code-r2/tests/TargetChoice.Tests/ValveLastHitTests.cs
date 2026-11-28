@@ -1,7 +1,7 @@
 using Bot.Utility.ValveReplica;
 using Xunit;
 // Gaps 28 / 31 (last hit), the decoded part: engage_last_hit_threshold default 0 (n8 13:18) in Valve's PriorityEvaluator
-// (n8 02.50), read literally. The threshold's units and the short-key question are pending n8 (n7 14:01).
+// (n8 02.50), read literally; n8 14:04 spec (element 31 DECODED): no working last hit on 6882; nearest-first target choice.
 public class ValveLastHitTests
 {
  static ValvePriorityInput T(bool hero,float health,float dist2,ValveTargetClass c=ValveTargetClass.Trooper)
@@ -35,5 +35,29 @@ public class ValveLastHitTests
   var low=ValvePriority.Score(T(true,90,500*500),d)!.Value;var high=ValvePriority.Score(T(true,110,500*500),d)!.Value;
   Assert.True(low>0);Assert.Equal(0f,high);
   Assert.Equal(0f,ValvePriority.Score(T(false,90,10),d));      // a trooper never opens it (heroMult factor is 0 for non-heroes)
+ }
+ // n8 14:04: the authored short keys are ignored (not schema fields): they never change the priority.
+ [Fact]public void AuthoredShortLastHitKeysAreIgnored()
+ {
+  var d=ValveDifficulty.Medium;
+  Assert.Equal(0f,d.EngageLastHitThreshold);
+  Assert.Equal(0f,ValvePriority.Score(T(true,d.AuthoredShortLastHitThreshold-1,100),d));   // below the authored short value: still no last hit
+ }
+ // n8 14:04 item 6: every bonus is dead code with 6882 data.
+ [Theory][MemberData(nameof(Levels))]
+ public void EveryPriorityBonusIsDeadCodeWithShippedData(ValveDifficultyLevel l)
+ {
+  var d=ValveDifficulty.For(l);
+  var rich=new ValvePriorityInput(true,true,true,true,10,300*300,ValveTargetClass.Player,false,false,false,true,true,true,true,.1f,true,true,true);
+  var objective=new ValvePriorityInput(true,false,false,false,10,300*300,ValveTargetClass.Shrine,false,false,false,true,true,true,true,.1f,false,true,true);
+  Assert.Equal(0f,ValvePriority.Score(rich,d));Assert.Equal(0f,ValvePriority.Score(objective,d));
+ }
+ // n8 14:04 item 7: the faithful target rule: nearest in LOS within weapon range, else nearest; re-pick every 0.2 s.
+ [Fact]public void TheTargetRuleIsNearestInSightElseNearestRepickedEvery0Point2s()
+ {
+  Assert.Equal(.2f,ValveBrainData.RepickSeconds);
+  ValveCandidate[] c=[new(7,100,0,false),new(8,200,0,true),new(9,50,0,false)];
+  Assert.Equal(8u,ValveEnemyChooser.Best(c));
+  Assert.Equal(9u,ValveEnemyChooser.Best([c[0],c[2]]));
  }
 }

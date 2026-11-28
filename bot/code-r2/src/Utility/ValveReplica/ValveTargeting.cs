@@ -10,6 +10,9 @@ public readonly record struct ValvePriorityInput(
 // Priority (n8 02.50 "PriorityEvaluator"). Unknown-meaning predicates (F(bot,4)>10, the lane flags, the pawn special
 // state, +0xec4) are inputs, not guesses. The range gate is implemented as read literally (each conditional factor is 0
 // when its condition is false); n8 flags it for a runtime check.
+// n8 14:04 (element 31 DECODED): with 6882 data the lastHit factor is always 0, so R = 0 and EVERY live candidate scores
+// 0. All bonuses below (hero, human, attacker memory, focus spread, objective) are dead code with 6882 data; BestEnemy
+// reduces to "nearest in LOS within weapon range, else nearest", re-picked every 0.2 s. Kept as decoded for fidelity.
 public static class ValvePriority
 {
     public const float Base=5f;
