@@ -263,7 +263,8 @@ internal static partial class LeashingNativeController
             }
             if(!beatable)continue;
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800)||consideration==MapWideConsideration.PeelGankedTeammate;
-            Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1),consideration:consideration);
+            float? fightValue=OneValueUnitEnabled?OneValueFight(a,enemy,point,nearby,enemies,hp,max,roamClock,frame.Self.Position).Value:null; // F5
+            Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1),consideration:consideration,oneValue:fightValue,alliesOnIt:nearby.Length);
         }
         int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach,visibleMember,camp)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach:approach,visibleMember:visibleMember,subject:camp+1),Safe,(camp,reason)=>refusals.Add(new("Camp",a.Lane,0,camp,"Collector",reason)));
         var memory=CampMemories.GetValue(a,_=>new());
