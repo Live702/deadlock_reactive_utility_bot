@@ -55,6 +55,7 @@ internal static partial class LeashingNativeController
                 EvidenceJournalWorker.EnqueueDiagnostic("N5_PROJECTED_TOWER_FORECAST",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,target=e.Handle,forecast,
                     scope="perception public-nav/owned-damage forecast; conditional nominal confidence, not shot accuracy or immunity"});
             }
+            if(TankedTowerNotDiveEnabled&&TankWindowSeconds(a,frame,e,stand) is{} tankSeconds)projected=projected with{TankWindow=Estimated(new Seconds(tankSeconds))};
             targets.Add(projected);
             // Only the separate default-off projected-tower slice may fill these facts; heroes remain unchanged.
         }

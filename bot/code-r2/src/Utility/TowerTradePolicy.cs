@@ -8,7 +8,7 @@ public sealed record TowerTradeProfile(bool Enabled=false, float Horizon=1, floa
     float UnknownApproachSeconds=2, float UnknownEscapeSeconds=2,
     float MinimumExitFraction=.10f, float MinimumKillConfidence=.80f,
     float HealthCurveScale=1, float TowerBias=.7f, float DistancePenalty=.0003f,
-    float TowerExposureWeight=.04f, float RejectedPressureScore=-5);
+    float TowerExposureWeight=.04f, float RejectedPressureScore=-5, bool TankedTowerNotDive=false);
 // Utility-only state, scoped to an owned session/life. Never reads a backend or game object.
 public sealed class TowerTradePolicy
 {
@@ -128,7 +128,10 @@ public sealed class TowerTradePolicy
         bool modelComplete=Fresh(t.KillModelComplete,f,out bool completeKill)&&completeKill&&t.KillModelComplete.State==KnowledgeState.Known;
         bool projectedKill=healthKnown&&confidence&&survivalKnown&&modelComplete&&entry+ttk<available.Value-Error(t.TargetAvailableFor);
         bool wave=Fresh(t.FriendlyWaveCount,f,out int friends)&&friends>0;
-        bool dive=!tower||!wave;
+        // n2 22:13: an observed friendly-trooper tank that outlasts our arrival plus the trade horizon is not a dive,
+        // even when the grounded-wave count is 0. Aggro on us or the tank ending removes TankWindow upstream (re-classify).
+        bool tankHolds=p.TankedTowerNotDive&&tower&&t.TankWindow is{} tankWindow&&Fresh(tankWindow,f,out var tankFor)&&tankFor.Value>entry+p.Horizon;
+        bool dive=!tower||!wave&&!tankHolds;
         float duration=projectedKill?entry+ttk+exit:entry+p.Horizon+exit;
         float projectedIncoming=projectedDps*duration;
         float exitHp=ownHp-projectedIncoming;
