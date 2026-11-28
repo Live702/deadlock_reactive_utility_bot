@@ -10,6 +10,16 @@ using System.Runtime.CompilerServices;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool MidBossOptionEnabled=Environment.GetEnvironmentVariable("N5_MID_BOSS")=="1";
+    // n1 16:11: first-pass utility-chosen Mid Boss (remembered own-team sighting + bounded lift). Default OFF; needs N5_MID_BOSS.
+    internal static readonly bool MidBossUtilityEnabled=Environment.GetEnvironmentVariable("N5_MID_BOSS_UTILITY")=="1";
+    // One memory per (match, team): teammates share sight in game, and a new match id starts empty.
+    private static readonly Dictionary<(Bot.Contracts.MatchId Match,int Team),MidBossMemory> MidBossMemories=[];
+    private static MidBossMemory MidBossMemoryFor(Actor a)
+    {
+        var key=(a.UtilityMatch,a.Team);
+        if(!MidBossMemories.TryGetValue(key,out var memory)){memory=new();MidBossMemories[key]=memory;}
+        return memory;
+    }
     private sealed class MidBossState
     {
         internal uint Life,Boss;internal uint? LastNativeEnemy;internal MidBossFireLease Lease;internal int NextReceipt;

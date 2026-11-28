@@ -18,7 +18,7 @@ internal static partial class LeashingNativeController
     private sealed class EndingState
     {
         internal uint Life;
-        internal int NextReceipt;internal int NextFinishReceipt;internal uint FinishSightCandidate;
+        internal int NextReceipt;internal int NextFinishReceipt;internal int NextMidUtilityReceipt;internal uint FinishSightCandidate;
         internal readonly Dictionary<uint,(int? Phase,int? State,bool? Damageable,bool? Pit,bool? Alive)> NativeStates=new();
         internal uint LastObjective;
         internal uint TunedSelectedTarget;internal bool TunedSelectedFire,TunedSelectedRetain;internal EndingObjectiveKind TunedSelectedKind;internal int NextTunedSelectedReceipt;
