@@ -28,11 +28,22 @@ public class BaseAssaultTests
   Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:0)).Focus.Value);
   Assert.Equal(E(9),BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F(defenders:2)).Focus.Value); // phase 1: no gate
  }
- [Fact] public void ShrineAttackRequiresStandingOnThePlinth()
+ // J16 (n8 21:34: no native range / height / plinth gate; n2 21:35): the old "attack requires standing on the
+ // plinth" rule is withdrawn. An admitted Attack (own LOF, Damageable, in weapon range) fires from where it is.
+ static EndingCandidate Approach(EndingObjectiveKind kind)=>C(kind) with{Action=EndingAction.Approach,RequestFire=false,Focus=default,Reason="approach"};
+ [Fact] public void J16_AdmittedShrineAttackFiresWithoutThePlinth()
  {
-  var off=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F());
-  Assert.Equal(BaseAssaultPolicy.OntoPlinth,off.Reason);Assert.False(off.RequestFire);Assert.True(BaseAssaultPolicy.DirectDestination(off));
+  var far=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F());
+  Assert.Equal(EndingAction.Attack,far.Action);Assert.True(far.RequestFire);Assert.False(BaseAssaultPolicy.DirectDestination(far));
   Assert.True(BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F()).RequestFire);
+ }
+ [Fact] public void J16_NoFireFromHereOffersThePlinthTopAsTheStand()
+ {
+  var stand=BaseAssaultPolicy.Apply(Approach(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F());
+  Assert.Equal(BaseAssaultPolicy.OntoPlinth,stand.Reason);Assert.False(stand.RequestFire);Assert.True(BaseAssaultPolicy.DirectDestination(stand));
+  Assert.Equal("ShrineStandForLineOfFire",BaseAssaultPolicy.OntoPlinth);
+  var onTop=BaseAssaultPolicy.Apply(Approach(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F());
+  Assert.NotEqual(BaseAssaultPolicy.OntoPlinth,onTop.Reason); // already on the plinth: no rewrite
  }
  [Theory][InlineData(EndingObjectiveKind.Shrine,BaseAssaultPolicy.StepOff)][InlineData(EndingObjectiveKind.PatronPit,BaseAssaultPolicy.ExitPit)]
  public void CurseWaveStepsOffThenReturnWhenItEnds(EndingObjectiveKind kind,string reason)
@@ -55,10 +66,10 @@ public class BaseAssaultTests
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F() with{FriendlyTroopers=null});Assert.Equal(BaseAssaultPolicy.BackdoorMitigated,c.Reason);Assert.True(c.RequestFire);}
  [Fact] public void PitDefendersAreStillAttackedUnderBackdoor()
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:2,wave:false));Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);}
- [Fact] public void ShrineFarFromThePlinthStillMovesOntoItFirst()
+ [Fact] public void J16_CurseWaveExitStillPrecedesFireAndStand()
  {
-  Assert.Equal(BaseAssaultPolicy.OntoPlinth,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F(wave:false)).Reason);
-  Assert.Equal(BaseAssaultPolicy.OntoPlinth,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F()).Reason);
+  Assert.Equal(BaseAssaultPolicy.StepOff,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F(curse:true)).Reason);
+  Assert.Equal(BaseAssaultPolicy.OntoPlinth,BaseAssaultPolicy.Apply(Approach(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Far,F(wave:false)).Reason);
  }
  [Fact] public void TrooperCountUsesHorizontalBackdoorRange()
  {Assert.Equal(1,BaseAssaultPolicy.TroopersWithin([new(1500,0,900),new(1700,0,0)],new(0,0,0),BaseAssaultPolicy.BackdoorRange));}
