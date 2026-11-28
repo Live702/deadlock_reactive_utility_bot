@@ -19,8 +19,26 @@ internal static partial class LeashingNativeController
     // Patron's shrine attack, so the candidate centres are the Patron AND its team's living shrines (conservative).
     private readonly record struct CurseSource(string Kind,int Category,Func<CBaseEntity,bool?> Casting,Func<CBaseEntity,WorldPoint[]> Centres);
     private static readonly CurseSource[] CurseSources=[new("patron",NativeCandidateInventory.Patron,NativeEndingObservation.PatronCurseWaveCasting,PatronCurseCentres)];
+    // N5_CURSE_SHRINE_TARGET (n8 09:36): the wave's centre is likely the Patron's networked m_vShrineAttackTargetPos (radius
+    // 79-472 u, height 400). When it reads finite and non-zero, the escape centres on it (plus the Patron itself); otherwise
+    // the conservative Patron + living-shrine candidates stay. The distance from it to the nearest shrine is logged.
+    internal static readonly bool CurseShrineTargetEnabled=Environment.GetEnvironmentVariable("N5_CURSE_SHRINE_TARGET")=="1";
+    private static readonly Dictionary<uint,(WorldPoint Target,float NearestShrine)> CurseShrineTargets=new();
     private static WorldPoint[] PatronCurseCentres(CBaseEntity patron)
     {
+        CurseShrineTargets.Remove(patron.EntityHandle);
+        if(CurseShrineTargetEnabled&&patron.Schema is Schema.CNPC_Boss_Tier3 boss)
+        {
+            var t=boss.m_vShrineAttackTargetPos;
+            if(float.IsFinite(t.X)&&float.IsFinite(t.Y)&&float.IsFinite(t.Z)&&(t.X!=0||t.Y!=0||t.Z!=0))
+            {
+                float nearest=float.PositiveInfinity;var target=new System.Numerics.Vector3(t.X,t.Y,t.Z);
+                foreach(var b in NativeCandidateInventory.For(NativeCandidateInventory.Building))
+                    if(b is{IsValid:true}&&b.IsAlive&&b.TeamNum==patron.TeamNum&&b.Schema is Schema.CCitadel_Destroyable_Building)nearest=MathF.Min(nearest,System.Numerics.Vector3.Distance(b.Position,target));
+                CurseShrineTargets[patron.EntityHandle]=(World(target),nearest);
+                return [World(target),World(patron.Position)];
+            }
+        }
         var centres=new List<WorldPoint>(3){World(patron.Position)};
         foreach(var b in NativeCandidateInventory.For(NativeCandidateInventory.Building))
             if(b is{IsValid:true}&&b.IsAlive&&b.TeamNum==patron.TeamNum&&b.Schema is Schema.CCitadel_Destroyable_Building shrine&&!shrine.m_bDestroyed)centres.Add(World(b.Position));
@@ -45,7 +63,7 @@ internal static partial class LeashingNativeController
             {
                 w.Announced=true;int inside=0;
                 foreach(var a in Actors.Values){var p=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(p is{IsValid:true,IsAlive:true}&&p.TeamNum!=w.Team&&CurseWaveEscape.InsideAny(World(p.Position),w.Centres))inside++;}
-                EvidenceJournalWorker.EnqueueDiagnostic("N5_CURSE_WAVE_DETECTED",new{episode=w.Episode,source=w.Source,kind=w.Kind,team=w.Team,tick=GlobalVars.TickCount,centres=w.Centres.Select(c=>new{c.X,c.Y,c.Z}).ToArray(),
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_CURSE_WAVE_DETECTED",new{episode=w.Episode,source=w.Source,kind=w.Kind,team=w.Team,tick=GlobalVars.TickCount,centres=w.Centres.Select(c=>new{c.X,c.Y,c.Z}).ToArray(),shrineAttackTarget=CurseShrineTargets.TryGetValue(w.Source,out var st)?new{st.Target.X,st.Target.Y,st.Target.Z,nearestShrine=st.NearestShrine}:null,
                     exitRadius=CurseWaveEscape.ExitRadius,ownedEnemiesInside=inside,scope="native aoe_wave m_bInCastDelay read directly (telegraphed windup); candidate centres = the Patron and its team's living shrines until n8 decodes the true centre"});
             }
         }

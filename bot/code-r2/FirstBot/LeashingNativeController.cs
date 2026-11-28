@@ -228,7 +228,7 @@ internal static partial class LeashingNativeController
         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
-        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;SnapshotTowerFireLimits(a); // think step: plain data for the usercmd-time tower range gateSnapshotTowerAggro(a);
+        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;SnapshotTowerFireLimits(a); // think step: plain data for the usercmd-time tower range gateif(CurseWaveEmergencyEnabled)TickCurseWaves();SnapshotTowerAggro(a);
         PerfStages.Mark(PerfStages.Stage.Belief,ref perf);
         RefreshStructureHazards(a,frame,pawn);SnapshotLaningPlay(a,frame,self); // FIX F: plain-data copy inside the lease
         ObserveReentryGates(a,grounded);
