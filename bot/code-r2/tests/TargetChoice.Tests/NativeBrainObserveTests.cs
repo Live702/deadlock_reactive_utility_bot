@@ -70,5 +70,11 @@ public class NativeBrainObserveTests
   Assert.Equal(new[]{"BotAimAbility","BotUseAbility"},t.Select(x=>x.ToString()));
  }
  [Fact] public void TheReplayExtractorSkipsCastRowsAsFrames()
-  =>Assert.Contains("if o.get('event') == 'ability-cast': continue",File.ReadAllText(Path.Combine(Root().FullName,"ValveReplayTool","extract_frames.py")));
+  =>Assert.Contains("if o.get('event') in ('ability-cast', 'ability-inputs'): continue",File.ReadAllText(Path.Combine(Root().FullName,"ValveReplayTool","extract_frames.py")));
+ [Fact] public void AbilityChooserInputsAreLoggedAtUseAbilityStartOnly()
+ {
+  var s=Src();
+  Assert.Contains("if(reselect&&schedule==\"SCHED_BOT_USE_ABILITY\")AbilityInputs(",s);
+  foreach(var f in new[]{"@event=\"ability-inputs\"","enemyIsPlayer","enemyDistance","ready","range","inRange=","EAbilitySlot.Signature1","EAbilitySlot.Signature4","AbilityProperties.AbilityCastRange"})Assert.Contains(f,s);
+ }
 }
