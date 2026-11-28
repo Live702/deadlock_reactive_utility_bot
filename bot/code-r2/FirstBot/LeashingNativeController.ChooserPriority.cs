@@ -13,6 +13,21 @@ internal static partial class LeashingNativeController
 {
     internal static readonly bool ChooserPriorityEnabled=Environment.GetEnvironmentVariable("N5_CHOOSER_PRIORITY")=="1";
     private static bool ChooserPriorityActive=>ChooserPriorityEnabled&&TargetKillValueEnabled;
+    // n1 05:47: in lane, farm holds the target only while a trooper is in last-hit reach; otherwise a hero poke may win.
+    internal static readonly bool PokeBetweenLastHitsEnabled=Environment.GetEnvironmentVariable("N5_POKE_BETWEEN_LASTHITS")=="1";
+    // Self inside an admitted enemy structure's range that is not seen tanked by our wave (map-public range).
+    private static bool InsideUntankedEnemyTower(Actor a,PolicyFrame frame)
+    {
+        foreach(var s in frame.AdmittedEntities)
+        {
+            if(s.Kind!="Structure"||s.Team==a.Team||s.Alive==false||!s.Fields.HasFlag(PolicyField.Position))continue;
+            float range=s.Fields.HasFlag(PolicyField.StructureRange)&&s.StructureRange is{} r&&float.IsFinite(r)&&r>0?r:1300f;
+            if(Vector3.Distance(frame.Self.Position,s.Position)>range)continue;
+            bool tanked=s.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&s.StructureTankedByFriendly==true;
+            if(!tanked)return true;
+        }
+        return false;
+    }
 
     // Combat is open in every activity under the flag; retreat and Buy shoot only what is hurting us (survive filter).
     private static bool ChooserCombatAllowed(Actor a)=>ChooserPriorityActive?a.Activity!=ActivityKind.Buy:a.Activity==ActivityKind.LanePresence;
@@ -74,8 +89,13 @@ internal static partial class LeashingNativeController
                 float? seen=e.Fields.HasFlag(PolicyField.VisibleResources)&&e.VisibleHealthFraction is float fr&&float.IsFinite(fr)?fr:null;
                 bool assault=a.Activity is ActivityKind.BaseAttack or ActivityKind.PressureStructure;
                 if(assault)facts??=AssessBaseAssault(a,frame); // defenders known before any hero is banded
-                f=new(ChooserClass.Hero,seen,ThreatensOwn(a,frame,e.Position),damagingUs,false,assault&&ChooserPitDefender(a,e,facts));break;
-            case LeashTargetClass.Minion:f=new(ChooserClass.Trooper,null,OwnStructureTier.None,damagingUs,false);break;
+                bool pokeBlocked=PokeBetweenLastHitsEnabled&&ChooserScope(a.Activity)==ActivityScope.Wave&&ChooserPriority.PokeBlocked(
+                    e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire,InsideUntankedEnemyTower(a,frame),OwnHealthFraction(a)??float.NaN,SustainedRetreatPolicy.HealthFloor);
+                f=new(ChooserClass.Hero,seen,ThreatensOwn(a,frame,e.Position),damagingUs,false,assault&&ChooserPitDefender(a,e,facts),PokeBlocked:pokeBlocked);break;
+            case LeashTargetClass.Minion:
+                bool? lastHit=PokeBetweenLastHitsEnabled&&ChooserScope(a.Activity)==ActivityScope.Wave
+                    ?ChooserPriority.LastHittable(e.Fields.HasFlag(PolicyField.VisibleResources)&&e.VisibleHealth is int th?th:null,a.Dps):null;
+                f=new(ChooserClass.Trooper,null,OwnStructureTier.None,damagingUs,false,LastHittable:lastHit);break;
             case LeashTargetClass.Objective:
                 // The mid-boss is out of scope (USER 03:55); camp neutrals are farm.
                 if(e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole=="mid-boss"){if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls="MidBoss",band="None",admit="OutOfScope_MidBoss"});return (0,null);}
@@ -86,7 +106,7 @@ internal static partial class LeashingNativeController
         }
         var band=ChooserPriority.Band(f,ChooserOwnHealth(a));
         if(!ChooserPriority.Open(ChooserScope(a.Activity),f.Class,band,damagingUs))band=PriorityBand.None;
-        if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls=f.Class.ToString(),band=band.ToString(),f.SeenHealthFraction,threatens=f.ThreatensOwn.ToString(),f.DamagingUs,f.StructureAdmitted,admit,f.PitDefender,value});
+        if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls=f.Class.ToString(),band=band.ToString(),f.SeenHealthFraction,threatens=f.ThreatensOwn.ToString(),f.DamagingUs,f.StructureAdmitted,admit,f.PitDefender,f.LastHittable,f.PokeBlocked,value});
         return ((int)band,value);
     }
 

@@ -7,14 +7,16 @@ namespace Bot.Utility;
 // where V is the one value unit (souls per second of commitment) already computed for that candidate. The band is
 // a function of legitimately known facts only (seen HP bins, own structure positions, damage to us); phases and
 // activities only narrow which candidates exist. Flag N5_CHOOSER_PRIORITY, default OFF.
-public enum PriorityBand : byte { None=0, HeroDamage=1, Farm=2, StructureDamage=3, DefendGuardian=4, DefendT3=5, DefendWalker=6, Confirm=7, Survive=8, BasePeel=9 }
+// WaveIdle (N5_POKE_BETWEEN_LASTHITS): a lane trooper NOT in last-hit reach now ranks below hero damage, so the bot pokes
+// heroes between last hits. Only the order matters; the numbers are internal.
+public enum PriorityBand : byte { None=0, WaveIdle=1, HeroDamage=2, Farm=3, StructureDamage=4, DefendGuardian=5, DefendT3=6, DefendWalker=7, Confirm=8, Survive=9, BasePeel=10 }
 public enum ChooserClass : byte { Hero, Trooper, Neutral, SoulOrb, Box, Structure }
 public enum OwnStructureTier : byte { None, Guardian, T3, Walker, Base }
 public enum ActivityScope : byte { None, Wave, Fight, Camp, Structure, Defend, Objective, Retreat }
 
 // What the host knows about one candidate. Distances in Source units; null = not known (never guessed).
 public readonly record struct ChooserFacts(ChooserClass Class,float? SeenHealthFraction,OwnStructureTier ThreatensOwn,
-    bool DamagingUs,bool StructureAdmitted,bool PitDefender=false);
+    bool DamagingUs,bool StructureAdmitted,bool PitDefender=false,bool? LastHittable=null,bool PokeBlocked=false);
 
 // Piece 3: the structure and objective rules INSIDE the chooser. Every input is an admitted or public fact.
 //  Role: guardian / walker / barrack (T3, base guardian) / shrine / patron / mid-boss.
@@ -51,8 +53,10 @@ public static class ChooserPriority
             OwnStructureTier.Walker=>PriorityBand.DefendWalker,
             OwnStructureTier.T3=>PriorityBand.DefendT3,
             OwnStructureTier.Guardian=>PriorityBand.DefendGuardian,
-            _=>PriorityBand.HeroDamage
+            _=>f.PokeBlocked?PriorityBand.None:PriorityBand.HeroDamage
         };
+        // N5_POKE_BETWEEN_LASTHITS: a trooper out of last-hit reach now yields to a hero poke.
+        if(f.Class==ChooserClass.Trooper&&f.LastHittable==false)return PriorityBand.WaveIdle;
         return f.Class switch
         {
             // A structure is a candidate only after the existing tower, tank-window, ENDING and shrine gates admit it.
@@ -155,6 +159,15 @@ public static class ChooserPriority
 
     // Farm values in the same unit (souls per second): a soul orb is the trooper's soul share secured over its window;
     // a box within 2 m is its prior souls over the time to break it. Developer priors; never above a kill.
+    // N5_POKE_BETWEEN_LASTHITS (n1 05:47): a trooper is in last-hit reach when its SEEN HP falls within our damage over
+    // the next short window (developer prior 0.5 s: about one or two shots). Unknown HP = not decided (stays Farm).
+    public const float LastHitWindowSeconds=.5f;
+    public static bool? LastHittable(float? seenHealth,float ourDps,float window=LastHitWindowSeconds)
+        =>seenHealth is not{} h||!float.IsFinite(h)||h<=0||!float.IsFinite(ourDps)||ourDps<=0?null:h<=ourDps*window;
+    // A lane poke is allowed only under the existing rules: own line of fire on the hero, not inside an enemy tower's
+    // range that our wave is not tanking (never face-tank), and above the retreat health floor.
+    public static bool PokeBlocked(bool selfLineOfFire,bool insideUntankedEnemyTower,float ownHealthFraction,float healthFloor)
+        =>!selfLineOfFire||insideUntankedEnemyTower||!float.IsFinite(ownHealthFraction)||ownHealthFraction<=healthFloor;
     public const float BoxSouls=30f,BoxBreakSeconds=1f;
     // Soul orbs (USER: take and deny; n8 2026.11.27-21.17, 6880 ConVars, sourced). Only troopers drop orbs
     // (citadel_no_orbs_on_hero_kill 1). The orb carries the non-instant part: 0.5 x (100 + 2/min), shared like a
