@@ -28,6 +28,7 @@ internal static partial class LeashingNativeController
         ExpireUtilityTarget(a);ExpireHeroIntent(a);
         RefreshNativeTarget(a,pawn,tick);
         bool runeFacing=TryRuneFacingTarget(a,pawn,tick,out var runeTarget);
+        ObserveSoulOrbsTick(); // N5_SOUL_ORBS census, independent of rune facing and HINT
         CBaseEntity? soulTarget=null;bool soulFacing=!runeFacing&&TrySoulOrbTarget(a,pawn,tick,out soulTarget); // N5_SOUL_HINT: orb window only
         var chosen=runeFacing?runeTarget:soulFacing?soulTarget:a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
