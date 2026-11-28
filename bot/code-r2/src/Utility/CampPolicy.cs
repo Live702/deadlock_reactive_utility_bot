@@ -7,6 +7,14 @@ public static class CampPolicy
  // The wave-position gate decides STARTING a camp; a committed (25-damage) farming camp is finished regardless (B2).
  public static string? WaveGateRefusal(bool committedFarming,int friendlyTroopers,float frontProgress,float campProgress)
   =>committedFarming?null:friendlyTroopers==0?"NoFriendlyWaveForCampLane":frontProgress<campProgress+WavePastCampMargin?"WaveNotPushedPastCamp":null;
+ // J14 under B: the inspection view sweeps the authored spawn slots, one per second, aimed at body height (+50 u).
+ public const float InspectSecondsPerSlot=1f,BodyHeight=50f;
+ public static WorldPoint? InspectFacing(ReadOnlySpan<WorldPoint> slots,double now)
+ {
+  if(slots.Length==0||!double.IsFinite(now))return null;
+  int k=(int)(Math.Floor(Math.Max(0,now)/InspectSecondsPerSlot)%slots.Length);var s=slots[k];
+  return float.IsFinite(s.X)&&float.IsFinite(s.Y)&&float.IsFinite(s.Z)?new(s.X,s.Y,s.Z+BodyHeight):null;
+ }
  // F-a: an approach is committed once the bot is closer to the camp than to the wave it would return to.
  public static bool ApproachCommitted(float? distanceToCamp,float? distanceToWave)
   =>distanceToCamp is{} c&&distanceToWave is{} w&&float.IsFinite(c)&&float.IsFinite(w)&&c>=0&&w>=0&&c<w;

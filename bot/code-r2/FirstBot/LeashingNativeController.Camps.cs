@@ -19,6 +19,16 @@ internal static partial class LeashingNativeController
     internal static readonly bool CampApproachGuardEnabled=Environment.GetEnvironmentVariable("N5_CAMP_APPROACH_GUARD")=="1";
     // F-a (J14, n2 04:35): a committed approach (closer to the camp than to the wave) is not ended by the urgent-wave
     // signal, and it gets the same 2 s selector grace as a committed farming camp. Default OFF.
+    // J14 under B (n1 05:40): at the inspection point, face each authored spawn slot in turn (body height, 1 s each)
+    // instead of the camp centre, so our own view sweeps the camp. Public static geometry only. Default OFF.
+    internal static readonly bool CampInspectSweepEnabled=Environment.GetEnvironmentVariable("N5_CAMP_INSPECT_SWEEP")=="1";
+    private static Vector3 CampInspectFacing(Actor a,int camp,Vector3 approach,Vector3 centre)
+    {
+        if(!CampInspectSweepEnabled||camp<0||camp>=PhaseCampProducer.Camps.Length||!a.Scene.Self.HasValue)return centre;
+        if(Vector3.Distance(a.Scene.Self.Value,approach)>CampTripState.ArrivalDistance)return centre;
+        var slots=PhaseCampProducer.Camps[camp].Slots;if(slots.Length==0)return centre;
+        return Bot.Utility.CampPolicy.InspectFacing(slots.Select(s=>new Bot.Contracts.WorldPoint(s.X,s.Y,s.Z)).ToArray(),GlobalVars.CurTime) is{} f?new(f.X,f.Y,f.Z):centre;
+    }
     internal static readonly bool CampApproachCommitEnabled=Environment.GetEnvironmentVariable("N5_CAMP_APPROACH_COMMIT")=="1";
     // F-b (J14, n2 04:35): the camp's income in the one value unit; needs N5_ONE_VALUE_UNIT. Default OFF.
     internal static readonly bool CampOneValueEnabled=Environment.GetEnvironmentVariable("N5_CAMP_ONE_VALUE")=="1";
@@ -26,12 +36,21 @@ internal static partial class LeashingNativeController
     // FAB ROAMING 'farm the other safe camps': never offered in runs 81-91 (only visible-member attacks, which need
     // the bot already at the camp). Default OFF; N5_OTHER_CAMP_APPROACH=1 offers a public approach in ROAMING only.
     internal static readonly bool OtherCampApproachEnabled=Environment.GetEnvironmentVariable("N5_OTHER_CAMP_APPROACH")=="1";
-    private sealed class CampTripMemory {internal readonly CampTripState State=new();internal readonly CampInspectionBackoff Backoff=new();internal uint Life;internal double NativeClearAt=double.NegativeInfinity;internal int LastClearTick=-1;internal uint AttackMember;internal int SensingTick=-1;internal uint SensingTarget;internal string SensingReason="NotQueried";internal Vector3? ApproachPoint;internal bool Inner;internal int Camp=-1;internal int DamageCamp=-1;internal double DamageBegan=double.NaN;internal float Damage;internal bool ApproachCommitted;}
+    private sealed class CampTripMemory {internal readonly CampTripState State=new();internal readonly CampInspectionBackoff Backoff=new();internal uint Life;internal double NativeClearAt=double.NegativeInfinity;internal int LastClearTick=-1;internal uint AttackMember;internal int SensingTick=-1;internal uint SensingTarget;internal string SensingReason="NotQueried";internal Vector3? ApproachPoint;internal bool Inner;internal int Camp=-1;internal int DamageCamp=-1;internal double DamageBegan=double.NaN;internal float Damage;internal bool ApproachCommitted;internal object? SensingView;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,CampTripMemory> CampTrips=new();
     internal static void RecordCampSensing(uint actor,uint target,VisibilityEvidence evidence)
     {
         if(!CampVisibleAttackEnabled||!Actors.TryGetValue(actor,out var owned)||!CampTrips.TryGetValue(owned,out var memory)||memory.SensingTick==GlobalVars.TickCount)return;
         memory.SensingTick=GlobalVars.TickCount;memory.SensingTarget=target;memory.SensingReason=evidence.State+": "+evidence.Source;
+        // Diagnostic only (n1 05:40, J14 under B): where our own view points relative to the member.
+        if(CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor) is{IsValid:true} pawn&&CBaseEntity.FromHandle(target) is{IsValid:true} member)
+        {
+            var eye=pawn.EyePosition;var ang=pawn.EyeAngles;var d=member.Position+new Vector3(0,0,50)-eye;
+            float wantYaw=MathF.Atan2(d.Y,d.X)*180/MathF.PI,wantPitch=-MathF.Atan2(d.Z,new Vector2(d.X,d.Y).Length())*180/MathF.PI;
+            float yawErr=((wantYaw-ang.Y)%360+540)%360-180;
+            memory.SensingView=new{pitch=ang.X,yaw=ang.Y,wantPitch,yawError=yawErr,pitchError=wantPitch-ang.X,distance=d.Length(),
+                inFov=DeveloperPerception.FieldOfView is{} fov?VisibilityRules.InFieldOfView(eye,member.Position+new Vector3(0,0,50),ang,fov):(bool?)null};
+        }
         // Diagnostic only. Neither this reason nor an unadmitted handle authorizes an attack.
     }
     private static bool HasActiveCampInspection(Actor a)
@@ -205,7 +224,7 @@ internal static partial class LeashingNativeController
                     trip.SelectedApproach(campActor,approachCamp,campNow);
                     if(starting||tripMemory.Camp!=approachCamp){tripMemory.Camp=approachCamp;tripMemory.ApproachPoint=point;tripMemory.Inner=false;}
                     else tripMemory.ApproachPoint=point;
-                    if(a.Scene.PhasePlan is{} plan)a.Scene.PhasePlan=plan with{FacingPoint=PositionEstimate.From(centre,SourceId.PublicMap)};
+                    if(a.Scene.PhasePlan is{} plan)a.Scene.PhasePlan=plan with{FacingPoint=PositionEstimate.From(CampInspectFacing(a,approachCamp,point,centre),SourceId.PublicMap)};
                 },true,camp:approachCamp,oneValue:CampOneValueEnabled?OneValueUnitPolicy.CampFromSouls(PhaseCampProducer.CampSouls(approachCamp,definition.Slots.Length,GameRules.GameClock),Vector3.Distance(frame.Self.Position,point)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond,null,a.Dps):null);
                 continue;
             }
@@ -247,7 +266,7 @@ internal static partial class LeashingNativeController
                   live.All(m=>m.Hp>0)?live.Sum(m=>(float)m.Hp):null,a.Dps):null);
         }
         if(frame.Time>=memory.NextReceipt)
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,visibleAttackEnabled=CampVisibleAttackEnabled,sensingTarget=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingTarget:0,sensingReason=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingReason:"NoNeutralQueryThisPlan",killPreference=KillPreferenceEnabled,campDamage=tripMemory.DamageCamp==activeCamp?tripMemory.Damage:0,campCommitted=committed,approachCommitted=CampApproachCommitEnabled?tripMemory.ApproachCommitted:(bool?)null,lostSelectionSince=double.IsNaN(trip.LostSince)?(double?)null:trip.LostSince,backoffUntil=tripMemory.Backoff.Until(activeCamp),knownMembers=memory.Members.Where(p=>p.Key.Camp==activeCamp).Select(p=>new{slot=p.Key.Slot,p.Value.Handle,age=frame.Time-p.Value.At,p.Value.Dead}).ToArray(),visibleMembers=activeCamp>=0?PhaseCampProducer.CurrentVisibleMembers(memory,activeCamp,frame).Select(m=>new{m.Handle,age=frame.Time-m.At,m.Hp}).ToArray():[],nativeClearAt=double.IsFinite(tripMemory.NativeClearAt)?(double?)tripMemory.NativeClearAt:null,approachEnabled=CampApproachEnabled,inspectionPoint=tripMemory.ApproachPoint,scope=CampVisibleAttackEnabled?"public approach; any current own-sight live member at camp may be attacked; unseen DPS reserve20; native clear joined to trip; 45s trip/8s inspection":"public approach before own-sight roster; full roster attack; empty unknown; witnessed deaths clear"});
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,visibleAttackEnabled=CampVisibleAttackEnabled,sensingTarget=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingTarget:0,sensingReason=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingReason:"NoNeutralQueryThisPlan",sensingView=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingView:null,killPreference=KillPreferenceEnabled,campDamage=tripMemory.DamageCamp==activeCamp?tripMemory.Damage:0,campCommitted=committed,approachCommitted=CampApproachCommitEnabled?tripMemory.ApproachCommitted:(bool?)null,lostSelectionSince=double.IsNaN(trip.LostSince)?(double?)null:trip.LostSince,backoffUntil=tripMemory.Backoff.Until(activeCamp),knownMembers=memory.Members.Where(p=>p.Key.Camp==activeCamp).Select(p=>new{slot=p.Key.Slot,p.Value.Handle,age=frame.Time-p.Value.At,p.Value.Dead}).ToArray(),visibleMembers=activeCamp>=0?PhaseCampProducer.CurrentVisibleMembers(memory,activeCamp,frame).Select(m=>new{m.Handle,age=frame.Time-m.At,m.Hp}).ToArray():[],nativeClearAt=double.IsFinite(tripMemory.NativeClearAt)?(double?)tripMemory.NativeClearAt:null,approachEnabled=CampApproachEnabled,inspectionPoint=tripMemory.ApproachPoint,scope=CampVisibleAttackEnabled?"public approach; any current own-sight live member at camp may be attacked; unseen DPS reserve20; native clear joined to trip; 45s trip/8s inspection":"public approach before own-sight roster; full roster attack; empty unknown; witnessed deaths clear"});
         return directSnaps;
     }
 }
