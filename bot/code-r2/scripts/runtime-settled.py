@@ -307,6 +307,7 @@ def main():
     full_rate_kinematics=configure_kinematic_capture(PROFILE,env)
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
+    if not proto:env['WSLENV']=':'.join(dict.fromkeys(filter(None,[*env['WSLENV'].split(':'),*PROFILE.get('nativeFlags',{}).keys()])))  # observe/snapshot: forward the plan's own N5 keys to the Windows server (smoke 140: N5_OBSERVE_FIXTURE never arrived)
     corehost_trace=configure_corehost_trace(env,a.corehost_trace,win(Path(str(prefix)+'-corehost-trace.log')))
     flags=['-dedicated','-console','-nomaster','-insecure','-allow_no_lobby_connect','-ip','127.0.0.1','-port','27067',
         '+ip','127.0.0.1','+sv_lan','1','+hostport','27067','+sv_hibernate_when_empty','0','+sv_matchmaking_enabled','0',
@@ -353,6 +354,7 @@ def main():
             manifest['effectiveWSLENV']=env['WSLENV']
             manifest['env']['N5_BOT_PHASE']=None
         manifest['configSHA256']={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()}
+    if not proto and not v4:manifest.update(effectiveN5={k:v for k,v in sorted(env.items()) if k.startswith('N5_')},effectiveWSLENV=env['WSLENV'])  # observe/snapshot: record what the server gets
     if proto:
         manifest.update(acceptanceProfile=acceptance_profile,prototype=True,
             configSHA256={str(p.relative_to(SOURCE_ROOT)):digest(p) for p in sorted((SOURCE_ROOT/'config').rglob('*')) if p.is_file()},
