@@ -36,7 +36,7 @@ internal static partial class LeashingNativeController
                 reloadOwner=BAimReloadOwned?"b-aim":"own-reload",clip=weapon?.m_iClip,capacity=a.BCapacity,reloading=weapon?.m_bInReload,
                 evidence="requested input and observed native view; not hit proof"});
         }
-        a.BReload=why;
+        a.BReload=why;BAimObserve(a,pawn,aim,fire);
         return why!=null?(ulong)InputButton.Reload:0;
     }
     // Per-tick target layer (Valve's enemy-choice dirty gate, n8 a.1): the planner re-ranks every 0.2 s; between plans a
@@ -51,5 +51,53 @@ internal static partial class LeashingNativeController
         a.BDirtyFocus=a.Focus;Scheduler.MarkDirty(a.Handle,DirtyReason.TargetChanged,GlobalVars.TickCount);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_B_RERANK",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,
             reason=gone?"FocusGone":"UnseenPastGrace",sinceSeen=now-lastSeen});
+    }
+    // ---- Aim-parity receipts (n1 05:0x, for n9 against run 105's Valve aim) ----
+    // N5_B_AIM_PARITY per actor every 10 s: observed native view turn rate while engaged (histogram, deg/s), settle time
+    // (acquisition -> first aligned), fire ticks, and primary-weapon hits with their head share (m_iHitGroupId).
+    // Hits come from the native pre-damage hook (a request, not applied-damage proof), as every other hit receipt.
+    private sealed class BAimParity
+    {
+        internal static readonly float[] RateEdges=[5,10,20,40,80,160,320];
+        internal readonly int[] Rate=new int[RateEdges.Length+1];
+        internal float LastYaw=float.NaN,LastAt,AcquiredAt,WindowEnd;internal uint Focus;internal bool Settled;
+        internal int EngagedTicks,FireTicks,Acquisitions,SettledCount,Hits,HeadHits,HeroHits;internal float SettleSum,SettleMax;
+    }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BAimParity> BAimParities=new();
+    private static void BAimObserve(Actor a,CCitadelPlayerPawn pawn,in ValveAimOutput aim,bool fire)
+    {
+        var s=BAimParities.GetValue(a,_=>new());float now=GlobalVars.CurTime,yaw=pawn.EyeAngles.Y;
+        if(s.WindowEnd==0)s.WindowEnd=now+10;
+        bool engaged=a.Focus!=0&&aim.Phase is "reaction" or "turning" or "tracking";
+        if(engaged&&s.Focus!=a.Focus){s.Focus=a.Focus;s.AcquiredAt=now;s.Settled=false;s.Acquisitions++;}
+        if(!engaged)s.Focus=0;
+        if(engaged&&!s.Settled&&aim.AimAligned){s.Settled=true;s.SettledCount++;float t=now-s.AcquiredAt;s.SettleSum+=t;s.SettleMax=MathF.Max(s.SettleMax,t);}
+        if(engaged&&float.IsFinite(s.LastYaw)&&now>s.LastAt)
+        {
+            float d=MathF.Abs(yaw-s.LastYaw)%360;if(d>180)d=360-d;float rate=d/(now-s.LastAt);
+            int b=0;while(b<BAimParity.RateEdges.Length&&rate>=BAimParity.RateEdges[b])b++;s.Rate[b]++;s.EngagedTicks++;
+        }
+        s.LastYaw=yaw;s.LastAt=now;if(fire)s.FireTicks++;
+        if(now<s.WindowEnd)return;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_B_AIM_PARITY",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,windowSeconds=10,
+            engagedTicks=s.EngagedTicks,yawRateEdgesDegPerSecond=BAimParity.RateEdges,yawRateCounts=s.Rate,
+            acquisitions=s.Acquisitions,settled=s.SettledCount,settleMeanSeconds=s.SettledCount>0?s.SettleSum/s.SettledCount:(float?)null,settleMaxSeconds=s.SettleMax,
+            fireTicks=s.FireTicks,hits=s.Hits,heroHits=s.HeroHits,headHits=s.HeadHits,
+            profile=new{BAimProfile.TurnRateDegrees,BAimProfile.YawRateMultiplier,BAimProfile.HeroReactionSeconds,BAimProfile.ShotErrorDegrees,BAimProfile.HeadChance,BAimProfile.LeadSeconds},
+            scope="observed native view and pre-damage hook requests; hit = primary-weapon damage request from this bot; not applied damage"});
+        Array.Clear(s.Rate);s.EngagedTicks=s.FireTicks=s.Acquisitions=s.SettledCount=s.Hits=s.HeadHits=s.HeroHits=0;s.SettleSum=s.SettleMax=0;s.WindowEnd=now+10;
+    }
+    internal static void BAimObserveDamage(TakeDamageEvent e)
+    {
+        if(!BAimEnabled||e.Info.Attacker is not CCitadelPlayerPawn attacker||!Actors.TryGetValue(attacker.EntityHandle,out var a)||a.BAim==null)return;
+        var weapon=attacker.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary);
+        if(weapon==null||e.Info.Ability?.EntityHandle!=weapon.EntityHandle||e.Info.Damage<=0)return;
+        var s=BAimParities.GetValue(a,_=>new());s.Hits++;if(e.Entity is CCitadelPlayerPawn)s.HeroHits++;
+        try
+        {
+            var group=SchemaObject.At<Schema.CTakeDamageInfo>(e.Info.Handle).m_iHitGroupId;
+            if(group is Schema.HitGroup_t.HITGROUP_HEAD or Schema.HitGroup_t.HITGROUP_HEAD_NO_RESIST)s.HeadHits++;
+        }
+        catch(Exception){} // hit group unreadable: counted as a hit, not a head hit
     }
 }
