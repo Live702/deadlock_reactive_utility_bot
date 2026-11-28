@@ -52,6 +52,15 @@ public class ValveAimMotorTests
   var o=new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(0,0,Ahead,hero:false,pitch:10));
   Assert.Equal(10-MathF.Atan2(16,1000)*180/MathF.PI,o.ViewErrorDegrees,1);           // pure pitch miss is reported
  }
+ // Run 113: another owner (the camp sweep) drove the view; B's tracked view must follow it, not snap back.
+ [Fact] public void FollowAdoptsTheCommandedViewAndRestartsAcquisition()
+ {
+  var m=new ValveAimMotor(new(ShotErrorDegrees:0),1);m.Apply(F(0,0,Ahead));Assert.True(m.Apply(F(1,0,Ahead)).ReactionReady);
+  m.Follow(-10,40);
+  var o=m.Apply(F(1.1f,40,Ahead,pitch:-10));
+  Assert.False(o.ReactionReady);                        // a fresh acquisition after another owner drove the view
+  Assert.Equal(40-150f/64,o.Yaw,2);                    // steps from the followed 40 deg, not from the old 0 deg
+ }
  [Fact] public void NonHeroTargetsHaveNoReaction()
   =>Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(10,0,Ahead,hero:false)).ReactionReady);
  [Fact] public void YawTurnIsCappedAtTenTimesTurnRatePerSecond()
