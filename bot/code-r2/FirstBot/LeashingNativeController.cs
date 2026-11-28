@@ -347,6 +347,7 @@ internal static partial class LeashingNativeController
         PerfStages.Mark(PerfStages.Stage.LegacyOptions,ref perf);
         AppendPhaseOptions(a);
         ApplyAntiOscillation(a);ApplyKillPreference(a);
+        ApplyFightHoldFloor(a); // N5_FIGHT_HOLD: LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         EmitUtilityWinner(a,selected);
         ObserveAntiOscillation(a,selected);PerfStages.Mark(PerfStages.Stage.PhaseOptionsSelect,ref perf);

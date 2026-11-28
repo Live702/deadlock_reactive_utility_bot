@@ -20,7 +20,7 @@ internal static partial class LeashingNativeController
     // view is retained past its lease: run 92 logged 29M read-after-completed-lease rows when a PolicyFrame was kept
     // here and read by the next decision's ChoosePoint.
     private readonly record struct OwnStructureSnap(SafePositionKind Kind,Vector3 Position,float Range,int? Lane,float? HealthFraction);
-    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;public uint FightTarget;public uint FightLife;public float? FightEnemyFraction;public float FightSeenAt=float.NegativeInfinity;public float HoldReceiptAt;}
+    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;public uint FightTarget;public uint FightLife;public float? FightEnemyFraction;public float FightSeenAt=float.NegativeInfinity;public float HoldReceiptAt;public int HoldLifts;}
     // N5_FIGHT_RADIUS (run 111: all 212 FightWinnable winners targeted a hero absent from the bot's own sight; hero focus
     // was 100% OutsideObserverRange, 0 hero hits). The lane fight is for heroes within our own observer range (the range
     // our eyes confirm and our fire check accepts); farther fights belong to roaming's JoinFight/Gank, which price travel.
@@ -202,7 +202,10 @@ internal static partial class LeashingNativeController
     private static void ApplyFightHoldFloor(Actor a)
     {
         if(!FightHoldEnabled||!FightCommitEnabled||a.Activity!=ActivityKind.FightHero||!LaningStates.TryGetValue(a,out var fight)||fight.FightLife!=a.Life||fight.FightTarget==0)return;
-        if(a.HotView.Active||a.StructureWindupBonus>0||OwnHealthFraction(a) is not{} hp||hp<=Bot.Utility.ChooserPriority.SurviveFraction)return;
+        float? own=OwnHealthFraction(a);
+        string? exit=a.HotView.Active?"HotStove":a.StructureWindupBonus>0?"StructureWindup":own is not{} hp0?"OwnHealthUnknown":hp0<=Bot.Utility.ChooserPriority.SurviveFraction?"Survive1/8":null;
+        if(exit!=null){HoldReceipt(a,fight,exit,float.NaN,float.NaN,own);return;}
+        float hp=own!.Value;
         int held=-1;float walkAway=float.NegativeInfinity;
         for(int i=0;i<a.PhaseOptionCount;i++)
         {
@@ -210,11 +213,19 @@ internal static partial class LeashingNativeController
             if(o.Key.Kind==ActivityKind.FightHero&&o.Key.Target==fight.FightTarget&&o.Key.Goal/1000==(int)PhaseOption.FightWinnable)held=i;
             else if(o.Key.Kind is not(ActivityKind.DefendStructure or ActivityKind.BaseDefense or ActivityKind.FightHero or ActivityKind.Gank))walkAway=MathF.Max(walkAway,s);
         }
-        if(held<0||!a.Options[held].Score.TryValue(out float f)||!float.IsFinite(walkAway)||f>walkAway+LaningPlayPolicy.DefendMargin)return;
+        if(held<0||!a.Options[held].Score.TryValue(out float f)){HoldReceipt(a,fight,"NotOffered",float.NaN,walkAway,hp);return;}
+        if(!float.IsFinite(walkAway)||f>walkAway+LaningPlayPolicy.DefendMargin){HoldReceipt(a,fight,"AlreadyWinning",f,walkAway,hp);return;}
         a.Options[held]=a.Options[held] with{Score=Estimate.From(walkAway+LaningPlayPolicy.DefendMargin,SourceId.Utility,estimated:true)};
-        if(GlobalVars.CurTime>=fight.HoldReceiptAt){fight.HoldReceiptAt=GlobalVars.CurTime+1;
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_HOLD",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,target=fight.FightTarget,fightScore=f,walkAway,ownHp=hp,
-                scope="committed eligible fight lifted to walk-away + margin; safety exits not overridden"});}
+        HoldReceipt(a,fight,"Lifted",f,walkAway,hp);
+    }
+    // One row per actor per second whatever the outcome (run 116: a lift-only receipt made a silent floor look dead).
+    private static void HoldReceipt(Actor a,LaningPlayState fight,string outcome,float fightScore,float walkAway,float? ownHp)
+    {
+        if(outcome=="Lifted")fight.HoldLifts++;
+        if(GlobalVars.CurTime<fight.HoldReceiptAt)return;fight.HoldReceiptAt=GlobalVars.CurTime+1;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_HOLD",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,target=fight.FightTarget,outcome,
+            fightScore=float.IsFinite(fightScore)?fightScore:(float?)null,walkAway=float.IsFinite(walkAway)?walkAway:(float?)null,ownHp,lifts=fight.HoldLifts,
+            scope="committed fight hold, evaluated last before Select; Lifted / AlreadyWinning / NotOffered / safety exit"});
     }
     // N5_FIGHT_COMMIT: the commitment is to the fight actually SELECTED (CommitPhaseOffer), not merely offered.
     private static void NoteFightCommitted(Actor a,PhaseActivityPlan plan)
