@@ -5,7 +5,7 @@ public static class RoamingPolicy
 {
     // Developer starting weights, not USER thresholds. Walker defense and catchable
     // other-lane waves have higher base value than optional camp farming.
-    public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c,bool heroEncounterCost=false,int? admittedHeroCount=null,double? engagementSeconds=null)
+    public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c,bool heroEncounterCost=false,int? admittedHeroCount=null,double? engagementSeconds=null,float basisScale=1)
     {
         RoamingAssessment No(string reason)=>new(c,false,0,reason);
         if(c.Kind is RoamingOptionKind.SideCamp or RoamingOptionKind.OtherSafeCamp)return CampPolicy.Assess(o,c);
@@ -28,6 +28,7 @@ public static class RoamingPolicy
         float basis=c.Kind switch{RoamingOptionKind.DefendWalker=>16,RoamingOptionKind.OtherWave=>11,
             RoamingOptionKind.JoinFight=>9,RoamingOptionKind.Gank=>8,RoamingOptionKind.SplitPush=>7,
             RoamingOptionKind.Buy=>8,RoamingOptionKind.Rune=>5,RoamingOptionKind.Sinners=>5,_=>4};
+        if(float.IsFinite(basisScale)&&basisScale>0)basis*=basisScale; // RoamingTuningPolicy rule-6 ramp (default 1)
         float? encounter=c.EncounterDamageUpper;bool prior=false;
         if(heroEncounterCost&&c.Kind is RoamingOptionKind.JoinFight or RoamingOptionKind.Gank)
         {

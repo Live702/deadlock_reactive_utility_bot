@@ -17,6 +17,12 @@ internal static partial class LeashingNativeController
     internal static readonly bool WaveReactiveEnabled=Environment.GetEnvironmentVariable("N5_WAVE_REACTIVE")=="1";
     internal static readonly bool SideCampsEnabled=Environment.GetEnvironmentVariable("N5_SIDE_CAMP")=="1";
     internal static readonly bool RoamingOptionsEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ROAMING")=="1";
+    // n4 roaming tuning (default OFF): rule-6 score ramp, provable R2/R5, gank requirement, split-push geometry.
+    internal static readonly bool RoamingTuningEnabled=Environment.GetEnvironmentVariable("N5_ROAMING_TUNING")=="1";
+    // Separate sub-flag (default OFF; USER ruling pending via n1): rule 6 unlocks rotation options from 15:00 in LANING.
+    internal static readonly bool RoamingRule6UnlockEnabled=Environment.GetEnvironmentVariable("N5_ROAMING_RULE6_UNLOCK")=="1";
+    private sealed class RoamingTuningState{public int Tick=-1;public bool OwnLaneContested;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,RoamingTuningState> RoamingTuningStates=new();
     private const float RoamingUnitsPerMetre=39.37f; // config/travel-reference-inputs.json sourced conversion.
     private const float RoamingSpeedPrior=280; // Conservative developer travel estimate, not a route guarantee.
     private static void AddRoamingProducerCandidates(Actor a,Vector3 self)
@@ -53,6 +59,12 @@ internal static partial class LeashingNativeController
             // Admitted threats are positive evidence only; sensing readiness is not proof of absence.
             noHero=threats.Any(e=>e.Kind=="EnemyHero"&&Vector3.Distance(e.Position,ownWalker.Position)<=2500)?false:null;
             ownSafe=noWave==false||noHero==false?false:null;
+            if(RoamingTuningEnabled)
+            {
+                // n2 ruling: bounded to our own Walker being admitted THIS frame (ownWalker came from this frame).
+                noWave=RoamingTuningPolicy.WalkerQuiet(true,noWave==false);noHero=RoamingTuningPolicy.WalkerQuiet(true,noHero==false);
+                ownSafe=noWave==true&&noHero==true;
+            }
         }
         var threatened=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Lane!=a.Lane&&e.Alive==true)
             .FirstOrDefault(w=>threats.Any(t=>Vector3.Distance(t.Position,w.Position)<=Math.Max(w.StructureRange??1300,1300)));
@@ -87,7 +99,8 @@ internal static partial class LeashingNativeController
         var allies=frame.AdmittedEntities.Where(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
         var structures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true)
             .Select(e=>new LaneStructure(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole)).ToArray();
-        var obs=new RoamingObservation(true,gate.Phase>=GamePhase.ROAMING,GameRules.GameClock,hp,max,[]);
+        double roamClock=GameRules.GameClock;
+        var obs=new RoamingObservation(true,gate.Phase>=GamePhase.ROAMING||RoamingTuningPolicy.Rule6OptionUnlock(RoamingRule6UnlockEnabled,roamClock),roamClock,hp,max,[]);
         int candidate=0;var assessedOptions=new List<(RoamingAssessment Assessment,PhaseOption Option,ActivityKind Activity,Action? Selected,long Subject)>(24);
         bool Safe(Vector3 p,int lane)
         {
@@ -122,6 +135,15 @@ internal static partial class LeashingNativeController
         }
         bool? ownUncovered=ownAtTower==false?false:ownAtTower==true&&ownTower!=null?Unattended(ownTower.Position):null;
         var refusals=new List<OptionRefusal>();var heroCostReceipts=new List<object>();
+        if(RoamingTuningEnabled)
+        {
+            // Plain bool for AppendPhaseOptions this tick; no frame retained. Contested: an enemy unit near our lane
+            // wave or near one of our structures in this lane.
+            var tuning=RoamingTuningStates.GetValue(a,_=>new());tuning.Tick=GlobalVars.TickCount;
+            var anchors=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team==a.Team&&e.Lane==a.Lane&&e.Alive==true).Select(e=>e.Position).ToList();
+            if(ownFriendlyWave!=null)anchors.Add(ownFriendlyWave.Position);
+            tuning.OwnLaneContested=frame.AdmittedEntities.Any(e=>e.Team!=a.Team&&e.Alive==true&&e.Kind is "Trooper" or "EnemyHero"&&anchors.Any(p=>Vector3.Distance(p,e.Position)<=1300));
+        }
         void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false,bool visibleMember=false,long subject=0)
         {
             if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave)){refusals.Add(new(kind.ToString(),lane,focus,null,"PhaseGate","OptionLockedOrIneligible"));return;}
@@ -139,7 +161,7 @@ internal static partial class LeashingNativeController
                 heroCostReceipts.Add(new{kind=kind.ToString(),target=focus,admittedHeroCount,expectedEngagementSeconds=engagementSeconds,
                     estimate=HeroEncounterCost.Assess(hp,max,admittedHeroCount,engagementSeconds,damage),source="existing admitted hero facts plus declared DPS/time prior; not measured incoming damage or safe-exit proof"});
             }
-            var assessed=RoamingPolicy.Assess(obs,c,HeroEncounterCostEnabled,admittedHeroCount,engagementSeconds);
+            var assessed=RoamingPolicy.Assess(obs,c,HeroEncounterCostEnabled,admittedHeroCount,engagementSeconds,RoamingTuningPolicy.BasisScale(RoamingTuningEnabled,kind,roamClock));
             if(!assessed.Eligible){refusals.Add(new(kind.ToString(),lane,focus,null,"Policy",assessed.Reason));return;}
             float danger=ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
@@ -161,8 +183,14 @@ internal static partial class LeashingNativeController
             bool useful=troops.Any(t=>t.Team!=a.Team&&t.Lane==lane&&Vector3.Distance(t.Position,wave.Position)<=1800);
             int supported=allies.Count(e=>Vector3.Distance(e.Position,wave.Position)<=1200);
             Offer(RoamingOptionKind.OtherWave,PhaseOption.CatchOtherWave,ActivityKind.CatchWave,point,lane,opportunity:(useful?1:.8f)/(1+supported),catchable:WaveReactivity.EstimatedCatchable(useful,Vector3.Distance(frame.Self.Position,point)/RoamingSpeedPrior));
-            var tower=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true)
+            var tower=RoamingTuningEnabled
+                // Public geometry: the enemy lane tower whose range holds our wave; aggro is not admitted that far away.
+                ?frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.StructureRole is "guardian" or "walker"
+                    &&Vector3.Distance(e.Position,wave.Position)<=(e.StructureRange??1300))
+                    .OrderBy(e=>Vector3.DistanceSquared(e.Position,wave.Position)).FirstOrDefault()
+                :frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==lane&&e.Alive==true&&e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true)
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,wave.Position)).FirstOrDefault();
+            if(RoamingTuningEnabled&&tower!=null&&!RoamingTuningPolicy.SplitPushEligible(true,useful,enemies.Any(e=>Vector3.Distance(e.Position,wave.Position)<=1300)))tower=null;
             if(!useful&&tower!=null)Offer(RoamingOptionKind.SplitPush,PhaseOption.SplitPush,ActivityKind.PressureStructure,point,lane,tower.Handle,opportunity:1);
         }
         foreach(var walker in frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Alive==true))
@@ -176,10 +204,13 @@ internal static partial class LeashingNativeController
         foreach(var enemy in enemies.Take(6))
         {
             var nearby=allies.Where(e=>Vector3.Distance(e.Position,enemy.Position)<=1300).ToArray();
-            if(nearby.Length==0)continue;
+            if(nearby.Length==0&&!RoamingTuningEnabled)continue;
             var offset=frame.Self.Position-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700);
             var point=enemy.Position+offset;
-            bool beatable=enemy.VisibleHealthFraction is{} fraction&&fraction<hp/max&&nearby.Length>=1;
+            bool beatable=RoamingTuningEnabled
+                // Gank needs no ally already there (that is JoinFight): weaker by visible health, or outnumbered on our arrival.
+                ?RoamingTuningPolicy.GankEligible(enemy.VisibleHealthFraction,hp/max,nearby.Length,enemies.Count(e=>Vector3.Distance(e.Position,enemy.Position)<=1300))
+                :enemy.VisibleHealthFraction is{} fraction&&fraction<hp/max&&nearby.Length>=1;
             if(!beatable)continue;
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800);
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1));
@@ -203,7 +234,7 @@ internal static partial class LeashingNativeController
         {
             memory.NextReceipt=frame.Time+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ROAMING_OPTIONS",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,phase=gate.Phase.ToString(),clock=GameRules.GameClock,
-                heroEncounterCosts=heroCostReceipts,heroEncounterCost=HeroEncounterCostEnabled,heroDpsPrior=HeroEncounterCost.DpsPerEnemy,heroDefaultEngagementSeconds=HeroEncounterCost.DefaultEngagementSeconds,heroMaximumEngagementSeconds=HeroEncounterCost.MaximumEngagementSeconds,heroExitHealthFloor=SustainedRetreatPolicy.HealthFloor,waveReactive=WaveReactiveEnabled,sideCampException=SideCampWaveExceptionEnabled,ownPushedSafe,ownCatchable,ownUncovered,completeAllies,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{campApproach=x.Assessment.Candidate.CampApproach,catchable=x.Assessment.Candidate.CatchableWave,unattended=x.Assessment.Candidate.UnattendedWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,refusals=refusals.ToArray(),snapBudget=3,
+                roamingTuning=RoamingTuningEnabled,rule6Unlock=RoamingRule6UnlockEnabled,rule6Ramp=RoamingTuningPolicy.Ramp(roamClock),ownLaneContested=RoamingTuningStates.TryGetValue(a,out var rt)&&rt.Tick==GlobalVars.TickCount?(bool?)rt.OwnLaneContested:null,heroEncounterCosts=heroCostReceipts,heroEncounterCost=HeroEncounterCostEnabled,heroDpsPrior=HeroEncounterCost.DpsPerEnemy,heroDefaultEngagementSeconds=HeroEncounterCost.DefaultEngagementSeconds,heroMaximumEngagementSeconds=HeroEncounterCost.MaximumEngagementSeconds,heroExitHealthFloor=SustainedRetreatPolicy.HealthFloor,waveReactive=WaveReactiveEnabled,sideCampException=SideCampWaveExceptionEnabled,ownPushedSafe,ownCatchable,ownUncovered,completeAllies,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{campApproach=x.Assessment.Candidate.CampApproach,catchable=x.Assessment.Candidate.CatchableWave,unattended=x.Assessment.Candidate.UnattendedWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,refusals=refusals.ToArray(),snapBudget=3,
                 campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune=RuneOptionEnabled?"Separate flagged own-sight heavy-melee option; collection requires native evidence":"Disabled: N5_PHASE_RUNE=0",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
         }
     }
