@@ -115,4 +115,12 @@ public class ZiplineFrontSafeTests
   Assert.Contains("bool behindFront=ZiplineFrontSafeEnabled&&lag is{} behind&&float.IsFinite(behind)&&behind>=0&&!threat&&!admittedDanger;",t);
   Assert.Contains("safe[i]=new(i,behindFront?true:assessment.State==PhaseSafetyState.Unknown?null:assessment.State==PhaseSafetyState.Safe&&!admittedDanger);",t);
  }
+ // Run 116: Total>0 is always true (the kernel never reaches 0), so every node was "in danger".
+ [Fact]public void NodeDangerIsARadiusTestNotAnEpsilonUnderTheFlag()
+ {
+  string t=Source("LeashingNativeController.ZiplineTravel.cs");
+  Assert.Contains("(ZiplineFrontSafeEnabled?NodeInStructureDanger(a,point):ScoreStructurePoint(a,frame.Self.Position,point).Total>0)",t);
+  Assert.Contains("if(!h.Tanked&&d<=MathF.Max(1300,h.GuardianRange)+p.GuardianMargin+margin)return true;",t);
+  Assert.Contains("else if(d<=StructureDanger.BarrageRadius+margin)return true;",t);
+ }
 }
