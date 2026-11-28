@@ -166,3 +166,28 @@ public class GuardianGuardJ21Tests
   Assert.Contains("e.StructureRole!=\"guardian\"",s);   // lane Guardians (tier 1) only: not barrack/T3, shrine, patron, walker
  }
 }
+
+// Run 123: Escape/RetreatHeal at 750-940 u from an untanked Guardian after the wave died (N5_RETREAT_DISC_EXIT).
+public class RetreatDiscExitTests
+{
+ static float H(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
+ [Fact]public void ADiagonalOutwardRetreatInsideTheDiscExitsRadiallyFirst()
+ {
+  // Run 123 sample: Amber bot at (7964,998), 873 u from the Sapphire Guardian (8128,1856); its retreat goal leads
+  // outward but diagonally (cos ~0.7), which the normal rule keeps.
+  var g=new Bot.Utility.GuardianGoalGuard.Guardian(1,new(8128,1856,0),1300,false);
+  var self=new WorldPoint(7964,998,0);var goal=new WorldPoint(6000,-200,0);
+  Assert.False(Bot.Utility.GuardianGoalGuard.Apply(goal,self,[g]).Changed);                   // old behaviour: kept
+  var r=Bot.Utility.GuardianGoalGuard.Apply(goal,self,[g],retreat:true);
+  Assert.True(r.Changed);Assert.Equal(Bot.Utility.GuardianGoalGuard.RouteKind.Exit,r.Route);
+  // radial: on the line from the Guardian through us, outside the range
+  float cross=MathF.Abs((self.X-8128)*(r.Goal.Y-1856)-(self.Y-1856)*(r.Goal.X-8128));
+  Assert.True(H(r.Goal,g.Position)>1400);Assert.True(cross/H(r.Goal,g.Position)<1,"radial");
+ }
+ [Fact]public void ATankedGuardianOrAnOutsideRetreatIsUnchanged()
+ {
+  var self=new WorldPoint(7964,998,0);var goal=new WorldPoint(6000,-200,0);
+  Assert.False(Bot.Utility.GuardianGoalGuard.Apply(goal,self,[new(1,new(8128,1856,0),1300,true)],retreat:true).Changed);
+  Assert.False(Bot.Utility.GuardianGoalGuard.Apply(new(3000,-3000,0),new(5000,-2000,0),[new(1,new(8128,1856,0),1300,false)],retreat:true).Changed);
+ }
+}

@@ -17,7 +17,9 @@ public static class GuardianGoalGuard
     static float H(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
     static bool Any(WorldPoint p,ReadOnlySpan<Guardian> gs){foreach(var g in gs)if(!g.Tanked&&Inside(p,g))return true;return false;}
     public static bool Inside(WorldPoint p,in Guardian g)=>g.Range is{} r&&float.IsFinite(r)&&r>0&&H(p,g.Position)<=r+Margin;
-    public static Result Apply(WorldPoint goal,WorldPoint self,ReadOnlySpan<Guardian> guardians)
+    // retreat (n1 09:3x, run 123): an Escape/RetreatHeal inside an untanked range ALWAYS exits radially first (the shortest
+    // way out of the damage disc); a diagonal "outward" goal kept us in the disc for seconds.
+    public static Result Apply(WorldPoint goal,WorldPoint self,ReadOnlySpan<Guardian> guardians,bool retreat=false)
     {
         if(!float.IsFinite(goal.X)||!float.IsFinite(goal.Y)||!float.IsFinite(self.X)||!float.IsFinite(self.Y))return new(goal,false,0,0,0);
         var g0=goal;bool changed=false;uint which=0;float range=0,before=0;var route=RouteKind.None;
@@ -61,7 +63,7 @@ public static class GuardianGoalGuard
             if(sd<=gr+Margin)
             {
                 float gx=goal.X-self.X,gy=goal.Y-self.Y,gl=MathF.Sqrt(gx*gx+gy*gy);
-                if(gl<1||(gx*ox+gy*oy)/gl<.5f)   // not clearly outward: exit first
+                if(retreat||gl<1||(gx*ox+gy*oy)/gl<.5f)   // retreat, or not clearly outward: exit first
                 {
                     if(!changed){which=g.Handle;range=gr;before=H(g0,g.Position);}
                     goal=new(g.Position.X+ox*ring,g.Position.Y+oy*ring,goal.Z);changed=true;route=RouteKind.Exit;

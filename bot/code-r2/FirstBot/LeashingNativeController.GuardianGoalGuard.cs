@@ -20,6 +20,9 @@ internal static partial class LeashingNativeController
     // the native 700 u NPC range with n8's aggro-switch rule). No own trooper-proximity test of our own.
     internal static readonly bool GuardianGuardStrictEnabled=Environment.GetEnvironmentVariable("N5_GUARDIAN_GUARD_STRICT")=="1";
     internal const float GuardianAttackRangeFloor=1300;
+    // n1 09:3x (n9: 27 of run 123's 37 face-tank bot-s were Escape/RetreatHeal in laning): N5_RETREAT_DISC_EXIT=1 makes a
+    // retreat inside an untanked Guardian range leave radially first, then continue (GuardianGoalGuard retreat mode).
+    internal static readonly bool RetreatDiscExitEnabled=Environment.GetEnvironmentVariable("N5_RETREAT_DISC_EXIT")=="1";
     private sealed class GuardianGoalGuardState{internal float Next;internal int Guarded,Checked,RangeUnknown;internal string? LastActivity;
         internal GuardianGoalGuard.Guardian[] Facts=new GuardianGoalGuard.Guardian[8];internal int Count;internal float FactsAt=float.NegativeInfinity;internal uint FactsLife;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,GuardianGoalGuardState> GuardianGoalGuards=new();
@@ -58,7 +61,7 @@ internal static partial class LeashingNativeController
         s.Checked++;int n=s.Count;var buffer=s.Facts;
         if(n==0)return;
         var guards=buffer.AsSpan(0,n);
-        var result=GuardianGoalGuard.Apply(World(move),World(pawn.Position),guards);
+        var result=GuardianGoalGuard.Apply(World(move),World(pawn.Position),guards,RetreatDiscExitEnabled&&a.Activity==ActivityKind.RetreatHeal);
         if(!result.Changed)return;
         var raw=Vector(result.Goal);var chosen=raw;a.Snaps++;
         if(Nav.GetNearestPoint(raw,maxDistance:250,hull:0) is{} snapped&&PositionEstimate.Finite(snapped))
