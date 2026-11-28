@@ -87,6 +87,11 @@ internal static partial class LeashingNativeController
         a.Snaps++;if(Nav.GetNearestPoint(proposed,maxDistance:400,hull:0) is not{} ground||!PositionEstimate.Finite(ground))
         {if(top)EmitPlinthSnap(a,candidate,proposed,null);return false;}
         if(top)EmitPlinthSnap(a,candidate,proposed,ground);
+        if(top&&PlinthRouteEnabled&&ResolvePlinthStand(a,candidate,self,ground) is var route)
+        {
+            if(route is null)return false;          // no reachable stand within the cap: do not stall below the plinth
+            ground=route.Value;
+        }
         float score=candidate.Score-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
@@ -208,4 +213,51 @@ internal static partial class LeashingNativeController
             self=a.Scene.Self.HasValue?new{a.Scene.Self.Value.X,a.Scene.Self.Value.Y,a.Scene.Self.Value.Z}:null,
             scope="plinth-top stand snap (N5_SHRINE_PLINTH_3D); SnappedOffTop = the nav mesh nearest point is not on the top"});
     }
+}
+internal static partial class LeashingNativeController
+{
+    internal static readonly bool PlinthRouteEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_ROUTE")=="1";
+    private sealed class PlinthRouteState{internal ulong Shrine;internal bool? TopReachable;internal Vector3? Stand;internal bool NoStand;internal double At=double.NegativeInfinity;
+        internal Queue<Vector3> Pending=new();internal uint Life;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PlinthRouteState> PlinthRoutes=new();
+    // Returns: the stand to use (top or alternative). null = unreachable within the cap (offer withdrawn).
+    // Until we are within 1000 u (the path endpoint bound) or while a check is still running, the snapped top is kept.
+    private static Vector3? ResolvePlinthStand(Actor a,in EndingCandidate c,Vector3 self,Vector3 top)
+    {
+        var s=PlinthRoutes.GetValue(a,_=>new());double now=GlobalVars.CurTime;ulong id=c.Objective.Id.Value;
+        if(s.Shrine!=id||s.Life!=a.Life||now-s.At>Bot.Utility.PlinthRoute.RecheckSeconds&&s.Pending.Count==0)
+        {s.Shrine=id;s.Life=a.Life;s.TopReachable=null;s.Stand=null;s.NoStand=false;s.Pending.Clear();s.At=now;}
+        if(Vector3.Distance(self,top)>Bot.Utility.PlinthRoute.CheckRadius)return top;
+        if(s.TopReachable==true)return top;
+        if(s.Stand is{} known)return known;
+        if(s.NoStand)return null;
+        if(s.TopReachable is null)
+        {
+            var path=GlobalNav.FindPath(self,top,hull:0,allowPartial:false);if(GlobalNav.LastStatus!="admitted")return top; // budget: try next plan
+            s.TopReachable=path!=null;
+            if(path!=null){EmitPlinthRoute(a,id,"TopReachable",top,self);return top;}
+            if(CBaseEntity.FromHandle((uint)id) is not{IsValid:true} shrine){s.NoStand=true;return null;}
+            float cap=ShrineLimitFor((uint)id).DamageCap;var sp=shrine.Position;
+            foreach(var (x,y,z) in Bot.Utility.PlinthRoute.Ring(sp.X,sp.Y,top.Z,self.Z,cap)
+                .OrderBy(p=>Vector3.DistanceSquared(new(p.X,p.Y,p.Z),self)))
+            {
+                a.Snaps++;if(Nav.GetNearestPoint(new(x,y,z),maxDistance:120,hull:0) is{} g&&PositionEstimate.Finite(g)&&Bot.Utility.PlinthRoute.WithinCap(g.X,g.Y,g.Z,sp.X,sp.Y,sp.Z,cap))s.Pending.Enqueue(g);
+                if(s.Pending.Count>=8)break;
+            }
+            EmitPlinthRoute(a,id,"TopUnreachable_SearchingStands",top,self,s.Pending.Count);
+            if(s.Pending.Count==0){s.NoStand=true;EmitPlinthRoute(a,id,"NoStandWithinCap",top,self);return null;}
+            return top;
+        }
+        // One candidate per plan (shared FindPath budget).
+        var next=s.Pending.Peek();
+        var p2=GlobalNav.FindPath(self,next,hull:0,allowPartial:false);if(GlobalNav.LastStatus!="admitted")return top;
+        s.Pending.Dequeue();
+        if(p2!=null){s.Stand=next;EmitPlinthRoute(a,id,"AlternativeStandReachable",next,self);return next;}
+        if(s.Pending.Count==0){s.NoStand=true;EmitPlinthRoute(a,id,"NoReachableStandWithinCap",top,self);return null;}
+        return top;
+    }
+    private static void EmitPlinthRoute(Actor a,ulong shrine,string result,Vector3 stand,Vector3 self,int? candidates=null)
+        =>EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_ROUTE",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,clock=GameRules.GameClock,shrine,result,candidates,
+            stand=new{stand.X,stand.Y,stand.Z},self=new{self.X,self.Y,self.Z},
+            scope="full nav path to the plinth top, else nearest path-reachable stand within the live 3-D shrine cap, else no offer (N5_PLINTH_ROUTE)"});
 }
