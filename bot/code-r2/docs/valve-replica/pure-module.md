@@ -14,7 +14,7 @@ Namespace `Bot.Utility.ValveReplica`, folder `src/Utility/ValveReplica/`. Docs i
 | ValveGun.cs | n4 | gun gate, reload |
 | ValveAbilityRule.cs | n4 | spec 7: the generic data-driven ability rule (8 ordered steps, range ladder, 0.85 window, T 9 aura), the Infernus kit as VData facts (Flame Dash bot-prevented) |
 | ValveShopAndAbilities.cs | n4 | spec 6: shop stagger/filter/choice (LOG ONLY, no buy) and the ability chooser (slot only; the host casts via the existing usercmd path) |
-| ValveScheduler.cs, ValveScheduleLadder.cs | n6 | CAI scheduling loop, SelectSchedule ladder (consumes ValveSchedules) |
+| ValveScheduler.cs, ValveScheduleLadder.cs | n6 (element 2: n4) | the loop + the ladder; element 2: ValveCondition (defined once here), GatherConditions, the reevaluate flag; re-selection EVENT-DRIVEN (completion, failure, interrupt), no timer; ValveSchedules.Interrupts used by default | CAI scheduling loop, SelectSchedule ladder (consumes ValveSchedules) |
 | ValveRetreat.cs | n6 | retreat trigger and chooser (spec 2, corrected 13:02: no hold) |
 | ValveMovement.cs | n7 | movement executor (moved from src/Utility/Replica, namespace Bot.Replica) |
 | ValveEngage.cs | n6 | spec 5 engage / under-fire; the ValveInfo fair-information tags (ValveFairInfo.Tags); the rule-10 DEFEND_BASE predicate |
