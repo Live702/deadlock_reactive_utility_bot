@@ -6,10 +6,10 @@ public class ObserveFixtureTests
 {
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
  static string Read(params string[] p)=>File.ReadAllText(Path.Combine(new[]{Root().FullName}.Concat(p).ToArray()));
- static string Code(string s)=>Regex.Replace(string.Join("\n",s.Split('\n').Select(l=>{int c=l.IndexOf("//",StringComparison.Ordinal);return c<0?l:l[..c];})),"setup=\"[^\"]*\"|reason=\"[^\"]*\"","");
+ static string Code(string s)=>Regex.Replace(string.Join("\n",s.Split('\n').Select(l=>{int c=l.IndexOf("//",StringComparison.Ordinal);return c<0?l:l[..c];})),"(setup|reason|source)=\"[^\"]*\"","");
  static string Fixture=>Code(Read("FirstBot","FirstBot.ObserveFixture.cs"));
  [Theory]
- [InlineData("BotOwnership.Register")][InlineData("_owned[")][InlineData("_owned.Add")][InlineData("SetAiEnabled")][InlineData("LeashingNativeController")]
+ [InlineData("BotOwnership.Register")][InlineData("_owned[")][InlineData("_owned.Add")][InlineData("SetAiEnabled(false")][InlineData("LeashingNativeController")]
  [InlineData("ControllerHost")][InlineData("ExecuteCommand")][InlineData("Force")][InlineData("MoveTo")][InlineData("SetMoveInput")][InlineData("ApplyMovement")]
  [InlineData("Health=")][InlineData("SetHealth")][InlineData("Gold")][InlineData("Currency")][InlineData("GiveItem")][InlineData("Teleport")][InlineData("ConVar")]
  [InlineData("DIRECTION_COMMAND")][InlineData("Persona")]
@@ -34,7 +34,7 @@ public class ObserveFixtureTests
   var s=Fixture;
   Assert.Contains("Environment.GetEnvironmentVariable(\"N5_OBSERVE_FIXTURE\")==\"1\"",s);
   foreach(var f in new[]{"N5_LEASHING_SLICE","N5_LANE_AUTOSTART","N5_PROBE_AUTOSTART"})Assert.Contains(f,s);
-  Assert.Contains("if(_owned.Count!=0)",s);Assert.Contains("if(!Bots.AiEnabled)",s);
+  Assert.Contains("if(_owned.Count!=0)",s);Assert.Contains("if(!Bots.AiEnabled&&!EnableNativeAiForObserve())",s);
  }
  [Fact] public void TheReadyPathOnlyAssignsTheLaneForObserveSeatsAndReturnsBeforeOwnedHandling()
  {
@@ -45,4 +45,20 @@ public class ObserveFixtureTests
  }
  [Fact] public void TheObserverReadsTheUnownedSeats()
   =>Assert.Contains("BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()",Read("FirstBot","NativeBrainObserver.cs"));
+ [Fact] public void NativeAiIsEnabledAtMostOnceTrueOnlyAfterTheBoundedPreMatchWaitAndLogged()
+ {
+  var s=Fixture;
+  Assert.Single(Regex.Matches(s,@"SetAiEnabled\("));Assert.Contains("Bots.SetAiEnabled(true)",s);   // never false
+  int wait=s.IndexOf("observe-ai-off-waiting",StringComparison.Ordinal),enable=s.IndexOf("Bots.SetAiEnabled(true)",StringComparison.Ordinal);
+  Assert.True(wait>0&&wait<enable,"the pre-match wait precedes the enable");
+  Assert.Contains("_observeFixtureAttempts<ObserveAiPreMatchRetries",s);Assert.Contains("ObserveAiPreMatchRetries=6",Read("FirstBot","FirstBot.ObserveFixture.cs"));
+  Assert.Contains("\"observe-ai-enabled\"",s);Assert.Contains("observed=Bots.AiEnabled",s);Assert.Contains("_previousAi??=previous",s); // logged readback; restorable
+ }
+ [Fact] public void OwnedFixturesThatTurnAiOffCannotRunUnderObserve()
+ {
+  var fb=Code(Read("FirstBot","FirstBot.cs"));
+  int tryAdd=fb.IndexOf("private bool TryAdd(string mode)",StringComparison.Ordinal);
+  int guard=fb.IndexOf("if(ObserveFixture.Enabled)",tryAdd,StringComparison.Ordinal),leash=fb.IndexOf("TryAddLeashingFixture()",tryAdd,StringComparison.Ordinal);
+  Assert.True(guard>tryAdd&&guard<leash,"observe guard precedes every owned fixture in TryAdd");
+ }
 }

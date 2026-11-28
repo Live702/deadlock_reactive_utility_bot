@@ -7,8 +7,8 @@ using MetaBot.Model;
 // adds the 6v6 Infernus seats (teams 2/3, lanes 1/4/6, two per lane) with the SAME native add call, seat plan and lane
 // assignment as the leash fixture, and then does NOTHING else.
 //  (a) Only calls the leash fixture already makes: Bots.Add(Heroes.Inferno, team, spawn, BotDifficulty.Easy,
-//      assignLane:false) and pawn.SetBotLane. No AI toggle (Valve's brain stays as the server has it, and the fixture
-//      REFUSES if AI is off), no e.Force, no ConVar writes, no health / currency / item / ability writes.
+//      assignLane:false) and pawn.SetBotLane, plus at most ONE Bots.SetAiEnabled(true) when native AI is off (see
+//      EnableNativeAiForObserve). No e.Force, no ConVar writes, no health / currency / item / ability writes.
 //  (b) NO actor registration: nothing enters _owned or BotOwnership, no controller, no usercmd path. Handles are kept
 //      only in ObserveFixture.Handles, so the observe-only receipts (N5_NATIVE_BRAIN_OBSERVE) can find them.
 //  (c) Valve's brain drives: our add path sets no takeover state, so ladder gate 2 (brain disabled) stays false. The
@@ -30,13 +30,34 @@ public sealed partial class FirstBot
         _observeFixtureNext=GlobalVars.CurTime+5f;
         _observeFixtureDone=TryAddObserveFixture()||++_observeFixtureAttempts>=12;
     }
+    // Native bot AI (n1 ruling 14:2x). Bots.AiEnabled is "off by default on servers without a matchmaking lobby; same as
+    // citadel_solo_bot_match" (Deadworks API docs). Nothing of ours turns it off under observe: the AI-off calls live
+    // only in the probe / lane / leash fixtures and LeashAiGuard, which cannot run with N5_OBSERVE_FIXTURE (see TryAdd
+    // and the exclusivity check). So: (1) while the match is still pre-match, wait (bounded) in case it comes on;
+    // (2) then, because the game's own default is OFF here, make ONE Bots.SetAiEnabled(true), the same call
+    // LeashAiGuard's native-aim path made in 105/106, with a logged readback. It restores Valve's own bot play and sets no
+    // hero state. It is process-local, and the existing clear path restores the previous value.
+    internal const int ObserveAiPreMatchRetries=6; // x 5 s
+    private bool _observeAiRetryPending;
+    private bool EnableNativeAiForObserve()
+    {
+        string state=GameRules.GameState.ToString();
+        bool preMatch=state is not("GameInProgress" or "PostGame");
+        _observeAiRetryPending=preMatch&&_observeFixtureAttempts<ObserveAiPreMatchRetries;
+        if(_observeAiRetryPending){Log("observe-ai-off-waiting",new{gameState=state,attempt=_observeFixtureAttempts,maxPreMatchAttempts=ObserveAiPreMatchRetries});return false;}
+        bool previous=Bots.AiEnabled;_previousAi??=previous;
+        bool result=Bots.SetAiEnabled(true),observed=Bots.AiEnabled;
+        Log("observe-ai-enabled",new{previous,result,observed,gameState=state,source="Bots.SetAiEnabled(true), the call LeashAiGuard native-aim used in 105/106; the game default is OFF without a lobby"});
+        if(!result||!observed){Log("refused",new{fixture="observe",reason="native AI enable refused or readback false"});return false;}
+        return true;
+    }
     private bool TryAddObserveFixture()
     {
         if(Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1"||Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")=="1"||Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART")=="1")
         {Log("refused",new{fixture="observe",reason="observe fixture is exclusive: leash / lane / probe fixtures add OWNED actors"});return true;}
         if(_owned.Count!=0){Log("refused",new{fixture="observe",reason="owned actors present; observe fixture requires zero"});return true;}
         if(Server.MapName!="dl_midtown"){Log("refused",new{fixture="observe",reason="requires sourced dl_midtown map"});return false;}
-        if(!Bots.AiEnabled){Log("refused",new{fixture="observe",reason="native bot AI is OFF; the observe fixture never toggles it"});return true;}
+        if(!Bots.AiEnabled&&!EnableNativeAiForObserve())return _observeAiRetryPending?false:true;
         LaneGeometryCatalog.Update();
         if(!new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey)){Log("refused",new{fixture="observe",reason="three lane geometries required"});return false;}
         var plans=PlanLeashSeats(LeashingFixture.SixVSixSeats,true,seat=>ObserveFixture.SeatsAdded.Contains(seat.Mode));

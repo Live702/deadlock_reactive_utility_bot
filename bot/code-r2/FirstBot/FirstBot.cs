@@ -90,6 +90,8 @@ public sealed partial class FirstBot : N5PluginBase
     private bool TryAdd(string mode)
     {
         if (!GameRules.IsValid) { Log("refused", new { reason = "game-rules-unready" }); return false; }
+        // Under N5_OBSERVE_FIXTURE no owned fixture may run: they turn native AI OFF (SetAiEnabled(false)) and add OWNED actors.
+        if(ObserveFixture.Enabled){Log("refused",new{mode,reason="N5_OBSERVE_FIXTURE: owned probe / lane / leash fixtures are disabled in observe mode"});return false;}
         if(Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1")return TryAddLeashingFixture();
         if(Environment.GetEnvironmentVariable("N5_LANE_AUTOSTART")=="1")return TryAddLaneFixture();
         // Resolve an actual map entity each attempt; never infer an origin from zero coordinates.
