@@ -32,6 +32,9 @@ public sealed record ValveReplayFrame
     public int? GameState{get;init;}
     public float? DistanceToHome2D{get;init;}
     public string? Source{get;init;}             // provenance note from the extractor
+    // Hosting inputs (optional): the snapshot's structures [team, role, alive, x, y, z] and heroes [handle, team, alive, x, y, z].
+    public List<object[]>? Structures{get;init;}
+    public List<object[]>? Heroes{get;init;}
 }
 public sealed record ValveReplayRow
 {
@@ -46,6 +49,9 @@ public sealed record ValveReplayRow
     public uint? ReplicaEnemy{get;init;} public string? ReplicaEnemyReason{get;init;}
     public bool? ReplicaRetreat{get;init;} public string? ReplicaRetreatReason{get;init;}
     public bool Excluded{get;init;} public string? ExcludedReason{get;init;}
+    // The previous native schedule of this actor was not Valve's choice (FORCED_GO): the re-selection follows OUR forcing.
+    public bool AfterNotValveChoice{get;init;}
+    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;}
     public bool Replay{get;init;}=true; public bool ObserveOnly{get;init;}=true; public int Commands{get;init;}
     public string? Source{get;init;}
 }
@@ -55,18 +61,36 @@ public static class ValveReplay
     // replica is never scored against it (n9 / n2: score only Valve-chosen schedules).
     public static readonly IReadOnlySet<string> NotValveChoice=new HashSet<string>{"SCHED_FORCED_GO"};
     static Vector3? V(float[]? a)=>a is{Length:>=3}?new Vector3(a[0],a[1],a[2]):null;
-    public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d)
+    static float F(object o)=>o is JsonElement e?e.GetSingle():Convert.ToSingle(o);
+    static int I(object o)=>o is JsonElement e?e.GetInt32():Convert.ToInt32(o);
+    static bool B(object o)=>o is JsonElement e?e.GetBoolean():Convert.ToBoolean(o);
+    static string S(object o)=>o is JsonElement e?e.GetString()!:Convert.ToString(o)!;
+    static uint U(object o)=>o is JsonElement e?e.GetUInt32():Convert.ToUInt32(o);
+    public static IReadOnlyList<ValveReplayStructure>? Structures(ValveReplayFrame f)=>f.Structures?.Select(a=>new ValveReplayStructure(I(a[0]),S(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
+    public static IReadOnlyList<ValveReplayHero>? Heroes(ValveReplayFrame f)=>f.Heroes?.Select(a=>new ValveReplayHero(U(a[0]),I(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
+    // host: optional hosting (ValveReplayHost); each actor gets its own seeded lane stream (seed = actor handle).
+    public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null)
     {
-        var sampler=new NativeBrainObserveSampler();
+        var sampler=new NativeBrainObserveSampler();var rngs=new Dictionary<uint,ValveRandom>();var prevSched=new Dictionary<uint,string?>();
         foreach(var f in frames)
         {
             uint life=sampler.Life(f.Actor,f.Alive);
             bool excluded=f.Schedule is not null&&NotValveChoice.Contains(f.Schedule);
+            bool afterForced=prevSched.TryGetValue(f.Actor,out var ps)&&ps is not null&&NotValveChoice.Contains(ps)&&f.Schedule!=ps;
+            if(f.Schedule!=(prevSched.TryGetValue(f.Actor,out var q)?q:null))prevSched[f.Actor]=f.Schedule;
             // Re-selection follows the live rule; an excluded schedule still updates the sampler so the next Valve pick counts.
             bool reselect=sampler.Reselected(f.Actor,life,f.Schedule,f.Task)&&!excluded;
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain,f.UsingZipline,f.HoldingIdol,f.DistanceToHome2D,
                 f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront));
-            var sh=ValveShadow.Think(d,o);
+            ValveReplayHosted? hosted=null;
+            if(host is not null)
+            {
+                if(!rngs.TryGetValue(f.Actor,out var rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
+                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng);
+                if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
+            }
+            var hv=hosted;
+            var sh=ValveShadow.Think(d,o,hv is null?null:x=>x with{LaneGoal=hv.Value.LaneGoal??x.LaneGoal,DefendBase=hv.Value.DefendBase??x.DefendBase});
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {
@@ -77,9 +101,22 @@ public static class ValveReplay
                 ReplicaScheduleThink=strict,ReplicaScheduleAssumedThink=excluded?null:assumed,
                 ReplicaEnemy=sh.ReplicaEnemy,ReplicaEnemyReason=sh.ReplicaEnemyReason,
                 ReplicaRetreat=sh.Retreat.Retreat,ReplicaRetreatReason=sh.Retreat.Reason,
-                Excluded=excluded,ExcludedReason=excluded?"NotValveChoice:"+f.Schedule:null,Source=f.Source,
+                Excluded=excluded,ExcludedReason=excluded?"NotValveChoice:"+f.Schedule:null,AfterNotValveChoice=afterForced,Source=f.Source,
+                HostedLaneGoal=hosted?.LaneGoal,HostedLaneVerdict=hosted?.Verdict?.ToString(),HostedDefendBase=hosted?.DefendBase,HostNote=hosted?.Note,HostedStandDistance2D=hosted?.StandDistance2D,HostedOwnFront=hosted?.OwnFront is{} hf?[hf.X,hf.Y,hf.Z]:null,
             };
         }
+    }
+    // Confusion at Valve's re-selection instants: (Valve chose, replica chose) -> count.
+    public static Dictionary<(string Valve,string Replica),int> Confusion(IEnumerable<ValveReplayRow> rows,bool assumed,bool clean=false)
+    {
+        var c=new Dictionary<(string,string),int>();
+        foreach(var r in rows)
+        {
+            if(!r.Reselect||r.Excluded||r.Schedule is null||clean&&r.AfterNotValveChoice)continue;
+            var y=assumed?r.ReplicaScheduleAssumed:r.ReplicaSchedule;if(y is null)continue;
+            var k=(r.Schedule,y);c[k]=c.TryGetValue(k,out var n)?n+1:1;
+        }
+        return c;
     }
     public static ValveShadowRow ToScoreRow(ValveReplayRow r)
         =>new(r.Actor,r.Life,r.Excluded?null:r.Schedule,r.Task,r.Reselect,r.ReplicaSchedule,r.ReplicaRule,r.ReplicaScheduleAssumed,r.ReplicaRuleAssumed,r.ReplicaScheduleAssumedThink);

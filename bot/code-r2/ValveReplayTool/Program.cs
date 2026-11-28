@@ -1,16 +1,51 @@
+using System.Numerics;
+using System.Text.Json;
 using Bot.Utility.ValveReplica;
 // valve-replay: frames JSONL (from extract_frames.py) -> replica rows in N5_NATIVE_BRAIN_OBSERVE shape + a score summary.
-// Usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Easy|Medium|Hard|Guided]
-if(args.Length<2){Console.Error.WriteLine("usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium]");return 2;}
-var level=ValveDifficultyLevel.Medium;
-for(int i=2;i+1<args.Length;i++)if(args[i]=="--difficulty")level=Enum.Parse<ValveDifficultyLevel>(args[i+1],true);
+// Usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes config/lane-selected.json] [--confusion 25]
+if(args.Length<2){Console.Error.WriteLine("usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes lane-selected.json] [--confusion N]");return 2;}
+var level=ValveDifficultyLevel.Medium;string? lanesPath=null;int confusion=25;
+for(int i=2;i+1<args.Length;i++)
+{
+    if(args[i]=="--difficulty")level=Enum.Parse<ValveDifficultyLevel>(args[i+1],true);
+    if(args[i]=="--lanes")lanesPath=args[i+1];
+    if(args[i]=="--confusion")confusion=int.Parse(args[i+1]);
+}
+ValveReplayHost? host=null;
+if(lanesPath is not null)
+{
+    using var doc=JsonDocument.Parse(File.ReadAllText(lanesPath));
+    var lanes=new Dictionary<int,Vector3[]>();
+    foreach(var l in doc.RootElement.GetProperty("lanes").EnumerateArray())
+    {
+        var pts=l.GetProperty("points").EnumerateArray().Select(p=>new Vector3(p.GetProperty("x").GetSingle(),p.GetProperty("y").GetSingle(),p.GetProperty("z").GetSingle())).ToArray();
+        if(l.GetProperty("teamAtStart").GetInt32()!=2)Array.Reverse(pts);   // nodes ordered from team 2's side
+        lanes[l.GetProperty("lane").GetInt32()]=pts;
+    }
+    host=new ValveReplayHost(lanes);
+}
 var frames=File.ReadLines(args[0]).Where(l=>l.Length>0).Select(ValveReplay.ParseFrame);
-var rows=ValveReplay.Run(frames,ValveDifficulty.For(level)).ToList();
+var rows=ValveReplay.Run(frames,ValveDifficulty.For(level),host).ToList();
 File.WriteAllLines(args[1],rows.Select(ValveReplay.ToLogLine));
 var s=ValveShadowScore.Score(rows.Select(ValveReplay.ToScoreRow));
-Console.WriteLine($"rows {s.Rows}  excluded(not Valve's choice) {rows.Count(r=>r.Excluded)}  difficulty {level}");
+Console.WriteLine($"rows {s.Rows}  excluded(not Valve's choice) {rows.Count(r=>r.Excluded)}  difficulty {level}  hosted {(host is null?"no":"LaneGoal+DefendBase")}");
 Console.WriteLine($"strict  agree {s.Strict.Agree}/{s.Strict.Instants} = {s.Strict.Rate:P1}");
 Console.WriteLine($"assumed agree {s.Assumed.Agree}/{s.Assumed.Instants} = {s.Assumed.Rate:P1}");
 Console.WriteLine($"think (info) agree {s.Think.Agree}/{s.Think.Instants} = {s.Think.Rate:P1}");
-foreach(var (k,t) in s.AssumedByNative.OrderByDescending(x=>x.Value.Instants))Console.WriteLine($"  native {k,-36} {t.Agree}/{t.Instants}");
+var reselect=rows.Where(r=>r.Reselect&&!r.Excluded&&r.Schedule is not null).ToList();
+var top=reselect.GroupBy(r=>r.Schedule).OrderByDescending(g=>g.Count()).First();
+Console.WriteLine($"constant floor: always '{top.Key}' agrees {top.Count()}/{reselect.Count} = {(double)top.Count()/reselect.Count:P1}");
+if(host is not null)Console.WriteLine($"hosted LaneGoal: true {rows.Count(r=>r.HostedLaneGoal==true)} false {rows.Count(r=>r.HostedLaneGoal==false)} null {rows.Count(r=>r.HostedLaneGoal is null)}; DefendBase true {rows.Count(r=>r.HostedDefendBase==true)}");
+var clean=reselect.Where(r=>!r.AfterNotValveChoice).ToList();
+if(clean.Count>0)
+{
+    var ct=clean.GroupBy(r=>r.Schedule).OrderByDescending(g=>g.Count()).First();
+    Console.WriteLine($"CLEAN (re-selections not straight after our FORCED_GO): {clean.Count}  strict {clean.Count(r=>r.ReplicaSchedule==r.Schedule)/(double)clean.Count:P1}  assumed {clean.Count(r=>r.ReplicaScheduleAssumed==r.Schedule)/(double)clean.Count:P1}  floor '{ct.Key}' {ct.Count()/(double)clean.Count:P1}");
+}
+foreach(var (name,assumed,cl) in new[]{("strict",false,false),("assumed",true,false),("strict, clean",false,true)})
+{
+    Console.WriteLine($"confusion ({name}) at Valve re-selections: Valve chose -> replica chose : count");
+    foreach(var ((v,y),n) in ValveReplay.Confusion(rows,assumed,cl).OrderByDescending(x=>x.Value).Take(confusion))
+        Console.WriteLine($"  {v,-34} -> {y,-34} {n,6}{(v==y?"  =":"")}");
+}
 return 0;
