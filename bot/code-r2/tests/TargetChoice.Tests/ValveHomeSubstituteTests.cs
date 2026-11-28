@@ -34,4 +34,12 @@ public class ValveHomeSubstituteTests
   Assert.DoesNotContain("GameRules.Pointer",src);Assert.DoesNotContain("0x16b8",src);Assert.DoesNotContain("0x100",src);
   Assert.Contains("SUBSTITUTE",File.ReadAllText(Path.Combine(Root(),"docs","valve-replica","pure-module.md")));
  }
+ [Fact] public void Spec13HomeIsTheSpawnCentroidAndBrainLaneIsObserved()
+ {
+  Assert.Equal(new Vector3(-1280,-10016,1231),ValveHomeSubstitute.DlMidtownHome(2));Assert.Equal(new Vector3(1280,10208,1218),ValveHomeSubstitute.DlMidtownHome(3));
+  Assert.Equal(new Vector3(2,4,6),ValveHomeSubstitute.Centroid([new(0,0,0),new(4,8,12)]));Assert.Null(ValveHomeSubstitute.Centroid([]));
+  var src=File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("Entities.ByDesignerName(\"info_team_spawn\")",src);Assert.Contains("brainLane=NativeBotLane.Read(pawn)",src);
+  Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Retreat.home")&&t.Note.Contains("info_team_spawn"));
+ }
 }

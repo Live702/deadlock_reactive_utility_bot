@@ -57,11 +57,11 @@ public sealed class ValveReplayHost
         return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
-        uint actor=0,IReadOnlyList<ValveReplayTrooper>? troopers=null)
+        uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;var b=Base(s,t);
-        bool? defend=DefendBase(b,t,actor,heroes,troopers);
+        bool? defend=DefendBase(b,t,self,heroes,troopers);
         // INTERPRETED (run 145): the logged lane is the controller's AssignedLane, which turns 0 for every bot after about
         // 6-10 min while Valve keeps pushing; the brain lane (+0x4990) is not logged. Fallback: the nearest centerline.
         string note="Hosted";

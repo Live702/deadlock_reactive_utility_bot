@@ -15,6 +15,9 @@ MaxHealth without an observe row: the largest health seen in the current life (I
 """
 import bisect, json, sys
 
+# n8 spec 13: the retreat HOME substitute = the team's info_team_spawn centroid (dl_midtown), not the Patron.
+HOME = {2: (-1280, -10016, 1231), 3: (1280, 10208, 1218)}
+
 def rows(path, names):
     with open(path, encoding='utf-8', errors='replace') as f:
         for line in f:
@@ -51,8 +54,8 @@ def main_observe(diag, table):
              'enemyPosition': eh[3:6] if eh else None, 'position': [x, y, o.get('z')] if x is not None else None,
              'ownBase': base[3:6] if base else None, 'ownFront': None, 'usingZipline': None, 'inFountain': None,
              'holdingIdol': None, 'gameState': None,
-             'distanceToHome2D': ((x - base[3]) ** 2 + (y - base[4]) ** 2) ** .5 if base and x is not None else None,
-             'source': name, 'structures': structs, 'heroes': list(heroes.values())}
+             'distanceToHome2D': ((x - HOME[o.get('team')][0]) ** 2 + (y - HOME[o.get('team')][1]) ** 2) ** .5 if o.get('team') in HOME and x is not None else None,
+             'brainLane': o.get('brainLane'), 'source': name, 'structures': structs, 'heroes': list(heroes.values())}
         out.write(json.dumps(f) + '\n')
 
 def main(diag, snaps):
@@ -96,6 +99,7 @@ def main(diag, snaps):
         team = o.get('team', me.get('team'))
         pos = me.get('position')
         base = patrons.get(team)
+        home = dict(zip('xyz', HOME[team])) if team in HOME else None  # n8 spec 13 SUBSTITUTE
         f = {'actor': a, 'tick': o.get('tick', 0), 'time': t, 'team': team, 'lane': o.get('lane'), 'alive': bool(alive),
              'health': hp, 'maxHealth': mx or hp, 'schedule': o.get('schedule'), 'task': o.get('task'), 'enemy': e,
              'enemyAlive': bool(eh.get('alive')) if eh else e is not None, 'enemyIsPlayer': eh is not None,
@@ -103,7 +107,7 @@ def main(diag, snaps):
              'position': [pos[k] for k in 'xyz'] if pos else None,
              'ownBase': [base[k] for k in 'xyz'] if base else None, 'ownFront': None,
              'usingZipline': o.get('usingZipline'), 'inFountain': None, 'holdingIdol': None, 'gameState': None,
-             'distanceToHome2D': ((pos['x']-base['x'])**2 + (pos['y']-base['y'])**2) ** .5 if pos and base else None,
+             'distanceToHome2D': ((pos['x']-home['x'])**2 + (pos['y']-home['y'])**2) ** .5 if pos and home else None,
              'source': name, 'structures': structs, 'heroes': hlist, 'troopers': troops}
         out.write(json.dumps(f) + '\n')
 

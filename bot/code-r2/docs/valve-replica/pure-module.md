@@ -58,6 +58,6 @@ Unknowns, kept as inputs or null rather than guessed: engage_last_hit_threshold,
 
 | Valve input | Valve source | Replica substitute | Where |
 |---|---|---|---|
-| Retreat home point | GameRules +0x16b8 (team 2) / +0x16c4 (team 3) | own Patron position, as is (no fitting) | ValveHomeSubstitute; live: NativeBrainObserver (Patron inventory accessor); replay: extract_frames.py (snapshot Patron) |
+| Retreat home point | GameRules +0x16b8 (team 2) / +0x16c4 (team 3) | centroid of the team's info_team_spawn entities (n8 spec 13; dl_midtown (-1280,-10016,1231) / (1280,10208,1218)) | ValveHomeSubstitute; live: Entities.ByDesignerName("info_team_spawn"); replay: the static centroids |
 | Team base point | the entity in GameRules +0x100 | own Patron position, as is | same |
 

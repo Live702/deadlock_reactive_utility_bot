@@ -35,9 +35,11 @@ public class ValveReplayHostTests
   var h=new ValveReplayHost(Lanes);var d=ValveDifficulty.Hard;
   ValveReplayHero me=new(1,2,true,new(0,-8000,0)),closer=new(2,2,true,new(0,-9000,0)),threat=new(9,3,true,new(0,-8500,0));
   Assert.True(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1),self:1).DefendBase);              // 1 threat, I am nearest
-  Assert.False(h.Host(2,1,me.Position,0,S(),[me,closer,threat],d,new ValveRandom(1),self:1).DefendBase);     // 1 threat, an ally is nearer
+  // n4 composition (tip13): the accepted dispatch is n6's LITERAL k+1 (d3a5969, n2): with 1 threat the 2 nearest respond,
+  // so I still respond with one nearer ally. n7's original expectation (k nearest) is the alternative reading.
+  Assert.True(h.Host(2,1,me.Position,0,S(),[me,closer,threat],d,new ValveRandom(1),self:1).DefendBase);
   Assert.False(h.Host(2,1,me.Position,0,S(),[me,new(9,3,true,new(0,-7000,0))],d,new ValveRandom(1),self:1).DefendBase);   // 2500 u: no threat
-  Assert.Null(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1)).DefendBase);                     // self unknown: not hosted
+  Assert.True(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1)).DefendBase);                     // self unknown: n6's pre-dispatch any-threat read (NoSelfId)
  }
  [Fact]public void FlagFAndDefendLaneAreHostedFromHeroes()
  {

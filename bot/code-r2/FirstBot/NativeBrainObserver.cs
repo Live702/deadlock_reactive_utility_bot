@@ -30,7 +30,15 @@ public sealed class NativeBrainObserver : N5PluginBase
         {var e=CBaseEntity.FromHandle(identity.EntityHandle);if(e is{IsValid:true}&&e.TeamNum==team)return e.Position;}
         return null;
     }
-    private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,OwnPatron(pawn.TeamNum));
+    // Home (n8 spec 13): the centroid of our team's info_team_spawn entities, via the existing designer-name accessor.
+    private readonly Dictionary<int,System.Numerics.Vector3?> _home=new();
+    private System.Numerics.Vector3? Home(int team)
+    {
+        if(_home.TryGetValue(team,out var h)&&h is not null)return h;
+        var spawns=Entities.ByDesignerName("info_team_spawn").Where(e=>e is{IsValid:true}&&e.TeamNum==team).Select(e=>e.Position).ToList();
+        return _home[team]=Bot.Utility.ValveReplica.ValveHomeSubstitute.Centroid(spawns);
+    }
+    private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,Home(pawn.TeamNum));
     private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> TroopersAt(int tick)
     {
@@ -110,7 +118,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         var p=pawn.Position;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
-            team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
+            team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane=NativeBotLane.Read(pawn),alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
             // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).
