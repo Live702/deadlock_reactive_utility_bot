@@ -43,4 +43,21 @@ public class SafeAreaEvidenceTests
   Assert.Equal(PhaseSafetyState.Dangerous,PhaseSafeArea.Assess(new PhaseSafeAreaInput(null,5000,null,false,true){EvidenceMode=true}).State);
   Assert.Equal(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(500,null,null,false,null){EvidenceMode=true}).State); // covered stays Safe
  }
+ [Fact] public void B_UnseenDecaysOnTheNativeRevealAndIsCapped()
+ {
+  Assert.False(PhaseSafeArea.UnseenBelief(10,10.2f,100));             // fresh (0.25 s): seen, not unseen
+  Assert.True(PhaseSafeArea.UnseenBelief(10,11,2900));                // 1 s old: radius 2500 + 400
+  Assert.False(PhaseSafeArea.UnseenBelief(10,11,2901));
+  Assert.True(PhaseSafeArea.UnseenBelief(10,20,6500));                // 10 s: radius 6500, the cap
+  Assert.False(PhaseSafeArea.UnseenBelief(10,20.01f,1));              // past 10 s it stops counting anywhere
+  Assert.Equal(6500f,PhaseSafeArea.BeliefRadius(1000));               // never grows past the cap
+  Assert.False(PhaseSafeArea.UnseenBelief(null,10,1));Assert.False(PhaseSafeArea.UnseenBelief(10,9,1)); // no evidence / clock reset
+  Assert.False(PhaseSafeArea.UnseenBelief(10,11,float.NaN));
+ }
+ [Fact] public void B_NoLiveBeliefDropsTheUnseenMargin()
+ {
+  // unseen=false (no belief) removes the 100 u margin: 120 u behind the wave is covered; unseen=null (today) is not.
+  Assert.Equal(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(120,null,null,false,false){EvidenceMode=true}).State);
+  Assert.NotEqual(PhaseSafetyState.Safe,PhaseSafeArea.Assess(new PhaseSafeAreaInput(120,null,null,false,null)).State);
+ }
 }

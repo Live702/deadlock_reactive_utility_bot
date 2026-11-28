@@ -42,7 +42,7 @@ internal static partial class LeashingNativeController
         var allies=frame.AdmittedEntities.Where(e=>e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Alive==true).ToArray();
         float? near=allies.Length>0?allies.Min(e=>Vector3.Distance(pawn.Position,e.Position)):null;
         float? lead=null;int? ownFarm=AdmittedNetWorth(frame.Self);
-        bool? strong=false,unseen=null;
+        bool? strong=false,unseen=SafeAreaEvidenceEnabled?false:null; // (b): no live belief = false, not "unknown"
         foreach(var e in frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true))
         {
             float distance=Vector3.Distance(pawn.Position,e.Position);
@@ -50,7 +50,8 @@ internal static partial class LeashingNativeController
             if(ratio is{} value)lead=Math.Max(lead??0,value);
             bool fresh=e.EvidenceAt is{} seen&&frame.Time>=seen&&frame.Time-seen<=.25f;
             if(ratio is>.3f&&distance<=a.Range)strong=true;
-            if(!fresh&&e.EvidenceAt is{} at&&frame.Time>=at&&distance<=a.Range+(frame.Time-at)*400)unseen=true;
+            if(SafeAreaEvidenceEnabled){if(Bot.Perception.PhaseSafeArea.UnseenBelief(e.EvidenceAt,frame.Time,distance))unseen=true;}
+            else if(!fresh&&e.EvidenceAt is{} at&&frame.Time>=at&&distance<=a.Range+(frame.Time-at)*400)unseen=true;
         }
         var safety=PhaseSafeArea.Assess(new(lag,near,lead,strong,unseen,OwnStructureCover:LaningPlayEnabled&&CoveredByOwnStructure(a,frame,pawn.Position)?true:null){EvidenceMode=SafeAreaEvidenceEnabled}); // FIX F: behind our structure is safe
         EmitSafeAreaVerdict(a,safety,strong,unseen);
