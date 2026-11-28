@@ -1,12 +1,16 @@
 using DeadworksManaged.Api;
 using DeadworksManaged.Game;
 using Bot.Utility;
+using Bot.Utility.ValveReplica;
+using MetaBot;
 
 // N5_NATIVE_BRAIN_OBSERVE (default OFF; n2 12:58, field names per n2 13:17 option (a)). OBSERVE ONLY: per owned bot, each
 // frame, it READS Valve's own brain (current schedule name, current task index and status, the CAI enemy handle) and the
 // bot's own position / HP / team / lane, and writes a diagnostic row. It attaches nothing, hooks nothing, writes no
 // field and issues no command: no MoveTo, no movement or usercmd input, no target set, no DIRECTION_COMMAND. Runs in
 // any mode; the true-Valve reference is snapshot mode (leash off). Rows coalesce: immediate on change, else ~1 Hz.
+// With N5_VALVE_REPLICA=1 the row also carries the replica SHADOW (ValveShadow): replicaSchedule (strict, fail-closed),
+// replicaScheduleAssumed (declared assumptions), replicaRule / replicaRuleAssumed, replicaUnknown, replicaEnemy. Log only.
 public sealed class NativeBrainObserver : N5PluginBase
 {
     public override string Name => "NativeBrainObserver";
@@ -33,11 +37,27 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(brain.Schema is Schema.CAI_BaseNPC schema)
             {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";}
         }
-        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
+        // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
+        ValveShadowResult? shadow=null;
+        if(ValveReplicaFlag.Enabled)
+        {
+            var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
+            var mods=pawn.ModifierProp;
+            shadow=ValveShadow.Think(ValveDifficulty.Medium,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
+                mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
+                null,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,null,null));
+        }
+        string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
+        string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
+        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy,replicaSchedule+"|"+replicaScheduleAssumed),out bool changed,out long coalesced))return;
         var p=pawn.Position;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,alive,schedule,task,taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
+            replicaSchedule,replicaRule=shadow?.Strict.Rule,replicaUnknown=shadow?.Strict.UnknownSkipped,
+            replicaScheduleAssumed,replicaRuleAssumed=shadow?.Assumed.Rule,replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
+            replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
+            replicaRetreat=shadow is{} sr?new{sr.Retreat.Retreat,sr.Retreat.Reason,sr.Retreat.HealthPercent,sr.Retreat.Threshold}:null,
             observeOnly=true,policyInput=false,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."});
     }

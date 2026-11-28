@@ -23,7 +23,7 @@ public class NativeBrainObserveTests
  [Fact] public void EmitsTheComparatorFieldNamesUnderItsMarker()
  {
   var s=Src();Assert.Contains("\"N5_NATIVE_BRAIN_OBSERVE\"",s);
-  foreach(var f in new[]{"actor=handle","life,","tick,","team=","lane=","schedule,","task,","enemy,"})Assert.Contains(f,s);
+  foreach(var f in new[]{"actor=handle","life,","tick,","team=","lane=","schedule,","task,","enemy,","replicaSchedule,","replicaRule=","replicaScheduleAssumed,","replicaRuleAssumed=","replicaUnknown=","replicaEnemy="})Assert.Contains(f,s);
  }
  [Fact] public void DefaultOff()=>Assert.Contains("Environment.GetEnvironmentVariable(\"N5_NATIVE_BRAIN_OBSERVE\")==\"1\"",Src());
  [Fact] public void FirstRowThenCoalescedUntilHeartbeat()
