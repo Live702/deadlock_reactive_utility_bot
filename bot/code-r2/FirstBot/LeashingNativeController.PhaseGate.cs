@@ -148,6 +148,7 @@ internal static partial class LeashingNativeController
     {
         var plan=offer.Plan;var point=ApplyCommonGoalPoint(a,plan.Point,new(100+(uint)plan.Kind));
         NoteFightCommitted(a,plan);
+        a.LastPhaseOffer=offer;a.LastPhaseLife=a.Life;a.LastPhaseSeenAt=GlobalVars.CurTime;a.LastPhaseScore=plan.Score; // N5_OPEN_SET_HOLD incumbent
         if(plan.Kind!=ActivityKind.PressureStructure&&TowerWindows.ContainsKey(a.Handle))ReleaseTowerWindow(a,"NotSelected"); // the bot committed elsewhere
         a.Scene.PhasePlan=plan with{Point=point};a.Scene.UtilityFocusEnabled=false;
         a.Focus=plan.Focus;a.LastFace=default;
