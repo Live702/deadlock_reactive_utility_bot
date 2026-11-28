@@ -30,7 +30,8 @@ internal static class TeamKnowledge
     {return Views.TryGet(GlobalVars.TickCount,pawn.EntityHandle,out var v)?(v.Alive,v.Eye,v.Angles):(false,new Vector3(float.NaN),new Vector3(float.NaN));}
     private static Vector3 TargetPoint(CBaseEntity target)
     {int tick=GlobalVars.TickCount;if(!Targets.TryGet(tick,target.EntityHandle,out var point)){point=NativePlanningSight.TryBodyPoint(target,out var body)?body:new Vector3(float.NaN);Targets.Store(tick,target.EntityHandle,point);}return point;}
-    private static SharedTraceBudget Budget=new();
+    internal static readonly bool TraceBudgetFollowsPlan=Environment.GetEnvironmentVariable("N5_TRACE_BUDGET_FOLLOWS_PLAN")=="1";
+    private static SharedTraceBudget Budget=new(){FollowsPlan=TraceBudgetFollowsPlan};
     private enum TargetIssue { TraceBudgetExhausted, ObserverLimit, NoObserver, InvalidObservation, Stale }
     private static readonly long[] TargetIssues=new long[Enum.GetValues<TargetIssue>().Length];
     private static void RecordTargetIssue(TargetIssue issue)=>TargetIssues[(int)issue]++;
@@ -48,10 +49,10 @@ internal static class TeamKnowledge
     internal const float ObserverRange=2500,MaximumNativeAge=.25f;
     internal const int MaximumAlliesPerTarget=16;
     private static float _nextTransmitLog;
-    internal static object Counters()=>new{targetIssues=Enum.GetValues<TargetIssue>().ToDictionary(x=>x.ToString(),x=>TargetIssues[(int)x]),policyInput=false,scope="target-dependent sensing workload diagnostics only",observerViewCache=new{Views.Hits,Views.Misses,scope="exact simulation tick native producer facts; no admission lease reuse"},targetPointCache=new{Targets.Hits,Targets.Misses},globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,sliceTime=float.IsFinite(Budget.SliceTime)?Budget.SliceTime:(float?)null,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
+    internal static object Counters()=>new{targetIssues=Enum.GetValues<TargetIssue>().ToDictionary(x=>x.ToString(),x=>TargetIssues[(int)x]),policyInput=false,scope="target-dependent sensing workload diagnostics only",observerViewCache=new{Views.Hits,Views.Misses,scope="exact simulation tick native producer facts; no admission lease reuse"},targetPointCache=new{Targets.Hits,Targets.Misses},globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,sliceTime=float.IsFinite(Budget.SliceTime)?Budget.SliceTime:(float?)null,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,traceBudgetFollowsPlan=Budget.FollowsPlan,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
         cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
-    internal static void Clear(){Array.Clear(TargetIssues);Views.Clear();Targets.Clear();Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new();}
+    internal static void Clear(){Array.Clear(TargetIssues);Views.Clear();Targets.Clear();Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new(){FollowsPlan=TraceBudgetFollowsPlan};}
     internal static void Remove(uint h)
     {Views.Remove(h);Targets.Remove(h);_observerTick=-1;Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
     internal static void RecordTransmit(CheckTransmitEvent e)
