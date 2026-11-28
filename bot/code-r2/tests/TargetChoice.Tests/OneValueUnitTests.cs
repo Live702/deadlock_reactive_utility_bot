@@ -47,4 +47,13 @@ public class OneValueUnitTests
   Assert.Equal(0f,OneValueUnitPolicy.Value(0,0,15));Assert.Equal(0f,OneValueUnitPolicy.Value(200,-1,15));
   Assert.Equal(0f,OneValueUnitPolicy.Value(200,0,0));Assert.Equal(0f,OneValueUnitPolicy.Value(float.NaN,0,15));
  }
+ // F2: destination danger by the real-threat rule (ThreatWeight 3, N 3 s), not the chord in prior units.
+ [Fact] public void F2_SplitPushIntoTowerRangeIsCostedByRealThreat()
+ {
+  float untanked=DangerRealThreatPolicy.Threat(3,116*.5f/1500,3);   // 0.348; run 101 chord charge was about -9,824
+  float tanked=DangerRealThreatPolicy.Threat(3,0,3);                // our wave tanks it: 0
+  float unknown=DangerRealThreatPolicy.Threat(3,.25f,3);            // unseen threats at the stand: 2.25
+  Assert.Equal(.348f,untanked,3);Assert.Equal(0f,tanked);Assert.Equal(2.25f,unknown,3);
+  Assert.True(OneValueUnitPolicy.SplitPush(10,100,3000)-untanked>OneValueUnitPolicy.Wave(0,1)); // 14.7 - 0.35 > a shared own wave (7)
+ }
 }

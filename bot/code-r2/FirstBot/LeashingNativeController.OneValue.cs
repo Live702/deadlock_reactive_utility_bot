@@ -17,4 +17,13 @@ internal static partial class LeashingNativeController
         a.Options[0]=a.Options[0] with{Score=Estimate.From(lane+adjust,SourceId.Utility,a.Options[0].Score.Spread,a.Options[0].Score.Age,estimated:true)};
         a.ActivityTerms[2]+=adjust; // traced in the lane option's opportunity slot
     }
+    // F2: ThreatWeight x min(1, expected damage at the destination over N s / HP); unknown threats there take the
+    // shared unknown prior (per second), as in the real-threat package. Uses the plan's existing combatant field.
+    private static float DestinationRealThreat(Actor a,System.Numerics.Vector3 destination,float health)
+    {
+        var field=MetaBot.Decision.Assessments.Fields.At(destination,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+        float known=field.ExpectedDamage.TryValue(out float d)&&float.IsFinite(d)&&d>=0&&health>0?d/health:0;
+        float rate=field.UnknownThreats>0?MathF.Max(known,a.HealthProfile.UnknownThreatFraction):known;
+        return DangerRealThreatPolicy.Threat(a.HealthProfile.ThreatWeight,rate,a.DangerProfile.IncomingMemorySeconds);
+    }
 }
