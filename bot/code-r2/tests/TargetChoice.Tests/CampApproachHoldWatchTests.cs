@@ -34,6 +34,18 @@ public class CampApproachHoldWatchTests
   var w=new CampApproachHoldWatch();w.Observe(1,20,true,0,0,0,null);w.Observe(1,20,true,8,0,0,null);
   w.End(20,8);Assert.True(w.Blocked(20,8));
  }
+ [Fact]public void Run130APhaseFlickerDoesNotResetTheHoldCount()
+ {
+  // Run 130: Retarget, the trip flickers out of Approaching, re-enters on the same camp, holds again -> must End.
+  var w=new CampApproachHoldWatch();
+  w.Observe(1,1,true,0,1215,-913,212);Assert.Equal(V.Retarget,w.Observe(1,1,true,8,1215,-913,212));
+  Assert.Equal(V.None,w.Observe(1,1,false,9,1215,-913,212));              // phase flicker
+  Assert.Equal(V.None,w.Observe(1,1,true,10,1215,-913,206));
+  Assert.Equal(V.End,w.Observe(1,1,true,18,1215,-913,206));                // second hold on camp 1 within 60 s
+  Assert.True(w.Blocked(1,18));
+  var x=new CampApproachHoldWatch();x.Observe(1,1,true,0,0,0,212);x.Observe(1,1,true,8,0,0,212);x.Observe(1,1,false,9,0,0,212);
+  x.Observe(1,1,true,100,0,0,212);Assert.Equal(V.Retarget,x.Observe(1,1,true,108,0,0,212));   // > 60 s later: first hold again
+ }
  static string Source(string file)
  {
   var root=new DirectoryInfo(AppContext.BaseDirectory);
