@@ -9,7 +9,7 @@ public sealed partial class FirstBot
     {var next=lane.AtProgress(lane.ProjectXY(seed,team).Progress+100,team);var delta=next-seed;delta.Z=0;return delta.LengthSquared()>1?Vector3.Normalize(new Vector3(-delta.Y,delta.X,0)):Vector3.UnitX;}
     // Seat placement shared by the leash fixture and the observe fixture (N5_OBSERVE_FIXTURE): identical snap, guard
     // and spawn rules, so a Valve-reference run starts from the same positions as our runs. Returns null on refusal.
-    private List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>? PlanLeashSeats(ReadOnlySpan<LeashingSeat> seats,bool sixVSix,Func<LeashingSeat,bool> alreadyAdded)
+    private List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>? PlanLeashSeats(ReadOnlySpan<LeashingSeat> seats,bool sixVSix,Func<LeashingSeat,bool> alreadyAdded,bool forObserve=false)
     {
         StructureIdentityInventory.Prime();NativeCandidateInventory.Prime();
         var plans=new List<(LeashingSeat Seat,Vector3 Spawn,Vector3 WalkGoal)>();
@@ -29,7 +29,8 @@ public sealed partial class FirstBot
             {
                 accepted&=GroundHoldPolicy.Valid(lane.ProjectXY(point,seat.Team).Progress,lane.ProjectXY(guardian.Value,seat.Team).Progress);
             }
-            Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Faction,seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
+            // seat.Persona THROWS without both leash persona inputs (LeashingFixture.ResolvePersona); observe passes none.
+            Log("leash-fixture-snap",new{seat.Team,seat.Lane,seat.Ordinal,seat.Faction,persona=forObserve?null:seat.Persona,seed=Point(seed),snapped=snap==null?null:Point(snap.Value),
                 maximumPinnedSnapDisplacement=50,nativeSnapLimit=500,displacement,accepted,source="USER-approved initial lane placement: approved Amber pin / sourced Sapphire guardian approach",baseExitDeferred=true});
             if(!accepted){Log("refused",new{seat.Team,seat.Lane,reason="leashing setup snap/ground/own-side guard failed; no runtime alternative search"});return null;}
             var walkGoal=seat.Team==2?ApprovedGroundMovement.Pinned(seat.Lane):LeashingFixture.GuardianApproach(lane,seat.Team,guardian.Value);
