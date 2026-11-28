@@ -3,6 +3,7 @@ namespace Bot.Utility;
 // Shared for ALWAYS SideCamp and ROAMING OtherSafeCamp; no native dependencies.
 public static class CampPolicy
 {
+ public const float OtherCampBasis=10;
  public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c)
  {
   RoamingAssessment No(string s)=>new(c,false,0,s);
@@ -14,11 +15,12 @@ public static class CampPolicy
   if(c.VisibleCampMemberAttack&&(c.CampApproach||c.Target==0))return No("VisibleMemberAttackNeedsTarget");
   float damage=0;
   if(c.CampApproach)
-  {if(c.Kind!=RoamingOptionKind.SideCamp||c.Target!=0)return No("PublicApproachMustNotNameHiddenTarget");}
+  {if(!(c.Kind==RoamingOptionKind.SideCamp||c.Kind==RoamingOptionKind.OtherSafeCamp&&c.OtherCampApproach)||c.Target!=0)return No("PublicApproachMustNotNameHiddenTarget");}
   else if(c.EncounterDamageUpper is not{} knownDamage||!float.IsFinite(knownDamage)||knownDamage<0||o.OwnHealth<=knownDamage)return No("CannotFinishAlive");
   else damage=knownDamage;
   if(!double.IsFinite(c.TravelSeconds)||c.TravelSeconds<0||!float.IsFinite(c.Opportunity)||c.Opportunity<=0||!float.IsFinite(c.Destination.X)||!float.IsFinite(c.Destination.Y)||!float.IsFinite(c.Destination.Z))return No("InvalidCandidate");
-  float basis=c.Kind==RoamingOptionKind.SideCamp?14:4; // Development calibration: a quiet-wave side trip can beat passive stand, other-lane wave stays above optional camps.
+  // Other safe camps under N5_OTHER_CAMP_APPROACH: 10, below other-lane waves (11; FAB: waves still beat camps).
+  float basis=c.Kind==RoamingOptionKind.SideCamp?14:c.OtherCampApproach?OtherCampBasis:4; // Development calibration: a quiet-wave side trip can beat passive stand, other-lane wave stays above optional camps.
   float score=basis*Math.Clamp(c.Opportunity,0,1)-MathF.Log(1+(float)c.TravelSeconds)*.65f-damage/o.OwnHealth*5-(1-o.OwnHealth/o.MaximumHealth)*3;
   return new(c,true,score,c.CampApproach?"PublicCampApproach;OccupancyUnknown;NoFire":c.VisibleCampMemberAttack?"VisibleCampMemberAttack;UnknownOccupantsNotClear":"SharedCampIncomeMinusTravelAndSurvival");
  }

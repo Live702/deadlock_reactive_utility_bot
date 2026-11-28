@@ -39,3 +39,18 @@ public class CampTripTests
  [Fact] public void LifeOrClockRewindResetsTrip()
  {var s=new CampTripState();s.Selected(A(),0,2);Assert.Equal(CampTripPhase.Idle,s.Read(O(3,life:2)).Phase);s.Selected(A(2),0,4);Assert.Equal(CampTripPhase.Idle,s.Read(O(1,life:2)).Phase);}
 }
+public class OtherSafeCampApproachTests
+{
+ static RoamingCandidate Approach(RoamingOptionKind kind,bool flag)=>new RoamingCandidate(1,kind,new(0,0,0),0,1,true,true,6,1){CampApproach=true,OtherCampApproach=flag};
+ static RoamingObservation F(bool roaming)=>new(true,roaming,300,1000,1000,[]);
+ [Fact] public void OtherCampApproachIsRefusedWithoutTheFlag()=>Assert.False(CampPolicy.Assess(F(true),Approach(RoamingOptionKind.OtherSafeCamp,false)).Eligible);
+ [Fact] public void OtherCampApproachIsARealRoamingOption()=>Assert.True(CampPolicy.Assess(F(true),Approach(RoamingOptionKind.OtherSafeCamp,true)).Eligible);
+ [Fact] public void OtherCampApproachStaysOutOfLaning()=>Assert.False(CampPolicy.Assess(F(false),Approach(RoamingOptionKind.OtherSafeCamp,true)).Eligible);
+ [Fact] public void OtherLaneWaveStillBeatsAnOtherCampAtTheSameTravel()
+ {
+  var camp=CampPolicy.Assess(F(true),Approach(RoamingOptionKind.OtherSafeCamp,true)).Score;
+  var wave=RoamingPolicy.Assess(F(true),new(2,RoamingOptionKind.OtherWave,new(0,0,0),0,4,true,true,6,1)).Score;
+  Assert.True(wave>camp);Assert.True(camp>5);
+ }
+ [Fact] public void OtherCampApproachMustNotNameAHiddenTarget()=>Assert.False(CampPolicy.Assess(F(true),Approach(RoamingOptionKind.OtherSafeCamp,true) with{Target=9}).Eligible);
+}

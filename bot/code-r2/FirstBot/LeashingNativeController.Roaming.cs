@@ -126,7 +126,7 @@ internal static partial class LeashingNativeController
         {
             if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave)){refusals.Add(new(kind.ToString(),lane,focus,null,"PhaseGate","OptionLockedOrIneligible"));return;}
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete)
-            {CampApproach=approach,VisibleCampMemberAttack=visibleMember,CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
+            {CampApproach=approach,OtherCampApproach=approach&&kind==RoamingOptionKind.OtherSafeCamp&&OtherCampApproachEnabled,VisibleCampMemberAttack=visibleMember,CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
              OwnWaveUncoveredAtEnemyTower=ownUncovered,OwnWavePushedSafe=ownPushedSafe,OwnWaveCatchable=ownCatchable};
             int? admittedHeroCount=null;double? engagementSeconds=null;
             if(HeroEncounterCostEnabled&&kind is RoamingOptionKind.JoinFight or RoamingOptionKind.Gank)

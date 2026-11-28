@@ -6,6 +6,8 @@ public sealed record RoamingCandidate(ulong Id, RoamingOptionKind Kind, WorldPoi
     uint Target, int Lane, bool? Safe, bool? Useful, double TravelSeconds,
     float Opportunity, float? EncounterDamageUpper=null, bool RosterComplete=false)
 {
+    // FAB ROAMING 'farm the other safe camps': a public approach to a non-side camp (N5_OTHER_CAMP_APPROACH).
+    public bool OtherCampApproach {get;init;}
  public bool CampApproach {get;init;}
  public bool VisibleCampMemberAttack {get;init;}
  public bool? CatchableWave {get;init;}

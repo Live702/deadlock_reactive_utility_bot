@@ -18,6 +18,9 @@ internal static partial class LeashingNativeController
     // n2 J14: no-progress abandon (6 s / 300 u, 30 s backoff) and a 2,500 u public-approach cap outside LANING.
     internal static readonly bool CampApproachGuardEnabled=Environment.GetEnvironmentVariable("N5_CAMP_APPROACH_GUARD")=="1";
     internal const float CampApproachMaximumDistance=2500;
+    // FAB ROAMING 'farm the other safe camps': never offered in runs 81-91 (only visible-member attacks, which need
+    // the bot already at the camp). Default OFF; N5_OTHER_CAMP_APPROACH=1 offers a public approach in ROAMING only.
+    internal static readonly bool OtherCampApproachEnabled=Environment.GetEnvironmentVariable("N5_OTHER_CAMP_APPROACH")=="1";
     private sealed class CampTripMemory {internal readonly CampTripState State=new();internal readonly CampInspectionBackoff Backoff=new();internal uint Life;internal double NativeClearAt=double.NegativeInfinity;internal int LastClearTick=-1;internal uint AttackMember;internal int SensingTick=-1;internal uint SensingTarget;internal string SensingReason="NotQueried";internal Vector3? ApproachPoint;internal bool Inner;internal int Camp=-1;internal int DamageCamp=-1;internal double DamageBegan=double.NaN;internal float Damage;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,CampTripMemory> CampTrips=new();
     internal static void RecordCampSensing(uint actor,uint target,VisibilityEvidence evidence)
@@ -163,7 +166,8 @@ internal static partial class LeashingNativeController
             bool needsInspection=CampVisibleAttackEnabled?!visibleAttack:!completeRoster||clearKnown&&frame.Time-roster.Max(m=>m.At)>=85;
             if(needsInspection)
             {
-                if(!CampApproachEnabled||!side){refuse(camp,!CampApproachEnabled?"IncompleteRosterAndApproachDisabled":"IncompleteRosterOutsideSideCamp");continue;}
+                bool otherApproach=!side&&OtherCampApproachEnabled&&allowOtherCamps&&gate.Phase>=GamePhase.ROAMING&&gate.CanOffer(PhaseOption.OtherSafeCamp);
+                if(!CampApproachEnabled||!side&&!otherApproach){refuse(camp,!CampApproachEnabled?"IncompleteRosterAndApproachDisabled":"IncompleteRosterOutsideSideCamp");continue;}
                 var proposed=tripMemory.Camp==camp&&state.Phase==CampTripPhase.Approaching?tripMemory.ApproachPoint:null;
                 if(proposed is null)
                 {var raw=PublicCampApproach.Stand(World(frame.Self.Position),World(definition.Centre));if(raw is null){refuse(camp,"InvalidPublicApproachGeometry");continue;}proposed=Vector(raw.Value);}
@@ -171,7 +175,7 @@ internal static partial class LeashingNativeController
                 if(state.Phase==CampTripPhase.Approaching&&!tripMemory.Inner&&Vector3.Distance(frame.Self.Position,proposed.Value)<=150)
                 {proposed=Vector(PublicCampApproach.Inner(World(proposed.Value),World(definition.Centre)));tripMemory.ApproachPoint=proposed;tripMemory.Inner=true;}
                 int approachCamp=camp;Vector3 point=proposed.Value,centre=definition.Centre;
-                offer(RoamingOptionKind.SideCamp,PhaseOption.SideCamp,ActivityKind.FarmCamp,point,a.Lane,0,1,null,false,()=>
+                offer(side?RoamingOptionKind.SideCamp:RoamingOptionKind.OtherSafeCamp,side?PhaseOption.SideCamp:PhaseOption.OtherSafeCamp,ActivityKind.FarmCamp,point,side?a.Lane:nearestLane,0,1,null,false,()=>
                 {
                     bool starting=trip.Phase==CampTripPhase.Idle;
                     if(starting){tripMemory.AttackMember=0;tripMemory.NativeClearAt=double.NegativeInfinity;}
