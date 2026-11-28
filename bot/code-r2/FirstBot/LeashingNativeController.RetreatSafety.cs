@@ -51,3 +51,41 @@ internal static partial class LeashingNativeController
   return choice;
  }
 }
+internal static partial class LeashingNativeController
+{
+    private static long EscapeStandReplacements;private static readonly Dictionary<uint,float> EscapeStandNextReceipt=new();
+    internal static readonly bool EscapeRealStandEnabled=Environment.GetEnvironmentVariable("N5_ESCAPE_REAL_STAND")=="1";
+    // n7 04:59 jank: a retreat stand at the bot's own position is a standing flee. Replace it with one escape step
+    // toward home and away from the seen threats (plan combatants: admitted, with expected DPS), snapped to nav.
+    private static PositionChoice EnsureEscapeMoves(Actor a,CCitadelPlayerPawn pawn,PositionChoice choice)
+    {
+        Vector3 self=pawn.Position;
+        if(!Bot.Utility.EscapeStandPolicy.NeedsReplacement(self,choice.HasChoice&&choice.Point.HasValue?choice.Point.Value:null,choice.HoldOnly))return choice;
+        Span<(Vector3,float)> threats=stackalloc (Vector3,float)[Math.Min(a.Combatants.Count,64)];int n=0;
+        foreach(var c in a.Combatants)
+        {
+            if(n>=threats.Length)break;
+            if(c.Team==a.Team||!c.Position.HasValue||!c.Dps.TryValue(out float dps))continue;
+            threats[n++]=(c.Position.Value,dps);
+        }
+        var centre=Bot.Utility.EscapeStandPolicy.ThreatCentre(threats[..n]);
+        var raw=Bot.Utility.EscapeStandPolicy.Stand(self,a.Home.HasValue?a.Home.Value:null,centre,a.DangerProfile.EscapeStep);
+        string result;var replaced=choice;
+        if(raw is{} target)
+        {
+            a.Snaps++;var snapped=Nav.GetNearestPoint(target,maxDistance:250,hull:0);
+            var point=snapped is{} s&&!Bot.Utility.EscapeStandPolicy.NeedsReplacement(self,s,false)?s:target;
+            bool ok=snapped is{} s2&&!Bot.Utility.EscapeStandPolicy.NeedsReplacement(self,s2,false);
+            result=ok?"EscapeStepSnapped":"EscapeStepEstimated;NativeRouteUnverified";
+            replaced=new(true,98,PositionEstimate.From(point,ok?SourceId.NativeRouteSample:SourceId.DeveloperPrior,estimated:true),RetreatFallbackScore(a,self,point),false,EstimateStatus.Estimated,HoldOnly:false);
+        }
+        else result="NoDirection_HomeAndThreatUnknown";
+        EscapeStandReplacements++;
+        if(GlobalVars.CurTime>=(EscapeStandNextReceipt.TryGetValue(a.Handle,out var next)?next:0)){EscapeStandNextReceipt[a.Handle]=GlobalVars.CurTime+1;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_ESCAPE_REAL_STAND",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,activity=a.Activity.ToString(),result,
+            originalId=choice.Id,originalHold=choice.HoldOnly,originalDistance=choice.Point.HasValue?Vector3.Distance(self,choice.Point.Value):(float?)null,
+            threats=n,home=a.Home.HasValue,stand=replaced.Point.HasValue?new{replaced.Point.Value.X,replaced.Point.Value.Y,replaced.Point.Value.Z}:null,
+            replacementsTotal=EscapeStandReplacements,scope="retreat stand under the executor minimum travel replaced by one escape step toward home and away from seen threats; receipt at most 1 Hz per actor, replacementsTotal counts all"});}
+        return replaced;
+    }
+}
