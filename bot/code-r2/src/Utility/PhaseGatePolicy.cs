@@ -1,6 +1,6 @@
 using Bot.Contracts;
 namespace Bot.Utility;
-public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2,bool RetainQualifiedRoaming=false,bool Rule6OptionUnlock=false);
+public sealed record PhaseGateProfile(bool Enabled=false,double TransitionSeconds=3,int EndingWalkerCount=2,bool RetainQualifiedRoaming=false,bool Rule6OptionUnlock=false,bool PerSideEnding=false);
 public sealed class PhaseGatePolicy
 {
     private readonly PhaseGateProfile p;private BotSession owner;private bool begun;
@@ -44,9 +44,13 @@ public sealed class PhaseGatePolicy
         var roam=Roaming(o.RoamingRules);
         int fallen=0;bool walkers=o.FallenWalkers.State==KnowledgeState.Known&&Read(o.FallenWalkers,o,out fallen)&&fallen>=0;
         int halfT3=0;bool t3=o.BaseGuardiansAtOrBelowHalf is{State:KnowledgeState.Known} baseGuardians&&Read(baseGuardians,o,out halfT3)&&halfT3>0;
+        // J20 per side (n2 06:49): ATTACK opens on ENEMY structures (two enemy Walkers fallen, or an enemy T3 at half or
+        // lower); the same triggers on OUR structures open the BASE-DEFENCE posture. Either one puts this side in ENDING.
+        var side=p.PerSideEnding&&o.Sides is{} sf?EndingSides(sf,p.EndingWalkerCount):((bool Attack,bool Defence,string Why)?)null;
         if(current==GamePhase.ENDING)reason="EndingSticky";
-        else if(walkers&&fallen>=p.EndingWalkerCount){desired=GamePhase.ENDING;reason="TwoWalkersTotal_DefaultBothTeams";}
-        else if(t3){desired=GamePhase.ENDING;reason="AnyT3AtOrBelowHalfHealth";}
+        else if(side is{} sd&&(sd.Attack||sd.Defence)){desired=GamePhase.ENDING;reason="PerSide:"+sd.Why;}
+        else if(side is null&&walkers&&fallen>=p.EndingWalkerCount){desired=GamePhase.ENDING;reason="TwoWalkersTotal_DefaultBothTeams";}
+        else if(side is null&&t3){desired=GamePhase.ENDING;reason="AnyT3AtOrBelowHalfHealth";}
         else if(current==GamePhase.ROAMING&&p.RetainQualifiedRoaming)reason="QualifiedRoamingSticky;ReturnWaveIsActivity";
         else if(roam.Open==true){desired=GamePhase.ROAMING;reason=roam.Rule;}
         else if(o.ProgressionRoaming&&current==GamePhase.LANING){desired=GamePhase.ROAMING;reason="R6_ProgressionPromoted";}
@@ -67,12 +71,23 @@ public sealed class PhaseGatePolicy
         // n4 roaming tuning, sub-flag (default OFF; n1/USER ruling): rule 6 unlocks rotation options from 15:00 in LANING.
         if(current==GamePhase.LANING&&Read(o.MatchElapsed,o,out clock)&&RoamingTuningPolicy.Rule6OptionUnlock(p.Rule6OptionUnlock,clock.Value))
             unlocked|=Bits(PhaseOption.CatchOtherWave,PhaseOption.Gank,PhaseOption.JoinFight,PhaseOption.SplitPush);
-        if(current==GamePhase.ENDING)unlocked|=Bits(PhaseOption.MidBoss,PhaseOption.BaseAssault);
+        // Per side: the attack options open only with the ATTACK posture (phases narrow the set).
+        if(current==GamePhase.ENDING&&(side is null||side.Value.Attack))unlocked|=Bits(PhaseOption.MidBoss,PhaseOption.BaseAssault);
         ulong eligible=unlocked;
         void Remove(PhaseOption x)=>eligible&=~Bits(x);
         if(o.Safety.State!=PhaseSafetyState.Safe){Remove(PhaseOption.CatchOwnWave);Remove(PhaseOption.CatchOtherWave);Remove(PhaseOption.OtherSafeCamp);}
         if(o.UnspentSouls.State!=KnowledgeState.Known||o.NextItemCost.State!=KnowledgeState.Known||!Read(o.UnspentSouls,o,out int wallet)||!Read(o.NextItemCost,o,out int cost)||cost<800||wallet-(o.UnspentSouls.AbsoluteError.HasValue?o.UnspentSouls.AbsoluteError.Value:0)<cost+(o.NextItemCost.AbsoluteError.HasValue?o.NextItemCost.AbsoluteError.Value:0))Remove(PhaseOption.BuyNextItem);
         if(!o.SinnersConfirmed||!Read(o.OwnHealth,o,out var hp)||!Read(o.SinnerDamage,o,out var loss)||!float.IsFinite(hp.Value)||!float.IsFinite(loss.Value)||loss.Value<0||hp.Value-(o.OwnHealth.AbsoluteError.HasValue?o.OwnHealth.AbsoluteError.Value:0)<=loss.Value+(o.SinnerDamage.AbsoluteError.HasValue?o.SinnerDamage.AbsoluteError.Value:0))Remove(PhaseOption.Sinners);
-        return new(true,current,unlocked,eligible,reason,changed);
+        return new(true,current,unlocked,eligible,reason,changed){AttackOpen=side?.Attack??false,DefenceOpen=side?.Defence??false,SideReason=side?.Why};
     }
+    public static (bool Attack,bool Defence,string Why) EndingSides(EndingSideFacts f,int walkerCount=2)
+    {
+        bool attackWalkers=f.EnemyWalkersFallen>=walkerCount,attack=attackWalkers||f.EnemyT3AtOrBelowHalf;
+        bool defenceWalkers=f.OwnWalkersFallen>=walkerCount,defence=defenceWalkers||f.OwnT3AtOrBelowHalf;
+        string why=(attack?"Attack("+(attackWalkers?"TwoEnemyWalkers":"EnemyT3Half")+")":"")+(attack&&defence?"+":"")+(defence?"Defence("+(defenceWalkers?"TwoOwnWalkers":"OwnT3Half")+")":"");
+        return (attack,defence,why.Length==0?"NoSideTrigger":why);
+    }
+    // F1: a shrine is reachable only through a lane whose enemy Walker is dead and whose enemy T3 is dead or at half.
+    public static bool ShrineRouteOpen(IEnumerable<(int Lane,bool WalkerDead,bool T3AtOrBelowHalf)> enemyLanes)
+        =>enemyLanes.Any(l=>l.WalkerDead&&l.T3AtOrBelowHalf);
 }

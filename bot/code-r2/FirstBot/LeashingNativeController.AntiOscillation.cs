@@ -50,15 +50,23 @@ internal static partial class LeashingNativeController
             var score=a.Options[i].Score;if(!score.TryValue(out float value))continue;
             var id=s.Ids[i];
             var adjustment=s.Guard.Adjust(a.Life,now,id,legacySwitchPaid:i<3,exempt:OscillationExempt(a,id),escape:EscapeChoice(id));
+            // P2 rework (n2 06:49): between the two covered families the switch cost REPLACES the guard's return penalty
+            // (never stacks); every other family keeps the guard unchanged.
+            if(SwitchCostEnabled&&SwitchCovered(id)&&s.Guard.Current is{} held&&SwitchCovered(held)&&held!=id&&adjustment.ReturnPenalty>0)
+                adjustment=adjustment with{Delta=adjustment.Delta+adjustment.ReturnPenalty,ReturnPenalty=0};
             s.Adjustments[i]=adjustment;
             if(adjustment.Delta!=0)a.Options[i]=a.Options[i] with{Score=Estimate.From(value+adjustment.Delta,SourceId.Utility,score.Spread,score.Age,estimated:true)};
         }
         if(SwitchCostEnabled)ApplySwitchCost(a,s);
     }
-    // P2 N5_SWITCH_COST: every non-incumbent option pays the incumbent value it forfeits while going and coming back.
+    // P2 N5_SWITCH_COST (reworked per n2 06:49): only between CatchOwnWave and Escape, a switch pays the incumbent value
+    // it forfeits while going and coming back, INSTEAD of the guard's return penalty.
     internal static readonly bool SwitchCostEnabled=Environment.GetEnvironmentVariable("N5_SWITCH_COST")=="1";
     // P3 N5_FLIP_TERMS: at each flip, the per-option terms of the scored options (diagnostic only).
     internal static readonly bool FlipTermsEnabled=Environment.GetEnvironmentVariable("N5_FLIP_TERMS")=="1";
+    // The two flip families P2 covers (run 113): the own wave (LanePresence / CatchOwnWave) and Escape (RetreatHeal / Escape).
+    private static bool SwitchCovered(ChoiceIdentity id)=>id.Kind is (int)ActivityKind.LanePresence or (int)ActivityKind.RetreatHeal
+        ||id.Option is (int)PhaseOption.CatchOwnWave or (int)PhaseOption.Escape;
     private static System.Numerics.Vector3? OptionDestination(Actor a,int i)
     {
         if(i==0)return a.Scene.LanePoint.Point.HasValue?a.Scene.LanePoint.Point.Value:null;
@@ -77,7 +85,7 @@ internal static partial class LeashingNativeController
         for(int i=0;i<a.PhaseOptionCount&&i<32;i++)
         {
             s.SwitchCosts[i]=0;
-            if(i==inc||OscillationExempt(a,s.Ids[i])||!a.Options[i].Score.TryValue(out float v)||OptionDestination(a,i) is not{} dest)continue;
+            if(i==inc||!SwitchCovered(held)||!SwitchCovered(s.Ids[i])||OscillationExempt(a,s.Ids[i])||!a.Options[i].Score.TryValue(out float v)||OptionDestination(a,i) is not{} dest)continue;
             float cost=Bot.Utility.SwitchCost.Cost(vInc,Bot.Utility.SwitchCost.Seconds(System.Numerics.Vector3.Distance(self,dest)),Bot.Utility.SwitchCost.Seconds(System.Numerics.Vector3.Distance(dest,incStand)));
             if(cost<=0)continue;
             s.SwitchCosts[i]=cost;var score=a.Options[i].Score;
