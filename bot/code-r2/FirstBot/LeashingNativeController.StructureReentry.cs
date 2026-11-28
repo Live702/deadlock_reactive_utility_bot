@@ -2,14 +2,14 @@ using Bot.Utility;
 using DeadworksManaged.Api;
 using MetaBot.Model;
 using System.Numerics;
-// A4a: tower re-entry gate wiring. Under N5_ANTI_OSCILLATION=1.
+// A4a: tower re-entry gate wiring. Under N5_ANTI_OSCILLATION=1 AND N5_TOWER_REENTRY=1 (real flag, default OFF).
 internal static partial class LeashingNativeController
 {
     private sealed class ReentryState {internal readonly StructureReentryGate Gate=new();internal uint Life;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,ReentryState> ReentryStates=new();
     private static StructureReentryGate? ReentryGate(Actor a)
     {
-        if(!AntiOscillationEnabled)return null;
+        if(!AntiOscillationEnabled||!TowerReentryEnabled)return null;
         var s=ReentryStates.GetValue(a,_=>new());if(s.Life!=a.Life){s.Life=a.Life;s.Gate.Clear();}
         return s.Gate;
     }

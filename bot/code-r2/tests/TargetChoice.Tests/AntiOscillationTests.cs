@@ -181,3 +181,9 @@ public class EmergencyExemptTests
  [InlineData(false,true,.9f,true)][InlineData(false,false,.1f,false)][InlineData(true,false,null,false)]
  public void HotStoveExemptsOnlyOnARealHpEmergency(bool hot,bool windup,float? hp,bool expected)=>Assert.Equal(expected,OscillationGuard.EmergencyExempt(hot,windup,hp));
 }
+public class EmergencyTimeToDeathTests
+{
+ [Theory][InlineData(.8f,.5f,true)][InlineData(.8f,.39f,false)][InlineData(.6f,.31f,true)][InlineData(.6f,0f,false)][InlineData(.6f,null,false)][InlineData(.6f,float.NaN,false)]
+ public void HotStoveExemptsWhenTimeToDeathIsUnderTwoSeconds(float hp,float? rate,bool expected)=>Assert.Equal(expected,OscillationGuard.EmergencyExempt(true,false,hp,rate));
+ [Fact] public void TimeToDeathNeedsHotStove()=>Assert.False(OscillationGuard.EmergencyExempt(false,false,.5f,2f));
+}

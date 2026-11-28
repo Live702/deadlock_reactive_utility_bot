@@ -39,8 +39,11 @@ public sealed class OscillationGuard
     // n2 16.02.39 required: at or below the retreat floor (30%) RetreatHeal keeps its exemption.
     // A4b (run 95: hot-stove tripped on tower bursts and switched the guard off): hot-stove alone exempts a
     // frame only on a real HP emergency (<= the 30% retreat floor); a Walker windup always does.
-    public static bool EmergencyExempt(bool hotStove,bool walkerWindup,float? healthFraction)
-        =>walkerWindup||hotStove&&healthFraction is{} hp&&float.IsFinite(hp)&&hp<=SustainedRetreatPolicy.HealthFloor;
+    // n2 17:57: also a real emergency when projected time-to-death (HP fraction / damage fraction per second) is under 2 s.
+    public const float EmergencyTimeToDeathSeconds=2;
+    public static bool EmergencyExempt(bool hotStove,bool walkerWindup,float? healthFraction,float? damageFractionPerSecond=null)
+        =>walkerWindup||hotStove&&healthFraction is{} hp&&float.IsFinite(hp)&&(hp<=SustainedRetreatPolicy.HealthFloor
+            ||damageFractionPerSecond is{} rate&&float.IsFinite(rate)&&rate>0&&hp/rate<EmergencyTimeToDeathSeconds);
     public static bool LowHealthRetreatExempt(bool retreatHeal,float? healthFraction)
         =>retreatHeal&&healthFraction is{} hp&&float.IsFinite(hp)&&hp<=SustainedRetreatPolicy.HealthFloor;
     public OscillationGuard(OscillationProfile? profile=null){p=profile??new();p.Validate();}
