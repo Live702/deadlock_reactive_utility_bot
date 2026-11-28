@@ -28,6 +28,15 @@ internal static partial class LeashingNativeController
         uint handle=victim.EntityHandle;
         memory.Victims[handle]=memory.Victims.TryGetValue(handle,out var old)&&now-old.Last<=OwnDamageMemorySeconds?(old.First,now,old.Dealt+d.HealthLost):(now,now,d.HealthLost);
     }
+    // n8 06:23 aggro rule input: did this owned hero damage an enemy HERO in the last `seconds` (own damage events only).
+    internal static bool HitEnemyHeroWithin(CCitadelPlayerPawn pawn,double seconds)
+    {
+        if(!Actors.TryGetValue(pawn.EntityHandle,out var a)||!OwnDamage.TryGetValue(a,out var memory)||memory.Life!=a.Life)return false;
+        double now=GlobalVars.CurTime;
+        foreach(var (victim,rec) in memory.Victims)
+            if(now-rec.Last<=seconds&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(victim) is{IsValid:true} hero&&hero.TeamNum!=pawn.TeamNum)return true;
+        return false;
+    }
     private static bool DamagedRecently(Actor a,uint handle,double seconds,out (double First,double Last,float Dealt) record)
     {
         record=default;

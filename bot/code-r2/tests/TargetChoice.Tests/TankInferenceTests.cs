@@ -19,4 +19,14 @@ public class TankInferenceTests
   Assert.False(TankInference.Tanked(Tower,1300,Self,[new(float.NaN,0,0),new(1000,0,0)]));
   Assert.False(TankInference.Tanked(Tower,1300,Self,[]));
  }
+ [Fact] public void NativeNpcRangeAndAggroRule()
+ {
+  Assert.Equal(700,TankInference.NpcAcquireRange("guardian"));Assert.Equal(1417.32f,TankInference.NpcAcquireRange("walker"),2);
+  Assert.Equal(700,TankInference.NpcAcquireRange(null));
+  // Troopers 700-1300 from a Guardian are NOT being shot by it (n8): not tanked at the native 700.
+  Assert.False(TankInference.Tanked(Tower,TankInference.NpcAcquireRange("guardian"),Self,[new(900,0,0),new(1000,0,0)]));
+  Assert.True(TankInference.Tanked(Tower,TankInference.NpcAcquireRange("guardian"),Self,[new(500,0,0),new(650,0,0)]));
+  Assert.True(TankInference.AggroOnUsPossible(true,1300));Assert.False(TankInference.AggroOnUsPossible(true,1400));
+  Assert.False(TankInference.AggroOnUsPossible(false,500));Assert.False(TankInference.AggroOnUsPossible(true,float.NaN));
+ }
 }
