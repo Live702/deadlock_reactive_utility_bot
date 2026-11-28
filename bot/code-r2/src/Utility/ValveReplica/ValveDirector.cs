@@ -10,22 +10,29 @@ public static class ValveDirectorData
     // 6882 ConVar defaults (cv2.py).
     public const float BaseThreatDistance=3000,IdolCareDistance=4500,LaneMinDuration=10,LateGameTimeMinutes=18,RespawnWindow=10,ZiplineMin=.1f,ZiplineStable=.4f;
     public const float ChangeLaneKeepSeconds=40;     // ChangeLane 0x807260 literal (lane_min_duration 10 is read elsewhere)
-    public const float LateGameMultiplier=360;       // observed: minutes x 360, not x 60 (spec 9 step 1; units as observed)
+    public const float LateGameMultiplier=360;       // n8 13:48 RE-READ: CONFIRMED literal 360.0 against game seconds: late = 6480 s (108 min), in practice NEVER. A Valve
+    // unit bug (60 intended). The faithful replica keeps 360; "use 60" is a candidate improvement only.
     public const float ObjectiveNotifySeconds=20;
 }
 
-// FRONT writer (0x84d880), per active lane and team. C1 (the r divisor ConVar behind 0x183cec320) and C2 (the offset ConVar
-// behind 0x183c9a490) are unnamed: the host passes them (calibrate on reference run 135).
+// FRONT writer (0x84d880), per active lane and team (coverage element 6: DECODED as of n8 13:48).
 public static class ValveDirectorFront
 {
     public readonly record struct Result(Vector3 Front,Vector3 P0,float R,bool NodeBehind);
     // structure: the next lane structure for (lane, team) from 0x829470, or null -> the team's base point.
     // objective: the lane objective point from 0x82e4e0. nearestNode: the nearest lane-path node to P0 for the team.
-    public static Result Compute(Vector3? structure,Vector3 basePoint,Vector3 objective,float gameTime,float c1,float c2,Func<Vector3,Vector3> nearestNode)
+    // n8 13:48 (spec 9 RESOLVED): C1 = citadel_trooper_laning_gold_rules_end_time = 8 (minutes); r = floor(match minutes) / 8,
+    // clamped to 1: the front walks from our structure to the lane objective over the 8-minute laning phase in whole-minute
+    // steps. C2 = citadel_bot_safety_distance_behind_ally_creeps = 5, used WITHOUT the metre factor (a 5 x r unit pull-back).
+    public const float C1LaningEndMinutes=8,C2PullbackUnits=5;
+    public static float R(float gameTimeSeconds)=>float.IsFinite(gameTimeSeconds)&&gameTimeSeconds>0?MathF.Min(MathF.Floor(gameTimeSeconds/60)/C1LaningEndMinutes,1):0;
+    public static Result Compute(Vector3? structure,Vector3 basePoint,Vector3 objective,float gameTimeSeconds,Func<Vector3,Vector3> nearestNode)
+        =>ComputeWith(structure,basePoint,objective,R(gameTimeSeconds),C2PullbackUnits,nearestNode);
+    public static Result ComputeWith(Vector3? structure,Vector3 basePoint,Vector3 objective,float r,float c2,Func<Vector3,Vector3> nearestNode)
     {
         var s=structure??basePoint;var dv=objective-s;
         var d=dv.LengthSquared()>0?Vector3.Normalize(dv):Vector3.Zero;
-        float r=c1>0&&float.IsFinite(gameTime)?Math.Clamp(gameTime/c1,0,1):0;     // clamped to 1 where used as a blend
+        r=Math.Clamp(r,0,1);
         var p0=s-d*c2*r;
         var node=nearestNode(p0);
         bool behind=Vector3.Dot(node-p0,d)<=0;

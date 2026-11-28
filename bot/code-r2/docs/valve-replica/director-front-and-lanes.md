@@ -6,12 +6,14 @@ Code: `src/Utility/ValveReplica/ValveDirector.cs`. Tests: `tests/TargetChoice.Te
 
 | Element | Code | Tests |
 |---|---|---|
-| FRONT (0x84d880): S = the next lane structure, else the base; d = normalise(O − S); r = clamp(t / C1, 0, 1); P0 = S − d × C2 × r. If the nearest node is behind P0, front = P0; else (1 − r) × P0 + r × O. | `ValveDirectorFront.Compute` | 7 tests, including the feed into the spec 3 stand |
+| FRONT (0x84d880), DECODED 13:48: S = the next lane structure, else the base; d = normalise(O − S); r = floor(match minutes) / 8, clamped to 1 (C1 = the laning end time, 8); P0 = S − d × 5 × r (C2 = 5 u, no metre factor). If the nearest node is behind P0, front = P0; else (1 − r) × P0 + r × O. | `ValveDirectorFront.Compute` | 7 tests, including the feed into the spec 3 stand |
 | Objective planner (0x817090), steps 1-5: late game = minutes × 360 (as observed); F and not late gives defend_lane; no own structures gives attack_t1; no enemy structures, zip < 0.4 and the predicate gives defend_zipline; otherwise the lane manager decides | `ValveObjectivePlanner` | 5 tests |
 | Pre-pass (0x865b30): a forced lane beats training, which beats the assigned lane, then an inactive lane is replaced, then the manager runs. The change is stamped; the notify timer is 20 s. | `ValveLaneAssigner.PrePass` | 5 tests |
 | ChangeLane (0x807260): keep the current lane if it changed less than 40 s ago | `ValveLaneAssigner.ChangeLane` | 1 test |
 | Base threat (0x807ad0): within 3,000 u of our base; the bot count excludes self and counts heroes respawning within 10 s | `ValveDirectorHelpers` | 2 tests |
 | Director ConVar defaults and the objective names 0-8 | `ValveDirectorData`, `ValveLaneObjective` | 1 test |
+
+**Faithful quirk:** late game = minutes × 360 is CONFIRMED (n8 13:48). That is 6,480 s, so it never fires in practice. "Use 60" is a candidate improvement only.
 
 **Inferences:**
 - When the node is behind P0, the front's height is the structure's.
@@ -19,7 +21,6 @@ Code: `src/Utility/ValveReplica/ValveDirector.cs`. Tests: `tests/TargetChoice.Te
 - The base threat is measured 2-D.
 
 **Host-supplied** (not decoded or unnamed):
-- C1 and C2: calibrate them on reference run 135;
 - the structure (`0x829470`) and the objective point (`0x82e4e0`);
 - the nearest-node query;
 - flag F;
