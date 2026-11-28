@@ -1,0 +1,48 @@
+using Bot.Utility;
+using Xunit;
+// N5_NATIVE_BRAIN_OBSERVE: the sampler's cadence, and a source proof that the observer issues NO command.
+public class NativeBrainObserveTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ static string Src()=>File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+ static string Code(){var lines=Src().Split('\n').Select(l=>{int c=l.IndexOf("//",StringComparison.Ordinal);return c<0?l:l[..c];});var s=string.Join("\n",lines);
+  int i;while((i=s.IndexOf("scope=\"",StringComparison.Ordinal))>=0){int e=s.IndexOf('"',i+7);s=s[..i]+s[(e+1)..];}return s;}
+ [Theory]
+ [InlineData("DIRECTION_COMMAND")][InlineData("MoveTo")][InlineData("ApplyMovement")][InlineData("SetMoveInput")][InlineData("UTILITY_WINNER")]
+ [InlineData("SetEnemy")][InlineData("SetSchedule")][InlineData("UserCmd")][InlineData("Buttons")][InlineData("Leashing")][InlineData("ExecuteCommand")]
+ [InlineData("ServerCommand")][InlineData("Teleport")][InlineData("BotOwnership.Register")]
+ public void TheObserverIssuesNoCommandAndNoWrite(string forbidden)=>Assert.DoesNotContain(forbidden,Code());
+ [Fact] public void OnlyAssignmentsAreToLocals()
+ {
+  // Every "x=" / "x.y=" in executable code targets a local or an anonymous-row field, never a native object.
+  foreach(var bad in new[]{"pawn.","brain.","schema.","state.","Controller."})
+   foreach(var line in Code().Split('\n'))
+   {int at=line.IndexOf(bad,StringComparison.Ordinal);while(at>=0){int end=line.IndexOfAny(new[]{';',',',')','}','?','!','&','|','('},at+bad.Length);string seg=end<0?line[at..]:line[at..end];
+    Assert.False(System.Text.RegularExpressions.Regex.IsMatch(seg,@"^[A-Za-z_.]+\s*=[^=]"),"write to native state: "+seg);at=line.IndexOf(bad,at+1,StringComparison.Ordinal);}}
+ }
+ [Fact] public void EmitsTheComparatorFieldNamesUnderItsMarker()
+ {
+  var s=Src();Assert.Contains("\"N5_NATIVE_BRAIN_OBSERVE\"",s);
+  foreach(var f in new[]{"actor=handle","life,","tick,","team=","lane=","schedule,","task,","enemy,"})Assert.Contains(f,s);
+ }
+ [Fact] public void DefaultOff()=>Assert.Contains("Environment.GetEnvironmentVariable(\"N5_NATIVE_BRAIN_OBSERVE\")==\"1\"",Src());
+ [Fact] public void FirstRowThenCoalescedUntilHeartbeat()
+ {
+  var s=new NativeBrainObserveSampler();var k=new NativeBrainObserveKey(1,"SCHED_BOT_PUSH_LANE",0,null);
+  Assert.True(s.ShouldEmit(7,100,k,out var ch,out _));Assert.True(ch);
+  Assert.False(s.ShouldEmit(7,120,k,out _,out _));Assert.False(s.ShouldEmit(7,163,k,out _,out _));
+  Assert.True(s.ShouldEmit(7,164,k,out ch,out long c));Assert.False(ch);Assert.Equal(2,c);   // heartbeat, 2 coalesced
+ }
+ [Theory]
+ [InlineData("SCHED_BOT_ATTACK_ENEMY",0,null)][InlineData("SCHED_BOT_PUSH_LANE",1,null)][InlineData("SCHED_BOT_PUSH_LANE",0,42u)]
+ public void AnyScheduleTaskOrEnemyChangeEmitsImmediately(string schedule,int task,uint? enemy)
+ {
+  var s=new NativeBrainObserveSampler();s.ShouldEmit(7,100,new(1,"SCHED_BOT_PUSH_LANE",0,null),out _,out _);
+  Assert.True(s.ShouldEmit(7,101,new(1,schedule,task,enemy),out var ch,out _));Assert.True(ch);
+ }
+ [Fact] public void LifeCountsRespawnsPerHandle()
+ {
+  var s=new NativeBrainObserveSampler();
+  Assert.Equal(1u,s.Life(7,true));Assert.Equal(1u,s.Life(7,false));Assert.Equal(2u,s.Life(7,true));Assert.Equal(0u,s.Life(9,false));Assert.Equal(1u,s.Life(9,true));
+ }
+}
