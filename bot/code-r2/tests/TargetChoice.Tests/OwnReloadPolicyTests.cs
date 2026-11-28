@@ -29,6 +29,6 @@ public class OwnReloadPolicyTests
  {
   Assert.Contains("Environment.GetEnvironmentVariable(\"N5_OWN_RELOAD\")==\"1\"",Source("LeashingNativeController.OwnReload.cs"));
   Assert.Contains("if(!OwnReloadEnabled)return 0;",Source("LeashingNativeController.OwnReload.cs"));
-  Assert.Contains("ulong buttons=movement|(fire?(ulong)InputButton.Attack:0)|reload;",Source("LeashingNativeController.cs"));
+  Assert.Contains("ulong buttons=movement|(fire?(ulong)InputButton.Attack:0)|reload|locket;",Source("LeashingNativeController.cs"));
  }
 }

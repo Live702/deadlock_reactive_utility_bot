@@ -490,7 +490,8 @@ internal static partial class LeashingNativeController
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
         bool fire=!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
         ulong reload=OwnReload(a,pawn,intent.FireRequested&&!LeashAiGuard.Stopped,ref fire);
-        ulong buttons=movement|(fire?(ulong)InputButton.Attack:0)|reload;
+        ulong locket=OwnLocketCast(a,pawn);   // N5_LOCKET_CAST: a fresh press on the press tick only
+        ulong buttons=movement|(fire?(ulong)InputButton.Attack:0)|reload|locket;
         b.ButtonsPb.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;b.ButtonsPb.Buttonstate3=0;
         if(holdDelivered)ZeroHoldTranslation(cmd);
         // Cached planning range is a diagnostic proposal ONLY. Every Attack still
