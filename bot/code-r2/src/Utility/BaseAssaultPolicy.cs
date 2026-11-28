@@ -33,9 +33,9 @@ public static class BaseAssaultPolicy
     public const int ShrinesRequired=2,BlockingDefenders=2,PitDefendersWanted=2;
     public const string ShrinesFirst="ShrinesBeforePatron",StepOff="StepOffPlinthForCurseWave",ExitPit="ExitPitForCurseWave",
         OntoPlinth="MoveOntoShrinePlinth",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved",
-        EscortWave="EscortWaveIntoBaseBackdoorProtected",AwaitWave="AwaitWaveBackdoorProtected";
+        BackdoorMitigated="BackdoorMitigated65";
     // H-owned destinations bypass the wave staging (they are not lane approaches).
-    public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth or EscortWave;
+    public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth;
     // H8 (n2 19:17 GO; USER one-formula rule): an ENDING candidate to escort our own wave toward the enemy base.
     // It EXISTS only while the Patron is backdoor-blocked and only for a lane whose own wave is on the enemy half;
     // it is SCORED only by the shared formula, basis = the blocked objective's value. No flat bonus.
@@ -44,8 +44,6 @@ public static class BaseAssaultPolicy
     public static float EscortScore(float blockedObjectiveValue,double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(blockedObjectiveValue,1,travelSeconds,risk,healthFraction);
     public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
     {if(troopers is null)return 0;int n=0;foreach(var t in troopers)if(Horizontal(t,target)<=range)n++;return n;}
-    private static WorldPoint? Nearest(WorldPoint[]? troopers,WorldPoint target)
-    {WorldPoint? best=null;float d=float.PositiveInfinity;if(troopers!=null)foreach(var t in troopers){float x=Horizontal(t,target);if(x<d){d=x;best=t;}}return best;}
     public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f)
     {
         if(!c.Available||!Finite(self)||!Finite(target.Position))return c;
@@ -56,9 +54,6 @@ public static class BaseAssaultPolicy
         if(f.CurseWave&&(patron||shrine)&&Distance(self,target.Position)<=CurseExitDistance)
             return c with{Action=EndingAction.Approach,Destination=Away(target.Position,self,CurseExitDistance),Focus=default,RequestFire=false,
                 Score=c.Score+EvadeBonus,Reason=patron?ExitPit:StepOff};
-        // H5 (run 95: 0 own shrine damage; every sighting Damageable=false): shrines name backdoorprotectiontrigger
-        // (n8 entity dump), so without our troopers they are protected like the Patron: escort the wave in first.
-        if(shrine&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)return Escort(c,f,target);
         if(shrine&&Horizontal(self,target.Position)>PlinthRadius)
             return c with{Action=EndingAction.Approach,Destination=target.Position,Focus=default,RequestFire=false,Reason=OntoPlinth};
         // H3, native gate (n8): in phase 2 (PatronPit) >=2 qualified defenders zero Patron damage and 1 halves it.
@@ -66,15 +61,12 @@ public static class BaseAssaultPolicy
         if(target.Kind==EndingObjectiveKind.PatronPit&&f.PitDefenders>=1&&f.PitDefender.HasValue)
             return c with{Action=EndingAction.Attack,Focus=f.PitDefender,RequestFire=f.PitDefenderInRange,Score=c.Score+DefenderFocusBonus,
                 Reason=f.PitDefenders>=BlockingDefenders?FocusDefenders:FocusHalvingDefender};
-        // H4 backdoor: no own trooper near the Patron -> escort the nearest own trooper in instead of firing.
-        if(patron&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)return Escort(c,f,target);
+        // H9 (n8 20:06): the backdoor is 65% damage MITIGATION from players while no enemy (our) trooper is within
+        // ~1,575 u, not a block. Without our wave the attack keeps its fire and loses value; escorting the wave in
+        // is a separate shared-formula candidate (N5_ENDING_WAVE_ESCORT), never a gate here.
+        if((patron||shrine)&&TroopersWithin(f.FriendlyTroopers,target.Position,BackdoorRange)==0)
+            return c with{Score=c.Score-BackdoorPatronPenalty,Reason=BackdoorMitigated};
         return c;
-    }
-    private static EndingCandidate Escort(in EndingCandidate c,in BaseAssaultFacts f,in EndingObjective target)
-    {
-        var escort=Nearest(f.FriendlyTroopers,target.Position);
-        return c with{Action=EndingAction.Approach,Destination=escort??c.Destination,Focus=default,RequestFire=false,
-            Score=c.Score-BackdoorPatronPenalty,Reason=escort.HasValue?EscortWave:AwaitWave};
     }
     // Defenders: keep two bots in our Patron's pit. alliesInPit counts allies (self included when
     // in the pit); rank is self's 0-based order by distance among allies outside the pit.
