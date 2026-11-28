@@ -24,6 +24,7 @@ internal static partial class LeashingNativeController
     // n4: E escape credit scaled to real threat (n2 20:12 condition a). Default OFF; OFF keeps the reviewed E credit.
     internal static readonly bool DangerRealThreatEnabled=Environment.GetEnvironmentVariable("N5_DANGER_REAL_THREAT")=="1";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_LEASHING_SLICE")=="1";
+    internal static readonly bool LaneTowerEdgeEnabled=Environment.GetEnvironmentVariable("N5_LANE_TOWER_EDGE")=="1";
     private const int ActivityTraceTermCount=LeashActivityScoring.TermCount+3; // Incoming structure damage and seen wind-up responses.
     private sealed class Actor
     {
@@ -40,6 +41,7 @@ internal static partial class LeashingNativeController
         internal readonly Dictionary<uint,int> RoamingProducerRanks=new(12);
         internal readonly List<CBaseEntity> Candidates=new(256);internal readonly List<Combatant> Combatants=new(256);internal readonly List<LeashTarget> Targets=new(64);
         internal readonly List<LaneStructure> RetreatStructures=[];internal readonly List<uint> RetreatSelfAggro=[];internal float NextRetreatSafetyReceipt;
+        internal float NextLaneEdgeReceipt;
         internal readonly Vector3[] Proposals=new Vector3[8];internal readonly PositionCandidate[] Positions=new PositionCandidate[10];internal readonly PositionScore[] PositionTrace=new PositionScore[10];internal int PositionCount=9; // slot 9: N5_GUARDIAN_RAISED_STAND only
         internal readonly float[] ActivityTerms=new float[32*ActivityTraceTermCount]; // schema IDs1001..1009
         internal readonly uint[] ActivityApproximate=new uint[32];
@@ -271,6 +273,21 @@ internal static partial class LeashingNativeController
         PositionEstimate reference=behind.HasValue?behind:PositionAttractors.BehindGuardian(lane,a.Team,a.OwnGuardian,K(standoff));
         if(!reference.HasValue)reference=a.Scene.Self;
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
+        // N5_LANE_TOWER_EDGE: stand at the edge of an untanked enemy tower's range, never inside it (one tank fact).
+        if(LaneTowerEdgeEnabled&&behind.HasValue&&progress.TryValue(out float rawProgress))
+        {
+            Span<(Vector3,bool,bool)> towers=stackalloc (Vector3,bool,bool)[Math.Min(a.StructureHazards.Count,16)];int tn=0;
+            foreach(var hz in a.StructureHazards){if(tn>=towers.Length)break;towers[tn++]=(hz.Position,hz.Walker,hz.Tanked);}
+            float clamped=Bot.Utility.LaneTowerEdge.Clamp(rawProgress,x=>lane.AtProgress(x,a.Team),towers[..tn]);
+            if(clamped<rawProgress)
+            {
+                var edge=lane.AtProgress(clamped,a.Team);if(a.Wave.HasValue)edge.Z=a.Wave.Value.Z;
+                reference=PositionEstimate.From(edge,SourceId.Assessment,estimated:true);progress=Estimate.From(clamped,SourceId.Assessment);
+                if(GlobalVars.CurTime>=a.NextLaneEdgeReceipt){a.NextLaneEdgeReceipt=GlobalVars.CurTime+1;
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_LANE_TOWER_EDGE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,lane=a.Lane,rawProgress,clamped,moved=rawProgress-clamped,
+                        towers=tn,edge=new{edge.X,edge.Y,edge.Z},scope="lane reference moved back to the edge of an untanked enemy tower's player range + 100 u (one tank fact)"});}
+            }
+        }
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
         AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);
         PerfStages.Mark(PerfStages.Stage.HotStoveFields,ref perf);
