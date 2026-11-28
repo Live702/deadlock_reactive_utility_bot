@@ -103,6 +103,8 @@ internal static partial class LeashingNativeController
             frame.AdmittedEntities.Any(x=>x.Kind=="EnemyHero"&&x.Alive==true&&own.Any(s=>Vector3.Distance(x.Position,s.Position)<=RangeOf(s)));
     }
 
+    // (e) MVP audit (n1 05:10): pick the defended structure by USER's peel order (base > Walker > T3 > Guardian). Default OFF.
+    internal static readonly bool PeelOrderEnabled=Environment.GetEnvironmentVariable("N5_PEEL_ORDER")=="1";
     static void CollectLaningPlayCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
         if(!LaningPlayEnabled)return;
@@ -122,7 +124,7 @@ internal static partial class LeashingNativeController
             EvidenceJournalWorker.EnqueueDiagnostic("N5_LANING_DEFEND",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,structure=s.Handle,role=s.StructureRole,distance,structureHealth=s.VisibleHealthFraction,
                 attackers=attackers.Select(t=>new{t.Handle,t.Hero,t.DpsOnStructure,t.Health,priority=LaningPlayPolicy.Priority(t,a.Dps)}),assessed.Eligible,assessed.Score,assessed.Focus,assessed.IncomingDps,assessed.Reason,
                 scope="attackers ESTIMATED by reach and declared DPS priors; native attack target not admitted"});
-            if(assessed.Eligible&&assessed.Score>best.Score){best=assessed;bestStructure=s;baseKind=kind==SafePositionKind.BaseStructure;}
+            if(assessed.Eligible&&(PeelOrderEnabled?Bot.Utility.ChooserPriority.DefendBetter(s.StructureRole,assessed.Score,bestStructure?.StructureRole,best.Score,bestStructure is not null):assessed.Score>best.Score)){best=assessed;bestStructure=s;baseKind=kind==SafePositionKind.BaseStructure;}
         }
         if(bestStructure is{} target)
         {
