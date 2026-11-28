@@ -3,7 +3,7 @@ namespace Bot.Utility.ValveReplica;
 // Offline replay HOSTING (n1 14:4x): facts the live shadow assumes, computed from recorded snapshots with the replica's own
 // rules, so the replay scores Valve's ladder on hosted inputs instead of assumptions.
 //   LaneGoal (rules 16/18): ValveDirectorFront (spec 9) for both teams -> ValveLaneGoal (spec 3) from the pawn.
-//   DefendBase (rule 10): an alive enemy within 2000 u (2-D) of our base point (Valve's omniscient read).
+//   DefendBase (rule 10): n6's ValveDefendDispatcher (threats < 2000 u of our base, k nearest responders), omniscient.
 // INTERPRETED inputs (no native read offline), each marked:
 //   lane path nodes = the recorded lane centerlines (config/lane-selected.json), ordered from team 2's base;
 //   a structure's lane = the nearest centerline (2-D); lane structures = guardian, walker, barrack;
