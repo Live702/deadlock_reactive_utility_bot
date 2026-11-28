@@ -66,7 +66,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal float EndingNarrowReceiptAt;internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal PhaseOffer? LastPhaseOffer;internal uint LastPhaseLife;internal float LastPhaseSeenAt=-1000,LastPhaseScore;internal float NextOpenSetReceipt;internal int OpenSetGraces,EscapeZeroRemoved;internal bool LastPhaseGraced;internal float PressureRealPlanReceiptAt;internal readonly Dictionary<uint,(Vector3 Position,Bot.Perception.TowerDamageLimit Limit)> TowerFireLimits=new();internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal PhaseOffer? LastPhaseOffer;internal uint LastPhaseLife;internal float LastPhaseSeenAt=-1000,LastPhaseScore;internal float NextOpenSetReceipt;internal int OpenSetGraces,EscapeZeroRemoved;internal bool LastPhaseGraced;internal float PressureRealPlanReceiptAt,SwitchCostReceiptAt;internal readonly Dictionary<uint,(Vector3 Position,Bot.Perception.TowerDamageLimit Limit)> TowerFireLimits=new();internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -385,6 +385,7 @@ internal static partial class LeashingNativeController
         ApplyEndingNarrow(a); // N5_ENDING_NARROW: ENDING with a base structure attackable closes camps / other waves
         ApplyPressureRealPlan(a); // N5_PRESSURE_REAL_PLAN: the targeted tower plan carries the one pressure value
         ApplyAntiOscillation(a);ApplyKillPreference(a);
+        ApplySwitchCostPriced(a); // N5_SWITCH_COST_PRICED: challengers pay the real switch time (n2 GO 10:47)
         ApplyFightHoldFloor(a); // N5_FIGHT_HOLD: LAST score adjustment before Select (run 116: 0 lifts when applied before anti-oscillation)
         ApplyOpenSetHold(a); // N5_OPEN_SET_HOLD: incumbent grace + Escape needs value > 0
         ApplyTowerWindowHold(a); // N5_TOWER_WINDOW_HOLD: after the grace, so a re-added window plan is lifted too
