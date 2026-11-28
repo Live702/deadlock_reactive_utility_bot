@@ -80,6 +80,31 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         catch{} // a read failure must never affect the game
     }
+    static readonly EAbilitySlot[] Signature={EAbilitySlot.Signature1,EAbilitySlot.Signature2,EAbilitySlot.Signature3,EAbilitySlot.Signature4};
+    static void AbilityInputs(uint handle,uint life,int tick,CCitadelPlayerPawn pawn,uint? enemy,string? schedule,int? task)
+    {
+        try
+        {
+            var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
+            bool? enemyIsPlayer=e is null?null:CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null;
+            float? enemyDistance=e is{IsValid:true}?System.Numerics.Vector3.Distance(pawn.Position,e.Position):null;
+            var component=pawn.AbilityComponent;
+            var slots=Signature.Select(slot=>
+            {
+                var a=component?.GetAbilityBySlot(slot);
+                if(a is not{IsValid:true})return (object)new{slot=(int)slot,slotName=slot.ToString(),present=false};
+                float? range=null;try{if((a.Schema as Schema.CCitadelBaseAbility)?.VData is{} v&&v.m_mapAbilityProperties.Keys.Contains(AbilityProperties.AbilityCastRange))range=v.m_mapAbilityProperties[AbilityProperties.AbilityCastRange].InGameUnits;}catch{}
+                bool ready=a.IsUnlocked&&!a.IsOnCooldown&&!a.IsChanneling&&(a.MaxCharges<=0||a.RemainingCharges>0);
+                return new{slot=(int)slot,slotName=slot.ToString(),present=true,ability=a.AbilityName,ready,unlocked=a.IsUnlocked,onCooldown=a.IsOnCooldown,
+                    channeling=a.IsChanneling,charges=a.RemainingCharges,maxCharges=a.MaxCharges,range,inRange=range is{} r&&enemyDistance is{} dd&&r>0?dd<=r:(bool?)null};
+            }).ToArray();
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="ability-inputs",actor=handle,life,tick,time=GlobalVars.CurTime,
+                schedule,task,taskName=TaskName(schedule,task),enemy,enemyIsPlayer,enemyDistance,slots,
+                rangeSource="ability VData AbilityCastRange base value (before upgrades / items)",observeOnly=true,policyInput=false,commands=0,
+                scope="OBSERVE-ONLY ability chooser INPUTS at native USE_ABILITY start; pairs with ability-cast rows"});
+        }
+        catch{} // a read failure must never affect the game
+    }
     private void Observe(uint handle,int tick)
     {
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
@@ -107,6 +132,9 @@ public sealed class NativeBrainObserver : N5PluginBase
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
         bool reselect=_sampler.Reselected(handle,life,schedule,task);   // Valve re-selected: the ONLY instants the replica pick is scored
+        // ABILITY CHOOSER INPUTS (n1/n8 15:11): at the START of a native USE_ABILITY (its re-selection instant), one row with
+        // what the chooser could see: the enemy kind and distance, and per signature slot whether it is ready plus its range.
+        if(reselect&&schedule=="SCHED_BOT_USE_ABILITY")AbilityInputs(handle,life,tick,pawn,enemy,schedule,task);
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         var p=pawn.Position;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
