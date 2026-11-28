@@ -15,12 +15,13 @@ internal static partial class LeashingNativeController
 {
     internal static readonly bool KillConfirmChaseEnabled=Environment.GetEnvironmentVariable("N5_KILL_CONFIRM_CHASE")=="1";
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,KillConfirmChase> KillChases=new();
+    internal static readonly bool ChaseLastSeenEnabled=Environment.GetEnvironmentVariable("N5_CHASE_LAST_SEEN")=="1";
     private const int KillChaseCandidateId=950;
     static void CollectKillConfirmChase(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
         if(!KillConfirmChaseEnabled||!PhaseGateEnabled||a.PhaseDecision is null)return;
         if(!a.Scene.Health.TryValue(out float hp)||!a.Scene.MaximumHealth.TryValue(out float max)||max<=0)return;
-        var chase=KillChases.GetValue(a,_=>new());var self=frame.Self.Position;double now=frame.Time;
+        var chase=KillChases.GetValue(a,_=>new(){LostLimit=ChaseLastSeenEnabled?KillConfirmChase.LastSeenLostSeconds:KillConfirmChase.LostSeconds});var self=frame.Self.Position;double now=frame.Time;
         var seen=new List<KillConfirmSighting>(5);
         foreach(var e in frame.AdmittedEntities)
         {
@@ -50,7 +51,7 @@ internal static partial class LeashingNativeController
             =>EvidenceJournalWorker.EnqueueDiagnostic("N5_KILL_CONFIRM_CHASE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,what,target=handle,end=reason.ToString(),
                 value=v,danger=d,healthCost=h,score=v-d-h,started=chase.StartedAt,lastSeen=chase.LastSeenAt,unseenFor=now-chase.LastSeenAt,
                 estimate=new{chase.LastEstimate.Value,chase.LastEstimate.Souls,chase.LastEstimate.Health,chase.LastEstimate.HealthSeen,chase.LastEstimate.TimeToKill,chase.LastEstimate.KillProbability},
-                ownHealth=hp/max,lostSeconds=KillConfirmChase.LostSeconds,beginRadius=KillConfirmChase.BeginRadius,
+                ownHealth=hp/max,lostSeconds=ChaseLastSeenEnabled?KillConfirmChase.LastSeenLostSeconds:KillConfirmChase.LostSeconds,beginRadius=KillConfirmChase.BeginRadius,
                 scope="committed candidate re-priced each plan by the one formula; competes with every option; not a movement, hit or kill proof"});
     }
 }
