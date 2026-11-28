@@ -104,6 +104,13 @@ internal static partial class LeashingNativeController
             EmitPlinthStaging(a,candidate,self,ground,stage,ok);
             if(ok)ground=stage!.Value;
         }
+        else if(PatronStagingEnabled&&candidate.Kind==EndingObjectiveKind.Patron&&Bot.Utility.PlinthStaging.QueryPatron(World(self),World(ground)) is{} pq)
+        {
+            a.Snaps++;var stage=Nav.GetNearestPoint(Vector(pq),maxDistance:400,hull:0);
+            bool ok=stage is{} sg&&PositionEstimate.Finite(sg)&&Bot.Utility.PlinthStaging.AcceptPatron(World(sg),World(ground));
+            EmitPlinthStaging(a,candidate,self,ground,stage,ok);
+            if(ok)ground=stage!.Value;
+        }
         float score=candidate.Score-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
@@ -215,11 +222,13 @@ internal static partial class LeashingNativeController
         w.Last=now;w.HpLast=objective.Health;
     }
     internal static readonly bool PlinthStagingEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_STAGING")=="1";
+    // n1 10:2x (run 125: closest hero to the Patron 2,254 u): the same two-stage approach for the Patron pit.
+    internal static readonly bool PatronStagingEnabled=Environment.GetEnvironmentVariable("N5_PATRON_STAGING")=="1";
     private static readonly Dictionary<(uint,ulong),bool> PlinthStagingLast=new();
     private static void EmitPlinthStaging(Actor a,in EndingCandidate c,Vector3 self,Vector3 top,Vector3? stage,bool ok)
     {
         var key=(a.Handle,c.Objective.Id.Value);if(PlinthStagingLast.TryGetValue(key,out var last)&&last==ok)return;PlinthStagingLast[key]=ok;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_STAGING",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=c.Objective.Id.Value,staged=ok,
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_STAGING",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,kind=c.Kind.ToString(),shrine=c.Objective.Id.Value,staged=ok,
             stage=stage is{} s?new{s.X,s.Y,s.Z}:null,top=new{top.X,top.Y,top.Z},self=new{self.X,self.Y,self.Z},
             distanceToTop=Vector2.Distance(new(self.X,self.Y),new(top.X,top.Y)),
             scope="two-stage shrine approach: beyond 1,000 u the goal is a ground staging point 700 u from the shrine at pit-floor z (nav-snapped, >= 150 u below the top); inside 1,000 u the top (route check, climbs)"});
