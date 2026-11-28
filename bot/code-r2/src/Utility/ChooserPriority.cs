@@ -166,8 +166,11 @@ public static class ChooserPriority
         =>seenHealth is not{} h||!float.IsFinite(h)||h<=0||!float.IsFinite(ourDps)||ourDps<=0?null:h<=ourDps*window;
     // A lane poke is allowed only under the existing rules: own line of fire on the hero, not inside an enemy tower's
     // range that our wave is not tanking (never face-tank), and above the retreat health floor.
-    public static bool PokeBlocked(bool selfLineOfFire,bool insideUntankedEnemyTower,float ownHealthFraction,float healthFloor)
-        =>!selfLineOfFire||insideUntankedEnemyTower||!float.IsFinite(ownHealthFraction)||ownHealthFraction<=healthFloor;
+    // n1 06:12: a poke must also be within the tactical working range (1,200 u, the existing MidBossFireRules.WorkingRange),
+    // not the weapon's VData range (7,000 u), so the fire path can actually land it.
+    public const float PokeRange=MidBossFireRules.WorkingRange;
+    public static bool PokeBlocked(bool selfLineOfFire,bool insideUntankedEnemyTower,float ownHealthFraction,float healthFloor,float distance=0)
+        =>!float.IsFinite(distance)||distance>PokeRange||!selfLineOfFire||insideUntankedEnemyTower||!float.IsFinite(ownHealthFraction)||ownHealthFraction<=healthFloor;
     public const float BoxSouls=30f,BoxBreakSeconds=1f;
     // Soul orbs (USER: take and deny; n8 2026.11.27-21.17, 6880 ConVars, sourced). Only troopers drop orbs
     // (citadel_no_orbs_on_hero_kill 1). The orb carries the non-instant part: 0.5 x (100 + 2/min), shared like a
