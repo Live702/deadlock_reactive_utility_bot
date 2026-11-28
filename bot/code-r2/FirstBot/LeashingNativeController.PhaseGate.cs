@@ -141,6 +141,7 @@ internal static partial class LeashingNativeController
         }
         ApplyLanePresenceRamp(a);ApplyOneValueOwnWave(a); // F1+F3 (N5_ONE_VALUE_UNIT)
         ApplyDefendStructureFloor(a); // FIX F: defence outranks walking away while eligible
+        ApplyBasePeelFloor(a); // N5_BASE_PEEL_HOLD: base peel outranks all but Survive 1/8 and instant exits
     }
     private static PhaseOffer? SelectedPhaseOffer(Actor a,OptionKey key)
     {
