@@ -3,6 +3,7 @@ using Bot.Utility;
 using DeadworksManaged.Api;
 using MetaBot.Model;
 using MetaBot.Decision;
+using MetaBot.Decision.Selection;
 using System.Numerics;
 // n1 05:3x: N5_GUARDIAN_GOAL_GUARD, default OFF. AI-off path: the native-mover goal never lands inside an untanked
 // enemy Guardian's range (GuardianGoalGuard). Guardians and their public StructureRange come from this actor's
@@ -12,6 +13,12 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool GuardianGoalGuardEnabled=Environment.GetEnvironmentVariable("N5_GUARDIAN_GOAL_GUARD")=="1";
+    // Run 116 death (Amber L6, 9:07): a committed FightHero dive walked to 86 u of the Sapphire Guardian. The guard let it:
+    // own troopers stood in range (counted as "tanked") and the admitted StructureRange was 1,000 u against the 1,300 u
+    // attack range. N5_GUARDIAN_GUARD_STRICT=1: range = max(admitted, 1,300); "tanked" only when the admitted structure
+    // target says a friendly trooper, and NEVER while we fight a hero (hero aggression in range draws the Guardian).
+    internal static readonly bool GuardianGuardStrictEnabled=Environment.GetEnvironmentVariable("N5_GUARDIAN_GUARD_STRICT")=="1";
+    internal const float GuardianAttackRangeFloor=1300;
     private sealed class GuardianGoalGuardState{internal float Next;internal int Guarded,Checked,RangeUnknown;internal string? LastActivity;
         internal GuardianGoalGuard.Guardian[] Facts=new GuardianGoalGuard.Guardian[8];internal int Count;internal float FactsAt=float.NegativeInfinity;internal uint FactsLife;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,GuardianGoalGuardState> GuardianGoalGuards=new();
@@ -29,9 +36,11 @@ internal static partial class LeashingNativeController
             if(e.Kind!="Structure"||e.Team==a.Team||e.Alive!=true||!e.Fields.HasFlag(PolicyField.StructureIdentity)||e.StructureRole!="guardian"||n>=s.Facts.Length)continue;
             float? range=e.Fields.HasFlag(PolicyField.StructureRange)?e.StructureRange:null;
             if(range is null)s.RangeUnknown++;
+            if(GuardianGuardStrictEnabled)range=MathF.Max(range??0,GuardianAttackRangeFloor);
             bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
+            if(GuardianGuardStrictEnabled&&a.Activity==ActivityKind.FightHero)tanked=false;
             var gp=e.Position;
-            if(!tanked&&range is{} r)foreach(var t in a.Admitted.Values)
+            if(!tanked&&!GuardianGuardStrictEnabled&&range is{} r)foreach(var t in a.Admitted.Values)
                 if(t.Kind=="Trooper"&&t.Team==a.Team&&t.Alive==true&&MathF.Sqrt((t.Position.X-gp.X)*(t.Position.X-gp.X)+(t.Position.Y-gp.Y)*(t.Position.Y-gp.Y))<=r){tanked=true;break;}
             s.Facts[n++]=new(e.Handle,World(gp),range,tanked);
         }

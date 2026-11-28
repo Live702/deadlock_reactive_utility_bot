@@ -109,3 +109,29 @@ public class GuardianRouteGuardTests
   Assert.False(entered,"never inside the Guardian's range");Assert.True(H(self,goal)<400,$"reached the goal: {H(self,goal)}");
  }
 }
+
+// Run 116 death: a FightHero dive under a Guardian with our wave in range; admitted range 1,000 against 1,300.
+public class GuardianGuardStrictTests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void StrictModeFloorsTheRangeAndNeverTreatsAHeroFightAsTanked()
+ {
+  string s=Source("LeashingNativeController.GuardianGoalGuard.cs");
+  Assert.Contains("GuardianGuardStrictEnabled=Environment.GetEnvironmentVariable(\"N5_GUARDIAN_GUARD_STRICT\")==\"1\";",s);
+  Assert.Contains("if(GuardianGuardStrictEnabled)range=MathF.Max(range??0,GuardianAttackRangeFloor);",s);
+  Assert.Contains("if(GuardianGuardStrictEnabled&&a.Activity==ActivityKind.FightHero)tanked=false;",s);
+  Assert.Contains("if(!tanked&&!GuardianGuardStrictEnabled&&range is{} r)foreach",s);   // own troopers in range no longer count as tanking
+ }
+ [Fact]public void TheRun116DiveIsGuarded()
+ {
+  // 9:01: Amber bot at (7743,24) chasing toward the Sapphire Guardian (~(8100,1900)); untanked, 1,300 u range.
+  var g=new Bot.Utility.GuardianGoalGuard.Guardian(1,new(8100,1900,0),1300,false);
+  var r=Bot.Utility.GuardianGoalGuard.Apply(new(8000,1800,0),new(7743,24,0),[g]);
+  Assert.True(r.Changed);Assert.False(Bot.Utility.GuardianGoalGuard.Inside(r.Goal,g)&&MathF.Sqrt((r.Goal.X-8100)*(r.Goal.X-8100)+(r.Goal.Y-1900)*(r.Goal.Y-1900))<1300);
+ }
+}
