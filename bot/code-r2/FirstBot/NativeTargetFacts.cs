@@ -50,6 +50,14 @@ internal static class NativeTargetFacts
         if(entity.DesignerName=="destroyable_building")
             return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Structure",AttackKind.None,entity.IsAlive,
                 StructureType:entity.SubclassVData?.Name??"destroyable_building"){StructureRole="shrine"};
+        if(LeashingNativeController.SoulOrbsEnabled&&entity.Schema is Schema.CItemXP xp)
+        {
+            // n8 17:20: trooper souls are item_xp (xp_orb_trooper); shootable only inside the attackable window.
+            var origin=LeashingNativeController.SoulOrbOrigin(entity);
+            soul=new(null,origin?.Death?.Team,origin?.Death?.Lane,origin?.Evidence??"unknown origin")
+                {AttackableFrom=FiniteTime(xp.m_flAttackableTime),AttackableUntil=FiniteTime(xp.m_flEndAttackableTime),Subclass=entity.SubclassVData?.Name};
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Soul",AttackKind.Gun,true,Soul:soul);
+        }
         if(entity.DesignerName is "citadel_item_punchable_gold" or "citadel_pickup_gold")
         {
             var origin=SoulSelector.Origin(entity.EntityHandle);
@@ -59,6 +67,7 @@ internal static class NativeTargetFacts
         }
         return new(entity.EntityHandle,entity.TeamNum,entity.Position,entity.Is<CCitadelPlayerPawn>() && entity.TeamNum==ownTeam?"AlliedHero":kind.ToString(),attack,alive,lane,dormant);
     }
+    private static float? FiniteTime(float value)=>float.IsFinite(value)&&value>0?value:null;
     private static float? ValidRange(float? value)=>value is {} r && float.IsFinite(r) && r>0?r:null;
     private static ObservedEntity Structure(CBaseEntity e,int lane,IEnumerable<float>? ranges,string role)
     {
