@@ -32,6 +32,18 @@ public static class OneValueEngagements
     // n2 21:16 denominator floor: no engagement shorter than HeroEncounterCost's minimum (1 s).
     public const float MinimumActionSeconds=(float)HeroEncounterCost.MinimumEngagementSeconds;
 
+    // F7 amend (n2 23:23): the tower-pressure loss in the SAME unit as its gain, as F5 does. P(death over the window) =
+    // the real-threat expected damage at the stand from admitted enemies over the window / own HP (capped at 1); the cost =
+    // Value(P(death) x (our bounty + respawn x own soul rate), travel, window). Tanked tower, no admitted hero: about 0.
+    public static float DeathProbability(float expectedDamagePerSecond,float windowSeconds,float ownHealth)
+        =>!float.IsFinite(expectedDamagePerSecond)||expectedDamagePerSecond<=0||!float.IsFinite(windowSeconds)||windowSeconds<=0||!float.IsFinite(ownHealth)||ownHealth<=0
+            ?0:Math.Clamp(expectedDamagePerSecond*windowSeconds/ownHealth,0,1);
+    public static float DeathCost(double? matchSeconds,float deathProbability,float travelSeconds,float windowSeconds)
+    {
+        if(!float.IsFinite(deathProbability)||deathProbability<=0)return 0;
+        float deathSouls=HeroBounty(matchSeconds)+RespawnSeconds(matchSeconds)*Priors.OwnSoulsPerSecond;
+        return OneValueUnitPolicy.Value(Math.Clamp(deathProbability,0,1)*deathSouls,MathF.Max(0,float.IsFinite(travelSeconds)?travelSeconds:0),windowSeconds);
+    }
     public static float HeroBounty(double? matchSeconds)
     {
         float t=matchSeconds is{} s&&double.IsFinite(s)?(float)Math.Clamp(s,0,Priors.HeroBountyRampSeconds):0;

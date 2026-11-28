@@ -58,14 +58,19 @@ internal static partial class LeashingNativeController
         string? role=tower.Fields.HasFlag(MetaBot.Model.PolicyField.StructureIdentity)?tower.StructureRole:null;
         float? hp=tower.Fields.HasFlag(MetaBot.Model.PolicyField.VisibleResources)?tower.VisibleHealth:null;
         float travel=System.Numerics.Vector3.Distance(a.Scene.Self.Value,stand)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond;
-        float value=OneValueUnitPolicy.OwnLaneTowerPressure(travel,a.Dps,hp,role,tank);
+        float gain=OneValueUnitPolicy.OwnLaneTowerPressure(travel,a.Dps,hp,role,tank);
         float clear=MathF.Min(tank,OneValueUnitPolicy.Priors.ClearSeconds);
+        // n2 23:23 amend: same-unit death cost from the real-threat expected damage at the stand (admitted facts).
+        float incoming=OptionThreat(a,point).TryValue(out float dps)&&float.IsFinite(dps)?dps:0;
+        float pDeath=OneValueEngagements.DeathProbability(incoming,clear,a.Scene.Health.TryValue(out float ownHp)?ownHp:float.NaN);
+        float death=OneValueEngagements.DeathCost(GameRules.GameClock,pDeath,travel,clear);
+        float value=gain-death;
         float share=float.IsFinite(a.Dps)&&a.Dps>0?Math.Clamp(a.Dps*clear/(hp is>0?hp.Value:OneValueUnitPolicy.Priors.StructureHealth),0,1):0;
         string key=role+"/"+MathF.Round(value,1);float now=GlobalVars.CurTime;
         if(!F7Receipts.TryGetValue(a.Handle,out var last)||last.Key!=key&&now>=last.Next)
         {
             F7Receipts[a.Handle]=(key,now+1);
-            EvidenceJournalWorker.EnqueueDiagnostic("N5_F7_TOWER_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,tower=handle,role,value,
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_F7_TOWER_PRESSURE",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,tower=handle,role,value,gain,death,pDeath,incomingDps=incoming,
                 souls=OneValueUnitPolicy.Priors.WaveSouls+OneValueUnitPolicy.Priors.StructureSoulsFor(role)*share,structureSouls=OneValueUnitPolicy.Priors.StructureSoulsFor(role),share,
                 clear,tank,travel,towerHealth=hp,landedDps=a.Dps,danger="real-threat option threat cost at the stand (slot 6)",
                 scope="F7 own-lane tower pressure (one value unit) while our wave tanks the tower; replaces the trade term only then"});

@@ -110,4 +110,17 @@ public class OneValueUnitTests
   Assert.Equal(OneValueUnitPolicy.SplitPush(5,100,3000,"walker"),OneValueUnitPolicy.OwnLaneTowerPressure(5,100,3000,"walker",30),3); // one formula
   Assert.True(OneValueUnitPolicy.OwnLaneTowerPressure(0,100,3000,"guardian",15)>OneValueUnitPolicy.Wave(0,0)); // beats sitting behind our wave (14)
  }
+ // F7 amend (n2 23:23): same-unit death cost. Tanked tower, no admitted hero: unchanged; two admitted heroes: below the own wave.
+ [Fact] public void F7_DeathCostInTheSameUnit()
+ {
+  float gain=OneValueUnitPolicy.OwnLaneTowerPressure(0,100,3000,"guardian",15);                // ~62
+  float none=OneValueEngagements.DeathCost(1200,OneValueEngagements.DeathProbability(0,15,1500),0,15);
+  Assert.Equal(0f,none);Assert.True(gain-none>60);                                              // no admitted threat: ~62 kept
+  float trooperOnly=OneValueEngagements.DeathProbability(2*25*.1f,15,1500);                     // E's 0.1 trooper scale: 0.05
+  Assert.True(gain-OneValueEngagements.DeathCost(1200,trooperOnly,0,15)>50);
+  float twoHeroes=OneValueEngagements.DeathProbability(2*OneValueEngagements.Priors.HeroStructureDps,15,1500); // two admitted heroes at the stand
+  Assert.Equal(1f,twoHeroes,3);
+  Assert.True(gain-OneValueEngagements.DeathCost(1200,twoHeroes,0,15)<OneValueUnitPolicy.Wave(0,0)); // below the own wave (14)
+  Assert.Equal(0f,OneValueEngagements.DeathProbability(float.NaN,15,1500));Assert.Equal(0f,OneValueEngagements.DeathProbability(100,15,0));
+ }
 }
