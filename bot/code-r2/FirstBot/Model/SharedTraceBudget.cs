@@ -10,6 +10,13 @@ public sealed class SharedTraceBudget
     public static bool IsRegisteredConsumer(string consumer)=>Consumers.Contains(BudgetConsumer(consumer))||IsNoRayConsumer(consumer);
     public static void RequireRegisteredConsumer(string consumer)
     {if(!IsRegisteredConsumer(consumer))throw new InvalidOperationException("Unregistered PolicyPerception consumer: "+consumer);}
+    // P1 N5_TRACE_BUDGET_FOLLOWS_PLAN (n2 21:55; n6 21:54). Plan runs one actor per tick, so every other actor's leash-plan
+    // reservation is idle that tick. When the planning actor exhausts its own leash-plan quota, it takes the leash-plan
+    // slots of actors that have not used theirs this slice. Only leash-plan slots move: every other consumer keeps its
+    // reservation, the global cap stays GlobalLimit, and LOS/FOV/range rules are untouched (this is quota only).
+    public bool FollowsPlan {get;init;}
+    public long PooledSlots {get;private set;}public long PoolEvents {get;private set;}
+    private bool _pooled;
     private float _slice=float.NaN;private int _serial;
     private uint[] Roster=[];
     private readonly Dictionary<uint,int> Allocation=new();
@@ -37,7 +44,7 @@ public sealed class SharedTraceBudget
     private void Slice(float now)
     {
         if(now==_slice) return;
-        _slice=now;_serial++;GlobalUsed=0;Used.Clear();ActorUsed.Clear();FiringOwner.Clear();Cache.Clear();Allocation.Clear();Quotas.Clear();
+        _slice=now;_serial++;GlobalUsed=0;_pooled=false;Used.Clear();ActorUsed.Clear();FiringOwner.Clear();Cache.Clear();Allocation.Clear();Quotas.Clear();
         if(Roster.Length==0) return;
         int basic=Math.Min(ActorLimit,GlobalLimit/Roster.Length),extra=GlobalLimit%Roster.Length;
         for(int i=0;i<Roster.Length;i++)
@@ -66,12 +73,28 @@ public sealed class SharedTraceBudget
         Slice(now);var key=(actor,consumer);var budgetKey=(actor,BudgetConsumer(consumer));var t=Totals.GetValueOrDefault(key);
         if(budgetKey.Item2=="leash-firing"&&FiringOwner.TryGetValue(actor,out var owner)&&owner!=consumer)
         {OwnerConflicts[key]=OwnerConflicts.GetValueOrDefault(key)+1;Totals[key]=(t.Traces,t.Hits,t.Caps+1);return false;}
+        if(FollowsPlan&&!_pooled&&budgetKey.Item2=="leash-plan"&&Used.GetValueOrDefault(budgetKey)>=Quotas.GetValueOrDefault(budgetKey))PoolPlanSlots(actor);
         if(Used.GetValueOrDefault(budgetKey)>=Quotas.GetValueOrDefault(budgetKey) || ActorUsed.GetValueOrDefault(actor)>=Allocation.GetValueOrDefault(actor) || GlobalUsed>=GlobalLimit)
         {Totals[key]=(t.Traces,t.Hits,t.Caps+1);return false;}
         if(budgetKey.Item2=="leash-firing")FiringOwner[actor]=consumer;
         Used[budgetKey]=Used.GetValueOrDefault(budgetKey)+1;ActorUsed[actor]=ActorUsed.GetValueOrDefault(actor)+1;GlobalUsed++;
         Totals[key]=(t.Traces+1,t.Hits,t.Caps);return true;
     }
+    private void PoolPlanSlots(uint planner)
+    {
+        _pooled=true;int moved=0;var to=(planner,"leash-plan");
+        foreach(uint other in Roster)
+        {
+            if(other==planner)continue;var from=(other,"leash-plan");int q=Quotas.GetValueOrDefault(from);
+            if(q<=0||Used.GetValueOrDefault(from)>0)continue;
+            Quotas[from]=0;Allocation[other]=Allocation.GetValueOrDefault(other)-q;moved+=q;
+        }
+        if(moved==0)return;
+        Quotas[to]=Quotas.GetValueOrDefault(to)+moved;Allocation[planner]=Math.Min(ActorLimit,Allocation.GetValueOrDefault(planner)+moved);
+        PooledSlots+=moved;PoolEvents++;
+    }
+    public int QuotaFor(uint actor,string consumer)=>Quotas.GetValueOrDefault((actor,BudgetConsumer(consumer)));
+    public int AllocationFor(uint actor)=>Allocation.GetValueOrDefault(actor);
     public void Store(uint observer,uint target,float now,VisibilityEvidence result)
     {Slice(now);Cache[(observer,target)]=result;}
     public IReadOnlyList<TraceShareStats> Statistics()=>Totals.Select(p=>new TraceShareStats(p.Key.Actor,p.Key.Consumer,
