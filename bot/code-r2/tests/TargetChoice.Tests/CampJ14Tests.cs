@@ -51,3 +51,17 @@ public class CampJ14Tests
   Assert.Equal(CampPolicy.Assess(F(),C(),10),RoamingPolicy.Assess(F(),C(),sharedValue:10));
  }
 }
+public class CampInspectSweepTests
+{
+ [Fact] public void SweepFacesEachSlotAtBodyHeight()
+ {
+  WorldPoint[] slots=[new(0,0,10),new(100,0,10),new(0,100,10)];
+  Assert.Equal(new WorldPoint(0,0,60),CampPolicy.InspectFacing(slots,0.5));
+  Assert.Equal(new WorldPoint(100,0,60),CampPolicy.InspectFacing(slots,1.2));
+  Assert.Equal(new WorldPoint(0,100,60),CampPolicy.InspectFacing(slots,2.9));
+  Assert.Equal(new WorldPoint(0,0,60),CampPolicy.InspectFacing(slots,3.0)); // wraps
+  Assert.Null(CampPolicy.InspectFacing([],1));
+  Assert.Null(CampPolicy.InspectFacing(slots,double.NaN));
+  Assert.Null(CampPolicy.InspectFacing([new(float.NaN,0,0)],0));
+ }
+}
