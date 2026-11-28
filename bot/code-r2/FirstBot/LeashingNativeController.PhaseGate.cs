@@ -68,7 +68,7 @@ internal static partial class LeashingNativeController
             a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>()){BaseGuardiansAtOrBelowHalf=K(PhaseHalfBaseGuardians.Count)};
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
         a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
-        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);
+        CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
             a.NextPhaseReceipt=clock+1;
