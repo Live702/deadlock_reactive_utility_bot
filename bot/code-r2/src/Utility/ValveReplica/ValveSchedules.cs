@@ -1,0 +1,51 @@
+namespace Bot.Utility.ValveReplica;
+// N5_VALVE_REPLICA, schedule layer (USER 12:52 ruling; n6). DATA re-described from n8's 6872 schedule classification
+// (2026.11.25-23.37_effort_native-bot-reuse/binary/schedule-classification-6872-n8/bot-schedule-registration-groups.json,
+// bot loader RVA 0x832360; generic loader 0x6e3360 adds FAIL / FORCED_GO). No decompiled code is copied: these are the
+// schedule names and their ordered task names, as data. 6882 confirmation of every list is pending n8.
+public enum ValveTask
+{
+    Wait, BotMoveWithoutGoal, BotGetPathToEnemy, WaitForMovement, BotAimAbility, BotUseAbility, BotGetPathToTarget,
+    BotStopZiplining, BotGetPathToLocation, BotWaitForMovementToUseZipline, BotExecuteZiplineAbility, BotWaitZipliningAttack,
+    BotWaitMovementRetreat, BotPickupIdol, BotTestTask, BotTestEndSchedule, GetPathToLastPosition
+}
+public enum ValveSchedule
+{
+    None, BotIdle, WaitForReevaluate, MoveWithoutGoal, BotAttackEnemy, BotUseAbility, BotDefendObjective, BotDefendBase,
+    BotUseZiplineFromBase, BotZiplining, BotRetreatWalk, BotRetreatZipline, BotPushLane, BotRetrieveIdol, BotReturnIdol,
+    BotTakeoverSupportAlly, BotTestSchedule, BotTestIdle, Fail, ForcedGo
+}
+public static class ValveSchedules
+{
+    // Ordered task lists per schedule (n8 6872 decode). FAIL's tasks are not listed in the decode; it is the terminal
+    // failure schedule here and selects a new schedule on its next evaluation.
+    public static readonly IReadOnlyDictionary<ValveSchedule,ValveTask[]> Tasks=new Dictionary<ValveSchedule,ValveTask[]>
+    {
+        [ValveSchedule.BotIdle]=[ValveTask.Wait],
+        [ValveSchedule.WaitForReevaluate]=[ValveTask.BotMoveWithoutGoal],
+        [ValveSchedule.MoveWithoutGoal]=[ValveTask.BotMoveWithoutGoal],
+        [ValveSchedule.BotAttackEnemy]=[ValveTask.BotGetPathToEnemy,ValveTask.WaitForMovement],
+        [ValveSchedule.BotUseAbility]=[ValveTask.BotAimAbility,ValveTask.BotUseAbility],
+        [ValveSchedule.BotDefendObjective]=[ValveTask.BotGetPathToTarget,ValveTask.WaitForMovement],
+        [ValveSchedule.BotDefendBase]=[ValveTask.BotStopZiplining,ValveTask.BotGetPathToTarget,ValveTask.WaitForMovement],
+        [ValveSchedule.BotUseZiplineFromBase]=[ValveTask.BotGetPathToLocation,ValveTask.BotWaitForMovementToUseZipline,ValveTask.BotExecuteZiplineAbility],
+        [ValveSchedule.BotZiplining]=[ValveTask.BotWaitZipliningAttack],
+        [ValveSchedule.BotRetreatWalk]=[ValveTask.BotGetPathToLocation,ValveTask.BotWaitMovementRetreat],
+        [ValveSchedule.BotRetreatZipline]=[ValveTask.BotGetPathToLocation,ValveTask.BotWaitForMovementToUseZipline,ValveTask.BotExecuteZiplineAbility],
+        [ValveSchedule.BotPushLane]=[ValveTask.BotGetPathToLocation,ValveTask.WaitForMovement],
+        [ValveSchedule.BotRetrieveIdol]=[ValveTask.BotGetPathToTarget,ValveTask.WaitForMovement,ValveTask.BotPickupIdol],
+        [ValveSchedule.BotReturnIdol]=[ValveTask.BotGetPathToTarget,ValveTask.WaitForMovement],
+        [ValveSchedule.BotTakeoverSupportAlly]=[ValveTask.BotGetPathToTarget,ValveTask.WaitForMovement],
+        [ValveSchedule.BotTestSchedule]=[ValveTask.BotTestTask,ValveTask.WaitForMovement,ValveTask.BotTestEndSchedule],
+        [ValveSchedule.BotTestIdle]=[ValveTask.Wait,ValveTask.BotTestEndSchedule],
+        [ValveSchedule.ForcedGo]=[ValveTask.GetPathToLastPosition,ValveTask.WaitForMovement],
+        [ValveSchedule.Fail]=[],
+    };
+    // Native names, for receipts and for SetSchedule-name parity.
+    public static string NativeName(ValveSchedule s)=>s switch
+    {
+        ValveSchedule.WaitForReevaluate=>"SCHED_WAIT_FOR_REEVALUATE",ValveSchedule.MoveWithoutGoal=>"SCHED_MOVE_WITHOUT_GOAL",
+        ValveSchedule.Fail=>"SCHED_FAIL",ValveSchedule.ForcedGo=>"SCHED_FORCED_GO",ValveSchedule.None=>"",
+        _=>"SCHED_BOT_"+System.Text.RegularExpressions.Regex.Replace(s.ToString()[3..],"(?<=[a-z])(?=[A-Z])","_").ToUpperInvariant()
+    };
+}
