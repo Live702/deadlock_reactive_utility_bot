@@ -1,0 +1,38 @@
+namespace Bot.Utility.ValveReplica;
+// Spec 2 (n8 12:57, CORRECTED 13:02; 6882 ShouldRetreat 0x8075a0, RetreatChooser 0x81dc60), from the description only.
+// Fair information: own HP (own state), the team retreat point (public map), zipline facts (public map + own capability).
+// ShouldRetreat: HP% = 100 x health / max health; retreat when HP% < threshold (STRICT).
+//   threshold: lane entry present and flag F SET -> LowHealth (20); F CLEAR or the entry MISSING -> LowHealthPushed (15).
+//   F is not modelled yet: per n8's replica note the replica then uses LowHealth (20) and reports F Unknown.
+// RetreatChooser: retreat while ShouldRetreat (or a takeover bot inside its window; never our bots). There is NO minimum hold (n8 13:02: controller +0x4ba0 is a takeover
+//   state, not a retreat hold) and NO latch to full HP. Home = the team retreat point: 2-D distance < 250 -> Idle; else
+//   RetreatWalk, upgraded to RetreatZipline only with (1) the zipline capability, (2) a node from the node finder, (3) the
+//   reachability test from the node to home. No threat, enemy, ally or damage-rate term.
+public enum ValveLaneFlag { NotModeled, EntryMissing, Clear, Set }
+public readonly record struct ValveRetreatInput(float Health,float MaxHealth,ValveLaneFlag LaneFlag,float DistanceToHome2D,
+    bool ZiplineCapability,bool ZiplineNodeFound,bool ZiplineReachable)
+{
+    // Spec 2 step 1.2 (13:02): a TAKEOVER bot (one that took over a human's hero) also heads home inside its takeover
+    // window. Never true for our bots (we never take over); null = Unknown, never taken. Window ConVar unresolved.
+    public bool? TakeoverInWindow{get;init;}
+}
+public readonly record struct ValveRetreatDecision(bool Retreat,ValveSchedule Schedule,string Reason,float HealthPercent,float Threshold);
+public static class ValveRetreat
+{
+    public const float HomeRadius=250; // brain +0xc90 (constructor), matching VData MinLanePathDistance
+    public static float HealthPercent(float health,float maxHealth)
+        =>!float.IsFinite(health)||!float.IsFinite(maxHealth)||maxHealth<=0?0:100f*health/maxHealth;
+    public static float Threshold(ValveDifficulty d,ValveLaneFlag f)=>f switch
+    {ValveLaneFlag.Set=>d.LowHealth,ValveLaneFlag.Clear=>d.LowHealthPushed,ValveLaneFlag.EntryMissing=>d.LowHealthPushed,_=>d.LowHealth};
+    public static bool ShouldRetreat(ValveDifficulty d,float health,float maxHealth,ValveLaneFlag f)=>HealthPercent(health,maxHealth)<Threshold(d,f);
+    public static ValveRetreatDecision Decide(ValveDifficulty d,in ValveRetreatInput x)
+    {
+        float hp=HealthPercent(x.Health,x.MaxHealth);float threshold=Threshold(d,x.LaneFlag);
+        bool takeover=!(hp<threshold)&&x.TakeoverInWindow==true;
+        if(!(hp<threshold)&&!takeover)return new(false,ValveSchedule.None,"NoRetreat",hp,threshold);
+        string why=takeover?"TakeoverWindow":"BelowThreshold";
+        if(float.IsFinite(x.DistanceToHome2D)&&x.DistanceToHome2D<HomeRadius)return new(true,ValveSchedule.BotIdle,why+";Home",hp,threshold);
+        bool zip=x.ZiplineCapability&&x.ZiplineNodeFound&&x.ZiplineReachable;
+        return new(true,zip?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,why,hp,threshold);
+    }
+}
