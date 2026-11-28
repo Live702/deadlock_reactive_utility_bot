@@ -51,7 +51,7 @@ public sealed record ValveReplayRow
     public bool Excluded{get;init;} public string? ExcludedReason{get;init;}
     // The previous native schedule of this actor was not Valve's choice (FORCED_GO): the re-selection follows OUR forcing.
     public bool AfterNotValveChoice{get;init;}
-    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;}
+    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;} public bool? HostedFlagF{get;init;} public bool? HostedDefendLane{get;init;}
     public bool Replay{get;init;}=true; public bool ObserveOnly{get;init;}=true; public int Commands{get;init;}
     public string? Source{get;init;}
 }
@@ -67,7 +67,7 @@ public static class ValveReplay
     static string S(object o)=>o is JsonElement e?e.GetString()!:Convert.ToString(o)!;
     static uint U(object o)=>o is JsonElement e?e.GetUInt32():Convert.ToUInt32(o);
     public static IReadOnlyList<ValveReplayStructure>? Structures(ValveReplayFrame f)=>f.Structures?.Select(a=>new ValveReplayStructure(I(a[0]),S(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
-    public static IReadOnlyList<ValveReplayHero>? Heroes(ValveReplayFrame f)=>f.Heroes?.Select(a=>new ValveReplayHero(U(a[0]),I(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])))).ToList();
+    public static IReadOnlyList<ValveReplayHero>? Heroes(ValveReplayFrame f)=>f.Heroes?.Where(a=>a[3] is not null&&!(a[3] is JsonElement j&&j.ValueKind==JsonValueKind.Null)).Select(a=>new ValveReplayHero(U(a[0]),I(a[1]),B(a[2]),new(F(a[3]),F(a[4]),F(a[5])),a.Length>6&&a[6] is not null&&!(a[6] is JsonElement k&&k.ValueKind==JsonValueKind.Null)?I(a[6]):null)).ToList();
     // host: optional hosting (ValveReplayHost); each actor gets its own seeded lane stream (seed = actor handle).
     public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null)
     {
@@ -90,7 +90,15 @@ public static class ValveReplay
                 if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
             }
             var hv=hosted;
-            var sh=ValveShadow.Think(d,o,hv is null?null:x=>x with{LaneGoal=hv.Value.LaneGoal??x.LaneGoal,DefendBase=hv.Value.DefendBase??x.DefendBase});
+            // Hosted facts. Rule 15 ATTACK_ENEMY is DEAD on 6882 (n8 14:41: its "hostile" test is Priority >= 1, and Priority is
+            // always 0), so the faithful replica forces it false. Rule 16: objective 2 = D. Retreat threshold from F.
+            var obs=o;
+            var sh=ValveShadow.Think(d,o,hv is null?null:x=>x with
+            {
+                LaneGoal=hv.Value.LaneGoal??x.LaneGoal,DefendBase=hv.Value.DefendBase??x.DefendBase,Attack=false,
+                LaneMode=hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):x.LaneMode,
+                Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,new(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D??float.NaN,false,false,false)):x.Retreat,
+            });
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {
@@ -102,7 +110,7 @@ public static class ValveReplay
                 ReplicaEnemy=sh.ReplicaEnemy,ReplicaEnemyReason=sh.ReplicaEnemyReason,
                 ReplicaRetreat=sh.Retreat.Retreat,ReplicaRetreatReason=sh.Retreat.Reason,
                 Excluded=excluded,ExcludedReason=excluded?"NotValveChoice:"+f.Schedule:null,AfterNotValveChoice=afterForced,Source=f.Source,
-                HostedLaneGoal=hosted?.LaneGoal,HostedLaneVerdict=hosted?.Verdict?.ToString(),HostedDefendBase=hosted?.DefendBase,HostNote=hosted?.Note,HostedStandDistance2D=hosted?.StandDistance2D,HostedOwnFront=hosted?.OwnFront is{} hf?[hf.X,hf.Y,hf.Z]:null,
+                HostedLaneGoal=hosted?.LaneGoal,HostedLaneVerdict=hosted?.Verdict?.ToString(),HostedDefendBase=hosted?.DefendBase,HostNote=hosted?.Note,HostedStandDistance2D=hosted?.StandDistance2D,HostedFlagF=hosted?.FlagF,HostedDefendLane=hosted?.DefendLane,HostedOwnFront=hosted?.OwnFront is{} hf?[hf.X,hf.Y,hf.Z]:null,
             };
         }
     }

@@ -98,6 +98,34 @@ public class ValveDirectorTests
   Assert.Equal(2,a.Notifications);   // at 20 and 40
  }
  // Helpers.
+ // Flag F and the defend-lane test D (n8 14:56).
+ [Fact]public void FIsOurUnitWithin787uOfTheEnemyFront()
+ {
+  Assert.Equal(787.4f,ValveLaneFlags.TeamsensePushedRange,1);
+  Assert.True(ValveLaneFlags.F(new(0,0,0),[new(780,0,0)]));Assert.False(ValveLaneFlags.F(new(0,0,0),[new(800,0,0)]));
+  Assert.Null(ValveLaneFlags.F(null,[new(0,0,0)]));                                  // no enemy front: not written
+  Assert.False(ValveLaneFlags.F(new(0,-9000,0),[new(0,-5000,0)]));                   // the near-base branch is dead: proximity to our base alone never sets F
+ }
+ [Fact]public void DIsFAndOutnumbered()
+ {
+  Assert.False(ValveLaneFlags.DefendLane(false,1,3,null));Assert.Null(ValveLaneFlags.DefendLane(null,1,3,null));
+  Assert.True(ValveLaneFlags.DefendLane(true,1,2,null));Assert.False(ValveLaneFlags.DefendLane(true,2,2,null));   // a>0: e>a
+  Assert.True(ValveLaneFlags.DefendLane(true,0,0,6));Assert.False(ValveLaneFlags.DefendLane(true,0,0,5));        // a=0: map>5 and >2a
+  Assert.Null(ValveLaneFlags.DefendLane(true,0,3,null));
+ }
+ [Fact]public void FSetsTheRetreatThreshold()
+ {
+  Assert.Equal(20f,ValveRetreat.Threshold(ValveDifficulty.Medium,ValveLaneFlags.RetreatFlag(true)));
+  Assert.Equal(15f,ValveRetreat.Threshold(ValveDifficulty.Medium,ValveLaneFlags.RetreatFlag(false)));
+ }
+ [Fact]public void Rule16IsLiveConditionalOnD()
+ {
+  Assert.Equal(ValveLaneObjective.DefendLane,ValveObjectivePlanner.Plan(100,true,3,3,1,false));
+  Assert.Null(ValveObjectivePlanner.Plan(100,false,3,3,1,false));
+  var l=ValveScheduleLadder.Decoded();
+  Assert.Equal(ValveSchedule.BotDefendObjective,l.Select(new ValveBrainFacts{LaneMode=(int)ValveLaneObjective.DefendLane,LaneGoal=true}).Schedule);
+  Assert.Equal(ValveSchedule.BotPushLane,l.Select(new ValveBrainFacts{LaneMode=0,LaneGoal=true}).Schedule);
+ }
  [Fact]public void BaseThreatIsWithin3000OfOurBase()
  {Assert.True(ValveDirectorHelpers.BaseThreat(new(3000,0,0),default));Assert.False(ValveDirectorHelpers.BaseThreat(new(3001,0,0),default));}
  [Fact]public void BotsPerLaneExcludeSelfAndCountHeroesRespawningWithin10s()

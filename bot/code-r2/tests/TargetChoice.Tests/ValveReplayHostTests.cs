@@ -39,6 +39,18 @@ public class ValveReplayHostTests
   Assert.False(h.Host(2,1,me.Position,0,S(),[me,new(9,3,true,new(0,-7000,0))],d,new ValveRandom(1),self:1).DefendBase);   // 2500 u: no threat
   Assert.Null(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1)).DefendBase);                     // self unknown: not hosted
  }
+ [Fact]public void FlagFAndDefendLaneAreHostedFromHeroes()
+ {
+  var h=new ValveReplayHost(Lanes);var d=ValveDifficulty.Hard;
+  // Team 3's front on lane 1 at game start is its guardian (0,3000). Our hero within 787 u of it sets F; 2 enemy heroes vs 1 of ours in lane 1: D.
+  ValveReplayHero me=new(1,2,true,new(0,2500,0),1),e1=new(8,3,true,new(0,4000,0),1),e2=new(9,3,true,new(0,4200,0),1);
+  var r=h.Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1);
+  Assert.True(r.FlagF);Assert.True(r.DefendLane);
+  var far=h.Host(2,1,new(0,-2000,0),0,S(),[me with{Position=new(0,-2000,0)},e1,e2],d,new ValveRandom(1),self:1);
+  Assert.False(far.FlagF);Assert.False(far.DefendLane);
+ }
+ [Fact]public void ALane0BotTakesTheNearestCenterline()
+ {var r=new ValveReplayHost(Lanes).Host(2,0,new(4900,-8000,0),0,S(),[],ValveDifficulty.Hard,new ValveRandom(1));Assert.Equal("Hosted:LaneFromPosition",r.Note);Assert.NotNull(r.LaneGoal);}
  [Fact]public void NoStructuresMeansNothingHosted()
   =>Assert.Null(new ValveReplayHost(Lanes).Host(2,1,new(0,0,0),0,[],[],ValveDifficulty.Hard,new ValveRandom(1)).LaneGoal);
  [Fact]public void HostedFactsReplaceTheShadowsAssumptions()
