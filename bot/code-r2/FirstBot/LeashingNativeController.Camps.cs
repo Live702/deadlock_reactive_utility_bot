@@ -158,7 +158,7 @@ internal static partial class LeashingNativeController
         float? toCamp=tripMemory.ApproachPoint is{} approachPoint?Vector3.Distance(frame.Self.Position,approachPoint):null;
         bool approachCommitted=CampApproachCommitEnabled&&trip.Phase==CampTripPhase.Approaching&&CampPolicy.ApproachCommitted(toCamp,toWave);
         tripMemory.ApproachCommitted=approachCommitted;
-        CampApproachNoHoldWatch(a,trip,campActor,campNow,activeCamp,frame.Self.Position,toCamp);   // N5_CAMP_APPROACH_NO_HOLD
+        CampApproachNoHoldWatch(a,trip,tripMemory,campActor,campNow,activeCamp,frame.Self.Position,toCamp);   // N5_CAMP_APPROACH_NO_HOLD
         var state=trip.Read(new(campActor,campNow,cleared,urgent,a.HotView.Active||a.StructureWindupBonus>0,rosterFresh,toWave)
             {DistanceToCamp=toCamp,Committed=committed,ProgressGuard=CampApproachGuardEnabled||EscapeNoProgressEnabled,ApproachCommitted=approachCommitted,
              NoProgressSeconds=EscapeNoProgressEnabled?Bot.Utility.GoalProgressWatch.Window:null,NoProgressDistance=EscapeNoProgressEnabled?Bot.Utility.GoalProgressWatch.MinimumGain:null});
