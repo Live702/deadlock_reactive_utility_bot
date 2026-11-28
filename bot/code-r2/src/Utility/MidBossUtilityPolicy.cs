@@ -9,11 +9,16 @@ namespace Bot.Utility;
 // assault or defence. It never grants fire: RequestFire still comes only from the unchanged native window/pit/range gates.
 public static class MidBossUtilityPolicy
 {
-    public const float ApproachLift=9f, AllyBonus=1f, QualifiedFireBonus=2f, HealthFloor=.5f;
+    public const float ApproachLift=9f, AllyBonus=1f, QualifiedFireBonus=2f, HealthFloor=.5f, CommitRadius=1800f, GroupRadius=1200f;
+    // n2 (via n1, after b646ba4): no lone bot. The lift needs at least one OTHER own ally committed nearby
+    // (our utility chose MidBoss for it, or it is admitted within CommitRadius of the boss) and our side not
+    // losing there: admitted living enemy heroes near the boss must not outnumber us (committed allies + self).
+    // Enemies are only those our own sight admits; unseen enemies are not invented.
+    public const int MinimumCommittedAllies=1;
 
     public readonly record struct Assessment(float Bonus,string Reason);
 
-    public static Assessment Assess(bool enabled,bool urgentEscape,in EndingSituation self,in EndingCandidate candidate)
+    public static Assessment Assess(bool enabled,bool urgentEscape,in EndingSituation self,in EndingCandidate candidate,int committedAllies,int enemiesNearBoss)
     {
         if(!enabled)return new(0,"Disabled");
         if(!candidate.Available||candidate.Kind!=EndingObjectiveKind.MidBoss||!float.IsFinite(candidate.Score))return new(0,"NotAMidBossCandidate");
@@ -22,7 +27,9 @@ public static class MidBossUtilityPolicy
         if(!float.IsFinite(self.Health)||!float.IsFinite(self.MaximumHealth)||self.Health<=0||self.MaximumHealth<=0)return new(0,"HealthUnknown");
         // A Mid Boss fight is long and the boss hits back; a half-health bot keeps the original (losing) score.
         if(self.Health/self.MaximumHealth<=HealthFloor)return new(0,"AtOrBelowMidBossHealthFloor");
-        float bonus=ApproachLift+(self.NearbyAllies>=1?AllyBonus:0)+(candidate.RequestFire?QualifiedFireBonus:0);
+        if(committedAllies<MinimumCommittedAllies)return new(0,"NoCommittedAlly;LoneBotUnchanged");
+        if(enemiesNearBoss<0||enemiesNearBoss>committedAllies+1)return new(0,"OutnumberedAtMidBoss");
+        float bonus=ApproachLift+(committedAllies>=2?AllyBonus:0)+(candidate.RequestFire?QualifiedFireBonus:0);
         return new(bonus,candidate.RequestFire?"QualifiedFireKeepsEngagement":"HealthyApproach");
     }
 
