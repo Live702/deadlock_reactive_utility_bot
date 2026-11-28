@@ -8,6 +8,26 @@ using MetaBot.Decision.Motor;
 internal static class LeashFiringAuthority
 {
     private static readonly RayBinding Binding=new();
+    // N5_FIRE_OCCLUDED (n2 05:04, receipt only): the last fire ray's hit entity, read back on an Occluded denial in the
+    // same tick by the same observer. No behaviour reads it.
+    internal readonly record struct RayHit(uint Observer,uint Target,int Tick,uint Hit,float Fraction,bool StartInSolid,bool HitTarget,Vector3 Endpoint);
+    internal static RayHit LastRay;
+    internal static object? DescribeOccluded(CCitadelPlayerPawn pawn,uint target)
+    {
+        var r=LastRay;if(r.Observer!=pawn.EntityHandle||r.Target!=target||r.Tick!=GlobalVars.TickCount)return null;
+        var hit=r.Hit==0?null:CBaseEntity.FromHandle(r.Hit);var aimed=CBaseEntity.FromHandle(target);
+        string designer=hit?.DesignerName??"";
+        string kind=hit==null?(r.StartInSolid?"StartInSolid":"NoEntity"):
+            designer is "worldent" or "world"?"World":
+            designer.StartsWith("trigger",StringComparison.Ordinal)?"Trigger":
+            hit.TeamNum==pawn.TeamNum?(hit is CCitadelPlayerPawn?"AllyHero":hit is CNPC_Trooper?"AllyTrooper":"AllyOther"):
+            hit.TeamNum is 2 or 3?(hit is CCitadelPlayerPawn?"EnemyHeroOther":hit is CNPC_Trooper?"EnemyTrooper":NativeTargetFacts.Observe(hit,pawn.TeamNum).Kind=="Structure"?"EnemyStructure":"EnemyOther"):
+            "NeutralOrProp";
+        float travel=Vector3.Distance(pawn.EyePosition,r.Endpoint);
+        return new{kind,hitHandle=r.Hit,designer,hitClass=hit?.GetType().Name,fraction=r.Fraction,startInSolid=r.StartInSolid,
+            hitDistance=float.IsFinite(r.Fraction)?r.Fraction*travel:(float?)null,targetDistance=travel,
+            targetClass=aimed?.GetType().Name};
+    }
     private static readonly Bot.Contracts.ISynchronousFireRay Rays=new Bot.Perception.SynchronousFireRay(Binding,Binding);
     // Allocated identities are opaque. Native handle serial remains the binding key only.
     private sealed class RayBinding : Bot.Contracts.ISynchronousFireRayBudget, Bot.Contracts.IFireRayBinding
@@ -36,7 +56,9 @@ internal static class LeashFiringAuthority
             var endpoint=new Vector3(query.Endpoint.X,query.Endpoint.Y,query.Endpoint.Z);
             if(observer.TeamNum is not(2 or 3))return new(float.NaN,false,false);
             var trace=NativePlanningSight.SightLine(observer,eye,endpoint); // one source with planning sight
-            return new(trace.Fraction,trace.StartInSolid,trace.HitEntity?.EntityHandle==handles[query.Target]);
+            bool hitTarget=trace.HitEntity?.EntityHandle==handles[query.Target];
+            LastRay=new(observer.EntityHandle,handles[query.Target],GlobalVars.TickCount,trace.HitEntity?.EntityHandle??0,trace.Fraction,trace.StartInSolid,hitTarget,endpoint);
+            return new(trace.Fraction,trace.StartInSolid,hitTarget);
         }
     }
     private static Bot.Contracts.FireRayResult CheckRay(CCitadelPlayerPawn pawn,in Bot.Contracts.FireRayQuery query,

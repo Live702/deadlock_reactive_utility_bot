@@ -514,6 +514,9 @@ internal static partial class LeashingNativeController
         if(a.Activity!=ActivityKind.RetreatHeal&&a.Focus!=0&&proof.AdmissionDenial!=FireDenial.OutsideObserverRange)foreach(var plannedTarget in a.Targets)
             if(plannedTarget.Handle==a.Focus&&plannedTarget.InPrimaryRange&&PerceptionRange.InRange(pawn.EyePosition,plannedTarget.Position.Value,TeamKnowledge.ObserverRange)){proposed=true;break;}
         if(proposed||intent.FireRequested)Emit(a,TraceRowType.Shot,[],reason:(ushort)denial,flags:fire?1u:0);
+        if(intent.FireRequested&&denial==FireDenial.Occluded&&LeashFiringAuthority.DescribeOccluded(pawn,a.Focus) is{} hit)
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_FIRE_OCCLUDED",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,activity=a.Activity.ToString(),hit,
+                scope="what the fire ray hit on an Occluded denial; receipt only, no behaviour reads it"});
         if(GlobalVars.CurTime>=a.NextContext){a.NextContext=GlobalVars.CurTime+.2f;EmitContext(a,pawn,motor,intent);}
         return true;
     }
