@@ -48,11 +48,12 @@ internal static partial class LeashingNativeController
                 return v.Value;
             }:null,
             ChooserPriorityActive?(t,e,incoming)=>ChooserBand(a,pawn,frame,t,e,incoming,activityFocus,bands,ref baseFacts):null,
-            ChooserPriorityActive?ChooserExtras(a,pawn,bands):null);
+            ChooserPriorityActive?ChooserExtras(a,pawn,frame,bands):null);
         var choice=a.ChoicePolicy.Choose(snapshot);
         if(HeroFinisherAdmission.Enabled&&a.Activity==ActivityKind.LanePresence&&a.Trade?.HeroDecision is{} finisher)
             choice=HeroFinisherCompatibility.PromoteCommonFocus(a.Scene,snapshot,choice,finisher);
         uint focus=choice.Focus.Target.HasValue?checked((uint)choice.Focus.Target.Value.Id.Value):0;
+        AdmitChosenExtra(a,focus);
         // J14 (n4, N5_TARGET_CHOICE_LANE_OWNS): the lane chooser owns the focus only where it chooses; other activities keep
         // their own target selection (camp members from CampTargetDelivery), as PressureStructure already did.
         bool ownsFocus=ChooserPriorityActive||a.Activity!=ActivityKind.PressureStructure&&!(TargetChoiceLaneOwnsEnabled&&a.Activity!=ActivityKind.LanePresence);

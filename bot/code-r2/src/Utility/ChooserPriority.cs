@@ -134,7 +134,23 @@ public static class ChooserPriority
 
     // Farm values in the same unit (souls per second): a soul orb is the trooper's soul share secured over its window;
     // a box within 2 m is its prior souls over the time to break it. Developer priors; never above a kill.
-    public const float OrbSouls=14f,BoxSouls=30f,BoxBreakSeconds=1f;
-    public static float OrbValue(float windowSeconds)=>OneValueUnitPolicy.Value(OrbSouls,0,MathF.Max(.1f,float.IsFinite(windowSeconds)?windowSeconds:.7f));
+    public const float BoxSouls=30f,BoxBreakSeconds=1f;
+    // Soul orbs (USER: take and deny; n8 2026.11.27-21.17, 6880 ConVars, sourced). Only troopers drop orbs
+    // (citadel_no_orbs_on_hero_kill 1). The orb carries the non-instant part: 0.5 x (100 + 2/min), shared like a
+    // trooper kill. A deny pays the denier 100%. An EXPIRED orb still pays its earners 100%, so securing our own orb
+    // is worth something only when an enemy could deny it; denying theirs is worth the whole orb to us.
+    public const float OrbTrooperSouls=100f,OrbTrooperPerMinute=2f,OrbPart=.5f,DenierShare=1f,OrbWindowSeconds=.7f;
+    public static float OrbSouls(double? clock)
+        =>OrbPart*(OrbTrooperSouls+OrbTrooperPerMinute*(float)Math.Max(0,(clock is{} c&&double.IsFinite(c)?c:0)/60));
+    public static float OrbValue(SoulHintAction action,double? clock,float windowSeconds,bool enemyCanDeny,int alliesNear)
+    {
+        float w=MathF.Max(.1f,float.IsFinite(windowSeconds)&&windowSeconds>0?windowSeconds:OrbWindowSeconds);
+        return action switch
+        {
+            SoulHintAction.Deny=>OneValueUnitPolicy.Value(OrbSouls(clock)*DenierShare,0,w),
+            SoulHintAction.Secure=>enemyCanDeny?OneValueUnitPolicy.Value(OrbSouls(clock),0,w,alliesNear):0,
+            _=>0
+        };
+    }
     public static float BoxValue(float distance)=>float.IsFinite(distance)&&distance<=BoxRadius?OneValueUnitPolicy.Value(BoxSouls,0,BoxBreakSeconds):0;
 }

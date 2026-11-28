@@ -435,7 +435,7 @@ internal static partial class LeashingNativeController
             var visible=PolicyPerception.CaptureFiring(pawn,target,out proof);var seen=visible.AdmittedEntities.FirstOrDefault(e=>e.Handle==a.Focus);
             if(seen is{Alive:true}&&(!EndingContentEnabled||EndingAttackAdmission.AllowsFocus(seen)))
             {
-                var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:seen.Kind=="NeutralUnit"?LeashTargetClass.Objective:LeashTargetClass.Hero;
+                var cls=seen.Kind=="Structure"?LeashTargetClass.Tower:seen.Kind=="Trooper"?LeashTargetClass.Minion:seen.Kind=="NeutralUnit"||ChooserPriorityActive&&seen.Kind is "Soul" or "Breakable" or "HeavyBox"?LeashTargetClass.Objective:LeashTargetClass.Hero;
                 var hp=PolicyFields.VisibleHealthIfAdmitted(seen) is{} raw?Estimate.From(raw,SourceId.Admission):default;
                 Span<LeashTarget> current=stackalloc LeashTarget[1];current[0]=new(a.Focus,cls,PositionEstimate.From(seen.Position,SourceId.Admission),hp,GlobalVars.TickCount,PerceptionRange.InRange(proof.Origin,proof.Endpoint,a.Range),seen.Fields.HasFlag(PolicyField.VisibleStructureTarget)?seen.StructureTankedByFriendly==true?K(1):seen.StructureTargetsSelf==true?K(0):default:default,true);
                 a.Scene.SetTargets(current);

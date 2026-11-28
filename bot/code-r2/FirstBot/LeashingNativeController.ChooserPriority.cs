@@ -92,11 +92,17 @@ internal static partial class LeashingNativeController
 
     // Shootable soul orbs from the step-1 observe stage (last scan, at most 0.1 s old). Secure ours; deny theirs only
     // above the deny health floor. Same eligibility as SoulHintPolicy.
-    private static List<(uint,EntityKind,float,int,float)>? ChooserExtras(Actor a,CCitadelPlayerPawn pawn,List<object>? receipt)
+    // Extras the chooser may name: the admitted entity is kept so a chosen orb or box can be looked at and delivered.
+    private static readonly Dictionary<uint,ObservedEntity> ChooserExtraEntities=new();
+    private static List<(uint,EntityKind,float,int,float)>? ChooserExtras(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,List<object>? receipt)
     {
+        ChooserExtraEntities.Clear();
         float now=GlobalVars.CurTime,own=ChooserOwnHealth(a);var list=new List<(uint,EntityKind,float,int,float)>();
         ChooserBoxes(a,pawn,own,list,receipt);
         if(!SoulOrbsEnabled||!SoulObserves.TryGetValue(a,out var s)||s.LastOrbs is not{Length:>0} orbs||now-s.LastOrbsAt>.15f)return list;
+        // Who could deny our orb: an admitted enemy hero within weapon reach of it (our own range as the prior).
+        var enemies=frame.AdmittedEntities.Where(e=>e.Kind=="EnemyHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)).Select(e=>e.Position).ToArray();
+        int allies=frame.AdmittedEntities.Count(e=>e.Kind=="AlliedHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)&&Vector3.Distance(e.Position,frame.Self.Position)<=OneValueUnitPolicy.Priors.ShareRadiusUnits);
         foreach(var o in orbs)
         {
             if(!SoulHintPolicy.Shootable(o,now))continue;
@@ -104,13 +110,17 @@ internal static partial class LeashingNativeController
             if(action==SoulHintAction.None||action==SoulHintAction.Deny&&own<=SoulHintPolicy.DenyHealthFloor)continue;
             var band=ChooserPriority.Band(new(ChooserClass.SoulOrb,null,OwnStructureTier.None,false,false),own);
             if(!ChooserPriority.Open(ChooserScope(a.Activity),ChooserClass.SoulOrb,band,false))continue;
-            float window=o.AttackableUntil is{} end?end-now:.7f;
-            list.Add((o.Handle,EntityKind.SoulOrb,o.Distance,(int)band,ChooserPriority.OrbValue(window)));
-            if(receipt is{Count:<10})receipt.Add(new{target=o.Handle,cls="SoulOrb",band=band.ToString(),action=action.ToString(),window});
+            var entity=s.LastOrbEntities?.FirstOrDefault(e=>e.Handle==o.Handle);
+            bool canDeny=entity is not null&&enemies.Any(p=>Vector3.Distance(p,entity.Position)<=a.Range);
+            float window=o.AttackableUntil is{} end?end-now:ChooserPriority.OrbWindowSeconds;
+            float value=ChooserPriority.OrbValue(action,GameRules.GameClock,window,canDeny,allies);
+            if(receipt is{Count:<10})receipt.Add(new{target=o.Handle,cls="SoulOrb",band=band.ToString(),action=action.ToString(),window,canDeny,allies,value});
+            if(value<=0)continue; // an undeniable orb of ours pays on expiry: not worth the aim
+            list.Add((o.Handle,EntityKind.SoulOrb,o.Distance,(int)band,value));
+            if(entity is not null)ChooserExtraEntities[o.Handle]=entity;
         }
         return list;
     }
-
     // Boxes within 2 m (USER: "taking every box within 2 m"). Raw distance only SCHEDULES which props are offered to
     // perception (no knowledge); a box is a candidate only once perception admits it alive with an attack kind.
     private static int ChooserBoxTick=-1;private static CBaseEntity[] ChooserBoxScan=[];
@@ -131,7 +141,13 @@ internal static partial class LeashingNativeController
             var band=ChooserPriority.Band(new(ChooserClass.Box,null,OwnStructureTier.None,false,false),own);
             if(!ChooserPriority.Open(ChooserScope(a.Activity),ChooserClass.Box,band,false))continue;
             list.Add((e.Handle,EntityKind.OtherObjective,0,(int)band,v)); // within 2 m: in reach by construction
+            ChooserExtraEntities[e.Handle]=e;
             if(receipt is{Count:<10})receipt.Add(new{target=e.Handle,cls=e.Kind,band=band.ToString(),distance=d,attack=e.NativeAttack.ToString()});
         }
     }
+
+    // A chosen orb or box joins this plan's admitted set (it was admitted by perception in this plan's scans), so the
+    // existing LOOK and per-tick firing capture can follow it.
+    private static void AdmitChosenExtra(Actor a,uint focus)
+    {if(ChooserPriorityActive&&focus!=0&&ChooserExtraEntities.TryGetValue(focus,out var e))a.Admitted[focus]=e;}
 }
