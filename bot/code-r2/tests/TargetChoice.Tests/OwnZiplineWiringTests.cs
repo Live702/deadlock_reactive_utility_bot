@@ -33,7 +33,7 @@ public class OwnZiplineWiringTests
  {
   string host=Source("LeashingNativeController.cs");
   Assert.Contains("&&!onZipline,ref move);",host);
-  Assert.Contains("(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|unstickJump)",host);
+  Assert.Contains("(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|(climbing?0:unstickJump)",host);   // no Jump/Mantle at all on a zipline
   Assert.Contains("OwnZiplineAttachState(pawn) is >=1",Source("LeashingNativeController.OwnZipline.cs"));
  }
 }
