@@ -446,6 +446,8 @@ internal static partial class LeashingNativeController
         else a.Scene.SetTargets([]);
         ReactHotStoveFromCopiedPoints(a,pawn);
         a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
+        // Option B R4 (N5_OWN_ZIPLINE): the zipline trip on the AI-off path; while it owns locomotion, our own ride command.
+        if(OwnZiplineEnabled){if(TryZiplineTravel(a,pawn,intent,out var zipRouted)){OwnZiplineCommand(a,pawn,cmd);return true;}intent=zipRouted;}
         bool holdDelivered=ApplyHoldFrame(a,pawn,cmd,intent,false);
         // Losing self LOS revokes attacks immediately, but must not redirect the
         // motor to the stand point before reaction/turning can acquire the target.
