@@ -91,4 +91,46 @@ public class ChooserPriorityTests
   Assert.True(ChooserPriority.Open(ActivityScope.Structure,ChooserClass.Structure,PriorityBand.StructureDamage,false));
   Assert.False(ChooserPriority.Open(ActivityScope.Structure,ChooserClass.Neutral,PriorityBand.Farm,false));
  }
+ static ObjectiveFacts O(string role,bool focus=false,bool range=true,bool? tanked=null,bool? us=null,bool ending=true,bool curse=false,float? d3=null,float cap=430,int defenders=0)
+  =>new(role,focus,range,tanked,us,ending,curse,d3,cap,defenders);
+ [Fact] public void TowerRuleInsideTheChooser()
+ {
+  Assert.Equal("AdmittedTankedByOurWave",ChooserPriority.Admit(O("guardian",tanked:true,us:false)));
+  Assert.Equal("NotTanked",ChooserPriority.Admit(O("guardian",tanked:false)));          // never face-tank
+  Assert.Equal("NotTanked",ChooserPriority.Admit(O("walker")));                        // unseen target = not tanked
+  Assert.Equal("TowerTargetsUs",ChooserPriority.Admit(O("walker",tanked:true,us:true)));
+  Assert.Equal("AdmittedByTowerPlan",ChooserPriority.Admit(O("guardian",focus:true,tanked:false,us:true))); // trade/dive plan admitted it
+  Assert.Equal("OutOfRange",ChooserPriority.Admit(O("guardian",range:false,tanked:true)));
+  Assert.Equal("EndingRule",ChooserPriority.Admit(O("barrack",tanked:true,ending:false)));
+  Assert.Equal("CurseWave",ChooserPriority.Admit(O("barrack",tanked:true,curse:true)));
+  Assert.Equal("OutOfScope_MidBoss",ChooserPriority.Admit(O("mid-boss",focus:true)));
+ }
+ [Fact] public void ShrineAndPatronRules()
+ {
+  Assert.Equal("AdmittedShrineWithin3DLimit",ChooserPriority.Admit(O("shrine",d3:420)));
+  Assert.Equal("ShrineBeyond3DLimit",ChooserPriority.Admit(O("shrine",focus:true,d3:431)));   // even as the activity's focus
+  Assert.Equal("ShrineBeyond3DLimit",ChooserPriority.Admit(O("shrine",d3:null)));
+  Assert.Equal("ShrineBeyond3DLimit",ChooserPriority.Admit(O("shrine",d3:float.NaN)));
+  Assert.Equal("CurseWave",ChooserPriority.Admit(O("shrine",d3:100,curse:true)));
+  Assert.Equal("AdmittedPatron",ChooserPriority.Admit(O("patron",defenders:1)));
+  Assert.Equal("FightTheDefenders",ChooserPriority.Admit(O("patron",defenders:2)));
+  Assert.Equal("CurseWave",ChooserPriority.Admit(O("patron",curse:true)));
+  Assert.Equal("EndingRule",ChooserPriority.Admit(O("patron",ending:false)));
+  // Defenders take the Patron's band and are open in the structure activity.
+  var band=ChooserPriority.Band(new(ChooserClass.Hero,.9f,OwnStructureTier.None,false,false,PitDefender:true),.8f);
+  Assert.Equal(PriorityBand.StructureDamage,band);
+  Assert.True(ChooserPriority.Open(ActivityScope.Structure,ChooserClass.Hero,band,false));
+  Assert.False(ChooserPriority.Open(ActivityScope.Structure,ChooserClass.Hero,PriorityBand.HeroDamage,false));
+  // A defender we can confirm is still a confirm.
+  Assert.Equal(PriorityBand.Confirm,ChooserPriority.Band(new(ChooserClass.Hero,.2f,OwnStructureTier.None,false,false,PitDefender:true),.8f));
+ }
+ [Fact] public void StructureValueInTheOneUnit()
+ {
+  float walker=ChooserPriority.StructureValue("walker",100,3000),guardian=ChooserPriority.StructureValue("guardian",100,3000);
+  Assert.True(walker>guardian&&guardian>0);
+  Assert.True(ChooserPriority.StructureValue("guardian",100,500)>guardian); // low structure is worth more per second
+  Assert.Equal(walker,ChooserPriority.StructureValue("patron",100,3000));
+  Assert.Equal(0,ChooserPriority.StructureValue("guardian",0,3000));
+  Assert.Equal(0,ChooserPriority.StructureValue("guardian",float.NaN,3000));
+ }
 }
