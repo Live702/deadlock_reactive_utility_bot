@@ -18,6 +18,8 @@ public static class ValveFairInfo
         new("AttackPosition.enemy E",ValveInfo.TeamSight,ValveInfo.TeamSight,"the current enemy comes from targeting, which is sight-gated"),
         new("AttackPosition.weaponRange",ValveInfo.Own,ValveInfo.Own,"own weapon"),
         new("DefendBase.enemyUnitsNear(base,2000)",ValveInfo.Omniscient,ValveInfo.TeamSight,"Valve walks the whole entity list (OMNISCIENT); the replica counts only units our team (heroes, troopers, STRUCTURES) can see"),
+        new("DefendBaseFair.admittedEnemies",ValveInfo.Omniscient,ValveInfo.TeamSight,"n4 ValveObjectives.DefendBaseFair: only admitted (team-seen) units"),
+        new("DefendBaseFair.ownStructureHpLoss",ValveInfo.Unknown,ValveInfo.OwnTeam,"our own structures' HP loss (HUD fact, BASE_UNDER_ATTACK); Valve's use of it is not decoded"),
         new("Attack.laneFront F",ValveInfo.OwnTeam,ValveInfo.OwnTeam,"our own wave's front"),
         new("Attack.basePoint B",ValveInfo.Public,ValveInfo.Public,"map knowledge"),
         new("Attack.npcValidity/phase/hostile",ValveInfo.Unknown,ValveInfo.Unknown,"undecoded tests; null fails closed"),

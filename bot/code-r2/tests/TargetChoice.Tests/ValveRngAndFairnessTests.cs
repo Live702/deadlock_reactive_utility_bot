@@ -22,6 +22,9 @@ public class ValveRngAndFairnessTests
  {
   Assert.Equal(ValveInfo.Omniscient,ValveObjectives.DefendBaseInformation);
   Assert.Equal(ValveInfo.TeamSight,ValveObjectives.DefendBaseFairInformation);
+  Assert.Contains(ValveFairInfo.Tags,t=>t.Input=="DefendBaseFair.admittedEnemies"&&t.Replica==ValveInfo.TeamSight);
+  Assert.Contains(ValveFairInfo.Tags,t=>t.Input=="DefendBaseFair.ownStructureHpLoss"&&t.Replica==ValveInfo.OwnTeam);
+  Assert.DoesNotContain(ValveFairInfo.Tags,t=>t.Replica==ValveInfo.Omniscient);   // no replica input may read omnisciently
  }
  [Fact] public void FairDefendBaseUsesAdmittedEnemiesThenOwnHpLoss()
  {

@@ -34,7 +34,7 @@ public static class ValveObjectives
     }
 
     // DEFEND_BASE as Valve reads it: ANY live enemy unit near our base, seen or not. Tagged OMNISCIENT.
-    public const ValveInfo DefendBaseInformation=ValveInfo.Omniscient;   // n6 ValveFairInfo tag scheme
+    public const ValveInfo DefendBaseInformation=ValveInfo.Omniscient;   // the one tag scheme: ValveInfo / ValveFairInfo.Tags
     // The FAIR substitute (n2 13:13): only enemies ADMITTED by team sight, plus our own structures' HP loss (the
     // BASE_UNDER_ATTACK HUD fact). With an admitted enemy within 2000 u it is Valve's rule on admitted units; else, when
     // an own base structure is losing HP, the target is that structure through SafeSpot (no enemy position invented).
