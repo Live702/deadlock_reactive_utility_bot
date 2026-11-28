@@ -32,7 +32,7 @@ internal static partial class LeashingNativeController
         {
             a.BNextReceipt=now+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_B_AIM",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,hero=a.BHero,phase=aim.Phase,
-                errorDeg=aim.ErrorDegrees,head=aim.Head,ready=aim.ReactionReady,aligned=aim.AimAligned,fire,denial=denial.ToString(),reload=why,
+                offsetDeg=aim.ErrorDegrees,viewErrorDeg=float.IsFinite(aim.ViewErrorDegrees)?aim.ViewErrorDegrees:(float?)null,cmdPitch=aim.Pitch,nativePitch=pawn.EyeAngles.X,head=aim.Head,ready=aim.ReactionReady,aligned=aim.AimAligned,fire,denial=denial.ToString(),reload=why,
                 reloadOwner=BAimReloadOwned?"b-aim":"own-reload",clip=weapon?.m_iClip,capacity=a.BCapacity,reloading=weapon?.m_bInReload,
                 evidence="requested input and observed native view; not hit proof"});
         }
