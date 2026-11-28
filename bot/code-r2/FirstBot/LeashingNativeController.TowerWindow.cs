@@ -104,10 +104,19 @@ internal static partial class LeashingNativeController
     // player-damage range is 944 u (900 cap), so none applied). No fire on a Guardian/Walker focus from outside the SAME
     // resolved limit the stand uses (SustainedFireGeometry.FireAdmitted).
     internal static readonly bool TowerFireInRangeEnabled=Environment.GetEnvironmentVariable("N5_TOWER_FIRE_IN_RANGE")=="1";
-    private static bool TowerFireOutOfRange(Actor a,CCitadelPlayerPawn pawn)
+    // n2 (blocked 518289e): no live admitted-fact read in usercmd Apply. The think step snapshots each admitted enemy
+    // Guardian/Walker (position + resolved limit) as plain data; Apply compares only our own pawn position with it.
+    private static void SnapshotTowerFireLimits(Actor a)
     {
-        if(!TowerFireInRangeEnabled||a.Focus==0||!a.Admitted.TryGetValue(a.Focus,out var e)||e.Kind!="Structure")return false;
-        string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;if(role is not("guardian" or "walker"))return false;
-        return !Bot.Perception.SustainedFireGeometry.FireAdmitted(TowerLimitFor(e.Handle,role),World(pawn.Position),World(e.Position));
+        a.TowerFireLimits.Clear();if(!TowerFireInRangeEnabled)return;
+        foreach(var e in a.Admitted.Values)
+        {
+            if(e.Kind!="Structure"||e.Team==a.Team||e.Alive!=true||!e.Fields.HasFlag(PolicyField.Position))continue;
+            string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;if(role is not("guardian" or "walker"))continue;
+            a.TowerFireLimits[e.Handle]=(e.Position,TowerLimitFor(e.Handle,role));
+        }
     }
+    private static bool TowerFireOutOfRange(Actor a,CCitadelPlayerPawn pawn)
+        =>TowerFireInRangeEnabled&&a.Focus!=0&&a.TowerFireLimits.TryGetValue(a.Focus,out var t)&&
+          !Bot.Perception.SustainedFireGeometry.FireAdmitted(t.Limit,World(pawn.Position),World(t.Position));
 }

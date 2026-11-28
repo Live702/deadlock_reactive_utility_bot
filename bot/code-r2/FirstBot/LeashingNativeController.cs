@@ -64,7 +64,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal PhaseOffer? LastPhaseOffer;internal uint LastPhaseLife;internal float LastPhaseSeenAt=-1000,LastPhaseScore;internal float NextOpenSetReceipt;internal int OpenSetGraces,EscapeZeroRemoved;internal bool LastPhaseGraced;internal float PressureRealPlanReceiptAt;internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal float ThroughEnemyRerankAt;internal float WeaponCycleSeconds;internal PhaseOffer? LastPhaseOffer;internal uint LastPhaseLife;internal float LastPhaseSeenAt=-1000,LastPhaseScore;internal float NextOpenSetReceipt;internal int OpenSetGraces,EscapeZeroRemoved;internal bool LastPhaseGraced;internal float PressureRealPlanReceiptAt;internal readonly Dictionary<uint,(Vector3 Position,Bot.Perception.TowerDamageLimit Limit)> TowerFireLimits=new();internal uint FightContactLostTarget;internal float FightContactLostAt=-1000;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -231,7 +231,7 @@ internal static partial class LeashingNativeController
         foreach(var e in frame.AdmittedEntities)if(e.Kind=="Structure"&&e.Lane==a.Lane&&e.StructureRole=="guardian")
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
-        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
+        a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;SnapshotTowerFireLimits(a); // think step: plain data for the usercmd-time tower range gate
         PerfStages.Mark(PerfStages.Stage.Belief,ref perf);
         RefreshStructureHazards(a,frame,pawn);SnapshotLaningPlay(a,frame,self); // FIX F: plain-data copy inside the lease
         ObserveReentryGates(a,grounded);
