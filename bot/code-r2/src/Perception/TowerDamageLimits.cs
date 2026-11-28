@@ -23,6 +23,12 @@ public static class TowerDamageLimits
     public const float GuardianMargin=SustainedFireGeometry.GuardianNativeRange-SustainedFireGeometry.GuardianDamageCap;
     public const float WalkerMargin=SustainedFireGeometry.WalkerNativeRange-SustainedFireGeometry.WalkerDamageCap;
 
+    // n8 23:10 (6880): the SHRINE zeroes player gun and ability damage at or beyond 450 u 3-D (a ranged-armor modifier).
+    // Same margin as the Guardian (20 u): fire is admitted within 430 u. Constant (no live read decoded yet); used only by
+    // N5_SHRINE_PLINTH_3D, so existing Guardian / Walker callers are unchanged.
+    public const float ShrineNativeRange=450;
+    public static readonly TowerDamageLimit Shrine=new("shrine",ShrineNativeRange,ShrineNativeRange-SustainedFireGeometry.FireAdmissionMargin,false,0,
+        "fallback n8 23:10 shrine ranged-armor modifier 450 u 3-D (constant; live read not decoded)","not gated");
     public static readonly TowerDamageLimit Unlimited=new(null,float.PositiveInfinity,float.PositiveInfinity,false,0,"no native position gate","not gated");
 
     // role: "guardian" / "walker" from the perception structure identity; anything else has no native position gate.
