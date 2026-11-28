@@ -32,10 +32,13 @@ internal static partial class LeashingNativeController
         var situation=new EndingSituation(phase.Envelope,true,a.Team,World(self),hp,maximum,a.Range,a.Dps,
             a.Scene.Threat.TryValue(out float incoming)?incoming:null,allies.Count(e=>Vector3.DistanceSquared(e.Position,self)<=1200*1200));
         var bases=new List<TunedEndingEntry>(16);TunedEndingEntry? mid=null;EndingCandidate direct=default;
+        var midMemory=MidBossMemoryFor(a);bool midAdmitted=false;bool urgent=a.UtilityGoals.ThreatOverride||a.HotCancelNative;
         foreach(var seen in frame.AdmittedEntities)
         {
             if(!seen.Fields.HasFlag(PolicyField.StructureIdentity)||seen.Kind!="Structure"&&seen.Kind!="NeutralUnit"||seen.Team==a.Team
                 ||seen.StructureRole is not("barrack" or "shrine" or "patron" or "mid-boss"))continue;
+            if(seen.StructureRole=="mid-boss"&&MidBossUtilityEnabled&&seen.Fields.HasFlag(PolicyField.Position))
+            {midMemory.Seen(seen.Handle,seen.Team,World(seen.Position),seen.Alive,GlobalVars.TickCount);midAdmitted=true;}
             if(state.RouteRefusals.TryGetValue(seen.Handle,out var refusal)&&GlobalVars.TickCount<refusal.Until)continue;
             if(seen.StructureRole=="mid-boss"&&!MidBossOptionEnabled)continue;
             var raw=seen.Fields.HasFlag(PolicyField.EndingObjective)?seen.EndingObjective:null;
@@ -74,8 +77,29 @@ internal static partial class LeashingNativeController
             var support=EndingSupportPolicy.Assess(EndingSupportEnabled,a.UtilityGoals.ThreatOverride||a.HotCancelNative,situation,candidate,objective,supportAllies);
             var entry=new TunedEndingEntry(candidate,target,seen.Lane,support);
             if(kind==EndingObjectiveKind.MidBoss)
-            {if(mid==null||candidate.Score>mid.Candidate.Score)mid=entry;}
+            {
+                if(MidBossUtilityEnabled)entry=entry with{Candidate=MidBossUtilityPolicy.Apply(candidate,MidBossUtilityPolicy.Assess(true,urgent,situation,candidate))};
+                if(mid==null||entry.Candidate.Score>mid.Candidate.Score)mid=entry;
+            }
             else bases.Add(entry);
+        }
+        var midUtility=new MidBossUtilityPolicy.Assessment(0,MidBossUtilityEnabled?"NoCandidate":"Disabled");bool midRemote=false;
+        if(MidBossUtilityEnabled)
+        {
+            if(!midAdmitted)midMemory.NotSeenFrom(World(self),GlobalVars.TickCount);
+            if(mid==null&&MidBossOptionEnabled&&midMemory.Offerable&&gate.CanOffer(PhaseOption.MidBoss)
+                &&!(state.RouteRefusals.TryGetValue(midMemory.Handle,out var midRefusal)&&GlobalVars.TickCount<midRefusal.Until))
+            {
+                var remembered=midMemory.Objective(a.UtilityMatch);
+                var target=new EndingTuningObjective(remembered,a.Lane,null);
+                var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)},target);
+                if(candidate.Available)
+                {
+                    midUtility=MidBossUtilityPolicy.Assess(true,urgent,situation,candidate);
+                    mid=new TunedEndingEntry(MidBossUtilityPolicy.Apply(candidate,midUtility),target,null,default);midRemote=true;
+                }
+            }
+            else if(mid!=null)midUtility=MidBossUtilityPolicy.Assess(true,urgent,situation,mid.Candidate with{Score=0});
         }
         bases.Sort((x,y)=>{int c=(y.Candidate.Score+y.Support.Bonus).CompareTo(x.Candidate.Score+x.Support.Bonus);return c!=0?c:x.Candidate.Objective.Id.Value.CompareTo(y.Candidate.Objective.Id.Value);});
         if(EndingFinishEnabled&&GlobalVars.TickCount>=state.NextFinishReceipt)
@@ -207,6 +231,15 @@ internal static partial class LeashingNativeController
         bool baseRegistered=hasBase&&OfferPhasePlan(a,preparedBases[chosen.Objective].Plan,preparedBases[chosen.Objective].Selected,UtilityWinnerLabel.End(chosen.Action,chosen.Kind));
         bool midRegistered=reserveMid&&TryOffer(mid!,true);
         uint bestRaw=bases.Count>0?(uint)bases[0].Candidate.Objective.Id.Value:0;
+        if(MidBossUtilityEnabled&&GlobalVars.TickCount>=state.NextMidUtilityReceipt)
+        {
+            state.NextMidUtilityReceipt=GlobalVars.TickCount+64;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_MID_BOSS_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,
+                phase=gate.Phase.ToString(),canOffer=gate.CanOffer(PhaseOption.MidBoss),memoryKnown=midMemory.Known,memoryHandle=midMemory.Handle,
+                memoryAlive=midMemory.Alive,memoryAbsent=midMemory.Absent,memorySeenTick=midMemory.SeenTick,admittedNow=midAdmitted,remote=midRemote,
+                candidate=mid?.Candidate.Available==true,score=mid?.Candidate.Score,action=mid?.Candidate.Action.ToString(),bonus=midUtility.Bonus,midUtility.Reason,
+                midRegistered,scope="offer and registration only; selection is ENDING_SELECTED/UTILITY_WINNER; fire stays on the native window/pit/range lease"});
+        }
         if(GlobalVars.TickCount>=state.NextReceipt||state.LastObjective!=bestRaw)
         {
             state.NextReceipt=GlobalVars.TickCount+64;state.LastObjective=bestRaw;
