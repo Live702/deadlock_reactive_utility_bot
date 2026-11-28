@@ -20,8 +20,8 @@ internal static partial class LeashingNativeController
     private readonly record struct CurseSource(string Kind,int Category,Func<CBaseEntity,bool?> Casting,Func<CBaseEntity,WorldPoint[]> Centres);
     private static readonly CurseSource[] CurseSources=[new("patron",NativeCandidateInventory.Patron,NativeEndingObservation.PatronCurseWaveCasting,PatronCurseCentres)];
     // N5_CURSE_SHRINE_TARGET (n8 09:36): the wave's centre is likely the Patron's networked m_vShrineAttackTargetPos (radius
-    // 79-472 u, height 400). When it reads finite and non-zero, the escape centres on it (plus the Patron itself); otherwise
-    // the conservative Patron + living-shrine candidates stay. The distance from it to the nearest shrine is logged.
+    // 79-472 u, height 400). When it reads finite and non-zero it is ADDED to the conservative Patron + living-shrine
+    // candidates (n2 09:39: the union, never a replacement). The distance from it to the nearest shrine is logged.
     internal static readonly bool CurseShrineTargetEnabled=Environment.GetEnvironmentVariable("N5_CURSE_SHRINE_TARGET")=="1";
     private static readonly Dictionary<uint,(WorldPoint Target,float NearestShrine)> CurseShrineTargets=new();
     private static WorldPoint[] PatronCurseCentres(CBaseEntity patron)
@@ -36,10 +36,11 @@ internal static partial class LeashingNativeController
                 foreach(var b in NativeCandidateInventory.For(NativeCandidateInventory.Building))
                     if(b is{IsValid:true}&&b.IsAlive&&b.TeamNum==patron.TeamNum&&b.Schema is Schema.CCitadel_Destroyable_Building)nearest=MathF.Min(nearest,System.Numerics.Vector3.Distance(b.Position,target));
                 CurseShrineTargets[patron.EntityHandle]=(World(target),nearest);
-                return [World(target),World(patron.Position)];
             }
         }
-        var centres=new List<WorldPoint>(3){World(patron.Position)};
+        // n2 09:39: the UNION, never a replacement. The decoded target is ADDED to the conservative Patron + shrine centres.
+        var centres=new List<WorldPoint>(4){World(patron.Position)};
+        if(CurseShrineTargets.TryGetValue(patron.EntityHandle,out var decoded))centres.Add(decoded.Target);
         foreach(var b in NativeCandidateInventory.For(NativeCandidateInventory.Building))
             if(b is{IsValid:true}&&b.IsAlive&&b.TeamNum==patron.TeamNum&&b.Schema is Schema.CCitadel_Destroyable_Building shrine&&!shrine.m_bDestroyed)centres.Add(World(b.Position));
         return centres.ToArray();
