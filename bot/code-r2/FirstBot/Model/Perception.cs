@@ -69,6 +69,8 @@ public sealed record ObservedEntity
     public IReadOnlyDictionary<PolicyField,string>? FieldSources {get;init;}
     public float? VisionRange {get;init;}
     public float? VisionFov {get;init;}
+    // N5_STRUCTURE_HP_SIGHT: when the admitted HP was actually seen (last-seen memory); null = this frame's evidence time.
+    public float? VisibleHealthAt {get;init;}
     public ObservedEntity(uint Handle,int Team,Vector3 Position,string Kind="unknown",AttackKind? NativeAttack=null,bool? Alive=null,int? Lane=null,bool? Dormant=null,float? StructureRange=null,string? StructureType=null,SoulPolicyFacts? Soul=null,string? KnowledgeSource=null,PolicyField Fields=PolicyFields.Seen,bool SelfLineOfFire=false,uint? Observer=null,float? EvidenceAt=null)
     {
         this.Handle=Handle;
