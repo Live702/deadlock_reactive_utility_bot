@@ -212,6 +212,7 @@ internal static partial class LeashingNativeController
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
         RefreshStructureHazards(a,frame,pawn);SnapshotLaningPlay(a,frame,self); // FIX F: plain-data copy inside the lease
+        ObserveReentryGates(a,grounded);
         foreach(ref readonly var fact in facts)
         {
             if(!fact.Position.HasValue||fact.Alive.TryValue(out float alive)&&alive==0)continue;
@@ -364,7 +365,7 @@ internal static partial class LeashingNativeController
                 float bonus=Bot.Utility.LanePushPolicy.PositionBonus(true,LaneGeometryCatalog.Current[a.Lane].ProjectXY(at,a.Team).Progress,pushFront);
                 attractor=Estimate.From((attractor.TryValue(out float ordinary)?ordinary:0)+bonus,SourceId.Utility,estimated:true);
             }
-            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile)-LaningPositionBonus(a,at); // FIX F: own safe positions are SAFER, never a cost
+            float structureCost=a.DangerTerms[i].Total+HotStoveCost.At(pawn.Position,at,a.HotView,a.HotProfile)-LaningPositionBonus(a,at)+ReentryCost(a,at); // FIX F: own safe positions are SAFER, never a cost; A4a re-entry gate
             attractor=attractor.TryValue(out float attraction)?Estimate.From(attraction-structureCost,SourceId.DeveloperPrior,estimated:true):Estimate.From(-structureCost,SourceId.DeveloperPrior,estimated:true);
             if(enabled)
             {
