@@ -53,19 +53,51 @@ public class ValveZiplineTaskTests
   var c=ReplicaCommand.Fresh;c.Pressed=ReplicaKeys.Mantle;ValveZiplineTasks.RideGuard(ref c,false,false,true);Assert.Equal(ReplicaKeys.Mantle,c.Pressed);
   var d=ReplicaCommand.Fresh;d.Pressed=ReplicaKeys.Mantle;ValveZiplineTasks.RideGuard(ref d,true,true,true);Assert.Equal(ReplicaKeys.Mantle,d.Pressed);
  }
- // Stop.
- [Fact]public void StopZipliningPressesAFreshMantleAndRetriesOnAlternateTicksUntilDetached()
+ // Stop (spec 10): Mantle in the PRESSED mask every riding tick; Complete when not riding.
+ [Fact]public void StopZipliningPressesMantleEveryRidingTickAndCompletesOffTheLine()
  {
-  bool held=false;int presses=0;
-  for(int t=0;t<6;t++)
-  {
-   var c=ReplicaCommand.Fresh;
-   if(ValveZiplineTasks.StopZiplining(ref c,true,ValveAttachState.Attached,held)){presses++;Assert.Equal(ReplicaKeys.Mantle,ValveKeyEdges.Fresh(held?ReplicaKeys.Mantle:0,c.Held));}
-   held=c.Held.HasFlag(ReplicaKeys.Mantle);
-  }
-  Assert.Equal(3,presses);   // ticks 0, 2, 4
-  var off=ReplicaCommand.Fresh;Assert.False(ValveZiplineTasks.StopZiplining(ref off,false,ValveAttachState.None,false));
+  for(int i=0;i<3;i++){var c=ReplicaCommand.Fresh;Assert.Equal(ValveTaskStatus.Running,ValveZiplineTasks.StopZiplining(ref c,true));Assert.Equal(ReplicaKeys.Mantle,c.Pressed);}
+  var off=ReplicaCommand.Fresh;Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTasks.StopZiplining(ref off,false));Assert.Equal(ReplicaKeys.None,off.Pressed);
   Assert.True(ValveZiplineTasks.Detached(ValveAttachState.None,false));Assert.False(ValveZiplineTasks.Detached(ValveAttachState.Attached,false));
+ }
+ // Spec 10 task statuses.
+ static readonly Vector3 Node=new(100,0,0);
+ [Fact]public void WaitToUseCompletesWhenRidingFailsWithoutANodeFacesFirstAndFailsWithoutTheAbility()
+ {
+  var c=ReplicaCommand.Fresh;
+  Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTaskStatus.WaitToUse(ref c,true,null,default,false,false,false,ValveTaskStatus.Running).Status);
+  var r=ValveZiplineTaskStatus.WaitToUse(ref c,false,null,default,true,true,true,ValveTaskStatus.Running);Assert.Equal((ValveTaskStatus.Failed,(int?)1),(r.Status,r.FailCode));
+  var d=ReplicaCommand.Fresh;var x=ValveZiplineTaskStatus.WaitToUse(ref d,false,Node,default,false,true,true,ValveTaskStatus.Running);
+  Assert.Equal((ValveTaskStatus.Failed,(int?)30),(x.Status,x.FailCode));Assert.True(d.FaceOverride);   // faced before the ability check
+ }
+ [Fact]public void WaitToUseCompletesOnReadyAndBoardableElseFollowsThePath()
+ {
+  var c=ReplicaCommand.Fresh;
+  Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTaskStatus.WaitToUse(ref c,false,Node,default,true,true,true,ValveTaskStatus.Running).Status);
+  Assert.Equal(ValveTaskStatus.Running,ValveZiplineTaskStatus.WaitToUse(ref c,false,Node,default,true,true,false,ValveTaskStatus.Running).Status);
+  Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTaskStatus.WaitToUse(ref c,false,Node,default,true,false,true,ValveTaskStatus.Complete).Status);   // path arrival
+  Assert.Equal(ValveTaskStatus.Failed,ValveZiplineTaskStatus.WaitToUse(ref c,false,Node,default,true,false,true,ValveTaskStatus.Failed).Status);
+ }
+ [Fact]public void ExecuteFollowsTheDecodedOrder()
+ {
+  var c=ReplicaCommand.Fresh;
+  Assert.Equal(30,ValveZiplineTaskStatus.Execute(ref c,.5f,true,Node,false,true,true).FailCode);              // cooldown beats attached
+  Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTaskStatus.Execute(ref c,0,true,null,false,false,false).Status);
+  Assert.Equal(1,ValveZiplineTaskStatus.Execute(ref c,0,false,null,false,true,true).FailCode);
+  Assert.Equal("RidingNotYetAttached",ValveZiplineTaskStatus.Execute(ref c,0,false,Node,true,true,true).Step);Assert.Equal(ReplicaKeys.None,c.Held);
+  var h=ValveZiplineTaskStatus.Execute(ref c,0,false,Node,false,true,true);Assert.Equal(ValveTaskStatus.Running,h.Status);Assert.Equal(ReplicaKeys.Zipline,c.Held);
+  Assert.Equal(30,ValveZiplineTaskStatus.Execute(ref c,0,false,Node,false,true,false).FailCode);
+ }
+ [Fact]public void TheRideCompletesWhenItEndsAndAttacksALiveEnemyWithin1181u()
+ {
+  Assert.Equal(ValveTaskStatus.Complete,ValveZiplineTaskStatus.Ride(false,true,10).Result.Status);
+  Assert.True(ValveZiplineTaskStatus.Ride(true,true,1180).Attack);Assert.False(ValveZiplineTaskStatus.Ride(true,true,1182).Attack);
+  Assert.False(ValveZiplineTaskStatus.Ride(true,false,10).Attack);Assert.Equal(ValveTaskStatus.Running,ValveZiplineTaskStatus.Ride(true,false,10).Result.Status);
+ }
+ [Fact]public void TheOnlyDeliberateDetachIsStopZipliningInDefendBase()
+ {
+  Assert.Equal([ValveSchedule.BotDefendBase],ValveZiplineTaskStatus.DeliberateDetachSchedules);
+  foreach(var (s,tasks) in ValveSchedules.Tasks)Assert.Equal(s==ValveSchedule.BotDefendBase,tasks.Contains(ValveTask.BotStopZiplining));
  }
  // Schedules carry the zipline tasks in order.
  [Fact]public void ZiplineSchedulesAreGetPathThenWaitToUseThenExecute()

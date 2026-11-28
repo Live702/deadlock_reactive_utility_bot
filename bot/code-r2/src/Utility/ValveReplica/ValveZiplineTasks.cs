@@ -67,19 +67,58 @@ public static class ValveZiplineTasks
         if(ziplineWasHeld)cmd.Held|=ReplicaKeys.Zipline;    // keep the hold continuous: no release-then-press edge
     }
 
-    // TASK_BOT_STOP_ZIPLINING (0x7d9220): press Mantle while UsingZipline. A fresh Mantle (or a fresh Zipline) calls
-    // detach 0x3cf490 (flag 1); detach is refused until m_flDetachDisallowedTime (default Unknown), so the press is
-    // retried as a fresh edge: pressed this tick only if Mantle was not held last tick. Confirm by attach state 0.
-    public static bool StopZiplining(ref ReplicaCommand cmd,bool usingZipline,ValveAttachState attach,bool mantleWasHeld)
+    // TASK_BOT_STOP_ZIPLINING (0x7d9220), first task of DEFEND_BASE (n8 spec 10, 13:47): while riding, OR Mantle into the
+    // PRESSED mask every run tick (Running); not riding = Complete. (Corrects my 13:42 alternate-tick inference.)
+    public static ValveTaskStatus StopZiplining(ref ReplicaCommand cmd,bool riding)
     {
-        if(!Riding(usingZipline,attach))return false;
-        if(mantleWasHeld)return false;                        // release one tick so the next press is fresh
-        cmd.Pressed|=ReplicaKeys.Mantle;cmd.Held|=ReplicaKeys.Mantle;return true;
+        if(!riding)return ValveTaskStatus.Complete;
+        cmd.Pressed|=ReplicaKeys.Mantle;return ValveTaskStatus.Running;
     }
     public static bool Detached(ValveAttachState attach,bool usingZipline)=>attach==ValveAttachState.None&&!usingZipline;
 
     // Ride direction is NOT decoded (n8 04:37 item 2): the host reads it from the next-node handle. Data only here.
     public static bool? AuthoredDirectionAmberToSapphire(int lane)=>ValveZiplineData.Paths.TryGetValue(lane,out var p)?p.AmberToSapphireByIndex:null;
+}
+
+// n8 spec 10 (_scratch/valve-replica/spec/2026.11.28-13.47_spec_valve-zipline-tasks.md): completion and failure of the
+// zipline tasks. Fail codes: 1 = no zipline node; 30 = zipline unusable (Citadel code, name Unknown).
+public readonly record struct ValveZipTaskResult(ValveTaskStatus Status,int? FailCode,string Step);
+public static class ValveZiplineTaskStatus
+{
+    public const int FailNoNode=1,FailZiplineUnusable=30;
+    public static float RideAttackRange=>30*ValveLaneData.MetresToUnits;   // 30 x the unit scale of 0x1803d75e0, read as metres
+    // WAIT_FOR_MOVEMENT_TO_USE_ZIPLINE (0x8566a0), per run tick. canBoard = 0x3bf8b0(pawn,node) (read: mount distance + LOS).
+    // follower = the standard wait-for-movement body's status (complete on path arrival, fail on path failure).
+    public static ValveZipTaskResult WaitToUse(ref ReplicaCommand cmd,bool riding,Vector3? node,Vector3 eye,bool hasAbility,bool abilityReady,bool canBoard,ValveTaskStatus follower)
+    {
+        if(riding)return new(ValveTaskStatus.Complete,null,"AlreadyRiding");
+        if(node is not{} n)return new(ValveTaskStatus.Failed,FailNoNode,"NoNode");
+        ValveZiplineTasks.FaceNode(ref cmd,eye,n);                                   // the look happens before arrival
+        if(!hasAbility)return new(ValveTaskStatus.Failed,FailZiplineUnusable,"NoAbility");
+        if(abilityReady&&canBoard)return new(ValveTaskStatus.Complete,null,"CanBoard");
+        return new(follower,null,"Walking");
+    }
+    // EXECUTE_ZIPLINE_ABILITY (0x81fb90), every tick (no phase check). cooldown = 0x3bfbc0; attachedOrLatched = 0x3bfc20.
+    public static ValveZipTaskResult Execute(ref ReplicaCommand cmd,float cooldownRemaining,bool attachedOrLatched,Vector3? node,bool riding,bool hasAbility,bool abilityReady)
+    {
+        if(cooldownRemaining>0)return new(ValveTaskStatus.Failed,FailZiplineUnusable,"Cooldown");
+        if(attachedOrLatched)return new(ValveTaskStatus.Complete,null,"Attached");
+        if(node is null)return new(ValveTaskStatus.Failed,FailNoNode,"NoNode");
+        if(riding)return new(ValveTaskStatus.Running,null,"RidingNotYetAttached");
+        if(hasAbility&&abilityReady){cmd.Held|=ReplicaKeys.Zipline;return new(ValveTaskStatus.Running,null,"HoldZipline");}   // every tick
+        return new(ValveTaskStatus.Failed,FailZiplineUnusable,"NotReady");
+    }
+    // WAIT_ZIPLINING_ATTACK (0x856910), inside SCHED_BOT_ZIPLINING: not riding = Complete; else attack a live current enemy
+    // within ~1181 u while riding (0x856420, internals Unknown: the host's attack runs), Running.
+    public static (ValveZipTaskResult Result,bool Attack) Ride(bool riding,bool enemyAlive,float enemyDistance)
+    {
+        if(!riding)return (new(ValveTaskStatus.Complete,null,"RideOver"),false);
+        bool attack=enemyAlive&&enemyDistance<RideAttackRange;
+        return (new(ValveTaskStatus.Running,null,attack?"RideAttack":"Ride"),attack);
+    }
+    // There is NO explicit dismount rule: the ride ends by itself (line end, knocked off); the only deliberate detach is
+    // STOP_ZIPLINING inside DEFEND_BASE.
+    public static readonly ValveSchedule[] DeliberateDetachSchedules=[ValveSchedule.BotDefendBase];
 }
 
 // The replica's substitute for Valve's major-escape teleport (coverage row 26: N/A, no setters). n7 design, behind the
