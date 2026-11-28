@@ -71,11 +71,26 @@ internal static partial class LeashingNativeController
         observation=observation with{UnspentSouls=PhaseFact(observation,snapshot.Wallet)};
         if(state.Policy.Next is{} next)observation=observation with{NextItemCost=PhaseFact(observation,next.Cost)};
     }
+    // Client-command route: the engine may run a fake client's command after this frame, so the outcome is judged again
+    // 0.5 s later from our own wallet and inventory (the adapter's immediate receipt can read "not yet").
+    private static readonly Dictionary<uint,(float At,uint Life,string Item,PurchaseSnapshot Before)> ClientBuyPending=new();
+    private static void ClientBuyOutcome(Actor a)
+    {
+        if(!ClientBuyPending.TryGetValue(a.Handle,out var p)||GlobalVars.CurTime-p.At<.5f)return;
+        ClientBuyPending.Remove(a.Handle);
+        var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true}||a.Life!=p.Life)return;
+        var after=PurchaseRead(a,pawn,p.Item);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_BUY_CLIENT_COMMAND_OUTCOME",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,item=p.Item,
+            walletBefore=p.Before.Wallet,walletAfter=after.Wallet,itemCountBefore=p.Before.ItemCount,itemCountAfter=after.ItemCount,inShop=after.InNativeShop,
+            acquired=after.ItemCount>p.Before.ItemCount,soulsSpent=p.Before.Wallet-after.Wallet,
+            scope="0.5 s after our client-command buyitem: own inventory count up = bought; wallet change can include income"});
+    }
     static partial void CollectPurchasePhaseCandidates(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
         if(!PurchasePortIntegration.Enabled)return;
+        ClientBuyOutcome(a);
         var state=PurchaseFor(a);
-        if(!PurchasePortIntegration.HookConfigured&&!PurchasePortIntegration.RegisteredCommand){PurchaseStatus(a,state,"NativePurchaseRouteUnavailable;ValveBuyingUnchanged");return;}
+        if(!PurchasePortIntegration.HookConfigured&&!PurchasePortIntegration.RegisteredCommand&&!PurchasePortIntegration.ClientCommandRoute){PurchaseStatus(a,state,"NativePurchaseRouteUnavailable;ValveBuyingUnchanged");return;}
         if(!gate.CanOffer(PhaseOption.BuyNextItem))return;
         if(state.Policy.Failed||state.NoNativeCalls>=3){PurchaseStatus(a,state,"BuyFailed;ContinueFarming");return;}
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true})return;
@@ -107,6 +122,13 @@ internal static partial class LeashingNativeController
             {
                 state.Adapter.Invoke(state.Policy,true,true,intent.Item,item=>PurchaseRead(a,pawn,item),GlobalVars.TickCount,GlobalVars.CurTime,
                     item=>Server.ExecuteCommandAsPlayer(pawn.Controller!.Slot,"buyitem "+item),receipt=>PurchaseReceipt(a,state,receipt));
+            }
+            else if((!PurchasePortIntegration.InterceptEnabled||!PurchasePortIntegration.HookRequested)&&PurchasePortIntegration.ClientCommandRoute)
+            {
+                // The player's own client-command route; dispatch is not success: the adapter joins wallet and inventory.
+                state.Adapter.Invoke(state.Policy,true,true,intent.Item,item=>PurchaseRead(a,pawn,item),GlobalVars.TickCount,GlobalVars.CurTime,
+                    item=>{ClientBuyPending[a.Handle]=(GlobalVars.CurTime,a.Life,item,PurchaseRead(a,pawn,item));Server.ClientCommand(pawn.Controller!.Slot,"buyitem "+item);return true;},
+                    receipt=>PurchaseReceipt(a,state,receipt));
             }
         });
     }
