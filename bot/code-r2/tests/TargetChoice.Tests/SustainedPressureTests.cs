@@ -82,3 +82,22 @@ public class SustainedPressureTests
    Assert.Equal(AbilityUseDisposition.None,AbilityOpportunityPolicy.Choose(true,o).Disposition);
  }
 }
+public class TowerDamageRangeTests
+{
+ static float D(Bot.Contracts.WorldPoint a,Bot.Contracts.WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y)+(a.Z-b.Z)*(a.Z-b.Z));
+ // n8 20:37, run 99: working range 1,200 gave a 780-1,080 band (target 960); the Guardian zeroes player damage beyond 944.9 u, the Walker beyond 866.1 u.
+ [Theory][InlineData("guardian",944.882f)][InlineData("walker",866.142f)]
+ public void CappedStandIsInsideTheNativeDamageRange(string role,float native)
+ {
+  float range=Bot.Perception.SustainedFireGeometry.CappedRange(1200,role);
+  Assert.True(range*.9f<=Bot.Perception.SustainedFireGeometry.DamageCap(role)+.01f);Assert.True(Bot.Perception.SustainedFireGeometry.DamageCap(role)<native);
+  var target=new Bot.Contracts.WorldPoint(0,0,0);
+  foreach(var own in new[]{new Bot.Contracts.WorldPoint(1400,0,0),new Bot.Contracts.WorldPoint(960,0,0),new Bot.Contracts.WorldPoint(300,0,0)})
+  {var s=Bot.Perception.SustainedFireGeometry.Stand(own,target,range);Assert.NotNull(s);Assert.True(D(s!.Value,target)<native,$"{role} {own.X} -> {D(s.Value,target)}");}
+ }
+ [Fact] public void OldUncappedBandReachedPastTheGuardianLimit()
+ {var s=Bot.Perception.SustainedFireGeometry.Stand(new(1400,0,0),new(0,0,0),1200);Assert.True(D(s!.Value,new(0,0,0))>944.882f);}
+ [Fact] public void OtherStructuresAreNotCapped()=>Assert.Equal(1200,Bot.Perception.SustainedFireGeometry.CappedRange(1200,"barrack"));
+ [Theory][InlineData("guardian",80,100,true)][InlineData("guardian",79,100,false)][InlineData("walker",0,100,true)][InlineData(null,0,100,true)][InlineData("guardian",float.NaN,100,false)]
+ public void GuardianTooLowGate(string? role,float standZ,float targetZ,bool expected)=>Assert.Equal(expected,Bot.Perception.SustainedFireGeometry.HeightAllowed(role,standZ,targetZ));
+}

@@ -50,7 +50,7 @@ public sealed class PhaseCampProducer : N5PluginBase
     }
     [GameEventHandler("entity_killed")]
     public HookResult CampKilled(GameEvent e)=>LeashingNativeController.CampPublicDeath(e);
-    protected override void OnModifierEventCore(ModifierEvent e){LeashingNativeController.ObserveOwnDamage(e);LeashingNativeController.CampAppliedDamage(e);}
+    protected override void OnModifierEventCore(ModifierEvent e){LeashingNativeController.ObserveOwnDamage(e);LeashingNativeController.ObserveTowerDamageRange(e);LeashingNativeController.CampAppliedDamage(e);}
     [EntityOutputHook("info_neutral_trooper_camp","OnCampCleared",HookMode.Post)]
     public void CampCleared(EntityOutputEvent e)=>LeashingNativeController.CampNativeClear(e);
     internal static Member[] CurrentVisibleMembers(Memory m,int camp,PolicyFrame frame)
