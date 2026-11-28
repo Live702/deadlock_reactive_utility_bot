@@ -70,4 +70,22 @@ internal static partial class LeashingNativeController
             constants=new{guardian=SustainedFireGeometry.GuardianNativeRange,walker=SustainedFireGeometry.WalkerNativeRange,guardianCap=SustainedFireGeometry.GuardianDamageCap,
                 walkerCap=SustainedFireGeometry.WalkerDamageCap,height=SustainedFireGeometry.GuardianHeightAllowance},
             scope="live VData/ConVar read of the native player-damage limits; cap = native range minus n6's fixed margin; a false m_bMitigateDamageFromPlayers is logged but the cap is kept (conservative)"});
+    // n2 23:11 / n8 23:10: the shrine's zero-damage range, read LIVE per subclass (one source with the tower limits).
+    // Cast<T> is unchecked, so the read is accepted only inside TowerDamageLimits' plausibility bounds; else 450.
+    private static readonly Dictionary<string,TowerDamageLimit> ShrineLimits=new();
+    internal static TowerDamageLimit ShrineLimitFor(uint handle)
+    {
+        var entity=CBaseEntity.FromHandle(handle);
+        string subclass=TowerLimitConstantsForced?"<forced-constants>":entity is{IsValid:true}?entity.SubclassVData?.Name??"<no-subclass>":"<invalid-entity>";
+        if(ShrineLimits.TryGetValue(subclass,out var known))return known;
+        float? range=null;
+        if(!TowerLimitConstantsForced&&entity is{IsValid:true}&&entity.Schema is Schema.CEntityInstance instance)
+            try{range=instance.SubclassVData<Schema.CDestructableBuildingVData>()?.m_RangedArmorModifier?.Cast<Schema.CCitadel_Modifier_Basic_RangedArmorBonusVData>().m_flInvulnRange;}
+            catch(Exception){range=null;}
+        var limit=TowerDamageLimits.ResolveShrine(range);
+        if(ShrineLimits.Count<64)ShrineLimits[subclass]=limit; // once per subclass, the fallback included (one receipt each)
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_DAMAGE_LIMIT",new{handle,subclass,read=range,limit.NativeRange,limit.DamageCap,limit.RangeSource,forced=TowerLimitConstantsForced,
+            scope="shrine player-damage limit (n8 23:10): zero damage at or beyond NativeRange 3-D; fire admitted within DamageCap"});
+        return limit;
+    }
 }
