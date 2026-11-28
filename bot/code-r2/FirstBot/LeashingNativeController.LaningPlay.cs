@@ -20,7 +20,8 @@ internal static partial class LeashingNativeController
     // view is retained past its lease: run 92 logged 29M read-after-completed-lease rows when a PolicyFrame was kept
     // here and read by the next decision's ChoosePoint.
     private readonly record struct OwnStructureSnap(SafePositionKind Kind,Vector3 Position,float Range,int? Lane,float? HealthFraction);
-    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;}
+    private sealed class LaningPlayState{public OwnStructureSnap[] Structures=[];public float Time=float.NegativeInfinity;public bool Contested;public uint FightTarget;public uint FightLife;public float? FightEnemyFraction;public float FightSeenAt=float.NegativeInfinity;}
+    internal static readonly bool FightCommitEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_COMMIT")=="1";
     // The hot-stove reaction rescored copied points between plans; it may reuse a snapshot this young (seconds).
     private const float LaningSnapshotMaxAge=1f;
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,LaningPlayState> LaningStates=new();
@@ -138,13 +139,23 @@ internal static partial class LeashingNativeController
             }
         }
         // FAB ALWAYS: fight an enemy I can beat, including a diver inside our structure range.
-        foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true).OrderBy(x=>Vector3.DistanceSquared(x.Position,self)).Take(3))
+        var fight=LaningStates.GetValue(a,_=>new());
+        bool holding=FightCommitEnabled&&a.Activity==ActivityKind.FightHero&&fight.FightLife==a.Life&&fight.FightTarget!=0;
+        foreach(var enemy in frame.AdmittedEntities.Where(x=>x.Kind=="EnemyHero"&&x.Alive==true)
+            .OrderBy(x=>holding&&x.Handle==fight.FightTarget?0:1).ThenBy(x=>Vector3.DistanceSquared(x.Position,self)).Take(3))
         {
+            bool committed=holding&&enemy.Handle==fight.FightTarget;
+            float? enemyFraction=enemy.VisibleHealthFraction;
+            if(committed&&enemyFraction is{} seenFraction){fight.FightEnemyFraction=seenFraction;fight.FightSeenAt=GlobalVars.CurTime;}
+            else if(committed&&enemyFraction is null&&GlobalVars.CurTime-fight.FightSeenAt<=LaningPlayPolicy.FightSightMemorySeconds)enemyFraction=fight.FightEnemyFraction;
             bool diver=OwnStructures(a,frame).Any(s=>Vector3.Distance(enemy.Position,s.Position)<=RangeOf(s));
             var offset=self-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700);
             var point=enemy.Position+offset;
             bool enemyTower=frame.AdmittedEntities.Any(x=>x.Kind=="Structure"&&x.Team!=a.Team&&x.Alive==true&&Vector3.Distance(x.Position,point)<=RangeOf(x));
-            var assessed=LaningPlayPolicy.Fight(new(fraction,enemy.VisibleHealthFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior));
+            var assessed=LaningPlayPolicy.Fight(new(fraction,enemyFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior){Committed=committed});
+            if(committed)EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_COMMIT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,enemy=enemy.Handle,
+                own=fraction,enemyFraction,remembered=enemy.VisibleHealthFraction is null&&enemyFraction is not null,assessed.Eligible,assessed.Score,assessed.Reason,
+                scope="held-fight eligibility under the stay band; selection input, not fight outcome"});
             if(!assessed.Eligible)continue;
             if(diver){Scheduler.MarkDirty(a.Handle,DirtyReason.Admission,GlobalVars.TickCount);} // punish a diver promptly
             a.Snaps++;if(Nav.GetNearestPoint(point,maxDistance:250,hull:0) is not{} snapped)continue;
@@ -168,5 +179,13 @@ internal static partial class LeashingNativeController
         if(defend<0||!a.Options[defend].Score.TryValue(out float d))return;
         float floor=LaningPlayPolicy.DefendFloor(d,walkAway);
         if(floor!=d)a.Options[defend]=a.Options[defend] with{Score=Estimate.From(floor,SourceId.Utility,estimated:true)};
+    }
+    // N5_FIGHT_COMMIT: the commitment is to the fight actually SELECTED (CommitPhaseOffer), not merely offered.
+    private static void NoteFightCommitted(Actor a,PhaseActivityPlan plan)
+    {
+        if(!FightCommitEnabled||!LaningStates.TryGetValue(a,out var fight))return;
+        if(plan.Option!=PhaseOption.FightWinnable){fight.FightTarget=0;return;}
+        if(fight.FightTarget==plan.Focus&&fight.FightLife==a.Life)return;
+        fight.FightTarget=plan.Focus;fight.FightLife=a.Life;fight.FightEnemyFraction=null;fight.FightSeenAt=float.NegativeInfinity;
     }
 }

@@ -145,6 +145,7 @@ internal static partial class LeashingNativeController
     private static void CommitPhaseOffer(Actor a,PhaseOffer offer)
     {
         var plan=offer.Plan;var point=ApplyCommonGoalPoint(a,plan.Point,new(100+(uint)plan.Kind));
+        NoteFightCommitted(a,plan);
         a.Scene.PhasePlan=plan with{Point=point};a.Scene.UtilityFocusEnabled=false;
         a.Focus=plan.Focus;a.LastFace=default;
         if(!a.PhaseActivities.TryGetValue(plan.Kind,out var activity))a.PhaseActivities[plan.Kind]=activity=new PhaseContentActivity(plan.Kind,a.Port);

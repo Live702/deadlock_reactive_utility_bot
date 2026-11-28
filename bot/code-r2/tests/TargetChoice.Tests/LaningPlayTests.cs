@@ -185,4 +185,20 @@ public class LaningPlayTests
   Assert.True(r.Score>16);
   Assert.True(LaningPlayPolicy.DefendFloor(r.Score,30)>30);
  }
+ // J5 N5_FIGHT_COMMIT: enter below 0.9 x own HP fraction, stay below 1.1 x; safety exits unchanged; same score.
+ [Fact] public void CommittedFightStaysInsideTheHysteresisBand()
+ {
+  Assert.False(LaningPlayPolicy.Fight(F(.5f,.5f)).Eligible);                          // not entered at parity
+  var held=LaningPlayPolicy.Fight(F(.5f,.5f) with{Committed=true});
+  Assert.True(held.Eligible);Assert.Equal("EnemyWeaker_CommittedStayBand",held.Reason);
+  Assert.Equal(LaningPlayPolicy.Fight(F(.5f,.3f)).Score,held.Score);                   // one formula: band changes the open set only
+  Assert.False(LaningPlayPolicy.Fight(F(.5f,.56f) with{Committed=true}).Eligible);     // 1.12 x: exits
+  Assert.Equal("EnemyWeaker",LaningPlayPolicy.Fight(F(.5f,.3f) with{Committed=true}).Reason);
+ }
+ [Fact] public void CommitmentNeverOverridesSafetyExits()
+ {
+  Assert.False(LaningPlayPolicy.Fight(F(.5f,.3f,enemyTower:true) with{Committed=true}).Eligible);
+  Assert.False(LaningPlayPolicy.Fight(F(.5f,null) with{Committed=true}).Eligible);   // unseen and not remembered
+  Assert.False(LaningPlayPolicy.Fight(F(.02f,.01f) with{Committed=true}).Eligible);  // would die at once
+ }
 }
