@@ -5,7 +5,9 @@ using DeadworksManaged.Api;
 internal static class PerfStages
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_PERF_PROFILE")=="1";
-    internal enum Stage { Own, Candidates, Capture, Belief, Hazards, HotStoveFields, PreparePoints, ChoosePoints, TowerTrade, PhaseGate, Sustained, LegacyOptions, PhaseOptionsSelect, Commit, Usercmd, Count }
+    internal enum Stage { Own, Candidates, Capture, Belief, Hazards, HotStoveFields, PreparePoints, ChoosePoints, TowerTrade, PhaseGate, Sustained, LegacyOptions, PhaseOptionsSelect, Commit, Usercmd,
+        // S1 (n2 22:33): the per-command callback and the non-Plan frame work, previously unprofiled.
+        CmdSetEnemy, CmdCompose, CmdReceipt, CmdRunePlatform, CmdRowEmit, CmdLevelUp, SnapshotFront, SnapshotPass, AuditFlush, Count }
     private static readonly double[] Total=new double[(int)Stage.Count],Max=new double[(int)Stage.Count];
     private static readonly long[] Calls=new long[(int)Stage.Count];
     private static long plans,usercmds;private static float nextEmit=float.NegativeInfinity;

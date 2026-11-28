@@ -239,7 +239,11 @@ public sealed partial class FirstBot : N5PluginBase
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
         if(LeashAiGuard.NativeAim)
         {
-            foreach(var command in e.Usercmds){input.Motion.Commands++;LeashingNativeController.ApplyNativeInput(input.Actor,input.Intent,command,tick);LeashingNativeController.ApplyLevelUpCursor(input.Actor,command);}
+            foreach(var command in e.Usercmds)
+            {
+                input.Motion.Commands++;LeashingNativeController.ApplyNativeInput(input.Actor,input.Intent,command,tick);
+                long perfLevel=PerfStages.Start();LeashingNativeController.ApplyLevelUpCursor(input.Actor,command);PerfStages.Mark(PerfStages.Stage.CmdLevelUp,ref perfLevel);
+            }
             return;
         }
         foreach(var command in e.Usercmds)

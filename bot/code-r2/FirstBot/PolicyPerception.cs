@@ -193,7 +193,8 @@ public sealed class PolicyPerception : N5PluginBase
     }
     protected override void OnCheckTransmitCore(CheckTransmitEvent e)=>TeamKnowledge.RecordTransmit(e);
     protected override void OnEntityDeletedCore(EntityDeletedEvent e)=>TeamKnowledge.Remove(e.Entity.EntityHandle);
-    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick){if(simulating && GlobalVars.IsValid) Flush();}
+    protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
+    {if(simulating && GlobalVars.IsValid){long perf=PerfStages.Start();Flush();PerfStages.Mark(PerfStages.Stage.AuditFlush,ref perf);}}
     protected override void OnStartupServerCore(){ReportConsumerRegistration();Audit=NewAudit();WorldFacts.Clear();WorldFactsTick=-1;PlanTick=-1;PlannedActor=0;Costs.Clear();TeamKnowledge.Clear();ClearObjectives();_auditTick=-1;_nextSummary=0;_rejectedTotal=0;}
     protected override void OnUnloadCore()=>Flush(true);
 }

@@ -228,7 +228,9 @@ internal static partial class LeashingNativeController
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(actor);
         var b=command.Base;if(b==null)return;
         bool running=!LeashAiGuard.Stopped&&!PluginFrameCosts.WindowEnded&&pawn is{IsValid:true,IsAlive:true};
+        long perfCmd=PerfStages.Start();
         if(running)SetNativeEnemy(a,pawn!,tick,"command");
+        PerfStages.Mark(PerfStages.Stage.CmdSetEnemy,ref perfCmd);
         bool ownCommandGuard=OwnArrivalInhibitEnabled&&a.Executor==LeashMovementExecutor.Ours;
         bool ownCommandFresh=MetaBot.Movement.Legacy.OwnArrivalInhibit.CommandIsFresh(intent.Fresh(tick),intent.DecisionTick,
             a.OwnArrivalLifeStartedTick,a.OwnArrivalIntentLife,a.Life);
@@ -249,6 +251,7 @@ internal static partial class LeashingNativeController
         var receipt=a.Executor==LeashMovementExecutor.Delegation
             ?ValveAimResearchAdapter.ObserveCommand(command):ValveAimResearchAdapter.ComposeNative(command,world);
         if(holdJoined&&a.Executor==LeashMovementExecutor.Ours)ZeroHoldTranslation(command);
+        PerfStages.Mark(PerfStages.Stage.CmdCompose,ref perfCmd);
         if(!running)
         {b.Forwardmove=0;b.Leftmove=0;if(b.ButtonsPb is{} stopped)stopped.Buttonstate1=stopped.Buttonstate2=stopped.Buttonstate3=0;}
         if(holdObserved)ObserveHoldNativeIntent(a,pawn,tick,holdJoined,nativeHoldForward,nativeHoldLeft,b.Forwardmove,b.Leftmove);
@@ -259,7 +262,9 @@ internal static partial class LeashingNativeController
                 ownCommandFresh,commandStaleCalls=a.OwnArrivalCommandFreshness.StaleCalls,
                 commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
                 finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
+        PerfStages.Mark(PerfStages.Stage.CmdReceipt,ref perfCmd);
         if(pawn is{IsValid:true})ApplyRunePlatformCommand(a,pawn,command,tick,running);
+        PerfStages.Mark(PerfStages.Stage.CmdRunePlatform,ref perfCmd);
         ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim
         a.NativeInputCalls++;a.NativeInputTick=tick;
         var finalButtons=b.ButtonsPb;var finalView=b.Viewangles;
@@ -268,6 +273,7 @@ internal static partial class LeashingNativeController
             b.Forwardmove,b.Leftmove,(int)a.Executor,finalView is{} vy&&float.IsFinite(vy.Y)?vy.Y:null,finalView is{} vp&&float.IsFinite(vp.X)?vp.X:null,
             finalButtons?.Buttonstate1,finalButtons?.Buttonstate2,finalButtons?.Buttonstate3,observedCounter,running);
         Emit(a,TraceRowType.Parameter,values,123,0x80000000);
+        PerfStages.Mark(PerfStages.Stage.CmdRowEmit,ref perfCmd);
         // NO view write, ApplyMovement, custom aim or firing-proof veto in this USER-approved F17 exception.
     }
     private static void ObserveNativeActions(Actor a,CCitadelPlayerPawn pawn)

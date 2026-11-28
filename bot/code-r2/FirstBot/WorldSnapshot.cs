@@ -39,8 +39,14 @@ public sealed class WorldSnapshot : N5PluginBase
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     protected override void OnGameFrameCore(bool simulating, bool firstTick, bool lastTick)
     {
+        long perfSnap=PerfStages.Start();
         if(simulating && GlobalVars.IsValid)FrontObserver.AdvancePolicies();
+        PerfStages.Mark(PerfStages.Stage.SnapshotFront,ref perfSnap);
         if (!simulating || !GameRules.IsValid || GlobalVars.CurTime < _next) return;
+        try{SnapshotPass();}finally{PerfStages.Mark(PerfStages.Stage.SnapshotPass,ref perfSnap);}
+    }
+    private void SnapshotPass()
+    {
         float time = GlobalVars.CurTime;
         _next = PeriodicWorkSchedule.Next(time,1,0);
         var timer = Stopwatch.StartNew();
