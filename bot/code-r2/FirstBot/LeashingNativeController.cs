@@ -518,7 +518,11 @@ internal static partial class LeashingNativeController
             bool fresh=a.Focus!=0&&a.BOriginFocus==a.Focus&&a.BOrigin.HasValue&&GlobalVars.CurTime-a.BSeenAt<=.5f; // n8 c.2: 0.5 s LOS grace
             // Not freshly seen by the firing capture (e.g. still outside our FOV): turn onto the planning-admitted LOOK point,
             // which is never firing authority, so the view reaches the target before the FOV gate.
-            Vector3? lookAt=fresh?a.BOrigin:face.HasValue?face.Value:null;
+            // A FOCUS is aimed only at a target-derived point: the fresh sighting, LastFace (the target's admitted/proof point),
+            // else the focus's admitted body point. Never intent.Face: after a phase offer clears LastFace, intent.Face is the
+            // activity's stand on the ground near us, and B aimed at the floor (run 118: 615 samples pitched 30-87 deg DOWN,
+            // 614 with a focus, mostly OutsideFov).
+            Vector3? lookAt=fresh?a.BOrigin:a.Focus!=0&&a.LastFace.HasValue?a.LastFace.Value:null;
             // A phase offer (fight, chase) clears LastFace, so a newly chosen target had no LOOK point until it was already
             // inside our FOV (run 109: OutsideFov 263 of 1,156). Turn at once onto the planning-admitted target's body point.
             if(lookAt==null&&a.Focus!=0&&a.Admitted.ContainsKey(a.Focus)&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} chosen&&
