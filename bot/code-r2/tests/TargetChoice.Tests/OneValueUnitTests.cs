@@ -99,4 +99,15 @@ public class OneValueUnitTests
   // At 1500 HP over 3 s an untanked base guardian at the stand costs 3 x 58 x 3 / 1500 = 0.348, never 0.
   Assert.Equal(.348f,DangerRealThreatPolicy.Threat(3,DangerRealThreatPolicy.StructureDps(false,null,null,"barrack",116)/1500,3),3);
  }
+ // F7 (n2 23:12): own-lane tower pressure while our wave tanks it; same Value() / SplitPush path, clear capped at the tank time.
+ [Fact] public void F7_TankedTowerPressureUsesTheSplitPushValueCappedByTheTank()
+ {
+  // Guardian 1375 souls, 100 landed DPS, 3000 HP, 0 s travel. Tank 15 s: share 0.5 -> 1.05 x (200 + 687.5) / 15 = 62.1.
+  Assert.Equal(1.05f*(200+1375*.5f)/15,OneValueUnitPolicy.OwnLaneTowerPressure(0,100,3000,"guardian",15),2);
+  // Tank only 6 s: clear 6 s, share 0.2 -> 1.05 x (200 + 275) / 6 = 83.1 (souls per second of a shorter commitment).
+  Assert.Equal(1.05f*(200+1375*.2f)/6,OneValueUnitPolicy.OwnLaneTowerPressure(0,100,3000,"guardian",6),2);
+  Assert.Equal(0f,OneValueUnitPolicy.OwnLaneTowerPressure(0,100,3000,"guardian",0));     // no tank window: no F7 value
+  Assert.Equal(OneValueUnitPolicy.SplitPush(5,100,3000,"walker"),OneValueUnitPolicy.OwnLaneTowerPressure(5,100,3000,"walker",30),3); // one formula
+  Assert.True(OneValueUnitPolicy.OwnLaneTowerPressure(0,100,3000,"guardian",15)>OneValueUnitPolicy.Wave(0,0)); // beats sitting behind our wave (14)
+ }
 }
