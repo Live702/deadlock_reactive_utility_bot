@@ -38,7 +38,15 @@ public static class BaseAssaultPolicy
         OntoPlinth="ShrineStandForLineOfFire",FocusDefenders="FocusPitDefendersPatronBlocked",FocusHalvingDefender="FocusPitDefenderPatronHalved",
         BackdoorMitigated="BackdoorMitigated65";
     // H-owned destinations bypass the wave staging (they are not lane approaches).
-    public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth;
+    public static bool DirectDestination(in EndingCandidate c)=>c.Available&&c.Reason is StepOff or ExitPit or OntoPlinth or OntoPlinthTop or HoldPlinthTop;
+    // N5_SHRINE_PLINTH_3D (USER via n3 23:00: stand ON the plinth; n1 23:0x). The plinth surface is taken as the shrine
+    // origin z (runs 102/104: our bots at platform height were at dz -1..+22 from the origin; run 99's hits from +13..+22;
+    // on the ground under it they were at dz about -230..-270). On the plinth = within PlinthRadius horizontally AND
+    // within PlinthHeightTolerance of that z, so standing UNDER the platform no longer counts as arrival.
+    public const string OntoPlinthTop="MoveOntoShrinePlinthTop",HoldPlinthTop="HoldOnShrinePlinthTop";
+    public const float PlinthHeightTolerance=40;
+    public static bool OnPlinth3D(WorldPoint self,WorldPoint shrine)
+        =>Finite(self)&&Finite(shrine)&&Horizontal(self,shrine)<=PlinthRadius&&MathF.Abs(self.Z-shrine.Z)<=PlinthHeightTolerance;
     // H8 (n2 19:17 GO; USER one-formula rule): an ENDING candidate to escort our own wave toward the enemy base.
     // It EXISTS only while the Patron is backdoor-blocked and only for a lane whose own wave is on the enemy half;
     // it is SCORED only by the shared formula, basis = the blocked objective's value. No flat bonus.
@@ -47,7 +55,7 @@ public static class BaseAssaultPolicy
     public static float EscortScore(float blockedObjectiveValue,double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(blockedObjectiveValue,1,travelSeconds,risk,healthFraction);
     public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
     {if(troopers is null)return 0;int n=0;foreach(var t in troopers)if(Horizontal(t,target)<=range)n++;return n;}
-    public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f)
+    public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f,bool plinth3D=false)
     {
         if(!c.Available||!Finite(self)||!Finite(target.Position))return c;
         bool patron=target.Kind is EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit;
@@ -65,7 +73,17 @@ public static class BaseAssaultPolicy
         // transitioning, within weapon range) is a FIRE target and is never rewritten. Only when the bot cannot fire
         // from here is the plinth top (at or above shrine height: run 99's only hits came from 13-22 u above origin)
         // offered as the preferred stand. The curse-wave exit above is unchanged (USER's plinth semantics).
-        if(shrine&&!(c.Action==EndingAction.Attack&&c.RequestFire)&&Horizontal(self,target.Position)>PlinthRadius)
+        // Plinth 3-D (flag): off the plinth TOP, the shrine candidate goes to the top at its z. An admitted Attack keeps
+        // its fire on the way (J16: damage needs no plinth); otherwise it is a no-fire approach.
+        if(plinth3D&&shrine)
+        {
+            bool fire=c.Action==EndingAction.Attack&&c.RequestFire;bool onTop=OnPlinth3D(self,target.Position);
+            // On the top: HOLD there (a direct destination at our own position), so the ordinary gun-range stand-off
+            // does not walk the bot back off the plinth. Off it: go to the top at the plinth z.
+            return c with{Action=fire?EndingAction.Attack:EndingAction.Approach,Destination=onTop?self:target.Position,
+                Focus=fire?c.Focus:default,RequestFire=fire,Reason=onTop?HoldPlinthTop:OntoPlinthTop};
+        }
+        if(!plinth3D&&shrine&&!(c.Action==EndingAction.Attack&&c.RequestFire)&&Horizontal(self,target.Position)>PlinthRadius)
             return c with{Action=EndingAction.Approach,Destination=target.Position,Focus=default,RequestFire=false,Reason=OntoPlinth};
         // H3, native gate (n8): in phase 2 (PatronPit) >=2 qualified defenders zero Patron damage and 1 halves it.
         // Our Damageable proxy cannot see this gate, so key on the qualified count, not on Damageable.

@@ -116,7 +116,8 @@ internal static partial class LeashingNativeController
         // never acquire the own-pit marker. Use snapped centre approach, then
         // the current marker + shield facts decide whether to request fire.
         float standOff=candidate.Kind is EndingObjectiveKind.PatronPit or EndingObjectiveKind.MidBoss||BaseAssaultPolicy.DirectDestination(candidate)?0:Math.Min(a.Range*.8f,900);
-        var proposed=new Vector3(destination.X+direction.X*standOff,destination.Y+direction.Y*standOff,candidate.Kind==EndingObjectiveKind.MidBoss?destination.Z:self.Z);
+        var proposed=new Vector3(destination.X+direction.X*standOff,destination.Y+direction.Y*standOff,
+            candidate.Kind==EndingObjectiveKind.MidBoss||ShrinePlinth3DEnabled&&candidate.Reason is BaseAssaultPolicy.OntoPlinthTop or BaseAssaultPolicy.HoldPlinthTop?destination.Z:self.Z); // plinth top: its own z
         a.Snaps++;var snap=Nav.GetNearestPoint(proposed,maxDistance:250,hull:0);
         if(snap is not{} ground||!PositionEstimate.Finite(ground))
         {

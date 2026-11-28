@@ -66,6 +66,24 @@ public class BaseAssaultTests
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Patron),O(EndingObjectiveKind.Patron),Near,F() with{FriendlyTroopers=null});Assert.Equal(BaseAssaultPolicy.BackdoorMitigated,c.Reason);Assert.True(c.RequestFire);}
  [Fact] public void PitDefendersAreStillAttackedUnderBackdoor()
  {var c=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.PatronPit),O(EndingObjectiveKind.PatronPit),Near,F(defenders:2,wave:false));Assert.Equal(BaseAssaultPolicy.FocusDefenders,c.Reason);}
+ // N5_SHRINE_PLINTH_3D (USER 23:00): the plinth top is 3-D; standing under the platform is not arrival.
+ static readonly WorldPoint UnderPlatform=new(100,0,-252),OnTop=new(100,0,12),FarGround=new(900,0,-252);
+ [Fact] public void Plinth3D_UnderThePlatformIsNotOnThePlinth()
+ {
+  Assert.False(BaseAssaultPolicy.OnPlinth3D(UnderPlatform,new(0,0,0)));Assert.True(BaseAssaultPolicy.OnPlinth3D(OnTop,new(0,0,0)));
+  Assert.False(BaseAssaultPolicy.OnPlinth3D(new(500,0,0),new(0,0,0)));Assert.False(BaseAssaultPolicy.OnPlinth3D(new(float.NaN,0,0),new(0,0,0)));
+  var under=BaseAssaultPolicy.Apply(Approach(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),UnderPlatform,F(),plinth3D:true);
+  Assert.Equal(BaseAssaultPolicy.OntoPlinthTop,under.Reason);Assert.Equal(0f,under.Destination.Z);Assert.True(BaseAssaultPolicy.DirectDestination(under));
+  Assert.NotEqual(BaseAssaultPolicy.OntoPlinthTop,BaseAssaultPolicy.Apply(Approach(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),UnderPlatform,F()).Reason); // flag OFF: 2-D, under = on
+ }
+ [Fact] public void Plinth3D_FiresOnTheWayAndHoldsOnTop()
+ {
+  var climbing=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),FarGround,F(),plinth3D:true);
+  Assert.Equal(BaseAssaultPolicy.OntoPlinthTop,climbing.Reason);Assert.True(climbing.RequestFire);Assert.Equal(EndingAction.Attack,climbing.Action); // J16 fire kept
+  var hold=BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),OnTop,F(),plinth3D:true);
+  Assert.Equal(BaseAssaultPolicy.HoldPlinthTop,hold.Reason);Assert.Equal(OnTop,hold.Destination);Assert.True(hold.RequestFire);Assert.True(BaseAssaultPolicy.DirectDestination(hold));
+  Assert.Equal(BaseAssaultPolicy.StepOff,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),OnTop,F(curse:true),plinth3D:true).Reason); // curse exit first
+ }
  [Fact] public void J16_CurseWaveExitStillPrecedesFireAndStand()
  {
   Assert.Equal(BaseAssaultPolicy.StepOff,BaseAssaultPolicy.Apply(C(EndingObjectiveKind.Shrine),O(EndingObjectiveKind.Shrine),Near,F(curse:true)).Reason);
