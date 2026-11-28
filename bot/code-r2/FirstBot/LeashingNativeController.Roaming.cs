@@ -173,6 +173,9 @@ internal static partial class LeashingNativeController
                 heroCostReceipts.Add(new{kind=kind.ToString(),target=focus,admittedHeroCount,expectedEngagementSeconds=engagementSeconds,
                     estimate=HeroEncounterCost.Assess(hp,max,admittedHeroCount,engagementSeconds,damage),source="existing admitted hero facts plus declared DPS/time prior; not measured incoming damage or safe-exit proof"});
             }
+            // R2 N5_JUNGLE_BOX_ROUTE: seen boxes within 2 m of the straight path add their souls to this trip (one unit).
+            int boxesOnRoute=0;
+            if(JungleBoxRouteEnabled&&OneValueUnitEnabled&&oneValue is{} routeBase){boxesOnRoute=SeenBoxesOnRoute(a.Team,frame.Self.Position,destination);if(boxesOnRoute>0)oneValue=routeBase+ChooserPriority.BoxRouteCredit(boxesOnRoute,(float)c.TravelSeconds);}
             var assessed=RoamingPolicy.Assess(obs,c,HeroEncounterCostEnabled,admittedHeroCount,engagementSeconds,RoamingTuningPolicy.BasisScale(RoamingTuningEnabled&&!RoamingProgressionEnabled,kind,roamClock),OneValueUnitEnabled?oneValue:null); // USER 18:45: no time score ramp under progression; F1 shared unit
             if(!assessed.Eligible){refusals.Add(new(kind.ToString(),lane,focus,null,"Policy",assessed.Reason));return;}
             // F2 (n2 condition 3): under the flag, danger = the real-threat rule at the DESTINATION stand from the plan's
@@ -180,7 +183,7 @@ internal static partial class LeashingNativeController
             // yet, so this is destination-only (stated in the receipt).
             float danger=OneValueUnitEnabled?DestinationRealThreat(a,frame,destination,hp,safetyRemoved):ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
-            if(OneValueUnitEnabled)oneValueReceipts.Add(new{kind=kind.ToString(),lane,target=focus,value=oneValue,travel=c.TravelSeconds,clear=OneValueUnitPolicy.Priors.ClearSeconds,
+            if(OneValueUnitEnabled)oneValueReceipts.Add(new{kind=kind.ToString(),lane,target=focus,value=oneValue,boxesOnRoute,travel=c.TravelSeconds,clear=OneValueUnitPolicy.Priors.ClearSeconds,
                 share=OneValueUnitPolicy.Share(alliesOnIt),heroesOnIt=1+alliesOnIt,danger,dangerSource="real-threat at destination only; no planned route for an unchosen candidate",healthCost});
             assessed=assessed with{Score=assessed.Score-danger-healthCost};
             if(RoamingProgressionEnabled)

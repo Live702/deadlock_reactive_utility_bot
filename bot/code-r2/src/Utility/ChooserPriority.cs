@@ -152,5 +152,14 @@ public static class ChooserPriority
             _=>0
         };
     }
+    // R2 (n2 04:54): seen boxes within 2 m of a roaming destination's straight path add their souls to that trip, in
+    // the same unit: credit = W x n x BoxSouls / max(1, travel + n x break). Pure geometry on the ground plane.
+    public static float SegmentDistance(System.Numerics.Vector2 a,System.Numerics.Vector2 b,System.Numerics.Vector2 p)
+    {
+        var ab=b-a;float len2=ab.LengthSquared();if(!(len2>0))return System.Numerics.Vector2.Distance(a,p);
+        float t=Math.Clamp(System.Numerics.Vector2.Dot(p-a,ab)/len2,0,1);return System.Numerics.Vector2.Distance(a+ab*t,p);
+    }
+    public static float BoxRouteCredit(int boxesOnRoute,float travelSeconds)
+        =>boxesOnRoute<=0?0:OneValueUnitPolicy.Value(boxesOnRoute*BoxSouls,float.IsFinite(travelSeconds)&&travelSeconds>=0?travelSeconds:0,boxesOnRoute*BoxBreakSeconds);
     public static float BoxValue(float distance)=>float.IsFinite(distance)&&distance<=BoxRadius?OneValueUnitPolicy.Value(BoxSouls,0,BoxBreakSeconds):0;
 }

@@ -120,6 +120,9 @@ internal static partial class LeashingNativeController
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(a.Handle);if(pawn is not{IsValid:true}||!a.Scene.MaximumHealth.TryValue(out float max)){refuse(-1,"PawnOrMaximumHealthUnknown");return 0;}
         int directSnaps=0;var paths=LaneGeometryCatalog.Current;
         var troops=WaveFrontDefinition.Grounded(LanePositioning.Troops(frame),ApprovedGroundMovement.ClassifierReference).ToArray();
+        PhaseCampProducer.ExtendJungle(GameRules.GameClock); // R1: static jungle layout, flag N5_JUNGLE_ALL_CAMPS
+        ObserveJungleOccupancy(a,frame);
+        ScanSeenBoxes(a,pawn); // R2: seen boxes, flag N5_JUNGLE_BOX_ROUTE
         var memory=CampMemories.GetValue(a,_=>new());PhaseCampProducer.Observe(memory,a.Life,frame);
         var tripMemory=CampTrips.GetValue(a,_=>new());var trip=tripMemory.State;
         if(tripMemory.Life!=a.Life){tripMemory.Life=a.Life;tripMemory.ApproachPoint=null;tripMemory.Camp=-1;tripMemory.Inner=false;tripMemory.NativeClearAt=double.NegativeInfinity;tripMemory.AttackMember=0;tripMemory.LastClearTick=-1;}
@@ -158,7 +161,7 @@ internal static partial class LeashingNativeController
         // FAB side camp: own side AND next to this lane; otherwise this lane has no side camp.
         var sideCandidates=new (bool OwnSide,float LateralDistance)[PhaseCampProducer.Camps.Length];
         for(int c=0;c<sideCandidates.Length;c++)
-        {var def=PhaseCampProducer.Camps[c];sideCandidates[c]=(def.Centre.Y*(a.Team==2?-1:1)>0,paths[a.Lane].ProjectXY(def.Centre,a.Team).LateralDistance);}
+        {var def=PhaseCampProducer.Camps[c];if(def.Jungle){sideCandidates[c]=(false,float.PositiveInfinity);continue;}sideCandidates[c]=(def.Centre.Y*(a.Team==2?-1:1)>0,paths[a.Lane].ProjectXY(def.Centre,a.Team).LateralDistance);}
         int sideCamp=SideCampSelection.Choose(sideCandidates);
         for(int camp=0;camp<PhaseCampProducer.Camps.Length;camp++)
         {
@@ -168,6 +171,9 @@ internal static partial class LeashingNativeController
             if(state.Phase==CampTripPhase.Idle&&!trip.CanStart(campActor,campNow)){refuse(camp,"RetryCooldown");continue;}
             if(CampVisibleAttackEnabled&&!tripMemory.Backoff.CanVisit(campActor,camp,campNow)){refuse(camp,"RepeatedUnknownInspectionBackoff120s");continue;}
             var definition=PhaseCampProducer.Camps[camp];
+            // R1 (n2 04:54): a jungle camp is a candidate only while its occupancy is SEEN (team sight, live member
+            // within the last 30 s), and only in ROAMING as an other safe camp.
+            if(definition.Jungle&&!JungleOccupancySeen(a.Team,camp)){refuse(camp,"JungleOccupancyNotSeen");continue;}
             bool ownSide=definition.Centre.Y*(a.Team==2?-1:1)>0;
             bool side=ownSide&&camp==sideCamp;
             int nearestLane=side?a.Lane:paths.OrderBy(p=>p.Value.ProjectXY(definition.Centre,a.Team).LateralDistance).First().Key;
@@ -200,7 +206,7 @@ internal static partial class LeashingNativeController
                     if(starting||tripMemory.Camp!=approachCamp){tripMemory.Camp=approachCamp;tripMemory.ApproachPoint=point;tripMemory.Inner=false;}
                     else tripMemory.ApproachPoint=point;
                     if(a.Scene.PhasePlan is{} plan)a.Scene.PhasePlan=plan with{FacingPoint=PositionEstimate.From(centre,SourceId.PublicMap)};
-                },true,camp:approachCamp,oneValue:CampOneValueEnabled?OneValueUnitPolicy.Camp(definition.Slots.Length,GameRules.GameClock,Vector3.Distance(frame.Self.Position,point)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond,null,a.Dps):null);
+                },true,camp:approachCamp,oneValue:CampOneValueEnabled?OneValueUnitPolicy.CampFromSouls(PhaseCampProducer.CampSouls(approachCamp,definition.Slots.Length,GameRules.GameClock),Vector3.Distance(frame.Self.Position,point)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond,null,a.Dps):null);
                 continue;
             }
             var live=visibleAttack?visible:roster.Where(m=>!m.Dead).ToArray();if(live.Length==0){refuse(camp,"NoCurrentVisibleLiveMember");continue;}
@@ -237,11 +243,38 @@ internal static partial class LeashingNativeController
                 }
                 CampTargetDelivery.Apply(true,a.Scene,winningMembers);
             },visibleMember:visibleAttack,camp:selectedCamp,
-              oneValue:CampOneValueEnabled?OneValueUnitPolicy.Camp(live.Length,GameRules.GameClock,Vector3.Distance(frame.Self.Position,stand)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond,
+              oneValue:CampOneValueEnabled?OneValueUnitPolicy.CampFromSouls(PhaseCampProducer.CampSouls(selectedCamp,live.Length,GameRules.GameClock),Vector3.Distance(frame.Self.Position,stand)/OneValueUnitPolicy.Priors.SpeedUnitsPerSecond,
                   live.All(m=>m.Hp>0)?live.Sum(m=>(float)m.Hp):null,a.Dps):null);
         }
         if(frame.Time>=memory.NextReceipt)
             EvidenceJournalWorker.EnqueueDiagnostic("N5_CAMP_TRIP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,state,rosterFresh,cleared,urgent,sideCamp,visibleAttackEnabled=CampVisibleAttackEnabled,sensingTarget=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingTarget:0,sensingReason=tripMemory.SensingTick==GlobalVars.TickCount?tripMemory.SensingReason:"NoNeutralQueryThisPlan",killPreference=KillPreferenceEnabled,campDamage=tripMemory.DamageCamp==activeCamp?tripMemory.Damage:0,campCommitted=committed,approachCommitted=CampApproachCommitEnabled?tripMemory.ApproachCommitted:(bool?)null,lostSelectionSince=double.IsNaN(trip.LostSince)?(double?)null:trip.LostSince,backoffUntil=tripMemory.Backoff.Until(activeCamp),knownMembers=memory.Members.Where(p=>p.Key.Camp==activeCamp).Select(p=>new{slot=p.Key.Slot,p.Value.Handle,age=frame.Time-p.Value.At,p.Value.Dead}).ToArray(),visibleMembers=activeCamp>=0?PhaseCampProducer.CurrentVisibleMembers(memory,activeCamp,frame).Select(m=>new{m.Handle,age=frame.Time-m.At,m.Hp}).ToArray():[],nativeClearAt=double.IsFinite(tripMemory.NativeClearAt)?(double?)tripMemory.NativeClearAt:null,approachEnabled=CampApproachEnabled,inspectionPoint=tripMemory.ApproachPoint,scope=CampVisibleAttackEnabled?"public approach; any current own-sight live member at camp may be attacked; unseen DPS reserve20; native clear joined to trip; 45s trip/8s inspection":"public approach before own-sight roster; full roster attack; empty unknown; witnessed deaths clear"});
         return directSnaps;
     }
+}
+internal static partial class LeashingNativeController
+{
+    // R1 seen occupancy: per team, the last time a live member of each jungle camp was admitted to any of our plans
+    // (team sight). A member maps to its camp by its authored spawn origin and subclass (static).
+    public const float JungleOccupancyMemorySeconds=30f; // disclosed developer prior
+    private static readonly Dictionary<(int Team,int Camp),float> JungleSeenAlive=new();
+    private static float JungleLastTime=float.NegativeInfinity;
+    private static void ObserveJungleOccupancy(Actor a,PolicyFrame frame)
+    {
+        if(!PhaseCampProducer.JungleAllCampsEnabled||PhaseCampProducer.Camps.Length<=PhaseCampProducer.CatalogueCount)return;
+        float now=GlobalVars.CurTime;if(now<JungleLastTime)JungleSeenAlive.Clear();JungleLastTime=now;
+        foreach(var f in frame.AdmittedEntities)
+        {
+            if(f.Kind!="NeutralUnit"||f.Alive!=true||!f.Fields.HasFlag(PolicyField.Position))continue;
+            if(CBaseEntity.FromHandle(f.Handle) is not{IsValid:true} e||e.Schema is not Schema.CNPC_TrooperNeutral n)continue;
+            string? sub=e.SubclassVData?.Name;var origin=n.m_vecSpawnOrigin;
+            for(int c=PhaseCampProducer.CatalogueCount;c<PhaseCampProducer.Camps.Length;c++)
+            {
+                var camp=PhaseCampProducer.Camps[c];bool hit=false;
+                for(int s=0;s<camp.Slots.Length&&!hit;s++)hit=camp.Subclasses[s]==sub&&Vector3.DistanceSquared(camp.Slots[s],origin)<=64;
+                if(hit){JungleSeenAlive[(a.Team,c)]=now;break;}
+            }
+        }
+    }
+    private static bool JungleOccupancySeen(int team,int camp)
+        =>JungleSeenAlive.TryGetValue((team,camp),out float at)&&GlobalVars.CurTime-at<=JungleOccupancyMemorySeconds;
 }

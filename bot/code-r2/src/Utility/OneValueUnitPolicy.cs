@@ -48,9 +48,12 @@ public static class OneValueUnitPolicy
     public static float CampSouls(int members,double? clockSeconds)
         =>members<=0?0:members*Priors.WeakNeutralSouls*(1+Priors.NeutralGrowthPerMinute*(float)Math.Max(0,(clockSeconds is{} c&&double.IsFinite(c)?c:0)/60));
     public static float Camp(int members,double? clockSeconds,float travelSeconds,float? seenHealth,float ourDps,int alliesOnIt=0)
+        =>CampFromSouls(CampSouls(members,clockSeconds),travelSeconds,seenHealth,ourDps,alliesOnIt);
+    // R1: the same value from a camp's souls (authored per-slot m_flGoldReward x growth for jungle camps).
+    public static float CampFromSouls(float souls,float travelSeconds,float? seenHealth,float ourDps,int alliesOnIt=0)
     {
         float clear=seenHealth is{} h&&float.IsFinite(h)&&h>0&&float.IsFinite(ourDps)&&ourDps>0?h/ourDps:Priors.CampClearSecondsPrior;
-        return Value(CampSouls(members,clockSeconds),travelSeconds,clear,alliesOnIt);
+        return Value(souls,travelSeconds,clear,alliesOnIt);
     }
     // F1/F3 for the legacy own-wave (LanePresence) option: its score embeds today's ~14 own-wave value, so the
     // shared unit enters as the difference from that anchor (0 when alone, at the wave).
