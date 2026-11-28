@@ -66,6 +66,7 @@ public sealed partial class FirstBot : N5PluginBase
     protected override void OnLoadCore(bool isReload)
     {
         Console.WriteLine("N5_PHASE_CONFIG "+JsonSerializer.Serialize(new{enabled=LeashingNativeController.PhaseGateEnabled,endingWalkerCount=2,walkerScope="both teams development default",phaseSets="cumulative",sideCampSeconds=120,runeSeconds=300}));
+        if(LeashAiGuard.ValveOnlyBaseline)Console.WriteLine("N5_VALVE_ONLY_BASELINE "+JsonSerializer.Serialize(new{enabled=true,nativeAI=Bots.AiEnabled,scope="fixture spawns bots; no usercmd writes, no controller registration; Valve brain and movement unassisted; measurement only"}));
         Console.WriteLine("N5_RUN58_FLAGS "+JsonSerializer.Serialize(new{targetChoice=LeashingNativeController.TargetChoiceActive,holdDelivery=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY"),arrivalInhibit=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT"),w1=Environment.GetEnvironmentVariable("N5_HOLD_RETASK_W1")}));
         Console.WriteLine("N5_SEAM_CONFIG "+JsonSerializer.Serialize(LeashingNativeController.SeamConfiguration));
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
@@ -235,6 +236,7 @@ public sealed partial class FirstBot : N5PluginBase
 
     protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
+        if(LeashAiGuard.ValveOnlyBaseline)return; // Valve-only baseline: usercmds untouched
         if(e.Paused || !_inputs.TryGetValue(e.PlayerSlot,out var input))return;
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
         if(LeashAiGuard.NativeAim)
@@ -353,7 +355,7 @@ public sealed partial class FirstBot : N5PluginBase
             var state=entry.Value;var scratch=state.Scratch;var cmd=scratch.Base!;
             cmd.Forwardmove=0;cmd.Leftmove=0;cmd.Viewangles!.X=0;cmd.Viewangles.Y=0;cmd.Viewangles.Z=0;
             cmd.ButtonsPb!.Buttonstate1=0;cmd.ButtonsPb.Buttonstate2=0;cmd.ButtonsPb.Buttonstate3=0;
-            if(controls)ComposeForFrame(pawn,state,scratch);
+            if(controls&&!LeashAiGuard.ValveOnlyBaseline)ComposeForFrame(pawn,state,scratch); // baseline: no Register, no composition
             var angles=cmd.Viewangles!;var buttons=cmd.ButtonsPb!;
             var intent=new ScalarCommandIntent(tick,tick+2,controls,cmd.Forwardmove,cmd.Leftmove,angles.X,angles.Y,angles.Z,
                 buttons.Buttonstate1,buttons.Buttonstate2,buttons.Buttonstate3,CurrentFireOnly:LeashingNativeController.Enabled);

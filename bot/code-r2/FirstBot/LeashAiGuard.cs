@@ -6,6 +6,11 @@ using MetaBot.Decision.Motor;
 internal static class LeashAiGuard
 {
     internal static readonly bool NativeAim=Environment.GetEnvironmentVariable("N5_LEASH_NATIVE_AIM")=="1";
+    // Valve-only baseline (n1 19.1x, n9 jank normal rate): bots are spawned by the same fixture, native AI stays on
+    // (requires native-aim mode), and our plugin writes NOTHING to their usercmds and registers NO actor with our
+    // controller, so Valve's brain and movement run unassisted. Measurement-only; never combine with a judged run.
+    internal static readonly bool ValveOnlyBaseline=Environment.GetEnvironmentVariable("N5_VALVE_ONLY_BASELINE")=="1"
+        &&(NativeAim?true:throw new InvalidOperationException("N5_VALVE_ONLY_BASELINE requires N5_LEASH_NATIVE_AIM=1 (native AI on)"));
     private static double Next;private static bool Checked,NativeStarted,Restored;
     private static bool PreviousAi,PreviousSolo;private static float PreviousLos;
     internal static bool Stopped {get;private set;}
