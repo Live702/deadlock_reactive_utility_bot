@@ -87,7 +87,13 @@ public sealed record ObservedEntity
         this.EvidenceAt=EvidenceAt;
     }
 }
-public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginLane,string OriginEvidence);
+public sealed record SoulPolicyFacts(bool? OnGround,int? OriginTeam,int? OriginLane,string OriginEvidence)
+{
+    // item_xp trooper orbs (N5_SOUL_ORBS): native shoot window in GlobalVars.CurTime seconds, and the orb subclass.
+    public float? AttackableFrom {get;init;}
+    public float? AttackableUntil {get;init;}
+    public string? Subclass {get;init;}
+}
 public sealed record VisibilityEvidence(Visibility State, float ObservedAt, string Source,PolicyField Fields=PolicyFields.Seen,uint? Observer=null,bool SelfLineOfFire=false,float? Range=null,float? Fov=null);
 public sealed record DiagnosticFrame(float Time, IReadOnlyList<ObservedEntity> Entities);
 // Observer/configuration readiness only. Target-dependent trace work is diagnostic, never a frame flag.
