@@ -39,8 +39,8 @@ public class SinnersMeleeStateTests
 {
  static readonly BotSession Actor=new(new(1),new(2),new(1),new(1));
  static readonly EntityRef Sinner=new(new(9),new(1),new(1));
- static SinnersMeleeObservation O(double t,float own=760,int? hp=500,bool selected=true,bool fresh=true,bool inRange=true,bool? alive=true,float? dmg=116)
-  =>new(Actor,Sinner,t,selected,fresh,alive,inRange,own,760,hp,dmg);
+ static SinnersMeleeObservation O(double t,float own=760,int? hp=500,bool selected=true,bool fresh=true,bool inRange=true,bool? alive=true,float? dmg=116,float? required=.5f,bool threat=false)
+  =>new(Actor,Sinner,t,selected,fresh,alive,inRange,own,760,hp,dmg,required,threat);
  static SinnersMeleeState Started(){var s=new SinnersMeleeState();s.Selected(Actor,Sinner,0);return s;}
  [Fact]public void OnePunchIsHoldForPointEightThenReleaseThenRecovery()
  {
@@ -49,7 +49,7 @@ public class SinnersMeleeStateTests
   Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(.5)).Action);
   var r=s.Tick(O(.81));Assert.Equal(SinnersMeleeAction.Release,r.Action);Assert.Equal(1,r.Attempts);
   Assert.Equal(SinnersMeleeAction.None,s.Tick(O(1.0)).Action); // recovery .6 s
-  Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(1.45,own:672,hp:384)).Action);Assert.True(SinnersMeleeState.HeavyHoldSeconds<1.0); // under the 1.0 s window
+  Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(1.45,own:672,hp:384)).Action);
  }
  [Fact]public void LosingSightOrRangeReleasesAnOwnedHoldWithoutExhausting()
  {
@@ -60,8 +60,8 @@ public class SinnersMeleeStateTests
  [Fact]public void BudgetIsRecheckedBeforeEveryPunch()
  {
   var s=Started();
-  // 300 HP left on the sinner = 3 heavies x 87.6 x 1.2 = 315.4: at 300 own HP the next punch is refused.
-  var r=s.Tick(O(0,own:300,hp:300));Assert.Equal("RemainingRetaliationExceedsHealth",r.Reason);Assert.True(r.Exhausted);
+  // n2: own HP - remaining windows x 87.6 must stay above 30% of 760 (228). 300 - 3 x 87.6 = 37: refused.
+  var r=s.Tick(O(0,own:300,hp:300));Assert.Equal("RemainingRetaliationBreachesRetreatFloor",r.Reason);Assert.True(r.Exhausted);
   Assert.False(s.CanOffer(Actor,Sinner));
  }
  [Fact]public void RetreatFloorAndUnknownDamageStop()
@@ -70,7 +70,7 @@ public class SinnersMeleeStateTests
   Assert.StartsWith("BudgetUnknown",Started().Tick(O(0,dmg:null)).Reason);
   Assert.StartsWith("BudgetUnknown",Started().Tick(O(0,hp:null)).Reason);
  }
- [Fact]public void LightOnlyDamageIsRefusedAtBase()=>Assert.Equal("RemainingRetaliationExceedsHealth",Started().Tick(O(0,dmg:50)).Reason);
+ [Fact]public void LightOnlyDamageIsRefusedAtBase()=>Assert.Equal("RemainingRetaliationBreachesRetreatFloor",Started().Tick(O(0,dmg:50)).Reason);
  [Fact]public void TripBudgetEndsTheVisit()
  {
   var s=Started();s.Tick(O(0));var r=s.Tick(O(SinnersMeleeState.TripSeconds+.1));Assert.True(r.Exhausted);Assert.Equal("TripBudget",r.Reason);
@@ -79,5 +79,39 @@ public class SinnersMeleeStateTests
  {
   var s=Started();s.Tick(O(0,own:300,hp:300));Assert.False(s.CanOffer(Actor,Sinner));
   var other=new EntityRef(new(10),new(1),new(1));Assert.True(s.CanOffer(Actor,other));
+ }
+ // n2 16:49: hold = native required + 0.1 s, capped at 1.0 s; a required time above 0.9 s (or Unknown) = no window.
+ [Theory][InlineData(.5f,.6)][InlineData(.85f,.95)][InlineData(.9f,1.0)]
+ public void HoldIsRequiredPlusATenthCappedAtOneSecond(float required,double expected)=>Assert.Equal(expected,SinnersMeleeState.HoldFor(required)!.Value,6);
+ [Theory][InlineData(.95f)][InlineData(0f)][InlineData(float.NaN)]
+ public void RequiredHoldAboveNineTenthsOrInvalidMeansNoWindow(float required)
+ {
+  Assert.Null(SinnersMeleeState.HoldFor(required));
+  var r=Started().Tick(O(0,required:required));Assert.Equal("RequiredHoldUnknownOrAboveCap",r.Reason);Assert.Equal(SinnersMeleeAction.None,r.Action);
+ }
+ [Fact]public void UnknownRequiredHoldMeansNoWindow()=>Assert.Equal("RequiredHoldUnknownOrAboveCap",Started().Tick(O(0,required:null)).Reason);
+ [Fact]public void HoldLastsTheNativeRequirementPlusMargin()
+ {
+  var s=Started();s.Tick(O(0,required:.3f));
+  Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(.35,required:.3f)).Action);
+  Assert.Equal(SinnersMeleeAction.Release,s.Tick(O(.41,required:.3f)).Action);
+ }
+ [Fact]public void AtMostNPlusOneWindowsAndNeverMoreThanEight()
+ {
+  // Sinner never loses HP (a failing heavy): N = 5 at the first window, so 6 windows, then WindowCap.
+  var s=Started();double t=0;int windows=0;SinnersMeleeDecision last=default;
+  for(int i=0;i<200&&!last.Exhausted;i++){last=s.Tick(O(t));if(last.Reason=="BeginHeavy")windows++;t+=.1;}
+  Assert.Equal(6,windows);Assert.Equal("WindowCap",last.Reason);
+  Assert.Equal(8,SinnersMeleeState.MaximumWindows);
+  // A weak hit (N = 20 at 25 damage, cap 21) is still capped at 8: big-HP owner so the floor never binds.
+  var w=new SinnersMeleeState();w.Selected(Actor,Sinner,0);t=0;windows=0;last=default;
+  for(int i=0;i<400&&!last.Exhausted;i++){last=w.Tick(new(Actor,Sinner,t,true,true,true,true,100000,100000,500,25,.5f,false));if(last.Reason=="BeginHeavy")windows++;t+=.1;}
+  Assert.Equal(8,windows);
+ }
+ [Fact]public void ThreatCancelsAndReleasesImmediately()
+ {
+  var s=Started();s.Tick(O(0));
+  var r=s.Tick(O(.2,threat:true));Assert.Equal(SinnersMeleeAction.Release,r.Action);Assert.Equal("ThreatCancel",r.Reason);
+  Assert.Equal(SinnersMeleeAction.None,s.Tick(O(.3,threat:true)).Action);
  }
 }
