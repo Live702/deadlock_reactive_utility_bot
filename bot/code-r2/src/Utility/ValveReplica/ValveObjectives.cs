@@ -1,0 +1,82 @@
+using System.Numerics;
+namespace Bot.Utility.ValveReplica;
+// N5_VALVE_REPLICA spec 4 (n8 _scratch/valve-replica/spec/2026.11.28-13.02_spec_valve-objective-choice.md): the objective
+// predicates of the SelectSchedule ladder, re-implemented from the prose only. Each returns whether it claims its step
+// and the target it would fill (brain +0x1714). The ladder order itself is n6's (spec 1); these are the step bodies.
+public static class ValveObjectiveData
+{
+    public const float AttackLeashPastFront=1200;    // brain +0xcb8
+    public const float DefendBaseRadius=2000;        // brain +0xcbc, 2-D to our base point
+    public const float ZiplineFromBaseEnemyMetres=30;  // 30 x the unit scale of 0x1803d75e0, read as metres (inference)
+    public static float ZiplineFromBaseEnemyUnits=>ZiplineFromBaseEnemyMetres*ValveLaneData.MetresToUnits;   // ~1181 u
+}
+public readonly record struct ValveUnit(ulong Id,Vector3 Position,bool Alive);
+public readonly record struct ValveClaim(bool Claims,Vector3? Target,ulong? Subject,string Reason)
+{
+    public static ValveClaim No(string why)=>new(false,null,null,why);
+}
+
+public static class ValveObjectives
+{
+    static float H(Vector3 a,Vector3 b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
+
+    // Step 10 DEFEND_BASE (0x81c350, outline): any live enemy unit within 2000 u (2-D) of our base point; the nearest is
+    // picked (the ranking key is not fully decoded: nearest is the spec's replica rule); the target is a random angle at a
+    // radius around it (0x82d930: not decoded, so the host supplies it), through SafeSpot.
+    public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
+    {
+        int best=-1;float bd=float.PositiveInfinity;
+        for(int i=0;i<enemies.Length;i++){var e=enemies[i];if(!e.Alive)continue;float d=H(e.Position,ownBase);if(d<ValveObjectiveData.DefendBaseRadius&&d<bd){bd=d;best=i;}}
+        if(best<0)return ValveClaim.No("NoEnemyWithin2000OfBase");
+        var t=enemies[best];float a=rng.Float(0,360)*MathF.PI/180;
+        var s=new Vector3(t.Position.X+MathF.Cos(a)*aroundRadius,t.Position.Y+MathF.Sin(a)*aroundRadius,t.Position.Z);
+        return new(true,ValveSafeSpot.Pick(s,rng,tests).Point,t.Id,"EnemyWithin2000OfBase");
+    }
+
+    // Step 12 USE_ZIPLINE_FROM_BASE (0x81e3f0, entry decoded): in IN_FRIENDLY_BASE (state 54), not ShouldRetreat, no live
+    // current enemy within ~30 m (3-D; the metric is not stated, inference), and a reachable zipline node for our lane.
+    public static ValveClaim ZiplineFromBase(bool inFriendlyBase,bool shouldRetreat,Vector3 pawn,ValveUnit? currentEnemy,Vector3? laneZipBoardingPoint,bool nodeReachable)
+    {
+        if(!inFriendlyBase)return ValveClaim.No("NotInFriendlyBase");
+        if(shouldRetreat)return ValveClaim.No("ShouldRetreat");
+        if(currentEnemy is{Alive:true} e&&Vector3.Distance(e.Position,pawn)<ValveObjectiveData.ZiplineFromBaseEnemyUnits)return ValveClaim.No("EnemyWithin30m");
+        if(laneZipBoardingPoint is not{} b||!nodeReachable)return ValveClaim.No("NoReachableLaneZipNode");
+        return new(true,b,null,"LeaveBaseByZipline");   // the ladder clears the retreat latch on success
+    }
+
+    // Step 13 RETURN_IDOL (0x81e200, entry decoded): HOLDING_IDOL (state 155), then the nearest reachable return site.
+    public static ValveClaim ReturnIdol(bool holdingIdol,Vector3 pawn,ReadOnlySpan<(Vector3 Site,bool Reachable)> sites)
+    {
+        if(!holdingIdol)return ValveClaim.No("NotHoldingIdol");
+        int best=-1;float bd=float.PositiveInfinity;
+        for(int i=0;i<sites.Length;i++){if(!sites[i].Reachable)continue;float d=Vector3.Distance(sites[i].Site,pawn);if(d<bd){bd=d;best=i;}}
+        return best<0?ValveClaim.No("NoReachableReturnSite"):new(true,sites[best].Site,null,"ReturnIdol");
+    }
+
+    // Step 14 TAKEOVER_SUPPORT_ALLY: only for a bot that took over a human's hero. Ours never are.
+    public static ValveClaim TakeoverSupportAlly(bool takeoverBot)=>ValveClaim.No(takeoverBot?"TakeoverNotReplicated":"NotATakeoverBot");
+
+    // Step 15 ATTACK_ENEMY gate (0x81bad0, decoded): the current enemy, alive; NPCs must pass the validity test; the
+    // game-phase test must be false; hostile; and the LEASH: decline when our front is valid, the enemy is more than
+    // 1200 u (2-D) from it AND farther from our base than the front is. The target is the attack position (0x827aa0, not
+    // decoded yet), supplied by the host.
+    public readonly record struct AttackFacts(ValveUnit? Enemy,bool EnemyIsPlayer,bool NpcTargetValid,bool PhaseTest,int Relationship,Vector3 OwnBase,Vector3? OwnFront,Vector3? AttackPosition);
+    public static ValveClaim AttackGate(in AttackFacts f)
+    {
+        if(f.Enemy is not{Alive:true} e)return ValveClaim.No("NoLiveEnemy");
+        if(!f.EnemyIsPlayer&&!f.NpcTargetValid)return ValveClaim.No("NpcTargetInvalid");
+        if(f.PhaseTest)return ValveClaim.No("GamePhase");
+        if(f.Relationship<1)return ValveClaim.No("NotHostile");
+        if(f.OwnFront is{} front&&H(front,e.Position)>ValveObjectiveData.AttackLeashPastFront&&H(e.Position,f.OwnBase)>H(front,f.OwnBase))
+            return ValveClaim.No("Beyond1200PastFront");
+        return new(true,f.AttackPosition,e.Id,"AttackEnemy");
+    }
+
+    // Step 16 DEFEND_OBJECTIVE: only with controller lane mode 2 (meaning not decoded), using LaneGoal's target.
+    public static ValveClaim DefendObjective(int laneMode,in ValveLaneGoal.Result laneGoal)
+        =>laneMode!=2?ValveClaim.No("LaneModeNot2")
+          :laneGoal.Verdict is ValveLaneGoal.Verdict.Push or ValveLaneGoal.Verdict.PushLeg?new(true,laneGoal.Target,null,"DefendObjective"):ValveClaim.No("LaneGoalFalse");
+
+    // Step 17 RETRIEVE_IDOL: outline only; out of MVP scope unless USER adds idols.
+    public static ValveClaim RetrieveIdol()=>ValveClaim.No("OutOfScope");
+}
