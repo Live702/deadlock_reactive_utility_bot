@@ -1,28 +1,38 @@
 using Bot.Utility;
 using Xunit;
-// N5_CAMP_APPROACH_NO_HOLD: run 124's 97 s camp-approach hold in place.
+using V=Bot.Utility.CampApproachHoldWatch.Verdict;
+// N5_CAMP_APPROACH_NO_HOLD (n2 10:05 hold, 10:01 amendment): run 124's 97 s camp-approach hold in place.
 public class CampApproachHoldWatchTests
 {
- [Fact]public void HeldInPlaceFarFromTheApproachPointEndsAfter8sAndBacksOff60s()
+ [Fact]public void Run124NoApproachPointStandSelfIsRetargetedThenEnded()
  {
+  // Run 124: Amber L6 at (7713,-4821), OtherSafeCamp approach, OccupancyUnknown, stand = self, ApproachPoint NULL.
   var w=new CampApproachHoldWatch();
-  Assert.False(w.Observe(1,20,true,900,7713,-4821,1209));
-  Assert.False(w.Observe(1,20,true,907.9,7720,-4815,1209));
-  Assert.True(w.Observe(1,20,true,908,7720,-4815,1209));          // run 124: stand = self, 1,209 u from the approach point
-  Assert.True(w.Blocked(20,908));Assert.True(w.Blocked(20,967.9));Assert.False(w.Blocked(20,968.1));Assert.False(w.Blocked(21,908));
+  Assert.Equal(V.None,w.Observe(1,20,true,918,7713,-4821,null));
+  Assert.Equal(V.None,w.Observe(1,20,true,925.9,7713,-4821,null));
+  Assert.Equal(V.Retarget,w.Observe(1,20,true,926,7713,-4821,null));   // first hold: go to the inspection point
+  Assert.False(w.Blocked(20,926));
+  Assert.Equal(V.None,w.Observe(1,20,true,930,7713,-4821,2500));
+  Assert.Equal(V.End,w.Observe(1,20,true,934,7713,-4821,2500));        // still held: end + 60 s backoff
+  Assert.True(w.Blocked(20,934));Assert.True(w.Blocked(20,993.9));Assert.False(w.Blocked(20,994.1));
  }
- [Fact]public void WalkingTowardTheCampOrArrivedOrNotApproachingNeverEnds()
+ [Fact]public void WalkingTowardTheCampOrAtAKnownPointOrNotApproachingNeverTriggers()
  {
   var w=new CampApproachHoldWatch();w.Observe(1,20,true,0,0,0,2000);
-  for(int i=1;i<=20;i++)Assert.False(w.Observe(1,20,true,i,i*120,0,2000-i*120));   // 120 u/s
-  var x=new CampApproachHoldWatch();x.Observe(1,20,true,0,0,0,140);Assert.False(x.Observe(1,20,true,20,0,0,140));   // at the point: inspection's job
-  var y=new CampApproachHoldWatch();y.Observe(1,20,false,0,0,0,2000);Assert.False(y.Observe(1,20,false,20,0,0,2000));
-  var z=new CampApproachHoldWatch();z.Observe(1,20,true,0,0,0,null);Assert.False(z.Observe(1,20,true,20,0,0,null));  // unknown distance: no verdict
+  for(int i=1;i<=20;i++)Assert.Equal(V.None,w.Observe(1,20,true,i,i*120,0,2000-i*120));
+  var x=new CampApproachHoldWatch();x.Observe(1,20,true,0,0,0,140);Assert.Equal(V.None,x.Observe(1,20,true,20,0,0,140));
+  var y=new CampApproachHoldWatch();y.Observe(1,20,false,0,0,0,null);Assert.Equal(V.None,y.Observe(1,20,false,20,0,0,null));
  }
- [Fact]public void ANewCampOrLifeRestartsTheClock()
+ [Fact]public void ANewCampOrLifeRestartsTheClockAndTheHoldCount()
  {
-  var w=new CampApproachHoldWatch();w.Observe(1,20,true,0,0,0,2000);
-  Assert.False(w.Observe(1,21,true,9,0,0,2000));Assert.False(w.Observe(2,21,true,10,0,0,2000));Assert.True(w.Observe(2,21,true,18,0,0,2000));
+  var w=new CampApproachHoldWatch();w.Observe(1,20,true,0,0,0,null);Assert.Equal(V.Retarget,w.Observe(1,20,true,8,0,0,null));
+  Assert.Equal(V.None,w.Observe(1,21,true,9,0,0,null));Assert.Equal(V.Retarget,w.Observe(1,21,true,17,0,0,null));
+  Assert.Equal(V.None,w.Observe(2,21,true,18,0,0,null));Assert.Equal(V.Retarget,w.Observe(2,21,true,26,0,0,null));
+ }
+ [Fact]public void NoInspectionPointEndsAtOnce()
+ {
+  var w=new CampApproachHoldWatch();w.Observe(1,20,true,0,0,0,null);w.Observe(1,20,true,8,0,0,null);
+  w.End(20,8);Assert.True(w.Blocked(20,8));
  }
  static string Source(string file)
  {
@@ -30,11 +40,14 @@ public class CampApproachHoldWatchTests
   while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
  }
- [Fact]public void FlaggedWiredBeforeTheTripReadAndAsACampRefusal()
+ [Fact]public void FlaggedRetargetsToTheInspectionPointAndIsWiredBeforeTheTripRead()
  {
   string s=Source("LeashingNativeController.CampNoHold.cs"),host=Source("LeashingNativeController.Camps.cs");
   Assert.Contains("Environment.GetEnvironmentVariable(\"N5_CAMP_APPROACH_NO_HOLD\")==\"1\"",s);
-  Assert.True(host.IndexOf("CampApproachNoHoldWatch(a,trip,",StringComparison.Ordinal)<host.IndexOf("var state=trip.Read(",StringComparison.Ordinal));
+  Assert.Contains("PublicCampApproach.Stand(World(self),World(centre))",s);
+  Assert.Contains("memory.Camp=activeCamp;memory.ApproachPoint=p;memory.Inner=false;",s);
+  Assert.DoesNotContain("FindPath(",s);
+  Assert.True(host.IndexOf("CampApproachNoHoldWatch(a,trip,tripMemory,",StringComparison.Ordinal)<host.IndexOf("var state=trip.Read(",StringComparison.Ordinal));
   Assert.Contains("if(CampApproachNoHoldBlocked(a,camp,campNow)){refuse(camp,\"ApproachHeldInPlace;Backoff60s\");continue;}",host);
  }
 }
