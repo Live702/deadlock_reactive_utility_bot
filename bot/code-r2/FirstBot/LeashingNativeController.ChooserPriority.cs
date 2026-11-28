@@ -90,7 +90,7 @@ internal static partial class LeashingNativeController
                 bool assault=a.Activity is ActivityKind.BaseAttack or ActivityKind.PressureStructure;
                 if(assault)facts??=AssessBaseAssault(a,frame); // defenders known before any hero is banded
                 bool pokeBlocked=PokeBetweenLastHitsEnabled&&ChooserScope(a.Activity)==ActivityScope.Wave&&ChooserPriority.PokeBlocked(
-                    e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire,InsideUntankedEnemyTower(a,frame),OwnHealthFraction(a)??float.NaN,SustainedRetreatPolicy.HealthFloor);
+                    e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire,InsideUntankedEnemyTower(a,frame),OwnHealthFraction(a)??float.NaN,SustainedRetreatPolicy.HealthFloor,Vector3.Distance(frame.Self.Position,e.Position));
                 f=new(ChooserClass.Hero,seen,ThreatensOwn(a,frame,e.Position),damagingUs,false,assault&&ChooserPitDefender(a,e,facts),PokeBlocked:pokeBlocked);break;
             case LeashTargetClass.Minion:
                 bool? lastHit=PokeBetweenLastHitsEnabled&&ChooserScope(a.Activity)==ActivityScope.Wave
