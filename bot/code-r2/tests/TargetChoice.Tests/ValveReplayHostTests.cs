@@ -13,13 +13,13 @@ public class ValveReplayHostTests
   new(3,"guardian",true,new(5000,3000,0))];
  [Fact]public void AStructuresLaneIsTheNearestCenterline()
  {var h=new ValveReplayHost(Lanes);Assert.Equal(1,h.LaneOf(new(100,0,0)));Assert.Equal(4,h.LaneOf(new(4800,0,0)));}
- [Fact]public void TheFrontStartsAtOurMostForwardStructureAndWalksToTheNearestEnemyStructure()
+ [Fact]public void TheHostedFrontIsSpec12()
  {
   var h=new ValveReplayHost(Lanes);
-  Assert.Equal(-3000,h.Front(S(),2,1,0)!.Value.Y,1);                       // 0:00: at our guardian (most forward)
-  Assert.Equal(3000,h.Front(S(),2,1,600)!.Value.Y,1);                      // 10:00: at their guardian (r = 1, node ahead)
-  Assert.Equal(-6000,h.Front(S(ownGuardianAlive:false),2,1,0)!.Value.Y,1); // our guardian dead: the walker
-  Assert.Equal(3000,h.Front(S(),3,1,0)!.Value.Y,1);                        // team 3's own front, from its side
+  Assert.Equal(-3000,h.Front(S(),2,1,0)!.Value.Y,1);                        // 0:00: our outermost tower (the guardian)
+  Assert.Equal(1000,h.Front(S(),2,1,600)!.Value.Y,1);                       // 10:00: 2000 u short of their guardian (first node >= 1338.58)
+  Assert.Equal(-6000,h.Front(S(ownGuardianAlive:false),2,1,0)!.Value.Y,1);  // our guardian dead: the walker
+  Assert.Equal(3000,h.Front(S(),3,1,0)!.Value.Y,1);                         // team 3's own outermost
  }
  sealed class Mid:IValveRandom{public float Float(float lo,float hi)=>(lo+hi)/2;public int Int(int lo,int hi)=>lo;}   // side 0, SafeSpot 1 sample at 118 u
  [Fact]public void APawnAtItsStandHasNoLaneGoalAndAFarPawnHasOne()
@@ -42,7 +42,7 @@ public class ValveReplayHostTests
  [Fact]public void FlagFAndDefendLaneAreHostedFromHeroes()
  {
   var h=new ValveReplayHost(Lanes);var d=ValveDifficulty.Hard;
-  // Team 3's front on lane 1 at game start is its guardian (0,3000). Our hero within 787 u of it sets F; 2 enemy heroes vs 1 of ours in lane 1: D.
+  // Team 3's front on lane 1 at game start is its outermost tower, the guardian (0,3000). Our hero within 787 u sets F; 2 v 1 in lane 1: D.
   ValveReplayHero me=new(1,2,true,new(0,2500,0),1),e1=new(8,3,true,new(0,4000,0),1),e2=new(9,3,true,new(0,4200,0),1);
   var r=h.Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1);
   Assert.True(r.FlagF);Assert.True(r.DefendLane);

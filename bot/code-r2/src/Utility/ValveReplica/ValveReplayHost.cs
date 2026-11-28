@@ -7,8 +7,8 @@ namespace Bot.Utility.ValveReplica;
 // INTERPRETED inputs (no native read offline), each marked:
 //   lane path nodes = the recorded lane centerlines (config/lane-selected.json), ordered from team 2's base;
 //   a structure's lane = the nearest centerline (2-D); lane structures = guardian, walker, barrack;
-//   S ("our next lane structure", 0x829470) = our most forward alive lane structure, else our base point;
-//   O ("the lane objective point", 0x82e4e0) = the nearest alive enemy lane structure from our side, else the enemy base;
+//   S and O per n8 spec 12 (ValveFrontPoints): our outermost standing Guardian/Walker; the enemy outermost's sight-range point;
+//   the live-minute clock = the logged game clock (INTERPRETED: assumed to start at 0 when the match goes live);
 //   base point (0xa1e7f0) = the team's Patron position; SafeSpot tests = all pass (the safety test is CORE);
 //   DefendBase threats = enemy HEROES only (troopers are not in the snapshots), so it under-counts.
 public readonly record struct ValveReplayStructure(int Team,string Role,bool Alive,Vector3 Position);
@@ -31,15 +31,14 @@ public sealed class ValveReplayHost
     }
     static bool LaneRole(string r)=>r is "guardian" or "walker" or "barrack";
     Vector3? Base(IReadOnlyList<ValveReplayStructure> s,int team)=>s.Where(x=>x.Team==team&&x.Role=="patron").Select(x=>(Vector3?)x.Position).FirstOrDefault();
+    // Spec 12 (n8 14:59): S = our outermost standing Guardian/Walker; O = the sight-range point outside the enemy's outermost.
     public Vector3? Front(IReadOnlyList<ValveReplayStructure> s,int team,int lane,float gameTime)
     {
         if(!lanes.ContainsKey(lane)||Base(s,team) is not{} b)return null;
-        int enemy=team==2?3:2;var path=Path(lane,team);
-        var mine=s.Where(x=>x.Team==team&&x.Alive&&LaneRole(x.Role)&&LaneOf(x.Position)==lane).ToList();
-        var theirs=s.Where(x=>x.Team==enemy&&x.Alive&&LaneRole(x.Role)&&LaneOf(x.Position)==lane).ToList();
-        Vector3? S=mine.Count==0?null:mine.OrderByDescending(x=>Nearest(path,x.Position)).First().Position;
-        Vector3 O=theirs.Count==0?(Base(s,enemy)??path[^1]):theirs.OrderBy(x=>Nearest(path,x.Position)).First().Position;
-        return ValveDirectorFront.Compute(S,b,O,gameTime,p=>path[Nearest(path,p)]).Front;
+        int enemy=team==2?3:2;var eb=Base(s,enemy)??b;var path=Path(lane,team);
+        var towers=s.Where(x=>ValveFrontPoints.LaneTower(x.Role)).Select(x=>new ValveLaneTower(x.Team,LaneOf(x.Position)??0,x.Role,x.Alive,x.Position)).ToList();
+        var S=ValveFrontPoints.S(towers,team,lane,b);var O=ValveFrontPoints.O(towers,team,lane,b,eb,path);
+        return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p)).Front;
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,uint? self=null)
     {

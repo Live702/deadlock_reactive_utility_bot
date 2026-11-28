@@ -18,28 +18,61 @@ public static class ValveDirectorData
 // FRONT writer (0x84d880), per active lane and team (coverage element 6: DECODED as of n8 13:48).
 public static class ValveDirectorFront
 {
-    public readonly record struct Result(Vector3 Front,Vector3 P0,float R,bool NodeBehind);
-    // structure: the next lane structure for (lane, team) from 0x829470, or null -> the team's base point.
-    // objective: the lane objective point from 0x82e4e0. nearestNode: the nearest lane-path node to P0 for the team.
-    // n8 13:48 (spec 9 RESOLVED): C1 = citadel_trooper_laning_gold_rules_end_time = 8 (minutes); r = floor(match minutes) / 8,
-    // clamped to 1: the front walks from our structure to the lane objective over the 8-minute laning phase in whole-minute
-    // steps. C2 = citadel_bot_safety_distance_behind_ally_creeps = 5, used WITHOUT the metre factor (a 5 x r unit pull-back).
+    public readonly record struct Result(Vector3 Front,Vector3 P0,float R,bool Blended);
+    // n8 spec 12 (14:59): front[T][L] for lane L, team T.
+    //   S = our OUTERMOST standing lane tower (type 1/2: Guardian / Walker) = the farthest from our base point; none -> base.
+    //   O = E's sight-range point: E = the ENEMY's outermost standing tower in L; step our lane path from near E back toward
+    //       our side; O = the first node >= E's m_flSightRangePlayers (Guardian 1338.58, Walker 944) from E (3-D). No E ->
+    //       our base point (literal); no qualifying node -> E's position. (ValveFrontPoints computes S and O.)
+    //   r = clamp(whole minutes since the match went LIVE / 8, 0, 1) (8 = citadel_trooper_laning_gold_rules_end_time).
+    //   P0 = S - d x 5 x r (C2 = citadel_bot_safety_distance_behind_ally_creeps, RAW units).
+    //   flow = the lane-flow direction at the node nearest P0 (0x8a6590): dot(flow, d) > 0 -> (1-r) P0 + r O; else P0.
+    // No trooper or wave term anywhere.
     public const string C1Name="citadel_trooper_laning_gold_rules_end_time",C2Name="citadel_bot_safety_distance_behind_ally_creeps";
-    public const float C1LaningEndMinutes=8,C2PullbackUnits=5;   // C1 in MINUTES (r uses floor(game minutes), never seconds)
-    public static float R(float gameTimeSeconds)=>float.IsFinite(gameTimeSeconds)&&gameTimeSeconds>0?MathF.Min(MathF.Floor(gameTimeSeconds/60)/C1LaningEndMinutes,1):0;
-    public static Result Compute(Vector3? structure,Vector3 basePoint,Vector3 objective,float gameTimeSeconds,Func<Vector3,Vector3> nearestNode)
-        =>ComputeWith(structure,basePoint,objective,R(gameTimeSeconds),C2PullbackUnits,nearestNode);
-    public static Result ComputeWith(Vector3? structure,Vector3 basePoint,Vector3 objective,float r,float c2,Func<Vector3,Vector3> nearestNode)
+    public const float C1LaningEndMinutes=8,C2PullbackUnits=5;   // C1 in MINUTES (r uses floor(live minutes), never seconds)
+    // liveSeconds: seconds since the match went live (game-rules state >= 6, minus the start time); 0 before.
+    public static float R(float liveSeconds)=>float.IsFinite(liveSeconds)&&liveSeconds>0?MathF.Min(MathF.Floor(liveSeconds/60)/C1LaningEndMinutes,1):0;
+    public static Result Compute(Vector3? s,Vector3 basePoint,Vector3 o,float liveSeconds,Func<Vector3,Vector3> flowAt)
+        =>ComputeWith(s,basePoint,o,R(liveSeconds),C2PullbackUnits,flowAt);
+    public static Result ComputeWith(Vector3? structure,Vector3 basePoint,Vector3 objective,float r,float c2,Func<Vector3,Vector3> flowAt)
     {
         var s=structure??basePoint;var dv=objective-s;
         var d=dv.LengthSquared()>0?Vector3.Normalize(dv):Vector3.Zero;
         r=Math.Clamp(r,0,1);
         var p0=s-d*c2*r;
-        var node=nearestNode(p0);
-        bool behind=Vector3.Dot(node-p0,d)<=0;
-        // "front = P0 in the horizontal plane": P0 kept, its height taken from the structure (inference: the plane through S).
-        var front=behind?new Vector3(p0.X,p0.Y,s.Z):(1-r)*p0+r*objective;
-        return new(front,p0,r,behind);
+        bool blend=Vector3.Dot(flowAt(p0),d)>0;
+        return new(blend?(1-r)*p0+r*objective:p0,p0,r,blend);   // "P0 in x and y (z kept)": P0 as is
+    }
+}
+// Spec 12 S and O from structures and the team's lane path (nodes ordered from the team's own base toward the enemy).
+public readonly record struct ValveLaneTower(int Team,int Lane,string Role,bool Alive,Vector3 Position);
+public static class ValveFrontPoints
+{
+    public const float GuardianSightRangePlayers=1338.58f,WalkerSightRangePlayers=944f,BaseGuardianSightRangePlayers=1100f;
+    public static bool LaneTower(string role)=>role is "guardian" or "walker";    // type byte 1/2 (read as tiers 1/2)
+    public static float? SightRange(string role)=>role switch{"guardian"=>GuardianSightRangePlayers,"walker"=>WalkerSightRangePlayers,_=>null};
+    public static ValveLaneTower? Outermost(IEnumerable<ValveLaneTower> towers,int team,int lane,Vector3 teamBase)
+        =>towers.Where(x=>x.Team==team&&x.Lane==lane&&x.Alive&&LaneTower(x.Role)).OrderByDescending(x=>Vector3.DistanceSquared(x.Position,teamBase)).Cast<ValveLaneTower?>().FirstOrDefault();
+    public static Vector3? S(IEnumerable<ValveLaneTower> towers,int team,int lane,Vector3 ownBase)=>Outermost(towers,team,lane,ownBase)?.Position;
+    // ownPath: our lane nodes, ordered from our base toward the enemy. The step direction "back from E toward our side" is an
+    // inference (n8: node order not decoded).
+    public static Vector3 O(IEnumerable<ValveLaneTower> towers,int team,int lane,Vector3 ownBase,Vector3 enemyBase,IReadOnlyList<Vector3> ownPath)
+    {
+        int enemy=team==2?3:2;
+        if(Outermost(towers,enemy,lane,enemyBase) is not{} e)return ownBase;                    // no E: our base point (literal)
+        if(SightRange(e.Role) is not{} range||ownPath.Count==0)return e.Position;
+        int start=0;float bd=float.MaxValue;
+        for(int i=0;i<ownPath.Count;i++){float dd=Vector3.DistanceSquared(ownPath[i],e.Position);if(dd<bd){bd=dd;start=i;}}
+        for(int i=start;i>=0;i--)if(Vector3.Distance(ownPath[i],e.Position)>=range)return ownPath[i];
+        return e.Position;
+    }
+    // Lane-flow direction for the team at the node nearest p (toward the enemy along the team's path).
+    public static Vector3 Flow(IReadOnlyList<Vector3> ownPath,Vector3 p)
+    {
+        if(ownPath.Count<2)return Vector3.Zero;
+        int i=0;float bd=float.MaxValue;for(int k=0;k<ownPath.Count;k++){float dd=Vector3.DistanceSquared(ownPath[k],p);if(dd<bd){bd=dd;i=k;}}
+        var v=i+1<ownPath.Count?ownPath[i+1]-ownPath[i]:ownPath[i]-ownPath[i-1];
+        return v.LengthSquared()>0?Vector3.Normalize(v):Vector3.Zero;
     }
 }
 
