@@ -53,6 +53,7 @@ public sealed class ZiplineTravelState
     public void Abort(double now){live=false;Stage=ZiplineTravelStage.Failed;RetryAfter=now+30;}
     public bool Active=>live;
     public bool SameGoal(WorldPoint current)=>ZiplineTravelPolicy.Distance(goal,current)<=300;
+    public WorldPoint Goal=>goal;
     public ZiplineTripCommand Tick(ZiplineTripObservation o)
     {
         ZiplineTripCommand C(bool own=false,bool mount=false,bool detach=false,string why="")=>new(Stage,own,mount,detach,pulse,why);
