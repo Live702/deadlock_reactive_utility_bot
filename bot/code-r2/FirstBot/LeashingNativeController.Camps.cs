@@ -158,7 +158,8 @@ internal static partial class LeashingNativeController
             var path=paths[nearestLane];
             float campProgress=path.ProjectXY(definition.Centre,a.Team).Progress;
             var friendly=troops.Where(t=>t.Team==a.Team&&t.Lane==nearestLane).Select(t=>path.ProjectXY(t.Position,a.Team).Progress).ToArray();
-            if(friendly.Length==0||friendly.Max()<campProgress+300){refuse(camp,friendly.Length==0?"NoFriendlyWaveForCampLane":"WaveNotPushedPastCamp");continue;}
+            // B2 (run 92: committed camps left mid-clear): the wave-position gate decides STARTING a camp, not finishing a committed one.
+            if(CampPolicy.WaveGateRefusal(committedCamp,friendly.Length,friendly.Length>0?friendly.Max():float.NegativeInfinity,campProgress) is{} waveRefusal){refuse(camp,waveRefusal);continue;}
             bool completeRoster=PhaseCampProducer.TryRoster(memory,camp,frame.Time,out var roster);
             bool clearKnown=completeRoster&&roster.All(m=>m.Dead);
             var visible=CampVisibleAttackEnabled?PhaseCampProducer.CurrentVisibleMembers(memory,camp,frame):[];

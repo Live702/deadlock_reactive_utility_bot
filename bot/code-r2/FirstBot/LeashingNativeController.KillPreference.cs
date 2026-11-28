@@ -12,7 +12,7 @@ internal static partial class LeashingNativeController
     internal static readonly bool KillPreferenceEnabled=Environment.GetEnvironmentVariable("N5_KILL_PREFERENCE")=="1";
     internal const float KillInProgressBonus=.6f;       // TargetChoice value units (ordinary -1..0, wave 0..1)
     internal const float CampCommitDamage=25f;          // USER: 25 damage to any creep of the camp
-    internal const float CampCommitBonus=4f;            // activity score units (camp offer ~13)
+    internal const float CampCommitBonus=8f;            // B2: was 4; run 92 CatchOwnWave reached ~19.7 against a ~13.8 camp
     internal const float StructureChunkBonus=1f;        // activity score units; chunks count toward the kill
     internal const double KillProgressSeconds=2,StructureChunkSeconds=8,OwnDamageMemorySeconds=10;
     private sealed class OwnDamageMemory {internal uint Life;internal readonly Dictionary<uint,(double First,double Last,float Dealt)> Victims=new();}

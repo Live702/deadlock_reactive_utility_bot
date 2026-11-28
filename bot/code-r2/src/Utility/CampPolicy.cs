@@ -3,7 +3,10 @@ namespace Bot.Utility;
 // Shared for ALWAYS SideCamp and ROAMING OtherSafeCamp; no native dependencies.
 public static class CampPolicy
 {
- public const float OtherCampBasis=10;
+ public const float OtherCampBasis=10,WavePastCampMargin=300;
+ // The wave-position gate decides STARTING a camp; a committed (25-damage) farming camp is finished regardless (B2).
+ public static string? WaveGateRefusal(bool committedFarming,int friendlyTroopers,float frontProgress,float campProgress)
+  =>committedFarming?null:friendlyTroopers==0?"NoFriendlyWaveForCampLane":frontProgress<campProgress+WavePastCampMargin?"WaveNotPushedPastCamp":null;
  public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c)
  {
   RoamingAssessment No(string s)=>new(c,false,0,s);
@@ -47,7 +50,7 @@ public sealed class CampTripState
 {
  public const float ReturnWaveScore=12;
  public const double MaximumTripSeconds=45,MissingRosterSeconds=2,ReturnTimeoutSeconds=30,RetrySeconds=8;
- public const double InspectionSeconds=8,CommittedMissingRosterSeconds=4;
+ public const double InspectionSeconds=8,CommittedMissingRosterSeconds=6; // B2: was 4 (run 92 sight gaps)
  // Approach guard (n2 J14): an approach that gains under 300 u toward its point in 6 s is a route failure.
  public const double NoProgressSeconds=6;public const float NoProgressDistance=300,ArrivalDistance=150;
  private double progressAt=double.NaN;private float progressDistance;
