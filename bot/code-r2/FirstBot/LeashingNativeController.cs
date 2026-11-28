@@ -482,7 +482,8 @@ internal static partial class LeashingNativeController
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);
         bool fire=!LeashAiGuard.Stopped&&intent.FireRequested&&denial==FireDenial.None&&proof.Allows(a.Handle,intent.Target,GlobalVars.TickCount,pawn.EyePosition,face.Value);
-        ulong buttons=movement|(fire?(ulong)InputButton.Attack:0);
+        ulong reload=OwnReload(a,pawn,intent.FireRequested&&!LeashAiGuard.Stopped,ref fire);
+        ulong buttons=movement|(fire?(ulong)InputButton.Attack:0)|reload;
         b.ButtonsPb.Buttonstate1=buttons;b.ButtonsPb.Buttonstate2=buttons;b.ButtonsPb.Buttonstate3=0;
         if(holdDelivered)ZeroHoldTranslation(cmd);
         // Cached planning range is a diagnostic proposal ONLY. Every Attack still
