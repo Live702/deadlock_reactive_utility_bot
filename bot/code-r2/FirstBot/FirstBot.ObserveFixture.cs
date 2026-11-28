@@ -28,8 +28,28 @@ public sealed partial class FirstBot
     {
         if(!ObserveFixture.Enabled||_observeFixtureDone||!GameRules.IsValid||GlobalVars.CurTime<_observeFixtureNext)return;
         _observeFixtureNext=GlobalVars.CurTime+5f;
-        _observeFixtureDone=TryAddObserveFixture()||++_observeFixtureAttempts>=12;
+        bool done;
+        try{done=TryAddObserveFixture();}
+        catch(Exception error){ObserveFault("attempt",error);done=false;}   // never let a throw escape the frame (Deadworks drops it silently)
+        _observeFixtureDone=done||++_observeFixtureAttempts>=12;
+        if(!done&&_observeFixtureDone)Log("observe-fixture-gave-up",new{attempts=_observeFixtureAttempts,added=ObserveFixture.Lanes.Count});
     }
+    // Stage receipt (n1/n2 smoke 143): every fixture stage is wrapped; a throw is logged with its type, message and the
+    // top of its stack, to the console (server.log) AND the journal, and the attempt is retried (bounded at 12).
+    private static void ObserveFault(string stage,Exception error)
+    {
+        var top=error.StackTrace?.Split('\n').Take(4).Select(l=>l.Trim()).ToArray();
+        var row=new{fixture="observe",stage,error=error.GetType().FullName,error.Message,stackTop=top};
+        Log("observe-fixture-fault",row);
+        try{EvidenceJournalWorker.EnqueueDiagnostic("N5_OBSERVE_FIXTURE_FAULT",row);}catch{}
+    }
+    private static bool Stage(string stage,Func<bool> body)
+    {
+        try{return body();}catch(Exception error){ObserveFault(stage,error);return false;}
+    }
+    // The observe key always includes the ordinal: LeashingSeat.Mode drops it unless N5_M1_SIX_V_SIX=1, which would merge the
+    // two seats of a lane and add only 6 bots.
+    internal static string ObserveKey(LeashingSeat seat)=>$"observe-{seat.Team}-{seat.Lane}-{seat.Ordinal}";
     // Native bot AI (n1 ruling 14:2x). Bots.AiEnabled is "off by default on servers without a matchmaking lobby; same as
     // citadel_solo_bot_match" (Deadworks API docs). Nothing of ours turns it off under observe: the AI-off calls live
     // only in the probe / lane / leash fixtures and LeashAiGuard, which cannot run with N5_OBSERVE_FIXTURE (see TryAdd
@@ -57,23 +77,28 @@ public sealed partial class FirstBot
         {Log("refused",new{fixture="observe",reason="observe fixture is exclusive: leash / lane / probe fixtures add OWNED actors"});return true;}
         if(_owned.Count!=0){Log("refused",new{fixture="observe",reason="owned actors present; observe fixture requires zero"});return true;}
         if(Server.MapName!="dl_midtown"){Log("refused",new{fixture="observe",reason="requires sourced dl_midtown map"});return false;}
-        if(!Bots.AiEnabled&&!EnableNativeAiForObserve())return _observeAiRetryPending?false:true;
-        LaneGeometryCatalog.Update();
-        if(!new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey)){Log("refused",new{fixture="observe",reason="three lane geometries required"});return false;}
-        var plans=PlanLeashSeats(LeashingFixture.SixVSixSeats,true,seat=>ObserveFixture.SeatsAdded.Contains(seat.Mode));
-        if(plans==null)return false;
+        // AI off: wait (pre-match) or enable once; either way a false return retries (bounded at 12); the wait / fault line says why.
+        if(!Stage("ai-enable",()=>Bots.AiEnabled||EnableNativeAiForObserve()))return false;
+        // Re-entry is the same call: on the attempt where AI comes on (pre-match wait or straight to InProgress), the plan
+        // and the adds run immediately below; on later attempts AI is already on and this falls straight through.
+        if(!Stage("lane-geometry",()=>{LaneGeometryCatalog.Update();return new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey);}))
+        {Log("refused",new{fixture="observe",reason="three lane geometries required (or the geometry stage threw)"});return false;}
+        List<(LeashingSeat Seat,System.Numerics.Vector3 Spawn,System.Numerics.Vector3 WalkGoal)>? plans=null;
+        if(!Stage("seat-plan",()=>(plans=PlanLeashSeats(LeashingFixture.SixVSixSeats,true,seat=>ObserveFixture.SeatsAdded.Contains(ObserveKey(seat)),forObserve:true))!=null))return false;
+        Log("observe-fixture-plan",new{planned=plans!.Count,alreadyAdded=ObserveFixture.SeatsAdded.Count,aiEnabled=Bots.AiEnabled,gameState=GameRules.GameState.ToString()});
         foreach(var plan in plans)
         {
-            var seat=plan.Seat;
-            var pawn=Bots.Add(Heroes.Inferno,seat.Team,plan.Spawn,BotDifficulty.Easy,assignLane:false);
-            if(pawn==null){Log("refused",new{fixture="observe",seat.Team,seat.Lane,reason="native creation failed; added seats retained for retry"});return false;}
-            ObserveFixture.SeatsAdded.Add(seat.Mode);ObserveFixture.Lanes[pawn.EntityHandle]=seat.Lane;
-            bool assigned=pawn.SetBotLane((LaneColor)seat.Lane);
+            var seat=plan.Seat;CCitadelPlayerPawn? pawn=null;
+            if(!Stage("add "+ObserveKey(seat),()=>(pawn=Bots.Add(Heroes.Inferno,seat.Team,plan.Spawn,BotDifficulty.Easy,assignLane:false))!=null))
+            {Log("refused",new{fixture="observe",seat.Team,seat.Lane,seat.Ordinal,reason="native creation failed or threw; added seats retained for retry"});return false;}
+            ObserveFixture.SeatsAdded.Add(ObserveKey(seat));ObserveFixture.Lanes[pawn!.EntityHandle]=seat.Lane;
+            bool assigned=false;Stage("lane "+ObserveKey(seat),()=>assigned=pawn.SetBotLane((LaneColor)seat.Lane));
             Log("observe-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Ordinal,hero="Infernus",assigned,
                 observedBotLane=(int)pawn.BotLane,spawn=Point(plan.Spawn),aiEnabled=Bots.AiEnabled,owned=_owned.Count,
                 setup="observe-only: native add + lane only; not owned, no controller, no commands; Valve's brain drives"});
         }
-        bool complete=LeashingFixture.SixVSixSeats.ToArray().All(seat=>ObserveFixture.SeatsAdded.Contains(seat.Mode));
+        bool complete=false;
+        Stage("roster",()=>complete=LeashingFixture.SixVSixSeats.ToArray().All(seat=>ObserveFixture.SeatsAdded.Contains(ObserveKey(seat))));
         Log("observe-fixture-roster",new{complete,actors=ObserveFixture.Lanes.Count,owned=_owned.Count,ownership=BotOwnership.Snapshot().Length,nativeAI=Bots.AiEnabled,lanes=new[]{1,4,6}});
         return complete;
     }
