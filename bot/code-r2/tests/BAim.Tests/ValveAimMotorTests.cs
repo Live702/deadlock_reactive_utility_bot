@@ -15,6 +15,14 @@ public class ValveAimMotorTests
   Assert.False(m.Apply(F(10.74f,0,Ahead)).ReactionReady);
   o=m.Apply(F(10.75f,0,Ahead));Assert.True(o.ReactionReady);Assert.True(o.AimAligned);
  }
+ [Fact] public void ViewTurnsDuringReactionSoTheTargetEntersTheFov()
+ {
+  var m=new ValveAimMotor(new(ShotErrorDegrees:0),1);
+  var o=m.Apply(F(10,0,Left));Assert.False(o.ReactionReady);Assert.Equal("reaction",o.Phase);Assert.Equal(150f/64,o.Yaw,3);
+  float yaw=0;for(int i=0;i<48;i++){o=m.Apply(F(10+i/64f,yaw,Left));yaw=o.Yaw;}
+  Assert.Equal(90,yaw,1);                                     // 90 deg in 0.6 s at 150 deg/s, before the 0.75 s reaction ends
+  Assert.True(m.Apply(F(10.75f,yaw,Left)).AimAligned);       // aligned the moment reaction ends
+ }
  [Fact] public void NonHeroTargetsHaveNoReaction()
   =>Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(10,0,Ahead,hero:false)).ReactionReady);
  [Fact] public void YawTurnIsCappedAtTenTimesTurnRatePerSecond()

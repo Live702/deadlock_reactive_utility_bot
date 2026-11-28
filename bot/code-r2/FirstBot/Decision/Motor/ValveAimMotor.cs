@@ -3,7 +3,7 @@ namespace MetaBot.Decision.Motor;
 // Option B aim and fire (N5_B_AIM, default OFF). Re-implemented from n8's written description of Valve's 6882 bot aim
 // (research doc 2026.11.28-02.50, mail 02:52). No code was copied; constants marked "n8" are from that description,
 // the others are developer priors because the authored difficulty values are unread.
-//  - reaction: HeroReactionSeconds after an enemy change, hero targets only (n8 c.2).
+//  - reaction: HeroReactionSeconds after an enemy change, hero targets only, gating FIRE; the view turns meanwhile (n8 c.2).
 //  - aim point: target origin + AimHeightFraction x eye height (n8 b.3); with HeadChance (rolled once per acquisition) the eye.
 //  - turn: yaw approaches at YawRateMultiplier x TurnRate deg/s, pitch at most TurnRate deg per update (n8 b.1-2). Capped and linear.
 //  - per-shot error: while firing, one random +/- offset (amplitude ShotErrorDegrees, / NonHeroErrorDivisor against non-heroes)
@@ -61,13 +61,14 @@ public sealed class ValveAimMotor
             }
         }
         float desiredYaw=trueYaw+error,desiredPitch=truePitch+error;errorYawGoal=desiredYaw;errorPitchGoal=desiredPitch;
-        string phase="reaction";
-        if(ready)
+        // The view turns from the first update (n8 b: aim runs every update); the reaction delay gates FIRE only (n8 c.2).
+        // Freezing the view during reaction kept targets outside the FOV gate (run 107: OutsideFov 27%).
+        string phase;
         {
             float yawStep=p.YawRateMultiplier*p.TurnRateDegrees*dt,pitchStep=p.TurnRateDegrees;
             yaw=Wrap(yaw+Math.Clamp(Wrap(desiredYaw-yaw),-yawStep,yawStep));
             pitch=Math.Clamp(pitch+Math.Clamp(desiredPitch-pitch,-pitchStep,pitchStep),-89,89);
-            phase=MathF.Abs(Wrap(desiredYaw-yaw))<=p.SettleDegrees?"tracking":"turning";
+            phase=!ready?"reaction":MathF.Abs(Wrap(desiredYaw-yaw))<=p.SettleDegrees?"tracking":"turning";
         }
         // Alignment is judged on the OBSERVED native view against the true aim point, never on the requested view.
         bool aligned=ready&&Dot(f.NativePitch,f.NativeYaw,d)>=p.FireConeDot;

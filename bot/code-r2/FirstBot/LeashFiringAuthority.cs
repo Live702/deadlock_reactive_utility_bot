@@ -34,10 +34,8 @@ internal static class LeashFiringAuthority
             var observer=CurrentObserver??throw new InvalidOperationException("Synchronous own-observer scope required");
             var eye=new Vector3(query.Origin.X,query.Origin.Y,query.Origin.Z);
             var endpoint=new Vector3(query.Endpoint.X,query.Endpoint.Y,query.Endpoint.Z);
-            var trace=CGameTrace.Create();trace.Fraction=float.NaN;
-            DeadworksManaged.Api.Trace.SimpleTrace(eye,endpoint,RayType_t.Line,RnQueryObjectSet.All,
-                InteractionLayer.Solid|InteractionLayer.Hitbox,InteractionLayer.None,InteractionLayer.None,
-                CollisionGroup.Always,ref trace,observer);
+            if(observer.TeamNum is not(2 or 3))return new(float.NaN,false,false);
+            var trace=NativePlanningSight.SightLine(observer,eye,endpoint); // one source with planning sight
             return new(trace.Fraction,trace.StartInSolid,trace.HitEntity?.EntityHandle==handles[query.Target]);
         }
     }
