@@ -92,3 +92,14 @@ public class PatronPitVolumeTests
   t.Observe(7,false,14);Assert.False(t.Qualified(7,14));t.Observe(7,true,15);Assert.False(t.Qualified(7,17));
  }
 }
+public class SharedFormulaTests
+{
+ [Fact] public void PitDefenceIsTheSharedFormulaWithDefendWalkerBasis()
+ {
+  Assert.Equal(RoamingPolicy.SharedScore(16,1,10,.2f,.5f),BaseAssaultPolicy.PitDefenceScore(10,.2f,.5f),4);
+  Assert.True(BaseAssaultPolicy.PitDefenceScore(0,0,1)>BaseAssaultPolicy.PitDefenceScore(30,0,1));   // travel costs
+  Assert.True(BaseAssaultPolicy.PitDefenceScore(5,0,1)>BaseAssaultPolicy.PitDefenceScore(5,1,1));    // danger costs
+  Assert.True(BaseAssaultPolicy.PitDefenceScore(5,0,1)>BaseAssaultPolicy.PitDefenceScore(5,0,.3f));  // health costs
+  Assert.Equal(16,BaseAssaultPolicy.PitDefenceScore(0,0,1),4);
+ }
+}

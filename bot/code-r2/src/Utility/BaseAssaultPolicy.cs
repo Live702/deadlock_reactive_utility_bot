@@ -23,7 +23,10 @@ public static class BaseAssaultPolicy
     // aoe_wave range 1000 (6875) plus margin. None is a measured 6880 value.
     // CurseExitDistance (H4, n8 16:53): the aoe_wave ring reaches 12 m = ~472 u in ~0.63 s; 472 + bot radius + margin.
     // The disc centre is UNKNOWN (shrine attack target or Patron); measured from the objective.
-    public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=700,EvadeBonus=6,DefenderFocusBonus=2,DefendPitScore=16;
+    // Pit defence is valued as base/Walker defence: DefendWalker's basis 16 in the shared value table, through
+    // RoamingPolicy.SharedScore (travel, danger at the pit stand, health). n2 19:17.
+    public const float PlinthRadius=400,PitRadius=550,CurseExitDistance=700,EvadeBonus=6,DefenderFocusBonus=2;
+    public static float PitDefenceScore(double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(RoamingPolicy.DefendWalkerBasis,1,travelSeconds,risk,healthFraction);
     public const float BackdoorRange=1575,BackdoorPatronPenalty=4; // applies to the Patron and to shrines (H5)
     public const int ShrinesRequired=2,BlockingDefenders=2,PitDefendersWanted=2;
     public const string ShrinesFirst="ShrinesBeforePatron",StepOff="StepOffPlinthForCurseWave",ExitPit="ExitPitForCurseWave",

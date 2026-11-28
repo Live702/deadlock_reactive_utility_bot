@@ -127,7 +127,10 @@ internal static partial class LeashingNativeController
         if(!defend)return;
         var proposed=new Vector3(pit.X,pit.Y,self.Z);a.Snaps++;
         if(Nav.GetNearestPoint(proposed,maxDistance:600,hull:0) is not{} ground||!PositionEstimate.Finite(ground))return;
-        float score=BaseAssaultPolicy.DefendPitScore-ScoreStructurePoint(a,self,ground).Total;
+        var pitField=MetaBot.Decision.Assessments.Fields.At(ground,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
+        float hpNow=a.Scene.Health.TryValue(out float ownHp)&&ownHp>0?ownHp:1;
+        float risk=pitField.UnknownThreats==0&&pitField.ExpectedDamage.TryValue(out float incoming)?Math.Max(0,incoming)/hpNow:0;
+        float score=BaseAssaultPolicy.PitDefenceScore(Vector3.Distance(self,ground)/RoamingSpeedPrior,risk,OwnHealthFraction(a)??1)-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated,HoldOnly:selfIn);
         OfferPhasePlan(a,new(PhaseOption.BaseAssault,ActivityKind.BaseDefense,point,0,false,score,selfIn?"HoldOwnPatronPit":"EnterOwnPatronPit",0){StableSubject=1},
             null,UtilityWinnerLabel.Phase(PhaseOption.BaseAssault,"DefendPatronPit"));
