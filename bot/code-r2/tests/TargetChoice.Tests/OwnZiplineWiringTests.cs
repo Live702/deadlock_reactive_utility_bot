@@ -124,3 +124,32 @@ public class ZiplineFrontSafeTests
   Assert.Contains("else if(d<=StructureDanger.BarrageRadius+margin)return true;",t);
  }
 }
+// Run 120: GroundLevelUnknown on every offer (the approved-ground "rail" IS the zipline path); and the game-start front.
+public class ZiplineRun120Tests
+{
+ static string Source(string file)
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
+ }
+ [Fact]public void TheApprovedGroundRailIsTheZiplinePathSoRopePointsAlwaysPinned()
+ {
+  // Evidence for the fix: the movement proposal's nativePaths node counts equal the zipline catalogue's.
+  var root=new DirectoryInfo(AppContext.BaseDirectory);
+  while(root!=null&&!File.Exists(Path.Combine(root.FullName,"config","lane-movement-proposal.json")))root=root.Parent;
+  using var m=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root!.FullName,"config","lane-movement-proposal.json")));
+  var counts=m.RootElement.GetProperty("lanes").EnumerateArray().Select(l=>l.GetProperty("nativePaths")[0].GetProperty("nodes").GetArrayLength()).OrderBy(x=>x).ToArray();
+  Assert.Equal(new[]{37,46,46},counts);
+ }
+ [Fact]public void NavGroundAndOpeningFrontAreFlaggedAndWidenOnly()
+ {
+  string t=Source("LeashingNativeController.ZiplineTravel.cs");
+  Assert.Contains("ZiplineNavGroundEnabled=Environment.GetEnvironmentVariable(\"N5_ZIPLINE_NAV_GROUND\")==\"1\";",t);
+  Assert.Contains("ZiplineOpeningFrontEnabled=Environment.GetEnvironmentVariable(\"N5_ZIPLINE_OPENING_FRONT\")==\"1\";",t);
+  Assert.Contains("if(offer.Offer&&ZiplineNavGroundEnabled)",t);
+  Assert.Contains("return h<=OwnMountDistance&&g.Z<=rope.Z+50?g:null;",t);   // 2-D mount distance
+  Assert.Contains("frontKnown=frontKnown is{} f0?MathF.Max(f0,own):own;",t);  // widening only
+  Assert.Contains("GameRules.GameClock<ZiplineOpeningSeconds||frontKnown is null",t);
+ }
+}

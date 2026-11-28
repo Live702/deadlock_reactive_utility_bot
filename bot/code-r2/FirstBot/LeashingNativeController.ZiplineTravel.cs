@@ -15,6 +15,11 @@ using System.Runtime.CompilerServices;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool ZiplineTravelEnabled=Environment.GetEnvironmentVariable("N5_PHASE_ZIPLINE")=="1";
+    internal static readonly bool ZiplineNavGroundEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_NAV_GROUND")=="1";
+    // n1 08:4x ruling (n2 to confirm): before the first wave meets (game clock under 90 s, or our front still unknown)
+    // the lane's zipline-safety front is our own Guardian, so the base-to-lane ride Valve's bots take is safe.
+    internal static readonly bool ZiplineOpeningFrontEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_OPENING_FRONT")=="1";
+    internal const float ZiplineOpeningSeconds=90;
     internal static readonly bool ZiplineFrontSafeEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_FRONT_SAFE")=="1";
     internal static readonly bool ZiplineNativeRideGuardEnabled=Environment.GetEnvironmentVariable("N5_ZIPLINE_NATIVE_RIDE_GUARD")=="1";
     // Compatibility control arm ONLY. The fixed arm never reads or writes this match-global latch.
@@ -48,7 +53,10 @@ internal static partial class LeashingNativeController
         for(int i=0;i<safe.Length;i++)
         {
             var point=Vector(s.Path.Nodes[i].Position);
-            float? lag=a.Front.TryValue(out float front)?front-lane.ProjectXY(point,a.Team).Progress:null;
+            float? frontKnown=a.Front.TryValue(out float front)?front:null;
+            if(ZiplineOpeningFrontEnabled&&(GameRules.GameClock<ZiplineOpeningSeconds||frontKnown is null)&&a.OwnGuardian.HasValue)
+            {float own=lane.ProjectXY(a.OwnGuardian.Value,a.Team).Progress;frontKnown=frontKnown is{} f0?MathF.Max(f0,own):own;}   // widening only
+            float? lag=frontKnown is{} fr?fr-lane.ProjectXY(point,a.Team).Progress:null;
             float? near=allies.Length==0?null:allies.Min(e=>Vector3.Distance(e.Position,point));
             bool threat=enemies.Any(e=>Vector3.Distance(e.Position,point)<=1400);
             var assessment=PhaseSafeArea.Assess(new(lag,near,null,threat,null));
@@ -114,7 +122,22 @@ internal static partial class LeashingNativeController
             s.NextPlan=tick+128;
             var offer=ZiplineTravelPolicy.Choose(true,new(s.Envelope!,true,World(pawn.Position),World(original.Stand.Value),a.Lane,a.Team,s.HealthFraction,ready,usingZipline,s.Path!,s.Safety));
             s.Reason=offer.Offer?offer.Reason:"NoFasterSafeRoute;AvailabilityNotInferred"+(OwnZiplineEnabled?";"+ZiplineDeclineGate(a,pawn,s,original,ready,usingZipline):"");
-            if(offer.Offer)
+            if(offer.Offer&&ZiplineNavGroundEnabled)
+            {
+                // Run 120 (GroundLevelUnknown): ApprovedGroundMovement's "rail" IS the zipline path, so every rope point
+                // resolved to PinnedRetreat and no trip could ever board. Under N5_ZIPLINE_NAV_GROUND the board and exit
+                // ground come from the nav mesh below the rope node, within the 2-D mount distance (n8: MaxMountDistance2D).
+                var b=ZiplineGroundBelow(a,Vector(offer.EntryRope));var e=ZiplineGroundBelow(a,Vector(offer.ExitRope));
+                if(b is{} bb&&e is{} ee)
+                {
+                    s.Route=offer;s.Board=bb;s.Exit=ee;s.BoardRequested=false;s.Owner=a.UtilityGoals.Actor;
+                    s.Trip.Begin(s.Owner,offer,World(original.Stand.Value),World(bb),World(ee),now,
+                        ZiplineCatalogue.Progress(s.Path!,offer.EntryRope),ZiplineCatalogue.Progress(s.Path!,offer.ExitRope));
+                    BeginZiplineMetrics(a,s,World(pawn.Position),World(original.Stand.Value),now);
+                }
+                else s.Reason=$"NoNavGroundUnderRope(board={(b is null?"none":"ok")},exit={(e is null?"none":"ok")});WalkFallback";
+            }
+            else if(offer.Offer)
             {
                 var boarding=ApprovedGroundMovement.Resolve(a.Lane,Vector(offer.EntryRope));
                 var landing=ApprovedGroundMovement.Resolve(a.Lane,Vector(offer.ExitRope));
@@ -218,5 +241,14 @@ internal static partial class LeashingNativeController
             else if(d<=StructureDanger.BarrageRadius+margin)return true;
         }
         return false;
+    }
+    // Nav ground below a rope node (no FindPath): nearest nav point to a spot 250 u under the rope, kept only if it lies
+    // within the 2-D mount distance of the rope and not above it.
+    private static Vector3? ZiplineGroundBelow(Actor a,Vector3 rope)
+    {
+        a.Snaps++;
+        if(Nav.GetNearestPoint(new(rope.X,rope.Y,rope.Z-250),maxDistance:400,hull:0) is not{} g||!PositionEstimate.Finite(g))return null;
+        float h=MathF.Sqrt((g.X-rope.X)*(g.X-rope.X)+(g.Y-rope.Y)*(g.Y-rope.Y));
+        return h<=OwnMountDistance&&g.Z<=rope.Z+50?g:null;
     }
 }
