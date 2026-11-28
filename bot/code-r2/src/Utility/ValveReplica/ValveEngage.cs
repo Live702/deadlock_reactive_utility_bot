@@ -95,16 +95,19 @@ public static class ValveDefendBase
 // base respond and the rest keep their other activity. Stand: the NEAREST threat + enemy_hero_engage_distance
 // (profile +0xe0, 10 m = 394 u) at a uniform random angle in [0, 360), then SafeSpot.
 // Reading: the decode says "index i <= |A|". With a 0-based index, read literally, that admits k+1 responders. The
-// replica rule (n8) says k. Both readings are parameterised (n2's rule for open readings); the default is KNearest.
+// replica rule (n8) says k. Both readings are parameterised. The DEFAULT is the literal k+1: a summary must not
+// override literal code (n2 14:06). KNearest is kept until n8 rules.
 public enum ValveDispatchReading { KNearest, LiteralZeroBasedIndexLeK }
 public readonly record struct ValveAlly(ulong Id,Vector3 Position,bool Alive);
+// Who may respond: our team's heroes (OwnTeam information) and this bot's id. Required by the DEFEND_BASE claim.
+public readonly record struct ValveDefendResponders(IReadOnlyList<ValveAlly> OurHeroes,ulong Self,ValveDispatchReading Reading=ValveDispatchReading.LiteralZeroBasedIndexLeK);
 public readonly record struct ValveDefendDispatch(bool Defends,int Threats,int Rank,ValveEnemyUnit? NearestThreat,Vector3? Stand,int UnseenIgnored,string Reason);
 public static class ValveDefendDispatcher
 {
     public const float EngageRadius=10f*ValveDifficulty.MetresToUnits; // enemy_hero_engage_distance default 10 m = 393.7 u
     static float D2(Vector3 a,Vector3 b){float x=a.X-b.X,y=a.Y-b.Y;return MathF.Sqrt(x*x+y*y);}
     public static ValveDefendDispatch Dispatch(Vector3 basePoint,IReadOnlyList<ValveEnemyUnit> units,IReadOnlyList<ValveAlly> ourHeroes,ulong self,
-        IValveRandom rng,Func<Vector3,Vector3> safeSpot,bool valveOmniscient=false,ValveDispatchReading reading=ValveDispatchReading.KNearest,float standRadius=EngageRadius)
+        IValveRandom rng,Func<Vector3,Vector3> safeSpot,bool valveOmniscient=false,ValveDispatchReading reading=ValveDispatchReading.LiteralZeroBasedIndexLeK,float standRadius=EngageRadius)
     {
         int k=0,unseen=0;ValveEnemyUnit? nearest=null;float nd=float.MaxValue;
         foreach(var u in units)

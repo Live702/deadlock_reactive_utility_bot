@@ -20,28 +20,22 @@ public static class ValveObjectives
 {
     static float H(Vector3 a,Vector3 b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
 
-    // Step 10 DEFEND_BASE (0x81c350, outline): any live enemy unit within 2000 u (2-D) of our base point; the nearest is
-    // picked (the ranking key is not fully decoded: nearest is the spec's replica rule); the target is a random angle at a
-    // radius around it (0x82d930: not decoded, so the host supplies it), through SafeSpot.
-    // ONE entry point (n1/n2 13:24): the predicate and the target choice are n6's ValveDefendBase.Test; this is the step
-    // body (the stand around the target through SafeSpot). Valve's rule reads every unit: valveOmniscient = true.
-    // Reference §6.1 / gap 11 (n6 826ecff): the stand radius is enemy_hero_engage_distance (10 m = 394 u) and only the k
-    // allies nearest the base respond; ValveDefendDispatcher.Dispatch is the one definition of WHO defends and WHERE.
-    // This claim body is the per-bot "would claim" view (no responder rank); use the dispatcher's radius here too.
-    public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,IValveRandom rng,IValveSpotTests tests)
-        =>DefendBase(ownBase,enemies,ValveDefendDispatcher.EngageRadius,rng,tests);
-    public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
-        =>DefendBaseVia(ownBase,enemies,seen:null,valveOmniscient:true,aroundRadius,rng,tests,"EnemyWithin2000OfBase","NoEnemyWithin2000OfBase");
-    static ValveClaim DefendBaseVia(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,bool? seen,bool valveOmniscient,float aroundRadius,IValveRandom rng,IValveSpotTests tests,string yes,string no)
+    // Step 10 DEFEND_BASE (0x81c350, DECODED 13:40; GAP 11 wiring n6 per n2 14:06). Threats: live enemy units < 2000 u
+    // (2-D) of our base. ONLY the dispatched responders claim: our heroes ranked by distance to base, rank within the
+    // threat count (default literal reading: k+1). The stand is enemy_hero_engage_distance (10 m = 394 u) around the
+    // nearest threat at a random angle, through SafeSpot. Valve's rule reads every unit: valveOmniscient = true.
+    // ONE entry point: ValveDefendDispatcher.Dispatch (which uses ValveDefendBase's radius and threat test).
+    public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,in ValveDefendResponders who,IValveRandom rng,IValveSpotTests tests)
+        =>DefendBaseVia(ownBase,enemies,seen:null,valveOmniscient:true,who,rng,tests,"EnemyWithin2000OfBase","NoEnemyWithin2000OfBase");
+    static ValveClaim DefendBaseVia(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,bool? seen,bool valveOmniscient,in ValveDefendResponders who,IValveRandom rng,IValveSpotTests tests,string yes,string no)
     {
         var units=new ValveEnemyUnit[enemies.Length];
         for(int i=0;i<enemies.Length;i++)units[i]=new(enemies[i].Position,enemies[i].Alive,seen);
-        var r=ValveDefendBase.Test(ownBase,units,valveOmniscient);
-        if(!r.Fires||r.Target is not{} tu)return ValveClaim.No(no);
-        int best=-1;for(int i=0;i<enemies.Length;i++)if(enemies[i].Alive&&enemies[i].Position==tu.Position){best=i;break;}
-        var t=enemies[best];float a=rng.Float(0,360)*MathF.PI/180;
-        var s=new Vector3(t.Position.X+MathF.Cos(a)*aroundRadius,t.Position.Y+MathF.Sin(a)*aroundRadius,t.Position.Z);
-        return new(true,ValveSafeSpot.Pick(s,rng,tests).Point,t.Id,yes);
+        var d=ValveDefendDispatcher.Dispatch(ownBase,units,who.OurHeroes,who.Self,rng,p=>ValveSafeSpot.Pick(p,rng,tests).Point,valveOmniscient,who.Reading);
+        if(d.Threats==0||d.NearestThreat is not{} tu)return ValveClaim.No(no);
+        if(!d.Defends)return ValveClaim.No("NotDispatched:"+d.Reason);
+        ulong? subject=null;for(int i=0;i<enemies.Length;i++)if(enemies[i].Alive&&enemies[i].Position==tu.Position){subject=enemies[i].Id;break;}
+        return new(true,d.Stand,subject,yes);
     }
 
     // DEFEND_BASE as Valve reads it: ANY live enemy unit near our base, seen or not. Tagged OMNISCIENT.
@@ -50,11 +44,18 @@ public static class ValveObjectives
     // BASE_UNDER_ATTACK HUD fact). With an admitted enemy within 2000 u it is Valve's rule on admitted units; else, when
     // an own base structure is losing HP, the target is that structure through SafeSpot (no enemy position invented).
     public const ValveInfo DefendBaseFairInformation=ValveInfo.TeamSight;
-    public static ValveClaim DefendBaseFair(Vector3 ownBase,ReadOnlySpan<ValveUnit> admittedEnemies,Vector3? attackedOwnStructure,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
+    // The HP-loss branch is dispatched as ONE threat (k = 1) by the same ranking, so it also never pulls every bot.
+    public static ValveClaim DefendBaseFair(Vector3 ownBase,ReadOnlySpan<ValveUnit> admittedEnemies,Vector3? attackedOwnStructure,in ValveDefendResponders who,IValveRandom rng,IValveSpotTests tests)
     {
-        var seen=DefendBaseVia(ownBase,admittedEnemies,seen:true,valveOmniscient:false,aroundRadius,rng,tests,"Fair:AdmittedEnemyWithin2000OfBase","Fair:NoAdmittedEnemy");
-        if(seen.Claims)return seen;
-        if(attackedOwnStructure is{} p)return new(true,ValveSafeSpot.Pick(p,rng,tests).Point,null,"Fair:OwnStructureHpLoss");
+        var seen=DefendBaseVia(ownBase,admittedEnemies,seen:true,valveOmniscient:false,who,rng,tests,"Fair:AdmittedEnemyWithin2000OfBase","Fair:NoAdmittedEnemy");
+        if(seen.Claims||seen.Reason.StartsWith("NotDispatched",StringComparison.Ordinal))return seen;
+        if(attackedOwnStructure is{} p)
+        {
+            var order=who.OurHeroes.Where(h=>h.Alive).OrderBy(h=>H(h.Position,ownBase)).ThenBy(h=>h.Id).ToList();ulong self=who.Self;int index=order.FindIndex(h=>h.Id==self);
+            bool within=index>=0&&(who.Reading==ValveDispatchReading.KNearest?index+1<=1:index<=1);
+            if(!within)return ValveClaim.No("NotDispatched:Fair:OwnStructureHpLoss");
+            return new(true,ValveSafeSpot.Pick(p,rng,tests).Point,null,"Fair:OwnStructureHpLoss");
+        }
         return ValveClaim.No("Fair:NoAdmittedEnemyNoHpLoss");
     }
 

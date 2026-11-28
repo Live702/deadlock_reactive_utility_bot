@@ -50,7 +50,7 @@ public class ValveNavigationUseTests
  {
   var lane=ValveLaneGoal.Evaluate(new(new(0,0,0),new(-100,0,0),null,null,new(5000,0,0),new(6000,0,0),null,null),ValveDifficulty.Hard,new ValveRandom(1),new Ok());
   Assert.Equal(ValveLaneGoal.Verdict.PushLeg,lane.Verdict);
-  var defend=ValveObjectives.DefendBase(new(0,0,0),[new(1,new(1900,0,0),true)],0,new ValveRandom(1),new Ok());
+  var defend=ValveObjectives.DefendBase(new(0,0,0),[new(1,new(1900,0,0),true)],new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),new ValveRandom(1),new Ok());
   var n=new ValveNavigationUse();n.Fill(new(5000,0,0));n.StartPathTask(default,Straight);Assert.Equal(5000,n.Path![^1].X);   // a 5000 u goal is not capped
   Assert.True(defend.Claims);
  }
@@ -92,14 +92,14 @@ public class ValveNavigationUseTests
    var mine=ValveObjectives.AttackGate(new(new ValveUnit(1,e,true),true,true,false,1,default,front,new(1,1,1))).Claims;
    var theirs=ValveAttackGate.Test(new(true,true,true,true,false,true,e,default,front));
    Assert.Equal(theirs==true,mine);
-   var d=ValveObjectives.DefendBase(default,[new ValveUnit(1,e,true)],0,new ValveRandom(1),new Ok()).Claims;
+   var d=ValveObjectives.DefendBase(default,[new ValveUnit(1,e,true)],new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),new ValveRandom(1),new Ok()).Claims;
    Assert.Equal(ValveDefendBase.Test(default,[new ValveEnemyUnit(e,true,null)],true).Fires,d);
   }
  }
  // Reference §6.1: the claim body's default stand radius is the dispatcher's 394 u.
  [Fact]public void DefendBaseClaimDefaultsToTheDispatchersEngageRadius()
  {
-  var c=ValveObjectives.DefendBase(default,[new ValveUnit(1,new(1000,0,0),true)],new Fixed0(),new Ok());
+  var c=ValveObjectives.DefendBase(default,[new ValveUnit(1,new(1000,0,0),true)],new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),new Fixed0(),new Ok());
   Assert.Equal(1000+ValveDefendDispatcher.EngageRadius,c.Target!.Value.X,2);Assert.Equal(393.7f,ValveDefendDispatcher.EngageRadius,1);
  }
  sealed class Fixed0:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
