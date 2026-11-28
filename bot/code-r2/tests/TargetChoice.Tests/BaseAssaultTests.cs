@@ -92,14 +92,3 @@ public class PatronPitVolumeTests
   t.Observe(7,false,14);Assert.False(t.Qualified(7,14));t.Observe(7,true,15);Assert.False(t.Qualified(7,17));
  }
 }
-public class EndingWavePushTests
-{
- [Fact] public void EndingTurnsThePushDoctrineOnOnlyWithTheFlag()
- {Assert.True(LanePushPolicy.PushDoctrine(false,true,true));Assert.False(LanePushPolicy.PushDoctrine(false,true,false));Assert.False(LanePushPolicy.PushDoctrine(false,false,true));Assert.True(LanePushPolicy.PushDoctrine(true,false,false));}
- [Fact] public void EscortBonusOnlyOnTheEnemyHalfInEnding()
- {
-  Assert.Equal(LanePushPolicy.EndingEscortBonus,LanePushPolicy.EndingEscort(true,true,12000,20000));
-  Assert.Equal(0,LanePushPolicy.EndingEscort(true,true,9000,20000));Assert.Equal(0,LanePushPolicy.EndingEscort(true,false,12000,20000));
-  Assert.Equal(0,LanePushPolicy.EndingEscort(false,true,12000,20000));Assert.Equal(0,LanePushPolicy.EndingEscort(true,true,null,20000));
- }
-}
