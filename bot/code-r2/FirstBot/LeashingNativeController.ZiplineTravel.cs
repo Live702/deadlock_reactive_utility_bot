@@ -103,7 +103,7 @@ internal static partial class LeashingNativeController
         {
             s.NextPlan=tick+128;
             var offer=ZiplineTravelPolicy.Choose(true,new(s.Envelope!,true,World(pawn.Position),World(original.Stand.Value),a.Lane,a.Team,s.HealthFraction,ready,usingZipline,s.Path!,s.Safety));
-            s.Reason=offer.Offer?offer.Reason:"NoFasterSafeRoute;AvailabilityNotInferred";
+            s.Reason=offer.Offer?offer.Reason:"NoFasterSafeRoute;AvailabilityNotInferred"+(OwnZiplineEnabled?";"+ZiplineDeclineGate(a,pawn,s,original,ready,usingZipline):"");
             if(offer.Offer)
             {
                 var boarding=ApprovedGroundMovement.Resolve(a.Lane,Vector(offer.EntryRope));
@@ -179,5 +179,23 @@ internal static partial class LeashingNativeController
         ObserveZiplineTripMetrics(e,true);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_ZIPLINE_DISMOUNT_REQUEST",new{actor=a.Handle,life=a.Life,tick,frame=s.Frame,s.ConsumedPulse,s.Dismounts,
             scope="single fresh Mantle bit48 in actual pre-AbilityThink while CURRENT own UsingZipline; native detach lock can refuse; no success from mount release"});
+    }
+    // Receipt only (run 114: 7,656 "NoFasterSafeRoute", no gate named). The FIRST ZiplineTravelPolicy.Choose gate that
+    // fails, plus the path's node safety counts; computed from the same inputs, decides nothing.
+    private static string ZiplineDeclineGate(Actor a,CCitadelPlayerPawn pawn,ZiplineTravelHost s,LeashCommand original,bool ready,bool usingZipline)
+    {
+        if(s.Path is null)return "gate=NoPath";
+        var self=World(pawn.Position);var goal=World(original.Stand!.Value);
+        int safe=0,unsafeN=0,unknown=0;for(int i=0;i<s.Safety.Count;i++){var v=s.Safety[i].Safe;if(v==true)safe++;else if(v==false)unsafeN++;else unknown++;}
+        string nodes=$"nodes={s.Path.Nodes.Count},safe={safe},unsafe={unsafeN},unknown={unknown}";
+        if(usingZipline)return "gate=NativeRiding;"+nodes;
+        if(!ready)return "gate=AbilityNotReady;"+nodes;
+        if(!(s.HealthFraction>=.6f))return "gate=HealthBelow60;"+nodes;
+        if(s.Path.Lane!=a.Lane)return "gate=WrongLane;"+nodes;
+        float d=ZiplineTravelPolicy.Distance(self,goal);
+        if(d<ZiplineTravelPolicy.FarDistance)return $"gate=GoalNear({d:0});"+nodes;
+        float nearest=float.PositiveInfinity;for(int i=0;i<s.Path.Nodes.Count;i++)nearest=MathF.Min(nearest,ZiplineTravelPolicy.Distance(self,s.Path.Nodes[i].Position));
+        if(nearest>1800)return $"gate=NoEntryWithin1800({nearest:0});"+nodes;
+        return $"gate=SafetyOrSaving(goal {d:0});"+nodes;
     }
 }
