@@ -20,6 +20,17 @@ public static class PlinthStaging
         float dx=(self.X-top.X)/d,dy=(self.Y-top.Y)/d;
         return new(top.X+dx*StageDistance,top.Y+dy*StageDistance,top.Z-FloorDrop);
     }
+    // n1 10:2x N5_PATRON_STAGING: the same two stages for the Patron pit; no floor drop, the point stays within
+    // PatronZBand of the attack destination's height.
+    public const float PatronZBand=300;
+    public static WorldPoint? QueryPatron(WorldPoint self,WorldPoint stand)
+        =>Query(self,stand) is{} q?new(q.X,q.Y,stand.Z):null;
+    public static bool AcceptPatron(WorldPoint snapped,WorldPoint stand)
+    {
+        if(!float.IsFinite(snapped.X)||!float.IsFinite(snapped.Z))return false;
+        float h=H(snapped,stand);
+        return MathF.Abs(snapped.Z-stand.Z)<=PatronZBand&&h<=StageRadius&&h>=MinFromTop;
+    }
     public static bool Accept(WorldPoint snapped,WorldPoint top)
     {
         if(!float.IsFinite(snapped.X)||!float.IsFinite(snapped.Z))return false;
