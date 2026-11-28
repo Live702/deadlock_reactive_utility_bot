@@ -392,6 +392,7 @@ internal static partial class LeashingNativeController
         a.DangerTerms[8]=ScoreStructurePoint(a,pawn.Position,atOld);
         a.Positions[8]=new(8,retainedPoint,retained!=null,Fields.At(atOld,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500),default,Estimate.From(Vector3.Distance(pawn.Position,atOld),SourceId.Assessment));
         PrepareGuardianStand(a,pawn); // sets PositionCount: 9, or 10 with the raised-ground Guardian stand
+        CaptureGuardianGoalFacts(a); // N5_GUARDIAN_GOAL_GUARD: snapshot inside the lease; the usercmd reads plain values only
     }
     private static PositionChoice ChoosePoint(Actor a,CCitadelPlayerPawn pawn,PositionEstimate reference,float attractionWeight=1,int purpose=0,string evaluation="plan")
     {
