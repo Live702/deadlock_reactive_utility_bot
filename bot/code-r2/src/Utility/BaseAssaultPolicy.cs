@@ -45,6 +45,10 @@ public static class BaseAssaultPolicy
     // within PlinthHeightTolerance of that z, so standing UNDER the platform no longer counts as arrival.
     public const string OntoPlinthTop="MoveOntoShrinePlinthTop",HoldPlinthTop="HoldOnShrinePlinthTop";
     public const float PlinthHeightTolerance=40;
+    // n8 23:10: beyond 450 u 3-D the shrine takes zero player damage; under the flag, fire is admitted within the
+    // shared TowerDamageLimits.Shrine cap (430 u 3-D). The plinth-top stand (400 u horizontal, 40 u z) lies inside it.
+    public static bool ShrineFireInRange(WorldPoint self,WorldPoint shrine,float cap)
+        =>float.IsPositiveInfinity(cap)||Finite(self)&&Finite(shrine)&&float.IsFinite(cap)&&Distance(self,shrine)<=cap; // +inf = no gate
     public static bool OnPlinth3D(WorldPoint self,WorldPoint shrine)
         =>Finite(self)&&Finite(shrine)&&Horizontal(self,shrine)<=PlinthRadius&&MathF.Abs(self.Z-shrine.Z)<=PlinthHeightTolerance;
     // H8 (n2 19:17 GO; USER one-formula rule): an ENDING candidate to escort our own wave toward the enemy base.
@@ -55,7 +59,7 @@ public static class BaseAssaultPolicy
     public static float EscortScore(float blockedObjectiveValue,double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(blockedObjectiveValue,1,travelSeconds,risk,healthFraction);
     public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
     {if(troopers is null)return 0;int n=0;foreach(var t in troopers)if(Horizontal(t,target)<=range)n++;return n;}
-    public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f,bool plinth3D=false)
+    public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f,bool plinth3D=false,float shrineFireCap=float.PositiveInfinity)
     {
         if(!c.Available||!Finite(self)||!Finite(target.Position))return c;
         bool patron=target.Kind is EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit;
@@ -77,7 +81,7 @@ public static class BaseAssaultPolicy
         // its fire on the way (J16: damage needs no plinth); otherwise it is a no-fire approach.
         if(plinth3D&&shrine)
         {
-            bool fire=c.Action==EndingAction.Attack&&c.RequestFire;bool onTop=OnPlinth3D(self,target.Position);
+            bool fire=c.Action==EndingAction.Attack&&c.RequestFire&&ShrineFireInRange(self,target.Position,shrineFireCap);bool onTop=OnPlinth3D(self,target.Position);
             // On the top: HOLD there (a direct destination at our own position), so the ordinary gun-range stand-off
             // does not walk the bot back off the plinth. Off it: go to the top at the plinth z.
             return c with{Action=fire?EndingAction.Attack:EndingAction.Approach,Destination=onTop?self:target.Position,
