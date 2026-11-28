@@ -52,7 +52,11 @@ internal static partial class LeashingNativeController
             float? near=allies.Length==0?null:allies.Min(e=>Vector3.Distance(e.Position,point));
             bool threat=enemies.Any(e=>Vector3.Distance(e.Position,point)<=1400);
             var assessment=PhaseSafeArea.Assess(new(lag,near,null,threat,null));
-            bool admittedDanger=ScoreStructurePoint(a,frame.Self.Position,point).Total>0||HotStoveCost.At(frame.Self.Position,point,a.HotView,a.HotProfile)>0;
+            // Run 116: the structure kernel exp(clamp(..,-40,4)) is never 0, so "Total>0" marked EVERY node in danger whenever
+            // any hazard existed (safe=0 on every path). Under N5_ZIPLINE_FRONT_SAFE the node itself is tested against each
+            // untanked hazard's own radius plus the profile margins (the radii the scorer uses), not an epsilon.
+            bool admittedDanger=(ZiplineFrontSafeEnabled?NodeInStructureDanger(a,point):ScoreStructurePoint(a,frame.Self.Position,point).Total>0)
+                ||HotStoveCost.At(frame.Self.Position,point,a.HotView,a.HotProfile)>0;
             // n2 pre-ruling (06:5x): a node BEHIND our own front is team-known safe. Under N5_ZIPLINE_FRONT_SAFE a node with
             // lag >= 0 behind our known front, no admitted enemy hero within 1,400 u and no admitted structure / hot-stove
             // danger is Safe, even inside the 150 u wave margin or with no ally near. Widening only: anything else keeps
@@ -203,5 +207,16 @@ internal static partial class LeashingNativeController
         float nearest=float.PositiveInfinity;for(int i=0;i<s.Path.Nodes.Count;i++)nearest=MathF.Min(nearest,ZiplineTravelPolicy.Distance(self,s.Path.Nodes[i].Position));
         if(nearest>1800)return $"gate=NoEntryWithin1800({nearest:0});"+nodes;
         return $"gate=SafetyOrSaving(goal {d:0});"+nodes;
+    }
+    private static bool NodeInStructureDanger(Actor a,Vector3 point)
+    {
+        var p=a.DangerProfile;float margin=p.HullMargin+p.PositionMargin+p.EscapeSpeed*p.EscapeLatency;
+        foreach(var h in a.StructureHazards)
+        {
+            float d=Vector2.Distance(new(point.X,point.Y),new(h.Position.X,h.Position.Y));
+            if(!h.Walker){if(!h.Tanked&&d<=MathF.Max(1300,h.GuardianRange)+p.GuardianMargin+margin)return true;}
+            else if(d<=StructureDanger.BarrageRadius+margin)return true;
+        }
+        return false;
     }
 }
