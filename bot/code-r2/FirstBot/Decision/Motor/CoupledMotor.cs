@@ -54,7 +54,7 @@ public sealed class CoupledMotor(MotorProfile profile,uint seed)
         }
         acquired=false;return Compose(f,pitch,yaw,false,false,phase);
     }
-    private static MotorOutput Compose(in MotorFrame f,float pitch,float yaw,bool ready,bool aligned,string phase)
+    internal static MotorOutput Compose(in MotorFrame f,float pitch,float yaw,bool ready,bool aligned,string phase)
     {
         Vector2 move=default;if(f.MoveRequested&&f.Stand.HasValue)
         {
