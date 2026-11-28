@@ -28,6 +28,7 @@ internal static partial class LeashingNativeController
         ExpireUtilityTarget(a);ExpireHeroIntent(a);
         RefreshNativeTarget(a,pawn,tick);
         bool runeFacing=TryRuneFacingTarget(a,pawn,tick,out var runeTarget);
+        if(!runeFacing&&TrySinnersFacingTarget(a,out var sinnerTarget)){runeFacing=true;runeTarget=sinnerTarget;}
         var chosen=runeFacing?runeTarget:a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         if(chosen==null)
         {
@@ -51,7 +52,7 @@ internal static partial class LeashingNativeController
     private static readonly bool OwnArrivalInhibitEnabled=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT")=="1";
     private static bool ApplyNativeAim(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB scratch)
     {
-        PlanRuneMelee(a,pawn);PlanMidBossFire(a,pawn);PlanAbility(a,pawn);
+        PlanRuneMelee(a,pawn);PlanSinnersMelee(a,pawn);PlanMidBossFire(a,pawn);PlanAbility(a,pawn);
         PlanLevelUp(a,pawn);
         bool hotOrderCancelled=false;
         bool utilityCancellation=a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;
@@ -252,6 +253,7 @@ internal static partial class LeashingNativeController
                 commandStaleSeconds=a.OwnArrivalCommandFreshness.StaleSeconds,commandReleaseTransitions=a.OwnArrivalCommandFreshness.ReleaseTransitions,
                 finalForward=b.Forwardmove,finalLeft=b.Leftmove,omittedCommands,sampling="stable running/status1Hz; changed status/life immediate; intervening PB/yaw UNKNOWN; full-rate123 trace retained"});
         if(pawn is{IsValid:true})ApplyRunePlatformCommand(a,pawn,command,tick,running);
+        if(pawn is{IsValid:true})ApplySinnersCommand(a,command,tick,running);
         ulong observedCounter=(ulong)a.NativeInputCalls; // same pre-increment counter as JSON, not a native command-number claim
         a.NativeInputCalls++;a.NativeInputTick=tick;
         var finalButtons=b.ButtonsPb;var finalView=b.Viewangles;

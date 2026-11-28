@@ -30,7 +30,7 @@ internal static partial class LeashingNativeController
         bool? ready=ability is not{IsValid:true}?null:ability.IsUnlocked&&!ability.IsOnCooldown&&!ability.IsChanneling
             &&!(ability.MaxCharges>0&&ability.RemainingCharges<=0);
         var observed=MetaBot.Decision.Activities.AbilityObservationCapture.Capture(tick,a.Focus,pawn.EyePosition,a.Scene.Targets,range,ready);
-        bool combat=a.Activity is not(ActivityKind.RetreatHeal or ActivityKind.Buy or ActivityKind.TakeRune);
+        bool combat=a.Activity is not(ActivityKind.RetreatHeal or ActivityKind.Buy or ActivityKind.TakeRune or ActivityKind.TakeSinners);
         var opportunity=AbilityIntentEnabled?UtilityAbilityIntentSource.Read(a.Handle,tick):null;
         bool permitted=!AbilityIntentEnabled||opportunity is{Disposition:AbilityUseDisposition.Request}&&opportunity.Focus.Target.HasValue&&opportunity.Focus.Target.Value.Id.Value==a.Focus;
         permitted&=!(MidBossOptionEnabled&&a.Activity==ActivityKind.MidBoss); // This option is ordinary primary fire only.

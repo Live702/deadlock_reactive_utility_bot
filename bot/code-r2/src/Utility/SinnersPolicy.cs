@@ -30,3 +30,55 @@ public static class SinnersPolicy
     // stream of presses, n2 09:05); otherwise light. A missing damage read stays Unknown.
     public static float? DeliveredDamage(bool heavyHoldDelivered,float? light,float? heavy)=>heavyHoldDelivered?heavy:light;
 }
+
+public enum SinnersMeleeAction { None, HoldHeavy, Release }
+public readonly record struct SinnersMeleeObservation(BotSession Actor,EntityRef Sinner,double Time,bool Selected,bool FreshOwnSight,
+    bool? SinnerAlive,bool InRange,float OwnHealth,float OwnMaximumHealth,int? SinnerHealth,float? DeliveredDamage);
+public readonly record struct SinnersMeleeDecision(SinnersMeleeAction Action,int Attempts,bool Exhausted,string Reason);
+
+// One heavy punch cycle per attempt: hold for HeavyHoldSeconds (the existing .8 s MeleePulse developer candidate the
+// rune used; not a native threshold), release, recover, repeat. Before EVERY new punch the remaining retaliation
+// budget is rechecked from current HP: ceil(sinner HP / damage) x (80 + 1% max HP) x 1.2 must stay below own HP,
+// and own HP must stay above the sustained retreat floor. A hold never outlives the 1.0 s window (transport cap).
+public sealed class SinnersMeleeState
+{
+    public const double HeavyHoldSeconds=.8,RecoverySeconds=.6,TripSeconds=30;
+    public const float RetreatFloor=.3f;
+    BotSession actor;EntityRef target;bool started,holding;
+    double tripAt,chargeAt,nextAttempt,lastTime=double.NegativeInfinity;
+    public int Attempts {get;private set;}
+    public bool Exhausted {get;private set;}
+    public string LastStop {get;private set;}="";
+    public void Selected(BotSession owner,EntityRef sinner,double now)
+    {
+        if(!started||owner!=actor||sinner!=target||now<lastTime)
+        {actor=owner;target=sinner;tripAt=now;started=true;holding=false;Attempts=0;Exhausted=false;nextAttempt=now;LastStop="";}
+        lastTime=now;
+    }
+    public bool CanOffer(BotSession owner,EntityRef sinner)=>!started||owner!=actor||sinner!=target||!Exhausted;
+    public SinnersMeleeDecision Tick(in SinnersMeleeObservation o)
+    {
+        bool identity=started&&o.Actor==actor&&o.Sinner==target&&o.Sinner.Match==o.Actor.Match;
+        bool current=identity&&double.IsFinite(o.Time)&&o.Time>=lastTime&&o.Selected&&o.FreshOwnSight&&o.SinnerAlive==true&&o.InRange;
+        SinnersMeleeDecision Stop(string why,bool exhaust)
+        {bool release=holding;holding=false;if(exhaust){Exhausted=true;LastStop=why;}return new(release?SinnersMeleeAction.Release:SinnersMeleeAction.None,Attempts,Exhausted,why);}
+        if(!current)return Stop("NoCurrentQualifiedSinner",false);
+        lastTime=o.Time;
+        if(o.Time-tripAt>=TripSeconds)return Stop("TripBudget",true);
+        if(holding)
+        {
+            if(o.Time-chargeAt<HeavyHoldSeconds)return new(SinnersMeleeAction.HoldHeavy,Attempts,false,"HeavyHold");
+            holding=false;nextAttempt=o.Time+RecoverySeconds;
+            return new(SinnersMeleeAction.Release,Attempts,Exhausted,"HeavyRelease");
+        }
+        if(Exhausted||o.Time<nextAttempt)return new(SinnersMeleeAction.None,Attempts,Exhausted,"Recovery");
+        if(!float.IsFinite(o.OwnHealth)||!float.IsFinite(o.OwnMaximumHealth)||o.OwnMaximumHealth<=0||o.OwnHealth/o.OwnMaximumHealth<=RetreatFloor)
+            return Stop("AtOrBelowRetreatFloor",true);
+        var budget=SinnersPolicy.Assess(o.SinnerHealth,o.DeliveredDamage,o.OwnMaximumHealth);
+        if(!budget.Known)return Stop("BudgetUnknown:"+budget.Reason,true);
+        if(o.OwnHealth<=budget.EncounterDamageUpper)return Stop("RemainingRetaliationExceedsHealth",true);
+        if(Attempts>=budget.Punches+SinnersPolicy.MaximumPunches)return Stop("AttemptCap",true);
+        Attempts++;chargeAt=o.Time;holding=true;
+        return new(SinnersMeleeAction.HoldHeavy,Attempts,false,"BeginHeavy");
+    }
+}

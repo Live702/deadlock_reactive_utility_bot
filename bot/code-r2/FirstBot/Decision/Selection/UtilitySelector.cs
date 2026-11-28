@@ -1,5 +1,5 @@
 namespace MetaBot.Decision.Selection;
-public enum ActivityKind : byte { LanePresence,FarmCamp,CatchWave,TakeRune,RetreatHeal,FightHero,PressureStructure,DefendStructure,Gank,Buy,MidBoss,Urn,Rift,BaseAttack,BaseDefense }
+public enum ActivityKind : byte { LanePresence,FarmCamp,CatchWave,TakeRune,RetreatHeal,FightHero,PressureStructure,DefendStructure,Gank,Buy,MidBoss,Urn,Rift,BaseAttack,BaseDefense,TakeSinners }
 public enum UncertainPolicy : byte { Pessimistic,Neutral,Optimistic }
 public readonly record struct OptionKey(ActivityKind Kind,uint Target,int Goal);
 public readonly record struct Consideration(Estimate Value,float Weight,float Epsilon,UncertainPolicy Policy,float PessimisticPrior,float NeutralPrior,float OptimisticPrior);
@@ -62,7 +62,7 @@ public static class UtilityScoring
 // S0: each kind's value is its maximum target score, so equal duplicate targets add no kind bias.
 public sealed class UtilitySelector
 {
-    private const int Kinds=15;
+    private const int Kinds=16; // includes TakeSinners (appended)
     private readonly float[] bestScore=new float[Kinds];private readonly int[] bestIndex=new int[Kinds];
     public SelectionResult Select(ReadOnlySpan<ScoredOption> options,Span<OptionAssessment> diagnostics,OptionKey? incumbent=null)
     {

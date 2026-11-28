@@ -18,6 +18,8 @@ internal static class NativeTargetFacts
     {
         if(NativeEndingObservation.Enabled&&entity.Schema is Schema.CNPC_MidBoss)
             return new(entity.EntityHandle,entity.TeamNum,entity.Position,"NeutralUnit",AttackKind.Gun,entity.IsAlive,StructureType:entity.SubclassVData?.Name){StructureRole="mid-boss"};
+        if(LeashingNativeController.SinnersEnabled&&entity.Schema is Schema.CNPC_Neutral_SinnersSacrifice)
+            return new(entity.EntityHandle,entity.TeamNum,entity.Position,"Sinners",AttackKind.HeavyMelee,entity.IsAlive,StructureType:entity.SubclassVData?.Name){StructureRole="sinners"};
         var kind=Classify(entity,ownTeam);
         var attack=kind switch {
             TargetKind.HeavyBox=>AttackKind.HeavyMelee,
