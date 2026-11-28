@@ -106,6 +106,25 @@ internal static partial class LeashingNativeController
     // Compatibility registration for non-movement actions (e.g. a confirmed shop request).
     private static bool OfferPhaseCandidate(Actor a,PhaseOption option,float score,string reason,Action apply)
         =>OfferPhasePlan(a,new(option,ActivityKind.Buy,new(false,0,default,default,false,EstimateStatus.Unknown,HoldOnly:true),0,false,score,reason),apply);
+    internal static readonly bool BasePeelLowHealthEnabled=Environment.GetEnvironmentVariable("N5_BASE_PEEL_LOW_HP")=="1";
+    private static float BasePeelNextReceipt;
+    private static bool BasePeelHoldsNow(Actor a)
+    {
+        if(!a.Scene.Self.HasValue||OwnHealthFraction(a) is not{} hp)return false;
+        var (cx,cy)=Bot.Utility.PatronPitVolume.Centre(a.Team);var self=a.Scene.Self.Value;
+        float toBase=System.Numerics.Vector2.Distance(new(self.X,self.Y),new(cx,cy));
+        int intruders=a.Admitted.Values.Count(e=>e.Kind=="EnemyHero"&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)
+            &&System.Numerics.Vector2.Distance(new(e.Position.X,e.Position.Y),new(cx,cy))<=Bot.Utility.OwnBaseThreat.BaseRadius);
+        bool offered=a.PhaseOffers.Any(o=>o.Plan.Kind==ActivityKind.BaseDefense);
+        bool holds=Bot.Utility.ChooserPriority.BasePeelHoldsAtLowHealth(true,hp,toBase,intruders,offered);
+        if((holds||hp<=Bot.Utility.ChooserPriority.SurviveFraction&&toBase<=Bot.Utility.OwnBaseThreat.BaseRadius)&&GlobalVars.CurTime>=BasePeelNextReceipt)
+        {
+            BasePeelNextReceipt=GlobalVars.CurTime+1;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_PEEL_LOW_HP",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,hp,toBase,intruders,baseDefenceOffered=offered,holds,
+                scope="below 1/8 HP inside own base (3,500 u of the pit centre) with a seen intruder and a base-defence offer: retreat withheld; never pulls a bot in from outside"});
+        }
+        return holds;
+    }
     private static void AppendPhaseOptions(Actor a)
     {
         if(!PhaseGateEnabled||a.PhaseDecision is null)return;
@@ -125,6 +144,10 @@ internal static partial class LeashingNativeController
         }
         if(a.SustainedHealthRetreatSuppressed)
             a.Options[2]=a.Options[2] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        // Base peel above survive, inside our base only: the retreat options are not candidates this plan.
+        bool basePeelHolds=BasePeelLowHealthEnabled&&BasePeelHoldsNow(a);
+        if(basePeelHolds)a.Options[2]=a.Options[2] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        int firstPhaseOption=a.PhaseOptionCount;
         foreach(var offer in a.PhaseOffers)
         {
             int i=a.PhaseOptionCount++;var p=offer.Plan;
@@ -134,6 +157,9 @@ internal static partial class LeashingNativeController
             a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).Clear();a.ActivityTerms[i*ActivityTraceTermCount]=p.Score;
             a.ActivityApproximate[i]=0;
         }
+        if(basePeelHolds)
+            for(int j=firstPhaseOption;j<a.PhaseOptionCount;j++)
+                if(a.Options[j].Key.Kind==ActivityKind.RetreatHeal)a.Options[j]=a.Options[j] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
         ApplyLanePresenceRamp(a);ApplyOneValueOwnWave(a); // F1+F3 (N5_ONE_VALUE_UNIT)
         ApplyDefendStructureFloor(a); // FIX F: defence outranks walking away while eligible
     }

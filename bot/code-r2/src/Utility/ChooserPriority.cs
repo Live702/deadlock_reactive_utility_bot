@@ -136,6 +136,13 @@ public static class ChooserPriority
         var t=TierOf(role);var b=TierOf(bestRole);
         return t!=b?t>b:score>bestScore;
     }
+    // N5_BASE_PEEL_LOW_HP (n1 05:21, middle ground pending USER): below 1/8 HP, a bot ALREADY INSIDE its own base keeps
+    // defending it (base peel above survive), but it never walks in from outside. Inside = within the existing own-base
+    // radius (OwnBaseThreat.BaseRadius 3,500 u) of our Patron pit centre; it needs a seen intruder and a base-defence offer.
+    public static bool BasePeelHoldsAtLowHealth(bool enabled,float ownHealthFraction,float distanceToOwnBase,int intrudersSeen,bool baseDefenceOffered)
+        =>enabled&&float.IsFinite(ownHealthFraction)&&ownHealthFraction<=SurviveFraction&&ownHealthFraction>0
+          &&float.IsFinite(distanceToOwnBase)&&distanceToOwnBase>=0&&distanceToOwnBase<=OwnBaseThreat.BaseRadius
+          &&intrudersSeen>=1&&baseDefenceOffered;
     // (a) USER: join fights within 60 m; Source units read as inches (n1 default), so about 2,360 u.
     public const float JoinFightRadius=2360f;
     public static bool JoinFightInReach(float distance)=>float.IsFinite(distance)&&distance>=0&&distance<=JoinFightRadius;
