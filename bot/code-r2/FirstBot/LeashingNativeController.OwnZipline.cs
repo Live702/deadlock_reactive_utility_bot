@@ -3,38 +3,66 @@ using DeadworksManaged.Game;
 using MetaBot.Model;
 using MetaBot.Decision;
 using System.Numerics;
-// Option B R4 (n1 04:16; PHASE_ZIPLINE=0 in B until this lands): our own zipline trip with the AI OFF.
-// N5_OWN_ZIPLINE=1 (with N5_PHASE_ZIPLINE=1): the existing trip policy (ZiplineTravelPolicy: safe faster route, board and
-// exit ground points, 5 s boarding confirm, ride progress, Mantle dismount) runs on the AI-off path. Boarding is no
-// longer a native schedule: we stand at the board point facing along the ride and press Zipline at pre-AbilityThink
-// (the same e.Force route the dismount Mantle uses), one pulse every 0.25 s, at most 12, only while not attached.
-// While the trip owns locomotion our command carries no move axes and no Attack, and looks along the ride.
+// Option B R4 (n1 04:16; n2 04:33 rework; n8 04:30 read of native boarding, re-implemented, no code copied).
+// N5_OWN_ZIPLINE=1 (with N5_PHASE_ZIPLINE=1): the existing trip policy (ZiplineTravelPolicy) runs on the AI-off path for
+// ANY executor (the native mover is the locomotion library under AI-off). All input is OUR usercmd, no Force:
+// - Boarding: at the board point, face the entry rope and HOLD Zipline (bit 56) in the held mask, continuously from the
+//   first tick through attach states 1 (AwaitingTether), 2 (Latched) until 3 (Attached) or UsingZipline. The press edge
+//   is sent once; it is never re-pressed while the state is 1 or more (a fresh press while riding detaches).
+//   Activation needs a 0.175 s minimum hold (n8): the hold lasts the whole boarding stage.
+// - Riding: no move axes, no Jump, no Mantle, no Zipline; we look along the ride toward the exit.
+// - Dismount: a FRESH usercmd Mantle press (edge), retried every 0.5 s until the attach state returns to 0.
+// - Guard: while our own attach state is 1 or more, R3 unstick and every Jump/Mantle bit are suppressed (n8 trap).
 internal static partial class LeashingNativeController
 {
     internal static readonly bool OwnZiplineEnabled=Environment.GetEnvironmentVariable("N5_OWN_ZIPLINE")=="1"&&ZiplineTravelEnabled;
-    internal const int OwnBoardPulseTicks=16,OwnBoardMaximumPulses=12;
+    internal const ulong ZiplineBit=1UL<<56,MantleBit=1UL<<48;
+    internal const int OwnDismountRetryTicks=32;
+    // n8: MaxMountDistance2D "15m" is about 590 u only if 1 m = 39.37 u (units not decoded): an upper bound, so board closer.
+    internal const float OwnMountDistance=400;
+    private sealed class OwnZiplineInput{internal uint Life;internal bool Holding,EdgeSent;internal int HoldTicks,DismountPresses,NextDismountTick;internal string States="";internal int? LastState;internal int Receipts;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OwnZiplineInput> OwnZiplineInputs=new();
+
+    internal static int? OwnZiplineAttachState(CCitadelPlayerPawn pawn)
+        =>pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.Ability_ZipLine)?.Schema is Schema.CCitadel_Ability_ZipLine zip?(int)zip.m_eAttachState:null;
+    // R3 / traversal guard: on (or latching to) a zipline.
+    internal static bool OwnOnZipline(CCitadelPlayerPawn pawn)
+        =>OwnZiplineEnabled&&(OwnZiplineAttachState(pawn) is >=1||pawn.ModifierProp?.HasModifierState(EModifierState.UsingZipline)==true);
 
     private static void OwnZiplineCommand(Actor a,CCitadelPlayerPawn pawn,CCitadelUserCmdPB cmd)
     {
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
         if(a.NativeOrder.Active){CancelNativeOrder(a,pawn);a.NativeOrder.Clear();}
         if(!ZiplineTrips.TryGetValue(a,out var s))return;
-        // Look along the ride: from us toward the exit ground point (level), so the attach and the ride face the trip.
-        var d=s.Exit-pawn.Position;d.Z=0;
-        if(d.LengthSquared()>1&&b.Viewangles is{} v){v.Y=MathF.Atan2(d.Y,d.X)*180/MathF.PI;v.X=0;}
+        var z=OwnZiplineInputs.GetValue(a,_=>new());if(z.Life!=a.Life){OwnZiplineInputs.Remove(a);z=new(){Life=a.Life};OwnZiplineInputs.Add(a,z);}
+        int tick=GlobalVars.TickCount;int? state=OwnZiplineAttachState(pawn);bool riding=pawn.ModifierProp?.HasModifierState(EModifierState.UsingZipline)==true||state==3;
+        if(state!=z.LastState){z.States+=(z.States.Length>0?">":"")+(state?.ToString()??"?");z.LastState=state;}
+        var stage=s.Trip.Stage;ulong held=0,edge=0;string action="none";
+        if(stage==Bot.Contracts.ZiplineTravelStage.Boarding&&s.BoardRequested&&!riding)
+        {
+            // Hold from the first boarding tick through states 1 and 2; the edge exactly once.
+            held=ZiplineBit;if(!z.EdgeSent&&(state??0)==0){edge=ZiplineBit;z.EdgeSent=true;}
+            z.Holding=true;z.HoldTicks++;action=edge!=0?"ZiplinePress":"ZiplineHold";
+            Look(b,pawn,Vector(s.Route.EntryRope),true);
+        }
+        else
+        {
+            if(z.Holding){z.Holding=false;action="ZiplineRelease";}
+            if(stage==Bot.Contracts.ZiplineTravelStage.Detaching&&(state??0)!=0&&tick>=z.NextDismountTick)
+            {held=MantleBit;edge=MantleBit;z.DismountPresses++;z.NextDismountTick=tick+OwnDismountRetryTicks;action="MantleDismountPress";}
+            Look(b,pawn,s.Exit,false);
+        }
+        b.ButtonsPb.Buttonstate1=held;b.ButtonsPb.Buttonstate2=edge;
+        if(action!="none"&&action!="ZiplineHold"||z.HoldTicks%16==1&&action=="ZiplineHold")
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ZIPLINE_INPUT",new{actor=a.Handle,life=a.Life,tick,stage=stage.ToString(),action,attachState=state,riding,
+                attachSequence=z.States,holdTicks=z.HoldTicks,dismountPresses=z.DismountPresses,distanceToBoard=Vector3.Distance(pawn.Position,s.Board),
+                position=new{pawn.Position.X,pawn.Position.Y,pawn.Position.Z},path=s.Route.Path,s.Route.Direction,zipBitMatchesEnum=ZiplineBit==(ulong)InputButton.Zipline,
+                scope="our usercmd zipline input (no Force): Zipline bit 56 held through attach 1/2 until 3, edge once; Mantle edge dismount retried 0.5 s until attach 0; input is not attachment"});
     }
-
-    // Pre-AbilityThink: during the Boarding stage of our own trip, press Zipline (pulsed) until attached.
-    private static bool OwnZiplineBoardPress(AbilityAttemptEvent e,Actor a,CCitadelPlayerPawn pawn,ZiplineTravelHost s,int tick)
+    private static void Look(CBaseUserCmdPB b,CCitadelPlayerPawn pawn,Vector3 at,bool pitch)
     {
-        if(!OwnZiplineEnabled||!s.Trip.Active||s.Trip.Stage!=Bot.Contracts.ZiplineTravelStage.Boarding||!s.BoardRequested)return false;
-        if(pawn.ModifierProp?.HasModifierState(EModifierState.UsingZipline)==true)return false;
-        if(s.OwnBoardPulses>=OwnBoardMaximumPulses||tick<s.OwnBoardNextTick)return true;
-        s.OwnBoardPulses++;s.OwnBoardNextTick=tick+OwnBoardPulseTicks;e.Force(InputButton.Zipline);
-        var zip=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.Ability_ZipLine)?.Schema as Schema.CCitadel_Ability_ZipLine;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_OWN_ZIPLINE_BOARD",new{actor=a.Handle,life=a.Life,tick,pulse=s.OwnBoardPulses,maximum=OwnBoardMaximumPulses,
-            attachState=zip is null?(int?)null:(int)zip.m_eAttachState,distanceToBoard=Vector3.Distance(pawn.Position,s.Board),path=s.Route.Path,s.Route.Direction,
-            scope="our Zipline press at pre-AbilityThink during our own boarding (no native schedule); press is input, not attachment; the trip confirms attach state 2/3 within 5 s or fails"});
-        return true;
+        var d=at-pawn.EyePosition;float flat=MathF.Sqrt(d.X*d.X+d.Y*d.Y);
+        if(flat<1||b.Viewangles is not{} v)return;
+        v.Y=MathF.Atan2(d.Y,d.X)*180/MathF.PI;v.X=pitch?-MathF.Atan2(d.Z,flat)*180/MathF.PI:0;
     }
 }

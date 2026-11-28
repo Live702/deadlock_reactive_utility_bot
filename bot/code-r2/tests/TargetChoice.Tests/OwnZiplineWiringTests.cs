@@ -15,15 +15,25 @@ public class OwnZiplineWiringTests
   string t=Source("LeashingNativeController.ZiplineTravel.cs");
   Assert.Contains("bool accepted=OwnZiplineEnabled||pawn.BotBrain is{IsValid:true} brain&&brain.SetSchedule(schedule);",t);
   Assert.DoesNotContain("SetSchedule(",Source("LeashingNativeController.OwnZipline.cs"));
-  Assert.Contains("if(OwnZiplineBoardPress(e,a,pawn,s,tick))return;",t);
+  Assert.Contains("if(OwnZiplineEnabled)return;",t);                                   // no Force on the own path
+  Assert.DoesNotContain("Force(",Source("LeashingNativeController.OwnZipline.cs"));
+  Assert.Contains("(OwnZiplineEnabled||a.Executor==LeashMovementExecutor.Valve)",t);       // any executor under AI-off
  }
  [Fact]public void TheTripRunsOnTheAiOffPathOnlyUnderTheFlag()
   =>Assert.Contains("if(OwnZiplineEnabled){if(TryZiplineTravel(a,pawn,intent,out var zipRouted)){OwnZiplineCommand(a,pawn,cmd);return true;}intent=zipRouted;}",Source("LeashingNativeController.cs"));
- [Fact]public void ThePressIsPulsedBoundedAndOnlyWhileNotAttached()
+ [Fact]public void ZiplineIsHeldThroughLatchingWithOneEdgeAndMantleDismountIsAFreshPress()
  {
   string s=Source("LeashingNativeController.OwnZipline.cs");
-  Assert.Contains("OwnBoardPulseTicks=16,OwnBoardMaximumPulses=12",s);
-  Assert.Contains("HasModifierState(EModifierState.UsingZipline)==true)return false;",s);
-  Assert.Contains("e.Force(InputButton.Zipline);",s);
+  Assert.Contains("ZiplineBit=1UL<<56,MantleBit=1UL<<48",s);
+  Assert.Contains("held=ZiplineBit;if(!z.EdgeSent&&(state??0)==0){edge=ZiplineBit;z.EdgeSent=true;}",s);
+  Assert.Contains("stage==Bot.Contracts.ZiplineTravelStage.Boarding&&s.BoardRequested&&!riding",s);
+  Assert.Contains("{held=MantleBit;edge=MantleBit;z.DismountPresses++;z.NextDismountTick=tick+OwnDismountRetryTicks;",s);
+ }
+ [Fact]public void UnstickJumpAndMantleAreSuppressedOnAZipline()
+ {
+  string host=Source("LeashingNativeController.cs");
+  Assert.Contains("&&!onZipline,ref move);",host);
+  Assert.Contains("(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|unstickJump)",host);
+  Assert.Contains("OwnZiplineAttachState(pawn) is >=1",Source("LeashingNativeController.OwnZipline.cs"));
  }
 }

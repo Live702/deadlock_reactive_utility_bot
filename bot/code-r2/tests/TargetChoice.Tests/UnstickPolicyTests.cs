@@ -67,6 +67,6 @@ public class UnstickPolicyTests
   string s=Source("LeashingNativeController.OwnUnstick.cs"),host=Source("LeashingNativeController.cs");
   Assert.Contains("Environment.GetEnvironmentVariable(\"N5_OWN_UNSTICK\")==\"1\"",s);Assert.Contains("if(!OwnUnstickEnabled)return default;",s);
   Assert.DoesNotContain("FindPath(",s);Assert.DoesNotContain("SetSchedule(",s);
-  Assert.Contains("var unstick=OwnUnstickPlan(a,pawn,",host);Assert.Contains("|unstickJump;",host);
+  Assert.Contains("var unstick=OwnUnstickPlan(a,pawn,",host);Assert.Contains("|unstickJump);",host);
  }
 }
