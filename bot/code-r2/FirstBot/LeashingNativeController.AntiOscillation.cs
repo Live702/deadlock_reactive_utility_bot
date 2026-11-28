@@ -14,6 +14,7 @@ internal static partial class LeashingNativeController
         internal readonly ChoiceIdentity[] Ids=new ChoiceIdentity[32];
         internal readonly ChoiceIdentity[] Scored=new ChoiceIdentity[32];
         internal readonly OscillationAdjustment[] Adjustments=new OscillationAdjustment[32];
+        internal readonly float[] SwitchCosts=new float[32]; // P2 N5_SWITCH_COST
         internal long Flips;
     }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,OscillationState> OscillationStates=new();
@@ -52,6 +53,36 @@ internal static partial class LeashingNativeController
             s.Adjustments[i]=adjustment;
             if(adjustment.Delta!=0)a.Options[i]=a.Options[i] with{Score=Estimate.From(value+adjustment.Delta,SourceId.Utility,score.Spread,score.Age,estimated:true)};
         }
+        if(SwitchCostEnabled)ApplySwitchCost(a,s);
+    }
+    // P2 N5_SWITCH_COST: every non-incumbent option pays the incumbent value it forfeits while going and coming back.
+    internal static readonly bool SwitchCostEnabled=Environment.GetEnvironmentVariable("N5_SWITCH_COST")=="1";
+    // P3 N5_FLIP_TERMS: at each flip, the per-option terms of the scored options (diagnostic only).
+    internal static readonly bool FlipTermsEnabled=Environment.GetEnvironmentVariable("N5_FLIP_TERMS")=="1";
+    private static System.Numerics.Vector3? OptionDestination(Actor a,int i)
+    {
+        if(i==0)return a.Scene.LanePoint.Point.HasValue?a.Scene.LanePoint.Point.Value:null;
+        if(i==1)return a.Scene.TowerPoint.Point.HasValue?a.Scene.TowerPoint.Point.Value:null;
+        if(i==2)return a.Scene.RetreatPoint.Point.HasValue?a.Scene.RetreatPoint.Point.Value:null;
+        var offer=SelectedPhaseOffer(a,a.Options[i].Key);
+        return offer is{} o&&o.Plan.Point.Point.HasValue?o.Plan.Point.Point.Value:null;
+    }
+    private static void ApplySwitchCost(Actor a,OscillationState s)
+    {
+        Array.Clear(s.SwitchCosts);
+        if(s.Guard.Current is not{} held||!a.Scene.Self.HasValue)return;
+        int inc=-1;for(int i=0;i<a.PhaseOptionCount&&i<32;i++)if(s.Ids[i]==held){inc=i;break;}
+        if(inc<0||!a.Options[inc].Score.TryValue(out float vInc)||OptionDestination(a,inc) is not{} incStand)return;
+        var self=a.Scene.Self.Value;
+        for(int i=0;i<a.PhaseOptionCount&&i<32;i++)
+        {
+            s.SwitchCosts[i]=0;
+            if(i==inc||OscillationExempt(a,s.Ids[i])||!a.Options[i].Score.TryValue(out float v)||OptionDestination(a,i) is not{} dest)continue;
+            float cost=Bot.Utility.SwitchCost.Cost(vInc,Bot.Utility.SwitchCost.Seconds(System.Numerics.Vector3.Distance(self,dest)),Bot.Utility.SwitchCost.Seconds(System.Numerics.Vector3.Distance(dest,incStand)));
+            if(cost<=0)continue;
+            s.SwitchCosts[i]=cost;var score=a.Options[i].Score;
+            a.Options[i]=a.Options[i] with{Score=Estimate.From(v-cost,SourceId.Utility,score.Spread,score.Age,estimated:true)};
+        }
     }
     // After Select: record the actual winner, feed it back to an active camp trip, and emit
     // one diagnostic per change of mind (the flip USER counts).
@@ -70,6 +101,13 @@ internal static partial class LeashingNativeController
         ObserveCampSelection(a,winner);
         if(flip is not{} f)return;
         s.Flips++;
+        if(FlipTermsEnabled)
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_FLIP_TERMS",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,from=ChoiceLabel(f.From),to=ChoiceLabel(f.To),
+                hp=OwnHealthFraction(a),options=Enumerable.Range(0,Math.Min(a.PhaseOptionCount,32)).Where(i=>a.Options[i].Score.TryValue(out _)).Select(i=>new{
+                    label=ChoiceLabel(s.Ids[i]),score=a.Options[i].Score.TryValue(out float sc)?sc:(float?)null,switchCost=SwitchCostEnabled?s.SwitchCosts[i]:(float?)null,
+                    guardDelta=s.Adjustments[i].Delta,terms=a.ActivityTerms.AsSpan(i*ActivityTraceTermCount,ActivityTraceTermCount).ToArray()}).ToArray(),
+                termIndex="legacy terms per ActivityTraceTermCount slot (0 position, 2 trade, 6 lane danger, 7 escape credit, ...); phase options: slot 0 = plan score",
+                scope="per-option terms at a change of mind; diagnostic only"});
         var winnerAdjustment=won>=0?s.Adjustments[won]:default;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_DECISION_FLIP",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,decision=a.Decision+1,
             from=ChoiceLabel(f.From),to=ChoiceLabel(f.To),heldSeconds=f.HeldSeconds,fromAbandonments=f.FromAbandonments,toAbandonmentsBefore=f.ToAbandonments,
