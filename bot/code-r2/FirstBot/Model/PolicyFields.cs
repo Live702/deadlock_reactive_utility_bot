@@ -28,6 +28,7 @@ public static class PolicyFields
             EndingObjective=f.HasFlag(PolicyField.EndingObjective)&&f.HasFlag(PolicyField.SelfLineOfFire)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.EndingObjective:null,
             Rune=f.HasFlag(PolicyField.RuneAvailability)&&v.State==Visibility.Visible&&v.SelfLineOfFire?e.Rune:null,
             Hero=f.HasFlag(PolicyField.ScoreboardFarm) && f.HasFlag(PolicyField.HeroResources)?e.Hero:null,
-            FieldSources=e.FieldSources,Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov};
+            FieldSources=e.FieldSources,Fields=f,KnowledgeSource=v.Source,Observer=v.Observer,EvidenceAt=v.ObservedAt,VisionRange=v.Range,VisionFov=v.Fov,
+            VisibleHealthAt=f.HasFlag(PolicyField.VisibleResources)?e.VisibleHealthAt:null};
     }
 }

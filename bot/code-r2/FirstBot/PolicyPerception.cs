@@ -108,6 +108,8 @@ public sealed class PolicyPerception : N5PluginBase
                     &&visibility[entity.EntityHandle] is{State:Visibility.Visible,SelfLineOfFire:true} heroSight&&heroSight.Observer==pawn.EntityHandle)
                     visibility[entity.EntityHandle]=heroSight with {Fields=heroSight.Fields|PolicyField.ExactHeroResources|PolicyField.VisibleResources};
                 if(consumer is "leash-plan" or "native-aim-utility-target")observed=NativeLeashObservation.Enrich(pawn,entity,observed,visibility[entity.EntityHandle]);
+                if(StructureHpSight.Enabled&&consumer is "leash-plan" or "native-aim-utility-target"&&observed.Kind=="Structure"&&entity.TeamNum!=pawn.TeamNum)
+                {var v=visibility[entity.EntityHandle];observed=StructureHpSight.Apply(pawn.TeamNum,entity.EntityHandle,observed,ref v);visibility[entity.EntityHandle]=v;}
                 if(consumer=="leash-plan"&&LeashingNativeController.CampVisibleAttackEnabled&&observed.Kind=="NeutralUnit")
                     LeashingNativeController.RecordCampSensing(pawn.EntityHandle,entity.EntityHandle,visibility[entity.EntityHandle]);
                 visibilityMs+=Stopwatch.GetElapsedTime(stage).TotalMilliseconds;
