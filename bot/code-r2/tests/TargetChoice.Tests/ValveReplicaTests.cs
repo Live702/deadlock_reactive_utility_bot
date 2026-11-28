@@ -39,7 +39,7 @@ public class ValveReplicaTests
    Assert.Equal(1f,d.SafetyDistanceAwayFromTowerRange);Assert.Equal(10f,d.LaneChangeDuration);Assert.Equal(3f,d.ChooseLaneOnInterval);Assert.True(d.ChooseBalancedLanes);
    Assert.Equal(20f,d.MaxMeleeAttackMemory);Assert.Equal(.4f,d.RollChance);Assert.Equal(1.6f,d.RollChanceLowHealthScale);Assert.Equal(20f,d.LowHealth);
    Assert.Equal(6f,d.SafeSpotTargetRadius);Assert.Equal(7f,d.SafeSpotSafetyRadius);Assert.Equal(1,d.SafeSpotSamplesMin);Assert.Equal(3,d.SafeSpotSamplesMax);
-   Assert.Null(d.EngageLastHitThreshold);Assert.Null(d.AttackMissChance);
+   Assert.Equal(0f,d.EngageLastHitThreshold);Assert.Null(d.AttackMissChance);   // threshold default 0 (n8 13:18)
    Assert.Null(d.AttackEnemiesInaccuracyScale);Assert.Null(d.AttackEnemiesInaccuracyDistance);Assert.Null(d.AttackEnemiesInaccuracyDistanceScale);Assert.Null(d.AttackEnemiesInaccuracyThreatScale);}
  }
  [Fact] public void ScheduleVocabularyRoundTrips()
@@ -65,7 +65,7 @@ public class ValveReplicaTests
  static ValveDifficulty Known=>ValveDifficulty.Medium with{EngageDistance=1000,EngageLastHitThreshold=100,EngageDistanceLastHitMult=2,MaxAttackerMemory=4};
  static ValvePriorityInput Hero(float hp,float d2)=>new(true,true,true,false,hp,d2,ValveTargetClass.Player,false,false,false,false,false,false,false,null,false,false,false);
  // n2 13:02 re-check: with spec 3's defaults only engage_last_hit_threshold is still Unknown, so the score stays null.
- [Fact] public void PriorityUnknownLastHitThresholdGivesNull()=>Assert.Null(ValvePriority.Score(Hero(50,0),ValveDifficulty.Medium));
+ [Fact] public void PriorityUnknownLastHitThresholdGivesNull()=>Assert.Null(ValvePriority.Score(Hero(50,0),ValveDifficulty.Medium with{EngageLastHitThreshold=null}));   // threshold now defaults to 0 (n8 13:18)
  [Fact] public void LiteralGateWithSpec3DefaultsIsHeroMultTimes1000()
  {
   var d=ValveDifficulty.Hard with{EngageLastHitThreshold=100};                         // R = 1.25 * 1000 * 1 = 1250 for a last-hit hero
