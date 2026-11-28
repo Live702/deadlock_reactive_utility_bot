@@ -88,8 +88,25 @@ public sealed class PerceptionAudit
                 }).ToArray(),p.Value.Frame.AdmittedEntities.Select(e=>(object)new{handle=e.Handle,e.Observer,e.EvidenceAt,e.VisionRange,e.VisionFov,
                     fields=e.Fields.ToString(),e.KnowledgeSource,packedHandleContainsGeneration=true}).ToArray(),p.Value.Diagnostics,p.Value.Tick);
         }).ToArray();
+    // Perf S5 (n2 22:33; behaviour-neutral): the per-tick audit chain hashed every read's consumer, field name and
+    // knowledge-source string anew. A bounded cache of each string's exact length-prefixed UTF-8 bytes appends the
+    // SAME bytes, so the chain hash is unchanged (tested against the uncached path).
+    public static bool UseEncodingCache=true;
+    private static readonly Dictionary<string,byte[]> Encoded=new(StringComparer.Ordinal);
+    private static readonly Dictionary<PolicyField,string> FieldNames=new();
+    private static string FieldName(PolicyField f){if(!FieldNames.TryGetValue(f,out var s))FieldNames[f]=s=f.ToString();return s;}
     private static void HashString(IncrementalHash hash,string value)
     {
+        if(UseEncodingCache)
+        {
+            if(!Encoded.TryGetValue(value,out var bytes))
+            {
+                int n=Encoding.UTF8.GetByteCount(value);bytes=new byte[n+4];BitConverter.TryWriteBytes(bytes.AsSpan(0,4),n);Encoding.UTF8.GetBytes(value,bytes.AsSpan(4));
+                if(Encoded.Count>=4096)Encoded.Clear(); // bounded: sources are a small set; clearing only costs a re-encode
+                Encoded[value]=bytes;
+            }
+            hash.AppendData(bytes);return;
+        }
         int size=Encoding.UTF8.GetByteCount(value);byte[] buffer=ArrayPool<byte>.Shared.Rent(size+4);
         try{BitConverter.TryWriteBytes(buffer.AsSpan(0,4),size);Encoding.UTF8.GetBytes(value,buffer.AsSpan(4));hash.AppendData(buffer.AsSpan(0,size+4));}
         finally{ArrayPool<byte>.Shared.Return(buffer);}
@@ -110,7 +127,7 @@ public sealed class PerceptionAudit
                 var entities=lease.Entities;
                 foreach(var read in lease.Reads.OrderBy(r=>r.Key.Handle).ThenBy(r=>r.Key.Field))
                 {
-                    var entity=entities[read.Key.Handle];string field=read.Key.Field.ToString(),source=entity.FieldSources?.GetValueOrDefault(read.Key.Field)??entity.KnowledgeSource??"self";
+                    var entity=entities[read.Key.Handle];string field=UseEncodingCache?FieldName(read.Key.Field):read.Key.Field.ToString(),source=entity.FieldSources?.GetValueOrDefault(read.Key.Field)??entity.KnowledgeSource??"self";
                     var key=(lease.Consumer,field,source);_counts[key]=_counts.GetValueOrDefault(key)+read.Value;
                     BitConverter.TryWriteBytes(number,read.Key.Handle);hash.AppendData(number[..4]);HashString(hash,field);HashString(hash,source);
                     BitConverter.TryWriteBytes(number,read.Value);hash.AppendData(number[..4]);

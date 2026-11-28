@@ -24,4 +24,23 @@ var rejections=(Dictionary<string,long>)summary.GetType().GetProperty("rejection
 Check(rejections.GetValueOrDefault("unadmitted-field")==50,"ON: rejection counters still count every read (50)");
 var offSummary=off.audit.TakeSummary();
 Check(((Dictionary<string,long>)offSummary.GetType().GetProperty("rejections")!.GetValue(offSummary)!).GetValueOrDefault("unadmitted-field")==50,"OFF: rejection counters unchanged (50)");
+// S5: the cached encoding appends identical bytes, so the audit chain hash is unchanged.
+string Chain(bool cache)
+{
+    PerceptionAudit.UseEncodingCache=cache;
+    var audit=new PerceptionAudit();
+    var self=new ObservedEntity(1,2,Vector3.Zero,"Self");
+    for(int tick=1;tick<=5;tick++)
+    {
+        var e=new ObservedEntity(7,3,new Vector3(100,0,0),"Structure",KnowledgeSource:"map-public: public map/HUD knowledge \u00e9 "+tick,Fields:PolicyField.Position|PolicyField.Team|PolicyField.Kind);
+        var f=audit.Issue(new PolicyFrame(tick,self,[e],"test",0,SensingStatus.Ready),tick%2==0?"leash-plan":"soul-select",tick);
+        _=f.AdmittedEntities[0].Position;_=f.AdmittedEntities[0].Team;_=f.AdmittedEntities[0].VisibleHealth;
+        audit.CompleteBeforeTick(tick+1);
+    }
+    var s=audit.TakeSummary();PerceptionAudit.UseEncodingCache=true;
+    return (string)s.GetType().GetProperty("chainHash")!.GetValue(s)!;
+}
+string cached=Chain(true),plain=Chain(false);
+Check(cached==plain&&cached.Length==64,"S5: chain hash identical with and without the encoding cache ("+cached[..12]+")");
+Check(Chain(true)==cached,"S5: deterministic across runs (cache warm)");
 return failures;
