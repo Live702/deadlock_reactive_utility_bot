@@ -27,8 +27,14 @@ public static class TowerDamageLimits
     // Same margin as the Guardian (20 u): fire is admitted within 430 u. Constant (no live read decoded yet); used only by
     // N5_SHRINE_PLINTH_3D, so existing Guardian / Walker callers are unchanged.
     public const float ShrineNativeRange=450;
-    public static readonly TowerDamageLimit Shrine=new("shrine",ShrineNativeRange,ShrineNativeRange-SustainedFireGeometry.FireAdmissionMargin,false,0,
-        "fallback n8 23:10 shrine ranged-armor modifier 450 u 3-D (constant; live read not decoded)","not gated");
+    public static readonly TowerDamageLimit Shrine=ResolveShrine(null);
+    // n2 23:11: read LIVE from the shrine's CDestructableBuildingVData.m_RangedArmorModifier
+    // (CCitadel_Modifier_Basic_RangedArmorBonusVData.m_flInvulnRange); fallback 450. Cap = range - 20 u, 3-D, no height rule.
+    public static TowerDamageLimit ResolveShrine(float? vdataRange)
+    {
+        var (range,source)=Range(vdataRange,ShrineNativeRange,"vdata CDestructableBuildingVData.m_RangedArmorModifier.m_flInvulnRange");
+        return new("shrine",range,range-SustainedFireGeometry.FireAdmissionMargin,false,0,source,"not gated (shrine: no height rule)");
+    }
     public static readonly TowerDamageLimit Unlimited=new(null,float.PositiveInfinity,float.PositiveInfinity,false,0,"no native position gate","not gated");
 
     // role: "guardian" / "walker" from the perception structure identity; anything else has no native position gate.

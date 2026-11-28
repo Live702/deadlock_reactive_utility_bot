@@ -59,7 +59,7 @@ internal static partial class LeashingNativeController
     {
         if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
         var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts,ShrinePlinth3DEnabled,
-            ShrinePlinth3DEnabled?Bot.Perception.TowerDamageLimits.Shrine.DamageCap:float.PositiveInfinity); // n8 23:10: 450 u 3-D zero-damage limit
+            ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity); // n8 23:10: live 450 u 3-D limit
         if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
         if(objective.Kind==EndingObjectiveKind.Shrine)TrackShrineFireWindow(a,result,objective,facts);
         return result;
@@ -190,7 +190,7 @@ internal static partial class LeashingNativeController
             float dx=self.X-p.X,dy=self.Y-p.Y,dz=self.Z-p.Z;
             windows[id]=w=new(){Start=now,Last=now,HpBefore=objective.Health,HpLast=objective.Health,Life=a.Life};
             EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_FIRE_WINDOW",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=id,status="opened",
-                distance3d=MathF.Sqrt(dx*dx+dy*dy+dz*dz),zDelta=dz,shrineFireCap=ShrinePlinth3DEnabled?Bot.Perception.TowerDamageLimits.Shrine.DamageCap:(float?)null,lineOfFire=objective.SeenNow,damageable=objective.Damageable,hpBefore=objective.Health,
+                distance3d=MathF.Sqrt(dx*dx+dy*dy+dz*dz),zDelta=dz,shrineFireCap=ShrinePlinth3DEnabled?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:(float?)null,lineOfFire=objective.SeenNow,damageable=objective.Damageable,hpBefore=objective.Health,
                 backdoor=BaseAssaultPolicy.TroopersWithin(f.FriendlyTroopers,objective.Position,BaseAssaultPolicy.BackdoorRange)==0,reason=c.Reason,
                 scope="shrine fire OFFER window opened (EndingPolicy admission: own LOF, Damageable, not transitioning, within weapon range)"});
         }
