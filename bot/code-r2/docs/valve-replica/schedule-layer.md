@@ -1,6 +1,6 @@
 # Valve replica: the schedule layer (N5_VALVE_REPLICA)
 
-Owner: n6. Status: the engine and data are built and tested; the SelectSchedule ladder is EMPTY until n8's read lands.
+Owner: n6. Status: engine, data, the SelectSchedule ladder (spec 1) and the retreat chooser (spec 2) are built and tested.
 Rule: re-implemented from the decompile DESCRIPTION; no decompiled code is copied. Every element below is either
 DECODED (with its source), or UNKNOWN (an input, never a guess).
 
@@ -45,13 +45,49 @@ Code: `src/Utility/ValveReplica/ValveScheduler.cs`.
 - Whenever a schedule ends, SelectSchedule (the ladder) picks the next.
 - UNKNOWN, parameters: the per-schedule interrupt sets (n8: "partly described"); the re-evaluate cadence (off by default).
 
-## 3. SelectSchedule (the ladder)
+## 3. SelectSchedule (DECODED, spec 1: n8 12:57, 6882 0x864390)
 
-Code: `src/Utility/ValveReplica/ValveScheduleLadder.cs`. An ORDERED list of (rule -> schedule) rows; the first TRUE row
-wins; a row whose inputs are unknown FAILS CLOSED (skipped, never taken, reported); an exhausted ladder returns
-SCHED_WAIT_FOR_REEVALUATE. Inputs are plain facts (`ValveBrainFacts`) from admitted / public state.
-UNKNOWN: the ORDER and THRESHOLDS (retreat, defend, push, idol, zipline) — n8's SelectSchedule read (DECODABLE, no import).
-`ValveScheduleLadder.Decoded()` is EMPTY until then, so nothing undecoded can drive behaviour.
+Code: `src/Utility/ValveReplica/ValveScheduleLadder.cs` (`ValveScheduleLadder.Decoded()`). A strict first-match ladder;
+an Unknown input FAILS CLOSED (row skipped, never taken, reported). In exact order:
+
+| # | Rule | Schedule |
+|---|---|---|
+| 1 | test-mode ConVar >= 0 (name unresolved) | TEST_SCHEDULE if == 1, else TEST_IDLE |
+| 2 | brain disabled (0x841270) | BOT_IDLE |
+| 3 | game state == 6 (post-game, inferred) | BOT_IDLE |
+| 4 | not alive | BOT_IDLE |
+| 5 | reevaluate flag (brain +0x1898) | WAIT_FOR_REEVALUATE |
+| 6 | pre-pass 0x865b30 (side effect, no return; not a selection row) | — |
+| 7 | in fountain (modifier state 52) AND HP% < 90 | BOT_IDLE |
+| 8 | retreat chooser (spec 2); sets the retreat latch | BOT_IDLE (home) / RETREAT_WALK / RETREAT_ZIPLINE |
+| 9 | pending ability (brain +0x1890 != 0xffff) | USE_ABILITY |
+| 10 | defend base (0x81c350, spec 4) | DEFEND_BASE |
+| 11 | riding (modifier state 89, USING_ZIPLINE) | ZIPLINING |
+| 12 | zipline from base (0x81e3f0, spec 4); clears the latch | USE_ZIPLINE_FROM_BASE |
+| 13 | return idol (0x81e200, spec 4) | RETURN_IDOL |
+| 14 | support ally (0x81bd40, spec 4) | TAKEOVER_SUPPORT_ALLY |
+| 15 | attack (0x81bad0, spec 4) | ATTACK_ENEMY |
+| 16 | lane mode (controller +0x4998) == 2 AND lane goal (0x81da20, spec 3) | DEFEND_OBJECTIVE |
+| 17 | retrieve idol (0x81df20, spec 4) | RETRIEVE_IDOL |
+| 18 | lane goal (spec 3) | PUSH_LANE |
+| 19 | fallback | MOVE_WITHOUT_GOAL |
+
+There is NO fight-or-flight weighing: survival (7, 8) is checked before every activity, and attack (15) is reached only
+when nothing above fires. Rules 10, 12-18 are host facts until specs 3 and 4 land.
+Unknowns: the ConVar names in 1 and 2; game state 6; the pre-pass content; lane mode 2; the re-selection cadence.
+
+## 3b. Retreat (DECODED, spec 2: n8 12:57, 6882 ShouldRetreat 0x8075a0, RetreatChooser 0x81dc60)
+
+Code: `src/Utility/ValveReplica/ValveRetreat.cs`.
+- HP% = 100 x health / max health; retreat when HP% < threshold, STRICT.
+- Threshold: lane flag F set -> low_health 20; F clear or the lane entry missing -> low_health_pushed 15
+  (CBotDifficultyDefinition defaults; no 6882 difficulty authors either). F is not modelled yet -> 20 (n8's note), F Unknown.
+- Continue only while the minimum hold runs (now < holdStart + holdLength). There is NO latch to full HP. The hold
+  length ConVar is unresolved (Unknown -> no hold).
+- Target: the team retreat point; 2-D distance < 250 -> BOT_IDLE (home); else RETREAT_WALK, upgraded to RETREAT_ZIPLINE
+  only when the zipline capability, a node from the node finder, AND the reachability test all hold.
+- No threat, enemy, ally or damage-rate term. Valve retreats at 20 / 15%, not our 30% floor.
+Unknowns: the meaning of F and its writer; the hold-length ConVar; what sets the hold fields; the capability id; the reachability test.
 
 ## 4. Related, already in our code (not rebuilt)
 
@@ -61,4 +97,6 @@ Target re-pick every 0.2 s and the enemy-choice dirty gate (n8 02:50) are in the
 
 Task lists in order per schedule; Running holds and Complete advances; the last Complete re-selects; Failed -> FAIL ->
 re-select; interrupts end only the schedules that list them; the ladder takes the first TRUE row and Unknown rows fail
-closed; timed re-evaluation is a parameter, off by default; the decoded ladder is empty.
+closed; timed re-evaluation is a parameter, off by default. ValveSelectScheduleLadderTests: one test per rule (1-19),
+the order pins, fail-closed reporting, the latch. ValveRetreatTests: defaults, threshold by flag, strict comparison,
+minimum hold (and no latch), home radius, the three-condition zipline upgrade.

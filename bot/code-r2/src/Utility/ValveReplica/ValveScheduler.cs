@@ -20,6 +20,7 @@ public sealed class ValveScheduler
     public int TaskIndex{get;private set;}
     public double StartedAt{get;private set;}=double.NaN;
     public string Rule{get;private set;}="";
+    public bool RetreatLatch{get;private set;} // brain +0x1720: set by the retreat rule (8), cleared by zipline-from-base (12)
     // reevaluateSeconds: <= 0 disables timed re-selection (only completion / failure / interrupt re-select).
     public ValveScheduler(ValveScheduleLadder ladder,IReadOnlyDictionary<ValveSchedule,ValveCondition>? interrupts=null,double reevaluateSeconds=0)
     {this.ladder=ladder;this.interrupts=interrupts??new Dictionary<ValveSchedule,ValveCondition>();this.reevaluateSeconds=reevaluateSeconds;}
@@ -40,7 +41,11 @@ public sealed class ValveScheduler
         }
         if(ended==ValveScheduleEnd.None&&reevaluateSeconds>0&&double.IsFinite(StartedAt)&&now-StartedAt>=reevaluateSeconds)ended=ValveScheduleEnd.Reevaluated;
         if(ended==ValveScheduleEnd.Failed)Begin(ValveSchedule.Fail,now,"TaskFailed");
-        else if(ended!=ValveScheduleEnd.None){var pick=ladder.Select(facts);Begin(pick.Schedule,now,pick.Rule);}
+        else if(ended!=ValveScheduleEnd.None)
+        {
+            var pick=ladder.Select(facts);Begin(pick.Schedule,now,pick.Rule);
+            if(pick.Latch==ValveLatch.Set)RetreatLatch=true;else if(pick.Latch==ValveLatch.Cleared)RetreatLatch=false;
+        }
         return new(Current,TaskIndex,CurrentTask,ended,previous,Rule);
     }
     void Begin(ValveSchedule s,double now,string rule){Current=s;TaskIndex=0;StartedAt=now;Rule=rule;}
