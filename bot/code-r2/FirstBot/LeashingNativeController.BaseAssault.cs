@@ -63,7 +63,7 @@ internal static partial class LeashingNativeController
             return candidate with{Available=false,Reason="ShrineRouteClosed_WalkerAndT3OnALaneRequired"};
         if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
         var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts,ShrinePlinth3DEnabled,
-            ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity,ShrineFire3DEnabled); // n8 23:10: live 450 u 3-D limit
+            ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity,ShrineFire3DEnabled,FireStandEnabled); // n8 23:10: live 450 u 3-D limit
         if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
         if(objective.Kind==EndingObjectiveKind.Shrine)TrackShrineFireWindow(a,result,objective,facts);
         if(ShrineFire3DEnabled&&ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine)ReceiptShrineFire3D(a,candidate,result,objective);
@@ -111,6 +111,23 @@ internal static partial class LeashingNativeController
             bool ok=stage is{} sg&&PositionEstimate.Finite(sg)&&Bot.Utility.PlinthStaging.AcceptPatron(World(sg),World(ground));
             EmitPlinthStaging(a,candidate,self,ground,stage,ok);
             if(ok)ground=stage!.Value;
+        }
+        // N5_FIRE_STAND (n1 12:3x; run 132: staging reached, closest 615 u 3-D, 0 Admitted): the final step to a fire stand.
+        bool patronKind=candidate.Kind is EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit;
+        if(FireStandEnabled&&(top||patronKind)&&CBaseEntity.FromHandle((uint)candidate.Objective.Id.Value) is{IsValid:true} objectiveEntity)
+        {
+            var op=objectiveEntity.Position;var fs=FireStands.GetValue(a,_=>new());
+            var v=fs.Policy.Observe(GlobalVars.CurTime,a.Life,candidate.Objective.Id.Value,World(self),World(op),patronKind);
+            Vector3? snapped=null;bool accepted=false;
+            if(v.Stage==Bot.Utility.FireStandPolicy.Stage.Withdrawn){EmitFireStand(a,fs,candidate,v,self,null,false);return false;}
+            if(v.Stage==Bot.Utility.FireStandPolicy.Stage.Ground&&v.Stand is{} gs)
+            {
+                a.Snaps++;snapped=Nav.GetNearestPoint(Vector(gs),maxDistance:120,hull:0);
+                accepted=snapped is{} sn&&PositionEstimate.Finite(sn)&&Bot.Utility.FireStandPolicy.AcceptGround(World(sn),World(op),patronKind);
+                if(accepted)ground=snapped!.Value;
+            }
+            else if(v.Stage==Bot.Utility.FireStandPolicy.Stage.AtFireStand&&v.Stand is{} hold){ground=Vector(hold);accepted=true;}
+            EmitFireStand(a,fs,candidate,v,self,snapped,accepted);
         }
         // N5_ENDING_STRUCTURE_VALUE (n7 cause 1, run 125: shrine Approach about 5.6 against camps at 35 and 24, so 2 of 6
         // attackers picked it). A base structure is priced in the ONE unit (ChooserPriority.StructureValue: its souls x our
@@ -277,6 +294,19 @@ internal static partial class LeashingNativeController
 }
 internal static partial class LeashingNativeController
 {
+    internal static readonly bool FireStandEnabled=Environment.GetEnvironmentVariable("N5_FIRE_STAND")=="1";
+    private sealed class FireStandState{internal readonly Bot.Utility.FireStandPolicy Policy=new();internal string? Last;internal double Next;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,FireStandState> FireStands=new();
+    // Mandatory receipt: on a change of (stage, reason, accepted) or at most 1 Hz per actor.
+    private static void EmitFireStand(Actor a,FireStandState s,in EndingCandidate c,in Bot.Utility.FireStandPolicy.Verdict v,Vector3 self,Vector3? snapped,bool accepted)
+    {
+        string key=$"{c.Objective.Id.Value}|{v.Stage}|{v.Reason}|{accepted}";double now=GlobalVars.CurTime;
+        if(key==s.Last&&now<s.Next)return;s.Last=key;s.Next=now+1;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_FIRE_STAND",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,kind=c.Kind.ToString(),objective=c.Objective.Id.Value,
+            stage=v.Stage.ToString(),reason=v.Reason,distance3d=v.Distance3D,best3d=v.Best,sinceProgress=v.SinceProgress,fireRange=Bot.Utility.FireStandPolicy.FireRange(c.Kind is EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit),
+            stand=v.Stand is{} st?new{st.X,st.Y,st.Z}:null,snapped=snapped is{} sn?new{sn.X,sn.Y,sn.Z}:null,accepted,self=new{self.X,self.Y,self.Z},fire=c.RequestFire,candidateReason=c.Reason,
+            scope="final step from the staging point to a fire stand (shrine 400 u 3-D: top preferred, else a ground stand <= 330 u horizontal; Patron 700 u 3-D); no 100 u 3-D progress in 5 s switches top->ground, a stalled ground stand withdraws the offer 20 s"});
+    }
     internal static readonly bool PlinthRouteEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_ROUTE")=="1";
     private sealed class PlinthRouteState{internal ulong Shrine;internal bool? TopReachable;internal Vector3? Top;internal Vector3? Stand;internal bool NoStand;internal double At=double.NegativeInfinity;
         internal Queue<Vector3> Pending=new();internal uint Life;}

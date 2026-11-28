@@ -88,7 +88,7 @@ internal static partial class LeashingNativeController
             var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,kind==EndingObjectiveKind.MidBoss?situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)}:situation,target);
             candidate=ApplyBaseAssault(a,assault,candidate,objective);
             if(!candidate.Available)continue;
-            if(BaseAssaultPolicy.DirectDestination(candidate)){if(!direct.Available||candidate.Score>direct.Score)direct=candidate;continue;}
+            if(BaseAssaultPolicy.DirectDestination(candidate)||FireStandEnabled&&candidate.Kind is EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit&&candidate.Reason is not(BaseAssaultPolicy.FocusDefenders or BaseAssaultPolicy.FocusHalvingDefender)){if(!direct.Available||candidate.Score>direct.Score)direct=candidate;continue;}
             var support=EndingSupportPolicy.Assess(EndingSupportEnabled,a.UtilityGoals.ThreatOverride||a.HotCancelNative,situation,candidate,objective,supportAllies);
             var entry=new TunedEndingEntry(candidate,target,seen.Lane,support);
             if(kind==EndingObjectiveKind.MidBoss)
