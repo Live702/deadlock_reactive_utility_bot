@@ -35,7 +35,10 @@ internal static partial class LeashingNativeController
                 if(ally.Team==a.Team&&ally.Kind=="Trooper"&&ally.Alive==true&&ally.Lane==e.Lane&&grounded.Contains(ally.Handle)
                     &&Vector3.Distance(ally.Position,e.Position)<=Math.Max(1000,e.StructureRange??0))wave++;
             bool current=e.EvidenceAt is{} at&&frame.Time>=at&&frame.Time-at<=.25f;
-            var health=current&&PolicyFields.VisibleHealthIfAdmitted(e) is{} hp?Known(new Hp(hp)):Unknown<Hp>();
+            // N5_STRUCTURE_HP_SIGHT age cap (n2 22:56): a last-seen HP older than 5 s is Unknown for the kill projection,
+            // the dive decision and the projected-kill finisher (all fed by this one fact).
+            bool fresh=!StructureHpSight.Enabled||Bot.Perception.StructureHealthSight.UsableForKillProjection(e.VisibleHealthAt,frame.Time);
+            var health=current&&fresh&&PolicyFields.VisibleHealthIfAdmitted(e) is{} hp?Known(new Hp(hp)):Unknown<Hp>();
             Fact<Fraction> tank=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true?Known(new Fraction(1)):
                 e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTargetsSelf==true?Known(new Fraction(0)):Unknown<Fraction>();
             // Modeled admitted defenders only; zero is NOT a certificate that unseen threats do not exist.
