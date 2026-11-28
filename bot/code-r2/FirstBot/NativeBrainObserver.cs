@@ -61,7 +61,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
             var mods=pawn.ModifierProp;
-            shadow=ValveShadow.Think(ValveDifficulty.Medium,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
+            shadow=ValveShadow.Think(ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString()),new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 null,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,null,null)
                 {Units=TroopersAt(tick)});

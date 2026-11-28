@@ -67,6 +67,9 @@ public sealed record ValveDifficulty(
     public static readonly ValveDifficulty Easy=new(ValveDifficultyLevel.Easy,10f,5,true,false,true,75,0,4,20,0,50,null,.5f,.5f,.5f,1,null,60,10,20,20,5,null,null,0,0,0,10f,.02f,0);
     public static readonly ValveDifficulty Medium=new(ValveDifficultyLevel.Medium,3f,5,true,true,false,0,DefaultMaxAttackerMemory,3,35,25,100,500,1,1,1,2,.02f,1,80,80,40,2,false,true,.1f,.5f,.1f,1f,.05f,null);
     public static readonly ValveDifficulty Hard=new(ValveDifficultyLevel.Hard,DefaultUseAbilityCooldown,1,true,true,false,0,DefaultMaxAttackerMemory,2.5f,40,25,100,500,1,1.25f,1.25f,3,.05f,1,80,100,40,0,false,true,.1f,1,.2f,.5f,.2f,10);
+    // n1/n2 14:55: the shadow uses the bot's ACTUAL difficulty. The host maps Deadworks' BotDifficulty name (Easy / Medium /
+    // Hard; null when the hero is not a bot's) to the profile; unknown or null -> Easy, the observe fixture's seat difficulty.
+    public static ValveDifficulty ForNativeName(string? name)=>name switch{"Medium"=>Medium,"Hard"=>Hard,"Guided"=>Guided,_=>Easy};
     public static ValveDifficulty For(ValveDifficultyLevel l)=>l switch{ValveDifficultyLevel.Easy=>Easy,ValveDifficultyLevel.Medium=>Medium,ValveDifficultyLevel.Hard=>Hard,ValveDifficultyLevel.Guided=>Guided,_=>throw new ArgumentOutOfRangeException(nameof(l))};
     public static readonly ValveDifficulty Guided=new(ValveDifficultyLevel.Guided,20f,5,true,false,true,75,0,2,20,0,50,null,.5f,.5f,.5f,0,null,200,0,0,20,5,null,null,0,0,0,10f,.02f,0);
 }
