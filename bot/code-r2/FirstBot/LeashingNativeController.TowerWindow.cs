@@ -2,6 +2,9 @@ using Bot.Utility;
 using System.Numerics;
 using DeadworksManaged.Api;
 using MetaBot.Model;
+using MetaBot.Decision;
+using MetaBot.Decision.Selection;
+using Bot.Contracts;
 // N5_TANKED_TOWER_NOT_DIVE (3) bounded stand persistence (n2 22:13). Default OFF (same flag).
 // A committed sustained-fire window on an OBSERVED friendly-trooper-tanked tower keeps its target and stand while it stays
 // valid (tank present, stand inside the native limits, no aggro on us, HP above the 30% floor, no emergency), and at most
@@ -12,7 +15,7 @@ internal static partial class LeashingNativeController
     private sealed class TowerWindow
     {
         internal uint Target,Life;internal string? Role;internal Vector3 Stand;internal float CommittedAt,MaxUntil,ArrivedAt=float.NaN;internal int CommitTick;
-        internal int TankCount;internal float TankSeconds;internal float UnobservedSince=float.NaN;internal int UnobservedGraces;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
+        internal int TankCount,HoldLifts;internal float TankSeconds;internal float UnobservedSince=float.NaN;internal int UnobservedGraces;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
     }
     private static readonly Dictionary<uint,TowerWindow> TowerWindows=new();
     internal const float TowerWindowArrivalRadius=75;
@@ -68,10 +71,43 @@ internal static partial class LeashingNativeController
         if(!TowerWindows.Remove(a.Handle,out var w))return;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_WINDOW",new{actor=a.Handle,life=w.Life,target=w.Target,role=w.Role,commitTick=w.CommitTick,releaseTick=GlobalVars.TickCount,
             seconds=GlobalVars.CurTime-w.CommittedAt,arrivedAfter=float.IsNaN(w.ArrivedAt)?(float?)null:w.ArrivedAt-w.CommittedAt,stand=new{w.Stand.X,w.Stand.Y,w.Stand.Z},
-            tankCount=w.TankCount,tankSeconds=w.TankSeconds,unobservedGraces=w.UnobservedGraces,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
+            tankCount=w.TankCount,tankSeconds=w.TankSeconds,unobservedGraces=w.UnobservedGraces,holdLifts=w.HoldLifts,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
             scope="one sustained-fire window on an observed friendly-trooper tank; landed = native applied damage events from this bot (shots that dealt 0 are not observable); HP from admitted VisibleResources"});
     }
     // Called from the modifier-event hook: landed native damage from an owned actor onto its window target.
     private static void TowerWindowDamage(uint attacker,uint victim,float healthLost)
     {if(TowerWindows.TryGetValue(attacker,out var w)&&w.Target==victim){w.Hits++;w.LandedHp+=healthLost;}}
+    // N5_TOWER_WINDOW_HOLD (run 121, 3:00: 4 windows, released NotSelected after 0.8-2.2 s while the bot was still
+    // 400-1,500 u from its stand; 0 arrivals). While a window is open and its plan is offered, the plan outranks every
+    // walk-away option (farm, waves, camps, zero-value moves), like the fight hold. Structure damage is band 7, above
+    // farm 8. Not overridden: defence, hero fights, a positive Escape, and the safety exits (hot stove, windup, own
+    // HP <= 1/8).
+    internal static readonly bool TowerWindowHoldEnabled=Environment.GetEnvironmentVariable("N5_TOWER_WINDOW_HOLD")=="1";
+    private static void ApplyTowerWindowHold(Actor a)
+    {
+        if(!TowerWindowHoldEnabled||!TowerWindows.TryGetValue(a.Handle,out var w)||w.Life!=a.Life)return;
+        if(a.HotView.Active||a.StructureWindupBonus>0||OwnHealthFraction(a) is not{} hp||hp<=Bot.Utility.ChooserPriority.SurviveFraction)return;
+        int held=-1;float walkAway=float.NegativeInfinity;
+        for(int i=0;i<a.PhaseOptionCount;i++)
+        {
+            var o=a.Options[i];if(!o.Score.TryValue(out float s))continue;
+            if(i>=3&&o.Key.Kind==ActivityKind.PressureStructure&&o.Key.Target==w.Target&&o.Key.Goal/1000==(int)PhaseOption.TankSupportedTower)held=i;
+            else if(o.Key.Kind is ActivityKind.DefendStructure or ActivityKind.BaseDefense or ActivityKind.FightHero or ActivityKind.Gank or ActivityKind.RetreatHeal)continue;
+            else if(i>=3&&o.Key.Goal/1000==(int)PhaseOption.Escape)continue;
+            else walkAway=MathF.Max(walkAway,s);
+        }
+        if(held<0||!a.Options[held].Score.TryValue(out float f)||!float.IsFinite(walkAway)||f>walkAway+LaningPlayPolicy.DefendMargin)return;
+        a.Options[held]=a.Options[held] with{Score=Estimate.From(walkAway+LaningPlayPolicy.DefendMargin,SourceId.Utility,estimated:true)};
+        w.HoldLifts++;
+    }
+    // N5_TOWER_FIRE_IN_RANGE (run 121: B fired 6 damage requests at the tower from about 1,200 u; the Guardian's native
+    // player-damage range is 944 u (900 cap), so none applied). No fire on a Guardian/Walker focus from outside the SAME
+    // resolved limit the stand uses (SustainedFireGeometry.FireAdmitted).
+    internal static readonly bool TowerFireInRangeEnabled=Environment.GetEnvironmentVariable("N5_TOWER_FIRE_IN_RANGE")=="1";
+    private static bool TowerFireOutOfRange(Actor a,CCitadelPlayerPawn pawn)
+    {
+        if(!TowerFireInRangeEnabled||a.Focus==0||!a.Admitted.TryGetValue(a.Focus,out var e)||e.Kind!="Structure")return false;
+        string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;if(role is not("guardian" or "walker"))return false;
+        return !Bot.Perception.SustainedFireGeometry.FireAdmitted(TowerLimitFor(e.Handle,role),World(pawn.Position),World(e.Position));
+    }
 }
