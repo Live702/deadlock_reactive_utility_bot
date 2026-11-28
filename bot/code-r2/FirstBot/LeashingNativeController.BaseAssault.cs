@@ -63,7 +63,7 @@ internal static partial class LeashingNativeController
             return candidate with{Available=false,Reason="ShrineRouteClosed_WalkerAndT3OnALaneRequired"};
         if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
         var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts,ShrinePlinth3DEnabled,
-            ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity); // n8 23:10: live 450 u 3-D limit
+            ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity,ShrineFire3DEnabled); // n8 23:10: live 450 u 3-D limit
         if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
         if(objective.Kind==EndingObjectiveKind.Shrine)TrackShrineFireWindow(a,result,objective,facts);
         return result;
@@ -230,6 +230,7 @@ internal static partial class LeashingNativeController
         }
         w.Last=now;w.HpLast=objective.Health;
     }
+    internal static readonly bool ShrineFire3DEnabled=Environment.GetEnvironmentVariable("N5_SHRINE_FIRE_3D")=="1";
     internal static readonly bool PlinthStagingEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_STAGING")=="1";
     // n1 10:2x (run 125: closest hero to the Patron 2,254 u): the same two-stage approach for the Patron pit.
     internal static readonly bool PatronStagingEnabled=Environment.GetEnvironmentVariable("N5_PATRON_STAGING")=="1";
@@ -279,7 +280,7 @@ internal static partial class LeashingNativeController
             s.TopReachable=path!=null;
             if(path!=null){EmitPlinthRoute(a,id,"TopReachable",top,self);return top;}
             if(CBaseEntity.FromHandle((uint)id) is not{IsValid:true} shrine){s.NoStand=true;return null;}
-            float cap=ShrineLimitFor((uint)id).DamageCap;var sp=shrine.Position;
+            float cap=ShrineLimitFor((uint)id).DamageCap;if(ShrineFire3DEnabled)cap=MathF.Min(cap,Bot.Utility.BaseAssaultPolicy.ShrineTarget3D);var sp=shrine.Position;   // N5_SHRINE_FIRE_3D: ring stands within 400 u 3-D
             foreach(var (x,y,z) in Bot.Utility.PlinthRoute.Ring(sp.X,sp.Y,top.Z,self.Z,cap)
                 .OrderBy(p=>Vector3.DistanceSquared(new(p.X,p.Y,p.Z),self)))
             {
