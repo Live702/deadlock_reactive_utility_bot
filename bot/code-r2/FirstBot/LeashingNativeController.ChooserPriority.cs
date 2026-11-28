@@ -16,6 +16,17 @@ internal static partial class LeashingNativeController
 
     // Combat is open in every activity under the flag; retreat and Buy shoot only what is hurting us (survive filter).
     private static bool ChooserCombatAllowed(Actor a)=>ChooserPriorityActive?a.Activity!=ActivityKind.Buy:a.Activity==ActivityKind.LanePresence;
+    private static ActivityScope ChooserScope(ActivityKind k)=>k switch
+    {
+        ActivityKind.LanePresence or ActivityKind.CatchWave=>ActivityScope.Wave,
+        ActivityKind.FightHero or ActivityKind.Gank=>ActivityScope.Fight,
+        ActivityKind.FarmCamp=>ActivityScope.Camp,
+        ActivityKind.PressureStructure or ActivityKind.BaseAttack=>ActivityScope.Structure,
+        ActivityKind.DefendStructure or ActivityKind.BaseDefense=>ActivityScope.Defend,
+        ActivityKind.MidBoss=>ActivityScope.Objective,
+        ActivityKind.RetreatHeal=>ActivityScope.Retreat,
+        _=>ActivityScope.None
+    };
     private static float ChooserOwnHealth(Actor a)
         =>a.Activity==ActivityKind.RetreatHeal?0:OwnHealthFraction(a)??1;
 
@@ -65,27 +76,53 @@ internal static partial class LeashingNativeController
                 if(admitted)value=ChooserStructureValue(a,e);break;
         }
         var band=ChooserPriority.Band(f,ChooserOwnHealth(a));
+        if(!ChooserPriority.Open(ChooserScope(a.Activity),f.Class,band,damagingUs))band=PriorityBand.None;
         if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls=f.Class.ToString(),band=band.ToString(),f.SeenHealthFraction,threatens=f.ThreatensOwn.ToString(),f.DamagingUs,f.StructureAdmitted,value});
         return ((int)band,value);
     }
 
     // Shootable soul orbs from the step-1 observe stage (last scan, at most 0.1 s old). Secure ours; deny theirs only
     // above the deny health floor. Same eligibility as SoulHintPolicy.
-    private static List<(uint,EntityKind,float,int,float)>? ChooserExtras(Actor a,List<object>? receipt)
+    private static List<(uint,EntityKind,float,int,float)>? ChooserExtras(Actor a,CCitadelPlayerPawn pawn,List<object>? receipt)
     {
-        if(!SoulOrbsEnabled||!SoulObserves.TryGetValue(a,out var s)||s.LastOrbs is not{Length:>0} orbs||GlobalVars.CurTime-s.LastOrbsAt>.15f)return null;
         float now=GlobalVars.CurTime,own=ChooserOwnHealth(a);var list=new List<(uint,EntityKind,float,int,float)>();
+        ChooserBoxes(a,pawn,own,list,receipt);
+        if(!SoulOrbsEnabled||!SoulObserves.TryGetValue(a,out var s)||s.LastOrbs is not{Length:>0} orbs||now-s.LastOrbsAt>.15f)return list;
         foreach(var o in orbs)
         {
             if(!SoulHintPolicy.Shootable(o,now))continue;
             var action=SoulHintPolicy.ActionFor(a.Team,o.OriginTeam);
             if(action==SoulHintAction.None||action==SoulHintAction.Deny&&own<=SoulHintPolicy.DenyHealthFloor)continue;
             var band=ChooserPriority.Band(new(ChooserClass.SoulOrb,null,OwnStructureTier.None,false,false),own);
-            if(band==PriorityBand.None)continue;
+            if(!ChooserPriority.Open(ChooserScope(a.Activity),ChooserClass.SoulOrb,band,false))continue;
             float window=o.AttackableUntil is{} end?end-now:.7f;
             list.Add((o.Handle,EntityKind.SoulOrb,o.Distance,(int)band,ChooserPriority.OrbValue(window)));
             if(receipt is{Count:<10})receipt.Add(new{target=o.Handle,cls="SoulOrb",band=band.ToString(),action=action.ToString(),window});
         }
         return list;
+    }
+
+    // Boxes within 2 m (USER: "taking every box within 2 m"). Raw distance only SCHEDULES which props are offered to
+    // perception (no knowledge); a box is a candidate only once perception admits it alive with an attack kind.
+    private static int ChooserBoxTick=-1;private static CBaseEntity[] ChooserBoxScan=[];
+    private static void ChooserBoxes(Actor a,CCitadelPlayerPawn pawn,float own,List<(uint,EntityKind,float,int,float)> list,List<object>? receipt)
+    {
+        if(ChooserBoxTick!=GlobalVars.TickCount)
+        {
+            ChooserBoxTick=GlobalVars.TickCount;
+            ChooserBoxScan=Entities.ByDesignerName("citadel_breakable_prop").Concat(Entities.ByDesignerName("citadel_breakable_prop_hideout")).Where(e=>e.IsValid).ToArray();
+        }
+        var near=ChooserBoxScan.Where(e=>Vector3.Distance(pawn.Position,e.Position)<=ChooserPriority.BoxRadius+40).ToArray();
+        if(near.Length==0)return;
+        var frame=PolicyPerception.Capture(pawn,near,"soul-select"); // existing pickup consumer and quota; no new trace budget
+        foreach(var e in frame.AdmittedEntities)
+        {
+            if(e.Kind is not("Breakable" or "HeavyBox")||e.Alive!=true||e.NativeAttack is null or AttackKind.None)continue;
+            float d=Vector3.Distance(frame.Self.Position,e.Position);float v=ChooserPriority.BoxValue(d);if(v<=0)continue;
+            var band=ChooserPriority.Band(new(ChooserClass.Box,null,OwnStructureTier.None,false,false),own);
+            if(!ChooserPriority.Open(ChooserScope(a.Activity),ChooserClass.Box,band,false))continue;
+            list.Add((e.Handle,EntityKind.OtherObjective,0,(int)band,v)); // within 2 m: in reach by construction
+            if(receipt is{Count:<10})receipt.Add(new{target=e.Handle,cls=e.Kind,band=band.ToString(),distance=d,attack=e.NativeAttack.ToString()});
+        }
     }
 }

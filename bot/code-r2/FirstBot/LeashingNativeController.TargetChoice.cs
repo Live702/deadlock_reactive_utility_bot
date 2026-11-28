@@ -47,7 +47,7 @@ internal static partial class LeashingNativeController
                 return v.Value;
             }:null,
             ChooserPriorityActive?(t,e,incoming)=>ChooserBand(a,frame,t,e,incoming,activityFocus,bands):null,
-            ChooserPriorityActive?ChooserExtras(a,bands):null);
+            ChooserPriorityActive?ChooserExtras(a,pawn,bands):null);
         var choice=a.ChoicePolicy.Choose(snapshot);
         if(HeroFinisherAdmission.Enabled&&a.Activity==ActivityKind.LanePresence&&a.Trade?.HeroDecision is{} finisher)
             choice=HeroFinisherCompatibility.PromoteCommonFocus(a.Scene,snapshot,choice,finisher);

@@ -72,4 +72,23 @@ public class ChooserPriorityTests
   Assert.Equal(0,ChooserPriority.BoxValue(81));Assert.True(ChooserPriority.BoxValue(79)>0);
   Assert.Equal(0,ChooserPriority.BoxValue(float.NaN));
  }
+ [Fact] public void ActivitiesOnlyNarrow()
+ {
+  // A fight shoots heroes, not the farm that outranks hero damage in the wave.
+  Assert.False(ChooserPriority.Open(ActivityScope.Fight,ChooserClass.Trooper,PriorityBand.Farm,false));
+  Assert.False(ChooserPriority.Open(ActivityScope.Fight,ChooserClass.Trooper,PriorityBand.Farm,true)); // a trooper hitting us never pulls aim off the fight
+  Assert.True(ChooserPriority.Open(ActivityScope.Fight,ChooserClass.Hero,PriorityBand.HeroDamage,false));
+  Assert.True(ChooserPriority.Open(ActivityScope.Wave,ChooserClass.Trooper,PriorityBand.Farm,false));
+  // A camp shoots neutrals, boxes and orbs; a full-HP hero poke is closed, a confirm is open everywhere.
+  Assert.False(ChooserPriority.Open(ActivityScope.Camp,ChooserClass.Hero,PriorityBand.HeroDamage,false));
+  Assert.True(ChooserPriority.Open(ActivityScope.Camp,ChooserClass.Hero,PriorityBand.Confirm,false));
+  Assert.True(ChooserPriority.Open(ActivityScope.Camp,ChooserClass.Box,PriorityBand.Farm,false));
+  // Retreat: only attackers. Anything is closed at band None.
+  Assert.False(ChooserPriority.Open(ActivityScope.Retreat,ChooserClass.Trooper,PriorityBand.Farm,false));
+  Assert.True(ChooserPriority.Open(ActivityScope.Retreat,ChooserClass.Trooper,PriorityBand.Survive,true));
+  Assert.False(ChooserPriority.Open(ActivityScope.Wave,ChooserClass.Trooper,PriorityBand.None,true));
+  // A structure activity clears troopers and hits the gated structure.
+  Assert.True(ChooserPriority.Open(ActivityScope.Structure,ChooserClass.Structure,PriorityBand.StructureDamage,false));
+  Assert.False(ChooserPriority.Open(ActivityScope.Structure,ChooserClass.Neutral,PriorityBand.Farm,false));
+ }
 }

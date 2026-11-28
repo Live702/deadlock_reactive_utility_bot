@@ -10,6 +10,7 @@ namespace Bot.Utility;
 public enum PriorityBand : byte { None=0, HeroDamage=1, Farm=2, StructureDamage=3, DefendGuardian=4, DefendT3=5, DefendWalker=6, Confirm=7, Survive=8, BasePeel=9 }
 public enum ChooserClass : byte { Hero, Trooper, Neutral, SoulOrb, Box, Structure }
 public enum OwnStructureTier : byte { None, Guardian, T3, Walker, Base }
+public enum ActivityScope : byte { None, Wave, Fight, Camp, Structure, Defend, Objective, Retreat }
 
 // What the host knows about one candidate. Distances in Source units; null = not known (never guessed).
 public readonly record struct ChooserFacts(ChooserClass Class,float? SeenHealthFraction,OwnStructureTier ThreatensOwn,
@@ -46,6 +47,25 @@ public static class ChooserPriority
             ChooserClass.Structure=>f.StructureAdmitted?PriorityBand.StructureDamage:PriorityBand.None,
             ChooserClass.Trooper or ChooserClass.Neutral or ChooserClass.SoulOrb or ChooserClass.Box=>PriorityBand.Farm,
             _=>PriorityBand.None
+        };
+    }
+
+    // Activities only NARROW the candidate set (USER: phases only narrow the open options). Heroes in a defend band or
+    // above (defend, confirm, survive, peel) and Survive-band attackers are open in every activity that allows combat.
+    public static bool Open(ActivityScope scope,ChooserClass c,PriorityBand band,bool damagingUs)
+    {
+        if(band==PriorityBand.None)return false;
+        // Survive is produced only for attackers (Band), so "hurting us" opens a candidate only at 1/8 or in retreat.
+        if(c==ChooserClass.Hero&&band>=PriorityBand.DefendGuardian||band==PriorityBand.Survive)return true;
+        return scope switch
+        {
+            ActivityScope.Wave=>true,
+            ActivityScope.Fight=>c==ChooserClass.Hero,
+            ActivityScope.Camp=>c is ChooserClass.Neutral or ChooserClass.SoulOrb or ChooserClass.Box,
+            ActivityScope.Structure=>c is ChooserClass.Structure or ChooserClass.Trooper or ChooserClass.SoulOrb or ChooserClass.Box,
+            ActivityScope.Defend=>c is ChooserClass.Hero or ChooserClass.Trooper,
+            ActivityScope.Objective=>c is ChooserClass.Neutral or ChooserClass.Structure,
+            _=>false // Retreat / None: only the always-open set above
         };
     }
 
