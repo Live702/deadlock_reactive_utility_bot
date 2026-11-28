@@ -15,7 +15,7 @@ internal static partial class LeashingNativeController
     private sealed class TowerWindow
     {
         internal uint Target,Life;internal string? Role;internal Vector3 Stand;internal float CommittedAt,MaxUntil,ArrivedAt=float.NaN;internal int CommitTick;
-        internal int TankCount,HoldLifts;internal float TankSeconds;internal float UnobservedSince=float.NaN;internal int UnobservedGraces;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
+        internal int TankCount,HoldLifts,PokesClosed;internal float TankSeconds;internal float UnobservedSince=float.NaN;internal int UnobservedGraces;internal int? HpBefore,HpLast;internal int Hits;internal float LandedHp;
     }
     private static readonly Dictionary<uint,TowerWindow> TowerWindows=new();
     internal const float TowerWindowArrivalRadius=75;
@@ -71,7 +71,7 @@ internal static partial class LeashingNativeController
         if(!TowerWindows.Remove(a.Handle,out var w))return;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_STRUCTURE_WINDOW",new{actor=a.Handle,life=w.Life,target=w.Target,role=w.Role,commitTick=w.CommitTick,releaseTick=GlobalVars.TickCount,
             seconds=GlobalVars.CurTime-w.CommittedAt,arrivedAfter=float.IsNaN(w.ArrivedAt)?(float?)null:w.ArrivedAt-w.CommittedAt,stand=new{w.Stand.X,w.Stand.Y,w.Stand.Z},
-            tankCount=w.TankCount,tankSeconds=w.TankSeconds,unobservedGraces=w.UnobservedGraces,holdLifts=w.HoldLifts,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
+            tankCount=w.TankCount,tankSeconds=w.TankSeconds,unobservedGraces=w.UnobservedGraces,holdLifts=w.HoldLifts,pokesClosed=w.PokesClosed,hpBefore=w.HpBefore,hpAfter=w.HpLast,landedHits=w.Hits,landedHp=w.LandedHp,releaseReason=reason,
             scope="one sustained-fire window on an observed friendly-trooper tank; landed = native applied damage events from this bot (shots that dealt 0 are not observable); HP from admitted VisibleResources"});
     }
     // Called from the modifier-event hook: landed native damage from an owned actor onto its window target.
@@ -129,5 +129,24 @@ internal static partial class LeashingNativeController
         if(!TowerFireInRangeEnabled||a.Focus==0||!a.TowerFireLimits.TryGetValue(a.Focus,out var tower))return false;
         var limit=tower.Limit; // the live-resolved TowerLimitFor value, snapshotted in the think step (one source)
         return !Bot.Perception.SustainedFireGeometry.FireAdmitted(limit,World(pawn.Position),World(tower.Position));
+    }
+    // N5_WINDOW_NO_POKE (n2 GO 10:56; run 127: 8 of 20 F7 windows released AggroOnUs, and n8's switch rule says
+    // damaging an enemy hero within 600 u of a Guardian pulls its aggro for 3 s). While a tower window is open, a hero
+    // fight / gank / join on a hero within that radius of the window's tower is closed, so we do not pull the tower off
+    // the wave. A confirm (the kill-confirm chase, or a hero at <= 1/4 HP) stays open; so do defence and the safety exits.
+    internal static readonly bool WindowNoPokeEnabled=Environment.GetEnvironmentVariable("N5_WINDOW_NO_POKE")=="1";
+    private static void ApplyWindowNoPoke(Actor a)
+    {
+        if(!WindowNoPokeEnabled||!TowerWindows.TryGetValue(a.Handle,out var w)||w.Life!=a.Life||!a.Admitted.TryGetValue(w.Target,out var tower))return;
+        int closed=0;
+        for(int i=3;i<a.PhaseOptionCount;i++)
+        {
+            var o=a.Options[i];
+            if(o.Key.Kind is not(ActivityKind.FightHero or ActivityKind.Gank)||o.Key.Target==0||!o.Score.HasValue)continue;
+            if(IsConfirmFight(a,o.Key)||!a.Admitted.TryGetValue(o.Key.Target,out var hero))continue;
+            if(Bot.Utility.TowerAggroEscape.DrawsAggro(hero.Position,tower.Position))
+            {a.Options[i]=o with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};closed++;}
+        }
+        if(closed>0){w.PokesClosed+=closed;}
     }
 }

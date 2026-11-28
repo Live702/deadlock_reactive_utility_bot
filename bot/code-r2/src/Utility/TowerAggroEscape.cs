@@ -35,6 +35,9 @@ public static class TowerAggroEscape
         if(d.LengthSquared()<1)return goal; // no bearing: leave it to the escape itself
         d=Vector2.Normalize(d)*r;return new(tower.X+d.X,tower.Y+d.Y,goal.Z);
     }
+    // n8's switch rule as a geometric test: hitting a hero this close to the tower draws its aggro (one source).
+    public static bool DrawsAggro(System.Numerics.Vector3 hero,System.Numerics.Vector3 tower)
+        =>float.IsFinite(hero.X)&&float.IsFinite(tower.X)&&System.Numerics.Vector3.Distance(hero,tower)<=AggroRadius;
     // Radially out of the tower's range plus a margin; the host snaps it to the nav mesh.
     public static Vector3? ExitPoint(Vector3 self,Vector3 tower,float range)
     {
