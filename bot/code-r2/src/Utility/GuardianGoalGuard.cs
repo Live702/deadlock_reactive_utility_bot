@@ -68,7 +68,9 @@ public static class GuardianGoalGuard
                 }
                 break;
             }
-            if(SegmentDistance(self,goal,g.Position)<gr+Margin)
+            // n5 07:35 J21: only an IMMINENT crossing matters (the mover follows the nav path, not this straight line). A
+            // far Guardian whose disk a long line happens to cut must not turn a 14,000 u trip into a ring walk beside it.
+            if(sd<=gr+Margin+RouteHorizon&&SegmentDistance(self,goal,g.Position)<gr+Margin)
             {
                 float a=MathF.Atan2(oy,ox),b=MathF.Atan2(goal.Y-g.Position.Y,goal.X-g.Position.X);
                 float d=b-a;while(d>MathF.PI)d-=2*MathF.PI;while(d< -MathF.PI)d+=2*MathF.PI;
@@ -80,7 +82,7 @@ public static class GuardianGoalGuard
         }
         return new(goal,changed,which,range,before,route);
     }
-    public const float RingClearance=60,RingStepDegrees=40;
+    public const float RingClearance=60,RingStepDegrees=40,RouteHorizon=1200;
     static float SegmentDistance(WorldPoint a,WorldPoint b,WorldPoint p)
     {
         float vx=b.X-a.X,vy=b.Y-a.Y,l2=vx*vx+vy*vy;if(l2<1)return H(a,p);
