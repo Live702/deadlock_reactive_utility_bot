@@ -33,4 +33,17 @@ public class OneValueEngagementsTests
  }
  [Fact] public void UnwinnableFightIsWorthLittle()
  {var f=OneValueEngagements.Fight(300,0,.3f,None,[1f,1f,1f],8,3,.3f,10,3);Assert.True(f.Value<OneValueUnitPolicy.Wave(0,0));}
+ [Fact] public void WalkerDefenceIsZeroWithNoThreatAndRisesWithThreatAndLowHealth()
+ {
+  Assert.Equal(0,OneValueEngagements.Walker(6000,0,0,10,0).Value);
+  var one=OneValueEngagements.Walker(6000,0,4,10,0);var many=OneValueEngagements.Walker(6000,3,6,10,0);var low=OneValueEngagements.Walker(800,0,4,10,0);
+  Assert.True(many.Value>one.Value);Assert.True(low.Value>one.Value);Assert.Equal(1,low.FallProbability);
+  // A Walker that falls inside our window is worth its whole objective value per second of commitment.
+  Assert.Equal(OneValueUnitPolicy.W*3675/25,low.Value,2);
+ }
+ [Fact] public void WalkerDefenceSharedWithDefendersAndHealthPriorDisclosed()
+ {
+  var alone=OneValueEngagements.Walker(800,0,4,10,0);var shared=OneValueEngagements.Walker(800,0,4,10,1);
+  Assert.Equal(alone.Value/2,shared.Value,3);Assert.True(OneValueEngagements.Walker(null,1,0,10,0).HealthPrior);
+ }
 }

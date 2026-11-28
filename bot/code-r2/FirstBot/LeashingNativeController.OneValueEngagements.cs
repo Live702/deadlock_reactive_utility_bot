@@ -19,3 +19,17 @@ internal static partial class LeashingNativeController
             Vector3.Distance(self,point)/RoamingSpeedPrior,engagement,rate,a.HealthProfile.ThreatWeight,a.DangerProfile.IncomingMemorySeconds);
     }
 }
+internal static partial class LeashingNativeController
+{
+    // F6: the Walker's objective value x P(it falls without us), per second of travel + defence, shared among
+    // admitted allies already within 1,300 u of it. Threat counts are admitted enemies within the Walker's range.
+    private static WalkerDefenceEstimate OneValueWalker(ObservedEntity walker,ObservedEntity[] admitted,int team,Vector3 point,Vector3 self,uint selfHandle)
+    {
+        float range=MathF.Max(1300,walker.StructureRange??1300);
+        int heroes=admitted.Count(e=>e.Team!=team&&e.Alive==true&&e.Kind=="EnemyHero"&&Vector3.Distance(e.Position,walker.Position)<=range);
+        int troopers=admitted.Count(e=>e.Team!=team&&e.Alive==true&&e.Kind=="Trooper"&&Vector3.Distance(e.Position,walker.Position)<=range);
+        int defenders=admitted.Count(e=>e.Handle!=selfHandle&&e.Team==team&&e.Alive==true&&e.Kind is "AlliedHero" or "AllyHero"&&Vector3.Distance(e.Position,walker.Position)<=1300);
+        float? health=walker.Fields.HasFlag(PolicyField.VisibleResources)&&walker.VisibleHealth is int h&&h>0?h:null;
+        return OneValueEngagements.Walker(health,heroes,troopers,Vector3.Distance(self,point)/RoamingSpeedPrior,defenders);
+    }
+}
