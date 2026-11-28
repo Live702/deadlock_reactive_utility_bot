@@ -11,12 +11,14 @@ internal static partial class LeashingNativeController
     static float EnvFloat(string name,float fallback)=>float.TryParse(Environment.GetEnvironmentVariable(name),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v)?v:fallback;
     // Head chance and shot error are unauthored Valve difficulty values (n8: "UNKNOWN"); overridable without a rebuild.
     internal static readonly ValveAimProfile BAimProfile=new(ShotErrorDegrees:EnvFloat("N5_B_AIM_ERROR_DEG",3),HeadChance:EnvFloat("N5_B_AIM_HEAD",0));
+    // n2 04:24: ONE reload owner. With n7's N5_OWN_RELOAD=1 its OwnReloadPolicy presses Reload and this path only reports.
+    internal static readonly bool BAimReloadOwned=Environment.GetEnvironmentVariable("N5_OWN_RELOAD")!="1";
     private static ulong BAimReload(Actor a,CCitadelPlayerPawn pawn,bool fire,FireDenial denial,in ValveAimOutput aim)
     {
         float now=GlobalVars.CurTime;if(fire)a.BLastShot=now;
         var weapon=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.WeaponPrimary)?.Schema as Schema.CCitadel_Ability_PrimaryWeapon;
         string? why=null;
-        if(weapon!=null&&!fire&&!LeashAiGuard.Stopped)
+        if(BAimReloadOwned&&weapon!=null&&!fire&&!LeashAiGuard.Stopped)
         {
             if(a.BCapacity<=0||now>=a.BNextReceipt)
             {
@@ -31,7 +33,7 @@ internal static partial class LeashingNativeController
             a.BNextReceipt=now+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_B_AIM",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,focus=a.Focus,hero=a.BHero,phase=aim.Phase,
                 errorDeg=aim.ErrorDegrees,head=aim.Head,ready=aim.ReactionReady,aligned=aim.AimAligned,fire,denial=denial.ToString(),reload=why,
-                clip=weapon?.m_iClip,capacity=a.BCapacity,reloading=weapon?.m_bInReload,
+                reloadOwner=BAimReloadOwned?"b-aim":"own-reload",clip=weapon?.m_iClip,capacity=a.BCapacity,reloading=weapon?.m_bInReload,
                 evidence="requested input and observed native view; not hit proof"});
         }
         a.BReload=why;
