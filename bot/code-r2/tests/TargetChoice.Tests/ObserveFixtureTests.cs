@@ -1,0 +1,48 @@
+using System.Text.RegularExpressions;
+using Xunit;
+// N5_OBSERVE_FIXTURE (n2 13:44 conditions a-d): a source proof. The fixture adds the 6v6 seats with the leash
+// fixture's own native calls and NOTHING else: no ownership, no controller, no commands, no AI toggle.
+public class ObserveFixtureTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ static string Read(params string[] p)=>File.ReadAllText(Path.Combine(new[]{Root().FullName}.Concat(p).ToArray()));
+ static string Code(string s)=>Regex.Replace(string.Join("\n",s.Split('\n').Select(l=>{int c=l.IndexOf("//",StringComparison.Ordinal);return c<0?l:l[..c];})),"setup=\"[^\"]*\"|reason=\"[^\"]*\"","");
+ static string Fixture=>Code(Read("FirstBot","FirstBot.ObserveFixture.cs"));
+ [Theory]
+ [InlineData("BotOwnership.Register")][InlineData("_owned[")][InlineData("_owned.Add")][InlineData("SetAiEnabled")][InlineData("LeashingNativeController")]
+ [InlineData("ControllerHost")][InlineData("ExecuteCommand")][InlineData("Force")][InlineData("MoveTo")][InlineData("SetMoveInput")][InlineData("ApplyMovement")]
+ [InlineData("Health=")][InlineData("SetHealth")][InlineData("Gold")][InlineData("Currency")][InlineData("GiveItem")][InlineData("Teleport")][InlineData("ConVar")]
+ [InlineData("DIRECTION_COMMAND")][InlineData("Persona")]
+ public void TheFixtureMakesNoOwnershipControlOrStateWrite(string forbidden)=>Assert.DoesNotContain(forbidden,Fixture);
+ [Fact] public void ItUsesTheLeashFixturesExactNativeAddCall()
+ {
+  const string add="Bots.Add(Heroes.Inferno,seat.Team,plan.Spawn,BotDifficulty.Easy,assignLane:false)";
+  Assert.Contains(add,Code(Read("FirstBot","FirstBot.LeashingFixture.cs")));Assert.Contains(add,Fixture);
+  Assert.Single(Regex.Matches(Fixture,@"Bots\.Add\("));
+  Assert.Contains("pawn.SetBotLane((LaneColor)seat.Lane)",Fixture);
+ }
+ [Fact] public void ItUsesTheSharedSeatPlanAndThe6v6Seats()
+ {
+  Assert.Contains("PlanLeashSeats(LeashingFixture.SixVSixSeats,true,",Fixture);
+  Assert.Contains("PlanLeashSeats(LeashingFixture.Seats,LeashingFixture.M1,",Code(Read("FirstBot","FirstBot.LeashingFixture.cs")));
+  var seats=Read("FirstBot","Decision","Fixtures","LeashingFixture.cs");
+  Assert.Contains("m1Seats=[new(2,1,0),new(2,1,1),new(2,4,0),new(2,4,1),new(2,6,0),new(2,6,1),new(3,1,0),new(3,1,1),new(3,4,0),new(3,4,1),new(3,6,0),new(3,6,1)]",seats);
+  Assert.Contains("SixVSixSeats=>m1Seats",seats);
+ }
+ [Fact] public void DefaultOffAndExclusiveWithOwnedFixturesAndRefusesWithAiOff()
+ {
+  var s=Fixture;
+  Assert.Contains("Environment.GetEnvironmentVariable(\"N5_OBSERVE_FIXTURE\")==\"1\"",s);
+  foreach(var f in new[]{"N5_LEASHING_SLICE","N5_LANE_AUTOSTART","N5_PROBE_AUTOSTART"})Assert.Contains(f,s);
+  Assert.Contains("if(_owned.Count!=0)",s);Assert.Contains("if(!Bots.AiEnabled)",s);
+ }
+ [Fact] public void TheReadyPathOnlyAssignsTheLaneForObserveSeatsAndReturnsBeforeOwnedHandling()
+ {
+  var fb=Code(Read("FirstBot","FirstBot.cs"));
+  int at=fb.IndexOf("ObserveFixture.Lanes.TryGetValue(pawn.EntityHandle,out int observeLane)",StringComparison.Ordinal);Assert.True(at>0);
+  var block=fb[at..fb.IndexOf("return;",at,StringComparison.Ordinal)];
+  Assert.Contains("SetBotLane",block);Assert.DoesNotContain("_owned",block);Assert.DoesNotContain("Register",block);
+ }
+ [Fact] public void TheObserverReadsTheUnownedSeats()
+  =>Assert.Contains("BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()",Read("FirstBot","NativeBrainObserver.cs"));
+}
