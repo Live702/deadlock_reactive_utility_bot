@@ -12,8 +12,11 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool PlinthClimbEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_CLIMB")=="1";
+    // R2b (n1 07:5x, n8 07:52): dash-jump + air jump + mantle over the ~250 u plinth edge when no ramp route works.
+    // N5_PLINTH_DASH_CLIMB=1 (needs N5_PLINTH_CLIMB=1). Movement inputs only: dash (Innate1), Jump, Mantle, Forward.
+    internal static readonly bool PlinthDashClimbEnabled=PlinthClimbEnabled&&Environment.GetEnvironmentVariable("N5_PLINTH_DASH_CLIMB")=="1";
     internal const float PlinthShrineRadius=500;
-    private sealed class PlinthClimbState{internal readonly PlinthClimbPolicy Policy=new();internal uint Life;internal Vector3[] Shrines=new Vector3[8];internal int Count;internal float At=float.NegativeInfinity;internal int Climbed,Failed;}
+    private sealed class PlinthClimbState{internal readonly PlinthClimbPolicy Policy=new();internal readonly DashClimbPolicy Dash=new();internal int DashClimbed,DashFailed,DashAborted;internal uint Life;internal Vector3[] Shrines=new Vector3[8];internal int Count;internal float At=float.NegativeInfinity;internal int Climbed,Failed;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,PlinthClimbState> PlinthClimbs=new();
 
     // INSIDE the plan lease: enemy shrine positions as plain values.
@@ -34,6 +37,29 @@ internal static partial class LeashingNativeController
         bool near=false;float age=GlobalVars.CurTime-s.At;
         if(moveWanted&&age>=0&&age<=.5f)for(int i=0;i<s.Count;i++)
             if(MathF.Sqrt((goal.X-s.Shrines[i].X)*(goal.X-s.Shrines[i].X)+(goal.Y-s.Shrines[i].Y)*(goal.Y-s.Shrines[i].Y))<=PlinthShrineRadius){near=true;break;}
+        if(PlinthDashClimbEnabled)
+        {
+            var dash=s.Dash.Observe(GlobalVars.CurTime,World(pawn.Position),World(goal),near,onZipline);
+            if(dash.Started||dash.Judged)
+            {
+                if(dash.Judged){if(dash.Climbed)s.DashClimbed++;else if(dash.Aborted)s.DashAborted++;else s.DashFailed++;}
+                EvidenceJournalWorker.EnqueueDiagnostic("N5_PLINTH_DASH_CLIMB",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,evt=dash.Started?"AttemptStarted":"Judged",
+                    attempt=dash.Attempt,climbed=dash.Judged?dash.Climbed:(bool?)null,aborted=dash.Judged?dash.Aborted:(bool?)null,zBefore=dash.ZBefore,zNow=pawn.Position.Z,goalZ=goal.Z,
+                    horizontal=Vector2.Distance(new(pawn.Position.X,pawn.Position.Y),new(goal.X,goal.Y)),climbedTotal=s.DashClimbed,failedTotal=s.DashFailed,abortedTotal=s.DashAborted,
+                    scope="dash (Innate1) + dash-jump at 0.40 s + air jump at 0.93 s + Mantle held 0.95-1.25 s toward a 135-300 u plinth top after a 1.5 s stall; climbed = z within 60 u of the top at 2 s; untested (n8 margin ~28 u)"});
+            }
+            if(dash.Active)
+            {
+                climbing=true;var dd=goal-pawn.Position;
+                if(b.Viewangles is{} vv&&dd.X*dd.X+dd.Y*dd.Y>1){vv.Y=MathF.Atan2(dd.Y,dd.X)*180/MathF.PI;vv.X=0;}
+                b.Forwardmove=1;b.Leftmove=0;
+                ulong bits=0;
+                if((dash.Pressed&DashClimbPolicy.Buttons.Dash)!=0)bits|=(ulong)InputButton.Innate1;
+                if((dash.Pressed&DashClimbPolicy.Buttons.Jump)!=0)bits|=(ulong)InputButton.Jump;
+                if(((dash.Pressed|dash.Held)&DashClimbPolicy.Buttons.Mantle)!=0)bits|=MantleBit;
+                return bits;
+            }
+        }
         var act=s.Policy.Observe(GlobalVars.CurTime,World(pawn.Position),World(goal),near,onZipline);
         if(act.Started||act.Judged)
         {
