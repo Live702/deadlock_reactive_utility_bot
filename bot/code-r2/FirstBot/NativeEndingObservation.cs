@@ -8,7 +8,7 @@ internal static class NativeEndingObservation
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_ENDING_CONTENT")=="1";
     // Native: any Patron ability of class CCitadel_Ability_Tier3Boss_AoEWave in its cast delay. Unknown when none is found.
-    private static bool? PatronCurseWaveCasting(CBaseEntity patron)
+    internal static bool? PatronCurseWaveCasting(CBaseEntity patron)
     {
         var abilities=patron.As<CAI_CitadelNPC>()?.AbilityComponent;if(abilities is null)return null;bool found=false;
         foreach(var slot in new[]{EAbilitySlot.Signature1,EAbilitySlot.Signature2,EAbilitySlot.Signature3,EAbilitySlot.Signature4})

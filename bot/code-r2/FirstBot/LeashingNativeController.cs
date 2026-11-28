@@ -82,7 +82,7 @@ internal static partial class LeashingNativeController
         internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
         internal LeashMovementExecutor Executor;
         internal readonly LegacyPerceptionFacade Perception=new();
-        internal Vector2 NativeWorldMove;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
+        internal Vector2 NativeWorldMove;internal bool CurseEscapeOwned;internal int NativeAdmissionTick=-1;internal uint NativeChosen;
         internal readonly CBaseEntity[] NativeCandidate=new CBaseEntity[1];
         internal int NativeInputTick=-1,LastReselectionTick=-1;internal long NativeInputCalls;
         internal long NativeGunFired,NativeConfirmedTrooperKills;
@@ -425,6 +425,7 @@ internal static partial class LeashingNativeController
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);ExpireUtilityTarget(a);ExpireHeroIntent(a);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
+        if(CurseWaveEmergency(a,pawn,cmd))return true; // N5_CURSE_WAVE_EMERGENCY: preempts every ordinary objective
         if(LeashAiGuard.NativeAim){long perfCmd=PerfStages.Start();bool applied=ApplyNativeAim(a,pawn,cmd);PerfStages.Mark(PerfStages.Stage.Usercmd,ref perfCmd);PerfStages.UsercmdDone();return applied;}
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
