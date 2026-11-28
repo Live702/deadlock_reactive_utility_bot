@@ -69,7 +69,7 @@ internal static partial class LeashingNativeController
         var threatened=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Lane!=a.Lane&&e.Alive==true)
             .FirstOrDefault(w=>RoamingProgressionEnabled
                 // Progression (USER: detected early, before damage): an approach inside 3500 u counts, not only weapon range.
-                ?threats.Length>0&&EarlyWalkerThreatFor(a,w,threats)
+                ?threats.Length>0&&EarlyWalkerThreatFor(a,frame,w,threats)
                 :threats.Any(t=>Vector3.Distance(t.Position,w.Position)<=Math.Max(w.StructureRange??1300,1300)));
         int defenders=threatened==null?0:frame.AdmittedEntities.Count(e=>e.Kind=="AlliedHero"&&e.Team==a.Team&&e.Alive==true&&Vector3.Distance(e.Position,threatened.Position)<=1300);
         bool? otherRoaming=null;
@@ -216,7 +216,7 @@ internal static partial class LeashingNativeController
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,walker.Position)).FirstOrDefault();
             if(threat==null||walker.Lane is not{} lane||!paths.TryGetValue(lane,out var path))continue;
             bool late=Vector3.Distance(threat.Position,walker.Position)<=Math.Max(1300,walker.StructureRange??1300);
-            bool early=RoamingProgressionEnabled&&!late&&EarlyWalkerThreatFor(a,walker,[threat]);
+            bool early=RoamingProgressionEnabled&&!late&&EarlyWalkerThreatFor(a,frame,walker,frame.AdmittedEntities.Where(e=>e.Team!=a.Team&&e.Alive==true&&e.Kind is "Trooper" or "EnemyHero"));
             if(!late&&!early)continue;
             var point=path.AtProgress(MathF.Max(0,path.ProjectXY(walker.Position,a.Team).Progress-400),a.Team);point.Z=walker.Position.Z;
             Offer(RoamingOptionKind.DefendWalker,PhaseOption.DefendWalker,ActivityKind.DefendStructure,point,lane,threat.Handle,
@@ -236,8 +236,10 @@ internal static partial class LeashingNativeController
             if(RoamingProgressionEnabled)
             {
                 // Peel: a teammate near this enemy is outnumbered, and our arrival makes it at least even.
-                var ganked=nearby.FirstOrDefault(ally=>RoamingProgressionPolicy.TeammateGanked(enemies.Count(e=>Vector3.Distance(e.Position,ally.Position)<=1300),allies.Count(e=>Vector3.Distance(e.Position,ally.Position)<=1300)));
-                if(ganked!=null&&RoamingProgressionPolicy.PeelViable(enemies.Count(e=>Vector3.Distance(e.Position,ganked.Position)<=1300),allies.Count(e=>Vector3.Distance(e.Position,ganked.Position)<=1300)))
+                // n8 18:57 boundary: only enemies our heroes see or our structures sense count toward a gank.
+                var known=enemies.Where(e=>LegitimatelyKnownEnemy(e,frame,a.Team)).ToArray();
+                var ganked=known.Any(e=>e.Handle==enemy.Handle)?nearby.FirstOrDefault(ally=>RoamingProgressionPolicy.TeammateGanked(known.Count(e=>Vector3.Distance(e.Position,ally.Position)<=1300),allies.Count(e=>Vector3.Distance(e.Position,ally.Position)<=1300))):null;
+                if(ganked!=null&&RoamingProgressionPolicy.PeelViable(known.Count(e=>Vector3.Distance(e.Position,ganked.Position)<=1300),allies.Count(e=>Vector3.Distance(e.Position,ganked.Position)<=1300)))
                 {beatable=true;consideration=MapWideConsideration.PeelGankedTeammate;}
                 else if(beatable&&RoamingProgressionPolicy.TeamFight(nearby.Length,enemies.Count(e=>Vector3.Distance(e.Position,enemy.Position)<=1300)))consideration=MapWideConsideration.PeelTeamFight;
             }

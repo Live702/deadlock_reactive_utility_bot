@@ -17,6 +17,11 @@ public static class RoamingProgressionPolicy
     public const float FortyPercent=.4f;
     // USER 18:45: ONE shared reactive-utility formula. The progression only WIDENS THE CANDIDATE SET over time;
     // it adds no phase- or time-specific score terms. (Bonus, basis-scale and lane-decay terms were removed.)
+    // n8 18:57: our structures sense enemy heroes within these radii (Walker decoded 944-1200 u; the lower bound
+    // is used). Lane troopers do not reveal. Base guardian and neutral radii are not decoded: no sensing claimed.
+    public const float GuardianSenseUnits=1339,WalkerSenseUnits=944,PatronSenseUnits=3000;
+    public static bool StructureSenses(string? role,float distance)
+        =>float.IsFinite(distance)&&distance>=0&&distance<=(role switch{"guardian"=>GuardianSenseUnits,"walker"=>WalkerSenseUnits,"patron"=>PatronSenseUnits,_=>-1f});
     // Early Walker protection: an enemy unit inside this radius of our Walker, but outside its weapon range, is an
     // approach. Positions only; no damage or aggro read. 3500 u is about 89 m (developer default).
     public const float EarlyWalkerRadius=3500f;

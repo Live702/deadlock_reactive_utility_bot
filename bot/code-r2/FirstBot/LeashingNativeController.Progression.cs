@@ -54,10 +54,24 @@ internal static partial class LeashingNativeController
 }
 internal static partial class LeashingNativeController
 {
-    private static bool EarlyWalkerThreatFor(Actor a,MetaBot.Model.ObservedEntity walker,IEnumerable<MetaBot.Model.ObservedEntity> threats)
+    // n8 18:57 legitimate-information boundary (n1 relay): an enemy is team-known by OUR HERO sight, by damaging us
+    // (not readable here), or by our structure sensing it (Guardian 1339 u, Walker 944 u, Patron 3000 u). Lane
+    // troopers do NOT reveal, so an enemy admitted only through an allied trooper's sight is excluded unless one of
+    // our structures would sense it at that position. Base guardian/neutral radii are not decoded, so not used.
+    private static bool LegitimatelyKnownEnemy(MetaBot.Model.ObservedEntity e,MetaBot.Model.PolicyFrame frame,int team)
+    {
+        if(e.Observer is{} o&&CBaseEntity.FromHandle(o) is{IsValid:true} observer&&observer.TeamNum==team&&observer.Is<CCitadelPlayerPawn>())return true;
+        foreach(var s in frame.AdmittedEntities)
+        {
+            if(s.Kind!="Structure"||s.Team!=team||s.Alive!=true)continue;
+            if(RoamingProgressionPolicy.StructureSenses(s.StructureRole,System.Numerics.Vector3.Distance(s.Position,e.Position)))return true;
+        }
+        return false;
+    }
+    private static bool EarlyWalkerThreatFor(Actor a,MetaBot.Model.PolicyFrame frame,MetaBot.Model.ObservedEntity walker,IEnumerable<MetaBot.Model.ObservedEntity> threats)
     {
         float nearest=float.PositiveInfinity;
-        foreach(var t in threats)nearest=MathF.Min(nearest,System.Numerics.Vector3.Distance(t.Position,walker.Position));
+        foreach(var t in threats.Where(t=>LegitimatelyKnownEnemy(t,frame,a.Team)))nearest=MathF.Min(nearest,System.Numerics.Vector3.Distance(t.Position,walker.Position));
         if(!float.IsFinite(nearest))return false;
         return RoamingProgressionPolicy.EarlyWalkerThreat(nearest,walker.StructureRange??1300,WalkerApproaching(a,walker.Handle,nearest));
     }

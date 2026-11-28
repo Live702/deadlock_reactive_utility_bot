@@ -57,6 +57,13 @@ public class RoamingProgressionTests
   Assert.False(RoamingProgressionPolicy.EarlyWalkerThreat(3600,1300,approaching:true));
   Assert.False(RoamingProgressionPolicy.EarlyWalkerThreat(null,1300,true));Assert.False(RoamingProgressionPolicy.EarlyWalkerThreat(float.NaN,1300,true));
  }
+ [Fact] public void StructureSensingFollowsN8Boundary()
+ {
+  Assert.True(RoamingProgressionPolicy.StructureSenses("walker",900));Assert.False(RoamingProgressionPolicy.StructureSenses("walker",1000));
+  Assert.True(RoamingProgressionPolicy.StructureSenses("guardian",1339));Assert.True(RoamingProgressionPolicy.StructureSenses("patron",2999));
+  Assert.False(RoamingProgressionPolicy.StructureSenses("barrack",10));Assert.False(RoamingProgressionPolicy.StructureSenses(null,10)); // radius not decoded
+  Assert.False(RoamingProgressionPolicy.StructureSenses("walker",float.NaN));
+ }
  static PhaseGateObservation Obs(double clock,bool promoted)
  {
   var stamp=new EvidenceStamp(new(new(new(64),new(1),default),new(100000),new(1)),EvidenceSource.SelfSeen,new(new(1),new(1),new(1)));
