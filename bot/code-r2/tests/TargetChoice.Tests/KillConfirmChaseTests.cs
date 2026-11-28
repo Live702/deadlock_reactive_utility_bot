@@ -41,4 +41,15 @@ public class KillConfirmChaseTests
   Assert.False(KillConfirmChase.Begins(new(7,unseen,new(0,0,0),100,.1f)));      // an unseen HP never begins one
   var c=new KillConfirmChase();c.Step(1,1,.9f,false,new[]{new KillConfirmSighting(7,e,new(0,0,0),100,.25f)});Assert.True(c.Active);
  }
+ // n2 (2b) N5_CHASE_TEAM_SIGHT: a team-seen recall keeps the chase from its OWN observation time.
+ [Fact] public void TeamSeenRecallKeepsTheChaseFromItsObservationTime()
+ {
+  var c=new KillConfirmChase();c.Step(1,1,.9f,false,new[]{S(7,100)});Assert.True(c.Active);
+  var recall=S(7,100) with{EvidenceAt=2.0};                                                    // seen by the team at 2.0
+  Assert.Equal(KillConfirmEnd.None,c.Step(3.0,1,.9f,false,new[]{recall}));Assert.True(c.Active);
+  Assert.Equal(KillConfirmEnd.None,c.Step(3.4,1,.9f,false,new[]{recall}));                    // 2.0 + 1.5 = 3.5: still kept
+  Assert.Equal(KillConfirmEnd.TargetLost,c.Step(3.6,1,.9f,false,new[]{recall}));              // the same old recall cannot extend it
+  var d=new KillConfirmChase();d.Step(1,1,.9f,false,new[]{S(7,100)});
+  Assert.Equal(KillConfirmEnd.None,d.Step(5,1,.9f,false,new[]{S(7,100) with{EvidenceAt=4.9}}));// a fresh team sighting keeps it
+ }
 }

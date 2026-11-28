@@ -10,7 +10,8 @@ namespace Bot.Utility;
 //  Keep:   the last SEEN position and HP (never an unseen HP); the target may be out of sight for LostSeconds.
 //  End:    Killed (public death), TargetLost, OwnHealthFloor or ValueAtOrBelowZero (danger abort), NewLife.
 public enum KillConfirmEnd { None, Killed, TargetLost, OwnHealthFloor, ValueAtOrBelowZero, NewLife }
-public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEstimate Estimate,WorldPoint Position,float Distance,float? SeenHealthFraction=null);
+// EvidenceAt: when this sighting was actually observed (own, ally or native team reveal). null = now.
+public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEstimate Estimate,WorldPoint Position,float Distance,float? SeenHealthFraction=null,double? EvidenceAt=null);
 public sealed class KillConfirmChase
 {
     public const double LostSeconds=1.5;          // developer prior: a short break of sight around a corner
@@ -43,7 +44,14 @@ public sealed class KillConfirmChase
             else
             {
                 bool found=false;
-                foreach(var s in seen)if(s.Handle==Target){LastSeenAt=now;LastPosition=s.Position;LastEstimate=s.Estimate;found=true;break;}
+                // N5_CHASE_TEAM_SIGHT: a team-seen (ally LOS / native reveal memory) sighting keeps the chase from ITS observation
+                // time, so an older recall can only extend it to that time + LostSeconds, never to now + LostSeconds.
+                foreach(var s in seen)if(s.Handle==Target)
+                {
+                    double at=s.EvidenceAt is{} t&&double.IsFinite(t)&&t<=now?t:now;
+                    if(at>=LastSeenAt){LastSeenAt=at;LastPosition=s.Position;LastEstimate=s.Estimate;}
+                    found=now-LastSeenAt<=LostSeconds;break;
+                }
                 if(!found&&!(now-LastSeenAt<=LostSeconds))end=KillConfirmEnd.TargetLost;
             }
             if(end!=KillConfirmEnd.None)Stop(end);
