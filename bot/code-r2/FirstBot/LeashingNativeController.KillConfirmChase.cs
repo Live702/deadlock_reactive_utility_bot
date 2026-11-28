@@ -86,8 +86,8 @@ internal static partial class LeashingNativeController
             if(e.Kind=="Structure"&&e.Team==enemy&&e.Alive==true&&e.Fields.HasFlag(PolicyField.Position)&&e.StructureRole is "guardian" or "walker" or "barrack")
             {float d=Vector3.Distance(e.Position,last);if(d<bd){bd=d;tower=e.Position;}}
         var (px,py)=PatronPitVolume.Centre(enemy);var basePt=new Vector3(px,py,last.Z);
-        // Phase A: the last-seen point itself until we are near it; phase B: the retreat line.
-        if(Vector3.Distance(self,last)>150)return (last,null,"A:LastSeen");
+        // n2 10:46 (run 127: 124 phase-A offers vs 4 phase-B): no 150 u gate. The advancing retreat-line point IS the
+        // last-seen point at 0 s unseen and moves at hero speed from there, so the bot never chases a stale point.
         var (p,atEnd,line)=KillConfirmChase.PursuitPoint(last,chase.LastHeading,tower,basePt,unseen);
         string why=line==1?"B:BaseLine":line==0?"B:TowerLine":"B:NoLine";
         // Cap: untanked tower edge (never inside: USER's rule).
