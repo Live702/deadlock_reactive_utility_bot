@@ -109,13 +109,13 @@ public class ValveObjectiveTests
  [Fact]public void DefendBaseClaimsForTheNearestLiveEnemyInside2000u2D()
  {
   ValveUnit[] e=[new(1,new(1900,0,0),true),new(2,new(1500,0,900),true),new(3,new(500,0,0),false),new(4,new(2100,0,0),true)];
-  var c=ValveObjectives.DefendBase(Base,e,300,new Fixed(0),new Ok());
+  var c=ValveObjectives.DefendBase(Base,e,new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),new Fixed(0),new Ok());
   Assert.True(c.Claims);Assert.Equal(2ul,c.Subject);                     // dead #3 ignored; 2-D: #2 at 1500
-  Assert.Equal(1800,c.Target!.Value.X,2);                                  // angle 0 at the supplied radius 300 (SafeSpot r 0)
+  Assert.Equal(1500+ValveDefendDispatcher.EngageRadius,c.Target!.Value.X,2);  // angle 0 at enemy_hero_engage_distance 394 u (SafeSpot r 0)
  }
  [Fact]public void DefendBaseIsQuietWhenNoEnemyIsInside2000u()
  {
-  Assert.False(ValveObjectives.DefendBase(Base,[new(1,new(2000,0,0),true)],300,new Fixed(0),new Ok()).Claims);   // strictly less than 2000
+  Assert.False(ValveObjectives.DefendBase(Base,[new(1,new(2000,0,0),true)],new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),new Fixed(0),new Ok()).Claims);   // strictly less than 2000
  }
  [Fact]public void ZiplineFromBaseNeedsBaseHealthyNoNearEnemyAndAReachableNode()
  {

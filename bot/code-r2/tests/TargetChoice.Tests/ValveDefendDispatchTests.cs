@@ -57,4 +57,31 @@ public class ValveDefendDispatchTests
   Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("DefendBase.responders")&&t.Replica==ValveInfo.OwnTeam);
   Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("DefendBase.threatCount")&&t.Valve==ValveInfo.Omniscient&&t.Replica==ValveInfo.TeamSight);
  }
+ [Fact] public void TheDefaultReadingIsTheLiteralKPlus1()
+ {
+  Assert.Equal(new[]{1,2},Enumerable.Range(1,6).Where(i=>ValveDefendDispatcher.Dispatch(B,Threats(1),Heroes,(ulong)i,new Fixed(0),p=>p).Defends).ToArray());
+  Assert.Equal(ValveDispatchReading.LiteralZeroBasedIndexLeK,new ValveDefendResponders(Heroes,1).Reading);
+ }
+ // n2 14:06: one threat with three allies -> exactly 2 defenders (literal default) or 1 (KNearest), through the CLAIM.
+ sealed class Ok:IValveSpotTests{public bool IsSafe(Vector3 p,float r)=>true;public bool Reachable(Vector3 p)=>true;}
+ static int Claimers(ValveDispatchReading r)
+ {
+  var three=Heroes.Take(3).ToArray();ValveUnit[] e=[new(77,V(0,1000),true)];
+  return three.Count(h=>ValveObjectives.DefendBase(B,e,new ValveDefendResponders(three,h.Id,r),new Fixed(0),new Ok()).Claims);
+ }
+ [Fact] public void OneThreatThreeAlliesTheClaimGoesToExactly2LiteralOr1KNearest()
+ {Assert.Equal(2,Claimers(ValveDispatchReading.LiteralZeroBasedIndexLeK));Assert.Equal(1,Claimers(ValveDispatchReading.KNearest));}
+ [Fact] public void UndispatchedBotsDoNotClaimAndSayWhy()
+ {
+  var three=Heroes.Take(3).ToArray();ValveUnit[] e=[new(77,V(0,1000),true)];
+  var c=ValveObjectives.DefendBase(B,e,new ValveDefendResponders(three,3),new Fixed(0),new Ok());
+  Assert.False(c.Claims);Assert.Equal("NotDispatched:NotAmongNearestK",c.Reason);
+  var y=ValveObjectives.DefendBase(B,e,new ValveDefendResponders(three,1),new Fixed(0),new Ok());Assert.Equal(77ul,y.Subject);
+ }
+ [Fact] public void FairHpLossBranchIsDispatchedAsOneThreat()
+ {
+  var three=Heroes.Take(3).ToArray();
+  int n=three.Count(h=>ValveObjectives.DefendBaseFair(B,[],V(800,0),new ValveDefendResponders(three,h.Id),new Fixed(0),new Ok()).Claims);
+  Assert.Equal(2,n);                                                       // k = 1, literal reading -> 2
+ }
 }
