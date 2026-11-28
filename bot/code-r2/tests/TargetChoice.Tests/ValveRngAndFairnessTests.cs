@@ -1,0 +1,36 @@
+using System.Numerics;
+using Bot.Utility.ValveReplica;
+using Xunit;
+// n2 13:13: RNG per bot per subsystem; DEFEND_BASE fair tag and fair substitute.
+public class ValveRngAndFairnessTests
+{
+ sealed class Ok:IValveSpotTests{public bool IsSafe(Vector3 p,float r)=>true;public bool Reachable(Vector3 p)=>true;}
+ static float[] Draw(IValveRandom r,int n)=>Enumerable.Range(0,n).Select(_=>r.Float(0,1)).ToArray();
+ [Fact] public void StreamsAreDeterministicAndIndependent()
+ {
+  var a=new ValveRngStreams(42);var b=new ValveRngStreams(42);
+  var laneA=Draw(a.For(7,ValveSubsystem.Lane),5);
+  Draw(b.For(7,ValveSubsystem.Aim),100);                                     // heavy aim use on b
+  Assert.Equal(laneA,Draw(b.For(7,ValveSubsystem.Lane),5));                  // lane draws unchanged
+  Assert.Same(a.For(7,ValveSubsystem.Lane),a.For(7,ValveSubsystem.Lane));
+  Assert.NotEqual(ValveRngStreams.Seed(42,7,ValveSubsystem.Lane),ValveRngStreams.Seed(42,8,ValveSubsystem.Lane));
+  Assert.NotEqual(ValveRngStreams.Seed(42,7,ValveSubsystem.Lane),ValveRngStreams.Seed(42,7,ValveSubsystem.Aim));
+  Assert.NotEqual(ValveRngStreams.Seed(42,7,ValveSubsystem.Lane),ValveRngStreams.Seed(43,7,ValveSubsystem.Lane));
+  Assert.Equal(ValveRngStreams.Seed(42,7,ValveSubsystem.Lane),ValveRngStreams.Seed(42,7,ValveSubsystem.Lane));
+ }
+ [Fact] public void DefendBaseIsTaggedOmniscientAndTheSubstituteFair()
+ {
+  Assert.Equal(ValveInformation.Omniscient,ValveObjectives.DefendBaseInformation);
+  Assert.Equal(ValveInformation.Fair,ValveObjectives.DefendBaseFairInformation);
+ }
+ [Fact] public void FairDefendBaseUsesAdmittedEnemiesThenOwnHpLoss()
+ {
+  var rng=new ValveRandom(1);var home=Vector3.Zero;
+  var seen=ValveObjectives.DefendBaseFair(home,[new ValveUnit(5,new(1500,0,0),true)],null,100,rng,new Ok());
+  Assert.True(seen.Claims);Assert.Equal(5ul,seen.Subject);Assert.Equal("Fair:AdmittedEnemyWithin2000OfBase",seen.Reason);
+  var hp=ValveObjectives.DefendBaseFair(home,[new ValveUnit(5,new(2500,0,0),true)],new Vector3(800,0,0),100,rng,new Ok());
+  Assert.True(hp.Claims);Assert.Null(hp.Subject);Assert.Equal("Fair:OwnStructureHpLoss",hp.Reason);
+  Assert.True(Vector3.Distance(hp.Target!.Value,new(800,0,0))<=240);       // within the 236 u safe-spot radius
+  Assert.False(ValveObjectives.DefendBaseFair(home,[],null,100,rng,new Ok()).Claims);
+ }
+}

@@ -11,6 +11,8 @@ public static class ValveObjectiveData
     public static float ZiplineFromBaseEnemyUnits=>ZiplineFromBaseEnemyMetres*ValveLaneData.MetresToUnits;   // ~1181 u
 }
 public readonly record struct ValveUnit(ulong Id,Vector3 Position,bool Alive);
+// Information tag (n1 ruling via n2 13:13): which replica rules read more than a fair player could know.
+public enum ValveInformation { Fair, Omniscient }
 public readonly record struct ValveClaim(bool Claims,Vector3? Target,ulong? Subject,string Reason)
 {
     public static ValveClaim No(string why)=>new(false,null,null,why);
@@ -31,6 +33,20 @@ public static class ValveObjectives
         var t=enemies[best];float a=rng.Float(0,360)*MathF.PI/180;
         var s=new Vector3(t.Position.X+MathF.Cos(a)*aroundRadius,t.Position.Y+MathF.Sin(a)*aroundRadius,t.Position.Z);
         return new(true,ValveSafeSpot.Pick(s,rng,tests).Point,t.Id,"EnemyWithin2000OfBase");
+    }
+
+    // DEFEND_BASE as Valve reads it: ANY live enemy unit near our base, seen or not. Tagged OMNISCIENT.
+    public const ValveInformation DefendBaseInformation=ValveInformation.Omniscient;
+    // The FAIR substitute (n2 13:13): only enemies ADMITTED by team sight, plus our own structures' HP loss (the
+    // BASE_UNDER_ATTACK HUD fact). With an admitted enemy within 2000 u it is Valve's rule on admitted units; else, when
+    // an own base structure is losing HP, the target is that structure through SafeSpot (no enemy position invented).
+    public const ValveInformation DefendBaseFairInformation=ValveInformation.Fair;
+    public static ValveClaim DefendBaseFair(Vector3 ownBase,ReadOnlySpan<ValveUnit> admittedEnemies,Vector3? attackedOwnStructure,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
+    {
+        var seen=DefendBase(ownBase,admittedEnemies,aroundRadius,rng,tests);
+        if(seen.Claims)return seen with{Reason="Fair:AdmittedEnemyWithin2000OfBase"};
+        if(attackedOwnStructure is{} p)return new(true,ValveSafeSpot.Pick(p,rng,tests).Point,null,"Fair:OwnStructureHpLoss");
+        return ValveClaim.No("Fair:NoAdmittedEnemyNoHpLoss");
     }
 
     // Step 12 USE_ZIPLINE_FROM_BASE (0x81e3f0, entry decoded): in IN_FRIENDLY_BASE (state 54), not ShouldRetreat, no live

@@ -14,9 +14,11 @@ Namespace `Bot.Utility.ValveReplica`, folder `src/Utility/ValveReplica/`. Docs i
 | ValveGun.cs | n4 | gun gate, reload |
 | ValveShopAndAbilities.cs | n4 | spec 6: shop stagger/filter/choice (LOG ONLY, no buy) and the ability chooser (slot only; the host casts via the existing usercmd path) |
 | ValveScheduler.cs, ValveScheduleLadder.cs | n6 | CAI scheduling loop, SelectSchedule ladder (consumes ValveSchedules) |
-| ValveRetreat.cs (to come) | n6 | retreat trigger |
+| ValveRetreat.cs | n6 | retreat trigger and chooser (spec 2, corrected 13:02: no hold) |
 | ValveMovement.cs | n7 | movement executor (moved from src/Utility/Replica, namespace Bot.Replica) |
-| ValvePushLane.cs (to come) | n7 or n4, by agreement | PUSH_LANE stand (spec 3) |
+| ValvePushLane.cs | n7 | PUSH_LANE stand, safe spot, lane goal (spec 3) |
+| ValveObjectives.cs | n7 | objective step bodies (spec 4); DEFEND_BASE tagged Omniscient, DefendBaseFair = the Fair substitute (n4) |
+| ValveRngStreams.cs | n4 | one IValveRandom per bot per subsystem, seeded from (match, bot, subsystem) |
 
 New code goes in this folder and namespace; add a row here.
 
