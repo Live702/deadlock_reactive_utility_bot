@@ -39,7 +39,7 @@ public class BaseAssaultTests
  {
   var dodge=BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F(curse:true));
   Assert.Equal(reason,dodge.Reason);Assert.False(dodge.RequestFire);Assert.Equal(BaseAssaultPolicy.CurseExitDistance,dodge.Destination.X,1);
-  Assert.True(dodge.Score>C(kind).Score);
+  Assert.True(dodge.Score<=C(kind).Score);Assert.Equal(C(kind).Score-BaseAssaultPolicy.SharedTravelCost(BaseAssaultPolicy.CurseExitDistance-100),dodge.Score,3); // shared travel term, no flat bonus
   Assert.True(BaseAssaultPolicy.Apply(C(kind),O(kind),Near,F()).RequestFire);
  }
  // H9 (n8 20:06): the backdoor is 65% damage mitigation, not a block: fire is kept, value drops.
@@ -115,5 +115,17 @@ public class EndingWaveEscortTests
  {
   Assert.Equal(RoamingPolicy.SharedScore(7.5f,1,20,.1f,.9f),BaseAssaultPolicy.EscortScore(7.5f,20,.1f,.9f),4);
   Assert.True(BaseAssaultPolicy.EscortScore(7.5f,5,0,1)>BaseAssaultPolicy.EscortScore(7.5f,40,0,1));
+ }
+}
+public class SharedTravelCostTests
+{
+ [Fact] public void TravelCostIsTheSharedFormulasTravelTerm()
+ {Assert.Equal(0,BaseAssaultPolicy.SharedTravelCost(0),4);Assert.Equal(MathF.Log(1+600f/280)*.65f,BaseAssaultPolicy.SharedTravelCost(600),4);}
+ [Fact] public void DefenderFocusCarriesThePatronValueWithoutABonus()
+ {
+  var c=new EndingCandidate(true,EndingObjectiveKind.PatronPit,EndingAction.Attack,new(new(9),new(1),new(1)),new(0,0,0),default,true,7,"attack",false,0,0,0);
+  var o=new EndingObjective(new(new(9),new(1),new(1)),3,EndingObjectiveKind.PatronPit,new(0,0,0),true,true,true,true,false,true,1000);
+  var f=new BaseAssaultFacts(0,2,false,2,new(true,new(new(77),new(1),new(1))),true){FriendlyTroopers=[new(200,0,0)]};
+  Assert.Equal(7,BaseAssaultPolicy.Apply(c,o,new(100,0,0),f).Score,4);
  }
 }
