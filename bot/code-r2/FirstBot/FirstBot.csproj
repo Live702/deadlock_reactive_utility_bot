@@ -31,4 +31,14 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-<ItemGroup><ProjectReference Include="../src/Host/Host.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../src/Utility/Utility.csproj"/></ItemGroup></Project>
+<ItemGroup><ProjectReference Include="../src/Host/Host.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../src/Perception/Perception.csproj"/></ItemGroup><ItemGroup><ProjectReference Include="../src/Utility/Utility.csproj"/></ItemGroup><Target Name="N5BuildTip" BeforeTargets="CoreGenerateAssemblyInfo" Condition="'$(GenerateAssemblyInfo)'!='false'">
+  <!-- N5_CONFIG_RECEIPT: the source tip this DLL was built from, logged at plugin load. Override with -p:N5BuildTip=<sha>. -->
+  <Exec Condition="'$(N5BuildTip)'==''" Command="git rev-parse HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)"><Output TaskParameter="ConsoleOutput" PropertyName="N5BuildTip"/></Exec>
+  <Exec Command="git status --porcelain --untracked-files=no" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)"><Output TaskParameter="ConsoleOutput" PropertyName="N5BuildDirtyLines"/></Exec>
+  <PropertyGroup><N5BuildTip Condition="'$(N5BuildTip)'==''">unknown</N5BuildTip><N5BuildDirty>false</N5BuildDirty><N5BuildDirty Condition="'$(N5BuildDirtyLines)'!=''">true</N5BuildDirty></PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>N5BuildTip</_Parameter1><_Parameter2>$(N5BuildTip)</_Parameter2></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute"><_Parameter1>N5BuildDirty</_Parameter1><_Parameter2>$(N5BuildDirty)</_Parameter2></AssemblyAttribute>
+  </ItemGroup>
+</Target>
+</Project>
