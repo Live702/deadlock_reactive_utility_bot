@@ -12,25 +12,39 @@ using System.Numerics;
 internal static partial class LeashingNativeController
 {
     internal static readonly bool GuardianGoalGuardEnabled=Environment.GetEnvironmentVariable("N5_GUARDIAN_GOAL_GUARD")=="1";
-    private sealed class GuardianGoalGuardState{internal float Next;internal int Guarded,Checked,RangeUnknown;internal string? LastActivity;}
+    private sealed class GuardianGoalGuardState{internal float Next;internal int Guarded,Checked,RangeUnknown;internal string? LastActivity;
+        internal GuardianGoalGuard.Guardian[] Facts=new GuardianGoalGuard.Guardian[8];internal int Count;internal float FactsAt=float.NegativeInfinity;internal uint FactsLife;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,GuardianGoalGuardState> GuardianGoalGuards=new();
-    [ThreadStatic] private static GuardianGoalGuard.Guardian[]? guardianScratch;
+    // Facts older than this are not used (the plan refreshes them every plan frame).
+    internal const float GuardianGoalFactsMaximumAge=.5f;
 
-    private static void OwnGuardianGoalGuard(Actor a,CCitadelPlayerPawn pawn,bool moveWanted,ref Vector3 move)
+    // INSIDE the plan lease (called beside PrepareGuardianStand): snapshot the admitted Guardian facts into plain
+    // values. The usercmd path must never read ObservedEntity fields after the lease (run 112/113 flood fix).
+    private static void CaptureGuardianGoalFacts(Actor a)
     {
-        if(!GuardianGoalGuardEnabled||!moveWanted||!PositionEstimate.Finite(move))return;
-        var s=GuardianGoalGuards.GetValue(a,_=>new());s.Checked++;
-        var buffer=guardianScratch??=new GuardianGoalGuard.Guardian[8];int n=0;
+        if(!GuardianGoalGuardEnabled)return;
+        var s=GuardianGoalGuards.GetValue(a,_=>new());int n=0;
         foreach(var e in a.Admitted.Values)
         {
-            if(e.Kind!="Structure"||e.Team==a.Team||e.Alive!=true||!e.Fields.HasFlag(PolicyField.StructureIdentity)||e.StructureRole!="guardian"||n>=buffer.Length)continue;
+            if(e.Kind!="Structure"||e.Team==a.Team||e.Alive!=true||!e.Fields.HasFlag(PolicyField.StructureIdentity)||e.StructureRole!="guardian"||n>=s.Facts.Length)continue;
             float? range=e.Fields.HasFlag(PolicyField.StructureRange)?e.StructureRange:null;
             if(range is null)s.RangeUnknown++;
             bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
+            var gp=e.Position;
             if(!tanked&&range is{} r)foreach(var t in a.Admitted.Values)
-                if(t.Kind=="Trooper"&&t.Team==a.Team&&t.Alive==true&&Vector3.Distance(new(t.Position.X,t.Position.Y,0),new(e.Position.X,e.Position.Y,0))<=r){tanked=true;break;}
-            buffer[n++]=new(e.Handle,World(e.Position),range,tanked);
+                if(t.Kind=="Trooper"&&t.Team==a.Team&&t.Alive==true&&MathF.Sqrt((t.Position.X-gp.X)*(t.Position.X-gp.X)+(t.Position.Y-gp.Y)*(t.Position.Y-gp.Y))<=r){tanked=true;break;}
+            s.Facts[n++]=new(e.Handle,World(gp),range,tanked);
         }
+        s.Count=n;s.FactsAt=GlobalVars.CurTime;s.FactsLife=a.Life;
+    }
+
+    // usercmd path: plain snapshot values only.
+    private static void OwnGuardianGoalGuard(Actor a,CCitadelPlayerPawn pawn,bool moveWanted,ref Vector3 move)
+    {
+        if(!GuardianGoalGuardEnabled||!moveWanted||!PositionEstimate.Finite(move)||!GuardianGoalGuards.TryGetValue(a,out var s))return;
+        float age=GlobalVars.CurTime-s.FactsAt;
+        if(s.FactsLife!=a.Life||!(age>=0&&age<=GuardianGoalFactsMaximumAge))return;
+        s.Checked++;int n=s.Count;var buffer=s.Facts;
         if(n==0)return;
         var guards=buffer.AsSpan(0,n);
         var result=GuardianGoalGuard.Apply(World(move),World(pawn.Position),guards);

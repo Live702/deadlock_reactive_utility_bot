@@ -50,6 +50,16 @@ public class GuardianGoalGuardTests
   while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
  }
+ [Fact]public void TheUsercmdPathReadsOnlyTheInLeaseSnapshot()
+ {
+  // Run 112/113: reading a.Admitted from the usercmd path raised millions of read-after-completed-lease violations.
+  string s=Source("LeashingNativeController.GuardianGoalGuard.cs"),host=Source("LeashingNativeController.cs");
+  int use=s.IndexOf("private static void OwnGuardianGoalGuard(",StringComparison.Ordinal);Assert.True(use>0);
+  Assert.DoesNotContain("Admitted",s[use..]);
+  Assert.Contains("CaptureGuardianGoalFacts(a);",host);
+  Assert.True(host.IndexOf("PrepareGuardianStand(a,pawn);",StringComparison.Ordinal)<host.IndexOf("CaptureGuardianGoalFacts(a);",StringComparison.Ordinal));
+  Assert.Contains("age<=GuardianGoalFactsMaximumAge",s);
+ }
  [Fact]public void FlaggedOnTheAiOffMoverGoalBeforeUnstickAndMoveTo()
  {
   string s=Source("LeashingNativeController.GuardianGoalGuard.cs"),host=Source("LeashingNativeController.cs");
