@@ -51,8 +51,7 @@ internal static partial class LeashingNativeController
     private static void OwnGuardianGoalGuard(Actor a,CCitadelPlayerPawn pawn,bool moveWanted,ref Vector3 move)
     {
         if(!GuardianGoalGuardEnabled||!moveWanted||!PositionEstimate.Finite(move)||!GuardianGoalGuards.TryGetValue(a,out var s))return;
-        // n5 07:35 J21: ENDING-phase structure attacks are exempt (Amber's base and plinth goals were fenced 1,359 times).
-        if(a.PhaseDecision?.Phase==GamePhase.ENDING&&a.Activity is ActivityKind.PressureStructure or ActivityKind.BaseAttack)return;
+        // n2 07:4x: no blanket ENDING exemption; the J21 fence is fixed by the imminent-only route rule.
         float age=GlobalVars.CurTime-s.FactsAt;
         if(s.FactsLife!=a.Life||!(age>=0&&age<=GuardianGoalFactsMaximumAge))return;
         s.Checked++;int n=s.Count;var buffer=s.Facts;
