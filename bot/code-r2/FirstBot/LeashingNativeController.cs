@@ -364,6 +364,7 @@ internal static partial class LeashingNativeController
         {a.Focus=executionKey.Target;a.LastFace=PositionEstimate.From(look.Position,SourceId.Admission);a.TargetAt=frame.Time;}
         else{a.Focus=0;a.LastFace=default;}
         int index=a.Activity==ActivityKind.PressureStructure?1:a.Activity==ActivityKind.RetreatHeal?2:0;
+        if(EscapeRealStandEnabled&&index==2)a.Scene.RetreatPoint=EnsureEscapeMoves(a,pawn,a.Scene.RetreatPoint); // executed point only
         ApplyCommonSelectedGoal(a,index);
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],executionKey,Context(a),Channel.None);a.Decision++;
@@ -427,7 +428,8 @@ internal static partial class LeashingNativeController
         }
         var choice=PositionalScorer.Choose(scoring,a.PositionTrace.AsSpan(0,count),weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
         if(RetreatStructureSafeEnabled&&purpose==2)choice=EnsureRetreatStructureSafe(a,pawn,choice);
-        if(EscapeRealStandEnabled&&purpose==2)choice=EnsureEscapeMoves(a,pawn,choice);
+        // N5_ESCAPE_REAL_STAND is applied AFTER selection (Plan), never to the point Escape is scored at: a synthetic step
+        // must not raise Escape's threat-avoided credit (run 109: Escape 20.5% -> 37% of LANING).
         ObserveGuardianStandChoice(a,purpose,choice);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
