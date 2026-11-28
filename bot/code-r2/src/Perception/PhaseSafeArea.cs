@@ -10,6 +10,20 @@ public sealed record PhaseSafeAreaInput(float? BehindWaveUnits,float? NearbyAlly
 public static class PhaseSafeArea
 {
     public const string NoCoverUnknown="NoCoverNoEnemyUnknown";
+    // (b) UNSEEN by native decay (n2 22:11). Evidence is fresh for the native reveal (citadel_default_reveal_duration
+    // 0.25 s, n8 21:43); after that a hero is a BELIEF that it may arrive: distance <= reach + age x speed, where
+    // reach = citadel_fow_player_range 2500 (sourced; the enemy's own sight reach, not our weapon range) and speed =
+    // 400 u/s (the existing developer prior). CAPPED: after 10 s (disclosed prior) the hero stops counting near any
+    // stand, so the radius never exceeds 2500 + 10 x 400 = 6500 u. Replaces the uncapped a.Range + age x 400.
+    public const float FreshSeconds=.25f,EnemyReachUnits=2500f,HeroSpeedUnitsPerSecond=400f,BeliefCapSeconds=10f;
+    public static float BeliefRadius(float ageSeconds)=>EnemyReachUnits+Math.Clamp(ageSeconds,0,BeliefCapSeconds)*HeroSpeedUnitsPerSecond;
+    public static bool UnseenBelief(float? evidenceAt,float now,float distance)
+    {
+        if(evidenceAt is not{} at||!float.IsFinite(at)||!float.IsFinite(now)||!float.IsFinite(distance)||distance<0)return false;
+        float age=now-at;
+        if(age<0||age<=FreshSeconds||age>BeliefCapSeconds)return false; // fresh = seen (not unseen); stale past the cap = gone
+        return distance<=BeliefRadius(age);
+    }
     public static PhaseSafetyAssessment Assess(PhaseSafeAreaInput x)
     {
         float farm=x.EnemyFarmLead is{} f&&float.IsFinite(f)?Math.Clamp(f,0,3)*100:50;
