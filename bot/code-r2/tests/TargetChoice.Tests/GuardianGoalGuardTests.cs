@@ -159,10 +159,10 @@ public class GuardianGuardJ21Tests
   var g=new Bot.Utility.GuardianGoalGuard.Guardian(1,new(0,-1792,0),1300,false);
   Assert.True(Bot.Utility.GuardianGoalGuard.Apply(new(-87,1041,0),new(1500,-2600,0),[g]).Changed);   // 1,704 u away: imminent
  }
- [Fact]public void EndingStructureAttacksAreExemptAndOnlyLaneGuardiansAreGuarded()
+ [Fact]public void NoBlanketEndingExemptionAndOnlyLaneGuardiansAreGuarded()
  {
   string s=Source("LeashingNativeController.GuardianGoalGuard.cs");
-  Assert.Contains("if(a.PhaseDecision?.Phase==GamePhase.ENDING&&a.Activity is ActivityKind.PressureStructure or ActivityKind.BaseAttack)return;",s);
+  Assert.DoesNotContain("Phase==GamePhase.ENDING&&a.Activity is ActivityKind.PressureStructure",s);   // n2: no blanket ENDING exemption
   Assert.Contains("e.StructureRole!=\"guardian\"",s);   // lane Guardians (tier 1) only: not barrack/T3, shrine, patron, walker
  }
 }
