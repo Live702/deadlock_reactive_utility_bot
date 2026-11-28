@@ -151,7 +151,7 @@ internal static partial class LeashingNativeController
     private static ActivityContext Context(Actor a)=>new(a.Handle,GlobalVars.TickCount,GlobalVars.CurTime,0,new(a.Activity,a.Focus,0),Channel.None);
     internal static void Pump()
     {
-        if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;
+        if(!Enabled||!GlobalVars.IsValid||PumpTick==GlobalVars.TickCount)return;PumpTick=GlobalVars.TickCount;PerfStages.MaybeEmit();
         if(Bots.AiEnabled&&!LeashAiGuard.NativeAim){foreach(var a in Actors.Values)a.Runner.Yield(Context(a));return;}
         foreach(var a in Actors.Values)
         {
@@ -185,7 +185,8 @@ internal static partial class LeashingNativeController
     }
     private static void Plan(Actor a,CCitadelPlayerPawn pawn)
     {
-        Own(a,pawn);a.Candidates.Clear();Vector3 self=pawn.Position;
+        long perf=PerfStages.Start();
+        Own(a,pawn);PerfStages.Mark(PerfStages.Stage.Own,ref perf);a.Candidates.Clear();Vector3 self=pawn.Position;
         bool endingCandidatesOpen=EndingCandidateScope.Open(EndingContentEnabled,a.PhaseDecision);
         foreach(int category in EndingCandidateScope.Select<int>(EndingContentEnabled,a.PhaseDecision,OrdinarySensingCategories,EndingSensingCategories))
             foreach(var e in NativeCandidateInventory.For(category))if(e.IsValid&&e.EntityHandle!=a.Handle&&(category is NativeCandidateInventory.Guardian or NativeCandidateInventory.Walker||endingCandidatesOpen&&category is NativeCandidateInventory.Barrack or NativeCandidateInventory.Building or NativeCandidateInventory.Patron or NativeCandidateInventory.MidBoss||e.TeamNum==a.Team||Vector3.DistanceSquared(self,e.Position)<=2500*2500))a.Candidates.Add(e);
@@ -200,7 +201,8 @@ internal static partial class LeashingNativeController
         PrioritizeCampSensing(a);
         PrioritizeSustainedStructureSensing(a,self);
         PrioritizeEndingSensing(a,self);
-        var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
+        PerfStages.Mark(PerfStages.Stage.Candidates,ref perf);
+        var frame=PolicyPerception.Capture(pawn,a.Candidates,"leash-plan");PerfStages.Mark(PerfStages.Stage.Capture,ref perf);var ownState=new OwnState(a.Scene.Health,a.Scene.MaximumHealth,default,default,default,Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth));
         var lease=a.Belief.Capture(frame,GlobalVars.TickCount,ownState);if(!lease.TryEntities(GlobalVars.TickCount,out var facts))return;
         var lane=LaneGeometryCatalog.Current[a.Lane];a.Front=default;a.FrontObservedTick=-1;a.FrontAuditId=0;a.Wave=default;a.Combatants.Clear();a.Targets.Clear();
         var admittedTroops=LanePositioning.Troops(frame);var grounded=WaveFrontDefinition.Grounded(admittedTroops,ApprovedGroundMovement.ClassifierReference).ToArray();var groundedHandles=grounded.Select(t=>t.Handle).ToHashSet();float front=float.NegativeInfinity;
@@ -211,6 +213,7 @@ internal static partial class LeashingNativeController
         {if(e.Team==a.Team)a.OwnGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);else a.EnemyGuardian=PositionEstimate.From(e.Position,SourceId.PublicMap);}
         a.NativeAdmissionTick=-1;
         a.Admitted.Clear();foreach(var e in frame.AdmittedEntities)a.Admitted[e.Handle]=e;
+        PerfStages.Mark(PerfStages.Stage.Belief,ref perf);
         RefreshStructureHazards(a,frame,pawn);SnapshotLaningPlay(a,frame,self); // FIX F: plain-data copy inside the lease
         ObserveReentryGates(a,grounded);
         foreach(ref readonly var fact in facts)
@@ -234,6 +237,7 @@ internal static partial class LeashingNativeController
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
+        PerfStages.Mark(PerfStages.Stage.Hazards,ref perf);
         RefreshHotStove(a,pawn);
         var currentField=Fields.At(self,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
         a.Scene.Threat=currentField.UnknownThreats==0?currentField.ExpectedDamage:default; // partial admitted sums are not complete exposure
@@ -249,15 +253,17 @@ internal static partial class LeashingNativeController
         Estimate progress=behind.HasValue?Estimate.From(lane.ProjectXY(behind.Value,a.Team).Progress,SourceId.Assessment):default;
         PositionAttractors.LaneCandidates(lane,a.Team,progress,self,200,a.Proposals);
         AddStructureEscapeProposals(a,self);AddHotStoveEscapeProposals(a,self);
-        PreparePoints(a,pawn);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);
+        PerfStages.Mark(PerfStages.Stage.HotStoveFields,ref perf);
+        PreparePoints(a,pawn);PerfStages.Mark(PerfStages.Stage.PreparePoints,ref perf);a.Scene.LanePoint=ChoosePoint(a,pawn,reference);
         if(HeroFinisherAdmission.Enabled)a.HeroSelfPointScore=a.Positions[0].Point.HasValue&&a.Scene.Self.HasValue&&Vector3.Distance(a.Positions[0].Point.Value,a.Scene.Self.Value)<=25?a.PositionTrace[0].Score:default;
         a.Scene.TowerPoint=ChoosePoint(a,pawn,a.EnemyGuardian.HasValue?a.EnemyGuardian:reference,purpose:1);
         float hp=Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float h)?h:0;
         a.Scene.RetreatPoint=ChoosePoint(a,pawn,a.Home.HasValue?a.Home:a.OwnGuardian.HasValue?a.OwnGuardian:a.Scene.Self,(1-hp)*(1-hp),purpose:2);
-        Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;
+        PerfStages.Mark(PerfStages.Stage.ChoosePoints,ref perf);
+        Bot.Contracts.TowerTradeDecision? trade=TradeCaptureEnabled?PrepareTowerTrade(a,frame,pawn.EyePosition,groundedHandles):null;PerfStages.Mark(PerfStages.Stage.TowerTrade,ref perf);
         if(!TowerTradeEnabled)trade=null;
-        RefreshPhaseGate(a,pawn,frame);CaptureZiplineSafety(a,frame);
-        CollectSustainedPressure(a,pawn,frame,grounded);
+        RefreshPhaseGate(a,pawn,frame);CaptureZiplineSafety(a,frame);PerfStages.Mark(PerfStages.Stage.PhaseGate,ref perf);
+        CollectSustainedPressure(a,pawn,frame,grounded);PerfStages.Mark(PerfStages.Stage.Sustained,ref perf);
         var choices=new[]{ActivityKind.LanePresence,ActivityKind.PressureStructure,ActivityKind.RetreatHeal};
         // Health affects desirability and exposure cost, never candidate eligibility.
         for(int i=0;i<3;i++)
@@ -301,16 +307,17 @@ internal static partial class LeashingNativeController
             a.WinnerLabels[i]=new(UtilityWinnerLabel.Legacy(choices[i]),HoldOnly:point.HasChoice?point.HoldOnly:null);
             RecordChoiceIdentity(a,i,new((int)choices[i],-1,0));
         }
+        PerfStages.Mark(PerfStages.Stage.LegacyOptions,ref perf);
         AppendPhaseOptions(a);
         ApplyAntiOscillation(a);ApplyKillPreference(a);
         var selected=a.Selector.Select(a.Options.AsSpan(0,a.PhaseOptionCount),a.OptionTrace.AsSpan(0,a.PhaseOptionCount),a.Runner.Running?new(a.Activity,TargetChoiceEnabled?a.ChoiceLegacyFocus:a.Focus,0):null);
         EmitUtilityWinner(a,selected);
-        ObserveAntiOscillation(a,selected);
+        ObserveAntiOscillation(a,selected);PerfStages.Mark(PerfStages.Stage.PhaseOptionsSelect,ref perf);
         bool changed=selected.Key.Kind!=a.Activity||!a.Runner.Running; a.Activity=selected.Key.Kind;
         if(SelectedPhaseOffer(a,selected.Key) is{} phaseOffer)
         {
             a.ChoiceLegacyFocus=selected.Key.Target;CommitPhaseOffer(a,phaseOffer);a.Decision++;
-            PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);return;
+            PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);PerfStages.Mark(PerfStages.Stage.Commit,ref perf);PerfStages.PlanDone();return;
         }
         var executionKey=selected.Key;
         if(TargetChoiceEnabled){a.ChoiceLegacyFocus=selected.Key.Target;executionKey=executionKey with{Target=ChooseUtilityTarget(a,pawn,frame,selected.Key.Target)};}
@@ -324,7 +331,7 @@ internal static partial class LeashingNativeController
         if(changed)a.EnteredAt=GlobalVars.CurTime;
         a.Runner.Select(a.Activities[index],executionKey,Context(a),Channel.None);a.Decision++;
         // Preserve activity-candidate trace membership; N5_TARGET_CHOICE/Context carry executed focus.
-        PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);
+        PublishUtilityAbilityIntent(a,frame);EmitDecision(a,selected,changed);CaptureBearing(a,pawn,frame);PerfStages.Mark(PerfStages.Stage.Commit,ref perf);PerfStages.PlanDone();
     }
     private static void PreparePoints(Actor a,CCitadelPlayerPawn pawn)
     {
@@ -387,7 +394,7 @@ internal static partial class LeashingNativeController
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);ExpireUtilityTarget(a);ExpireHeroIntent(a);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
-        if(LeashAiGuard.NativeAim)return ApplyNativeAim(a,pawn,cmd);
+        if(LeashAiGuard.NativeAim){long perfCmd=PerfStages.Start();bool applied=ApplyNativeAim(a,pawn,cmd);PerfStages.Mark(PerfStages.Stage.Usercmd,ref perfCmd);PerfStages.UsercmdDone();return applied;}
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)
         {
