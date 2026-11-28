@@ -9,6 +9,15 @@ namespace Bot.Utility;
 public static class TankInference
 {
     public const int MinimumTroopers=2; // disclosed developer prior: one trooper dies too fast to be cover
+    // n8 06:23 (6882 npc_units VData, sourced): a tower acquires NPCs only within m_flSightRangeNPCs. Guardian 700,
+    // Walker 1417.32. Unknown roles use the smaller Guardian value (conservative).
+    public const float GuardianNpcRange=700f,WalkerNpcRange=1417.32f;
+    // n8 06:23 item 4: damaging an enemy hero near the Guardian switches its aggro to us (600 u, 3 s). Without reading
+    // any enemy position: a hero hit by us in the last 3 s while we are within the Guardian's player sight range
+    // (m_flSightRangePlayers 1338.58) means no inference.
+    public const float AggroSwitchSeconds=3f,GuardianPlayerSightRange=1338.58f;
+    public static float NpcAcquireRange(string? role)=>role=="walker"?WalkerNpcRange:GuardianNpcRange;
+    public static bool AggroOnUsPossible(bool heroHitRecently,float selfToTower)=>heroHitRecently&&float.IsFinite(selfToTower)&&selfToTower<=GuardianPlayerSightRange;
     public static bool Tanked(Vector3 tower,float towerRange,Vector3 self,ReadOnlySpan<Vector3> friendlyTroopers)
     {
         if(!float.IsFinite(towerRange)||towerRange<=0||!Finite(tower)||!Finite(self))return false;

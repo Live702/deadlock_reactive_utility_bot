@@ -81,7 +81,10 @@ public sealed class PolicyPerception : N5PluginBase
                 FriendlyTroops[g.Key]=g.Select(t=>t.Position).ToArray(); // own-team troopers are team-known (minimap)
         }
         if(!FriendlyTroops.TryGetValue(pawn.TeamNum,out var own))return false;
-        float range=observed.StructureRange is{} r&&float.IsFinite(r)&&r>0?r:1300f;
+        // n8 06:23: the NPC acquisition range by role (Guardian 700, Walker 1417.32), not the player range / 1300 fallback.
+        float range=Bot.Utility.TankInference.NpcAcquireRange(observed.StructureRole);
+        if(Bot.Utility.TankInference.AggroOnUsPossible(LeashingNativeController.HitEnemyHeroWithin(pawn,Bot.Utility.TankInference.AggroSwitchSeconds),
+            System.Numerics.Vector3.Distance(pawn.Position,tower.Position)))return false;
         return Bot.Utility.TankInference.Tanked(tower.Position,range,pawn.Position,own);
     }
     internal static PolicyFrame Capture(CCitadelPlayerPawn pawn,IEnumerable<CBaseEntity> entities,string consumer,bool requireSelfShot=false)
@@ -145,7 +148,7 @@ public sealed class PolicyPerception : N5PluginBase
                 {
                     observed=observed with{StructureTankedByFriendly=true,StructureTargetsSelf=null};
                     visibility[entity.EntityHandle]=visibility[entity.EntityHandle] with{Fields=visibility[entity.EntityHandle].Fields|PolicyField.VisibleStructureTarget,
-                        Source=visibility[entity.EntityHandle].Source+"; tank INFERRED from our troopers inside its range (positions, team-known)"};
+                        Source=visibility[entity.EntityHandle].Source+"; tank INFERRED (developer prior: >=2 of our troopers inside its NPC range 700/1417 and nearer than us; positions only)"};
                 }
                 facts.Add(observed with {KnowledgeSource=visibility[entity.EntityHandle].Source});
             }
