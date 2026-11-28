@@ -119,12 +119,14 @@ public class GuardianGuardStrictTests
   while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   Assert.NotNull(root);return File.ReadAllText(Path.Combine(root!.FullName,"FirstBot",file));
  }
- [Fact]public void StrictModeFloorsTheRangeAndNeverTreatsAHeroFightAsTanked()
+ [Fact]public void StrictModeFloorsTheRangeAndUsesOnlyTheOneTankFact()
  {
   string s=Source("LeashingNativeController.GuardianGoalGuard.cs");
   Assert.Contains("GuardianGuardStrictEnabled=Environment.GetEnvironmentVariable(\"N5_GUARDIAN_GUARD_STRICT\")==\"1\";",s);
   Assert.Contains("if(GuardianGuardStrictEnabled)range=MathF.Max(range??0,GuardianAttackRangeFloor);",s);
-  Assert.Contains("if(GuardianGuardStrictEnabled&&a.Activity==ActivityKind.FightHero)tanked=false;",s);
+  // n2 07:24: the ONE tank fact (seen or n4's inference), no extra FightHero rule of ours.
+  Assert.Contains("bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;",s);
+  Assert.DoesNotContain("ActivityKind.FightHero)tanked=false",s);
   Assert.Contains("if(!tanked&&!GuardianGuardStrictEnabled&&range is{} r)foreach",s);   // own troopers in range no longer count as tanking
  }
  [Fact]public void TheRun116DiveIsGuarded()
