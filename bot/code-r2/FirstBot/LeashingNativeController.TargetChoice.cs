@@ -35,7 +35,7 @@ internal static partial class LeashingNativeController
     {
         a.ChoicePolicy??=new(new(Enabled:true,KillInProgressBonus:KillPreferenceEnabled?KillInProgressBonus:0,SharedKillValue:TargetKillValueEnabled,
             SightGapHoldSeconds:TargetSightHoldEnabled?TargetChoicePolicy.MaximumSightGapHoldSeconds:0,PriorityOrder:ChooserPriorityActive));a.ChoiceThreats??=new();
-        List<object>? killValues=TargetKillValueEnabled?new():null;List<object>? bands=ChooserPriorityActive?new():null;
+        List<object>? killValues=TargetKillValueEnabled?new():null;List<object>? bands=ChooserPriorityActive?new():null;BaseAssaultFacts? baseFacts=null;
         var now=UtilityNow();var revision=new Revision(checked(++a.UtilityObservation));
         var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),revision,new(1),new(0));
         var snapshot=LegacyTargetChoiceCapture.Capture(envelope,pawn,frame,a.Targets,a.Team,a.Lane,a.Range,a.WeaponRangeVerified,
@@ -46,7 +46,7 @@ internal static partial class LeashingNativeController
                 if(killValues!.Count<8)killValues.Add(new{target=t.Handle,hero=t.Class==LeashTargetClass.Hero,v.Value,v.Souls,v.ThreatSouls,v.Health,v.HealthSeen,v.TimeToKill,v.KillProbability,v.ContactSeconds,v.DpsPrior});
                 return v.Value;
             }:null,
-            ChooserPriorityActive?(t,e,incoming)=>ChooserBand(a,frame,t,e,incoming,activityFocus,bands):null,
+            ChooserPriorityActive?(t,e,incoming)=>ChooserBand(a,pawn,frame,t,e,incoming,activityFocus,bands,ref baseFacts):null,
             ChooserPriorityActive?ChooserExtras(a,pawn,bands):null);
         var choice=a.ChoicePolicy.Choose(snapshot);
         if(HeroFinisherAdmission.Enabled&&a.Activity==ActivityKind.LanePresence&&a.Trade?.HeroDecision is{} finisher)

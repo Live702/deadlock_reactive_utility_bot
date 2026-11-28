@@ -14,7 +14,17 @@ public enum ActivityScope : byte { None, Wave, Fight, Camp, Structure, Defend, O
 
 // What the host knows about one candidate. Distances in Source units; null = not known (never guessed).
 public readonly record struct ChooserFacts(ChooserClass Class,float? SeenHealthFraction,OwnStructureTier ThreatensOwn,
-    bool DamagingUs,bool StructureAdmitted);
+    bool DamagingUs,bool StructureAdmitted,bool PitDefender=false);
+
+// Piece 3: the structure and objective rules INSIDE the chooser. Every input is an admitted or public fact.
+//  Role: guardian / walker / barrack (T3, base guardian) / shrine / patron / mid-boss.
+//  ActivityFocus: the activity's own gated target (tower trade/dive plan, ENDING candidate).
+//  InRange: our primary range, from the admitted geometry. Tanked/TargetsSelf: the native structure target, seen.
+//  EndingAllows: EndingAttackAdmission (damageable, not transitioning, phase, self line of fire).
+//  CurseWave: the enemy Patron's curse wave seen casting, or inside its hold. ShrineDistance3D/ShrineCap: the
+//  native 450 u 3-D damage limit, live read, 430 cap. PitDefenders: qualified enemy defenders in their pit.
+public readonly record struct ObjectiveFacts(string? Role,bool ActivityFocus,bool InRange,bool? Tanked,bool? TargetsSelf,
+    bool EndingAllows,bool CurseWave,float? ShrineDistance3D,float ShrineCap,int PitDefenders);
 
 public static class ChooserPriority
 {
@@ -34,6 +44,8 @@ public static class ChooserPriority
         if(float.IsFinite(ownHealthFraction)&&ownHealthFraction<=SurviveFraction)
             return f.DamagingUs&&f.Class is ChooserClass.Hero or ChooserClass.Trooper or ChooserClass.Neutral?PriorityBand.Survive:PriorityBand.None;
         if(hero&&f.SeenHealthFraction is{} s&&float.IsFinite(s)&&s<=ConfirmFraction)return PriorityBand.Confirm;
+        // USER: with two or more defenders in the pit, fight the defenders: they take the Patron's place.
+        if(hero&&f.PitDefender&&f.ThreatensOwn<OwnStructureTier.Guardian)return PriorityBand.StructureDamage;
         if(hero)return f.ThreatensOwn switch
         {
             OwnStructureTier.Walker=>PriorityBand.DefendWalker,
@@ -62,11 +74,48 @@ public static class ChooserPriority
             ActivityScope.Wave=>true,
             ActivityScope.Fight=>c==ChooserClass.Hero,
             ActivityScope.Camp=>c is ChooserClass.Neutral or ChooserClass.SoulOrb or ChooserClass.Box,
-            ActivityScope.Structure=>c is ChooserClass.Structure or ChooserClass.Trooper or ChooserClass.SoulOrb or ChooserClass.Box,
+            ActivityScope.Structure=>c is ChooserClass.Structure or ChooserClass.Trooper or ChooserClass.SoulOrb or ChooserClass.Box
+                ||c==ChooserClass.Hero&&band==PriorityBand.StructureDamage, // pit defenders
             ActivityScope.Defend=>c is ChooserClass.Hero or ChooserClass.Trooper,
             ActivityScope.Objective=>c is ChooserClass.Neutral or ChooserClass.Structure,
             _=>false // Retreat / None: only the always-open set above
         };
+    }
+
+    // Returns the admission reason; Admitted* means it is a candidate. Tower rule: never shoot a tower that is
+    // not tanked by our wave unless the tower plan itself admitted it (its trade / dive rules).
+    public const int FightTheDefendersAt=2;
+    public static string Admit(ObjectiveFacts f)
+    {
+        if(f.Role=="mid-boss")return "OutOfScope_MidBoss";
+        if(!f.InRange)return "OutOfRange";
+        if(!f.EndingAllows)return "EndingRule";
+        switch(f.Role)
+        {
+            case "shrine":
+                if(f.CurseWave)return "CurseWave";
+                if(float.IsFinite(f.ShrineCap)&&(f.ShrineDistance3D is not{} d||!float.IsFinite(d)||d>f.ShrineCap))return "ShrineBeyond3DLimit";
+                return "AdmittedShrineWithin3DLimit";
+            case "patron":
+                if(f.CurseWave)return "CurseWave";
+                if(f.PitDefenders>=FightTheDefendersAt)return "FightTheDefenders";
+                return "AdmittedPatron";
+            default: // guardian, walker, barrack and unknown structures: the tower rule
+                if(f.CurseWave&&f.Role=="barrack")return "CurseWave";
+                if(f.TargetsSelf==true&&!f.ActivityFocus)return "TowerTargetsUs";
+                if(f.Tanked==true)return "AdmittedTankedByOurWave";
+                return f.ActivityFocus?"AdmittedByTowerPlan":"NotTanked";
+        }
+    }
+    public static bool Admitted(string reason)=>reason.StartsWith("Admitted",StringComparison.Ordinal);
+    // V for a structure in the one unit: its soul value times the share of its health we remove in the clear time.
+    // The Patron has no soul table entry; it is valued as the game: the largest structure value (disclosed prior).
+    public static float StructureValue(string? role,float ourDps,float? health)
+    {
+        float souls=role=="patron"?OneValueUnitPolicy.Priors.StructureSoulsFor("walker"):OneValueUnitPolicy.Priors.StructureSoulsFor(role);
+        float hp=health is{} h&&float.IsFinite(h)&&h>0?h:OneValueUnitPolicy.Priors.StructureHealth;
+        float share=float.IsFinite(ourDps)&&ourDps>0?Math.Clamp(ourDps*OneValueUnitPolicy.Priors.ClearSeconds/hp,0,1):0;
+        return OneValueUnitPolicy.Value(souls*share,0,OneValueUnitPolicy.Priors.ClearSeconds);
     }
 
     // The defended tier an enemy at `distance` from our structure threatens: inside its range plus the margin.

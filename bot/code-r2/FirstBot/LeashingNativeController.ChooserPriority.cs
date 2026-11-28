@@ -42,42 +42,51 @@ internal static partial class LeashingNativeController
         return tier;
     }
 
-    // A structure is a candidate only when an existing gate admits it: it is the activity's own gated focus (tower
-    // plan, ENDING, shrine 430 u cap), or a lane tower our wave is tanking, that is not targeting us, that we can
-    // hit, and that the ENDING focus rule allows. Shrines and the Patron only through the activity's own focus.
-    private static bool ChooserStructureAdmitted(Actor a,LeashTarget t,ObservedEntity e,uint activityFocus)
+    // Piece 3: structures and objectives are admitted by ChooserPriority.Admit, with the tower, ENDING, shrine
+    // 430 u 3-D and Patron pit rules inside the chooser. Base facts come from the one existing source
+    // (AssessBaseAssault: curse-wave hold, qualified pit defenders), computed once per plan when needed.
+    private static (string Reason,float? Value) ChooserStructure(Actor a,CCitadelPlayerPawn pawn,LeashTarget t,ObservedEntity e,uint activityFocus,ref BaseAssaultFacts? facts,PolicyFrame frame)
     {
-        if(t.Handle==activityFocus)return true;
-        if(e.StructureRole is "shrine" or "patron" or "mid-boss")return false;
-        if(EndingContentEnabled&&!EndingAttackAdmission.AllowsFocus(e))return false;
-        return t.InPrimaryRange&&e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true&&e.StructureTargetsSelf!=true;
-    }
-    private static float ChooserStructureValue(Actor a,ObservedEntity e)
-    {
+        string? role=e.Fields.HasFlag(PolicyField.StructureIdentity)?e.StructureRole:null;
+        bool baseObjective=role is "shrine" or "patron" or "barrack";
+        if(baseObjective)facts??=AssessBaseAssault(a,frame);
+        float? d3=null;float cap=float.PositiveInfinity;
+        if(role=="shrine"){d3=Vector3.Distance(pawn.Position,e.Position);cap=ShrineLimitFor(e.Handle).DamageCap;}
+        bool seenTarget=e.Fields.HasFlag(PolicyField.VisibleStructureTarget);
+        var reason=ChooserPriority.Admit(new(role,t.Handle==activityFocus,t.InPrimaryRange,seenTarget?e.StructureTankedByFriendly:null,seenTarget?e.StructureTargetsSelf:null,
+            !EndingContentEnabled||EndingAttackAdmission.AllowsFocus(e),facts is{CurseWave:true},d3,cap,facts?.PitDefenders??0));
+        if(!ChooserPriority.Admitted(reason))return (reason,null);
         float? hp=e.Fields.HasFlag(PolicyField.VisibleResources)&&e.VisibleHealth is int h&&h>0?h:null;
-        float share=Math.Clamp(a.Dps*OneValueUnitPolicy.Priors.ClearSeconds/(hp??OneValueUnitPolicy.Priors.StructureHealth),0,1);
-        return OneValueUnitPolicy.Value(OneValueUnitPolicy.Priors.StructureSoulsFor(e.StructureRole)*share,0,OneValueUnitPolicy.Priors.ClearSeconds);
+        return (reason,ChooserPriority.StructureValue(role,a.Dps,hp));
     }
+    // Qualified pit defender (same tracker and volume as the base assault rule).
+    private static bool ChooserPitDefender(Actor a,ObservedEntity e,BaseAssaultFacts? facts)
+        =>facts is{PitDefenders:>=ChooserPriority.FightTheDefendersAt}&&e.Alive==true&&e.Dormant!=true&&e.Fields.HasFlag(PolicyField.Position)
+          &&PatronPitVolume.Inside(a.Team==2?3:2,e.Position.X,e.Position.Y,e.Position.Z)&&PitDwell.Qualified(e.Handle,GlobalVars.CurTime);
 
-    private static (int Band,float? Value) ChooserBand(Actor a,PolicyFrame frame,LeashTarget t,ObservedEntity e,float? incoming,uint activityFocus,List<object>? receipt)
+    private static (int Band,float? Value) ChooserBand(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,LeashTarget t,ObservedEntity e,float? incoming,uint activityFocus,List<object>? receipt,ref BaseAssaultFacts? facts)
     {
         bool damagingUs=incoming is{} d&&float.IsFinite(d)&&d>0;
-        ChooserFacts f;float? value=null;
+        ChooserFacts f;float? value=null;string? admit=null;
         switch(t.Class)
         {
             case LeashTargetClass.Hero:
                 float? seen=e.Fields.HasFlag(PolicyField.VisibleResources)&&e.VisibleHealthFraction is float fr&&float.IsFinite(fr)?fr:null;
-                f=new(ChooserClass.Hero,seen,ThreatensOwn(a,frame,e.Position),damagingUs,false);break;
+                bool assault=a.Activity is ActivityKind.BaseAttack or ActivityKind.PressureStructure;
+                if(assault)facts??=AssessBaseAssault(a,frame); // defenders known before any hero is banded
+                f=new(ChooserClass.Hero,seen,ThreatensOwn(a,frame,e.Position),damagingUs,false,assault&&ChooserPitDefender(a,e,facts));break;
             case LeashTargetClass.Minion:f=new(ChooserClass.Trooper,null,OwnStructureTier.None,damagingUs,false);break;
-            case LeashTargetClass.Objective:f=new(ChooserClass.Neutral,null,OwnStructureTier.None,damagingUs,false);break;
+            case LeashTargetClass.Objective:
+                // The mid-boss is out of scope (USER 03:55); camp neutrals are farm.
+                if(e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole=="mid-boss"){if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls="MidBoss",band="None",admit="OutOfScope_MidBoss"});return (0,null);}
+                f=new(ChooserClass.Neutral,null,OwnStructureTier.None,damagingUs,false);break;
             default:
-                bool admitted=ChooserStructureAdmitted(a,t,e,activityFocus);
-                f=new(ChooserClass.Structure,null,OwnStructureTier.None,damagingUs,admitted);
-                if(admitted)value=ChooserStructureValue(a,e);break;
+                (admit,value)=ChooserStructure(a,pawn,t,e,activityFocus,ref facts,frame);
+                f=new(ChooserClass.Structure,null,OwnStructureTier.None,damagingUs,ChooserPriority.Admitted(admit));break;
         }
         var band=ChooserPriority.Band(f,ChooserOwnHealth(a));
         if(!ChooserPriority.Open(ChooserScope(a.Activity),f.Class,band,damagingUs))band=PriorityBand.None;
-        if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls=f.Class.ToString(),band=band.ToString(),f.SeenHealthFraction,threatens=f.ThreatensOwn.ToString(),f.DamagingUs,f.StructureAdmitted,value});
+        if(receipt is{Count:<10})receipt.Add(new{target=t.Handle,cls=f.Class.ToString(),band=band.ToString(),f.SeenHealthFraction,threatens=f.ThreatensOwn.ToString(),f.DamagingUs,f.StructureAdmitted,admit,f.PitDefender,value});
         return ((int)band,value);
     }
 
