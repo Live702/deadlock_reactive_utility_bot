@@ -23,6 +23,35 @@ public class ValveAimMotorTests
   Assert.Equal(90,yaw,1);                                     // 90 deg in 0.6 s at 150 deg/s, before the 0.75 s reaction ends
   Assert.True(m.Apply(F(10.75f,yaw,Left)).AimAligned);       // aligned the moment reaction ends
  }
+ // Run 109 (n9): own pitch p50 -42 deg; stepping from the native view fed the view punch back every tick.
+ [Fact] public void ViewPunchInTheNativeViewDoesNotAccumulate()
+ {
+  var m=new ValveAimMotor(new(ShotErrorDegrees:0),1);float pitch=0;
+  for(int i=0;i<640;i++){var o=m.Apply(F(i/64f,0,null,pitch:pitch));pitch=o.Pitch-.5f;} // engine adds -0.5 deg punch per tick
+  Assert.InRange(pitch,-1,0);                                                         // stays level (was: creeps to -89)
+  var t=new ValveAimMotor(new(ShotErrorDegrees:0),1);pitch=0;ValveAimOutput a=default;
+  for(int i=0;i<640;i++){a=t.Apply(F(i/64f,0,Ahead,hero:false,pitch:pitch));pitch=a.Pitch-.5f;}
+  Assert.Equal(-MathF.Atan2(48-64,1000)*180/MathF.PI,a.Pitch,2);                     // command stays on the aim point
+ }
+ [Fact] public void NoFocusEasesPitchToLevelAndLargeForcedChangesResync()
+ {
+  var m=new ValveAimMotor(new(ShotErrorDegrees:0),1);
+  Assert.Equal(-60+15,m.Apply(F(0,0,null,pitch:-60)).Pitch,3);                       // 15 deg per update toward level
+  var o=m.Apply(F(1/64f,90,null,pitch:-45));Assert.Equal(90,o.Yaw,3);                 // 90 deg forced yaw change: resync
+ }
+ [Fact] public void PitchSignMatchesSourceAndRun105()
+ {
+  // Source: negative pitch = up. Run 105 Valve aim: pitch ~ -elevation (median |pitch+elev| 4.0 troopers, 7.4 heroes).
+  var below=new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(0,0,new(1000,0,-200),hero:false,eyeHeight:0));
+  Assert.True(below.Pitch>0);Assert.Equal(MathF.Atan2(264,1000)*180/MathF.PI,below.Pitch,1); // 15 deg cap not hit at 14.8
+  var above=new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(0,0,new(1000,0,200),hero:false,eyeHeight:0));
+  Assert.True(above.Pitch<0);
+ }
+ [Fact] public void ViewErrorIsThreeDimensional()
+ {
+  var o=new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(0,0,Ahead,hero:false,pitch:10));
+  Assert.Equal(10-MathF.Atan2(16,1000)*180/MathF.PI,o.ViewErrorDegrees,1);           // pure pitch miss is reported
+ }
  [Fact] public void NonHeroTargetsHaveNoReaction()
   =>Assert.True(new ValveAimMotor(new(ShotErrorDegrees:0),1).Apply(F(10,0,Ahead,hero:false)).ReactionReady);
  [Fact] public void YawTurnIsCappedAtTenTimesTurnRatePerSecond()
@@ -46,10 +75,10 @@ public class ValveAimMotorTests
  }
  [Fact] public void ShotErrorIsBoundedSmallerOnNonHeroesAndOnlyRerolledOnSettle()
  {
-  var m=new ValveAimMotor(new(),3);float first=m.Apply(F(0,0,Ahead,hero:false)).ErrorDegrees;
+  var m=new ValveAimMotor(new(),3);var o0=m.Apply(F(0,20,Ahead,hero:false));float first=o0.ErrorDegrees;
   Assert.InRange(MathF.Abs(first),0,.5f+1e-4f); // 3 / 6
-  // Not settled on the offset goal: the offset is kept (no tick-to-tick jitter).
-  Assert.Equal(first,m.Apply(F(1/64f,first+5,Ahead,hero:false,pitch:first+5)).ErrorDegrees);
+  // Our tracked view is still turning from 20 deg (2.3 deg per tick), not settled on the offset goal: the offset is kept.
+  Assert.Equal(first,m.Apply(F(1/64f,o0.Yaw,Ahead,hero:false,pitch:o0.Pitch)).ErrorDegrees);
   // Settled: a new offset is drawn.
   var errors=new HashSet<float>();var v=m.Apply(F(2/64f,first,Ahead,hero:false,pitch:first));
   for(int i=0;i<20;i++){v=m.Apply(F((i+3)/64f,v.Yaw,Ahead,hero:false,pitch:v.Pitch));errors.Add(v.ErrorDegrees);}

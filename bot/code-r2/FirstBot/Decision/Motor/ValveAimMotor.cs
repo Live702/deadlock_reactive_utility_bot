@@ -34,27 +34,43 @@ public sealed record ValveAimProfile(float TurnRateDegrees=15,float YawRateMulti
 // Target: the admitted target's origin and eye height (eye height 0 = use the origin, as for a point target).
 public readonly record struct ValveAimFrame(uint Focus,bool FocusIsHero,float Now,float Delta,Vector3 Eye,float NativePitch,float NativeYaw,
     Vector3? TargetOrigin,float TargetEyeHeight,Vector3 TargetVelocity,bool FireRequested);
-public readonly record struct ValveAimOutput(float Pitch,float Yaw,bool ReactionReady,bool AimAligned,string Phase,float ErrorDegrees,bool Head,Vector3 AimPoint);
+// ErrorDegrees = the per-shot offset applied; ViewErrorDegrees = the 3-D angle between the OBSERVED native view and the
+// true aim point (NaN without a target).
+public readonly record struct ValveAimOutput(float Pitch,float Yaw,bool ReactionReady,bool AimAligned,string Phase,float ErrorDegrees,bool Head,Vector3 AimPoint,float ViewErrorDegrees=float.NaN);
 public readonly record struct ReloadFrame(int Clip,int Capacity,bool Reloading,bool HasEnemy,float EnemyDistance,float EnemyGoneSeconds,float SinceLastShot);
 public sealed class ValveAimMotor
 {
     readonly ValveAimProfile p;uint rng;
     uint focus;bool acquired,head;float acquiredAt,error,errorPitchGoal,errorYawGoal;bool errorRolled;
+    // Valve keeps its OWN tracked pitch and yaw (n8 b.1-2: trackedPitch +0x17b4, view.yaw +0x17ac) and steps them; it
+    // does not step from the eye angles. Stepping from the native view fed the engine's view punch back every tick, so
+    // with no focus the pitch crept up to -89 (run 109, n9: own pitch p50 -42 against Valve's -0.6).
+    bool tracked;float trackedPitch,trackedYaw;
+    public const float ResyncDegrees=45; // an engine-forced view change (respawn, teleport) larger than this resyncs
     public ValveAimMotor(ValveAimProfile profile,uint seed){profile.Validate();p=profile;rng=seed==0?0x9E3779B9u:seed;}
     static float Wrap(float a){a%=360;return a>180?a-360:a< -180?a+360:a;}
     float Next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return (rng&0xFFFFFF)/(float)0x1000000;} // [0,1)
     public ValveAimOutput Apply(in ValveAimFrame f)
     {
-        float pitch=f.NativePitch,yaw=f.NativeYaw;
-        if(!float.IsFinite(pitch)||!float.IsFinite(yaw)||!float.IsFinite(f.Now)||!float.IsFinite(f.Delta)||f.Delta<=0||!PositionEstimate.Finite(f.Eye))
+        if(!float.IsFinite(f.NativePitch)||!float.IsFinite(f.NativeYaw)||!float.IsFinite(f.Now)||!float.IsFinite(f.Delta)||f.Delta<=0||!PositionEstimate.Finite(f.Eye))
             return new(0,0,false,false,"invalid-own-frame",0,false,default);
-        if(f.Focus==0||f.TargetOrigin is not{} origin||!PositionEstimate.Finite(origin)){acquired=false;return new(pitch,yaw,false,false,"no-focus",0,false,default);}
+        float nativePitch=Wrap(f.NativePitch);
+        if(!tracked||MathF.Abs(Wrap(f.NativeYaw-trackedYaw))>ResyncDegrees||MathF.Abs(nativePitch-trackedPitch)>ResyncDegrees)
+        {tracked=true;trackedPitch=Math.Clamp(nativePitch,-89,89);trackedYaw=Wrap(f.NativeYaw);}
+        float pitch=trackedPitch,yaw=trackedYaw;
+        if(f.Focus==0||f.TargetOrigin is not{} origin||!PositionEstimate.Finite(origin))
+        {
+            // No target: hold our tracked yaw and ease the pitch back to level at the capped rate (a player looks ahead).
+            acquired=false;trackedPitch=pitch+Math.Clamp(-pitch,-p.TurnRateDegrees,p.TurnRateDegrees);
+            return new(trackedPitch,trackedYaw,false,false,"no-focus",0,false,default);
+        }
         if(!acquired||focus!=f.Focus||f.Now<acquiredAt)
         {acquired=true;focus=f.Focus;acquiredAt=f.Now;head=f.FocusIsHero&&p.HeadChance>0&&Next()<p.HeadChance;errorRolled=false;error=0;}
         float height=float.IsFinite(f.TargetEyeHeight)&&f.TargetEyeHeight>0?f.TargetEyeHeight:0;
         var lead=float.IsFinite(f.TargetVelocity.LengthSquared())?f.TargetVelocity*p.LeadSeconds:default;
         var point=origin+new Vector3(0,0,height*(head?1:p.AimHeightFraction))+lead;
         var d=point-f.Eye;if(d.LengthSquared()<.001f)return new(pitch,yaw,false,false,"coincident",0,head,point);
+        float viewError=MathF.Acos(Math.Clamp(Dot(f.NativePitch,f.NativeYaw,d),-1,1))*180/MathF.PI;
         float trueYaw=MathF.Atan2(d.Y,d.X)*180/MathF.PI,truePitch=-MathF.Atan2(d.Z,new Vector2(d.X,d.Y).Length())*180/MathF.PI;
         bool ready=!f.FocusIsHero||f.Now-acquiredAt>=p.HeroReactionSeconds;
         float dt=MathF.Min(f.Delta,.1f);
@@ -80,7 +96,8 @@ public sealed class ValveAimMotor
         }
         // Alignment is judged on the OBSERVED native view against the true aim point, never on the requested view.
         bool aligned=ready&&Dot(f.NativePitch,f.NativeYaw,d)>=p.FireConeDot;
-        return new(pitch,yaw,ready,aligned,phase,error,head,point);
+        trackedPitch=pitch;trackedYaw=yaw;
+        return new(pitch,yaw,ready,aligned,phase,error,head,point,viewError);
     }
     static float Dot(float pitch,float yaw,Vector3 d)
     {
