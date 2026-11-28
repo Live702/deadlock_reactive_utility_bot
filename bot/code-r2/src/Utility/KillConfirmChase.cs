@@ -11,7 +11,8 @@ namespace Bot.Utility;
 //  Keep:   the last SEEN position and HP (never an unseen HP); the target may be out of sight for LostSeconds.
 //  End:    Killed (public death), TargetLost, OwnHealthFloor or ValueAtOrBelowZero (danger abort), NewLife.
 public enum KillConfirmEnd { None, Killed, TargetLost, OwnHealthFloor, ValueAtOrBelowZero, NewLife, PursuitExhausted, PursuitReachedTowerEdge, PursuitHealthCap }
-public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEstimate Estimate,WorldPoint Position,float Distance,float? SeenHealthFraction=null);
+// EvidenceAt (N5_CHASE_TEAM_SIGHT): when this sighting was observed (own, ally or native team reveal). null = now.
+public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEstimate Estimate,WorldPoint Position,float Distance,float? SeenHealthFraction=null,double? EvidenceAt=null);
 public sealed class KillConfirmChase
 {
     public const double LostSeconds=1.5;          // developer prior: a short break of sight around a corner
@@ -89,7 +90,11 @@ public sealed class KillConfirmChase
                     if(previousSeen is{} pv&&double.IsFinite(previousSeenAt)&&now-previousSeenAt>0&&now-previousSeenAt<=1)
                     {var dv=new Vector2(s.Position.X-pv.X,s.Position.Y-pv.Y);if(dv.Length()>=50)LastHeading=dv;}
                     if(!double.IsFinite(previousSeenAt)||now-previousSeenAt>=.4){previousSeen=s.Position;previousSeenAt=now;}
-                    LastSeenAt=now;LastPosition=s.Position;LastEstimate=s.Estimate;found=true;break;
+                    // N5_CHASE_TEAM_SIGHT: a team-seen recall refreshes from ITS observation time; a recall older than the limit is
+                    // not a sighting (the pursuit / TargetLost logic below then applies).
+                    double at=s.EvidenceAt is{} t&&double.IsFinite(t)&&t<=now?t:now;
+                    if(at>=LastSeenAt){LastSeenAt=at;LastPosition=s.Position;LastEstimate=s.Estimate;}
+                    found=now-LastSeenAt<=LostLimit;break;
                 }
                 if(!found&&!(now-LastSeenAt<=(Pursue?PursuitCapSeconds:LostLimit)))end=KillConfirmEnd.TargetLost;
             }
