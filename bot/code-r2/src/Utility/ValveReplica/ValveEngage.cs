@@ -89,6 +89,7 @@ public static class ValveDefendBase
 }
 // Spec 4 rule 15 (ATTACK_ENEMY gate). Attack the current enemy unless it is more than 1200 u past our wave front on
 // the enemy's side. Undecoded tests (NPC validity, game phase, hostility) are nullable: null -> Unknown (fail closed).
+// PhaseBlocks = 0xa378d0, CORRECTED by n8 13:30 to the TRAINING / tutorial-mode test: false in every match (n2 13:31).
 public readonly record struct ValveAttackGateInput(bool HasEnemy,bool EnemyAlive,bool EnemyIsPlayer,bool? EnemyPassesNpcTest,bool? PhaseBlocks,
     bool? Hostile,Vector3 Enemy,Vector3 BasePoint,Vector3? LaneFront);
 public static class ValveAttackGate

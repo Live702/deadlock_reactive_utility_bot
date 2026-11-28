@@ -3,6 +3,10 @@ namespace Bot.Utility.ValveReplica;
 // N5_VALVE_REPLICA SHADOW (n1 13:31 GO; log only). Each think, in observe mode (Valve's brain drives), the replica
 // computes the schedule ITS ladder would pick from the same observed inputs, and the host logs it beside Valve's native
 // row (N5_NATIVE_BRAIN_OBSERVE). Nothing here issues or feeds a command.
+// COMPARISON INSTANTS (n2 13:38): Valve's ladder runs only at event re-selections (completion, task failure, interrupt;
+// n8 13:29, no timer). So the replica pick is SCORED only at Valve's re-selection instants: the rows where the native
+// schedule changes or its task index resets to 0 (NativeBrainObserveSampler.Reselected). The every-think pick is logged
+// separately, as information only.
 // Two readings, both logged:
 //  - STRICT: every input the host cannot observe is null, so its row fails closed and is listed in replicaUnknown.
 //  - ASSUMED: the same, but each unobservable input takes a DECLARED value from AssumptionTable (named, listed in
@@ -28,7 +32,6 @@ public static class ValveShadow
         new("12 ZiplineFromBase","ZiplineFromBase","false","lane zip boarding point not hosted"),
         new("13 ReturnIdol","ReturnIdol","= HoldingIdol","return sites not hosted; a holder is assumed to have one"),
         new("15 Attack","NPC validity test 0xc6f8e0","true","test not decoded"),
-        new("15 Attack","Game phase test 0xa378d0","false (not blocking)","phase not decoded; bots attack in normal play"),
         new("16 DefendObjective","LaneMode","not 2","controller +0x4998 meaning not decoded"),
         new("18 PushLane","LaneGoal","true","spec 3's StandPoint falls back to the enemy base, so a lane goal always exists unless Arrived; lane fronts not hosted"),
     };
@@ -36,7 +39,7 @@ public static class ValveShadow
     {
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
         var retreat=ValveRetreat.Decide(d,new(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D??float.NaN,false,false,false));
-        bool? attackStrict=ValveAttackGate.Test(Gate(o,npc:null,phase:null));
+        bool? attackStrict=ValveAttackGate.Test(Gate(o,npc:null,phase:false));   // training-mode test: decoded, false in matches
         bool? attackAssumed=ValveAttackGate.Test(Gate(o,npc:true,phase:false));
         var strict=new ValveBrainFacts
         {
