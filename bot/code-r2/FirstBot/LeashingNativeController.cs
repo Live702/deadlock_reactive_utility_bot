@@ -444,8 +444,9 @@ internal static partial class LeashingNativeController
                     a.BHero=cls==LeashTargetClass.Hero;a.BOriginFocus=a.Focus;a.BSeenAt=GlobalVars.CurTime;
                     // Heroes: origin + fraction x eye height (n8 b.3). Every other target: the firing proof's body centre,
                     // never the origin (a trooper's origin is its feet, so aiming there shot the ground).
-                    bool heroEye=target is CCitadelPlayerPawn hero&&PositionEstimate.Finite(hero.EyePosition);
-                    a.BEyeHeight=heroEye?MathF.Max(0,((CCitadelPlayerPawn)target).EyePosition.Z-seen.Position.Z):0;
+                    // As<T>: FromHandle returns a base wrapper, so "target is CCitadelPlayerPawn" was always false.
+                    var heroPawn=target.As<CCitadelPlayerPawn>();bool heroEye=heroPawn is{IsValid:true}&&PositionEstimate.Finite(heroPawn.EyePosition);
+                    a.BEyeHeight=heroEye?MathF.Max(0,heroPawn!.EyePosition.Z-seen.Position.Z):0;
                     a.BOrigin=heroEye||!PositionEstimate.Finite(proof.Endpoint)?seen.Position:proof.Endpoint;
                 }
                 // The endpoint is native producer geometry, exposed for LOOK only

@@ -14,18 +14,23 @@ internal static class LeashFiringAuthority
     internal static readonly bool FireThroughEnemyEnabled=Environment.GetEnvironmentVariable("N5_FIRE_THROUGH_ENEMY")=="1";
     // The current tick's ray for this observer and target passed only because an enemy unit stood in front.
     internal static uint ThroughEnemyBlocker(uint observer,uint target)
-    {var r=LastRay;return r.ThroughEnemy&&r.Observer==observer&&r.Target==target&&r.Tick==GlobalVars.TickCount?r.Hit:0;}
-    internal static RayHit LastRay;
+    =>LastRays.TryGetValue(observer,out var r)&&r.ThroughEnemy&&r.Target==target&&r.Tick==GlobalVars.TickCount?r.Hit:0;
+    // Per observer: one actor's later ray in the same tick must not overwrite another's (run 109: 0 receipt rows).
+    private static readonly Dictionary<uint,RayHit> LastRays=new();
+    static bool IsHero(uint h)=>CBaseEntity.FromHandle<CCitadelPlayerPawn>(h) is{IsValid:true};
+    static bool IsTrooper(uint h)=>CBaseEntity.FromHandle<CNPC_Trooper>(h) is{IsValid:true};
+    internal static bool IsHeroOrTrooper(uint handle)=>CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle) is{IsValid:true}||CBaseEntity.FromHandle<CNPC_Trooper>(handle) is{IsValid:true};
     internal static object? DescribeOccluded(CCitadelPlayerPawn pawn,uint target)
     {
-        var r=LastRay;if(r.Observer!=pawn.EntityHandle||r.Target!=target||r.Tick!=GlobalVars.TickCount)return null;
+        if(!LastRays.TryGetValue(pawn.EntityHandle,out var r)||r.Target!=target||r.Tick!=GlobalVars.TickCount)
+            return new{kind="NoRayThisTick",cached=true,scope="this tick's Occluded verdict came from the per-tick ray cache or an earlier query; hit not re-read"};
         var hit=r.Hit==0?null:CBaseEntity.FromHandle(r.Hit);var aimed=CBaseEntity.FromHandle(target);
         string designer=hit?.DesignerName??"";
         string kind=hit==null?(r.StartInSolid?"StartInSolid":"NoEntity"):
             designer is "worldent" or "world"?"World":
             designer.StartsWith("trigger",StringComparison.Ordinal)?"Trigger":
-            hit.TeamNum==pawn.TeamNum?(hit is CCitadelPlayerPawn?"AllyHero":hit is CNPC_Trooper?"AllyTrooper":"AllyOther"):
-            hit.TeamNum is 2 or 3?(hit is CCitadelPlayerPawn?"EnemyHeroOther":hit is CNPC_Trooper?"EnemyTrooper":NativeTargetFacts.Observe(hit,pawn.TeamNum).Kind=="Structure"?"EnemyStructure":"EnemyOther"):
+            hit.TeamNum==pawn.TeamNum?(IsHero(hit.EntityHandle)?"AllyHero":IsTrooper(hit.EntityHandle)?"AllyTrooper":"AllyOther"):
+            hit.TeamNum is 2 or 3?(IsHero(hit.EntityHandle)?"EnemyHeroOther":IsTrooper(hit.EntityHandle)?"EnemyTrooper":NativeTargetFacts.Observe(hit,pawn.TeamNum).Kind=="Structure"?"EnemyStructure":"EnemyOther"):
             "NeutralOrProp";
         float travel=Vector3.Distance(pawn.EyePosition,r.Endpoint);
         return new{kind,hitHandle=r.Hit,designer,hitClass=hit?.GetType().Name,fraction=r.Fraction,startInSolid=r.StartInSolid,
@@ -64,9 +69,10 @@ internal static class LeashFiringAuthority
             // N5_FIRE_THROUGH_ENEMY (run 110, default OFF): an enemy hero or trooper standing in front of the target
             // is not a wall. The shot lands on an enemy, so a player would take it. Structures, the world, nothing, allies
             // and triggers stay blockers (allies and triggers are already excluded by the one sight mask).
+            // Typed lookups: HitEntity is a base CBaseEntity wrapper, so "is CCitadelPlayerPawn" was always false (run 109).
             bool throughEnemy=!hitTarget&&FireThroughEnemyEnabled&&!trace.StartInSolid&&trace.HitEntity is{IsValid:true} blocker&&
-                blocker.TeamNum!=observer.TeamNum&&blocker.IsAlive&&(blocker is CCitadelPlayerPawn||blocker is CNPC_Trooper); // not the mid boss
-            LastRay=new(observer.EntityHandle,handles[query.Target],GlobalVars.TickCount,trace.HitEntity?.EntityHandle??0,trace.Fraction,trace.StartInSolid,hitTarget,endpoint,throughEnemy);
+                blocker.TeamNum!=observer.TeamNum&&blocker.IsAlive&&IsHeroOrTrooper(blocker.EntityHandle); // not the mid boss
+            LastRays[observer.EntityHandle]=new(observer.EntityHandle,handles[query.Target],GlobalVars.TickCount,trace.HitEntity?.EntityHandle??0,trace.Fraction,trace.StartInSolid,hitTarget,endpoint,throughEnemy);
             return new(trace.Fraction,trace.StartInSolid,hitTarget||throughEnemy);
         }
     }
