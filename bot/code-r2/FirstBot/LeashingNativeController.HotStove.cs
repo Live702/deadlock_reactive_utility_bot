@@ -75,7 +75,7 @@ internal static partial class LeashingNativeController
     }
     private static Estimate ScoreHotStoveResponse(Actor a,int activity,Estimate score)
     {
-        float term=(activity==2?1:-1)*(a.HotView.Active?a.HotProfile.RetreatWeight:0);
+        float term=(activity==2?1:-1)*(DangerRealThreatEnabled?RealHotStove(a):a.HotView.Active?a.HotProfile.RetreatWeight:0);
         a.ActivityTerms[activity*ActivityTraceTermCount+9]=term;a.ActivityApproximate[activity]|=1u<<9;
         return score.TryValue(out float value)?Estimate.From(value+term,SourceId.Utility,score.Spread,score.Age,estimated:true):score;
     }

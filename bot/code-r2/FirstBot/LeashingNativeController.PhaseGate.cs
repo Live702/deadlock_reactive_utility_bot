@@ -94,7 +94,19 @@ internal static partial class LeashingNativeController
     {
         if(!PhaseGateEnabled||a.PhaseDecision is null)return;
         if(!a.PhaseDecision.CanOffer(PhaseOption.CatchOwnWave))
-            a.Options[0]=a.Options[0] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        {
+            // n2 20:21 (i): "not Safe" is a danger, not a mechanical unavailability. Keep the lane candidate and
+            // charge its stand the shared danger term. (CatchOwnWave is removed only by the safe-area test.)
+            if(DangerRealThreatEnabled&&a.Options[0].Score.TryValue(out float lane))
+            {
+                float danger=Bot.Utility.DangerRealThreatPolicy.LaneStandDanger(false,a.HealthProfile.ThreatWeight,
+                    OptionThreat(a,a.Scene.LanePoint).TryValue(out float laneDps)?laneDps:null,a.Scene.Health.TryValue(out float hp)?hp:float.NaN,
+                    a.DangerProfile.IncomingMemorySeconds,a.HealthProfile.UnknownThreatFraction);
+                a.Options[0]=a.Options[0] with{Score=Estimate.From(lane-danger,SourceId.Utility,a.Options[0].Score.Spread,a.Options[0].Score.Age,estimated:true)};
+                a.ActivityTerms[6]-=danger;
+            }
+            else a.Options[0]=a.Options[0] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
+        }
         if(a.SustainedHealthRetreatSuppressed)
             a.Options[2]=a.Options[2] with{Score=default,Reason=UnscoredReason.MechanicallyUnavailable};
         foreach(var offer in a.PhaseOffers)

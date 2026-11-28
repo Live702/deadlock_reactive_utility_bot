@@ -311,8 +311,10 @@ internal static partial class LeashingNativeController
                         OptionThreat(a,point).TryValue(out float destThreat)?destThreat:null,a.Scene.Health.TryValue(out float ownHealth)?ownHealth:float.NaN,
                         a.DangerProfile.IncomingMemorySeconds,a.HealthProfile.UnknownThreatFraction)
                     :Bot.Utility.LaningPlayPolicy.EscapeAdjustment(true,ScoreStructurePoint(a,self,self).Total,ScoreStructurePoint(a,self,point.Point.Value).Total);
-                score=Estimate.From(retreatScore+escape,SourceId.Utility,score.Spread,score.Age,estimated:true);
-                a.ActivityTerms[i*ActivityTraceTermCount+7]+=escape;
+                // n2 20:21 (iii): Escape's value = health bonus + threat avoided; no position utility above the 30% floor (rail 1).
+                float positionCredit=DangerRealThreatEnabled&&!Bot.Utility.DangerRealThreatPolicy.KeepsRetreatPositionUtility(OwnHealthFraction(a))?a.ActivityTerms[i*ActivityTraceTermCount]:0;
+                score=Estimate.From(retreatScore+escape-positionCredit,SourceId.Utility,score.Spread,score.Age,estimated:true);
+                a.ActivityTerms[i*ActivityTraceTermCount+7]+=escape;a.ActivityTerms[i*ActivityTraceTermCount]-=positionCredit;
             }
             if(i==1&&a.WavePush&&trade is{Target.HasValue:true}&&a.Scene.PressureOverrideTarget!=0&&
                 a.Admitted.TryGetValue(a.Scene.PressureOverrideTarget,out var pressureTarget)&&
