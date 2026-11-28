@@ -61,7 +61,7 @@ internal static partial class LeashingNativeController
         internal readonly UtilityWinnerSlot[] WinnerLabels=new UtilityWinnerSlot[32];
         internal readonly ScoredOption[] Options=new ScoredOption[32];internal readonly OptionAssessment[] OptionTrace=new OptionAssessment[32];
         internal readonly LeashExecutionPort Port;internal readonly IActivity[] Activities;internal readonly CoupledMotor Motor;
-        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal Vector3 BVelocity;internal int BCapacity;internal uint BOriginFocus;internal string? BReload;
+        internal readonly ValveAimMotor? BAim;internal bool BHero;internal Vector3? BOrigin;internal float BEyeHeight,BSeenAt=-1000,BLastShot=-1000,BNextReceipt;internal Vector3 BVelocity;internal int BCapacity;internal uint BOriginFocus,BDirtyFocus;internal string? BReload;
         internal NativeMovementOrder NativeOrder,NativeFacingOrder;
         internal readonly MetaBot.Movement.Legacy.HoldDeliveryState HoldDelivery=new();
         internal long HoldLastRetaskAttempts;internal ulong HoldLastEdge,HoldCancelledEdge;internal bool HoldLastRequested;internal int HoldReceiptTick=-64;
@@ -473,6 +473,7 @@ internal static partial class LeashingNativeController
                 fresh?a.BOrigin:null,a.BEyeHeight,a.BVelocity,intent.FireRequested));
             if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
         }
+        if(a.BAim!=null)BAimRerankGate(a);
         var b=cmd.Base!;b.Forwardmove=0;b.Leftmove=0;b.ButtonsPb!.Buttonstate1=0;b.ButtonsPb.Buttonstate2=0;b.ButtonsPb.Buttonstate3=0;
         var brain=pawn.BotBrain;
         if(!holdDelivered&&brain is{IsValid:true}&&!LeashAiGuard.Stopped&&PositionEstimate.Finite(pawn.Position)&&PositionEstimate.Finite(pawn.EyePosition)&&PositionEstimate.Finite(move))
