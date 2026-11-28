@@ -239,8 +239,10 @@ internal static partial class LeashingNativeController
             bool early=RoamingProgressionEnabled&&!late&&EarlyWalkerThreatFor(a,walker,[threat]);
             if(!late&&!early)continue;
             var point=path.AtProgress(MathF.Max(0,path.ProjectXY(walker.Position,a.Team).Progress-400),a.Team);point.Z=walker.Position.Z;
+            // F6: priority through value only; with oneValue set the fixed basis 16 is unused under the flag.
+            var defence=OneValueUnitEnabled?OneValueWalker(walker,frame.AdmittedEntities.ToArray(),a.Team,point,frame.Self.Position,a.Handle):(WalkerDefenceEstimate?)null;
             Offer(RoamingOptionKind.DefendWalker,PhaseOption.DefendWalker,ActivityKind.DefendStructure,point,lane,threat.Handle,
-                consideration:RoamingProgressionEnabled?MapWideConsideration.ProtectWalkerEarly:MapWideConsideration.None);
+                consideration:RoamingProgressionEnabled?MapWideConsideration.ProtectWalkerEarly:MapWideConsideration.None,oneValue:defence?.Value,alliesOnIt:defence?.Defenders??0);
         }
         foreach(var enemy in enemies.Take(6))
         {

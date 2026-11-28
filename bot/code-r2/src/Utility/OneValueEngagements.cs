@@ -5,6 +5,7 @@ namespace Bot.Utility;
 // 2026.11.27-21.17_research_soul-values-per-source-6880.md; every undecoded value is a disclosed prior in
 // OneValueEngagements.Priors. Inputs are admitted facts only (legitimate-sight boundary, n8 18:57) or priors.
 public readonly record struct FightValueEstimate(float Value,float Gain,float Loss,float Bounty,float Share,float WinProbability,float ActionSeconds,int Participants);
+public readonly record struct WalkerDefenceEstimate(float Value,float FallProbability,float TimeToFallSeconds,float Health,bool HealthPrior,int Defenders=0);
 public static class OneValueEngagements
 {
     public static class Priors
@@ -14,7 +15,14 @@ public static class OneValueEngagements
         public const float HeroBountyMinSouls=200,HeroBountyMaxSouls=2200,HeroBountyRampSeconds=2400;
         // Per-participant share by participant count (n8, sourced). Participants = this bot + allies on the target.
         public static readonly float[] HeroKillShares=[1.25f,.575f,.283f,.175f,.11f,.083f];
+        // Walker objective souls (n8, sourced generic_data m_ObjectiveParams). Its team/near-player split
+        // (m_NearPlayerSplitPct 25) is Unknown, so the whole value is used: it is what the team loses.
+        public const float WalkerSouls=3675;
         // Undecoded developer priors.
+        public const float WalkerHealthPrior=6000;     // Walker HP when not admitted
+        public const float HeroStructureDps=HeroEncounterCost.DpsPerEnemy; // one enemy hero on a structure (the existing hero DPS prior)
+        public const float TrooperStructureDps=15;     // one enemy trooper on a structure
+        public const float DefendSeconds=OneValueUnitPolicy.Priors.ClearSeconds; // commitment once there (the 15 s clear prior)
         public const float UnknownEnemyHealthFraction=1; // an enemy whose HP is not admitted counts at full strength
     }
     // n2 21:16 denominator floor: no engagement shorter than HeroEncounterCost's minimum (1 s).
@@ -46,5 +54,16 @@ public static class OneValueEngagements
         float gain=OneValueUnitPolicy.Value(bounty*share*win,MathF.Max(0,float.IsFinite(travelSeconds)?travelSeconds:0),action);
         float loss=DangerRealThreatPolicy.Threat(threatWeight,incomingLossFractionPerSecond,horizonSeconds);
         return new(gain-loss,gain,loss,bounty,share,win,action,participants);
+    }
+    // F6: V = W x WalkerSouls x P(it falls without us) / (travel + defend), shared among allies already defending.
+    // P(falls) = the share of its time-to-fall that passes before we could arrive and finish defending.
+    public static WalkerDefenceEstimate Walker(float? walkerHealth,int enemyHeroesNear,int enemyTroopersNear,float travelSeconds,int alliesDefending)
+    {
+        bool prior=walkerHealth is not{} h||!float.IsFinite(h)||h<=0;float health=prior?Priors.WalkerHealthPrior:walkerHealth!.Value;
+        float dps=Math.Max(0,enemyHeroesNear)*Priors.HeroStructureDps+Math.Max(0,enemyTroopersNear)*Priors.TrooperStructureDps;
+        float travel=MathF.Max(0,float.IsFinite(travelSeconds)?travelSeconds:0);
+        if(dps<=0)return new(0,0,float.PositiveInfinity,health,prior,alliesDefending);
+        float fall=health/dps,p=Math.Clamp((travel+Priors.DefendSeconds)/fall,0,1);
+        return new(OneValueUnitPolicy.Value(Priors.WalkerSouls*p,travel,Priors.DefendSeconds,alliesDefending),p,fall,health,prior,alliesDefending);
     }
 }
