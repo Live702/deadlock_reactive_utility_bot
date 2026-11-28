@@ -30,7 +30,11 @@ internal static partial class LeashingNativeController
     private static string ChoiceLabel(ChoiceIdentity id)=>((ActivityKind)id.Kind)+(id.Option<0?"":"/"+(PhaseOption)id.Option)+(id.Subject==0?"":"#"+id.Subject);
     // A2: only TRUE emergencies (hot-stove HP drop, Walker windup) bypass the terms; Escape gets hysteresis instead.
     private static float? OwnHealthFraction(Actor a)=>Estimate.Divide(a.Scene.Health,a.Scene.MaximumHealth).TryValue(out float hp)?hp:null;
-    private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>OscillationGuard.EmergencyExempt(a.HotView.Active,a.StructureWindupBonus>0,OwnHealthFraction(a))
+    // n2 17:57: the narrowed hot-stove exemption is behind the real flag N5_TOWER_REENTRY (default OFF = b9515de behaviour).
+    internal static readonly bool TowerReentryEnabled=Environment.GetEnvironmentVariable("N5_TOWER_REENTRY")=="1";
+    private static bool OscillationExempt(Actor a,ChoiceIdentity id)=>(TowerReentryEnabled
+            ?OscillationGuard.EmergencyExempt(a.HotView.Active,a.StructureWindupBonus>0,OwnHealthFraction(a),a.HotView.DamageFractionPerSecond)
+            :a.HotView.Active||a.StructureWindupBonus>0)
         ||OscillationGuard.LowHealthRetreatExempt(id.Kind==(int)ActivityKind.RetreatHeal,OwnHealthFraction(a));
     private static bool EscapeChoice(ChoiceIdentity id)=>id.Kind==(int)ActivityKind.RetreatHeal||id.Option==(int)PhaseOption.Escape;
     // Before Select: commitment bonus for the held choice during its dwell, the switching cost
