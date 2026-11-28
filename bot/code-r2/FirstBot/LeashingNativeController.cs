@@ -247,7 +247,13 @@ internal static partial class LeashingNativeController
             {
                 Estimate tank=tower?tanked==true?K(1):targetsSelf==true?K(0):default:default;
                 var ttk=hero?Fields.RelativeTtk(a.Scene.Health,Prior(a.Dps),health,Prior(dps)):default;
-                if(LeashTargetProducer.Create(tower&&fact.Kind==EntityKind.Neutral?fact with{Kind=EntityKind.Structure}:fact,a.Team,PerceptionRange.ObserveTarget(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange,a.Range),GlobalVars.TickCount,tank,ttk) is{} candidate)a.Targets.Add(candidate);
+                if(LeashTargetProducer.Create(tower&&fact.Kind==EntityKind.Neutral?fact with{Kind=EntityKind.Structure}:fact,a.Team,PerceptionRange.ObserveTarget(pawn.EyePosition,fact.Position.Value,TeamKnowledge.ObserverRange,a.Range),GlobalVars.TickCount,tank,ttk) is{} candidate)
+                {
+                    // n8 20:37: a Guardian/Walker only counts as in fire range where its native gate lets our damage land.
+                    string? towerRole=tower&&original.Fields.HasFlag(PolicyField.StructureIdentity)?original.StructureRole:null;
+                    if(towerRole is "guardian" or "walker"&&candidate.InPrimaryRange&&!Bot.Perception.SustainedFireGeometry.FireAdmitted(towerRole,World(pawn.Position),World(fact.Position.Value)))candidate=candidate with{InPrimaryRange=false};
+                    a.Targets.Add(candidate);
+                }
             }
         }
         a.Scene.SetTargets(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Targets));
