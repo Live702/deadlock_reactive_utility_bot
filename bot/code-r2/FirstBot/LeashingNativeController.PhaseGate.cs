@@ -33,7 +33,8 @@ internal static partial class LeashingNativeController
         a.PhaseOffers.Clear();a.Scene.PhasePlan=null;a.PhaseOptionCount=3;
         if(!PhaseGateEnabled)return;
         float clock=GameRules.GameClock;
-        if(clock<PhaseLastClock){PhaseFallenWalkers.Clear();PhaseFallenGuardians.Clear();PhaseHalfBaseGuardians.Clear();}PhaseLastClock=clock;
+        if(clock<PhaseLastClock){PhaseFallenWalkers.Clear();PhaseFallenGuardians.Clear();PhaseHalfBaseGuardians.Clear();SideWalkersFallen.Clear();SideT3Half.Clear();}PhaseLastClock=clock;
+        if(EndingPerSideEnabled)ObserveEndingSides(frame);
         foreach(var e in frame.AdmittedEntities)
             if(e.Kind=="Structure"&&e.Alive==false)
             {if(e.StructureRole=="walker")PhaseFallenWalkers.Add(e.Handle);else if(e.StructureRole=="barrack")PhaseHalfBaseGuardians.Add(e.Handle);else if(e.StructureRole=="guardian"&&e.Lane is{} lane)PhaseFallenGuardians.Add((e.Team,lane));}
@@ -85,7 +86,8 @@ internal static partial class LeashingNativeController
             a.Scene.Health.TryValue(out float hp)?K(new Hp(hp)):U<Hp>(),U<Hp>()){BaseGuardiansAtOrBelowHalf=K(PhaseHalfBaseGuardians.Count)};
         PopulateRoamingPhaseFacts(a,frame,ref o);PopulatePurchasePhaseFacts(a,frame,ref o);PopulateEndingPhaseFacts(a,frame,ref o);
         if(RoamingProgressionEnabled)o=o with{ProgressionRoaming=ProgressionPromotedNow(a)};
-        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled,Rule6OptionUnlock:RoamingRule6UnlockEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);
+        if(EndingPerSideEnabled)o=o with{Sides=EndingSidesFor(a.Team)};
+        a.PhaseObservation=o;a.PhasePolicy??=new(new(Enabled:true,RetainQualifiedRoaming:PhaseTransitionFixEnabled,Rule6OptionUnlock:RoamingRule6UnlockEnabled,PerSideEnding:EndingPerSideEnabled));a.PhaseDecision=a.PhasePolicy.Choose(o);ReceiptEndingSide(a,a.PhaseDecision);
         CollectRoamingPhaseCandidates(a,frame,a.PhaseDecision);CollectPurchasePhaseCandidates(a,frame,a.PhaseDecision);CollectEndingPhaseCandidates(a,frame,a.PhaseDecision);CollectRunePhaseCandidates(a,frame,a.PhaseDecision);CollectLaningPlayCandidates(a,frame,a.PhaseDecision);CollectKillConfirmChase(a,frame,a.PhaseDecision);CollectUrnCandidates(a,pawn,frame,a.PhaseDecision);
         if(a.PhaseDecision.Changed||clock>=a.NextPhaseReceipt)
         {
@@ -182,8 +184,8 @@ internal static partial class LeashingNativeController
         if(!PhaseGateEnabled)return HookResult.Continue;
         int index=e.GetInt("entindex_killed",-1);if(index<0)return HookResult.Continue;
         var victim=CBaseEntity.FromIndex(index);
-        if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_Boss_Tier2)PhaseFallenWalkers.Add(victim.EntityHandle);
-        else if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_BarrackBoss)PhaseHalfBaseGuardians.Add(victim.EntityHandle);
+        if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_Boss_Tier2 w){PhaseFallenWalkers.Add(victim.EntityHandle);SideWalkersFallen[victim.EntityHandle]=(victim.TeamNum,w.m_iLane);}
+        else if(victim is{IsValid:true}&&victim.Schema is DeadworksManaged.Game.Schema.CNPC_BarrackBoss b){PhaseHalfBaseGuardians.Add(victim.EntityHandle);SideT3Half[victim.EntityHandle]=(victim.TeamNum,b.m_iLane);}
         return HookResult.Continue;
     }
     // n4 roaming tuning: rule 6, an uncontested own lane is worth less from 12:00 to 18:00 (up to -3).
@@ -196,5 +198,44 @@ internal static partial class LeashingNativeController
         if(discount<=0||!a.Options[0].Score.TryValue(out float s))return;
         a.Options[0]=a.Options[0] with{Score=Estimate.From(s-discount,SourceId.Utility,a.Options[0].Score.Spread,a.Options[0].Score.Age,estimated:true)};
         a.ActivityTerms[7]-=discount;
+    }
+}
+internal static partial class LeashingNativeController
+{
+    // J20 per-side ENDING (n2 06:49), default OFF. Public structure state per side and lane: a Walker death (public),
+    // and a T3 (base guardian) destroyed or SEEN at half HP or lower (VisibleResources, the existing age-capped sight).
+    internal static readonly bool EndingPerSideEnabled=Environment.GetEnvironmentVariable("N5_ENDING_PER_SIDE")=="1";
+    private static readonly Dictionary<uint,(int Team,int? Lane)> SideWalkersFallen=new(),SideT3Half=new();
+    private static readonly Dictionary<int,(bool Attack,bool Defence,float At,string Why)> SideReceipts=new();
+    private static void ObserveEndingSides(PolicyFrame frame)
+    {
+        foreach(var e in frame.AdmittedEntities)
+        {
+            if(e.Kind!="Structure"||!e.Fields.HasFlag(PolicyField.StructureIdentity))continue;
+            if(e.StructureRole=="walker"&&e.Alive==false)SideWalkersFallen[e.Handle]=(e.Team,e.Lane);
+            else if(e.StructureRole=="barrack"&&(e.Alive==false||e.Fields.HasFlag(PolicyField.VisibleResources)&&
+                Bot.Utility.PhaseGatePolicy.BaseGuardianAtOrBelowHalf(e.VisibleHealthFraction,e.VisibleHealth,e.VisibleMaximumHealth)))SideT3Half[e.Handle]=(e.Team,e.Lane);
+        }
+    }
+    private static EndingSideFacts EndingSidesFor(int team)
+        =>new(SideWalkersFallen.Values.Count(v=>v.Team!=team),SideWalkersFallen.Values.Count(v=>v.Team==team),
+            SideT3Half.Values.Any(v=>v.Team!=team),SideT3Half.Values.Any(v=>v.Team==team));
+    // F1: a shrine of the enemy is offered only through an enemy lane with its Walker dead and its T3 dead or at half.
+    internal static bool ShrineRouteOpen(int team)
+    {
+        var lanes=SideWalkersFallen.Values.Where(v=>v.Team!=team&&v.Lane is not null).Select(v=>v.Lane!.Value).Distinct()
+            .Select(l=>(l,true,SideT3Half.Values.Any(t=>t.Team!=team&&t.Lane==l)));
+        return Bot.Utility.PhaseGatePolicy.ShrineRouteOpen(lanes);
+    }
+    private static void ReceiptEndingSide(Actor a,PhaseGateDecision d)
+    {
+        if(!EndingPerSideEnabled)return;
+        bool changed=!SideReceipts.TryGetValue(a.Team,out var last)||last.Attack!=d.AttackOpen||last.Defence!=d.DefenceOpen;
+        if(!changed)return;
+        SideReceipts[a.Team]=(d.AttackOpen,d.DefenceOpen,GameRules.GameClock,d.SideReason??"");
+        var f=EndingSidesFor(a.Team);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_SIDE",new{team=a.Team,actor=a.Handle,tick=GlobalVars.TickCount,clock=GameRules.GameClock,phase=d.Phase.ToString(),
+            attack=d.AttackOpen,defence=d.DefenceOpen,why=d.SideReason,f.EnemyWalkersFallen,f.OwnWalkersFallen,f.EnemyT3AtOrBelowHalf,f.OwnT3AtOrBelowHalf,shrineRouteOpen=ShrineRouteOpen(a.Team),
+            scope="per-side ENDING postures from public structure state (deaths public; T3 HP only when seen); attack opens base-assault options, defence opens base-defence candidates"});
     }
 }

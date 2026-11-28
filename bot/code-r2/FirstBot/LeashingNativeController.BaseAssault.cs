@@ -57,6 +57,10 @@ internal static partial class LeashingNativeController
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BaseAssaultReceipt> BaseAssaultReceipts=new();
     private static EndingCandidate ApplyBaseAssault(Actor a,in BaseAssaultFacts facts,in EndingCandidate candidate,in EndingObjective objective)
     {
+        // J20 F1 (N5_ENDING_PER_SIDE): an enemy shrine is a candidate only through an open route (public state): an enemy
+        // lane with its Walker dead and its T3 dead or at half HP or lower. Run 109: 4,416 unreachable shrine offers.
+        if(EndingPerSideEnabled&&objective.Kind==EndingObjectiveKind.Shrine&&!ShrineRouteOpen(a.Team))
+            return candidate with{Available=false,Reason="ShrineRouteClosed_WalkerAndT3OnALaneRequired"};
         if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
         var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts,ShrinePlinth3DEnabled,
             ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity); // n8 23:10: live 450 u 3-D limit
@@ -134,7 +138,8 @@ internal static partial class LeashingNativeController
     // (USER: two defenders in the pit make the Patron invulnerable). Pit membership is inferred by distance.
     private static void OfferPitDefence(Actor a,PolicyFrame frame,PhaseGateDecision gate)
     {
-        if(!BaseAssaultOrderEnabled||gate.Phase!=GamePhase.ENDING||!gate.CanOffer(PhaseOption.BaseAssault)||!a.Scene.Self.HasValue)return;
+        // Per side: our own pit is held under the BASE-DEFENCE posture (our structures met the trigger), not the attack one.
+        if(!BaseAssaultOrderEnabled||gate.Phase!=GamePhase.ENDING||(EndingPerSideEnabled?!gate.DefenceOpen:!gate.CanOffer(PhaseOption.BaseAssault))||!a.Scene.Self.HasValue)return;
         var self=a.Scene.Self.Value;
         var own=frame.AdmittedEntities.FirstOrDefault(e=>e.Kind is "Structure" or "NeutralUnit"&&e.Team==a.Team&&e.Alive!=false&&e.Fields.HasFlag(PolicyField.StructureIdentity)&&e.StructureRole=="patron"&&e.Fields.HasFlag(PolicyField.Position));
         if(own is null)return;var (pitX,pitY)=PatronPitVolume.Centre(a.Team);var pit=new Vector3(pitX,pitY,own.Position.Z);
