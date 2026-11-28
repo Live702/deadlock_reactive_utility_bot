@@ -302,6 +302,8 @@ def main():
     if PROFILE.get('runNumber')==64:env.update(N5_PHASE_TRANSITION_FIX='1',N5_SUSTAINED_WORKING_RANGE='1',N5_SIDE_CAMP_WAVE_EXCEPTION='1',N5_PHASE_RUNE='1')
     if PROFILE.get('nativeFlags'):
         env.update({k:str(v) for k,v in PROFILE['nativeFlags'].items()})
+    if leash and not research and (env.get('N5_LEASH_NATIVE_AIM')!='0' or env.get('N5_LEASH_TEAM2_EXECUTOR')!='ours' or env.get('N5_LEASH_TEAM3_EXECUTOR')!='ours'):
+        raise RuntimeError('Brain-off (leash) refused: profile flags re-enable native aim or a non-ours executor')
     full_rate_kinematics=configure_kinematic_capture(PROFILE,env)
     env['N5_NATIVE_MOVEMENT_CAPTURE']='0' # RUN52 recorder OFF, never inherited
     env['WSLENV']=':'.join(filter(None,[env.get('WSLENV',''),*ENV_KEYS]))
