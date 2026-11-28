@@ -26,7 +26,7 @@ internal static partial class LeashingNativeController
         {
             if(e.Kind!="EnemyHero"||e.Alive!=true||e.Team==a.Team||!(e.EvidenceAt is{} at&&float.IsFinite(at)&&frame.Time>=at&&frame.Time-at<=.25f))continue;
             var estimate=KillValueFor(a,true,e,null,hp);
-            seen.Add(new(e.Handle,estimate,World(e.Position),Vector3.Distance(self,e.Position)));
+            seen.Add(new(e.Handle,estimate,World(e.Position),Vector3.Distance(self,e.Position),e.VisibleHealthFraction));
         }
         bool wasActive=chase.Active;uint target=chase.Target;
         bool dead=wasActive&&CBaseEntity.FromHandle(target) is not{IsValid:true,IsAlive:true};

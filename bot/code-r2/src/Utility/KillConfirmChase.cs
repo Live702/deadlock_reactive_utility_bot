@@ -5,12 +5,12 @@ namespace Bot.Utility;
 // own candidate). Commitment = the candidate KEEPS EXISTING until the kill or an abort; it is re-priced every plan by
 // the one formula (TargetKillValue.WithTravel minus the shared destination danger and health cost) and it competes
 // with every other option. No flat bonus and no stickiness term.
-//  Begin:  a hero SEEN now, kill-projected (seen HP, P(kill within contact) = 1), within BeginRadius, own health above
+//  Begin:  a hero SEEN now, kill-projected (seen HP, P(kill within contact) = 1) OR seen at <= 1/4 HP, within BeginRadius, own health above
 //          the shared retreat floor.
 //  Keep:   the last SEEN position and HP (never an unseen HP); the target may be out of sight for LostSeconds.
 //  End:    Killed (public death), TargetLost, OwnHealthFloor or ValueAtOrBelowZero (danger abort), NewLife.
 public enum KillConfirmEnd { None, Killed, TargetLost, OwnHealthFloor, ValueAtOrBelowZero, NewLife }
-public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEstimate Estimate,WorldPoint Position,float Distance);
+public readonly record struct KillConfirmSighting(uint Handle,TargetKillValueEstimate Estimate,WorldPoint Position,float Distance,float? SeenHealthFraction=null);
 public sealed class KillConfirmChase
 {
     public const double LostSeconds=1.5;          // developer prior: a short break of sight around a corner
@@ -25,6 +25,10 @@ public sealed class KillConfirmChase
     public KillConfirmEnd LastEnd {get;private set;}
     public int NextReceiptTick {get;set;} // host receipt pacing only
     public static bool Projected(in TargetKillValueEstimate e)=>e.HealthSeen&&e.KillProbability>=1&&e.Value>0;
+    // USER priority 3 (option B, 03:55): chase, kill and confirm targets at 1/4 HP or less. A SEEN hero at or below
+    // ChooserPriority.ConfirmFraction begins a chase even when the kill is not projected inside the contact window.
+    public static bool Begins(in KillConfirmSighting s)=>Projected(s.Estimate)||s.Estimate.HealthSeen&&s.Estimate.Value>0&&
+        s.SeenHealthFraction is{} f&&float.IsFinite(f)&&f>0&&f<=ChooserPriority.ConfirmFraction;
 
     // Returns the end reason when an active chase ended this step (None otherwise). A new chase may begin in the
     // same step only when none was active at its start.
@@ -48,7 +52,7 @@ public sealed class KillConfirmChase
         if(!float.IsFinite(ownHealthFraction)||ownHealthFraction<SustainedRetreatPolicy.HealthFloor)return KillConfirmEnd.None;
         KillConfirmSighting? best=null;
         foreach(var s in seen)
-            if(Projected(s.Estimate)&&float.IsFinite(s.Distance)&&s.Distance<=BeginRadius&&(best is not{} b||s.Estimate.Value>b.Estimate.Value||s.Estimate.Value==b.Estimate.Value&&s.Handle<b.Handle))best=s;
+            if(Begins(s)&&float.IsFinite(s.Distance)&&s.Distance<=BeginRadius&&(best is not{} b||s.Estimate.Value>b.Estimate.Value||s.Estimate.Value==b.Estimate.Value&&s.Handle<b.Handle))best=s;
         if(best is{} pick){Target=pick.Handle;Life=life;StartedAt=now;LastSeenAt=now;LastPosition=pick.Position;LastEstimate=pick.Estimate;LastEnd=KillConfirmEnd.None;}
         return KillConfirmEnd.None;
     }
