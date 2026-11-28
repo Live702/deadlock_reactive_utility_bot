@@ -24,5 +24,20 @@ public static class CurseWaveEscape
     }
     // Active while the native cast delay is on, and HoldSeconds after it ends (the ring is still expanding).
     public static bool Active(bool inCastDelay,double lastCastingAt,double now)=>inCastDelay||double.IsFinite(lastCastingAt)&&now>=lastCastingAt&&now-lastCastingAt<=HoldSeconds;
+    // Generic sources (n1 23:12): a telegraphed curse AoE may have several candidate centres while its true centre is not
+    // decoded. Inside = within the exit radius of ANY centre; the exit must be outside ALL of them.
+    public static bool InsideAny(WorldPoint self,IReadOnlyList<WorldPoint> centres){foreach(var c in centres)if(Inside(self,c))return true;return false;}
+    public static WorldPoint ExitPoint(WorldPoint self,IReadOnlyList<WorldPoint> centres)
+    {
+        WorldPoint? best=null;float bestTravel=float.PositiveInfinity;
+        foreach(var c in centres)
+        {
+            if(!Inside(self,c))continue;
+            var p=ExitPoint(self,c);
+            for(int i=0;i<4&&InsideAny(p,centres);i++){foreach(var o in centres)if(Inside(p,o)){p=ExitPoint(p,o);break;}}
+            float travel=Horizontal(self,p);if(!InsideAny(p,centres)&&travel<bestTravel){best=p;bestTravel=travel;}
+        }
+        return best??(centres.Count>0?ExitPoint(self,centres[0]):self);
+    }
     private static bool Finite(WorldPoint p)=>float.IsFinite(p.X)&&float.IsFinite(p.Y)&&float.IsFinite(p.Z);
 }

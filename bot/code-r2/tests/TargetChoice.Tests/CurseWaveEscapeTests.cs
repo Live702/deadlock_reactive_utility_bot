@@ -31,3 +31,21 @@ public class CurseWaveEscapeTests
     [Theory][InlineData(true,double.NaN,10,true)][InlineData(false,9,10,true)][InlineData(false,8.5,10,true)][InlineData(false,8.4,10,false)][InlineData(false,double.NaN,10,false)]
     public void ActiveDuringTheCastDelayAndTheHold(bool casting,double last,double now,bool expected)=>Assert.Equal(expected,CurseWaveEscape.Active(casting,last,now));
 }
+public class CurseWaveGenericCentreTests
+{
+    static readonly WorldPoint Patron=new(0,0,700),Shrine=new(1500,0,980);
+    [Fact]public void InsideAnyCandidateCentreTriggers()
+    {
+        var centres=new[]{Patron,Shrine};
+        Assert.True(CurseWaveEscape.InsideAny(new(1300,0,980),centres)); // near the shrine, far from the Patron
+        Assert.True(CurseWaveEscape.InsideAny(new(200,0,700),centres));
+        Assert.False(CurseWaveEscape.InsideAny(new(750,0,700),centres));
+    }
+    [Theory][InlineData(1300,0)][InlineData(200,50)][InlineData(800,0)][InlineData(1500,0)]
+    public void TheExitIsOutsideEveryCentre(float x,float y)
+    {
+        var centres=new[]{Patron,Shrine,new WorldPoint(750,500,800)};var self=new WorldPoint(x,y,800);
+        if(!CurseWaveEscape.InsideAny(self,centres))return;
+        Assert.False(CurseWaveEscape.InsideAny(CurseWaveEscape.ExitPoint(self,centres),centres));
+    }
+}
