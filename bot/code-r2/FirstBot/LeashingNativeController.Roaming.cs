@@ -172,10 +172,13 @@ internal static partial class LeashingNativeController
             }
             var assessed=RoamingPolicy.Assess(obs,c,HeroEncounterCostEnabled,admittedHeroCount,engagementSeconds,RoamingTuningPolicy.BasisScale(RoamingTuningEnabled&&!RoamingProgressionEnabled,kind,roamClock),OneValueUnitEnabled?oneValue:null); // USER 18:45: no time score ramp under progression; F1 shared unit
             if(!assessed.Eligible){refusals.Add(new(kind.ToString(),lane,focus,null,"Policy",assessed.Reason));return;}
-            float danger=ScoreStructurePoint(a,frame.Self.Position,destination).Total;
+            // F2 (n2 condition 3): under the flag, danger = the real-threat rule at the DESTINATION stand from the plan's
+            // admitted damage field. No chord in prior units and no new path query; a candidate has no planned route
+            // yet, so this is destination-only (stated in the receipt).
+            float danger=OneValueUnitEnabled?DestinationRealThreat(a,destination,hp):ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
             if(OneValueUnitEnabled)oneValueReceipts.Add(new{kind=kind.ToString(),lane,target=focus,value=oneValue,travel=c.TravelSeconds,clear=OneValueUnitPolicy.Priors.ClearSeconds,
-                divisor=1+alliesOnIt,danger,dangerSource="structure chord (pre-F2)",healthCost});
+                divisor=1+alliesOnIt,danger,dangerSource="real-threat at destination only; no planned route for an unchosen candidate",healthCost});
             assessed=assessed with{Score=assessed.Score-danger-healthCost};
             if(RoamingProgressionEnabled)
             {
