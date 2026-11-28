@@ -48,6 +48,18 @@ public static class BaseAssaultPolicy
     public const float ShrineFireCap3D=430,ShrineTarget3D=400,ShrineGroundStandHorizontal=330;
     // n8 23:10: beyond 450 u 3-D the shrine takes zero player damage; under the flag, fire is admitted within the
     // shared TowerDamageLimits.Shrine cap (430 u 3-D). The plinth-top stand (400 u horizontal, 40 u z) lies inside it.
+    // N5_SHRINE_FIRE_3D: why close-range shrine fire is refused (null = admitted). The receipt names it (n2: mandatory).
+    public static string? ShrineFire3DRefusal(WorldPoint self,in EndingObjective target,float cap3,bool admitted)
+    {
+        if(target.Alive==false)return "ShrineDead";
+        if(target.Damageable==false)return "NotDamageable";
+        if(target.Transitioning)return "Transitioning";
+        if(!Finite(self)||!Finite(target.Position))return "PositionUnknown";
+        float d=Distance(self,target.Position);
+        if(!admitted&&d>ShrineTarget3D)return $"Beyond400u3D({d:0})";
+        if(d>cap3)return $"BeyondCap3D({d:0}>{cap3:0})";
+        return null;
+    }
     public static bool ShrineFireInRange(WorldPoint self,WorldPoint shrine,float cap)
         =>float.IsPositiveInfinity(cap)||Finite(self)&&Finite(shrine)&&float.IsFinite(cap)&&Distance(self,shrine)<=cap; // +inf = no gate
     public static bool OnPlinth3D(WorldPoint self,WorldPoint shrine)
@@ -88,7 +100,9 @@ public static class BaseAssaultPolicy
             // candidate was an Approach (the B firing proof's own line-of-fire ray still gates every shot).
             float cap3=shrineFire3D?MathF.Min(shrineFireCap,ShrineFireCap3D):shrineFireCap;
             bool admitted=c.Action==EndingAction.Attack&&c.RequestFire;
-            bool close=shrineFire3D&&target.SeenNow&&target.Damageable!=false&&!target.Transitioning&&Distance(self,target.Position)<=ShrineTarget3D;
+            // Run 130: the objective is almost never SeenNow (1 shrine observation all run), so requiring it refused fire
+            // even on the top at 380 u 3-D. Sight is enforced per shot by the B firing proof's own line-of-fire ray.
+            bool close=shrineFire3D&&ShrineFire3DRefusal(self,target,cap3,admitted:false) is null;
             bool fire=(admitted||close)&&ShrineFireInRange(self,target.Position,cap3);bool onTop=OnPlinth3D(self,target.Position);
             var focus=fire?(admitted?c.Focus:new Optional<EntityRef>(true,target.Entity)):default;
             // On the top: HOLD there (a direct destination at our own position), so the ordinary gun-range stand-off

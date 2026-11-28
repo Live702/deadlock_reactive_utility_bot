@@ -66,6 +66,7 @@ internal static partial class LeashingNativeController
             ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine?ShrineLimitFor((uint)objective.Entity.Id.Value).DamageCap:float.PositiveInfinity,ShrineFire3DEnabled); // n8 23:10: live 450 u 3-D limit
         if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
         if(objective.Kind==EndingObjectiveKind.Shrine)TrackShrineFireWindow(a,result,objective,facts);
+        if(ShrineFire3DEnabled&&ShrinePlinth3DEnabled&&objective.Kind==EndingObjectiveKind.Shrine)ReceiptShrineFire3D(a,candidate,result,objective);
         return result;
     }
     // H receipt (H6): one row when H rewrites a candidate, on change of (objective, reason) or once a second.
@@ -231,6 +232,21 @@ internal static partial class LeashingNativeController
         w.Last=now;w.HpLast=objective.Health;
     }
     internal static readonly bool ShrineFire3DEnabled=Environment.GetEnvironmentVariable("N5_SHRINE_FIRE_3D")=="1";
+    private static readonly Dictionary<uint,(double Next,string Last)> ShrineFire3DLast=new();
+    // Mandatory refusal receipt (n2): per actor, on a change of verdict or at most 1 Hz.
+    private static void ReceiptShrineFire3D(Actor a,in EndingCandidate before,in EndingCandidate after,in EndingObjective o)
+    {
+        float cap=MathF.Min(ShrineLimitFor((uint)o.Entity.Id.Value).DamageCap,Bot.Utility.BaseAssaultPolicy.ShrineFireCap3D);
+        var self=World(a.Scene.Self!.Value);
+        string verdict=after.RequestFire?"Admitted":Bot.Utility.BaseAssaultPolicy.ShrineFire3DRefusal(self,o,cap,before.Action==EndingAction.Attack&&before.RequestFire)??"RefusedUpstream";
+        double now=GlobalVars.CurTime;
+        if(ShrineFire3DLast.TryGetValue(a.Handle,out var last)&&last.Last==verdict&&now<last.Next)return;
+        ShrineFire3DLast[a.Handle]=(now+1,verdict);
+        float d3=MathF.Sqrt((self.X-o.Position.X)*(self.X-o.Position.X)+(self.Y-o.Position.Y)*(self.Y-o.Position.Y)+(self.Z-o.Position.Z)*(self.Z-o.Position.Z));
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_SHRINE_FIRE_3D",new{actor=a.Handle,life=a.Life,team=a.Team,tick=GlobalVars.TickCount,shrine=o.Entity.Id.Value,verdict,
+            distance3d=d3,zDelta=self.Z-o.Position.Z,cap3d=cap,upstreamAction=before.Action.ToString(),upstreamFire=before.RequestFire,seenNow=o.SeenNow,damageable=o.Damageable,alive=o.Alive,
+            reason=after.Reason,scope="shrine fire admission in 3-D (cap min(live,430); close fire within 400 u); refusal names the gate; every shot still needs the firing proof's line of fire"});
+    }
     internal static readonly bool PlinthStagingEnabled=Environment.GetEnvironmentVariable("N5_PLINTH_STAGING")=="1";
     // n1 10:2x (run 125: closest hero to the Patron 2,254 u): the same two-stage approach for the Patron pit.
     internal static readonly bool PatronStagingEnabled=Environment.GetEnvironmentVariable("N5_PATRON_STAGING")=="1";
