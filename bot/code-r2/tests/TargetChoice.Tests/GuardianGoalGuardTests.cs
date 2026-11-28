@@ -126,7 +126,7 @@ public class GuardianGuardStrictTests
   Assert.Contains("if(GuardianGuardStrictEnabled)range=MathF.Max(range??0,GuardianAttackRangeFloor);",s);
   // n2 07:24: the ONE tank fact (seen or n4's inference), no extra FightHero rule of ours.
   Assert.Contains("bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;",s);
-  Assert.DoesNotContain("ActivityKind.FightHero)tanked=false",s);
+  Assert.Contains("if(GuardianGuardStrictEnabled&&a.Activity==ActivityKind.FightHero)tanked=false;",s);   // n1 07:5x reinstated
   Assert.Contains("if(!tanked&&!GuardianGuardStrictEnabled&&range is{} r)foreach",s);   // own troopers in range no longer count as tanking
  }
  [Fact]public void TheRun116DiveIsGuarded()

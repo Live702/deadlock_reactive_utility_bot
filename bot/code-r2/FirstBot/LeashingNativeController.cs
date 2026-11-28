@@ -522,7 +522,7 @@ internal static partial class LeashingNativeController
         if(unstick.Kind==Bot.Utility.UnstickPolicy.Kind.Maneuver&&!climbing){b.Forwardmove=unstickForward;b.Leftmove=unstickLeft;}
         var encoded=DirectionalInput.Encode(b.Forwardmove,b.Leftmove);
         b.Forwardmove=encoded.Forward;b.Leftmove=encoded.Left;
-        ulong movement=encoded.Buttons|(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|(climbing?0:unstickJump)|(PlinthClimbEnabled?(b.ButtonsPb.Buttonstate1&MantleBit)|climb:0));
+        ulong movement=encoded.Buttons|(onZipline?0:(b.ButtonsPb.Buttonstate1&(ulong)InputButton.Jump)|(climbing?0:unstickJump)|(PlinthClimbEnabled&&(encoded.Forward!=0||encoded.Left!=0)?(b.ButtonsPb.Buttonstate1&MantleBit)|climb:0));   // Mantle/climb only with nonzero move axes
         bool currentIntent=intent.Actor==a.Handle&&intent.Tick==GlobalVars.TickCount;
         var denial=proof.Denial(a.Handle,a.Focus,GlobalVars.TickCount,pawn.EyePosition,face.Value,currentIntent,
             intent.FireRequested&&intent.Target==a.Focus,motor.ReactionReady,motor.AimAligned);

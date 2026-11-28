@@ -39,6 +39,7 @@ internal static partial class LeashingNativeController
             if(range is null)s.RangeUnknown++;
             if(GuardianGuardStrictEnabled)range=MathF.Max(range??0,GuardianAttackRangeFloor);
             bool tanked=e.Fields.HasFlag(PolicyField.VisibleStructureTarget)&&e.StructureTankedByFriendly==true;
+            if(GuardianGuardStrictEnabled&&a.Activity==ActivityKind.FightHero)tanked=false;   // n1 07:5x: reinstated, never tanked while we fight a hero
             var gp=e.Position;
             if(!tanked&&!GuardianGuardStrictEnabled&&range is{} r)foreach(var t in a.Admitted.Values)
                 if(t.Kind=="Trooper"&&t.Team==a.Team&&t.Alive==true&&MathF.Sqrt((t.Position.X-gp.X)*(t.Position.X-gp.X)+(t.Position.Y-gp.Y)*(t.Position.Y-gp.Y))<=r){tanked=true;break;}

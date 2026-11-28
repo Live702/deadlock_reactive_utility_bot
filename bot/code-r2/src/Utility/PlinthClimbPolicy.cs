@@ -9,7 +9,7 @@ namespace Bot.Utility;
 // when close (<= 220 u horizontal) or stalled (< 32 u horizontal progress in 0.5 s). At most 8 attempts per 30 s.
 public sealed class PlinthClimbPolicy
 {
-    public const float StepRise=40,MaxHorizontal=450,CloseHorizontal=220,StallDistance=32,StallSeconds=.5f,ClimbedMargin=60,AttemptSeconds=1;
+    public const float StepRise=24,MaxRise=134,MaxHorizontal=450,CloseHorizontal=220,StallDistance=32,StallSeconds=.5f,ClimbedMargin=60,AttemptSeconds=1;
     public const int MaxAttempts=8;public const float AttemptWindow=30;
     public enum Press : byte { None, Jump, Mantle }
     public readonly record struct Action(bool Active,Press Press,int Attempt,bool Started,bool Judged,bool Climbed,float ZBefore,float ZAfter);
@@ -17,7 +17,7 @@ public sealed class PlinthClimbPolicy
     public int Attempts=>attempt;
     static float H(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
     public static bool Applies(WorldPoint self,WorldPoint goal,bool nearShrine,bool onZipline)
-        =>nearShrine&&!onZipline&&float.IsFinite(self.Z)&&float.IsFinite(goal.Z)&&goal.Z-self.Z>StepRise&&H(self,goal)<=MaxHorizontal;
+        =>nearShrine&&!onZipline&&float.IsFinite(self.Z)&&float.IsFinite(goal.Z)&&goal.Z-self.Z>=StepRise&&goal.Z-self.Z<=MaxRise&&H(self,goal)<=MaxHorizontal;   // n2 07:51: mantle-height rises only (no jump spam at a tall wall)
     public Action Observe(double now,WorldPoint self,WorldPoint goal,bool nearShrine,bool onZipline)
     {
         if(!double.IsFinite(now))return default;
