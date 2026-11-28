@@ -40,6 +40,9 @@ internal static class TeamKnowledge
         CheckOutcome.Budget=>self?AdmissionReason.SelfBudget:AdmissionReason.AllyBudget,CheckOutcome.NoLos=>self?AdmissionReason.SelfNoLos:AdmissionReason.AllyNoLos,
         CheckOutcome.Stale=>self?AdmissionReason.SelfStale:AdmissionReason.AllyStale,CheckOutcome.Visible=>AdmissionReason.None,_=>AdmissionReason.Other};
     internal static readonly bool AdmissionReceiptEnabled=Environment.GetEnvironmentVariable("N5_ADMISSION_RECEIPT")=="1";
+    // P2 N5_TEAM_SIGHT_MEMORY (n2 22:01): positives only, per target per team, visibility only, <=16 ticks from observation.
+    internal static readonly bool TeamSightMemoryEnabled=Environment.GetEnvironmentVariable("N5_TEAM_SIGHT_MEMORY")=="1";
+    private static readonly TeamSightMemory Sight=new();
     internal static readonly bool TraceBudgetFollowsPlan=Environment.GetEnvironmentVariable("N5_TRACE_BUDGET_FOLLOWS_PLAN")=="1";
     private static SharedTraceBudget Budget=new(){FollowsPlan=TraceBudgetFollowsPlan};
     private enum TargetIssue { TraceBudgetExhausted, ObserverLimit, NoObserver, InvalidObservation, Stale }
@@ -64,13 +67,13 @@ internal static class TeamKnowledge
         var plan=Budget.Statistics().Where(s=>s.Consumer=="leash-plan").ToArray();
         long traces=plan.Sum(s=>s.NativeTraces),hits=plan.Sum(s=>s.CacheHits),capped=plan.Sum(s=>s.Capped);
         return new{consumer="leash-plan",traces,cacheHits=hits,capped,cappedShare=traces+hits+capped>0?(double)capped/(traces+hits+capped):(double?)null,
-            followsPlan=Budget.FollowsPlan,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,globalLimit=SharedTraceBudget.GlobalLimit,
+            followsPlan=Budget.FollowsPlan,teamSightMemory=TeamSightMemoryEnabled,teamSightStored=Sight.Stored,teamSightRecalls=Sight.Recalls,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,globalLimit=SharedTraceBudget.GlobalLimit,
             scope="per run; capped counts every refused Spend, including repeats on one target"};
     }
-    internal static object Counters()=>new{targetIssues=Enum.GetValues<TargetIssue>().ToDictionary(x=>x.ToString(),x=>TargetIssues[(int)x]),policyInput=false,scope="target-dependent sensing workload diagnostics only",observerViewCache=new{Views.Hits,Views.Misses,scope="exact simulation tick native producer facts; no admission lease reuse"},targetPointCache=new{Targets.Hits,Targets.Misses},globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,sliceTime=float.IsFinite(Budget.SliceTime)?Budget.SliceTime:(float?)null,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,traceBudgetFollowsPlan=Budget.FollowsPlan,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
+    internal static object Counters()=>new{targetIssues=Enum.GetValues<TargetIssue>().ToDictionary(x=>x.ToString(),x=>TargetIssues[(int)x]),policyInput=false,scope="target-dependent sensing workload diagnostics only",observerViewCache=new{Views.Hits,Views.Misses,scope="exact simulation tick native producer facts; no admission lease reuse"},targetPointCache=new{Targets.Hits,Targets.Misses},globalLimit=SharedTraceBudget.GlobalLimit,Budget.GlobalUsed,sliceTime=float.IsFinite(Budget.SliceTime)?Budget.SliceTime:(float?)null,actorAllocation=Budget.ActorAllocation,actorLimit=SharedTraceBudget.ActorLimit,traceBudgetFollowsPlan=Budget.FollowsPlan,teamSightMemory=TeamSightMemoryEnabled,teamSightStored=Sight.Stored,teamSightRecalls=Sight.Recalls,pooledPlanSlots=Budget.PooledSlots,planPoolEvents=Budget.PoolEvents,shares=Budget.Statistics(),MaximumAlliesPerTarget,ObserverRange,
         cache="per simulation tick by observer and target packed handles; diagnostic transmission never supplies visibility",
         nativeSignal="network-transmission evidence ONLY; never admits or hides; actual fog semantics and bot-slot delivery unverified"};
-    internal static void Clear(){Array.Clear(TargetIssues);Views.Clear();Targets.Clear();Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new(){FollowsPlan=TraceBudgetFollowsPlan};}
+    internal static void Clear(){Array.Clear(TargetIssues);Views.Clear();Targets.Clear();Transmit.Clear();Tracked.Clear();Allies=[];AllySamples=[];_observerTick=-1;_alliesAt=-1;Budget=new(){FollowsPlan=TraceBudgetFollowsPlan};Sight.Clear();}
     internal static void Remove(uint h)
     {Views.Remove(h);Targets.Remove(h);_observerTick=-1;Tracked.Remove(h);foreach(var key in Transmit.Keys.Where(k=>k.Actor==h || k.Target==h).ToArray()) Transmit.Remove(key);}
     internal static void RecordTransmit(CheckTransmitEvent e)
@@ -148,7 +151,10 @@ internal static class TeamKnowledge
         Tracked[entity.EntityHandle]=now;
         bool unknown=false;LastObserveReasons=AdmissionReason.None;
         _lastCheck=CheckOutcome.Other;var self=Check(pawn.EntityHandle,consumer,pawn,entity,"self-LOS");
-        if(self.State==Visibility.Visible) return self;
+        if(self.State==Visibility.Visible){if(TeamSightMemoryEnabled)Sight.Record(pawn.TeamNum,entity.EntityHandle,GlobalVars.TickCount,self);return self;}
+        // P2: an own trace is always tried first (own line of fire stays fresh); a team positive <=16 ticks old then
+        // stands in for the ally traces, as team visibility only.
+        if(TeamSightMemoryEnabled&&Sight.TryRecall(pawn.TeamNum,entity.EntityHandle,GlobalVars.TickCount,out var recalled)){LastObserveReasons=AdmissionReason.None;return recalled;}
         LastObserveReasons|=Bit(_lastCheck,true);
         unknown=self.State==Visibility.Unknown;
         if(now<_alliesAt || now-_alliesAt>.2f)
@@ -173,7 +179,7 @@ internal static class TeamKnowledge
             var ally=sample.Entity;_lastCheck=CheckOutcome.Other;
             var result=Check(pawn.EntityHandle,consumer,ally,entity,
                 "ally-LOS: team-shared LOS union, developer default; NPC eye +50 and facing FOV provisional");
-            if(result.State==Visibility.Visible){LastObserveReasons=AdmissionReason.None;return result;}
+            if(result.State==Visibility.Visible){LastObserveReasons=AdmissionReason.None;if(TeamSightMemoryEnabled)Sight.Record(team,entity.EntityHandle,GlobalVars.TickCount,result);return result;}
             LastObserveReasons|=Bit(_lastCheck,false);
             unknown|=result.State==Visibility.Unknown;
         }
