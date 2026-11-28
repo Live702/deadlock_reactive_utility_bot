@@ -36,4 +36,13 @@ public class ValveRngAndFairnessTests
   Assert.True(Vector3.Distance(hp.Target!.Value,new(800,0,0))<=240);       // within the 236 u safe-spot radius
   Assert.False(ValveObjectives.DefendBaseFair(home,[],null,100,rng,new Ok()).Claims);
  }
+ [Fact] public void DefendBaseHasOneEntryPointThroughTheN6Predicate()
+ {
+  var rng=new ValveRandom(3);var home=Vector3.Zero;
+  var units=new[]{new ValveUnit(1,new(1900,0,0),true),new ValveUnit(2,new(900,0,0),true),new ValveUnit(3,new(500,0,0),false)};
+  var valve=ValveObjectives.DefendBase(home,units,100,rng,new Ok());
+  var pred=ValveDefendBase.Test(home,units.Select(u=>new ValveEnemyUnit(u.Position,u.Alive,null)).ToList(),valveOmniscient:true);
+  Assert.True(valve.Claims);Assert.Equal(2ul,valve.Subject);Assert.Equal(pred.Target!.Value.Position,new Vector3(900,0,0));
+  Assert.Equal(ValveDefendBase.Radius,ValveObjectiveData.DefendBaseRadius);
+ }
 }

@@ -6,7 +6,7 @@ namespace Bot.Utility.ValveReplica;
 public static class ValveObjectiveData
 {
     public const float AttackLeashPastFront=1200;    // brain +0xcb8
-    public const float DefendBaseRadius=2000;        // brain +0xcbc, 2-D to our base point
+    public const float DefendBaseRadius=ValveDefendBase.Radius; // brain +0xcbc, 2-D to our base point (one constant)
     public const float ZiplineFromBaseEnemyMetres=30;  // 30 x the unit scale of 0x1803d75e0, read as metres (inference)
     public static float ZiplineFromBaseEnemyUnits=>ZiplineFromBaseEnemyMetres*ValveLaneData.MetresToUnits;   // ~1181 u
 }
@@ -23,14 +23,20 @@ public static class ValveObjectives
     // Step 10 DEFEND_BASE (0x81c350, outline): any live enemy unit within 2000 u (2-D) of our base point; the nearest is
     // picked (the ranking key is not fully decoded: nearest is the spec's replica rule); the target is a random angle at a
     // radius around it (0x82d930: not decoded, so the host supplies it), through SafeSpot.
+    // ONE entry point (n1/n2 13:24): the predicate and the target choice are n6's ValveDefendBase.Test; this is the step
+    // body (the stand around the target through SafeSpot). Valve's rule reads every unit: valveOmniscient = true.
     public static ValveClaim DefendBase(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
+        =>DefendBaseVia(ownBase,enemies,seen:null,valveOmniscient:true,aroundRadius,rng,tests,"EnemyWithin2000OfBase","NoEnemyWithin2000OfBase");
+    static ValveClaim DefendBaseVia(Vector3 ownBase,ReadOnlySpan<ValveUnit> enemies,bool? seen,bool valveOmniscient,float aroundRadius,IValveRandom rng,IValveSpotTests tests,string yes,string no)
     {
-        int best=-1;float bd=float.PositiveInfinity;
-        for(int i=0;i<enemies.Length;i++){var e=enemies[i];if(!e.Alive)continue;float d=H(e.Position,ownBase);if(d<ValveObjectiveData.DefendBaseRadius&&d<bd){bd=d;best=i;}}
-        if(best<0)return ValveClaim.No("NoEnemyWithin2000OfBase");
+        var units=new ValveEnemyUnit[enemies.Length];
+        for(int i=0;i<enemies.Length;i++)units[i]=new(enemies[i].Position,enemies[i].Alive,seen);
+        var r=ValveDefendBase.Test(ownBase,units,valveOmniscient);
+        if(!r.Fires||r.Target is not{} tu)return ValveClaim.No(no);
+        int best=-1;for(int i=0;i<enemies.Length;i++)if(enemies[i].Alive&&enemies[i].Position==tu.Position){best=i;break;}
         var t=enemies[best];float a=rng.Float(0,360)*MathF.PI/180;
         var s=new Vector3(t.Position.X+MathF.Cos(a)*aroundRadius,t.Position.Y+MathF.Sin(a)*aroundRadius,t.Position.Z);
-        return new(true,ValveSafeSpot.Pick(s,rng,tests).Point,t.Id,"EnemyWithin2000OfBase");
+        return new(true,ValveSafeSpot.Pick(s,rng,tests).Point,t.Id,yes);
     }
 
     // DEFEND_BASE as Valve reads it: ANY live enemy unit near our base, seen or not. Tagged OMNISCIENT.
@@ -41,8 +47,8 @@ public static class ValveObjectives
     public const ValveInfo DefendBaseFairInformation=ValveInfo.TeamSight;
     public static ValveClaim DefendBaseFair(Vector3 ownBase,ReadOnlySpan<ValveUnit> admittedEnemies,Vector3? attackedOwnStructure,float aroundRadius,IValveRandom rng,IValveSpotTests tests)
     {
-        var seen=DefendBase(ownBase,admittedEnemies,aroundRadius,rng,tests);
-        if(seen.Claims)return seen with{Reason="Fair:AdmittedEnemyWithin2000OfBase"};
+        var seen=DefendBaseVia(ownBase,admittedEnemies,seen:true,valveOmniscient:false,aroundRadius,rng,tests,"Fair:AdmittedEnemyWithin2000OfBase","Fair:NoAdmittedEnemy");
+        if(seen.Claims)return seen;
         if(attackedOwnStructure is{} p)return new(true,ValveSafeSpot.Pick(p,rng,tests).Point,null,"Fair:OwnStructureHpLoss");
         return ValveClaim.No("Fair:NoAdmittedEnemyNoHpLoss");
     }
