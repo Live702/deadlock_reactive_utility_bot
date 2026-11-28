@@ -1,0 +1,75 @@
+using Bot.Contracts;
+using Bot.Utility;
+using Xunit;
+// N5_CHOOSER_PRIORITY (n4, Option B, USER 03:55 priority order).
+public class ChooserPriorityTests
+{
+ static BotSession Actor()=>new(new(1),new(1),new(1),new(1));
+ static Fact<T> K<T>(T value,double at=1)=>new(KnowledgeState.Known,new(true,value),default,new(new(new(new((long)(at*64)),new(at),default),new(100000),new(1)),EvidenceSource.SelfSeen,new(new(1),new(1),new(1))));
+ static Fact<T> U<T>(double at=1)=>K(default(T)!,at) with{State=KnowledgeState.Unknown,Value=default};
+ static TargetChoiceCandidate C(ulong id,EntityKind kind,float value,PriorityBand band,double at=1)
+  =>new(new(new(id),new(1),new(1)),K(kind,at),K(true,at),K(true,at),K(true,at),K(true,at),K(value,at),U<Hp>(at),U<HpPerSecond>(at),U<Seconds>(at),U<Seconds>(at),U<HpPerSecond>(at),U<Fraction>(at))
+   {KillValue=K(value,at),PriorityBand=(int)band};
+ static TargetChoiceObservation F(double at,params TargetChoiceCandidate[] cs)=>new(new(Actor(),new(new((long)(at*64)),new(at),default),new(100000),new(1),new(1),new(6875)),K(true,at),K(true,at),new(cs));
+ static ulong Id(TargetChoiceDecision d)=>d.Focus.Target.HasValue?d.Focus.Target.Value.Id.Value:0;
+ static TargetChoicePolicy P(bool priority=true)=>new(new(Enabled:true,SharedKillValue:true,PriorityOrder:priority));
+ static ChooserFacts H(float? seen=null,OwnStructureTier t=OwnStructureTier.None,bool hurting=false)=>new(ChooserClass.Hero,seen,t,hurting,false);
+
+ [Fact] public void UserOrderIsTheBandOrder()
+ {
+  Assert.Equal(PriorityBand.BasePeel,ChooserPriority.Band(H(.9f,OwnStructureTier.Base),.05f)); // peel even at 1/8
+  Assert.Equal(PriorityBand.Survive,ChooserPriority.Band(H(.2f,hurting:true),.1f));
+  Assert.Equal(PriorityBand.None,ChooserPriority.Band(H(.2f),.1f));                           // at 1/8 only attackers
+  Assert.Equal(PriorityBand.Confirm,ChooserPriority.Band(H(.25f,OwnStructureTier.Walker),.5f));
+  Assert.Equal(PriorityBand.DefendWalker,ChooserPriority.Band(H(.9f,OwnStructureTier.Walker),.5f));
+  Assert.Equal(PriorityBand.DefendT3,ChooserPriority.Band(H(.9f,OwnStructureTier.T3),.5f));
+  Assert.Equal(PriorityBand.DefendGuardian,ChooserPriority.Band(H(.9f,OwnStructureTier.Guardian),.5f));
+  Assert.Equal(PriorityBand.StructureDamage,ChooserPriority.Band(new(ChooserClass.Structure,null,0,false,true),.5f));
+  Assert.Equal(PriorityBand.None,ChooserPriority.Band(new(ChooserClass.Structure,null,0,false,false),.5f)); // gate kept
+  Assert.Equal(PriorityBand.Farm,ChooserPriority.Band(new(ChooserClass.SoulOrb,null,0,false,false),.5f));
+  Assert.Equal(PriorityBand.HeroDamage,ChooserPriority.Band(H(.9f),.5f));
+  Assert.Equal(PriorityBand.HeroDamage,ChooserPriority.Band(H(null),.5f)); // unseen HP is never a confirm
+  Assert.True(PriorityBand.BasePeel>PriorityBand.Survive&&PriorityBand.Survive>PriorityBand.Confirm&&PriorityBand.Confirm>PriorityBand.DefendWalker
+   &&PriorityBand.DefendWalker>PriorityBand.DefendT3&&PriorityBand.DefendT3>PriorityBand.DefendGuardian&&PriorityBand.DefendGuardian>PriorityBand.StructureDamage
+   &&PriorityBand.StructureDamage>PriorityBand.Farm&&PriorityBand.Farm>PriorityBand.HeroDamage);
+ }
+ [Fact] public void ThreatTierFromOwnStructureRange()
+ {
+  Assert.Equal(OwnStructureTier.Walker,ChooserPriority.Threatens("walker",1500,1300));
+  Assert.Equal(OwnStructureTier.None,ChooserPriority.Threatens("walker",1700,1300));
+  Assert.Equal(OwnStructureTier.T3,ChooserPriority.Threatens("barrack",100,null));
+  Assert.Equal(OwnStructureTier.Base,ChooserPriority.Threatens("patron",100,null));
+  Assert.Equal(OwnStructureTier.None,ChooserPriority.Threatens("walker",float.NaN,1300));
+ }
+ [Fact] public void BandBeatsValue()
+ {
+  // A tanked tower (structure band) beats a richer trooper; a farm trooper beats a full-HP hero poke.
+  Assert.Equal(2ul,Id(P().Choose(F(1,C(1,EntityKind.Trooper,50,PriorityBand.Farm),C(2,EntityKind.Guardian,5,PriorityBand.StructureDamage)))));
+  Assert.Equal(1ul,Id(P().Choose(F(1,C(1,EntityKind.Trooper,5,PriorityBand.Farm),C(2,EntityKind.Hero,50,PriorityBand.HeroDamage)))));
+  // A confirmable hero beats everything below it.
+  var d=P().Choose(F(1,C(1,EntityKind.Guardian,90,PriorityBand.StructureDamage),C(2,EntityKind.Hero,1,PriorityBand.Confirm)));
+  Assert.Equal(2ul,Id(d));Assert.Equal((int)PriorityBand.Confirm,d.PriorityBand);
+  // Inside one band, V decides.
+  Assert.Equal(3ul,Id(P().Choose(F(1,C(1,EntityKind.Trooper,5,PriorityBand.Farm),C(3,EntityKind.SoulOrb,9,PriorityBand.Farm)))));
+ }
+ [Fact] public void BandZeroIsNotACandidateAndOffIsUnchanged()
+ {
+  Assert.Equal(0ul,Id(P().Choose(F(1,C(1,EntityKind.Trooper,50,PriorityBand.None)))));
+  // OFF: structures and orbs are not candidates; heroes/troopers rank by kill value as before.
+  Assert.Equal(0ul,Id(P(false).Choose(F(1,C(2,EntityKind.Guardian,90,PriorityBand.StructureDamage)))));
+  Assert.Equal(2ul,Id(P(false).Choose(F(1,C(1,EntityKind.Trooper,5,PriorityBand.Confirm),C(2,EntityKind.Hero,50,PriorityBand.HeroDamage)))));
+ }
+ [Fact] public void HigherBandBreaksTheDwell()
+ {
+  var p=P();
+  Assert.Equal(1ul,Id(p.Choose(F(1,C(1,EntityKind.Trooper,5,PriorityBand.Farm)))));
+  // 0.05 s later, inside the dwell, a hero drops to a confirm: it wins at once.
+  Assert.Equal(2ul,Id(p.Choose(F(1.05,C(1,EntityKind.Trooper,5,PriorityBand.Farm,1.05),C(2,EntityKind.Hero,1,PriorityBand.Confirm,1.05)))));
+ }
+ [Fact] public void FarmValuesInTheOneUnit()
+ {
+  Assert.True(ChooserPriority.OrbValue(.5f)>0);
+  Assert.Equal(0,ChooserPriority.BoxValue(81));Assert.True(ChooserPriority.BoxValue(79)>0);
+  Assert.Equal(0,ChooserPriority.BoxValue(float.NaN));
+ }
+}

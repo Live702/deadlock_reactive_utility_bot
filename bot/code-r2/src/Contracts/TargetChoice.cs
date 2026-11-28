@@ -13,9 +13,15 @@ public sealed record TargetChoiceCandidate(EntityRef Entity, Fact<EntityKind> Ki
     // P1 N5_TARGET_KILL_VALUE: the shared-unit kill value (TargetKillValue). Unknown (default) = not eligible
     // while the profile ranks by shared value.
     public Fact<float>? KillValue {get;init;}
+    // N5_CHOOSER_PRIORITY (n4, Option B): USER's priority band for this candidate (Bot.Utility.PriorityBand as an
+    // integer; 0 or null = not a candidate while the profile ranks by priority). Set only from legitimate facts.
+    public int? PriorityBand {get;init;}
 }
 public sealed record TargetChoiceObservation(MessageEnvelope Envelope, Fact<bool> CombatAllowed,
     Fact<bool> WeaponReady, OwnedValues<TargetChoiceCandidate> Candidates);
 public enum TargetChoiceTier { Ordinary, Wave, Threat, ProjectedHeroFinisher }
 public sealed record TargetChoiceDecision(bool Enabled, FocusSelection Focus,
-    FireDisposition Fire, TargetChoiceTier Tier, float Value, string Reason);
+    FireDisposition Fire, TargetChoiceTier Tier, float Value, string Reason)
+{
+    public int PriorityBand {get;init;}
+}

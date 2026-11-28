@@ -1,0 +1,71 @@
+using Bot.Contracts;
+namespace Bot.Utility;
+
+// Option B chooser (USER 2026.11.28-03.55, n1 04:07 assignment to n4). USER's priority order, highest first:
+// base peel > survive at 1/8 > confirm at 1/4 > defend Walker > defend T3 > defend Guardian > structure damage
+// > farm > hero damage. ONE formula: every candidate's utility is the pair (band, V), compared band first, then V,
+// where V is the one value unit (souls per second of commitment) already computed for that candidate. The band is
+// a function of legitimately known facts only (seen HP bins, own structure positions, damage to us); phases and
+// activities only narrow which candidates exist. Flag N5_CHOOSER_PRIORITY, default OFF.
+public enum PriorityBand : byte { None=0, HeroDamage=1, Farm=2, StructureDamage=3, DefendGuardian=4, DefendT3=5, DefendWalker=6, Confirm=7, Survive=8, BasePeel=9 }
+public enum ChooserClass : byte { Hero, Trooper, Neutral, SoulOrb, Box, Structure }
+public enum OwnStructureTier : byte { None, Guardian, T3, Walker, Base }
+
+// What the host knows about one candidate. Distances in Source units; null = not known (never guessed).
+public readonly record struct ChooserFacts(ChooserClass Class,float? SeenHealthFraction,OwnStructureTier ThreatensOwn,
+    bool DamagingUs,bool StructureAdmitted);
+
+public static class ChooserPriority
+{
+    public const float SurviveFraction=1f/8,ConfirmFraction=1f/4;
+    // 2 m with Source units read as inches (n1 default pending USER): about 80 u.
+    public const float BoxRadius=80f;
+    // USER's "defend": an enemy hero inside our structure's own weapon range, or the native Walker approach radius.
+    // The host passes the tier; this default is the radius around our structure the host uses (developer default).
+    public const float DefendMargin=300f;
+
+    // The band for one candidate. None = not a candidate under the current self state (survive filters to attackers).
+    public static PriorityBand Band(ChooserFacts f,float ownHealthFraction)
+    {
+        bool hero=f.Class==ChooserClass.Hero;
+        if(hero&&f.ThreatensOwn==OwnStructureTier.Base)return PriorityBand.BasePeel;
+        // Survive at 1/8: only what is hurting us may be shot (movement owns the escape); nothing else is a target.
+        if(float.IsFinite(ownHealthFraction)&&ownHealthFraction<=SurviveFraction)
+            return f.DamagingUs&&f.Class is ChooserClass.Hero or ChooserClass.Trooper or ChooserClass.Neutral?PriorityBand.Survive:PriorityBand.None;
+        if(hero&&f.SeenHealthFraction is{} s&&float.IsFinite(s)&&s<=ConfirmFraction)return PriorityBand.Confirm;
+        if(hero)return f.ThreatensOwn switch
+        {
+            OwnStructureTier.Walker=>PriorityBand.DefendWalker,
+            OwnStructureTier.T3=>PriorityBand.DefendT3,
+            OwnStructureTier.Guardian=>PriorityBand.DefendGuardian,
+            _=>PriorityBand.HeroDamage
+        };
+        return f.Class switch
+        {
+            // A structure is a candidate only after the existing tower, tank-window, ENDING and shrine gates admit it.
+            ChooserClass.Structure=>f.StructureAdmitted?PriorityBand.StructureDamage:PriorityBand.None,
+            ChooserClass.Trooper or ChooserClass.Neutral or ChooserClass.SoulOrb or ChooserClass.Box=>PriorityBand.Farm,
+            _=>PriorityBand.None
+        };
+    }
+
+    // The defended tier an enemy at `distance` from our structure threatens: inside its range plus the margin.
+    public static OwnStructureTier Threatens(string? ownRole,float distance,float? structureRange)
+    {
+        if(!float.IsFinite(distance)||distance<0)return OwnStructureTier.None;
+        float radius=(structureRange is{} r&&float.IsFinite(r)&&r>0?r:1300f)+DefendMargin;
+        if(distance>radius)return OwnStructureTier.None;
+        return ownRole switch{"guardian"=>OwnStructureTier.Guardian,"walker"=>OwnStructureTier.Walker,"barrack"=>OwnStructureTier.T3,
+            "shrine" or "patron"=>OwnStructureTier.Base,_=>OwnStructureTier.None};
+    }
+    public static OwnStructureTier Max(OwnStructureTier a,OwnStructureTier b)=>a>=b?a:b;
+
+    // One sortable key: band dominates, then the existing tier inside it (finisher first), then V.
+    public static int Rank(PriorityBand band,TargetChoiceTier tier)=>(int)band*8+(int)tier;
+
+    // Farm values in the same unit (souls per second): a soul orb is the trooper's soul share secured over its window;
+    // a box within 2 m is its prior souls over the time to break it. Developer priors; never above a kill.
+    public const float OrbSouls=14f,BoxSouls=30f,BoxBreakSeconds=1f;
+    public static float OrbValue(float windowSeconds)=>OneValueUnitPolicy.Value(OrbSouls,0,MathF.Max(.1f,float.IsFinite(windowSeconds)?windowSeconds:.7f));
+    public static float BoxValue(float distance)=>float.IsFinite(distance)&&distance<=BoxRadius?OneValueUnitPolicy.Value(BoxSouls,0,BoxBreakSeconds):0;
+}

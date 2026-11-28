@@ -69,7 +69,7 @@ internal static partial class LeashingNativeController
     // Step 1 observe stage (runs with HINT off). Captures orbs in weapon range through perception, reads them
     // inside the lease, and returns plain views. Receipt N5_SOUL_ORB once per (actor, orb) at first admission,
     // plus every scan where raw orbs were offered but none admitted (the sight/admission gap made visible).
-    private sealed class SoulObserveState{public float NextScan;public HashSet<uint> Reported=new();public uint Life;}
+    private sealed class SoulObserveState{public float NextScan;public HashSet<uint> Reported=new();public uint Life;public SoulOrbView[]? LastOrbs;public float LastOrbsAt;}
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,SoulObserveState> SoulObserves=new();
     private static SoulOrbView[]? ObserveSoulOrbs(Actor a,CCitadelPlayerPawn pawn,int tick)
     {
@@ -80,7 +80,7 @@ internal static partial class LeashingNativeController
         s.NextScan=now+SoulScanInterval;
         // Scheduling only: raw distance picks which orbs to offer to perception; it grants no knowledge.
         var nearby=CurrentSoulOrbs().Where(e=>Vector3.Distance(pawn.EyePosition,e.Position)<=a.Range).ToArray();
-        if(nearby.Length==0)return [];
+        if(nearby.Length==0){s.LastOrbs=null;return [];}
         var frame=PolicyPerception.Capture(pawn,nearby,"soul-select");
         var admitted=frame.AdmittedEntities.Where(e=>e.Kind=="Soul").ToArray();
         var orbs=admitted.Where(e=>e.Soul is{AttackableUntil:not null})
@@ -93,6 +93,7 @@ internal static partial class LeashingNativeController
                 offered=admitted.Length==0?nearby.Select(e=>e.EntityHandle).ToArray():null,fresh,
                 scope="step-1 perception admission receipt; once per actor/orb; no behaviour change unless N5_SOUL_HINT"});
         if(s.Reported.Count>256)s.Reported.Clear();
+        s.LastOrbs=orbs;s.LastOrbsAt=now; // N5_CHOOSER_PRIORITY reads these plain views
         return orbs;
     }
 

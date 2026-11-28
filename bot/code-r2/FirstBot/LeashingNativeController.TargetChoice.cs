@@ -34,32 +34,36 @@ internal static partial class LeashingNativeController
     private static uint ChooseUtilityTarget(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,uint activityFocus)
     {
         a.ChoicePolicy??=new(new(Enabled:true,KillInProgressBonus:KillPreferenceEnabled?KillInProgressBonus:0,SharedKillValue:TargetKillValueEnabled,
-            SightGapHoldSeconds:TargetSightHoldEnabled?TargetChoicePolicy.MaximumSightGapHoldSeconds:0));a.ChoiceThreats??=new();
-        List<object>? killValues=TargetKillValueEnabled?new():null;
+            SightGapHoldSeconds:TargetSightHoldEnabled?TargetChoicePolicy.MaximumSightGapHoldSeconds:0,PriorityOrder:ChooserPriorityActive));a.ChoiceThreats??=new();
+        List<object>? killValues=TargetKillValueEnabled?new():null;List<object>? bands=ChooserPriorityActive?new():null;
         var now=UtilityNow();var revision=new Revision(checked(++a.UtilityObservation));
         var envelope=new MessageEnvelope(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),revision,new(1),new(0));
         var snapshot=LegacyTargetChoiceCapture.Capture(envelope,pawn,frame,a.Targets,a.Team,a.Lane,a.Range,a.WeaponRangeVerified,
-            a.Activity==ActivityKind.LanePresence,a.ChoiceThreats,KillPreferenceEnabled?(handle,fraction)=>KillProgress(a,handle,fraction):null,
+            ChooserCombatAllowed(a),a.ChoiceThreats,KillPreferenceEnabled?(handle,fraction)=>KillProgress(a,handle,fraction):null,
             TargetKillValueEnabled?(t,e,incoming)=>
             {
                 var v=KillValueFor(a,pawn,t,e,incoming);
                 if(killValues!.Count<8)killValues.Add(new{target=t.Handle,hero=t.Class==LeashTargetClass.Hero,v.Value,v.Souls,v.ThreatSouls,v.Health,v.HealthSeen,v.TimeToKill,v.KillProbability,v.ContactSeconds,v.DpsPrior});
                 return v.Value;
-            }:null);
+            }:null,
+            ChooserPriorityActive?(t,e,incoming)=>ChooserBand(a,frame,t,e,incoming,activityFocus,bands):null,
+            ChooserPriorityActive?ChooserExtras(a,bands):null);
         var choice=a.ChoicePolicy.Choose(snapshot);
         if(HeroFinisherAdmission.Enabled&&a.Activity==ActivityKind.LanePresence&&a.Trade?.HeroDecision is{} finisher)
             choice=HeroFinisherCompatibility.PromoteCommonFocus(a.Scene,snapshot,choice,finisher);
         uint focus=choice.Focus.Target.HasValue?checked((uint)choice.Focus.Target.Value.Id.Value):0;
-        bool ownsFocus=a.Activity!=ActivityKind.PressureStructure;
+        bool ownsFocus=ChooserPriorityActive||a.Activity!=ActivityKind.PressureStructure;
         a.ChoiceLife=a.Life;a.Scene.UtilityFocusEnabled=ownsFocus;a.Scene.UtilityFocus=focus;a.Scene.UtilityFocusExpires=envelope.ExpiresAfterTick.Value;
         if(choice.Tier==TargetChoiceTier.ProjectedHeroFinisher)
             a.Scene.UtilityFocusExpires=Math.Min(a.Scene.UtilityFocusExpires,now.Tick.Value+Math.Max(0,(long)Math.Floor((a.Scene.HeroFinisherExpiresAt-now.Simulation.Value)*64)));
         a.Scene.UtilityFocusValue=choice.Value;a.Scene.UtilityFireRequested=choice.Fire==FireDisposition.Request;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_TARGET_CHOICE",new{actor=a.Handle,life=a.Life,tick=now.Tick.Value,decision=a.Decision+1,
             observation=revision.Value,focus,fire=choice.Fire.ToString(),tier=choice.Tier.ToString(),choice.Value,choice.Reason,expires=a.Scene.UtilityFocusExpires,
-            killValue=TargetKillValueEnabled,killValues,killValueW=TargetKillValueEnabled?OneValueUnitPolicy.W:(float?)null,sightHold=TargetSightHoldEnabled,
+            killValue=TargetKillValueEnabled,killValues,chooserPriority=ChooserPriorityActive,band=ChooserPriorityActive?((PriorityBand)choice.PriorityBand).ToString():null,bands,activity=a.Activity.ToString(),killValueW=TargetKillValueEnabled?OneValueUnitPolicy.W:(float?)null,sightHold=TargetSightHoldEnabled,
             ownsFocus,pressureFocusPreserved=ownsFocus?(uint?)null:activityFocus,killPreference=KillPreferenceEnabled,focusKillInProgress=KillPreferenceEnabled&&focus!=0?KillProgress(a,focus,null):null,eligibleInputs=snapshot.Candidates.Count,finisherFacts=choice.Tier==TargetChoiceTier.ProjectedHeroFinisher?"Qualified current hero policy + native health snapshot; producer age Unknown":"No authorized hero finisher; ordinary choice retained",
             scope="common Utility focus; SetEnemy submission/readback, shots and kills are separate; native cease/exclusivity unsupported"});
+        // N5_CHOOSER_PRIORITY: with no eligible candidate, the activity keeps its own gated target (movement goal).
+        if(ChooserPriorityActive&&focus==0)return activityFocus;
         return ownsFocus?focus:activityFocus;
     }
     private static void ExpireUtilityTarget(Actor a)
