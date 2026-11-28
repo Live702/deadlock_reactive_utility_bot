@@ -100,6 +100,15 @@ internal static partial class LeashingNativeController
         var structures=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Alive==true)
             .Select(e=>new LaneStructure(e.Handle,e.Position,e.StructureRange,e.Lane,e.StructureType,e.StructureRole)).ToArray();
         double roamClock=GameRules.GameClock;
+        // n7 map-wide (N5_PEEL / N5_WALKER_WATCH): report this bot's plain-data admissions, read the own-team union.
+        // With either flag on, the ONE safety rule below sees team knowledge for every destination.
+        var union=TeamSightEnabled?ReportAndReadTeamSight(a,frame,roamClock,troops,enemies,allies,hp,max):[];
+        var teamTroops=TeamSightEnabled?troops.Concat(union.Where(e=>e.Kind==TeamSightKind.Trooper&&e.Lane is not null&&troops.All(t=>t.Handle!=e.Handle))
+            .Select(e=>new TrooperObservation(e.Handle,e.Team,e.Lane!.Value,Vector(e.Position),true,false))).ToArray():troops;
+        var teamAllyPoints=allies.Select(e=>e.Position).Concat(union.Where(e=>e.Kind==TeamSightKind.AlliedHero&&e.Handle!=a.Handle&&allies.All(x=>x.Handle!=e.Handle)).Select(e=>Vector(e.Position))).ToArray();
+        var teamStructures=TeamSightEnabled?structures.Concat(union.Where(e=>e.Kind==TeamSightKind.Structure&&e.Team!=a.Team&&structures.All(x=>x.Handle!=e.Handle))
+            .Select(e=>new LaneStructure(e.Handle,Vector(e.Position),e.StructureRange,e.Lane,null,e.StructureRole))).ToArray():structures;
+        var mapWideProducers=new Dictionary<ulong,string>();var mapWideReceipts=new List<object>();
         var obs=new RoamingObservation(true,gate.Phase>=GamePhase.ROAMING||RoamingTuningPolicy.Rule6OptionUnlock(RoamingRule6UnlockEnabled,roamClock),roamClock,hp,max,[]);
         int candidate=0;var assessedOptions=new List<(RoamingAssessment Assessment,PhaseOption Option,ActivityKind Activity,Action? Selected,long Subject)>(24);
         bool Safe(Vector3 p,int lane)
@@ -107,14 +116,15 @@ internal static partial class LeashingNativeController
             float? lag=null;
             if(paths.TryGetValue(lane,out var path))
             {
-                var wave=troops.Where(t=>t.Team==a.Team&&t.Lane==lane).Select(t=>path.ProjectXY(t.Position,a.Team).Progress).ToArray();
+                var wave=teamTroops.Where(t=>t.Team==a.Team&&t.Lane==lane).Select(t=>path.ProjectXY(t.Position,a.Team).Progress).ToArray();
                 if(wave.Length>0)lag=wave.Max()-path.ProjectXY(p,a.Team).Progress;
             }
-            float? nearby=allies.Length==0?null:allies.Min(e=>Vector3.Distance(e.Position,p));
+            float? nearby=teamAllyPoints.Length==0?null:teamAllyPoints.Min(e=>Vector3.Distance(e,p));
             int? ownFarm=frame.Self.Hero?.Farm.NetWorth;
-            bool strong=enemies.Any(e=>Vector3.Distance(e.Position,p)<=a.Range&&ownFarm is>0&&e.Hero?.Farm.NetWorth is{} enemyFarm&&enemyFarm>ownFarm.Value*1.3f);
+            bool strong=enemies.Any(e=>Vector3.Distance(e.Position,p)<=a.Range&&ownFarm is>0&&e.Hero?.Farm.NetWorth is{} enemyFarm&&enemyFarm>ownFarm.Value*1.3f)
+                ||union.Any(e=>e.Kind==TeamSightKind.EnemyHero&&Vector3.Distance(Vector(e.Position),p)<=a.Range&&ownFarm is>0&&e.NetWorth is{} teamFarm&&teamFarm>ownFarm.Value*1.3f);
             var safety=PhaseSafeArea.Assess(new(lag,nearby,null,strong,null));
-            return safety.State==PhaseSafetyState.Safe&&StructureSafetyRules.MayOccupy(p,hp/max,a.Team,troops,structures);
+            return safety.State==PhaseSafetyState.Safe&&StructureSafetyRules.MayOccupy(p,hp/max,a.Team,teamTroops,teamStructures);
         }
         var ownFriendlyWave=troops.Where(t=>t.Team==a.Team&&t.Lane==a.Lane).OrderByDescending(t=>paths[a.Lane].ProjectXY(t.Position,a.Team).Progress).FirstOrDefault();
         var ownTower=frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.Team!=a.Team&&e.Lane==a.Lane&&e.Alive==true&&e.StructureRole is "guardian" or "walker")
@@ -144,7 +154,7 @@ internal static partial class LeashingNativeController
             if(ownFriendlyWave!=null)anchors.Add(ownFriendlyWave.Position);
             tuning.OwnLaneContested=frame.AdmittedEntities.Any(e=>e.Team!=a.Team&&e.Alive==true&&e.Kind is "Trooper" or "EnemyHero"&&anchors.Any(p=>Vector3.Distance(p,e.Position)<=1300));
         }
-        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false,bool visibleMember=false,long subject=0)
+        void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false,bool visibleMember=false,long subject=0,string? producer=null,int? heroCountNearDestination=null)
         {
             if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave)){refusals.Add(new(kind.ToString(),lane,focus,null,"PhaseGate","OptionLockedOrIneligible"));return;}
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete)
@@ -154,7 +164,7 @@ internal static partial class LeashingNativeController
             if(HeroEncounterCostEnabled&&kind is RoamingOptionKind.JoinFight or RoamingOptionKind.Gank)
             {
                 // Existing detached admitted frame only. No new visibility/health/native query.
-                admittedHeroCount=enemies.Count(e=>e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire&&Vector3.Distance(e.Position,destination)<=1300);
+                admittedHeroCount=heroCountNearDestination??enemies.Count(e=>e.Fields.HasFlag(PolicyField.SelfLineOfFire)&&e.SelfLineOfFire&&Vector3.Distance(e.Position,destination)<=1300);
                 var target=enemies.FirstOrDefault(e=>e.Handle==focus);
                 if(target is not null&&target.Fields.HasFlag(PolicyField.ExactHeroResources)&&target.Fields.HasFlag(PolicyField.VisibleResources)&&target.VisibleHealth is>0&&float.IsFinite(a.Dps)&&a.Dps>0)
                     engagementSeconds=target.VisibleHealth.Value/a.Dps;
@@ -167,6 +177,7 @@ internal static partial class LeashingNativeController
             float healthCost=(1-hp/max)*8;
             assessed=assessed with{Score=assessed.Score-danger-healthCost};
             assessedOptions.Add((assessed,option,activity,selected,subject));
+            if(producer!=null)mapWideProducers[c.Id]=producer;
         }
         if(WaveReactiveEnabled&&SideCampWaveExceptionEnabled&&ownFriendlyWave!=null&&ownCatchable==true&&ownUncovered==true)
         {
@@ -193,12 +204,14 @@ internal static partial class LeashingNativeController
             if(RoamingTuningEnabled&&tower!=null&&!RoamingTuningPolicy.SplitPushEligible(true,useful,enemies.Any(e=>Vector3.Distance(e.Position,wave.Position)<=1300)))tower=null;
             if(!useful&&tower!=null)Offer(RoamingOptionKind.SplitPush,PhaseOption.SplitPush,ActivityKind.PressureStructure,point,lane,tower.Handle,opportunity:1);
         }
+        var localWalkers=new HashSet<uint>();
         foreach(var walker in frame.AdmittedEntities.Where(e=>e.Kind=="Structure"&&e.StructureRole=="walker"&&e.Team==a.Team&&e.Alive==true))
         {
             var threat=frame.AdmittedEntities.Where(e=>e.Team!=a.Team&&e.Alive==true&&e.Kind is "Trooper" or "EnemyHero")
                 .OrderBy(e=>Vector3.DistanceSquared(e.Position,walker.Position)).FirstOrDefault();
             if(threat==null||Vector3.Distance(threat.Position,walker.Position)>Math.Max(1300,walker.StructureRange??1300)||walker.Lane is not{} lane||!paths.TryGetValue(lane,out var path))continue;
             var point=path.AtProgress(MathF.Max(0,path.ProjectXY(walker.Position,a.Team).Progress-400),a.Team);point.Z=walker.Position.Z;
+            localWalkers.Add(walker.Handle);
             Offer(RoamingOptionKind.DefendWalker,PhaseOption.DefendWalker,ActivityKind.DefendStructure,point,lane,threat.Handle);
         }
         foreach(var enemy in enemies.Take(6))
@@ -215,6 +228,24 @@ internal static partial class LeashingNativeController
             bool fighting=nearby.Any(e=>Vector3.Distance(e.Position,enemy.Position)<800);
             Offer(fighting?RoamingOptionKind.JoinFight:RoamingOptionKind.Gank,fighting?PhaseOption.JoinFight:PhaseOption.Gank,fighting?ActivityKind.FightHero:ActivityKind.Gank,point,enemy.Lane??a.Lane,enemy.Handle,Math.Clamp(hp/max,0,1));
         }
+        if(PeelEnabled)
+        {
+            var local=enemies.Select(e=>e.Handle).ToHashSet();
+            foreach(var p in MapWideCandidates.Peel(a.Handle,World(frame.Self.Position),Math.Clamp(hp/max,0,1),a.Range,RoamingTuningEnabled,union,local,RoamingSpeedPrior))
+            {
+                mapWideReceipts.Add(new{producer="MapWidePeel",enemy=p.Focus,p.Lane,p.AlliesNear,heroes=p.EnemyHeroesNearDestination,distance=p.Distance,p.Reason});
+                Offer(RoamingOptionKind.JoinFight,PhaseOption.JoinFight,ActivityKind.FightHero,Vector(p.Destination),p.Lane??a.Lane,p.Focus,Math.Clamp(hp/max,0,1),producer:"MapWidePeel",heroCountNearDestination:p.EnemyHeroesNearDestination);
+            }
+        }
+        if(WalkerWatchEnabled)
+            foreach(var w in MapWideCandidates.WalkerWatch(a.Team,union,localWalkers))
+            {
+                if(w.Lane is not{} lane||!paths.TryGetValue(lane,out var path))continue;
+                var walkerPoint=Vector(w.Destination);
+                var point=path.AtProgress(MathF.Max(0,path.ProjectXY(walkerPoint,a.Team).Progress-MapWideCandidates.WalkerStandBack),a.Team);point.Z=walkerPoint.Z;
+                mapWideReceipts.Add(new{producer="MapWideWalkerWatch",walker=w.Subject,threat=w.Focus,lane,heroes=w.EnemyHeroesNearDestination,threatDistance=w.Distance,w.Reason});
+                Offer(RoamingOptionKind.DefendWalker,PhaseOption.DefendWalker,ActivityKind.DefendStructure,point,lane,w.Focus,producer:"MapWideWalkerWatch");
+            }
         int directSnaps=CollectPhaseCamps(a,frame,gate,RoamingOptionsEnabled,(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach,visibleMember,camp)=>Offer(kind,option,activity,destination,lane,focus,opportunity,damage,complete,selected,approach:approach,visibleMember:visibleMember,subject:camp+1),Safe,(camp,reason)=>refusals.Add(new("Camp",a.Lane,0,camp,"Collector",reason)));
         var memory=CampMemories.GetValue(a,_=>new());
         var beforeWaveAdjustment=assessedOptions.Select(x=>x.Assessment).ToArray();
@@ -228,13 +259,13 @@ internal static partial class LeashingNativeController
             var assessed=option.Assessment;var c=assessed.Candidate;
             if(Nav.GetNearestPoint(Vector(c.Destination),maxDistance:250,hull:0) is not{} point){refusals.Add(new(c.Kind.ToString(),c.Lane,c.Target,null,"Snap","NoPointWithin250"));continue;}
             var choice=new PositionChoice(true,(int)c.Id,PositionEstimate.From(point,SourceId.NativeRouteSample,estimated:true),Estimate.From(assessed.Score,SourceId.Utility),false,EstimateStatus.Estimated);
-            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id){StableSubject=option.Subject},option.Selected,UtilityWinnerLabel.Roam(c.Kind)))offered++;
+            if(OfferPhasePlan(a,new(option.Option,option.Activity,choice,c.Target,c.Target!=0,assessed.Score,assessed.Reason,(int)c.Id){StableSubject=option.Subject},option.Selected,mapWideProducers.TryGetValue(c.Id,out var producer)?UtilityWinnerLabel.Roam(c.Kind,producer):UtilityWinnerLabel.Roam(c.Kind)))offered++;
         }
         if(frame.Time>=memory.NextReceipt)
         {
             memory.NextReceipt=frame.Time+1;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_ROAMING_OPTIONS",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,phase=gate.Phase.ToString(),clock=GameRules.GameClock,
-                roamingTuning=RoamingTuningEnabled,rule6Unlock=RoamingRule6UnlockEnabled,rule6Ramp=RoamingTuningPolicy.Ramp(roamClock),ownLaneContested=RoamingTuningStates.TryGetValue(a,out var rt)&&rt.Tick==GlobalVars.TickCount?(bool?)rt.OwnLaneContested:null,heroEncounterCosts=heroCostReceipts,heroEncounterCost=HeroEncounterCostEnabled,heroDpsPrior=HeroEncounterCost.DpsPerEnemy,heroDefaultEngagementSeconds=HeroEncounterCost.DefaultEngagementSeconds,heroMaximumEngagementSeconds=HeroEncounterCost.MaximumEngagementSeconds,heroExitHealthFloor=SustainedRetreatPolicy.HealthFloor,waveReactive=WaveReactiveEnabled,sideCampException=SideCampWaveExceptionEnabled,ownPushedSafe,ownCatchable,ownUncovered,completeAllies,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{campApproach=x.Assessment.Candidate.CampApproach,catchable=x.Assessment.Candidate.CatchableWave,unattended=x.Assessment.Candidate.UnattendedWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,refusals=refusals.ToArray(),snapBudget=3,
+                mapWide=TeamSightEnabled?new{peel=PeelEnabled,walkerWatch=WalkerWatchEnabled,reporters=TeamSightFor(a).Reporters,union=union.Count,maximumAge=TeamSightBoard.MaximumAge,candidates=mapWideReceipts,scope="own-team admissions only, plain copies taken in each reporter's lease; candidates are scored by the unchanged RoamingPolicy"}:null,roamingTuning=RoamingTuningEnabled,rule6Unlock=RoamingRule6UnlockEnabled,rule6Ramp=RoamingTuningPolicy.Ramp(roamClock),ownLaneContested=RoamingTuningStates.TryGetValue(a,out var rt)&&rt.Tick==GlobalVars.TickCount?(bool?)rt.OwnLaneContested:null,heroEncounterCosts=heroCostReceipts,heroEncounterCost=HeroEncounterCostEnabled,heroDpsPrior=HeroEncounterCost.DpsPerEnemy,heroDefaultEngagementSeconds=HeroEncounterCost.DefaultEngagementSeconds,heroMaximumEngagementSeconds=HeroEncounterCost.MaximumEngagementSeconds,heroExitHealthFloor=SustainedRetreatPolicy.HealthFloor,waveReactive=WaveReactiveEnabled,sideCampException=SideCampWaveExceptionEnabled,ownPushedSafe,ownCatchable,ownUncovered,completeAllies,catchableEstimateSeconds=15,maximumCampDiscount=WaveReactivity.MaximumCampDiscount,scored=assessedOptions.Select(x=>new{campApproach=x.Assessment.Candidate.CampApproach,catchable=x.Assessment.Candidate.CatchableWave,unattended=x.Assessment.Candidate.UnattendedWave,kind=x.Assessment.Candidate.Kind.ToString(),x.Assessment.Candidate.Lane,x.Assessment.Candidate.Target,x.Assessment.Score,x.Assessment.Reason}).ToArray(),offered,refusals=refusals.ToArray(),snapBudget=3,
                 campRosterAge=1.52,campCoverage="four weak map-public rosters; no hidden occupancy",rune=RuneOptionEnabled?"Separate flagged own-sight heavy-melee option; collection requires native evidence":"Disabled: N5_PHASE_RUNE=0",sinners="Excluded per n2: full encounter damage count Unknown",scope="declared utility priors; proposals/approval are not movement, hit or collection success"});
         }
     }
