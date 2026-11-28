@@ -7,7 +7,10 @@ public static class CampPolicy
  // The wave-position gate decides STARTING a camp; a committed (25-damage) farming camp is finished regardless (B2).
  public static string? WaveGateRefusal(bool committedFarming,int friendlyTroopers,float frontProgress,float campProgress)
   =>committedFarming?null:friendlyTroopers==0?"NoFriendlyWaveForCampLane":frontProgress<campProgress+WavePastCampMargin?"WaveNotPushedPastCamp":null;
- public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c)
+ // F-a: an approach is committed once the bot is closer to the camp than to the wave it would return to.
+ public static bool ApproachCommitted(float? distanceToCamp,float? distanceToWave)
+  =>distanceToCamp is{} c&&distanceToWave is{} w&&float.IsFinite(c)&&float.IsFinite(w)&&c>=0&&w>=0&&c<w;
+ public static RoamingAssessment Assess(RoamingObservation o,RoamingCandidate c,float? sharedValue=null)
  {
   RoamingAssessment No(string s)=>new(c,false,0,s);
   if(!o.Enabled)return No("Disabled");
@@ -24,7 +27,10 @@ public static class CampPolicy
   if(!double.IsFinite(c.TravelSeconds)||c.TravelSeconds<0||!float.IsFinite(c.Opportunity)||c.Opportunity<=0||!float.IsFinite(c.Destination.X)||!float.IsFinite(c.Destination.Y)||!float.IsFinite(c.Destination.Z))return No("InvalidCandidate");
   // Other safe camps under N5_OTHER_CAMP_APPROACH: 10, below other-lane waves (11; FAB: waves still beat camps).
   float basis=c.Kind==RoamingOptionKind.SideCamp?14:c.OtherCampApproach?OtherCampBasis:4; // Development calibration: a quiet-wave side trip can beat passive stand, other-lane wave stays above optional camps.
-  float score=basis*Math.Clamp(c.Opportunity,0,1)-MathF.Log(1+(float)c.TravelSeconds)*.65f-damage/o.OwnHealth*5-(1-o.OwnHealth/o.MaximumHealth)*3;
+  // F-b N5_CAMP_ONE_VALUE: the income and travel part is the one value unit (remaining travel, sourced camp souls);
+  // the encounter and health terms are unchanged.
+  float income=sharedValue is{} v&&float.IsFinite(v)?v*Math.Clamp(c.Opportunity,0,1):basis*Math.Clamp(c.Opportunity,0,1)-MathF.Log(1+(float)c.TravelSeconds)*.65f;
+  float score=income-damage/o.OwnHealth*5-(1-o.OwnHealth/o.MaximumHealth)*3;
   return new(c,true,score,c.CampApproach?"PublicCampApproach;OccupancyUnknown;NoFire":c.VisibleCampMemberAttack?"VisibleCampMemberAttack;UnknownOccupantsNotClear":"SharedCampIncomeMinusTravelAndSurvival");
  }
 }
@@ -89,7 +95,7 @@ public sealed class CampTripState
     if(double.IsNaN(progressAt)){progressAt=o.Now;progressDistance=g;}
     else if(o.Now-progressAt>=NoProgressSeconds){stalled=progressDistance-g<NoProgressDistance;progressAt=o.Now;progressDistance=g;}
    }
-   reason=o.Emergency?"EmergencyReturn":o.UrgentWave?"CatchWaveReturn":o.CampCleared?"ObservedClearReturn":o.Now-started>=MaximumTripSeconds?"ApproachTripBudgetReturn":stalled?"NoProgressReturn":double.IsFinite(inspectionAt)&&o.Now-inspectionAt>=InspectionSeconds?"InspectionUnknownReturn":"ApproachPublicCamp;OccupancyUnknown";
+   reason=o.Emergency?"EmergencyReturn":o.UrgentWave&&!o.ApproachCommitted?"CatchWaveReturn":o.CampCleared?"ObservedClearReturn":o.Now-started>=MaximumTripSeconds?"ApproachTripBudgetReturn":stalled?"NoProgressReturn":double.IsFinite(inspectionAt)&&o.Now-inspectionAt>=InspectionSeconds?"InspectionUnknownReturn":"ApproachPublicCamp;OccupancyUnknown";
    if(reason!="ApproachPublicCamp;OccupancyUnknown"){phase=CampTripPhase.Returning;returnAt=o.Now;}
   }
   if(phase==CampTripPhase.Farming)
