@@ -1,5 +1,6 @@
 using Bot.Contracts;
 using Bot.Utility;
+using Bot.Perception;
 using Xunit;
 // N5_ONE_VALUE_UNIT F1+F3 (n2 21:14). W = 14 x 15 / 200 = 1.05; priors in OneValueUnitPolicy.Priors.
 public class OneValueUnitTests
@@ -55,5 +56,20 @@ public class OneValueUnitTests
   float unknown=DangerRealThreatPolicy.Threat(3,.25f,3);            // unseen threats at the stand: 2.25
   Assert.Equal(.348f,untanked,3);Assert.Equal(0f,tanked);Assert.Equal(2.25f,unknown,3);
   Assert.True(OneValueUnitPolicy.SplitPush(10,100,3000)-untanked>OneValueUnitPolicy.Wave(0,1)); // 14.7 - 0.35 > a shared own wave (7)
+ }
+ // F4: in ROAMING, a not-Safe reading leaves the rotation UNLOCKED but not eligible; the flag keeps it as a candidate
+ // that pays at least the unknown-prior stand danger (2.25 at ThreatWeight 3), instead of refusing it.
+ [Fact] public void F4_SafetyRemovalIsDistinguishableFromLocking()
+ {
+  var stamp=new EvidenceStamp(new(new(new(64),new(1),default),new(100000),new(1)),EvidenceSource.SelfSeen,new(new(1),new(1),new(1)));
+  Fact<T> K<T>(T v)=>new(KnowledgeState.Known,new(true,v),default,stamp);
+  var o=new PhaseGateObservation(new(new(new(1),new(1),new(1),new(1)),new(new(64),new(1),default),new(100000),new(1),new(1),new(6875)),
+   K(0),new(),K(new Seconds(1200)),new(PhaseSafetyState.Dangerous,null,null,0,0,"t"),K(0),K(800),K(new Hp(100)),K(new Hp(90))){ProgressionRoaming=true,BaseGuardiansAtOrBelowHalf=K(0)};
+  var d=new PhaseGatePolicy(new(true,TransitionSeconds:0)).Choose(o);
+  Assert.Equal(GamePhase.ROAMING,d.Phase);
+  Assert.True(d.IsUnlocked(PhaseOption.CatchOtherWave));Assert.False(d.CanOffer(PhaseOption.CatchOtherWave)); // removed by safety only
+  Assert.True(d.CanOffer(PhaseOption.Gank)); // not a safety-removed option
+  Assert.False(new PhaseGatePolicy(new(true,TransitionSeconds:0)).Choose(o with{ProgressionRoaming=false}).IsUnlocked(PhaseOption.CatchOtherWave)); // LANING: locked, stays refused
+  Assert.Equal(2.25f,DangerRealThreatPolicy.Threat(3,.25f,3),3);
  }
 }

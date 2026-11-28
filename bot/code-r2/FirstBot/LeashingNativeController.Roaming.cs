@@ -155,7 +155,10 @@ internal static partial class LeashingNativeController
         }
         void Offer(RoamingOptionKind kind,PhaseOption option,ActivityKind activity,Vector3 destination,int lane,uint focus=0,float opportunity=1,float? damage=null,bool complete=false,Action? selected=null,bool catchable=false,bool approach=false,bool visibleMember=false,long subject=0,MapWideConsideration consideration=MapWideConsideration.None,float? walkerHealth=null,float? oneValue=null,int alliesOnIt=0)
         {
-            if(!gate.CanOffer(option)||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave)){refusals.Add(new(kind.ToString(),lane,focus,null,"PhaseGate","OptionLockedOrIneligible"));return;}
+            // F4 (n2 condition 5): an option the gate unlocked but removed ONLY by the safe-area test (CatchOwnWave,
+            // CatchOtherWave, OtherSafeCamp) stays a candidate and pays the not-Safe stand danger, as in (i).
+            bool safetyRemoved=OneValueUnitEnabled&&gate.IsUnlocked(option)&&!gate.CanOffer(option)&&option is PhaseOption.CatchOwnWave or PhaseOption.CatchOtherWave or PhaseOption.OtherSafeCamp;
+            if(!gate.CanOffer(option)&&!safetyRemoved||!RoamingOptionsEnabled&&option is not(PhaseOption.SideCamp or PhaseOption.CatchOwnWave)){refusals.Add(new(kind.ToString(),lane,focus,null,"PhaseGate","OptionLockedOrIneligible"));return;}
             var c=new RoamingCandidate((ulong)++candidate,kind,World(destination),focus,lane,Safe(destination,lane),true,Vector3.Distance(frame.Self.Position,destination)/RoamingSpeedPrior,opportunity,damage,complete)
             {CampApproach=approach,OtherCampApproach=approach&&kind==RoamingOptionKind.OtherSafeCamp&&OtherCampApproachEnabled,VisibleCampMemberAttack=visibleMember,CatchableWave=catchable,OwnLaneWave=kind==RoamingOptionKind.OtherWave&&lane==a.Lane,UnattendedWave=kind==RoamingOptionKind.OtherWave?Unattended(destination):null,
              OwnWaveUncoveredAtEnemyTower=ownUncovered,OwnWavePushedSafe=ownPushedSafe,OwnWaveCatchable=ownCatchable};
@@ -175,7 +178,7 @@ internal static partial class LeashingNativeController
             // F2 (n2 condition 3): under the flag, danger = the real-threat rule at the DESTINATION stand from the plan's
             // admitted damage field. No chord in prior units and no new path query; a candidate has no planned route
             // yet, so this is destination-only (stated in the receipt).
-            float danger=OneValueUnitEnabled?DestinationRealThreat(a,destination,hp):ScoreStructurePoint(a,frame.Self.Position,destination).Total;
+            float danger=OneValueUnitEnabled?DestinationRealThreat(a,destination,hp,safetyRemoved):ScoreStructurePoint(a,frame.Self.Position,destination).Total;
             float healthCost=(1-hp/max)*8;
             if(OneValueUnitEnabled)oneValueReceipts.Add(new{kind=kind.ToString(),lane,target=focus,value=oneValue,travel=c.TravelSeconds,clear=OneValueUnitPolicy.Priors.ClearSeconds,
                 divisor=1+alliesOnIt,danger,dangerSource="real-threat at destination only; no planned route for an unchosen candidate",healthCost});

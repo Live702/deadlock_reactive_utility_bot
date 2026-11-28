@@ -19,11 +19,12 @@ internal static partial class LeashingNativeController
     }
     // F2: ThreatWeight x min(1, expected damage at the destination over N s / HP); unknown threats there take the
     // shared unknown prior (per second), as in the real-threat package. Uses the plan's existing combatant field.
-    private static float DestinationRealThreat(Actor a,System.Numerics.Vector3 destination,float health)
+    // F4: notSafe (the safe-area test removed the option) charges at least the unknown prior, as (i) does for the lane.
+    private static float DestinationRealThreat(Actor a,System.Numerics.Vector3 destination,float health,bool notSafe=false)
     {
         var field=MetaBot.Decision.Assessments.Fields.At(destination,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
         float known=field.ExpectedDamage.TryValue(out float d)&&float.IsFinite(d)&&d>=0&&health>0?d/health:0;
-        float rate=field.UnknownThreats>0?MathF.Max(known,a.HealthProfile.UnknownThreatFraction):known;
+        float rate=field.UnknownThreats>0||notSafe?MathF.Max(known,a.HealthProfile.UnknownThreatFraction):known;
         return DangerRealThreatPolicy.Threat(a.HealthProfile.ThreatWeight,rate,a.DangerProfile.IncomingMemorySeconds);
     }
 }
