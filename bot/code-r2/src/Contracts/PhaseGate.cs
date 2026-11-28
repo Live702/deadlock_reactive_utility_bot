@@ -1,6 +1,9 @@
 namespace Bot.Contracts;
 public enum GamePhase { LANING, ROAMING, ENDING }
-public enum PhaseOption { Escape,CatchOwnWave,TakeDenySouls,FightWinnable,TankSupportedTower,BuyNextItem,SideCamp,Rune,CatchOtherWave,OtherSafeCamp,Sinners,DefendWalker,Gank,JoinFight,SplitPush,MidBoss,BaseAssault,DefendOwnStructure }
+public enum PhaseOption { Escape,CatchOwnWave,TakeDenySouls,FightWinnable,TankSupportedTower,BuyNextItem,SideCamp,Rune,CatchOtherWave,OtherSafeCamp,Sinners,DefendWalker,Gank,JoinFight,SplitPush,MidBoss,BaseAssault,DefendOwnStructure,
+    // Cross-lane rally onto a damaged, wave-tanked enemy structure with allies (SustainedFire). Split out of
+    // JoinFight (n1 16:11) so the FAB line 'join useful fights' counts hero fights only. Same ROAMING+ unlock.
+    RallyStructure }
 public enum PhaseSafetyState { Unknown, Safe, Dangerous }
 public sealed record PhaseSafetyAssessment(PhaseSafetyState State,float? BehindWaveUnits,float? NearbyAllyDistance,float FarmShrink,float UnseenShrink,string Reason);
 public sealed record PhaseRoamingFacts(bool? EnemyGuardianDefeated=null,bool? WaveNearEnemyTowerOrConcerned=null,

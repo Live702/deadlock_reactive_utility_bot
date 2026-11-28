@@ -60,7 +60,7 @@ internal static partial class LeashingNativeController
             if(!wave){Refuse("NoGroundedFriendlyWaveInRange");continue;}
             int allies=frame.AdmittedEntities.Count(ally=>ally.Handle!=a.Handle&&ally.Kind is "AlliedHero" or "AllyHero"&&ally.Team==a.Team&&ally.Alive==true&&Vector3.Distance(ally.Position,e.Position)<=(e.StructureRange??1300));
             bool rally=e.Lane!=a.Lane;
-            if(rally&&!SustainedPressurePolicy.CanRally(a.PhaseDecision.CanOffer(PhaseOption.JoinFight),allies,SustainedFireFacts.StructureHealthFraction(e))){Refuse("RallyNotEligible");continue;}
+            if(rally&&!SustainedPressurePolicy.CanRally(a.PhaseDecision.CanOffer(PhaseOption.RallyStructure),allies,SustainedFireFacts.StructureHealthFraction(e))){Refuse("RallyNotEligible");continue;}
             var raw=SustainedFireGeometry.Stand(World(pawn.Position),World(t.Position.Value),workingRange);if(raw is null){Refuse("InvalidStandGeometry");continue;}
             Vector3 proposed=Vector(raw.Value);bool holding=Vector3.Distance(proposed,pawn.Position)<=25;
             if(!holding&&snapQueries>=maximumSnapQueries){Refuse("SnapBudget");continue;}
@@ -79,8 +79,8 @@ internal static partial class LeashingNativeController
         if(decision.Commit&&decision.Target.HasValue&&points.TryGetValue((uint)decision.Target.Value.Id.Value,out var point))
         {
             uint target=(uint)decision.Target.Value.Id.Value;bool rally=rallies.Contains(target);
-            bool offered=OfferPhasePlan(a,new(rally?PhaseOption.JoinFight:PhaseOption.TankSupportedTower,ActivityKind.PressureStructure,point,target,true,
-                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91),winnerLabel:UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"));
+            bool offered=OfferPhasePlan(a,new(rally?PhaseOption.RallyStructure:PhaseOption.TankSupportedTower,ActivityKind.PressureStructure,point,target,true,
+                point.Score.TryValue(out float score)?score:decision.Score,rally?"RallyDamagedTankedStructureWithAllies":decision.Reason,CandidateId:rally?92:91),winnerLabel:rally?UtilityWinnerLabel.Phase(PhaseOption.RallyStructure,"SustainedStructureRally"):UtilityWinnerLabel.Phase(PhaseOption.TankSupportedTower,"SustainedStructurePressure"));
             a.SustainedPressureCommit=offered&&!rally;
             a.SustainedHealthRetreatSuppressed=a.SustainedPressureCommit&&SustainedRetreatPolicy.MaySuppressHealthRetreat(healthFraction,heroDamage);
         }
