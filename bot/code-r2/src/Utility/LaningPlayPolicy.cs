@@ -21,6 +21,10 @@ public readonly record struct LaningFightInput(float OwnHealthFraction,float? En
     // N5_FIGHT_COMMIT (J5): this actor is already fighting this enemy (same life). The "beatable" test then uses the
     // stay band instead of the entry band; every safety exit is unchanged.
     public bool Committed{get;init;}
+    // N5_FIGHT_FOCUS_FIRE (run 111: 12 hero engagements in 13 min, none below 1/4 HP, 0 kills): compare SIDES, not
+    // single HP bars: ours = own HP fraction x (1 + allied heroes near), theirs = enemy HP fraction x (enemy heroes near).
+    // 1v1 is unchanged; an even-HP 2v1 becomes beatable, which is how lane kills start (focus fire, B spec).
+    public bool FocusFire{get;init;}
 }
 public readonly record struct LaningAssessment(bool Eligible,float Score,string Reason);
 
@@ -152,9 +156,11 @@ public static class LaningPlayPolicy
         // is below 0.9 x our HP fraction; once committed, stay until it is at or above 1.1 x. Both bars fall mid-fight, so
         // a single 0.9 threshold flickered plan to plan. The score is unchanged: one formula, only the open set is stickier.
         float ratio=x.Committed?FightStayRatio:FightEnterRatio;
-        bool weaker=x.EnemyHealthFraction is{} e&&float.IsFinite(e)&&e<x.OwnHealthFraction*ratio;
+        float ours=x.OwnHealthFraction*(x.FocusFire?1+Math.Max(0,x.Heroes.AlliedHeroesNear):1);
+        float theirs(float e)=>e*(x.FocusFire?Math.Max(1,x.Heroes.EnemyHeroesNear):1);
+        bool weaker=x.EnemyHealthFraction is{} e&&float.IsFinite(e)&&theirs(e)<ours*ratio;
         if(!diver&&!weaker)return new(false,0,x.EnemyHealthFraction is null?"EnemyHealthUnknown":"NotBeatable");
-        bool held=x.Committed&&!diver&&!(x.EnemyHealthFraction<x.OwnHealthFraction*FightEnterRatio);
+        bool held=x.Committed&&!diver&&!(x.EnemyHealthFraction is{} he&&theirs(he)<ours*FightEnterRatio);
         float score=FightBasis+(diver?DiverBonus:0)-MathF.Log(1+x.TravelSeconds)*.65f-(1-Math.Clamp(x.OwnHealthFraction,0,1))*3;
         return new(true,score,diver?"DiverInsideOwnStructureRange":held?"EnemyWeaker_CommittedStayBand":"EnemyWeaker");
     }

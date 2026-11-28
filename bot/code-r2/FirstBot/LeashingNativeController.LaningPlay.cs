@@ -24,6 +24,10 @@ internal static partial class LeashingNativeController
     // N5_FIGHT_RADIUS (run 111: all 212 FightWinnable winners targeted a hero absent from the bot's own sight; hero focus
     // was 100% OutsideObserverRange, 0 hero hits). The lane fight is for heroes within our own observer range (the range
     // our eyes confirm and our fire check accepts); farther fights belong to roaming's JoinFight/Gank, which price travel.
+    internal static readonly bool FightFocusFireEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_FOCUS_FIRE")=="1";
+    // Allied heroes (team knowledge) within the lane-fight radius of a point: the focus-fire count.
+    private static int AlliedHeroesNear(Actor a,PolicyFrame frame,Vector3 point)
+    {int n=0;foreach(var e in frame.AdmittedEntities)if(e.Alive==true&&e.Kind is "AlliedHero" or "AllyHero"&&e.Team==a.Team&&e.Handle!=a.Handle&&Vector3.Distance(e.Position,point)<=LaningHeroRadius)n++;return n;}
     internal static readonly bool FightRadiusEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_RADIUS")=="1";
     internal static readonly bool FightCommitEnabled=Environment.GetEnvironmentVariable("N5_FIGHT_COMMIT")=="1";
     // The hot-stove reaction rescored copied points between plans; it may reuse a snapshot this young (seconds).
@@ -156,7 +160,7 @@ internal static partial class LeashingNativeController
             var offset=self-enemy.Position;if(offset.LengthSquared()>.01f)offset=Vector3.Normalize(offset)*MathF.Min(a.Range*.8f,700);
             var point=enemy.Position+offset;
             bool enemyTower=frame.AdmittedEntities.Any(x=>x.Kind=="Structure"&&x.Team!=a.Team&&x.Alive==true&&Vector3.Distance(x.Position,point)<=RangeOf(x));
-            var assessed=LaningPlayPolicy.Fight(new(fraction,enemyFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior){Committed=committed});
+            var assessed=LaningPlayPolicy.Fight(new(fraction,enemyFraction,diver,enemyTower,HeroPicture(a,frame,enemy.Position,fraction),Vector3.Distance(self,point)/RoamingSpeedPrior){Committed=committed,FocusFire=FightFocusFireEnabled});
             if(committed)EvidenceJournalWorker.EnqueueDiagnostic("N5_FIGHT_COMMIT",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,enemy=enemy.Handle,
                 own=fraction,enemyFraction,remembered=enemy.VisibleHealthFraction is null&&enemyFraction is not null,assessed.Eligible,assessed.Score,assessed.Reason,
                 scope="held-fight eligibility under the stay band; selection input, not fight outcome"});

@@ -201,4 +201,16 @@ public class LaningPlayTests
   Assert.False(LaningPlayPolicy.Fight(F(.5f,null) with{Committed=true}).Eligible);   // unseen and not remembered
   Assert.False(LaningPlayPolicy.Fight(F(.02f,.01f) with{Committed=true}).Eligible);  // would die at once
  }
+ // N5_FIGHT_FOCUS_FIRE: sides, not single HP bars.
+ [Fact] public void FocusFireComparesSides()
+ {
+  LaningFightInput G(float hp,float enemy,int allies,int enemies,bool enemyTower=false)=>new(hp,enemy,false,enemyTower,new(hp,enemies,allies,false),2){FocusFire=true};
+  Assert.False(LaningPlayPolicy.Fight(G(1,1,0,1)).Eligible);                       // 1v1 at parity: unchanged
+  Assert.True(LaningPlayPolicy.Fight(G(1,1,1,1)).Eligible);                        // 2v1 at parity: beatable
+  Assert.False(LaningPlayPolicy.Fight(G(1,1,1,2)).Eligible);                       // 2v2 at parity: not
+  Assert.False(LaningPlayPolicy.Fight(G(.8f,.8f,0,2)).Eligible);                   // 1v2: not
+  Assert.False(LaningPlayPolicy.Fight(G(1,.3f,2,1,enemyTower:true)).Eligible);     // safety exit still wins
+  Assert.Equal(LaningPlayPolicy.Fight(G(1,1,1,1)).Score,LaningPlayPolicy.Fight(F(1,.3f)).Score); // same score: open set only
+  Assert.False(LaningPlayPolicy.Fight(G(1,1,1,1) with{FocusFire=false}).Eligible);// flag off: old rule
+ }
 }

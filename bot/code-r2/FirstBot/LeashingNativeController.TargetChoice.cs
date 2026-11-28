@@ -17,9 +17,10 @@ internal static partial class LeashingNativeController
     internal const int SightHoldTicks=16;
     // P1: seen health only. Exact HP when the admitted entity carries it (troopers; heroes under own line of fire with the
     // exact binding), else a hero's admitted 10% bin times its admitted maximum (or the prior). No VisibleResources = unseen.
-    private static TargetKillValueEstimate KillValueFor(Actor a,CCitadelPlayerPawn pawn,LeashTarget t,ObservedEntity e,float? incoming)
-        =>KillValueFor(a,t.Class==LeashTargetClass.Hero,e,incoming,pawn.Health);
-    private static TargetKillValueEstimate KillValueFor(Actor a,bool hero,ObservedEntity e,float? incoming,float ownHealth)
+    private static TargetKillValueEstimate KillValueFor(Actor a,CCitadelPlayerPawn pawn,LeashTarget t,ObservedEntity e,float? incoming,int allies=0)
+        =>KillValueFor(a,t.Class==LeashTargetClass.Hero,e,incoming,pawn.Health,allies);
+    // allies: allied heroes near a HERO target (N5_FIGHT_FOCUS_FIRE); their DPS (our DPS prior each) enters time to kill.
+    private static TargetKillValueEstimate KillValueFor(Actor a,bool hero,ObservedEntity e,float? incoming,float ownHealth,int allies=0)
     {
         float? seen=null,maximum=null;
         if(e.Fields.HasFlag(PolicyField.VisibleResources))
@@ -29,7 +30,7 @@ internal static partial class LeashingNativeController
             else if(hero&&e.VisibleHealthFraction is float fraction&&float.IsFinite(fraction)&&fraction>=0)
                 seen=MathF.Max(fraction,.05f)*(maximum??TargetKillValue.Priors.HeroHealth); // a 0 bin is alive: its lower half
         }
-        return TargetKillValue.Assess(hero,seen,maximum,a.Dps,GameRules.GameClock,incoming??0,ownHealth);
+        return TargetKillValue.Assess(hero,seen,maximum,a.Dps*(hero&&FightFocusFireEnabled?1+Math.Max(0,allies):1),GameRules.GameClock,incoming??0,ownHealth);
     }
     private static uint ChooseUtilityTarget(Actor a,CCitadelPlayerPawn pawn,PolicyFrame frame,uint activityFocus)
     {
@@ -42,7 +43,7 @@ internal static partial class LeashingNativeController
             ChooserCombatAllowed(a),a.ChoiceThreats,KillPreferenceEnabled?(handle,fraction)=>KillProgress(a,handle,fraction):null,
             TargetKillValueEnabled?(t,e,incoming)=>
             {
-                var v=KillValueFor(a,pawn,t,e,incoming);
+                var v=KillValueFor(a,pawn,t,e,incoming,FightFocusFireEnabled&&t.Class==LeashTargetClass.Hero?AlliedHeroesNear(a,frame,e.Position):0);
                 if(killValues!.Count<8)killValues.Add(new{target=t.Handle,hero=t.Class==LeashTargetClass.Hero,v.Value,v.Souls,v.ThreatSouls,v.Health,v.HealthSeen,v.TimeToKill,v.KillProbability,v.ContactSeconds,v.DpsPrior});
                 return v.Value;
             }:null,
