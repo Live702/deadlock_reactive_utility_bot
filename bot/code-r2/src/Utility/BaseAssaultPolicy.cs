@@ -45,6 +45,7 @@ public static class BaseAssaultPolicy
     // within PlinthHeightTolerance of that z, so standing UNDER the platform no longer counts as arrival.
     public const string OntoPlinthTop="MoveOntoShrinePlinthTop",HoldPlinthTop="HoldOnShrinePlinthTop";
     public const float PlinthHeightTolerance=40;
+    public const float ShrineFireCap3D=430,ShrineTarget3D=400,ShrineGroundStandHorizontal=330;
     // n8 23:10: beyond 450 u 3-D the shrine takes zero player damage; under the flag, fire is admitted within the
     // shared TowerDamageLimits.Shrine cap (430 u 3-D). The plinth-top stand (400 u horizontal, 40 u z) lies inside it.
     public static bool ShrineFireInRange(WorldPoint self,WorldPoint shrine,float cap)
@@ -59,7 +60,7 @@ public static class BaseAssaultPolicy
     public static float EscortScore(float blockedObjectiveValue,double travelSeconds,float risk,float healthFraction)=>RoamingPolicy.SharedScore(blockedObjectiveValue,1,travelSeconds,risk,healthFraction);
     public static int TroopersWithin(WorldPoint[]? troopers,WorldPoint target,float range)
     {if(troopers is null)return 0;int n=0;foreach(var t in troopers)if(Horizontal(t,target)<=range)n++;return n;}
-    public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f,bool plinth3D=false,float shrineFireCap=float.PositiveInfinity)
+    public static EndingCandidate Apply(in EndingCandidate c,in EndingObjective target,WorldPoint self,in BaseAssaultFacts f,bool plinth3D=false,float shrineFireCap=float.PositiveInfinity,bool shrineFire3D=false)
     {
         if(!c.Available||!Finite(self)||!Finite(target.Position))return c;
         bool patron=target.Kind is EndingObjectiveKind.Patron or EndingObjectiveKind.PatronPit;
@@ -81,11 +82,19 @@ public static class BaseAssaultPolicy
         // its fire on the way (J16: damage needs no plinth); otherwise it is a no-fire approach.
         if(plinth3D&&shrine)
         {
-            bool fire=c.Action==EndingAction.Attack&&c.RequestFire&&ShrineFireInRange(self,target.Position,shrineFireCap);bool onTop=OnPlinth3D(self,target.Position);
+            // n8 10:55 / n1 (run 127: heroes reached the shrine but never shot; the 450 u gate is 3-D to the origin, so ground
+            // stands at about -250 dz did 0 damage beyond ~362 u horizontal). N5_SHRINE_FIRE_3D: admission cap is 3-D
+            // min(live cap, 430); within 400 u 3-D of a seen, damageable shrine we request fire at it even when the upstream
+            // candidate was an Approach (the B firing proof's own line-of-fire ray still gates every shot).
+            float cap3=shrineFire3D?MathF.Min(shrineFireCap,ShrineFireCap3D):shrineFireCap;
+            bool admitted=c.Action==EndingAction.Attack&&c.RequestFire;
+            bool close=shrineFire3D&&target.SeenNow&&target.Damageable!=false&&!target.Transitioning&&Distance(self,target.Position)<=ShrineTarget3D;
+            bool fire=(admitted||close)&&ShrineFireInRange(self,target.Position,cap3);bool onTop=OnPlinth3D(self,target.Position);
+            var focus=fire?(admitted?c.Focus:new Optional<EntityRef>(true,target.Entity)):default;
             // On the top: HOLD there (a direct destination at our own position), so the ordinary gun-range stand-off
             // does not walk the bot back off the plinth. Off it: go to the top at the plinth z.
             return c with{Action=fire?EndingAction.Attack:EndingAction.Approach,Destination=onTop?self:target.Position,
-                Focus=fire?c.Focus:default,RequestFire=fire,Reason=onTop?HoldPlinthTop:OntoPlinthTop};
+                Focus=focus,RequestFire=fire,Reason=onTop?HoldPlinthTop:OntoPlinthTop};
         }
         if(!plinth3D&&shrine&&!(c.Action==EndingAction.Attack&&c.RequestFire)&&Horizontal(self,target.Position)>PlinthRadius)
             return c with{Action=EndingAction.Approach,Destination=target.Position,Focus=default,RequestFire=false,Reason=OntoPlinth};
