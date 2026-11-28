@@ -29,4 +29,16 @@ public class KillConfirmChaseTests
   Assert.Equal(KillConfirmEnd.NewLife,Started().Step(2,2,.9f,false,new[]{S(7,100)}));
   var priced=Started();Assert.Equal(KillConfirmEnd.None,priced.Priced(3));Assert.Equal(KillConfirmEnd.ValueAtOrBelowZero,priced.Priced(0));Assert.False(priced.Active);
  }
+ // USER priority 3: a SEEN hero at <= 1/4 HP begins a chase even when the kill is not projected inside 3 s of contact.
+ [Fact] public void QuarterHealthSeenHeroBeginsAChase()
+ {
+  var e=TargetKillValue.Assess(true,500,2000,Dps,600,0,1000);
+  Assert.False(KillConfirmChase.Projected(e));                                  // 500 HP at 100 DPS = 5 s: not projected
+  Assert.True(KillConfirmChase.Begins(new(7,e,new(0,0,0),100,.25f)));
+  Assert.False(KillConfirmChase.Begins(new(7,e,new(0,0,0),100,.26f)));
+  Assert.False(KillConfirmChase.Begins(new(7,e,new(0,0,0),100)));               // no seen fraction: projection only
+  var unseen=TargetKillValue.Assess(true,null,null,Dps,600,0,1000);
+  Assert.False(KillConfirmChase.Begins(new(7,unseen,new(0,0,0),100,.1f)));      // an unseen HP never begins one
+  var c=new KillConfirmChase();c.Step(1,1,.9f,false,new[]{new KillConfirmSighting(7,e,new(0,0,0),100,.25f)});Assert.True(c.Active);
+ }
 }
