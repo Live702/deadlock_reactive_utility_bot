@@ -1,6 +1,6 @@
 # ValveReplica: PUSH_LANE stand (spec 3) and objective choice (spec 4)
 
-Source: n8, `_scratch/valve-replica/spec/2026.11.28-13.10_spec_valve-push-lane-stand.md` and `2026.11.28-13.02_spec_valve-objective-choice.md`, 6882. Re-implemented from the prose; no code copied.
+Source: n8, `_scratch/valve-replica/spec/2026.11.28-12.59_spec_valve-push-lane-stand.md` and `2026.11.28-13.02_spec_valve-objective-choice.md`, 6882. Re-implemented from the prose; no code copied.
 
 Code: `src/Utility/ValveReplica/ValvePushLane.cs` and `ValveObjectives.cs`, namespace `Bot.Utility.ValveReplica`. Tests: `tests/TargetChoice.Tests/ValveLaneObjectiveTests.cs`. Every random draw goes through the seeded `IValveRandom`, one per bot per n2, so a seed replays a game exactly.
 
@@ -33,3 +33,23 @@ Code: `src/Utility/ValveReplica/ValvePushLane.cs` and `ValveObjectives.cs`, name
 - the game-phase test;
 - lane mode;
 - the re-plan cadence.
+
+## n8 13:13 answers to n7 (`_scratch/n8-mail-n7answers.md`, part B), folded in
+
+| Answer | Code | Test (`ValveNavigationUseTests`) |
+|---|---|---|
+| B.1 The front is the front table; feed our most advanced troopers. The pullback is 197 / 79 / 0 / 197 u. | `ValveLaneFront` (unchanged) | `SafetyPullbackInUnits` |
+| B.1 The stand is recomputed at every reselection; the only hysteresis is d < 250. | `ValveLaneGoal` (unchanged) | `EachReselectionRecomputesTheStandWithAFreshSideOffset` |
+| B.1 / B.3 NavGoalTolerance 32 is the follower's arrival, separate from 250 | `ValveNavigationUse.Follow` | `TheFollowerArrivesInside32uNot250u` |
+| B.2 The lane writer is not decoded: keep the host's lane. The lane knobs are data. | `ValveLaneAssignment` | `TheLaneIsTheHostsAndTheLaneKnobsAreData` |
+| B.2 PUSH_LANE yields only by ladder order. There is no roaming schedule, and MOVE_TO_LOCATION is never selected. | `ValveLaneAssignment.NeverSelected`; n6's ladder | `PushLaneYieldsOnlyToRulesAboveIt`, `NoLadderRuleSelectsMoveToLocation…` |
+| B.3 The chooser fills the target slot. The first (path) task builds a fresh path at every start; then the follow task. | `ValveNavigationUse.Fill` / `StartPathTask` | `APathTaskBuildsAFreshPath…`, `PushLaneAndDefendTasksAre…` |
+| B.3 A failed path task leads to SCHED_FAIL, then a reselect | `StartPathTask` returns Failed; `ValveScheduler` | `NoSlotOrNoPathFailsTheTask`, `AFailedPathTaskSendsTheSchedulerToFail…` |
+| B.3 The 1,300 u cap truncates only inside LaneGoal | `ValveNavigationUse` (no cap) | `OnlyLaneGoalTruncatesAt1300…` |
+
+**Inference:** the follower's arrival metric is taken as 2-D.
+
+**Still Unknown:**
+- the reselection cadence (interrupt conditions);
+- the lane writer;
+- what sets lane mode 2.
