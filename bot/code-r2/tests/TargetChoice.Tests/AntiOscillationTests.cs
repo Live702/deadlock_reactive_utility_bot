@@ -175,3 +175,9 @@ public class DestinationThreatTests
   Assert.Equal(5f,DestinationThreat.Select(true,true,0,5,2));
  }
 }
+public class EmergencyExemptTests
+{
+ [Theory][InlineData(true,false,.30f,true)][InlineData(true,false,.29f,true)][InlineData(true,false,.31f,false)][InlineData(true,false,.9f,false)]
+ [InlineData(false,true,.9f,true)][InlineData(false,false,.1f,false)][InlineData(true,false,null,false)]
+ public void HotStoveExemptsOnlyOnARealHpEmergency(bool hot,bool windup,float? hp,bool expected)=>Assert.Equal(expected,OscillationGuard.EmergencyExempt(hot,windup,hp));
+}
