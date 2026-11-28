@@ -1,6 +1,7 @@
 using DeadworksManaged.Api;
 using MetaBot.Decision;
 using MetaBot.Decision.Selection;
+using MetaBot.Decision.Activities;
 using Bot.Contracts;
 // N5_OPEN_SET_HOLD (n2-approved for run 118; default OFF). Run 116: 1,219 Escape runs, 344 of them A -> Escape -> A within
 // 2 s; at entry Escape scored a median 9.9 BELOW the option it replaced, and 24% of Escape wins were at score <= 0. The
@@ -14,6 +15,19 @@ internal static partial class LeashingNativeController
 {
     internal static readonly bool OpenSetHoldEnabled=Environment.GetEnvironmentVariable("N5_OPEN_SET_HOLD")=="1";
     internal const float OpenSetGraceSeconds=.5f;
+    // The held plan is still executable: its target (if any) is alive and admitted, and a camp plan's trip is still
+    // Approaching/Farming (an ApproachTripBudgetReturn or any return means the executor refused).
+    private static bool OpenSetPlanAlive(Actor a,PhaseActivityPlan p)
+    {
+        if(p.Focus!=0&&(!a.Admitted.ContainsKey(p.Focus)||CBaseEntity.FromHandle(p.Focus) is not{IsValid:true,IsAlive:true}))return false;
+        if(p.Option is PhaseOption.SideCamp or PhaseOption.OtherSafeCamp&&!CampTripActive(a))return false;
+        // A hero fight whose target is out of reach (beyond our own observer range) is not held.
+        if(p.Kind is ActivityKind.FightHero or ActivityKind.Gank&&p.Focus!=0&&a.Admitted.TryGetValue(p.Focus,out var target)&&a.Scene.Self.HasValue&&
+            System.Numerics.Vector3.Distance(target.Position,a.Scene.Self.Value)>TeamKnowledge.ObserverRange)return false;
+        return true;
+    }
+    private static bool CampTripActive(Actor a)
+        =>CampTrips.TryGetValue(a,out var trip)&&trip.Life==a.Life&&trip.State.Phase is Bot.Contracts.CampTripPhase.Approaching or Bot.Contracts.CampTripPhase.Farming;
     private static void ApplyOpenSetHold(Actor a)
     {
         if(!OpenSetHoldEnabled||!PhaseGateEnabled||a.PhaseDecision is null)return;
@@ -25,7 +39,11 @@ internal static partial class LeashingNativeController
             var p=last.Plan;var key=new OptionKey(p.Kind,p.Focus,(int)p.Option*1000+p.CandidateId);int present=-1;
             for(int i=3;i<a.PhaseOptionCount;i++)if(a.Options[i].Key==key&&a.Options[i].Score.HasValue){present=i;break;}
             if(present>=0){a.LastPhaseSeenAt=now;if(a.Options[present].Score.TryValue(out float cur))a.LastPhaseScore=cur;}
-            else if(!safety&&now-a.LastPhaseSeenAt<=OpenSetGraceSeconds&&a.PhaseOptionCount<a.Options.Length&&a.PhaseOffers.TryAdd(a.PhaseDecision,p.Option,a.LastPhaseScore,last))
+            // Hold the CHOICE, never a dead plan (run 118, n9 08:12: bots stuck 20%; SideCamp held while the camp trip refused,
+            // FightWinnable held with the target out of reach). Grace bridges ONE plan only, never twice in a row, and never
+            // when the plan's executor refuses or its target is gone.
+            else if(!safety&&!a.LastPhaseGraced&&now-a.LastPhaseSeenAt<=OpenSetGraceSeconds&&OpenSetPlanAlive(a,p)&&
+                a.PhaseOptionCount<a.Options.Length&&a.PhaseOffers.TryAdd(a.PhaseDecision,p.Option,a.LastPhaseScore,last))
             {
                 int i=a.PhaseOptionCount++;
                 a.Options[i]=new(key,Estimate.From(a.LastPhaseScore,SourceId.Utility,estimated:true));
@@ -35,6 +53,7 @@ internal static partial class LeashingNativeController
                 a.ActivityApproximate[i]=0;a.OpenSetGraces++;grace=p.Option.ToString();
             }
         }
+        a.LastPhaseGraced=grace!=null;
         int removed=0;
         if(!safety)for(int i=0;i<a.PhaseOptionCount;i++)
         {
