@@ -35,3 +35,49 @@ public class SinnersPolicyTests
   Assert.True(760>upper);Assert.False(500>upper);
  }
 }
+public class SinnersMeleeStateTests
+{
+ static readonly BotSession Actor=new(new(1),new(2),new(1),new(1));
+ static readonly EntityRef Sinner=new(new(9),new(1),new(1));
+ static SinnersMeleeObservation O(double t,float own=760,int? hp=500,bool selected=true,bool fresh=true,bool inRange=true,bool? alive=true,float? dmg=116)
+  =>new(Actor,Sinner,t,selected,fresh,alive,inRange,own,760,hp,dmg);
+ static SinnersMeleeState Started(){var s=new SinnersMeleeState();s.Selected(Actor,Sinner,0);return s;}
+ [Fact]public void OnePunchIsHoldForPointEightThenReleaseThenRecovery()
+ {
+  var s=Started();
+  Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(0)).Action);
+  Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(.5)).Action);
+  var r=s.Tick(O(.81));Assert.Equal(SinnersMeleeAction.Release,r.Action);Assert.Equal(1,r.Attempts);
+  Assert.Equal(SinnersMeleeAction.None,s.Tick(O(1.0)).Action); // recovery .6 s
+  Assert.Equal(SinnersMeleeAction.HoldHeavy,s.Tick(O(1.45,own:672,hp:384)).Action);Assert.True(SinnersMeleeState.HeavyHoldSeconds<1.0); // under the 1.0 s window
+ }
+ [Fact]public void LosingSightOrRangeReleasesAnOwnedHoldWithoutExhausting()
+ {
+  var s=Started();s.Tick(O(0));
+  var r=s.Tick(O(.3,inRange:false));Assert.Equal(SinnersMeleeAction.Release,r.Action);Assert.False(r.Exhausted);
+  Assert.Equal(SinnersMeleeAction.None,s.Tick(O(.4,fresh:false)).Action);
+ }
+ [Fact]public void BudgetIsRecheckedBeforeEveryPunch()
+ {
+  var s=Started();
+  // 300 HP left on the sinner = 3 heavies x 87.6 x 1.2 = 315.4: at 300 own HP the next punch is refused.
+  var r=s.Tick(O(0,own:300,hp:300));Assert.Equal("RemainingRetaliationExceedsHealth",r.Reason);Assert.True(r.Exhausted);
+  Assert.False(s.CanOffer(Actor,Sinner));
+ }
+ [Fact]public void RetreatFloorAndUnknownDamageStop()
+ {
+  Assert.Equal("AtOrBelowRetreatFloor",Started().Tick(O(0,own:228)).Reason);
+  Assert.StartsWith("BudgetUnknown",Started().Tick(O(0,dmg:null)).Reason);
+  Assert.StartsWith("BudgetUnknown",Started().Tick(O(0,hp:null)).Reason);
+ }
+ [Fact]public void LightOnlyDamageIsRefusedAtBase()=>Assert.Equal("RemainingRetaliationExceedsHealth",Started().Tick(O(0,dmg:50)).Reason);
+ [Fact]public void TripBudgetEndsTheVisit()
+ {
+  var s=Started();s.Tick(O(0));var r=s.Tick(O(SinnersMeleeState.TripSeconds+.1));Assert.True(r.Exhausted);Assert.Equal("TripBudget",r.Reason);
+ }
+ [Fact]public void ANewSinnerResetsTheState()
+ {
+  var s=Started();s.Tick(O(0,own:300,hp:300));Assert.False(s.CanOffer(Actor,Sinner));
+  var other=new EntityRef(new(10),new(1),new(1));Assert.True(s.CanOffer(Actor,other));
+ }
+}

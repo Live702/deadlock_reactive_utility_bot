@@ -22,6 +22,8 @@ internal static class NativeLeashObservation
                 fact=exact is{} values?fact with {VisibleHealth=values.Hp,VisibleMaximumHealth=values.Max,VisibleHealthFraction=fraction,HeroHealthSample=values}
                     :fact with {VisibleHealth=null,VisibleMaximumHealth=null,VisibleHealthFraction=fraction,HeroHealthSample=null}; // shared sight grants only the existing 10% bin
             }
+            else if(LeashingNativeController.SinnersEnabled&&entity.Schema is Schema.CNPC_Neutral_SinnersSacrifice)
+                fact=fact with{VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};
             else if(LeashingNativeController.MidBossOptionEnabled&&entity.Schema is Schema.CNPC_MidBoss mid)
                 fact=fact with{VisibleHealth=mid.m_iHealth,VisibleMaximumHealth=mid.m_iMaxHealth};
             else if(fact.Kind is "Trooper" or "Structure" || fact.Kind=="NeutralUnit"&&(LeashingNativeController.RoamingOptionsEnabled||LeashingNativeController.SideCampsEnabled||NativeEndingObservation.Enabled&&fact.StructureRole=="mid-boss"))fact=fact with {VisibleHealth=entity.Health,VisibleMaximumHealth=entity.GetMaxHealth()};

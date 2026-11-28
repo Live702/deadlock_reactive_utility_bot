@@ -7,7 +7,7 @@ using MetaBot.Model;
 // Identity-only candidate index. No policy fields or perception leases are retained.
 internal static class NativeCandidateInventory
 {
-    internal const int Trooper=0,Hero=1,Guardian=2,Walker=3,Barrack=4,Building=5,Patron=6,Neutral=7,Punchable=8,Pickup=9,MidBoss=10,Rune=11,Categories=12;
+    internal const int Trooper=0,Hero=1,Guardian=2,Walker=3,Barrack=4,Building=5,Patron=6,Neutral=7,Punchable=8,Pickup=9,MidBoss=10,Rune=11,Sinners=12,Categories=13;
     private static CandidateIdentityIndex Index=new(Categories),AuditIndex=new(Categories);
     private static readonly uint[] ActualAudit=new uint[16384],ExpectedAudit=new uint[16384];
     private static readonly List<uint> Missing=new(16384),Extra=new(16384);
@@ -23,6 +23,7 @@ internal static class NativeCandidateInventory
         // The same ordered native class/designer groups as the legacy scan.
         var schema=entity.Schema;
         if(LeashingNativeController.RuneOptionEnabled&&entity.DesignerName=="citadel_pickup_modifier"&&NativeRuneFacts.Pickups.Contains(entity.SubclassVData?.Name??""))return Rune;
+        if(LeashingNativeController.SinnersEnabled&&schema is Schema.CNPC_Neutral_SinnersSacrifice)return Sinners; // before any neutral/trooper match
         if((LeashingNativeController.RoamingOptionsEnabled||LeashingNativeController.SideCampsEnabled)&&schema is Schema.CNPC_TrooperNeutral)return Neutral;
         if(NativeEndingObservation.Enabled)
         {
@@ -67,6 +68,8 @@ internal static class NativeCandidateInventory
             Add(StructureIdentityInventory.For(2),Barrack);Add(StructureIdentityInventory.For(3),Patron);
             Add(GameEntities.OfType<Schema.CNPC_MidBoss>().Select(s=>s.Entity).OfType<CBaseEntity>(),MidBoss);
         }
+        // Last, so the explicit Sinners identity wins any inherited neutral/trooper category (same rule as objectives).
+        if(LeashingNativeController.SinnersEnabled)Add(GameEntities.OfType<Schema.CNPC_Neutral_SinnersSacrifice>().Select(s=>s.Entity).OfType<CBaseEntity>(),Sinners);
     }
     internal static void Prime()
     {
