@@ -3,7 +3,7 @@ namespace Bot.Utility;
 // true-Valve reference (snapshot mode, leash off). Field names are the comparator's: schedule, task, enemy, actor, life,
 // tick, team, lane. This sampler only decides WHEN to write: immediately on any schedule / task / enemy / life change,
 // otherwise a heartbeat every HeartbeatTicks (64 ticks = about 1 s). It issues nothing.
-public readonly record struct NativeBrainObserveKey(uint Life,string? Schedule,int? Task,uint? Enemy,string? Replica=null); // Replica: the shadow's schedule pair, so a replica change also emits
+public readonly record struct NativeBrainObserveKey(uint Life,string? Schedule,int? Task,uint? Enemy);
 public sealed class NativeBrainObserveSampler(int heartbeatTicks=NativeBrainObserveSampler.HeartbeatTicks)
 {
     public const int HeartbeatTicks=64;
@@ -15,6 +15,18 @@ public sealed class NativeBrainObserveSampler(int heartbeatTicks=NativeBrainObse
         if(!slots.TryGetValue(actor,out var s))slots[actor]=s=new(){Life=alive?1u:0u,WasAlive=alive};
         else{if(alive&&!s.WasAlive)s.Life++;s.WasAlive=alive;}
         return s.Life;
+    }
+    // Valve's RE-SELECTION instant (n2 13:38): the native schedule changed, or its task index reset to 0 (a re-pick of the
+    // same schedule). The first observation of a life counts. Limit: re-picking the same one-task schedule while it is
+    // still on task 0 is invisible from outside (no index change).
+    sealed class Native{public string? Schedule;public int? Task;public uint Life;public bool Seen;}
+    readonly Dictionary<uint,Native> natives=new();
+    public bool Reselected(uint actor,uint life,string? schedule,int? task)
+    {
+        if(!natives.TryGetValue(actor,out var n))natives[actor]=n=new();
+        bool r=!n.Seen||n.Life!=life||schedule!=n.Schedule||task==0&&n.Task is>0;
+        n.Seen=true;n.Life=life;n.Schedule=schedule;n.Task=task;
+        return r&&schedule is not null;
     }
     public bool ShouldEmit(uint actor,int tick,in NativeBrainObserveKey key,out bool changed,out long coalesced)
     {

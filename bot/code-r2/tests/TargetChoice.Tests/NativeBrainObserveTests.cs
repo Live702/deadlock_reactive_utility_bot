@@ -23,7 +23,7 @@ public class NativeBrainObserveTests
  [Fact] public void EmitsTheComparatorFieldNamesUnderItsMarker()
  {
   var s=Src();Assert.Contains("\"N5_NATIVE_BRAIN_OBSERVE\"",s);
-  foreach(var f in new[]{"actor=handle","life,","tick,","team=","lane=","schedule,","task,","enemy,","replicaSchedule,","replicaRule=","replicaScheduleAssumed,","replicaRuleAssumed=","replicaUnknown=","replicaEnemy="})Assert.Contains(f,s);
+  foreach(var f in new[]{"actor=handle","life,","tick,","team=","lane=","schedule,","task,","enemy,","reselect,","replicaSchedule=reselect?","replicaRule=reselect?","replicaScheduleAssumed=reselect?","replicaScheduleThink=","replicaRuleAssumed=","replicaUnknown=","replicaEnemy="})Assert.Contains(f,s);
  }
  [Fact] public void DefaultOff()=>Assert.Contains("Environment.GetEnvironmentVariable(\"N5_NATIVE_BRAIN_OBSERVE\")==\"1\"",Src());
  [Fact] public void FirstRowThenCoalescedUntilHeartbeat()
@@ -44,5 +44,15 @@ public class NativeBrainObserveTests
  {
   var s=new NativeBrainObserveSampler();
   Assert.Equal(1u,s.Life(7,true));Assert.Equal(1u,s.Life(7,false));Assert.Equal(2u,s.Life(7,true));Assert.Equal(0u,s.Life(9,false));Assert.Equal(1u,s.Life(9,true));
+ }
+ [Fact] public void ReselectionInstantsAreScheduleChangesAndTaskResets()
+ {
+  var s=new NativeBrainObserveSampler();
+  Assert.True(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",0));                         // first observation
+  Assert.False(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",0));Assert.False(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",1)); // mid-leg: task advances, no re-pick
+  Assert.True(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",0));                         // task reset to 0: re-picked the same schedule
+  Assert.True(s.Reselected(7,1,"SCHED_BOT_ATTACK_ENEMY",0));                      // schedule change
+  Assert.True(s.Reselected(7,2,"SCHED_BOT_ATTACK_ENEMY",0));                      // new life
+  Assert.False(s.Reselected(9,1,null,null));                                      // no native schedule: nothing to score
  }
 }
