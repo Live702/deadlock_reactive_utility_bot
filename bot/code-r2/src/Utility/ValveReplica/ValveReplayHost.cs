@@ -12,9 +12,9 @@ namespace Bot.Utility.ValveReplica;
 //   base point (0xa1e7f0) = the team's Patron position; SafeSpot tests = all pass (the safety test is CORE);
 //   DefendBase threats = enemy heroes + troopers (snapshot trooperEntities), dispatched to the k+1 nearest responders (n6).
 public readonly record struct ValveReplayStructure(int Team,string Role,bool Alive,Vector3 Position);
-public readonly record struct ValveReplayHero(uint Handle,int Team,bool Alive,Vector3 Position);
+public readonly record struct ValveReplayHero(uint Handle,int Team,bool Alive,Vector3 Position,int? Lane=null);
 public readonly record struct ValveReplayTrooper(int Team,bool Alive,Vector3 Position);
-public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Verdict? Verdict,Vector3? OwnFront,Vector3? EnemyFront,bool? DefendBase,string Note,float? StandDistance2D=null,Vector3? Stand=null);
+public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Verdict? Verdict,Vector3? OwnFront,Vector3? EnemyFront,bool? DefendBase,string Note,float? StandDistance2D=null,Vector3? Stand=null,bool? FlagF=null,bool? DefendLane=null);
 public sealed class ValveReplayHost
 {
     readonly IReadOnlyDictionary<int,Vector3[]> lanes;   // lane -> nodes ordered from team 2's side
@@ -63,11 +63,25 @@ public sealed class ValveReplayHost
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;var b=Base(s,t);
         bool? defend=DefendBase(b,t,actor,heroes,troopers);
+        // INTERPRETED (run 145): the logged lane is the controller's AssignedLane, which turns 0 for every bot after about
+        // 6-10 min while Valve keeps pushing; the brain lane (+0x4990) is not logged. Fallback: the nearest centerline.
+        string note="Hosted";
+        if((lane is not{} l0||!lanes.ContainsKey(l0))&&pawn is{} pp&&LaneOf(pp) is{} nl){lane=nl;note="Hosted:LaneFromPosition";}
         if(lane is not{} l||!lanes.ContainsKey(l)||pawn is not{} p||b is null)return new(null,null,null,null,defend,"NoLaneOrPawn");
         var own=Front(s,t,l,gameTime);var foe=Front(s,enemy,l,gameTime);
         var path=Path(l,t);int i=Nearest(path,p);
         var facts=new ValveLaneFacts(p,b.Value,path[i],i>0?path[i-1]:path[i],own,foe,null,Base(s,enemy));
         var g=ValveLaneGoal.Evaluate(facts,d,rng,Pass);
-        return new(g.Verdict is ValveLaneGoal.Verdict.Push or ValveLaneGoal.Verdict.PushLeg,g.Verdict,own,foe,defend,"Hosted",g.Distance2D,g.Stand.Point);
+        // Flag F and D (n8 14:56): our units within 787 u of the ENEMY front for this lane; outnumbered by lane heroes.
+        // INTERPRETED: "our units" = our heroes (troopers are not in the logs: under-counts F); the Director's per-lane
+        // enemy count map is not hosted (null), so D is Unknown when no ally hero is in the lane.
+        bool? fF=null,dL=null;
+        if(heroes is not null)
+        {
+            fF=ValveLaneFlags.F(foe,heroes.Where(h=>h.Team==t&&h.Alive).Select(h=>h.Position));
+            int a=heroes.Count(h=>h.Team==t&&h.Alive&&h.Lane==l),e=heroes.Count(h=>h.Team==enemy&&h.Alive&&h.Lane==l);
+            dL=ValveLaneFlags.DefendLane(fF,a,e,null);
+        }
+        return new(g.Verdict is ValveLaneGoal.Verdict.Push or ValveLaneGoal.Verdict.PushLeg,g.Verdict,own,foe,defend,note,g.Distance2D,g.Stand.Point,fF,dL);
     }
 }

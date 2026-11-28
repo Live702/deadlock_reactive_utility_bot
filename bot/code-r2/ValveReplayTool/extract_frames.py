@@ -32,7 +32,7 @@ def main_observe(diag, table):
         if name == 'N5_STRUCTURE_STATE':
             struct[o['handle']] = o; continue
         a = o['actor']
-        heroes[a] = [a, o.get('team'), bool(o.get('alive')), o.get('x'), o.get('y'), o.get('z')]
+        heroes[a] = [a, o.get('team'), bool(o.get('alive')), o.get('x'), o.get('y'), o.get('z'), o.get('lane')]
         slots, structs = {}, []
         for h, s in sorted(struct.items()):
             key = f"{s['team']}|{s['role']}|{s.get('lane') if s['role'] in ('guardian', 'walker', 'barrack') else 0}"
@@ -67,7 +67,7 @@ def main(diag, snaps):
                        'health': t['health'], 'dormant': bool(t.get('dormant'))} for t in o.get('trooperEntities', []) if t.get('health', 0) > 0]
             structs = [[s['team'], s['role'], bool(s.get('alive', True)), s['position']['x'], s['position']['y'], s['position']['z']]
                        for s in o.get('structures', []) if s.get('position')]
-            hlist = [[h['handle'], h['team'], bool(h.get('alive')), h['position']['x'], h['position']['y'], h['position']['z']]
+            hlist = [[h['handle'], h['team'], bool(h.get('alive')), h['position']['x'], h['position']['y'], h['position']['z'], h.get('assignedLane')]
                      for h in o.get('heroes', []) if h.get('position')]
             snap_t.append(o['time'] - 1.27); snap.append((heroes, patrons, structs, hlist, troops))
     def at(t):

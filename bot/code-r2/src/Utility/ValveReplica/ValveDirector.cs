@@ -48,12 +48,13 @@ public static class ValveDirectorFront
 public static class ValveObjectivePlanner
 {
     public static bool LateGame(float gameTime,float lateMinutes=ValveDirectorData.LateGameTimeMinutes)=>gameTime>lateMinutes*ValveDirectorData.LateGameMultiplier;
-    // ownStructures = S(L,T), enemyStructures = S(L,enemy) (0x82a2f0; which side it counts is Unknown); flagF = 0x807740;
+    // ownStructures = S(L,T), enemyStructures = S(L,enemy) (0x82a2f0; which side it counts is Unknown);
+    // defendLane = D(L,T), the defend-lane test 0x807740 (ValveLaneFlags.DefendLane: F AND outnumbered; n8 14:56);
     // ziplineValue = the lane's zipline value; a38150 = the unresolved game-rules predicate in step 5.
-    public static ValveLaneObjective? Plan(float gameTime,bool flagF,int ownStructures,int enemyStructures,float ziplineValue,bool a38150)
+    public static ValveLaneObjective? Plan(float gameTime,bool defendLane,int ownStructures,int enemyStructures,float ziplineValue,bool a38150)
     {
         bool late=LateGame(gameTime);
-        if(!late&&flagF)return ValveLaneObjective.DefendLane;                     // the DEFEND_OBJECTIVE trigger (element 17)
+        if(!late&&defendLane)return ValveLaneObjective.DefendLane;               // objective 2 -> rule 16 DEFEND_OBJECTIVE (LIVE-COND)
         if(ownStructures==0)return ValveLaneObjective.AttackT1;
         if(enemyStructures==0&&ziplineValue<ValveDirectorData.ZiplineStable&&a38150)return ValveLaneObjective.DefendZipline;
         return null;
@@ -90,6 +91,32 @@ public sealed class ValveLaneAssigner
     public int ChangeLane(double now,int wanted)
         =>Lane is{} cur&&wanted!=cur&&now-LastChangeAt<ValveDirectorData.ChangeLaneKeepSeconds?cur:wanted;
     void Set(double now,int lane,ValveLaneObjective o){if(Lane!=lane){Lane=lane;LastChangeAt=now;}Objective=o;}
+}
+
+// Lane flag F (0x84f340) and the defend-lane test D (0x807740), n8 14:56 (REFERENCE 5.1 items 4-5, DECODED).
+//  F(L,T) = (a) the enemy front E within Director +0x48 of our base [DEAD: +0x48 is zeroed and never written; the 3000 u
+//           ConVar has no reader], OR (b) team T has a unit (type mask 0xc) within citadel_bot_teamsense_pushed_range
+//           20 m = 787 u of E. No enemy front -> F not written (null).
+//  D(L,T) = F AND outnumbered: ally heroes in L (a) > 0 -> enemy heroes in L (e) > a; a == 0 -> the Director's per-lane enemy
+//           count (map +0x140/+0x190, written by 0x84d880) > 5 AND > 2a. F also sets the retreat threshold (set 20%, clear 15%).
+public static class ValveLaneFlags
+{
+    public const float TeamsensePushedRangeMetres=20;
+    public static float TeamsensePushedRange=>TeamsensePushedRangeMetres*ValveDifficulty.MetresToUnits;   // 787.4 u
+    public static bool? F(Vector3? enemyFront,IEnumerable<Vector3> ourUnits)
+    {
+        if(enemyFront is not{} e)return null;
+        foreach(var u in ourUnits){float dx=u.X-e.X,dy=u.Y-e.Y,dz=u.Z-e.Z;if(MathF.Sqrt(dx*dx+dy*dy+dz*dz)<=TeamsensePushedRange)return true;}   // 3-D (inference)
+        return false;
+    }
+    // enemyLaneMapCount: null when the host cannot supply the Director map; then D is Unknown when a == 0.
+    public static bool? DefendLane(bool? f,int allyHeroesInLane,int enemyHeroesInLane,int? enemyLaneMapCount)
+    {
+        if(f is not true)return f is null?null:false;
+        if(allyHeroesInLane>0)return enemyHeroesInLane>allyHeroesInLane;
+        return enemyLaneMapCount is{} m?m>5&&m>2*allyHeroesInLane:null;
+    }
+    public static ValveLaneFlag RetreatFlag(bool? f)=>f switch{true=>ValveLaneFlag.Set,false=>ValveLaneFlag.Clear,_=>ValveLaneFlag.EntryMissing};
 }
 
 public static class ValveDirectorHelpers
