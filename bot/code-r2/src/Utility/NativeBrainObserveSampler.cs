@@ -3,7 +3,7 @@ namespace Bot.Utility;
 // true-Valve reference (snapshot mode, leash off). Field names are the comparator's: schedule, task, enemy, actor, life,
 // tick, team, lane. This sampler only decides WHEN to write: immediately on any schedule / task / enemy / life change,
 // otherwise a heartbeat every HeartbeatTicks (64 ticks = about 1 s). It issues nothing.
-public readonly record struct NativeBrainObserveKey(uint Life,string? Schedule,int? Task,uint? Enemy);
+public readonly record struct NativeBrainObserveKey(uint Life,string? Schedule,int? Task,uint? Enemy,string? Replica=null); // Replica: the shadow's schedule pair, so a replica change also emits
 public sealed class NativeBrainObserveSampler(int heartbeatTicks=NativeBrainObserveSampler.HeartbeatTicks)
 {
     public const int HeartbeatTicks=64;
