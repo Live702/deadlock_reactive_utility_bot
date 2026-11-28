@@ -22,7 +22,7 @@ public sealed class TeamSightMemory
         long age=nowTick-entry.Tick;
         if(age<0||age>MaximumAgeTicks){if(age>MaximumAgeTicks)positives.Remove((team,target));return false;} // (iv)
         var e=entry.Evidence; // (iii): strip own line of fire; keep the original observation time and observer
-        recalled=e with{Fields=e.Fields&~PolicyField.SelfLineOfFire,SelfLineOfFire=false,Source="team-sight memory (native reveal <=0.25 s from observation tick "+entry.Tick+"): "+e.Source};
+        recalled=e with{Fields=e.Fields&~PolicyField.SelfLineOfFire,SelfLineOfFire=false,Source="team-sight memory (native reveal <=0.25 s from observation tick "+entry.Tick+"; position = the target's CURRENT position read by this capture, as during the native reveal): "+e.Source};
         Recalls++;return true;
     }
     public void Clear(){positives.Clear();}
