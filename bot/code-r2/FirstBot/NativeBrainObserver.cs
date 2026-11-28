@@ -21,6 +21,16 @@ public sealed class NativeBrainObserver : N5PluginBase
     // n4 (n8 14:40 checklist 12/32/41): trooper facts for the replica's inputs, read ONCE per tick through the existing
     // accessors WorldSnapshot already uses (NativeCandidateInventory + CNPC_Trooper TeamNum/Lane/Position/Health/IsDormant).
     // No new raw-offset read (n2 14:42). SeenByTeam stays null: the observe seats have no perception.
+    // n4 (n8 points 17/25; n2/n1 14:5x: NO raw GameRules read): home and base = our own Patron, a SUBSTITUTE read through
+    // the existing Patron inventory accessor (ValveHomeSubstitute). Valve's true points (GameRules +0x16b8/+0x16c4, +0x100)
+    // are not read.
+    private System.Numerics.Vector3? OwnPatron(int team)
+    {
+        foreach(var identity in NativeCandidateInventory.For(NativeCandidateInventory.Patron))
+        {var e=CBaseEntity.FromHandle(identity.EntityHandle);if(e is{IsValid:true}&&e.TeamNum==team)return e.Position;}
+        return null;
+    }
+    private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,OwnPatron(pawn.TeamNum));
     private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> TroopersAt(int tick)
     {
@@ -63,7 +73,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             var mods=pawn.ModifierProp;
             shadow=ValveShadow.Think(ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString()),new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
-                null,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,null,null)
+                HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
+                Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
                 {Units=TroopersAt(tick)});
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;

@@ -22,6 +22,8 @@ public static class ValveFairInfo
         new("DefendBase.responders(ourHeroes by distance to base)",ValveInfo.OwnTeam,ValveInfo.OwnTeam,"our own team's hero positions (GAP 11; teammates are always known)"),
         new("DefendBase.threatCount k",ValveInfo.Omniscient,ValveInfo.TeamSight,"k counts the same threat list: Valve's is omniscient; the replica's is team-seen only, so k never counts a hidden enemy"),
         new("DefendBaseFair.ownStructureHpLoss",ValveInfo.Unknown,ValveInfo.OwnTeam,"our own structures' HP loss (HUD fact, BASE_UNDER_ATTACK); Valve's use of it is not decoded"),
+        new("Retreat.home (GameRules +0x16b8/+0x16c4)",ValveInfo.Public,ValveInfo.Public,"SUBSTITUTE: own Patron position (ValveHomeSubstitute); no GameRules read"),
+        new("Base point (GameRules +0x100 entity)",ValveInfo.Public,ValveInfo.Public,"SUBSTITUTE: own Patron position (ValveHomeSubstitute); no GameRules read"),
         new("Attack.laneFront F",ValveInfo.OwnTeam,ValveInfo.OwnTeam,"our own wave's front"),
         new("Attack.basePoint B",ValveInfo.Public,ValveInfo.Public,"map knowledge"),
         new("Attack.npcValidity/phase/hostile",ValveInfo.Unknown,ValveInfo.Unknown,"undecoded tests; null fails closed"),

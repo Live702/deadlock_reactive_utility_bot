@@ -53,3 +53,11 @@ Every element is pinned by `tests/TargetChoice.Tests/ValveReplicaTests.cs`. Diff
 | Reload ladder: empty <1%, idle top-off, far (<0.5 and >1200), gone (<0.5 and >0.5 s), not shooting; reload_pct NOT read | T (c) | `ValveReload` | ReloadLadder |
 
 Unknowns, kept as inputs or null rather than guessed: engage_last_hit_threshold, attack_miss_chance and the four inaccuracy scale/distance fields (no constructor default found); F(bot,4); the lane flags; the pawn special state; vfuncs 0xcd8/0xc80; 0x808180; 0x841040; the threat predicates; the ChooseEnemy preconditions; m_flMinAbilityAimTime; the time base dt (read as frame time, giving 150 deg/s).
+
+## SUBSTITUTES (n2 14:42, n1 14:5x)
+
+| Valve input | Valve source | Replica substitute | Where |
+|---|---|---|---|
+| Retreat home point | GameRules +0x16b8 (team 2) / +0x16c4 (team 3) | own Patron position, as is (no fitting) | ValveHomeSubstitute; live: NativeBrainObserver (Patron inventory accessor); replay: extract_frames.py (snapshot Patron) |
+| Team base point | the entity in GameRules +0x100 | own Patron position, as is | same |
+

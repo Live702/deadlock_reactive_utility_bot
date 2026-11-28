@@ -6,7 +6,7 @@ Usage: python3 -I extract_frames.py <run>-...-diagnostics.log <run>-...-snapshot
 Native schedule: N5_NATIVE_BRAIN_OBSERVE rows when present (schedule, task, enemy, hp, maxHp), else
 N5_ZIPLINE_NATIVE rows (schedule, usingZipline; no task: re-selection = schedule change or new life).
 Enemy: N5_NATIVE_TARGET_RECEIPT (latest at or before the tick). Hero hp / alive / position, enemy hero position and the
-own Patron (as the base point, INTERPRETED) and the live troopers (trooperEntities: handle, team, lane, position, health,
+own Patron (as the home and base point, SUBSTITUTE for GameRules +0x16b8/+0x16c4 and +0x100; no fitting) and the live troopers (trooperEntities: handle, team, lane, position, health,
 dormant; n4 per n8's 14:40 checklist) come from the nearest snapshot by time (snapshot time - 1.27 s ~ game clock).
 MaxHealth without an observe row: the largest health seen in the current life (INTERPRETED; level-ups raise it).
 """
