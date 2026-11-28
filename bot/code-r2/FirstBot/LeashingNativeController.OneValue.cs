@@ -20,10 +20,24 @@ internal static partial class LeashingNativeController
     // F2: ThreatWeight x min(1, expected damage at the destination over N s / HP); unknown threats there take the
     // shared unknown prior (per second), as in the real-threat package. Uses the plan's existing combatant field.
     // F4: notSafe (the safe-area test removed the option) charges at least the unknown prior, as (i) does for the lane.
-    private static float DestinationRealThreat(Actor a,System.Numerics.Vector3 destination,float health,bool notSafe=false)
+    // A4: the plan's field holds enemy Guardians (and Walkers with sustained structure fire; ending roles once ending
+    // candidates open). Any other ADMITTED enemy structure whose range covers the destination is added by the same
+    // rule the plan uses: DPS prior 116 (shrines 0), x0 when our wave tanks it, x1 when it targets us, else x0.5.
+    private static float DestinationRealThreat(Actor a,MetaBot.Model.PolicyFrame frame,System.Numerics.Vector3 destination,float health,bool notSafe=false)
     {
         var field=MetaBot.Decision.Assessments.Fields.At(destination,a.Team,System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants),1,500);
-        float known=field.ExpectedDamage.TryValue(out float d)&&float.IsFinite(d)&&d>=0&&health>0?d/health:0;
+        float damage=field.ExpectedDamage.TryValue(out float d)&&float.IsFinite(d)&&d>=0?d:0;
+        foreach(var e in frame.AdmittedEntities)
+        {
+            if(e.Kind!="Structure"||e.Team==a.Team||e.Alive!=true)continue;
+            bool inField=false;foreach(ref readonly var c in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(a.Combatants))if(c.Handle==e.Handle){inField=true;break;}
+            if(inField)continue;
+            float range=MathF.Max(1300,e.StructureRange??0)+100;
+            if(System.Numerics.Vector3.Distance(e.Position,destination)>range)continue;
+            bool seen=e.Fields.HasFlag(MetaBot.Model.PolicyField.VisibleStructureTarget);
+            damage+=DangerRealThreatPolicy.StructureDps(seen,seen?e.StructureTankedByFriendly:null,seen?e.StructureTargetsSelf:null,e.StructureRole,StructureDpsPrior);
+        }
+        float known=health>0?damage/health:0;
         float rate=field.UnknownThreats>0||notSafe?MathF.Max(known,a.HealthProfile.UnknownThreatFraction):known;
         return DangerRealThreatPolicy.Threat(a.HealthProfile.ThreatWeight,rate,a.DangerProfile.IncomingMemorySeconds);
     }

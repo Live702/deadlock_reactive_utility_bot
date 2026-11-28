@@ -38,6 +38,14 @@ public static class DangerRealThreatPolicy
         return decay*Threat(weight,float.IsFinite(health)&&health>0?structureDps/health:0,horizonSeconds);
     }
 
+    // A4 (n2 21:23): expected DPS of an admitted enemy structure at a stand inside its range, by the plan's own rule:
+    // DPS prior (shrines 0) x 0 when our wave tanks it, x 1 when it targets us, else the 0.5 untanked prior.
+    public static float StructureDps(bool targetAdmitted,bool? tankedByFriendly,bool? targetsSelf,string? role,float dpsPrior)
+    {
+        if(role=="shrine"||!float.IsFinite(dpsPrior)||dpsPrior<=0)return 0;
+        float p=targetAdmitted&&tankedByFriendly==true?0:targetAdmitted&&targetsSelf==true?1:.5f;
+        return dpsPrior*p;
+    }
     // Hot-stove retreat term (was a flat 100000 while active): kept inside a true emergency (rail 2); outside it,
     // the measured damage fraction per second over N s.
     public static float HotStove(bool active,bool emergency,float overrideWeight,float damageFractionPerSecond,float weight,float horizonSeconds)

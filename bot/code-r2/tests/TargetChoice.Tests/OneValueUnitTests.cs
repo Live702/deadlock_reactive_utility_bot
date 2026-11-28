@@ -11,18 +11,35 @@ public class OneValueUnitTests
   Assert.Equal(14f,OneValueUnitPolicy.Wave(0,0),3);              // before 14 (run 101 median) -> after 14
   Assert.Equal(0f,OneValueUnitPolicy.OwnWaveAdjustment(0,0),3);  // the legacy own-wave score is unchanged alone at the wave
  }
- [Fact] public void SharingIsSymmetricAndExcludesSelf()
+ [Fact] public void SharingUsesTheNativeShareTable()
  {
-  Assert.Equal(7f,OneValueUnitPolicy.Wave(0,1),3);               // one ally already on it halves it, own or other
-  Assert.Equal(-7f,OneValueUnitPolicy.OwnWaveAdjustment(0,1),3);
-  Assert.Equal(OneValueUnitPolicy.Wave(5,2),OneValueUnitPolicy.Value(OneValueUnitPolicy.Priors.WaveSouls,5,15,2),3);
-  Assert.Equal(14f,OneValueUnitPolicy.Wave(0,-3),3);             // a negative count is treated as alone
+  // n8 6880 (checked on run 99): each of n heroes within 2165 u gets [1, .54, .36, .25, .20, .16][n-1].
+  Assert.Equal(2165f,OneValueUnitPolicy.Priors.ShareRadiusUnits);
+  Assert.Equal(14f*.54f,OneValueUnitPolicy.Wave(0,1),3);            // one ally already on it (own or other wave)
+  Assert.Equal(14f*.54f-14f,OneValueUnitPolicy.OwnWaveAdjustment(0,1),3);
+  Assert.Equal(14f*.36f,OneValueUnitPolicy.Wave(0,2),3);
+  Assert.Equal(14f*.16f,OneValueUnitPolicy.Wave(0,5),3);Assert.Equal(14f*.16f,OneValueUnitPolicy.Wave(0,9),3); // 6+ heroes: last entry
+  Assert.Equal(14f,OneValueUnitPolicy.Wave(0,-3),3);                // a negative count is treated as alone
+ }
+ [Fact] public void A2_CommitmentTimeIsFlooredAtOneSecond()
+ {
+  Assert.Equal(1.05f*200,OneValueUnitPolicy.Value(200,0,.01f),3);   // not 21,000
+  Assert.Equal(1.05f*200,OneValueUnitPolicy.Value(200,.2f,.3f),3);
+  Assert.Equal(1.05f*200/2,OneValueUnitPolicy.Value(200,1,1),3);    // above the floor: unchanged
+ }
+ [Fact] public void A3_StructureSoulsAreSourcedByRole()
+ {
+  Assert.Equal(1375f,OneValueUnitPolicy.Priors.StructureSoulsFor("guardian"));Assert.Equal(3675f,OneValueUnitPolicy.Priors.StructureSoulsFor("walker"));
+  Assert.Equal(1000f,OneValueUnitPolicy.Priors.StructureSoulsFor("barrack"));Assert.Equal(2000f,OneValueUnitPolicy.Priors.StructureSoulsFor("shrine"));
+  Assert.Equal(300f,OneValueUnitPolicy.Priors.StructureSoulsFor(null));   // disclosed fallback only
+  // 100 dps x 15 s on a 3000 HP Guardian = half of 1375 souls on top of the wave.
+  Assert.Equal(1.05f*(200+1375*.5f)/25,OneValueUnitPolicy.SplitPush(10,100,3000,"guardian"),3);
  }
  [Fact] public void TravelCostsTimeNotALogPenalty()
  {
   Assert.Equal(8.4f,OneValueUnitPolicy.Wave(10,0),3);            // 14 x 15 / 25
   Assert.Equal(6f,OneValueUnitPolicy.Wave(20,0),3);              // 14 x 15 / 35
-  // Run 101: an unattended other wave 20 s away (6.0) now beats an own wave two allies already farm (4.67),
+  // Run 101: an unattended other wave 20 s away (6.0) now beats an own wave two allies already farm (5.04),
   // and still loses to an own wave this bot has alone (14): the FAB default holds by value.
   Assert.True(OneValueUnitPolicy.Wave(20,0)>OneValueUnitPolicy.Wave(0,2));
   Assert.True(OneValueUnitPolicy.Wave(0,0)>OneValueUnitPolicy.Wave(20,0));
@@ -31,7 +48,7 @@ public class OneValueUnitTests
  [Fact] public void SplitPushAddsStructureDamageInSouls()
  {
   float wave=OneValueUnitPolicy.Wave(10,0);
-  float push=OneValueUnitPolicy.SplitPush(10,100,3000);          // 100 dps x 15 s / 3000 = half a structure = 150 souls
+  float push=OneValueUnitPolicy.SplitPush(10,100,3000);          // unknown role: fallback 300 x half = 150 souls
   Assert.Equal(1.05f*350/25,push,3);Assert.True(push>wave);
   Assert.Equal(1.05f*500/25,OneValueUnitPolicy.SplitPush(10,1000,3000),3); // capped at the whole structure
   Assert.Equal(wave,OneValueUnitPolicy.SplitPush(10,float.NaN,null),3);
@@ -55,7 +72,7 @@ public class OneValueUnitTests
   float tanked=DangerRealThreatPolicy.Threat(3,0,3);                // our wave tanks it: 0
   float unknown=DangerRealThreatPolicy.Threat(3,.25f,3);            // unseen threats at the stand: 2.25
   Assert.Equal(.348f,untanked,3);Assert.Equal(0f,tanked);Assert.Equal(2.25f,unknown,3);
-  Assert.True(OneValueUnitPolicy.SplitPush(10,100,3000)-untanked>OneValueUnitPolicy.Wave(0,1)); // 14.7 - 0.35 > a shared own wave (7)
+  Assert.True(OneValueUnitPolicy.SplitPush(10,100,3000)-untanked>OneValueUnitPolicy.Wave(0,1)); // 14.7 - 0.35 > a shared own wave (7.56)
  }
  // F4: in ROAMING, a not-Safe reading leaves the rotation UNLOCKED but not eligible; the flag keeps it as a candidate
  // that pays at least the unknown-prior stand danger (2.25 at ThreatWeight 3), instead of refusing it.
@@ -71,5 +88,15 @@ public class OneValueUnitTests
   Assert.True(d.CanOffer(PhaseOption.Gank)); // not a safety-removed option
   Assert.False(new PhaseGatePolicy(new(true,TransitionSeconds:0)).Choose(o with{ProgressionRoaming=false}).IsUnlocked(PhaseOption.CatchOtherWave)); // LANING: locked, stays refused
   Assert.Equal(2.25f,DangerRealThreatPolicy.Threat(3,.25f,3),3);
+ }
+ [Fact] public void A4_StructureNotInTheFieldStillCostsAtTheDestination()
+ {
+  Assert.Equal(58f,DangerRealThreatPolicy.StructureDps(false,null,null,"barrack",116));  // untanked prior
+  Assert.Equal(116f,DangerRealThreatPolicy.StructureDps(true,false,true,"walker",116));  // targeting us: full DPS
+  Assert.Equal(0f,DangerRealThreatPolicy.StructureDps(true,true,false,"guardian",116));  // our wave tanks it
+  Assert.Equal(0f,DangerRealThreatPolicy.StructureDps(true,null,true,"shrine",116));     // shrines do not shoot
+  Assert.Equal(58f,DangerRealThreatPolicy.StructureDps(false,true,true,"guardian",116)); // unadmitted target facts are not used
+  // At 1500 HP over 3 s an untanked base guardian at the stand costs 3 x 58 x 3 / 1500 = 0.348, never 0.
+  Assert.Equal(.348f,DangerRealThreatPolicy.Threat(3,DangerRealThreatPolicy.StructureDps(false,null,null,"barrack",116)/1500,3),3);
  }
 }
