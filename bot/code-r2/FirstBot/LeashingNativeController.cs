@@ -418,6 +418,7 @@ internal static partial class LeashingNativeController
         }
         var choice=PositionalScorer.Choose(scoring,a.PositionTrace.AsSpan(0,count),weights,new(UncertainPolicy.Neutral,100,50,0),new(UncertainPolicy.Neutral,0,1,2),incumbent:ongoing&&a.Positions[8].Point.HasValue?8:null,currentPosition:a.Scene.Self);
         if(RetreatStructureSafeEnabled&&purpose==2)choice=EnsureRetreatStructureSafe(a,pawn,choice);
+        if(EscapeRealStandEnabled&&purpose==2)choice=EnsureEscapeMoves(a,pawn,choice);
         ObserveGuardianStandChoice(a,purpose,choice);
         EmitPositionChoice(a,purpose,evaluation,choice,net,hold);return choice;
     }
