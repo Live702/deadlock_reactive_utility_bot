@@ -13,7 +13,8 @@ public class MidBossUtilityTests
  static EndingObjective Far()=>new(Boss,4,EndingObjectiveKind.MidBoss,new(6000,0,0),true,true,false,null,false,null,null,null);
  static EndingCandidate C(EndingObjective o,float hp=1000,int allies=0)=>EndingPolicy.Evaluate(S(hp,allies),o);
  static MidBossUtilityPolicy.Assessment A(EndingObjective o,float hp=1000,int allies=0,bool enabled=true,bool urgent=false)
-  =>MidBossUtilityPolicy.Assess(enabled,urgent,S(hp,allies),C(o,hp,allies));
+  =>MidBossUtilityPolicy.Assess(enabled,urgent,S(hp,allies),C(o,hp,allies),1,0);
+ static MidBossUtilityPolicy.Assessment K(int committed,int enemies)=>MidBossUtilityPolicy.Assess(true,false,S(),C(Far()),committed,enemies);
 
  [Fact]public void DisabledLeavesTheCandidateExactlyEqual()
  {
@@ -31,7 +32,8 @@ public class MidBossUtilityTests
  }
  [Fact]public void AlliesAndQualifiedFireAddBoundedBonuses()
  {
-  Assert.Equal(MidBossUtilityPolicy.ApproachLift+MidBossUtilityPolicy.AllyBonus,A(Far(),allies:2).Bonus,3);
+  Assert.Equal(MidBossUtilityPolicy.ApproachLift,K(1,0).Bonus,3);
+  Assert.Equal(MidBossUtilityPolicy.ApproachLift+MidBossUtilityPolicy.AllyBonus,K(2,0).Bonus,3);
   var ready=C(Ready());Assert.True(ready.RequestFire);
   Assert.Equal(MidBossUtilityPolicy.ApproachLift+MidBossUtilityPolicy.QualifiedFireBonus,A(Ready()).Bonus,3);
   Assert.Equal("QualifiedFireKeepsEngagement",A(Ready()).Reason);
@@ -46,7 +48,19 @@ public class MidBossUtilityTests
   Assert.Equal("UrgentEscapeUnchanged",A(Far(),urgent:true).Reason);
   var transition=Far() with{Transitioning=true};Assert.Equal(0,A(transition).Bonus);
   var shrine=Far() with{Kind=EndingObjectiveKind.Shrine,Team=3};Assert.Equal("NotAMidBossCandidate",A(shrine).Reason);
-  Assert.Equal("NotAMidBossCandidate",MidBossUtilityPolicy.Assess(true,false,S(),default).Reason);
+  Assert.Equal("NotAMidBossCandidate",MidBossUtilityPolicy.Assess(true,false,S(),default,1,0).Reason);
+ }
+ // n2 after b646ba4: a lone bot (even healthy) keeps the original losing score.
+ [Fact]public void LoneBotGetsNoLift()
+ {
+  var a=K(0,0);Assert.Equal(0,a.Bonus);Assert.Equal("NoCommittedAlly;LoneBotUnchanged",a.Reason);
+  var c=C(Far());Assert.Equal(c,MidBossUtilityPolicy.Apply(c,a));
+ }
+ [Theory][InlineData(1,2,true)][InlineData(1,3,false)][InlineData(2,3,true)][InlineData(2,4,false)][InlineData(1,-1,false)]
+ public void OurSideMustNotBeOutnumberedAtTheBoss(int committed,int enemies,bool lifted)
+ {
+  var a=K(committed,enemies);Assert.Equal(lifted,a.Bonus>0);
+  if(!lifted)Assert.Equal("OutnumberedAtMidBoss",a.Reason);
  }
  [Fact]public void MemoryStartsUnknownAndOnlyASightingMakesItOfferable()
  {

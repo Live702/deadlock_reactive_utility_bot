@@ -33,6 +33,21 @@ internal static partial class LeashingNativeController
             a.Scene.Threat.TryValue(out float incoming)?incoming:null,allies.Count(e=>Vector3.DistanceSquared(e.Position,self)<=1200*1200));
         var bases=new List<TunedEndingEntry>(16);TunedEndingEntry? mid=null;EndingCandidate direct=default;
         var midMemory=MidBossMemoryFor(a);bool midAdmitted=false;bool urgent=a.UtilityGoals.ThreatOverride||a.HotCancelNative;
+        (int Committed,int Enemies) MidCommit(WorldPoint boss)
+        {
+            var bossV=Vector(boss);var committed=new HashSet<uint>();
+            foreach(var ally in allies)if(ally.Handle!=a.Handle&&Vector3.Distance(ally.Position,bossV)<=MidBossUtilityPolicy.CommitRadius)committed.Add(ally.Handle);
+            foreach(var other in Actors.Values)
+            {
+                if(other.Handle==a.Handle||other.Team!=a.Team||!other.Scene.Health.TryValue(out float otherHp)||otherHp<=0)continue;
+                // Already committed by our utility, or a healthy teammate grouped with this bot (they can go together).
+                bool grouped=other.Scene.MaximumHealth.TryValue(out float otherMax)&&otherMax>0&&otherHp/otherMax>MidBossUtilityPolicy.HealthFloor
+                    &&other.Scene.Self.HasValue&&Vector3.Distance(other.Scene.Self.Value,self)<=MidBossUtilityPolicy.GroupRadius;
+                if(other.Activity==ActivityKind.MidBoss||grouped)committed.Add(other.Handle);
+            }
+            return (committed.Count,enemies.Count(e=>Vector3.Distance(e.Position,bossV)<=MidBossUtilityPolicy.CommitRadius));
+        }
+        MidBossUtilityPolicy.Assessment MidAssess(EndingCandidate c){var k=MidCommit(c.Destination);return MidBossUtilityPolicy.Assess(true,urgent,situation,c,k.Committed,k.Enemies);}
         foreach(var seen in frame.AdmittedEntities)
         {
             if(!seen.Fields.HasFlag(PolicyField.StructureIdentity)||seen.Kind!="Structure"&&seen.Kind!="NeutralUnit"||seen.Team==a.Team
@@ -78,7 +93,7 @@ internal static partial class LeashingNativeController
             var entry=new TunedEndingEntry(candidate,target,seen.Lane,support);
             if(kind==EndingObjectiveKind.MidBoss)
             {
-                if(MidBossUtilityEnabled)entry=entry with{Candidate=MidBossUtilityPolicy.Apply(candidate,MidBossUtilityPolicy.Assess(true,urgent,situation,candidate))};
+                if(MidBossUtilityEnabled)entry=entry with{Candidate=MidBossUtilityPolicy.Apply(candidate,MidAssess(candidate))};
                 if(mid==null||entry.Candidate.Score>mid.Candidate.Score)mid=entry;
             }
             else bases.Add(entry);
@@ -95,11 +110,11 @@ internal static partial class LeashingNativeController
                 var candidate=EndingFinishPolicy.Evaluate(EndingFinishEnabled,situation with{WeaponRange=Math.Min(a.Range,MidBossFireRules.WorkingRange)},target);
                 if(candidate.Available)
                 {
-                    midUtility=MidBossUtilityPolicy.Assess(true,urgent,situation,candidate);
+                    midUtility=MidAssess(candidate);
                     mid=new TunedEndingEntry(MidBossUtilityPolicy.Apply(candidate,midUtility),target,null,default);midRemote=true;
                 }
             }
-            else if(mid!=null)midUtility=MidBossUtilityPolicy.Assess(true,urgent,situation,mid.Candidate with{Score=0});
+            else if(mid!=null)midUtility=MidAssess(mid.Candidate with{Score=0});
         }
         bases.Sort((x,y)=>{int c=(y.Candidate.Score+y.Support.Bonus).CompareTo(x.Candidate.Score+x.Support.Bonus);return c!=0?c:x.Candidate.Objective.Id.Value.CompareTo(y.Candidate.Objective.Id.Value);});
         if(EndingFinishEnabled&&GlobalVars.TickCount>=state.NextFinishReceipt)
@@ -237,7 +252,7 @@ internal static partial class LeashingNativeController
             EvidenceJournalWorker.EnqueueDiagnostic("N5_MID_BOSS_UTILITY",new{actor=a.Handle,life=a.Life,tick=GlobalVars.TickCount,decision=a.Decision+1,
                 phase=gate.Phase.ToString(),canOffer=gate.CanOffer(PhaseOption.MidBoss),memoryKnown=midMemory.Known,memoryHandle=midMemory.Handle,
                 memoryAlive=midMemory.Alive,memoryAbsent=midMemory.Absent,memorySeenTick=midMemory.SeenTick,admittedNow=midAdmitted,remote=midRemote,
-                candidate=mid?.Candidate.Available==true,score=mid?.Candidate.Score,action=mid?.Candidate.Action.ToString(),bonus=midUtility.Bonus,midUtility.Reason,
+                candidate=mid?.Candidate.Available==true,score=mid?.Candidate.Score,commit=mid is null?null:(object)new{MidCommit(mid.Candidate.Destination).Committed,MidCommit(mid.Candidate.Destination).Enemies},action=mid?.Candidate.Action.ToString(),bonus=midUtility.Bonus,midUtility.Reason,
                 midRegistered,scope="offer and registration only; selection is ENDING_SELECTED/UTILITY_WINNER; fire stays on the native window/pit/range lease"});
         }
         if(GlobalVars.TickCount>=state.NextReceipt||state.LastObjective!=bestRaw)
