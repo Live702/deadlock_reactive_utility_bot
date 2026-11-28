@@ -28,6 +28,11 @@ public static class OneValueUnitPolicy
         public const float StructureHealth=3000f;   // lane structure HP when not admitted (prior)
         public const float OwnWaveValueToday=14f;   // run 101 CatchOwnWave median winner score (n4 21:13 audit)
         public const float SpeedUnitsPerSecond=280f; // = RoamingSpeedPrior (existing travel prior)
+        // F-b (J14, n2 04:35). n8 2026.11.27-21.17 (6880 npc_units m_flGoldReward, sourced): weak neutral 43 souls,
+        // +1.08% per minute (m_flGoldRewardBonusPercentPerMinute), instant payout. Our catalogue camps are weak.
+        public const float WeakNeutralSouls=43f,NeutralGrowthPerMinute=.0108f;
+        // DISCLOSED developer prior: seconds to clear a weak camp when its members are not yet seen (approach).
+        public const float CampClearSecondsPrior=6f;
     }
     public const float W=Priors.OwnWaveValueToday*Priors.ClearSeconds/Priors.WaveSouls; // 1.05 score units per soul-second
 
@@ -39,6 +44,14 @@ public static class OneValueUnitPolicy
     // A1: native share for n = allies already on it + this bot; 6+ heroes get the last entry.
     public static float Share(int alliesOnIt)=>Priors.HeroShare[Math.Clamp(Math.Max(0,alliesOnIt),0,Priors.HeroShare.Length-1)];
     public static float Wave(float travelSeconds,int alliesOnIt)=>Value(Priors.WaveSouls,travelSeconds,Priors.ClearSeconds,alliesOnIt);
+    // F-b: a weak camp in the same unit. Souls = live members x 43 x growth; clear = seen member HP / our DPS, else the prior.
+    public static float CampSouls(int members,double? clockSeconds)
+        =>members<=0?0:members*Priors.WeakNeutralSouls*(1+Priors.NeutralGrowthPerMinute*(float)Math.Max(0,(clockSeconds is{} c&&double.IsFinite(c)?c:0)/60));
+    public static float Camp(int members,double? clockSeconds,float travelSeconds,float? seenHealth,float ourDps,int alliesOnIt=0)
+    {
+        float clear=seenHealth is{} h&&float.IsFinite(h)&&h>0&&float.IsFinite(ourDps)&&ourDps>0?h/ourDps:Priors.CampClearSecondsPrior;
+        return Value(CampSouls(members,clockSeconds),travelSeconds,clear,alliesOnIt);
+    }
     // F1/F3 for the legacy own-wave (LanePresence) option: its score embeds today's ~14 own-wave value, so the
     // shared unit enters as the difference from that anchor (0 when alone, at the wave).
     public static float OwnWaveAdjustment(float travelSeconds,int alliesOnIt)=>Wave(travelSeconds,alliesOnIt)-Priors.OwnWaveValueToday;
