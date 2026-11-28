@@ -212,8 +212,14 @@ public sealed class CombatController : N5PluginBase
     protected override HookResult OnTakeDamageCore(TakeDamageEvent e)
     {
         // N5_TEAM_VISION_NATIVE: an enemy hero damaging our hero or structure is revealed to the victim's team.
-        if(TeamKnowledge.NativeVisionEnabled&&e.Entity is{IsValid:true} hurt&&(hurt.Is<CCitadelPlayerPawn>()||NativeTargetFacts.Observe(hurt,hurt.TeamNum).Kind=="Structure"))
-            TeamKnowledge.RecordDamageReveal(hurt.TeamNum,e.Info.Attacker);
+        if(TeamKnowledge.NativeVisionEnabled&&e.Entity is{IsValid:true} hurt)
+        {
+            // n8 A/D: our hero 1 s; our objective 1 s; our NPC, lane troopers included (n2 A2), 2 s.
+            Bot.Perception.RevealVictim? victim=hurt.Is<CCitadelPlayerPawn>()?Bot.Perception.RevealVictim.Hero
+                :NativeTargetFacts.Observe(hurt,hurt.TeamNum).Kind=="Structure"?Bot.Perception.RevealVictim.Objective
+                :hurt.Is<CNPC_Trooper>()?Bot.Perception.RevealVictim.Npc:null;
+            if(victim is{} v)TeamKnowledge.RecordDamageReveal(hurt.TeamNum,e.Info.Attacker,v);
+        }
         uint? actor=e.Info.Attacker?.EntityHandle;
         if(actor is {} a && BotOwnership.Contains(a)) Log("native-damage-hook",new{actor=a,target=e.Entity.EntityHandle,
             targetClass=NativeTargetFacts.Classify(e.Entity,e.Info.Attacker!.TeamNum).ToString(),amount=e.Info.Damage,
