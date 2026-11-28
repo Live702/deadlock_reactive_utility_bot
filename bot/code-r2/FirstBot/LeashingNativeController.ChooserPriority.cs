@@ -151,3 +151,38 @@ internal static partial class LeashingNativeController
     private static void AdmitChosenExtra(Actor a,uint focus)
     {if(ChooserPriorityActive&&focus!=0&&ChooserExtraEntities.TryGetValue(focus,out var e))a.Admitted[focus]=e;}
 }
+internal static partial class LeashingNativeController
+{
+    // R2 (n2 04:54): boxes must be SEEN. Each plan offers at most 8 of the nearest breakable props within 2500 u to
+    // perception (raw distance only schedules the offer, existing soul-select quota). An admitted live box is
+    // remembered for the team; one admitted broken, or older than 120 s (disclosed prior), is forgotten.
+    internal static readonly bool JungleBoxRouteEnabled=Environment.GetEnvironmentVariable("N5_JUNGLE_BOX_ROUTE")=="1";
+    public const float BoxScanRadius=2500f,BoxMemorySeconds=120f;public const int BoxScanOffer=8;
+    private static readonly Dictionary<int,Dictionary<uint,(Vector3 Position,float SeenAt)>> SeenBoxes=new();
+    private sealed class BoxScanState{public float Next;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BoxScanState> BoxScans=new();
+    private static void ScanSeenBoxes(Actor a,CCitadelPlayerPawn pawn)
+    {
+        if(!JungleBoxRouteEnabled)return;
+        var st=BoxScans.GetValue(a,_=>new());float now=GlobalVars.CurTime;if(now<st.Next)return;st.Next=now+.5f;
+        if(ChooserBoxTick!=GlobalVars.TickCount)
+        {ChooserBoxTick=GlobalVars.TickCount;ChooserBoxScan=Entities.ByDesignerName("citadel_breakable_prop").Concat(Entities.ByDesignerName("citadel_breakable_prop_hideout")).Where(e=>e.IsValid).ToArray();}
+        var offer=ChooserBoxScan.Select(e=>(e,d:Vector3.Distance(pawn.Position,e.Position))).Where(x=>x.d<=BoxScanRadius).OrderBy(x=>x.d).Take(BoxScanOffer).Select(x=>x.e).ToArray();
+        var team=SeenBoxes.TryGetValue(a.Team,out var t)?t:SeenBoxes[a.Team]=new();
+        foreach(var k in team.Where(p=>now-p.Value.SeenAt>BoxMemorySeconds||now<p.Value.SeenAt).Select(p=>p.Key).ToArray())team.Remove(k);
+        if(offer.Length==0)return;
+        var frame=PolicyPerception.Capture(pawn,offer,"soul-select");
+        foreach(var e in frame.AdmittedEntities)
+        {
+            if(e.Kind is not("Breakable" or "HeavyBox"))continue;
+            if(e.Alive==true&&e.NativeAttack is not(null or AttackKind.None))team[e.Handle]=(e.Position,now);else team.Remove(e.Handle);
+        }
+    }
+    private static int SeenBoxesOnRoute(int teamId,Vector3 from,Vector3 to)
+    {
+        if(!SeenBoxes.TryGetValue(teamId,out var team))return 0;
+        var a=new Vector2(from.X,from.Y);var b=new Vector2(to.X,to.Y);int n=0;
+        foreach(var (_,v) in team)if(ChooserPriority.SegmentDistance(a,b,new(v.Position.X,v.Position.Y))<=ChooserPriority.BoxRadius)n++;
+        return n;
+    }
+}
