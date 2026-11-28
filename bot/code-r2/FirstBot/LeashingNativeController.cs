@@ -468,8 +468,11 @@ internal static partial class LeashingNativeController
         {
             // N5_B_AIM: Valve-style view and fire readiness replace the coupled motor's; movement composition is unchanged.
             bool fresh=a.Focus!=0&&a.BOriginFocus==a.Focus&&a.BOrigin.HasValue&&GlobalVars.CurTime-a.BSeenAt<=.5f; // n8 c.2: 0.5 s LOS grace
+            // Not freshly seen by the firing capture (e.g. still outside our FOV): turn onto the planning-admitted LOOK point,
+            // which is never firing authority, so the view reaches the target before the FOV gate.
+            Vector3? lookAt=fresh?a.BOrigin:face.HasValue?face.Value:null;
             bAim=a.BAim.Apply(new(a.Focus,a.BHero,GlobalVars.CurTime,GlobalVars.FrameTime,pawn.EyePosition,pawn.EyeAngles.X,pawn.EyeAngles.Y,
-                fresh?a.BOrigin:null,a.BEyeHeight,default,intent.FireRequested));
+                lookAt,fresh?a.BEyeHeight:0,default,intent.FireRequested));
             if(bAim.Phase!="invalid-own-frame")motor=CoupledMotor.Compose(motorFrame,bAim.Pitch,bAim.Yaw,bAim.ReactionReady,bAim.AimAligned,"b-"+bAim.Phase);
         }
         if(a.BAim!=null)BAimRerankGate(a);

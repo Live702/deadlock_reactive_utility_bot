@@ -44,7 +44,7 @@ public sealed partial class FirstBot : N5PluginBase
         public float LastBrakeScale = 1f;
     }
     private readonly Dictionary<uint, Motion> _owned = new();
-    private sealed record InputSlot(uint Actor,uint Controller,Motion Motion,ScalarCommandIntent Intent);
+    private sealed record InputSlot(uint Actor,uint Controller,Motion Motion,ScalarCommandIntent Intent){internal int FireTick=int.MinValue;}
     private readonly Dictionary<int,InputSlot> _inputs=new();
     private readonly HashSet<uint> _initialized = new();
     private bool? _previousAi;
@@ -251,7 +251,8 @@ public sealed partial class FirstBot : N5PluginBase
             var target=command.Base??=new CBaseUserCmdPB();
             target.Forwardmove=fresh?value.Forward:0;target.Leftmove=fresh?value.Left:0;
             var buttons=target.ButtonsPb??=new CInButtonStatePB();
-            buttons.Buttonstate1=fresh?value.Buttons1At(tick):0;buttons.Buttonstate2=fresh?value.Buttons2At(tick):0;buttons.Buttonstate3=fresh?value.Buttons3At(tick):0;
+            if(fresh&&input.FireTick==int.MinValue)input.FireTick=tick; // first callback consuming this intent owns its fire bit
+            buttons.Buttonstate1=fresh?value.Buttons1At(tick,input.FireTick):0;buttons.Buttonstate2=fresh?value.Buttons2At(tick,input.FireTick):0;buttons.Buttonstate3=fresh?value.Buttons3At(tick,input.FireTick):0;
             if(fresh)
             {
                 var angles=target.Viewangles??=new CMsgQAngle();angles.X=value.Pitch;angles.Y=value.Yaw;angles.Z=value.Roll;
