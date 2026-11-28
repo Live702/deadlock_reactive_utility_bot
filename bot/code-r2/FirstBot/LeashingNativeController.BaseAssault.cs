@@ -53,8 +53,28 @@ internal static partial class LeashingNativeController
         return new(alive,DestroyedEnemyShrines.Count,CurseWaveUntil.TryGetValue(enemy,out var until)&&now<until,defenders,
             focus!=0?new(true,new(new(focus),new(1),a.UtilityMatch)):default,inRange){FriendlyTroopers=troopers};
     }
+    private sealed class BaseAssaultReceipt {internal uint Life;internal readonly Dictionary<ulong,(string? Reason,double Next)> Last=new();}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BaseAssaultReceipt> BaseAssaultReceipts=new();
     private static EndingCandidate ApplyBaseAssault(Actor a,in BaseAssaultFacts facts,in EndingCandidate candidate,in EndingObjective objective)
-        =>BaseAssaultOrderEnabled&&a.Scene.Self.HasValue?BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts):candidate;
+    {
+        if(!BaseAssaultOrderEnabled||!a.Scene.Self.HasValue)return candidate;
+        var result=BaseAssaultPolicy.Apply(candidate,objective,World(a.Scene.Self.Value),facts);
+        if(candidate.Available&&result.Reason!=candidate.Reason)EmitBaseAssault(a,result,objective,facts);
+        return result;
+    }
+    // H receipt (H6): one row when H rewrites a candidate, on change of (objective, reason) or once a second.
+    private static void EmitBaseAssault(Actor a,in EndingCandidate c,in EndingObjective objective,in BaseAssaultFacts f)
+    {
+        var r=BaseAssaultReceipts.GetValue(a,_=>new());double now=GlobalVars.CurTime;ulong id=objective.Entity.Id.Value;
+        if(r.Life!=a.Life){r.Life=a.Life;r.Last.Clear();}
+        if(r.Last.TryGetValue(id,out var last)&&last.Reason==c.Reason&&now<last.Next)return; // per objective: on change or 1 Hz
+        r.Last[id]=(c.Reason,now+1);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_ASSAULT",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,objective=id,kind=objective.Kind.ToString(),
+            reason=c.Reason,available=c.Available,action=c.Action.ToString(),fire=c.RequestFire,focus=c.Focus.HasValue?c.Focus.Value.Id.Value:0,score=c.Score,
+            destination=new{c.Destination.X,c.Destination.Y,c.Destination.Z},qualifiedPitDefenders=f.PitDefenders,curseWave=f.CurseWave,shrinesAlive=f.ShrinesAlive,shrinesDestroyed=f.ShrinesDestroyed,
+            troopersNearObjective=BaseAssaultPolicy.TroopersWithin(f.FriendlyTroopers,objective.Position,BaseAssaultPolicy.BackdoorRange),
+            scope="H rewrote this ending candidate (offer, not selection); see N5_BASE_ASSAULT_SELECTED / N5_ENDING_SELECTED"});
+    }
     // H-owned destination (plinth, curse-wave exit): snapped and offered without lane-wave staging.
     private static bool OfferBaseAssaultDirect(Actor a,in EndingCandidate candidate)
     {
@@ -64,8 +84,19 @@ internal static partial class LeashingNativeController
         float score=candidate.Score-ScoreStructurePoint(a,self,ground).Total;
         var point=new PositionChoice(true,0,PositionEstimate.From(ground,SourceId.NativeRouteSample,estimated:true),Estimate.From(score,SourceId.Utility,estimated:true),false,EstimateStatus.Estimated);
         uint focus=candidate.Focus.HasValue?(uint)candidate.Focus.Value.Id.Value:0;
+        var c=candidate;
         return OfferPhasePlan(a,new(PhaseOption.BaseAssault,ActivityKind.BaseAttack,point,focus,candidate.RequestFire,score,candidate.Reason,(int)candidate.Kind),
-            null,UtilityWinnerLabel.End(candidate.Action,candidate.Kind));
+            ()=>EmitBaseAssaultSelected(a,c,ground,score),UtilityWinnerLabel.End(candidate.Action,candidate.Kind));
+    }
+    private sealed class BaseAssaultSelection {internal string? Reason;internal ulong Objective;internal double Next;}
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Actor,BaseAssaultSelection> BaseAssaultSelections=new();
+    private static void EmitBaseAssaultSelected(Actor a,EndingCandidate c,Vector3 ground,float score)
+    {
+        var s=BaseAssaultSelections.GetValue(a,_=>new());double now=GlobalVars.CurTime;ulong id=c.Objective.Id.Value;
+        if(s.Reason==c.Reason&&s.Objective==id&&now<s.Next)return;
+        s.Reason=c.Reason;s.Objective=id;s.Next=now+1;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_BASE_ASSAULT_SELECTED",new{actor=a.Handle,life=a.Life,team=a.Team,lane=a.Lane,tick=GlobalVars.TickCount,objective=id,kind=c.Kind.ToString(),
+            reason=c.Reason,fire=c.RequestFire,score,point=new{ground.X,ground.Y,ground.Z},scope="H direct offer won the utility selection (escort / plinth / curse exit); not movement or damage proof"});
     }
     // Defenders: during ENDING two of our bots strongly want to be in our own Patron's pit
     // (USER: two defenders in the pit make the Patron invulnerable). Pit membership is inferred by distance.

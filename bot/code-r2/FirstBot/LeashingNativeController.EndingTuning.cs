@@ -225,7 +225,7 @@ internal static partial class LeashingNativeController
                     state.TunedSelectedTarget=objective;state.TunedSelectedFire=c.RequestFire;state.TunedSelectedKind=c.Kind;
                     state.TunedSelectedRetain=stage.RetainOwnStand;state.NextTunedSelectedReceipt=tick+64;
                     EvidenceJournalWorker.EnqueueDiagnostic("N5_ENDING_SELECTED",new{actor=a.Handle,life=a.Life,tick,decision=a.Decision+1,
-                        objective,route,support,kind=c.Kind.ToString(),focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
+                        objective,route,support,kind=c.Kind.ToString(),reason=c.Reason,focus,fire=c.RequestFire,stage.RetainOwnStand,point=World(pointGround),score=value,
                         scope="winning utility callback; not native adoption, shot, HP loss or victory"});
                 };
             bool registered=isMid&&OfferPhasePlan(a,plan,onSelected,UtilityWinnerLabel.End(c.Action,c.Kind));
