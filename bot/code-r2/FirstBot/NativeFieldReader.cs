@@ -44,6 +44,14 @@ internal static class NativeFieldReader
             {laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);}
             else errors.Add("NoPlayerBot");
         }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;}
+        // n7: the condition bitset by its SCHEMA field (CAI_BaseNPC.m_Conditions); the embedded struct's own address, read-only.
+        uint[]? conditions=null;
+        try
+        {
+            if(pawn.BotBrain is{IsValid:true} br&&br.Schema is Schema.CAI_BaseNPC npc&&npc.m_Conditions.Handle is var cb&&cb!=IntPtr.Zero)
+            {var w=new uint[ValveNativeOffsets.ConditionWords];for(int i=0;i<w.Length;i++)w[i]=(uint)Marshal.ReadInt32(cb,4*i);conditions=w;}
+            else errors.Add("NoConditions");
+        }catch(Exception e){errors.Add("Conditions:"+e.GetType().Name);conditions=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -53,7 +61,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING

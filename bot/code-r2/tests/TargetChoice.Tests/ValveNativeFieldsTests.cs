@@ -14,7 +14,7 @@ public class ValveNativeFieldsTests
  {
   Assert.Equal((0x1714,0x1890,0x1898,0x1880,0x1730,0x1738),(ValveNativeOffsets.TargetSlot,ValveNativeOffsets.PendingAbility,ValveNativeOffsets.Reevaluate,ValveNativeOffsets.LastAbilityTime,ValveNativeOffsets.HeldMask,ValveNativeOffsets.PressedMask));
   Assert.Equal("offset:+0x1714",ValveNativeFields.Sources["targetSlot"]);Assert.Equal("offset:+0x1890",ValveNativeFields.Sources["pendingAbility"]);
-  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(10,ValveNativeFields.Sources.Count);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
+  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(12,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
   Assert.Equal((0x1f00,0x4998,0x4988),(ValveNativeOffsets.PawnBotPointerSchemaOffset,ValveNativeOffsets.BotLaneObjective,ValveNativeOffsets.BotLastLaneChange));
   Assert.Equal(0x100000000000000UL,ValveNativeOffsets.ZiplineButton);
  }
@@ -35,5 +35,26 @@ public class ValveNativeFieldsTests
   Assert.Contains("CCitadelPlayerPawn)?.m_pBot",src);
   Assert.Contains("Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective)",src);Assert.Contains("F(bp,ValveNativeOffsets.BotLastLaneChange)",src);
   Assert.DoesNotContain("pawn.Controller",src);                                    // no controller-relative reads remain
+ }
+}
+// n7 (n1 17:5x; n8 17:51): the brain's condition words by schema field; COND_SEE_ENEMY bit 5 (static, pending n9's check).
+public class ValveConditionBitsTests
+{
+ [Fact]public void BitsAreReadFromTheFirstWord()
+ {
+  var f=new ValveNativeFields{Conditions=[0x20u|0x200u,0,0,0]};
+  Assert.True(f.SeeEnemy);Assert.True(f.HaveEnemyLos);Assert.False(f.EnemyOccluded);
+  Assert.False(new ValveNativeFields{Conditions=[0x400u,0,0,0]}.SeeEnemy);Assert.True(new ValveNativeFields{Conditions=[0x400u,0,0,0]}.EnemyOccluded);
+  Assert.Null(new ValveNativeFields().SeeEnemy);                       // not read: Unknown, never false
+ }
+ [Fact]public void TheReadIsBySchemaFieldReadOnlyAndVersionGuarded()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeFieldReader.cs"));
+  Assert.Contains("br.Schema is Schema.CAI_BaseNPC npc&&npc.m_Conditions.Handle",s);
+  Assert.Contains("(uint)Marshal.ReadInt32(cb,4*i)",s);Assert.DoesNotContain("Marshal.Write",s);
+  Assert.True(s.IndexOf("if(Refusal is not null)return",StringComparison.Ordinal)<s.IndexOf("m_Conditions",StringComparison.Ordinal));   // the version guard returns first
+  var o=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("conditions=native.Conditions,seeEnemy=native.SeeEnemy",o);
  }
 }

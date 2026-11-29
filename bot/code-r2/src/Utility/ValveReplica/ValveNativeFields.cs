@@ -16,6 +16,11 @@ public static class ValveNativeOffsets
     public static readonly int[] AllowedServerVersions=[6882,6883];
     // n8 17:28: the lane picks live on CCitadelPlayerBot (pawn.m_pBot, schema 0x1f00), not the controller. Captured as OUTCOMES.
     public const int PawnBotPointerSchemaOffset=0x1f00,BotLaneObjective=0x4998,BotLastLaneChange=0x4988;   // +0x4988 is a GameTime float
+    // n7 (n1 17:5x; n8 17:51 static): the brain's condition bitset, located by its SCHEMA field CAI_BaseNPC.m_Conditions (an
+    // embedded CAI_ScheduleBits, read-only, entity-relative). COND_SEE_ENEMY = bit 5 of the first u32 (registration order);
+    // COND_HAVE_ENEMY_LOS = bit 9, COND_ENEMY_OCCLUDED = bit 10. The bitset's size is not decoded: ConditionWords u32 words
+    // are captured whole so n9 can confirm the bits by observation (runs 151 / 152) before the bit counts as EXACT.
+    public const int ConditionWords=4,CondSeeEnemyBit=5,CondHaveEnemyLosBit=9,CondEnemyOccludedBit=10;
 }
 public sealed record ValveNativeFields
 {
@@ -31,6 +36,11 @@ public sealed record ValveNativeFields
     public int? ZiplineAttachState {get;init;}
     public int? LaneObjective {get;init;}            // C+0x4998 (2 = defend objective: rule 16)
     public float? LastLaneChangeTime {get;init;}     // C+0x4988
+    public uint[]? Conditions {get;init;}            // schema CAI_BaseNPC.m_Conditions, ConditionWords u32 words
+    static bool? Bit(uint[]? w,int bit)=>w is{} a&&bit/32<a.Length?(a[bit/32]&(1u<<(bit%32)))!=0:null;
+    public bool? SeeEnemy=>Bit(Conditions,ValveNativeOffsets.CondSeeEnemyBit);            // static decode; EXACT only after n9's check
+    public bool? HaveEnemyLos=>Bit(Conditions,ValveNativeOffsets.CondHaveEnemyLosBit);
+    public bool? EnemyOccluded=>Bit(Conditions,ValveNativeOffsets.CondEnemyOccludedBit);
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)
@@ -42,6 +52,7 @@ public sealed record ValveNativeFields
         ["heldMask"]="offset:+0x1730",["pressedMask"]="offset:+0x1738",["ziplineDamagedTime"]="schema:CCitadel_Ability_ZipLine.m_flDamagedTime",
         ["ziplineAttachState"]="schema:CCitadel_Ability_ZipLine.m_eAttachState",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
+        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
     };
 }
 public static class ValveVersionGuard
