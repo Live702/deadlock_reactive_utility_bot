@@ -42,3 +42,13 @@ public class Tip19cSeenStoreTests
   Assert.DoesNotContain("seenUnits",new ValveNativeFields{SeenUnits=[1u],TimeLastLook=3f,Errors=[]}.NotStored());
  }
 }
+public class Tip19cLaneOpenTests
+{
+ [Fact] public void LaneOnePathsOneAndThreeAreBneUntilTheCountRule()   // n1: mark lane 1 p1 / p3 BNE until n8 gives the count rule
+ {
+  Assert.Null(ValveLanePathTable.ExactNodes(1,1));Assert.Null(ValveLanePathTable.ExactNodes(1,3));
+  Assert.NotNull(ValveLanePathTable.ExactNodes(1,0));Assert.NotNull(ValveLanePathTable.ExactNodes(4,1));
+  Assert.Null(ValveLanePathTable.ExactNodesInLane(1));                     // the snap searches the whole lane
+  Assert.NotNull(ValveLanePathTable.ExactNodesInLane(4));Assert.NotNull(ValveLanePathTable.ExactNodesInLane(6));
+ }
+}

@@ -583,6 +583,14 @@ public static class ValveLanePathTable
             return _res[(lane,path)]=ValveLanePathResampler.Resample(p.Nodes,p.Origin,Vector3.Zero,1);
         }
     }
+    // n1 19:2x: lane 1 paths 1 / 3 quantize at n - 1 against our ceil(L / 150) (n7); Valve's count rule (AddLanePath 0x8b2b00)
+    // is OPEN (n8). Until it is given, those paths are NOT exact: ExactNodes returns null (BNE), and so does a whole-lane query on
+    // lane 1 (the snap searches every path of the lane). Resampled / NodesInLane stay as the raw table for the tests and the tool.
+    public static readonly IReadOnlySet<(int Lane,int Path)> CountOpen=new HashSet<(int,int)>{(1,1),(1,3)};
+    public static bool PathExact(int lane,int path)=>!CountOpen.Contains((lane,path));
+    public static Vector3[]? ExactNodes(int lane,int path)=>PathExact(lane,path)?Resampled(lane,path):null;
+    public static IReadOnlyList<(int Path,int Index,Vector3 Position)>? ExactNodesInLane(int lane)
+        =>Paths.Any(p=>p.Lane==lane&&!PathExact(lane,p.PathIndex))?null:NodesInLane(lane).ToList();
     // Every resampled node of a lane, all paths (the SafeSpot snap and GetNearestInLane search the whole lane: run 153 stands
     // fall on all four paths of a bot's lane).
     public static IEnumerable<(int Path,int Index,Vector3 Position)> NodesInLane(int lane)
