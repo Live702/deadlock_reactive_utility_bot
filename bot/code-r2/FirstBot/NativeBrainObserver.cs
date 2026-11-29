@@ -335,6 +335,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
         int tick=GlobalVars.TickCount;
+        GameStateProbe(tick);   // pre-registered frame-order probe (n2 19:14), one row per game-state change
         _listsPrev=_listsCur;   // READ ORDER (n2 19:06): class-C census lists from the PREVIOUS frame
         try{CrateProbe(tick);}catch{}   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
         foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
@@ -452,6 +453,23 @@ public sealed class NativeBrainObserver : N5PluginBase
             NativeObserveExtras.ModState(pawn,(EModifierState)108),NativeObserveExtras.ModState(pawn,EModifierState.Obscured));
     static object CView(CFrame c)=>new{c.Tick,c.Alive,c.Health,c.MaxHealth,position=new[]{c.Position.X,c.Position.Y,c.Position.Z},c.GameState,c.InFountain,c.UsingZipline,c.HoldingIdol,c.ZipUsable,
         pendingAbility=c.Native.PendingAbility,reevaluate=c.Native.Reevaluate,takeover=c.Native.TakeoverByte};
+    // FRAME-ORDER PROBE (n2 19:14, criterion pre-registered BEFORE data): GameRules::Think (run from CGameRulesGameSystem
+    // FrameUpdatePostEntityThink, which also runs Director::Think) writes m_eGameState and its start time. On the FIRST frame
+    // our hook sees the state change: lag = readCurTime - stateStartTime. lag 0 = our read is AFTER post-entity think on that
+    // frame (Director outputs in row t are post-write; B-prev from row t-1 is proven); lag = 1 tick = BEFORE it; no change
+    // frame observed = inconclusive. INTERPRETED: the start time is stamped with that frame's CurTime at the change.
+    private int? _lastGameState;
+    private void GameStateProbe(int tick)
+    {
+        var gs=NativeGameState();
+        if(gs is null||gs==_lastGameState)return;
+        var prev=_lastGameState;_lastGameState=gs;
+        if(prev is null)return;   // the first observation is not a change
+        float? start=null;try{start=GameRules.GameStateStartTime;}catch{}
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="gamestate-change",tick,readCurTime=GlobalVars.CurTime,tickInterval=GlobalVars.IntervalPerTick,
+            from=prev,to=gs,stateStartTime=start,lag=start is{} st?GlobalVars.CurTime-st:(float?)null,apiState=GameRules.GameState.ToString(),clock=GameRules.GameClock,
+            criterion="lag 0 = read AFTER FrameUpdatePostEntityThink (GameRules::Think / Director::Think) on the frame; lag 1 tick = BEFORE",observeOnly=true,commands=0});
+    }
     private sealed record PrevFrame(string? Schedule,int? Task,int? TaskStatus,bool? Reevaluate,double ScheduleStart);
     private readonly Dictionary<uint,PrevFrame> _prevFrame=new();
     // TASK_STATUS 4 = TASKSTATUS_COMPLETE (Source CAI TaskStatus_e; INTERPRETED: the enum order is the public SDK's).
