@@ -35,13 +35,15 @@ internal static class NativeFieldReader
             else errors.Add("NoBrain");
         }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;}
         int? laneObjective=null;float? lastLaneChange=null;
+        // n8 17:28: the "C+0x..." lane fields live on the CCitadelPlayerBot object at pawn.m_pBot (schema 0x1f00), NOT on the
+        // controller (run 150 read garbage there). Reached through the existing schema field; read-only.
         try
         {
-            var c=pawn.Controller;
-            if(c is{IsValid:true}&&c.Handle is var cp&&cp!=IntPtr.Zero)
-            {laneObjective=Marshal.ReadInt32(cp,ValveNativeOffsets.ControllerLaneObjective);lastLaneChange=F(cp,ValveNativeOffsets.ControllerLastLaneChange);}
-            else errors.Add("NoController");
-        }catch(Exception e){errors.Add("Controller:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;}
+            var bot=(pawn.Schema as Schema.CCitadelPlayerPawn)?.m_pBot;
+            if(bot is{IsValid:true}&&bot.Handle is var bp&&bp!=IntPtr.Zero)
+            {laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);}
+            else errors.Add("NoPlayerBot");
+        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;}
         float? damaged=null;int? attach=null;
         try
         {

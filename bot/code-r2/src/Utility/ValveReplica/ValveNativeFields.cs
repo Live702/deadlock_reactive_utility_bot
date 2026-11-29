@@ -14,8 +14,8 @@ public static class ValveNativeOffsets
     public const int PressedMask=0x1738;       // uint64 pressed buttons
     public const ulong ZiplineButton=0x100000000000000UL,MantleButton=0x1000000000000UL;
     public static readonly int[] AllowedServerVersions=[6882,6883];
-    // Controller (C = pawn.Controller native pointer): lane picks captured as OUTCOMES (n2 17:1x).
-    public const int ControllerLaneObjective=0x4998,ControllerLastLaneChange=0x4988;
+    // n8 17:28: the lane picks live on CCitadelPlayerBot (pawn.m_pBot, schema 0x1f00), not the controller. Captured as OUTCOMES.
+    public const int PawnBotPointerSchemaOffset=0x1f00,BotLaneObjective=0x4998,BotLastLaneChange=0x4988;   // +0x4988 is a GameTime float
 }
 public sealed record ValveNativeFields
 {
@@ -41,7 +41,7 @@ public sealed record ValveNativeFields
         ["targetSlot"]="offset:+0x1714",["pendingAbility"]="offset:+0x1890",["reevaluate"]="offset:+0x1898",["lastAbilityTime"]="offset:+0x1880",
         ["heldMask"]="offset:+0x1730",["pressedMask"]="offset:+0x1738",["ziplineDamagedTime"]="schema:CCitadel_Ability_ZipLine.m_flDamagedTime",
         ["ziplineAttachState"]="schema:CCitadel_Ability_ZipLine.m_eAttachState",
-        ["laneObjective"]="offset:controller+0x4998",["lastLaneChangeTime"]="offset:controller+0x4988",
+        ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
     };
 }
 public static class ValveVersionGuard
