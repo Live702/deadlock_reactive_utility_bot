@@ -77,7 +77,15 @@ public class ValvePushLaneTests
   Assert.Equal(276f,t.LastRadius,0);
   Assert.Equal((1f,3f),rng.Calls[0]);
   float R=ValveLaneData.SafeSpotTargetRadius;Assert.Equal((-R,R),rng.Calls[1]);Assert.Equal((-R,R),rng.Calls[2]);Assert.Equal((-R,R),rng.Calls[3]);Assert.Equal((0f,1f),rng.Calls[4]);
-  Assert.Equal(9,rng.Calls.Count);                             // 1 + 4 per sample for the 2 samples drawn
+  Assert.Equal(13,rng.Calls.Count);                            // best-of: ALL 3 samples are drawn (1 + 4 x 3), n8 16:57
+ }
+ sealed class Scored(Func<Vector3,float> f):IValveSpotTests{public bool IsSafe(Vector3 p,float r)=>true;public bool Reachable(Vector3 p)=>true;public float Score(Vector3 p,float r)=>f(p);}
+ [Fact]public void SafeSpotKeepsTheBestScoringSampleNotTheFirstSafe_n8_1657()
+ {
+  var rng=new Script(3, 100,0,0,0, -100,0,0,0, 50,0,0,0);
+  var r=ValveSafeSpot.Pick(default,rng,new Scored(p=>-MathF.Abs(p.X-50)));   // best at x = 50 (the third sample)
+  Assert.Equal(2,r.Chosen);Assert.Equal(50,r.Point.X);
+  var tie=ValveSafeSpot.Pick(default,new Script(2, 10,0,0,0, 20,0,0,0),new Scored(_=>1));Assert.Equal(0,tie.Chosen);   // strict: the first best wins
  }
  [Fact]public void SafeSpotReturnsTheRawPointWhenNoSamplePasses()
  {var r=ValveSafeSpot.Pick(new(5,5,5),new Script(2,10,10,0,0,20,20,0,0),NoneOk);Assert.Equal(-1,r.Chosen);Assert.Equal(new Vector3(5,5,5),r.Point);}
