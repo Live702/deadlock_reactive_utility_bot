@@ -102,3 +102,32 @@ public class State89DiagnosticTests
   Assert.Equal((2,25),(89/32,89%32));
  }
 }
+// n8 18:38: Valve's HasModifierState = (Enabled OR EnabledPredicted)[s >> 5] bit (s & 31); every replica modifier input uses it.
+public class ValveModifierStateTests
+{
+ static uint[] W(int state){var w=new uint[12];w[state>>5]=1u<<(state&31);return w;}
+ [Fact] public void State89IsTrueFromEitherMask()
+ {
+  var none=new uint[12];
+  Assert.True(Bot.Utility.ValveReplica.ValveModifierState.Has(none,W(89),89));    // set only in the PREDICTED mask: the run 150 / 152 ZIPLINING case
+  Assert.True(Bot.Utility.ValveReplica.ValveModifierState.Has(W(89),none,89));
+  Assert.False(Bot.Utility.ValveReplica.ValveModifierState.Has(none,none,89));
+  Assert.False(Bot.Utility.ValveReplica.ValveModifierState.Has(none,W(88),89));
+  Assert.Equal((2,25),(89>>5,89&31));
+  Assert.True(Bot.Utility.ValveReplica.ValveModifierState.Has(W(52),none,52));Assert.True(Bot.Utility.ValveReplica.ValveModifierState.Has(none,W(155),155));
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void EveryReplicaModifierInputUsesTheOrOfTheTwoMasks()
+ {
+  foreach(var f in new[]{"NativeBrainObserver.cs","NativeObserveExtras.cs"})
+  {
+   var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root().FullName,"FirstBot",f)),@"//[^\n]*","");
+   Assert.DoesNotContain("mods?.HasModifierState(EModifierState.",src);
+  }
+  var x=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeObserveExtras.cs"));
+  Assert.Contains("mp.m_bvEnabledStateMask[i]",x);Assert.Contains("mp.m_bvEnabledPredictedStateMask[i]",x);Assert.Contains("ValveModifierState.Has(en,pr,(int)state)",x);
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline)",o);
+  foreach(var f in new[]{"state.m_flTimeStarted.Value","scheduleTimeStarted,readCurTime=GlobalVars.CurTime,tickInterval=GlobalVars.IntervalPerTick","scheduleStartLag="})Assert.Contains(f,o);
+ }
+}
