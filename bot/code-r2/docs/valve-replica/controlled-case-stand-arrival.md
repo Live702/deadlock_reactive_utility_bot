@@ -35,14 +35,14 @@ Run the replay, then the audit:
 
 For every PUSH_LANE leg, the audit compares Valve's goal G with the replica's deterministic stand centre P (LaneFront, before the random lateral and SafeSpot):
 1. **Leg:** if the pawn is more than 1,300 + 436 u from P, then |G − pawn| must be 1,300 ± 236.
-2. **Stand:** otherwise G − P, decomposed on the lane axis (toward the enemy front Q) and its perpendicular, must satisfy |lateral| ≤ 200 + 236 and |along| ≤ 236.
+2. **Stand:** otherwise G − P, decomposed on the lane axis (toward the enemy front Q) and its perpendicular, must satisfy |lateral| ≤ 200 + 334 and |along| ≤ 334. SafeSpot is a ±236 u square on the world axes (n8 16:58, I-2), which reaches 334 u on the lane axes.
 3. **Arrival:** at each MWG that follows a completed leg, |pawn − G| should be within the path's success radius. That is Valve's own arrival. |pawn − P| is the replica's.
 
 **Each leg gets exactly one class** (USER 16:38):
 
 | Class | Meaning here |
 |---|---|
-| random-draw | G is inside the envelope of the lateral draw plus SafeSpot (≤ 436 u lateral, ≤ 236 u along): **no defect** |
+| random-draw | G is inside the envelope of the lateral draw plus SafeSpot (≤ 534 u lateral, ≤ 334 u along): **consistent, not identical**. Identity needs Valve's draws |
 | unavailable-input | `brainLane` missing, or the replica had no front or position for that tick |
 | uncertain-semantics | inputs complete and the lane agrees, but G is outside the envelope. The along-lane residual over time then names the term: S (it jumps when a tower falls), O (the 1,338.58 / 944 u sight point), r (steps per whole minute), or the flow test |
 | code-defect | an unambiguous rule broken: a leg that is not about 1,300 u long, a non-leg goal far from P, or **`brainLane` ≠ the replica's lane** |

@@ -33,7 +33,7 @@ public class ValveRngAndFairnessTests
   Assert.True(seen.Claims);Assert.Equal(5ul,seen.Subject);Assert.Equal("Fair:AdmittedEnemyWithin2000OfBase",seen.Reason);
   var hp=ValveObjectives.DefendBaseFair(home,[new ValveUnit(5,new(2500,0,0),true)],new Vector3(800,0,0),new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),rng,new Ok());
   Assert.True(hp.Claims);Assert.Null(hp.Subject);Assert.Equal("Fair:OwnStructureHpLoss",hp.Reason);
-  Assert.True(Vector3.Distance(hp.Target!.Value,new(800,0,0))<=240);       // within the 236 u safe-spot radius
+  var off=hp.Target!.Value-new Vector3(800,0,0);Assert.True(MathF.Abs(off.X)<=ValveLaneData.SafeSpotTargetRadius&&MathF.Abs(off.Y)<=ValveLaneData.SafeSpotTargetRadius);   // I-2: a square offset within +/-236 u
   Assert.False(ValveObjectives.DefendBaseFair(home,[],null,new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),rng,new Ok()).Claims);
  }
  [Fact] public void DefendBaseHasOneEntryPointThroughTheN6Predicate()

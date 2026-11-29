@@ -60,12 +60,12 @@ public static class ValveObjectives
     }
 
     // Step 12 USE_ZIPLINE_FROM_BASE (0x81e3f0, entry decoded): in IN_FRIENDLY_BASE (state 54), not ShouldRetreat, no live
-    // current enemy within ~30 m (3-D; the metric is not stated, inference), and a reachable zipline node for our lane.
+    // current enemy within ~30 m (2-D, strict: n8 16:58 I-4), and a reachable zipline node for our lane.
     public static ValveClaim ZiplineFromBase(bool inFriendlyBase,bool shouldRetreat,Vector3 pawn,ValveUnit? currentEnemy,Vector3? laneZipBoardingPoint,bool nodeReachable)
     {
         if(!inFriendlyBase)return ValveClaim.No("NotInFriendlyBase");
         if(shouldRetreat)return ValveClaim.No("ShouldRetreat");
-        if(currentEnemy is{Alive:true} e&&Vector3.Distance(e.Position,pawn)<ValveObjectiveData.ZiplineFromBaseEnemyUnits)return ValveClaim.No("EnemyWithin30m");
+        if(currentEnemy is{Alive:true} e&&H(e.Position,pawn)<ValveObjectiveData.ZiplineFromBaseEnemyUnits)return ValveClaim.No("EnemyWithin30m");   // I-4 CORRECTED: 2-D (n8 16:58)
         if(laneZipBoardingPoint is not{} b||!nodeReachable)return ValveClaim.No("NoReachableLaneZipNode");
         return new(true,b,null,"LeaveBaseByZipline");   // the ladder clears the retreat latch on success
     }

@@ -13,11 +13,15 @@ public class ValveLastHitTests
  [Fact]public void ThresholdZeroMeansNoLiveTargetIsALastHit()
  {
   var d=ValveDifficulty.Medium;
-  Assert.Equal(0f,ValvePriority.Score(T(false,1,0),d));        // a trooper at 1 HP is not a last hit: R = 0 -> priority 0
+  Assert.Equal(0f,ValvePriority.Score(T(false,1,1),d));        // a trooper at 1 HP is not a last hit: R = 0 -> priority 0
   Assert.Equal(0f,ValvePriority.Score(T(true,1,1),d));         // a hero at 1 HP, 1 u away: priority 0 (literal gate)
  }
- [Fact]public void ZeroRangeAtZeroDistanceIsZeroNotNaN_Interpreted()
- {var s=ValvePriority.Score(T(false,1,0),ValveDifficulty.Medium)!.Value;Assert.False(float.IsNaN(s));Assert.Equal(0f,s);}
+ [Fact]public void ZeroRangeAtZeroDistanceIsNaNAndTruncatesToIntMin_I1Confirmed()
+ {
+  var s=ValvePriority.Score(T(false,1,0),ValveDifficulty.Medium)!.Value;Assert.True(float.IsNaN(s));
+  Assert.Equal(int.MinValue,ValvePriority.Truncated(s));Assert.Equal(int.MinValue,ValvePriority.Truncated(3e9f));Assert.Equal(-7,ValvePriority.Truncated(-7.9f));
+  Assert.Equal(2u,ValveEnemyChooser.Best([new(1,0,int.MinValue,true),new(2,100,0,true)]));   // INT_MIN ranks below 0
+ }
  [Fact]public void ADeadTargetScoresZeroBeforeTheGate()=>Assert.Equal(0f,ValvePriority.Score(T(true,0,0) with{Alive=false},ValveDifficulty.Medium));
  [Fact]public void WithAllPrioritiesZeroTheChooserRanksByDistanceAndPrefersSight()
  {

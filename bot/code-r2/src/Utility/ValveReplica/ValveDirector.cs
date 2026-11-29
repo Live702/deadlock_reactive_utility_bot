@@ -99,13 +99,14 @@ public sealed class ValveLaneAssigner
 {
     public int? Lane{get;private set;}
     public ValveLaneObjective Objective{get;private set;}
-    public double LastChangeAt{get;private set;}=double.NegativeInfinity;   // controller +0x4988
-    double notifyAt=double.NaN;public int Notifications{get;private set;}
+    public float LastChangeAt{get;private set;}=float.NegativeInfinity;   // controller +0x4988 (float32 game time)
+    float notifyAt=float.NaN;public int Notifications{get;private set;}
     public readonly record struct Manager(int Lane,ValveLaneObjective Objective);   // the lane manager 0x80bb00 (host)
     // forcedLane: the forced-lane ConVar (0 = off). training: 0xa378d0. assigned: the match-assigned lane (0xa1bb00).
     // activeLanes: the active-lane list. pickNew: 0x867ac0 (not decoded). manager: 0x80bb00 (outline; host).
-    public void PrePass(double now,int forcedLane,bool training,int assigned,IReadOnlyCollection<int> activeLanes,Func<int> pickNew,Func<int,Manager> manager)
+    public void PrePass(double nowIn,int forcedLane,bool training,int assigned,IReadOnlyCollection<int> activeLanes,Func<int> pickNew,Func<int,Manager> manager)
     {
+        float now=(float)nowIn;   // float32 game time
         if(forcedLane!=0){Set(now,forcedLane,ValveLaneObjective.None);return;}
         if(training){Set(now,assigned,ValveLaneObjective.None);return;}
         if(Lane is null)Set(now,assigned,Objective);   // the first lane counts as a change (stamped; inference: "on change" from unset)
@@ -115,15 +116,15 @@ public sealed class ValveLaneAssigner
         Set(now,lane,m.Objective);
         if(Objective!=ValveLaneObjective.None)
         {
-            if(double.IsNaN(notifyAt))notifyAt=now+ValveDirectorData.ObjectiveNotifySeconds;
+            if(float.IsNaN(notifyAt))notifyAt=now+ValveDirectorData.ObjectiveNotifySeconds;
             else if(now>=notifyAt){Notifications++;notifyAt=now+ValveDirectorData.ObjectiveNotifySeconds;}   // 0x846280 (not decoded)
         }
-        else notifyAt=double.NaN;
+        else notifyAt=float.NaN;
     }
     // ChangeLane: keep the current lane if the last change was less than 40 s ago.
-    public int ChangeLane(double now,int wanted)
-        =>Lane is{} cur&&wanted!=cur&&now-LastChangeAt<ValveDirectorData.ChangeLaneKeepSeconds?cur:wanted;
-    void Set(double now,int lane,ValveLaneObjective o){if(Lane!=lane){Lane=lane;LastChangeAt=now;}Objective=o;}
+    public int ChangeLane(double nowIn,int wanted)
+        =>Lane is{} cur&&wanted!=cur&&(float)nowIn-LastChangeAt<ValveDirectorData.ChangeLaneKeepSeconds?cur:wanted;
+    void Set(float now,int lane,ValveLaneObjective o){if(Lane!=lane){Lane=lane;LastChangeAt=now;}Objective=o;}
 }
 
 // Lane flag F (0x84f340) and the defend-lane test D (0x807740), n8 14:56 (REFERENCE 5.1 items 4-5, DECODED).
@@ -155,8 +156,11 @@ public static class ValveLaneFlags
 public static class ValveDirectorHelpers
 {
     // 0x807ad0: a position within the Director's base-threat radius (3000) of our base: feeds defend_base (4).
-    public static bool BaseThreat(Vector3 position,Vector3 ownBase,float radius=ValveDirectorData.BaseThreatDistance)
-    {float dx=position.X-ownBase.X,dy=position.Y-ownBase.Y;return MathF.Sqrt(dx*dx+dy*dy)<=radius;}   // 2-D (inference)
+    // I-7 CORRECTED (n8 16:58): 2-D and STRICT (radius > distance), with the radius Director +0x48 = 0 (zeroed, never
+    // written; base_threat_distance 3000 is unread): always false on 6882. The radius stays a parameter for tests only.
+    public const float DirectorThreatRadius=0;
+    public static bool BaseThreat(Vector3 position,Vector3 ownBase,float radius=DirectorThreatRadius)
+    {float dx=position.X-ownBase.X,dy=position.Y-ownBase.Y;return radius>MathF.Sqrt(dx*dx+dy*dy);}
     // The lane manager's bot count: the team's bots per lane, excluding self; a hero respawning within 10 s counts.
     public readonly record struct TeamBot(ulong Id,int Lane,bool Alive,float? RespawnIn);
     public static int BotsInLane(int lane,ulong self,IEnumerable<TeamBot> bots)
