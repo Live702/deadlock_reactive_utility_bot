@@ -24,13 +24,13 @@ The replica is checked against the decode for float32 versus double, cvttss2si t
 | N-18 | ChangeLane: < 40 s keeps | — | as decoded | matches |
 | N-19 | front: r = floor(minutes)/8 in float; P0 = S − 5·r·d; flow dot > 0 blends | — | Valve's minutes are an int (cvttss2si); identical for t ≥ 0 | matches (`StrictnessAsDecoded`) |
 | N-20 | O: first node with 3-D distance ≥ sight range | — | as decoded | matches |
-| N-21 | S: the farthest by 3-D distance² | ties: first in list | ties: Valve's list order | **open** (the list order is not reproduced) |
-| N-22 | F: 3-D ≤ 787 u | inference | not stated | **open**, needs n8 |
-| N-23 | follower arrival ≤ 32 u, 2-D | inference (I-10) | not decoded | **open** |
-| N-24 | RETURN_IDOL: the nearest reachable site | inference (I-3) | maybe the first reachable in list order | **open** |
-| N-25 | front P0 height (I-5) | P0 as computed | only x and y are written | **open**: z = the slot's prior value |
-| N-26 | recovery probe ties (I-9) | first best | not re-read | **open** |
+| N-21 | S: the farthest by 3-D distance² | stable sort | strict > from 0 over the structure list in index order: ties keep the earlier entry; distance 0 never chosen (n8 17:21) | **fixed**; `SNeverPicksADistanceZeroTower…`. The caller must pass Valve's registration order (not exposed: INTERPRETED order) |
+| N-22 | F: 3-D ≤ 787 u | inference | a partition query: radius 787 (÷ 0.0254), mask 0xc, count > 0; read as a sphere (n8 17:21 PARTIAL) | **open**: the metric and the mask meaning are unverified |
+| N-23 | follower arrival ≤ 32 u, 2-D | inference (I-10) | tolerance = VData m_flNavGoalTolerance (authored 32, constructor 64); the comparison is in the CAI navigator, not decoded (n8 17:21 PARTIAL) | **open**: 2-D vs 3-D and < vs ≤ unverified. `N5_NATIVE_PATH_GOAL` logs successRadius for a runtime check |
+| N-24 | RETURN_IDOL | the nearest REACHABLE site | the NEAREST (strict <, earlier on ties, disabled skipped), then ONE reachability test, else no claim; target z + 32 (I-3 CORRECTED, n8 17:21) | **fixed**; `ReturnIdolTakesTheNearestSite…` |
+| N-25 | front height (I-5) | P0 / blend as computed | both branches compute (x, y, z), then z + 128, then drop to ground (0xc66160) (I-5 CORRECTED) | **fixed**; `TheFrontIsRaised128ThenDroppedToGround…`. Offline, the ground is the nearest lane node's z (INTERPRETED) |
+| N-26 | recovery probes (I-9) | best from −∞, wrap [0, 360) | best starts at 0, strict >: ties to the first; all zero keeps the start angle and mantles; start = RandomFloat(0, 360); angles in [−180, 180] (I-9 CONFIRMED) | **fixed**: best from 0, [−180, 180], `RecoverDraw`; `ProbeTiesGoToTheFirst…` |
 
-| N-27 | SafeSpot pick | the first safe and reachable sample | the BEST-scoring sample (n8 16:57; float score, host-supplied until the curve is decoded) | **fixed**: all samples drawn and scored, strict > (tie open); `SafeSpotKeepsTheBestScoringSample…` |
+| N-27 | SafeSpot pick | the first safe and reachable sample | the best score starts at score(S); a sample replaces it only if strictly greater; unreachable samples skipped; nothing better means S; coin 0 = snap the sample to the nearest lane node first (n8 16:57, 17:21) | **fixed**; `SafeSpotKeepsTheBestScoringSample…`, the four-draw test. The score and the lane snap are host-supplied |
 
 **Faithfulness note:** with N-9, the replica's SafeSpot stream is draw-aligned with Valve's (four draws per sample). Identity still needs Valve's own draw values (USER condition 5).

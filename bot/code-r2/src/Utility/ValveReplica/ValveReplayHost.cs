@@ -46,7 +46,8 @@ public sealed class ValveReplayHost
         int enemy=team==2?3:2;var eb=(basePoints is not null&&basePoints.TryGetValue(enemy,out var bpe)?bpe:Base(s,enemy))??b;var path=Path(lane,team);
         var towers=s.Where(x=>ValveFrontPoints.LaneTower(x.Role)).Select(x=>new ValveLaneTower(x.Team,LaneOf(x.Position)??0,x.Role,x.Alive,x.Position)).ToList();
         var S=ValveFrontPoints.S(towers,team,lane,b);var O=ValveFrontPoints.O(towers,team,lane,b,eb,path);
-        return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p)).Front;
+        // I-5: the front is raised 128 u and dropped to ground; offline the ground is the nearest lane-centerline node's z (INTERPRETED).
+        return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p),p=>new Vector3(p.X,p.Y,path[Nearest(path,p)].Z)).Front;
     }
     // DEFEND_BASE (n6, GAP 11): threats = enemy heroes + live troopers (when the frame has them) < 2000 u of our base,
     // RESPONDERS = our heroes ranked by distance to base, through ValveDefendDispatcher (literal k+1). Offline there is no

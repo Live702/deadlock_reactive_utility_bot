@@ -37,6 +37,8 @@ public interface IValveSpotTests
     // and the 0.127 veto distance are open, so the host supplies the score; the default maps IsSafe to 0 / -1000 (the
     // objective veto value), which reproduces the first-safe pick when every safe sample scores alike.
     float Score(Vector3 point,float safetyRadius)=>IsSafe(point,safetyRadius)?0:-1000;
+    // n8 17:21: when a sample's coin flip is 0 the sample is first snapped to the nearest lane-path node (0x8a7d40 ...).
+    Vector3 SnapToLaneNode(Vector3 point)=>point;
 }
 
 public static class ValveSafeSpot
@@ -55,20 +57,23 @@ public static class ValveSafeSpot
     // draw's range is taken as the same (INTERPRETED: the bounds are not stated beyond "within the target radius").
     static Result PickWith(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius,float safetyRadius,int min,int max)
     {
-        int n=rng.Int(min,max);int best=-1;float bestScore=float.NegativeInfinity;Vector3 bestPoint=s;
+        // n8 17:21 DECODED: the best score starts at the score of S itself; a sample replaces it only if STRICTLY greater (ties
+        // keep the earlier, S first); unreachable samples are skipped; if nothing beats S, the output is S unchanged.
+        // Per sample: RandomFloat x, RandomFloat y (a square offset), a discarded RandomFloat, then RandomInt(0, 1): 0 = snap
+        // the sample to the nearest lane-path node first, 1 = the raw offset.
+        int n=rng.Int(min,max);int best=-1;float bestScore=tests.Score(s,safetyRadius);Vector3 bestPoint=s;
         for(int i=0;i<n;i++)
         {
             float dx=rng.Float(-targetRadius,targetRadius),dy=rng.Float(-targetRadius,targetRadius);
             rng.Float(-targetRadius,targetRadius);   // #3: drawn, discarded
-            rng.Int(0,1);                            // the coin flip
+            int coin=rng.Int(0,1);
             var c=new Vector3(s.X+dx,s.Y+dy,s.Z);
-            if(!tests.Reachable(c))continue;         // the nav feasibility test (spec 3)
+            if(coin==0)c=tests.SnapToLaneNode(c);
+            if(!tests.Reachable(c))continue;         // 0x54de00
             float sc=tests.Score(c,safetyRadius);
-            if(sc>bestScore){bestScore=sc;best=i;bestPoint=c;}   // strict: the first best wins ties (pending n8)
+            if(sc>bestScore){bestScore=sc;best=i;bestPoint=c;}
         }
-        // INTERPRETED (pending n8): an all-vetoed set still returns its best sample only if it is not the -1000 veto; else S.
-        if(best>=0&&bestScore>-1000)return new(bestPoint,n,best);
-        return new(s,n,-1);
+        return new(bestPoint,n,best);
     }
 }
 

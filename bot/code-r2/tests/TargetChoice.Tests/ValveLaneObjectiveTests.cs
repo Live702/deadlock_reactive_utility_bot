@@ -69,11 +69,11 @@ public class ValvePushLaneTests
  }
  [Fact]public void SafeSpotTakesTheFirstSafeReachableOf1To3SquareSamples_FourDrawsEach()
  {
-  var s=new Vector3(0,0,0);
+  var s=new Vector3(1,0,0);                                    // S itself is unsafe (score -1000), so a safe sample beats it
   var t=new Tests(p=>p.X<0);                                   // only samples with negative x are safe
-  var rng=new Script(3, 100,50,7,0, -100,20,7,1);              // count 3; sample 1 (+100,+50) unsafe; sample 2 (-100,+20) safe
+  var rng=new Script(3, 100,50,7,1, -100,20,7,1, -50,0,7,1);   // count 3; coin 1 = raw; sample 1 unsafe, 2 safe, 3 safe (a tie)
   var r=ValveSafeSpot.Pick(s,rng,t);
-  Assert.Equal(3,r.Samples);Assert.Equal(1,r.Chosen);Assert.Equal(new Vector3(-100,20,0),r.Point);
+  Assert.Equal(3,r.Samples);Assert.Equal(1,r.Chosen);Assert.Equal(new Vector3(-99,20,0),r.Point);
   Assert.Equal(276f,t.LastRadius,0);
   Assert.Equal((1f,3f),rng.Calls[0]);
   float R=ValveLaneData.SafeSpotTargetRadius;Assert.Equal((-R,R),rng.Calls[1]);Assert.Equal((-R,R),rng.Calls[2]);Assert.Equal((-R,R),rng.Calls[3]);Assert.Equal((0f,1f),rng.Calls[4]);
@@ -82,10 +82,11 @@ public class ValvePushLaneTests
  sealed class Scored(Func<Vector3,float> f):IValveSpotTests{public bool IsSafe(Vector3 p,float r)=>true;public bool Reachable(Vector3 p)=>true;public float Score(Vector3 p,float r)=>f(p);}
  [Fact]public void SafeSpotKeepsTheBestScoringSampleNotTheFirstSafe_n8_1657()
  {
-  var rng=new Script(3, 100,0,0,0, -100,0,0,0, 50,0,0,0);
+  var rng=new Script(3, 100,0,0,1, -100,0,0,1, 50,0,0,1);
   var r=ValveSafeSpot.Pick(default,rng,new Scored(p=>-MathF.Abs(p.X-50)));   // best at x = 50 (the third sample)
   Assert.Equal(2,r.Chosen);Assert.Equal(50,r.Point.X);
-  var tie=ValveSafeSpot.Pick(default,new Script(2, 10,0,0,0, 20,0,0,0),new Scored(_=>1));Assert.Equal(0,tie.Chosen);   // strict: the first best wins
+  var tie=ValveSafeSpot.Pick(default,new Script(2, 10,0,0,1, 20,0,0,1),new Scored(_=>1));Assert.Equal(-1,tie.Chosen);Assert.Equal(Vector3.Zero,tie.Point);   // n8 17:21: best starts at score(S); a tie keeps S
+  var first=ValveSafeSpot.Pick(default,new Script(2, 10,0,0,1, 20,0,0,1),new Scored(p=>p==Vector3.Zero?0:1));Assert.Equal(0,first.Chosen);   // equal samples: the first wins
  }
  [Fact]public void SafeSpotReturnsTheRawPointWhenNoSamplePasses()
  {var r=ValveSafeSpot.Pick(new(5,5,5),new Script(2,10,10,0,0,20,20,0,0),NoneOk);Assert.Equal(-1,r.Chosen);Assert.Equal(new Vector3(5,5,5),r.Point);}
@@ -139,12 +140,14 @@ public class ValveObjectiveTests
   Assert.Equal("NoReachableLaneZipNode",ValveObjectives.ZiplineFromBase(true,false,Base,null,b,false).Reason);
   Assert.Equal(1181.1f,ValveObjectiveData.ZiplineFromBaseEnemyUnits,1);
  }
- [Fact]public void ReturnIdolGoesToTheNearestReachableSite()
+ [Fact]public void ReturnIdolTakesTheNearestSiteThenOneReachabilityTest_I3Corrected()
  {
   (Vector3,bool)[] s=[(new(100,0,0),false),(new(500,0,0),true),(new(300,0,0),true)];
-  var c=ValveObjectives.ReturnIdol(true,Base,s);Assert.Equal(new Vector3(300,0,0),c.Target);
+  Assert.Equal("NearestReturnSiteUnreachable",ValveObjectives.ReturnIdol(true,Base,s).Reason);          // no fallback to the next site
+  (Vector3,bool)[] ok=[(new(400,0,0),true),(new(300,0,0),true),(new(300,0,0),false)];
+  Assert.Equal(new Vector3(300,0,32),ValveObjectives.ReturnIdol(true,Base,ok).Target);                 // nearest, earlier tie, z + 32
+  Assert.Equal(new Vector3(400,0,32),ValveObjectives.ReturnIdol(true,Base,ok,[false,true,true]).Target); // disabled sites skipped
   Assert.False(ValveObjectives.ReturnIdol(false,Base,s).Claims);
-  Assert.False(ValveObjectives.ReturnIdol(true,Base,[(new(1,0,0),false)]).Claims);
  }
  [Fact]public void TakeoverSupportNeverFiresForOurBots()=>Assert.False(ValveObjectives.TakeoverSupportAlly(false).Claims);
  // Attack gate: lane along +x, our front at x=5000.
