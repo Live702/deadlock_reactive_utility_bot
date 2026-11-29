@@ -14,7 +14,7 @@ public class ValveNativeFieldsTests
  {
   Assert.Equal((0x1714,0x1890,0x1898,0x1880,0x1730,0x1738),(ValveNativeOffsets.TargetSlot,ValveNativeOffsets.PendingAbility,ValveNativeOffsets.Reevaluate,ValveNativeOffsets.LastAbilityTime,ValveNativeOffsets.HeldMask,ValveNativeOffsets.PressedMask));
   Assert.Equal("offset:+0x1714",ValveNativeFields.Sources["targetSlot"]);Assert.Equal("offset:+0x1890",ValveNativeFields.Sources["pendingAbility"]);
-  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(22,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
+  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(24,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
   Assert.Equal((0x1f00,0x4998,0x4988),(ValveNativeOffsets.PawnBotPointerSchemaOffset,ValveNativeOffsets.BotLaneObjective,ValveNativeOffsets.BotLastLaneChange));
   Assert.Equal(0x100000000000000UL,ValveNativeOffsets.ZiplineButton);
  }

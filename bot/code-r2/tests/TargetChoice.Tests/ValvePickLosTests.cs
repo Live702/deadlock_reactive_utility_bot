@@ -61,7 +61,7 @@ public class ValveLiveMemoryWiringTests
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
   Assert.Contains("memEntries=NativeFieldReader.Refusal is null?ResolveMemory(native):null",o);
-  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position}",o);
+  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position,",o);
   Assert.Contains("enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm",o);
   Assert.Contains("valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(",o);
   Assert.DoesNotContain("Marshal.Write",o);
@@ -73,7 +73,7 @@ public class ValveLiveMemoryWiringTests
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
   Assert.Contains("if(store.TryGetValue(h,out var d))return d.Pass;",o);Assert.Contains("d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;NativePickLos.NoteStored(d,pawn.EntityHandle);return d.Pass;",o);
   Assert.Contains("pickLos=PickLosFor(pawn,native,pickLosErrors,losStore)",o);Assert.Contains("trace=losStore.TryGetValue(m.Handle,out var td)",o);Assert.Contains("hitClass=td.HitClass,hitIsSelf=",o);   // n2 18:31: the hit entity on every trace
-  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position}",o);
+  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position,",o);
  }
  // n8 18:27: the candidates are re-sorted by (priority desc, dist^2 asc), stable (insertion sort, n <= 32): ties keep memory order.
  [Fact]public void CandidatesAreReSortedByDistanceWithTiesInMemoryOrder()
@@ -94,7 +94,23 @@ public class ValveLiveMemoryWiringTests
   Assert.Equal([2u,1u],p.Order!.Select(k=>k.Handle));Assert.Equal(2500f,p.Order![0].Dist2);Assert.Equal(1,p.Order![0].MemoryIndex);Assert.Equal(0,p.Order![0].Priority);
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("BotOrigin=pawn.Position}",o);Assert.Contains("replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(",o);
+  Assert.Contains("BotOrigin=pawn.Position,",o);Assert.Contains("CurrentEnemy=enemy,CurrentEnemyFacts=",o);Assert.Contains("replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(",o);
+ }
+ // n8 18:33 (A) / run 154: Valve KEEPS its current enemy until a re-pick condition fires.
+ [Fact]public void TheCurrentEnemyIsRetainedUntilARepickConditionFires()
+ {
+  ValveMemoryEntry M(uint h,float x)=>new(h,3,new(x,0,0),true,false,ValveUnitKind.Hero,new(false,false,false,false,false,false,false));
+  var far=M(9,900);
+  Assert.Equal(9u,ValveEnemyRetention.Keep(9,far,2,false,false,10.2f,10.1f)!.Value.Handle);                  // deadline not reached: kept
+  Assert.Null(ValveEnemyRetention.Keep(9,far,2,false,false,10.2f,10.2f));                                    // now >= deadline: re-pick
+  Assert.Null(ValveEnemyRetention.Keep(9,far,2,false,true,10.2f,10.1f));                                     // dirty: re-pick
+  Assert.Null(ValveEnemyRetention.Keep(9,far with{Alive=false},2,false,false,10.2f,10.1f));                  // fails validity: re-pick
+  Assert.Null(ValveEnemyRetention.Keep(null,null,2,false,false,10.2f,10.1f));                                // no current enemy
+  Assert.Equal(ValveEnemyRetention.RetentionUnknown,ValveEnemyRetention.Keep(9,far,2,false,null,10.2f,10.1f)!.Value.Reason);   // strict
+  var o=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null)
+   {Eye=Vector3.Zero,Team=2,EnemyMemory=[M(7,100),far],PickLos=_=>true,BotOrigin=Vector3.Zero,CurrentEnemy=9,CurrentEnemyFacts=far,RepickDeadline=10.2f,EnemyChoiceDirty=false,Now=10.1f};
+  Assert.Equal(9u,ValveShadow.Think(ValveDifficulty.Medium,o).ReplicaEnemy);                                 // the farther, retained enemy
+  Assert.Equal(7u,ValveShadow.Think(ValveDifficulty.Medium,o with{Now=10.3f}).ReplicaEnemy);                 // after the deadline: nearest
  }
  // n9 18:11: Valve picking candidate rank 2 / 3 is the LOS fallthrough: nearer candidates fail the trace.
  [Fact]public void RankTwoIsPickedWhenTheNearerCandidateFailsTheTrace()

@@ -60,6 +60,20 @@ public sealed class NativeBrainObserver : N5PluginBase
         });
     }
     // The trace result is STORED per handle (n2 18:28 store test): the picker and the row log read the same Detail.
+    // The current enemy's facts for the retention gates (resolved like a memory entry; null if it no longer resolves).
+    private static Bot.Utility.ValveReplica.ValveMemoryEntry? ResolveOne(uint h)
+    {
+        try
+        {
+            if(NativeFieldReader.Refusal is not null)return null;
+            var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true})return null;
+            bool hero=e.As<CCitadelPlayerPawn>() is not null;
+            byte type=System.Runtime.InteropServices.Marshal.ReadByte(e.Handle,0x2f1);bool lane=type is 1 or 2;
+            int? state=lane?System.Runtime.InteropServices.Marshal.ReadInt32(e.Handle,0xc40):null;
+            return new Bot.Utility.ValveReplica.ValveMemoryEntry(h,e.TeamNum,e.Position,e.IsAlive,e.As<CAI_BaseNPC>()?.IsDormant??false,
+                hero?Bot.Utility.ValveReplica.ValveUnitKind.Hero:Bot.Utility.ValveReplica.ValveUnitKind.Trooper,CandidateStates(e)){LaneStructure=lane,StructureState=state};
+        }catch(Exception){return null;}
+    }
     private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors,Dictionary<uint,NativePickLos.Detail> store)
     {
         var c=NativePickLos.Build(pawn,native.PickRange,errors);if(c is null)return null;
@@ -625,7 +639,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
                 {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),InFriendlyBase=cu.InFriendlyBase,ZipFromBaseNodeFound=zf.NodeFound,ZipFromBaseEnemyClear=Bot.Utility.ValveReplica.ValveZipFromBase.EnemyClear(e is{IsValid:true},e is{IsValid:true,IsAlive:true},e?.Position,cu.Position),
                     ZipFromBaseProjects=zfind.Node is{} zbn?NavProjection.Projects(new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z),pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance):null,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cu.Obscured,
-                 EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
+                 EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position,
+                 CurrentEnemy=enemy,CurrentEnemyFacts=enemy is{} cur?ResolveOne(cur):null,RepickDeadline=native.RepickDeadline,EnemyChoiceDirty=native.EnemyChoiceDirty,Now=GlobalVars.CurTime};   // n7 c5e25ac retention (class A: the current frame)   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
@@ -679,6 +694,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             replicaScheduleThink=replicaSchedule,replicaScheduleAssumedThink=replicaScheduleAssumed,
             replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
+            repickDeadline=reselect?native.RepickDeadline:null,enemyChoiceDirty=reselect?native.EnemyChoiceDirty:null,
             // n2 18:47: the replica's sort key per candidate on every pick (sorted order): priority, dist^2 from the bot, memory index.
             replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(k=>new{handle=k.Handle,priority=k.Priority,dist2=k.Dist2,memoryIndex=k.MemoryIndex}).ToArray():null,
             replicaRetreat=shadow is{} sr?new{sr.Retreat.Retreat,sr.Retreat.Reason,sr.Retreat.HealthPercent,sr.Retreat.Threshold}:null,

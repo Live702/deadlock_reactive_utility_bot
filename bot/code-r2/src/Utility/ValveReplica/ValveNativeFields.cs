@@ -37,6 +37,9 @@ public static class ValveNativeOffsets
     public const int GameRulesTimeLastSpawnCrates=0x32c,GameRulesNotifiedNextCrateSpawn=0x364,GameRulesCheckIdleTimerTimestamp=0x15f4,GameRulesCheckIdleTimerDuration=0x15f0;   // m_CheckIdleTimer.m_timestamp (n8 19:24)
     public const int ZipNodeDisabledForPlayers=0x946;   // node byte (lane gate, n8 18:47)
     public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
+    // n8 18:33 (A): enemy RETENTION between re-picks: the re-pick deadline brain +0x1564 (GameTime float, set to now + 0.2 s)
+    // and the enemy services' "choice dirty" byte +0x78 (read as a bool, INTERPRETED: slot 0xe8 tests it).
+    public const int RepickDeadline=0x1564,MemDirty=0x78;
     // n8 19:09: the SEEN list (what COND_SEE_ENEMY's 0xd488d0 tests): the SCHEMA pointer CAI_BaseNPC.m_pSenses (brain +0xc50);
     // relative to it m_vecSeenUnits count int +0x100, handle array pointer +0x108 (u32 handles), m_flTimeLastLook float +0x118.
     public const int SeenCount=0x100,SeenHandles=0x108,SeenLastLook=0x118,SeenMax=256;
@@ -92,6 +95,8 @@ public sealed record ValveNativeFields
     public IReadOnlyList<ValveMemoryRaw>? EnemyMemory {get;init;}   // m_pEnemyServices entries (null = not read / implausible)
     public float? SeenGrace {get;init;}
     public float? PickRange {get;init;}
+    public float? RepickDeadline {get;init;}          // brain +0x1564
+    public bool? EnemyChoiceDirty {get;init;}         // m_pEnemyServices +0x78
     public IReadOnlyList<uint>? SeenUnits {get;init;}  // m_pSenses m_vecSeenUnits (null = not read / implausible)
     public float? TimeLastLook {get;init;}               // m_pSenses +0x118 m_flTimeLastLook (n8 19:09)
     static bool? Bit(uint[]? w,int bit)=>w is{} a&&bit/32<a.Length?(a[bit/32]&(1u<<(bit%32)))!=0:null;
@@ -116,7 +121,7 @@ public sealed record ValveNativeFields
         ["pressedMask"]=PressedMask,["ziplineDamagedTime"]=ZiplineDamagedTime,["ziplineAttachState"]=ZiplineAttachState,["laneObjective"]=LaneObjective,
         ["lastLaneChangeTime"]=LastLaneChangeTime,["workingLane"]=WorkingLane,["assignedLane"]=AssignedLane,["recentDamage"]=RecentDamage,
         ["nextRollTime"]=NextRollTime,["unseenA"]=UnseenA,["unseenB"]=UnseenB,["conditions"]=Conditions,["seeEnemy"]=SeeEnemy,
-        ["seenUnits"]=SeenUnits,["timeLastLook"]=TimeLastLook,   // n7 f81e1c4 (n4: in the lost-store check)
+        ["seenUnits"]=SeenUnits,["timeLastLook"]=TimeLastLook,["repickDeadline"]=RepickDeadline,["enemyChoiceDirty"]=EnemyChoiceDirty,   // n7 c5e25ac   // n7 f81e1c4 (n4: in the lost-store check)
     };
     // Which reader group each field belongs to: a group error (e.g. "NoPlayerBot", "PlayerBot:<ex>") or "implausible:<field>"
     // explains that field's null. Only an UNEXPLAINED null is a lost store.
@@ -134,6 +139,8 @@ public sealed record ValveNativeFields
         bool Explained(string key)
         {
             var g=Group(key);
+            if(key=="repickDeadline"&&Errors.Any(e=>e=="NoEnemyServices"||e.StartsWith("Memory:",StringComparison.Ordinal)||e.StartsWith("RepickDeadline(",StringComparison.Ordinal)))return true;
+            if(key=="enemyChoiceDirty"&&Errors.Any(e=>e=="NoEnemyServices"||e.StartsWith("Memory:",StringComparison.Ordinal)||e.StartsWith("EnemyDirty(",StringComparison.Ordinal)))return true;
             if(g=="Seen"&&Errors.Any(e=>e=="NoSenses"||e.StartsWith("Seen",StringComparison.Ordinal)))return true;   // the seen reader names its own failures
             return Errors.Any(e=>e=="No"+g||e.StartsWith(g+":")||e=="No"+g+"Ability"||e.StartsWith("implausible:"+key+"="));
         }
@@ -147,7 +154,7 @@ public sealed record ValveNativeFields
         ["workingLane"]="offset:m_pBot+0x4990",["assignedLane"]="offset:m_pBot+0x4994",["recentDamage"]="offset:m_pBot+0x4a98",
         ["nextRollTime"]="offset:m_pBot+0x4a9c",["unseenA"]="offset:m_pBot+0x4aa0",["unseenB"]="offset:m_pBot+0x4aa1",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
-        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
+        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["repickDeadline"]="offset:+0x1564 (GameTime float)",["enemyChoiceDirty"]="schema:CAI_BaseNPC.m_pEnemyServices +0x78 (byte)",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
     };
 }
 public static class ValveVersionGuard

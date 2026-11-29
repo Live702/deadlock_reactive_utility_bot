@@ -64,3 +64,12 @@ public class Tip19dLaneExactTests
   Assert.Equal(new[]{4,6},ValveLanePathTable.Paths.Select(p=>p.Lane).Distinct().Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null).OrderBy(x=>x).ToArray());
  }
 }
+public class Tip19dRetentionStoreTests
+{
+ [Fact] public void RetentionFieldsAreInTheLostStoreCheck()
+ {
+  Assert.Contains("repickDeadline",new ValveNativeFields{Errors=[]}.NotStored());Assert.Contains("enemyChoiceDirty",new ValveNativeFields{Errors=[]}.NotStored());
+  Assert.DoesNotContain("repickDeadline",new ValveNativeFields{Errors=["RepickDeadline(99)"]}.NotStored());
+  Assert.DoesNotContain("enemyChoiceDirty",new ValveNativeFields{Errors=["NoEnemyServices"]}.NotStored());
+ }
+}

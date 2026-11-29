@@ -22,7 +22,7 @@ public class ValveContractChecksTests
  {
   // tip18f/19a: read with no skip and no error, but the record lacks the values
   var lost=new ValveNativeFields{ServerVersion=6883,TargetSlot=new(1,2,3),PendingAbility=0xffff,Reevaluate=false,LastAbilityTime=1,HeldMask=0,PressedMask=0,
-   ZiplineDamagedTime=0,ZiplineAttachState=0,LaneObjective=1,LastLaneChangeTime=1,Conditions=[0u,0,0,0],SeenUnits=[],TimeLastLook=1};
+   ZiplineDamagedTime=0,ZiplineAttachState=0,LaneObjective=1,LastLaneChangeTime=1,Conditions=[0u,0,0,0],SeenUnits=[],TimeLastLook=1,RepickDeadline=1,EnemyChoiceDirty=false};
   Assert.Equal(new[]{"workingLane","assignedLane","recentDamage","nextRollTime","unseenA","unseenB"},lost.NotStored());
   Assert.DoesNotContain((lost with{Errors=["NoPlayerBot"]}).NotStored(),k=>k is "workingLane" or "assignedLane");  // explained by the group error
   Assert.Empty((lost with{Skipped="ServerVersionUnknown"}).NotStored());
