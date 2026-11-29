@@ -147,10 +147,18 @@ public sealed class NativeBrainObserver : N5PluginBase
             {
                 var a=component?.GetAbilityBySlot(slot);
                 if(a is not{IsValid:true})return (object)new{slot=(int)slot,slotName=slot.ToString(),present=false};
-                float? range=null;try{if((a.Schema as Schema.CCitadelBaseAbility)?.VData is{} v&&v.m_mapAbilityProperties.Keys.Contains(AbilityProperties.AbilityCastRange))range=v.m_mapAbilityProperties[AbilityProperties.AbilityCastRange].InGameUnits;}catch{}
+                // A missing value is a logged null WITH a reason (n2), never a null dereference.
+                float? range=null;string? rangeReason=null;
+                try
+                {
+                    if((a.Schema as Schema.CCitadelBaseAbility)?.VData is not{} v)rangeReason="NoVData";
+                    else if(!v.m_mapAbilityProperties.Keys.Contains(AbilityProperties.AbilityCastRange))rangeReason="NoCastRangeProperty";
+                    else if(v.m_mapAbilityProperties[AbilityProperties.AbilityCastRange] is not{} prop)rangeReason="CastRangePropertyNull";
+                    else range=prop.InGameUnits;
+                }catch(Exception x){rangeReason="Read:"+x.GetType().Name;}
                 bool ready=a.IsUnlocked&&!a.IsOnCooldown&&!a.IsChanneling&&(a.MaxCharges<=0||a.RemainingCharges>0);
                 return new{slot=(int)slot,slotName=slot.ToString(),present=true,ability=a.AbilityName,ready,unlocked=a.IsUnlocked,onCooldown=a.IsOnCooldown,
-                    channeling=a.IsChanneling,charges=a.RemainingCharges,maxCharges=a.MaxCharges,range,inRange=range is{} r&&enemyDistance is{} dd&&r>0?dd<=r:(bool?)null};
+                    channeling=a.IsChanneling,charges=a.RemainingCharges,maxCharges=a.MaxCharges,range,rangeReason,inRange=range is{} r&&enemyDistance is{} dd&&r>0?dd<=r:(bool?)null};
             }).ToArray();
             EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="ability-inputs",actor=handle,life,tick,time=GlobalVars.CurTime,
                 schedule,task,taskName=TaskName(schedule,task),enemy,enemyIsPlayer,enemyDistance,slots,
