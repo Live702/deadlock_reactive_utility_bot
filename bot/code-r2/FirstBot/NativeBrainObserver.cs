@@ -74,6 +74,10 @@ public sealed class NativeBrainObserver : N5PluginBase
                 hero?Bot.Utility.ValveReplica.ValveUnitKind.Hero:Bot.Utility.ValveReplica.ValveUnitKind.Trooper,CandidateStates(e)){LaneStructure=lane,StructureState=state};
         }catch(Exception){return null;}
     }
+    private static float? SimTime(uint h)
+    {
+        try{var e=CBaseEntity.FromHandle(h);return e is{IsValid:true}?SchemaObject.At<Schema.CBaseEntity>(e.Handle).m_flSimulationTime:null;}catch(Exception){return null;}
+    }
     private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors,Dictionary<uint,NativePickLos.Detail> store)
     {
         var c=NativePickLos.Build(pawn,native.PickRange,errors);if(c is null)return null;
@@ -828,6 +832,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             // n2 18:38: hitIsSelf must be 0 on 154. The CUMULATIVE self-hit count is on EVERY row, so a first-row abort check can read it.
             pickLosSelfHits=NativePickLos.SelfHits,
             laneNodesProvenance=reselect?_host?.LaneProvenance:null,
+            // n2 20:26 (diagnostic, CONDITIONAL on n9's hold-out): the brain owner's entity index and simulation time, beside each memory
+            // entry's target index and simulation time, so target-before-brain vs brain-before-target think order can be checked.
+            brainOwnerIndex=reselect?pawn.EntityIndex:(int?)null,brainOwnerSimTime=reselect?SimTime(pawn.EntityHandle):null,
             pickLos=reselect?new{enabled=NativePickLos.Enabled,errors=pickLosErrors,source=NativePickLos.Source}:null,
             // n2 18:14 condition 4: Valve's current enemy must be in the raw list (null when either is absent).
             enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm?rm.Any(m=>m.Handle==ce):(bool?)null,enemyMemoryCount=native.EnemyMemory?.Count,
@@ -838,6 +845,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 return new{handle=m.Handle,rank,lastSeen=m.LastSeen,resolved=r is{Handle:not 0},laneStructure=r?.LaneStructure,structureState=r?.StructureState,
                     valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(rv,pawn.TeamNum,NativeObserveExtras.ModState(pawn,EModifierState.Obscured)):null,
                     los=r is{Handle:not 0}?pickLos?.Invoke(m.Handle):null,
+                    targetIndex=CBaseEntity.FromHandle(m.Handle)?.EntityIndex,targetSimTime=SimTime(m.Handle),
                     trace=losStore.TryGetValue(m.Handle,out var td)?new{aim=td.Aim,fraction=td.Fraction,startSolid=td.StartSolid,hit=td.HitHandle,hitClass=td.HitClass,hitIsSelf=td.HitHandle is{} hh?hh==pawn.EntityHandle:(bool?)null,hitToCentre=td.HitDistanceToCentre,boundingRadius=td.BoundingRadius,why=td.Why}:null};}).ToArray():null,
             seenGrace=native.SeenGrace,pickRange=native.PickRange,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
