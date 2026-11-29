@@ -13,6 +13,25 @@ using DeadworksManaged.Game;
 //     usingZipline, holdingIdol (modifier states 52 / 89 / 155).
 internal static class NativeObserveExtras
 {
+    // 3. N5_NATIVE_LANE_MARKERS (n1 17:3x: replace the laneNodes SUBSTITUTE): one row per map, listing every CLaneMarkerPath
+    //    entity (schema m_iLane, m_iPath) with its entity index and world position, read through Entities.All + the schema.
+    //    These are the map's own lane path markers. Whether Valve's lane-node registry (0xc3f1a0) is built from exactly
+    //    these entities is pending n8 (asked 17:3x); the row records them so the replay and shadow can use them.
+    private static string? _laneMarkersMap;
+    internal static IReadOnlyList<(int Index,int Lane,int Path,System.Numerics.Vector3 Position)> LaneMarkers{get;private set;}=[];
+    internal static void CaptureLaneMarkers()
+    {
+        if(!Enabled||Server.MapName==_laneMarkersMap)return;
+        _laneMarkersMap=Server.MapName;
+        var list=new List<(int,int,int,System.Numerics.Vector3)>();
+        foreach(var e in Entities.All)
+            if(e is{IsValid:true}&&e.Schema is Schema.CLaneMarkerPath m)list.Add((e.EntityIndex,m.m_iLane,m.m_iPath,e.Position));
+        LaneMarkers=list;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_LANE_MARKERS",new{map=Server.MapName,tick=GlobalVars.TickCount,count=list.Count,
+            markers=list.Select(x=>new{index=x.Item1,lane=x.Item2,path=x.Item3,x=x.Item4.X,y=x.Item4.Y,z=x.Item4.Z}).ToArray(),
+            observeOnly=true,policyInput=false,commands=0,
+            scope="OBSERVE-ONLY: every CLaneMarkerPath map entity (schema m_iLane / m_iPath), once per map; the replica's laneNodes source (native map entities)"});
+    }
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_NATIVE_OBSERVE_EXTRA")=="1";
     private static readonly Dictionary<uint,uint> LastSerial=new();
     internal static void Path(uint handle,uint life,int tick,CCitadelPlayerPawn pawn,string? schedule,int? task,int? brainLane)

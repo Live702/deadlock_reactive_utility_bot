@@ -5,17 +5,28 @@ using Bot.Utility.ValveReplica;
 // Usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes config/lane-selected.json] [--confusion 25]
 //        [--life-reselect true|false] [--fountain-radius 600]
 if(args.Length<2){Console.Error.WriteLine("usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes lane-selected.json] [--confusion N]");return 2;}
-var level=ValveDifficultyLevel.Medium;string? lanesPath=null;int confusion=25;bool lifeReselect=true;float fountain=600;
+var level=ValveDifficultyLevel.Medium;string? lanesPath=null;string? markersLog=null;int confusion=25;bool lifeReselect=true;float fountain=600;
 for(int i=2;i+1<args.Length;i++)
 {
     if(args[i]=="--difficulty")level=Enum.Parse<ValveDifficultyLevel>(args[i+1],true);
     if(args[i]=="--lanes")lanesPath=args[i+1];
+    if(args[i]=="--native-lanes")markersLog=args[i+1];   // a diagnostics log with N5_NATIVE_LANE_MARKERS: Valve's map markers, not the recorded centerlines
     if(args[i]=="--confusion")confusion=int.Parse(args[i+1]);
     if(args[i]=="--life-reselect")lifeReselect=bool.Parse(args[i+1]);
     if(args[i]=="--fountain-radius")fountain=float.Parse(args[i+1],System.Globalization.CultureInfo.InvariantCulture);
 }
 ValveReplayHost? host=null;
-if(lanesPath is not null)
+if(markersLog is not null)
+{
+    var line=File.ReadLines(markersLog).FirstOrDefault(l=>l.StartsWith("N5_NATIVE_LANE_MARKERS ",StringComparison.Ordinal))
+        ??throw new InvalidOperationException("no N5_NATIVE_LANE_MARKERS row in "+markersLog);
+    using var doc=JsonDocument.Parse(line[(line.IndexOf(' ')+1)..]);
+    var markers=doc.RootElement.GetProperty("markers").EnumerateArray().Select(m=>new ValveLaneMarker(m.GetProperty("index").GetInt32(),m.GetProperty("lane").GetInt32(),
+        m.GetProperty("path").GetInt32(),new(m.GetProperty("x").GetSingle(),m.GetProperty("y").GetSingle(),m.GetProperty("z").GetSingle()))).ToList();
+    host=new ValveReplayHost(ValveLaneNodes.FromMarkers(markers,ValveReplayHost.Home[2])){FountainRadius=fountain};
+    Console.WriteLine($"laneNodes: {ValveLaneNodes.Provenance} ({markers.Count} markers)");
+}
+else if(lanesPath is not null)
 {
     using var doc=JsonDocument.Parse(File.ReadAllText(lanesPath));
     var lanes=new Dictionary<int,Vector3[]>();

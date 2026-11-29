@@ -258,6 +258,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(reselect&&schedule=="SCHED_BOT_USE_ABILITY")AbilityInputs(handle,life,tick,pawn,enemy,schedule,task);
         int? brainLane=NativeBotLane.Read(pawn);
         NativeObserveExtras.Path(handle,life,tick,pawn,schedule,task,brainLane);   // N5_NATIVE_OBSERVE_EXTRA (default OFF; n7)
+        NativeObserveExtras.CaptureLaneMarkers();   // once per map (n7 188950d, N5_NATIVE_LANE_MARKERS)
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         var native=NativeFieldReader.Read(pawn);
