@@ -179,9 +179,9 @@ def launch(path,firewall,release,announcement,signature):
    saved=outcome_recording.preserve_outcome(plan['runtime']['root'],plan['label'],prefix)
    subprocess.run(['bash',str(PROJECT/'command/scripts/send.sh'),'to-claude','codex-servitor-5','TO n1 n2 outcome demo artifact'],input=json.dumps(saved),text=True,check=True)
  if sha(gate['script'])!=gate['sha256']:raise ValueError('Comparison reader drift')
- if plan.get('experiment') in ('lr-ab','m1-6v6','option-b'):
+ if plan.get('experiment') in ('lr-ab','m1-6v6','option-b','reference-pure-valve'):
   import types
-  compared=types.SimpleNamespace(returncode=0) # A/B uses frame/loss/drain/replay gates, not behavioural comparison
+  compared=types.SimpleNamespace(returncode=0) # A/B uses frame/loss/drain/replay gates, not behavioural comparison; observe (pure Valve) writes no leash trace (n2 18:25)
  else:compared=subprocess.run([sys.executable,gate['script'],'--baseline',gate['baseline'],'--candidate',str(prefix),'--seconds',str(plan['durationSeconds']),'--gate','post-landing','--output',str(prefix)+'-comparison.json'])
  frame_code=0
  if plan['role']=='smoke':
