@@ -10,6 +10,7 @@ internal static class NativeFieldReader
     internal static readonly ValveVersionGuard.Probe VersionProbe=ValveVersionGuard.Resolve(Environment.ProcessPath,AppContext.BaseDirectory,
         SafeLocation(),File.Exists,File.ReadAllText);
     private static readonly int? Version=VersionProbe.Version;
+    internal static int? ServerVersion=>Version;   // the game build the decode is guarded to (row contract: replicaGameBuild)
     internal static readonly string? Refusal=ValveVersionGuard.Refusal(Version);
     private static bool _probeLogged;
     private static string? SafeLocation(){try{return typeof(NativeFieldReader).Assembly.Location;}catch{return null;}}
