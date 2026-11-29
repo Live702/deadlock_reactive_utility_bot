@@ -117,9 +117,33 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(!new[]{1,4,6}.All(g.ContainsKey))return null;
         return _host=new(Bot.Utility.ValveReplica.ValveHostedThink.Lanes(g.Select(kv=>(kv.Key,(IEnumerable<System.Numerics.Vector3>)kv.Value.FromStartTo(kv.Value.Length,2)))));
     }
-    private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayStructure> HostStructures()
+    // DIRECTOR FRONT PHASE (n8 20:19): written at tick % citadel_bot_team_sensing_tick_interval == 1 for every lane and team,
+    // with the clock read at that tick, then held. Before the first observed write (or after a missed one) the table is null.
+    private Dictionary<(int Team,int Lane),System.Numerics.Vector3?>? _heldFronts;private int _heldFrontsTick=-1;
+    private void FrontPhase(int tick)
     {
-        if(_hostStructuresAt>=0&&GlobalVars.CurTime-_hostStructuresAt<1f)return _hostStructures;
+        if(CV("citadel_bot_team_sensing_tick_interval") is not int iv||iv<=0){_heldFronts=null;return;}
+        if(_heldFrontsTick>=0&&tick-_heldFrontsTick>iv)_heldFronts=null;   // a write tick was missed
+        if(!Bot.Utility.ValveReplica.ValveFrontExact.IsFrontTick(tick,iv)||Host() is not{} host)return;
+        var st=HostStructures(fresh:true);var bp=ExactBasePoints(Bot.Utility.ValveReplica.ValveInputMode.Exact,new List<string>());
+        var live=LiveSeconds();var d=new Dictionary<(int,int),System.Numerics.Vector3?>();
+        foreach(int team in new[]{2,3})foreach(int lane in new[]{1,4,6})d[(team,lane)]=live is float ls?host.Front(st,team,lane,ls,bp):null;
+        _heldFronts=d;_heldFrontsTick=tick;
+    }
+    // minutes' input (n8 20:19, 0xa1f910): seconds since m_flGameStartTime once m_eGameState >= 6, else 0, clamped at 0.
+    // INTERPRETED: Tg (GameRules vfunc +0x380, pause-adjusted) = CurTime; our runs never pause.
+    static float? LiveSeconds()
+    {
+        try
+        {
+            if(Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true})?.Schema is not Schema.CCitadelGameRulesProxy px||px.m_pGameRules is not{} gr)return null;
+            return Bot.Utility.ValveReplica.ValveFrontExact.Minutes((int)gr.m_eGameState,GlobalVars.CurTime,gr.m_flGameStartTime) is float m?m*60f:null;   // whole minutes, as seconds
+        }
+        catch{return null;}
+    }
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayStructure> HostStructures(bool fresh=false)
+    {
+        if(!fresh&&_hostStructuresAt>=0&&GlobalVars.CurTime-_hostStructuresAt<1f)return _hostStructures;
         var list=new List<Bot.Utility.ValveReplica.ValveReplayStructure>();
         foreach(int category in HostStructureCategories)
         foreach(var entity in category==NativeCandidateInventory.Guardian
@@ -128,7 +152,9 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             if(!entity.IsValid||entity.TeamNum is not(2 or 3))continue;
             var role=NativeTargetFacts.Observe(entity,2).StructureRole;if(role is null)continue;
-            list.Add(new(entity.TeamNum,role,entity.IsAlive,entity.Position));
+            // n8 20:19: the lane is the schema m_iLane (vfunc +0xfe0) and membership the raw +0x2f1 byte (version-guarded read).
+            int? lane=entity.Schema switch{Schema.CNPC_TrooperBoss tb=>tb.m_iLane,Schema.CNPC_BarrackBoss bb=>bb.m_iLane,Schema.CNPC_Boss_Tier2 t2=>t2.m_iLane,_=>null};
+            list.Add(new(entity.TeamNum,role,entity.IsAlive,entity.Position,lane,NativeFieldReader.EntityByte(entity,Bot.Utility.ValveReplica.ValveNativeOffsets.StructureTypeByte)));
         }
         _hostStructuresAt=GlobalVars.CurTime;return _hostStructures=list;
     }
@@ -478,6 +504,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
         int tick=GlobalVars.TickCount;long f0=ObserverProfile.Now,t0=f0;
         GameStateProbe(tick);   // pre-registered frame-order probe (n2 19:14), one row per game-state change
+        if(ValveReplicaFlag.Enabled&&ExactLanePaths){try{FrontPhase(tick);}catch{_heldFronts=null;}}
         if(ValveReplicaFlag.Enabled){try{IdolMapObserve(tick);}catch{_idolMap=null;_idolMapBroken=true;}}
         ObserverProfile.Add(ObserverProfile.S.GameStateIdol,t0);
         _listsPrev=_listsCur;   // READ ORDER (n2 19:06): class-C census lists from the PREVIOUS frame
@@ -805,7 +832,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
                 {PendingAbility=native.PendingAbilitySet,   // +0x1890 PROVISIONAL class A (row t), n6 30f2f3d
-                 LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
+                 LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),HeldFronts=ExactLanePaths?(IReadOnlyDictionary<(int Team,int Lane),System.Numerics.Vector3?>?)_heldFronts??new Dictionary<(int Team,int Lane),System.Numerics.Vector3?>():null,
                  SpotWorld=SpotWorld(pawn,tick,mode,native),Reachable=p=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance)==true};   // objective and working lane = class A (pre-pass): current; rule 12 = n6 ValveZipFromBase (one implementation)
             readOrderLists=lp is null?"noPrevFrame:t":"t-1";
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.

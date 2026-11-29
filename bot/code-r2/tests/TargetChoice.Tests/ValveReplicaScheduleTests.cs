@@ -606,3 +606,51 @@ public class ValveSafeSpotExactTests
   Assert.True(ValveSafeSpot.Pick(V(0,0),new Seq(10,0,0),zDiff,236.2f,275.6f).Unknown);                            // the z band decides: Unknown
  }
 }
+// Director FRONT EXACT (n8 20:13 / 20:19).
+public class ValveFrontExactTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ static readonly System.Numerics.Vector3[][] P=[[V(0,0),V(0,100),V(0,200),V(0,300)]];   // authored order, index 0 at team 2's end
+ [Fact] public void FacingIsNeighbourMinusNodeOppositeOfNext()
+ {
+  Assert.Equal(V(0,100),ValveFrontExact.Facing(P,0,1,2));        // team 2: index + 1
+  Assert.Equal(V(0,-100),ValveFrontExact.Facing(P,0,1,3));       // team 3: index - 1
+  Assert.Equal(0,ValveLanePathResampler.Next(1,2));Assert.Equal(2,ValveLanePathResampler.Next(1,3));   // Next = -Facing
+  Assert.Null(ValveFrontExact.Facing(P,0,3,2));                  // end node: undecoded
+  Assert.Null(ValveFrontExact.Facing(P,0,1,2,ValveFacingReading.Unknown));
+ }
+ [Fact] public void TheClockIsWholeMinutesSinceGameStartFromState6()
+ {
+  Assert.Equal(0f,ValveFrontExact.Minutes(5,1000,10));Assert.Equal(3f,ValveFrontExact.Minutes(6,190,10));Assert.Equal(0f,ValveFrontExact.Minutes(7,5,10));Assert.Equal(1f,ValveFrontExact.Minutes(7,129.9f,10));
+  Assert.Null(ValveFrontExact.Minutes(7,100,null));Assert.Null(ValveFrontExact.Minutes(null,100,0));
+  Assert.Equal(1.5f,ValveFrontExact.R(12));                       // unclamped
+ }
+ [Fact] public void P0UsesUnclampedRAndTheBlendMinR1()
+ {
+  System.Numerics.Vector3? toward(System.Numerics.Vector3 _)=>V(0,1);
+  var r=ValveFrontExact.Compute(V(0,0),V(0,-5000),V(0,1000),1.5f,toward,null);
+  Assert.Equal(V(0,-7.5f),r.P0);                                   // 5 x 1.5
+  Assert.Equal(V(0,1000,128),r.Front);                             // r' = 1 -> O, then z + 128
+  var nb=ValveFrontExact.Compute(V(0,0),V(0,-5000),V(0,1000),.5f,_=>V(0,-1),null);
+  Assert.Equal(V(0,-2.5f,128),nb.Front);Assert.Equal(false,nb.Blended);   // facing away: P0
+  Assert.Null(ValveFrontExact.Compute(V(0,0),V(0,-5000),V(0,1000),.5f,_=>null,null).Front);   // undecided facing: BNE
+  Assert.Equal(V(0,0,128),ValveFrontExact.Compute(V(0,0),V(0,-5000),V(0,1000),0f,_=>null,null).Front);   // minute 0: cannot matter
+  Assert.Equal(V(0,-5000,128),ValveFrontExact.Compute(null,V(0,-5000),V(0,-5000),.5f,_=>null,null).Front);   // S falls back to the base
+ }
+ [Fact] public void TheFrontPhaseIsTickMod100Eq1()
+ {Assert.True(ValveFrontExact.IsFrontTick(101,100));Assert.False(ValveFrontExact.IsFrontTick(100,100));Assert.False(ValveFrontExact.IsFrontTick(6,100));}
+ [Fact] public void MembershipIsTheRawByteWhenReadAndTheLaneIsTheSchemaLane()
+ {
+  var b=V(0,-1000);
+  ValveLaneTower[] t=[new(2,1,"barrack",true,V(0,500),Member:true),new(2,1,"guardian",true,V(0,400),Member:null),new(2,4,"walker",true,V(0,900))];
+  Assert.Equal(V(0,500),ValveFrontPoints.S(t,2,1,b));               // a base guardian counts when its byte says so
+  Assert.Equal(V(0,400),ValveFrontPoints.S([t[1],t[2]],2,1,b));     // the walker is in lane 4 by its schema lane
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverHoldsTheFrontFromThePhaseTickAndReadsTheDecodedInputs()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"FrontPhase(tick);","ValveFrontExact.IsFrontTick(tick,iv)","gr.m_flGameStartTime","Schema.CNPC_TrooperBoss tb=>tb.m_iLane","ValveNativeOffsets.StructureTypeByte","HeldFronts=ExactLanePaths?"})Assert.Contains(f,o);
+  Assert.Equal(0x2f1,ValveNativeOffsets.StructureTypeByte);
+ }
+}

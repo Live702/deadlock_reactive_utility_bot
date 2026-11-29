@@ -11,7 +11,7 @@ namespace Bot.Utility.ValveReplica;
 //   the live-minute clock = the logged game clock (INTERPRETED: assumed to start at 0 when the match goes live);
 //   base point (0xa1e7f0) = the team's Patron position; SafeSpot tests = all pass (the safety test is CORE);
 //   DefendBase threats = enemy heroes + troopers (snapshot trooperEntities), dispatched to the k+1 nearest responders (n6).
-public readonly record struct ValveReplayStructure(int Team,string Role,bool Alive,Vector3 Position);
+public readonly record struct ValveReplayStructure(int Team,string Role,bool Alive,Vector3 Position,int? Lane=null,int? TypeByte=null);   // Lane = schema m_iLane, TypeByte = raw +0x2f1 (n8 20:19), live only
 public readonly record struct ValveReplayHero(uint Handle,int Team,bool Alive,Vector3 Position,int? Lane=null);
 public readonly record struct ValveReplayTrooper(int Team,bool Alive,Vector3 Position);
 public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Verdict? Verdict,Vector3? OwnFront,Vector3? EnemyFront,bool? DefendBase,string Note,float? StandDistance2D=null,Vector3? Stand=null,bool? FlagF=null,bool? DefendLane=null,Vector3? LaneFrontP=null,int? Lane=null,Vector3? Leg=null,Vector3? GoalPreSnap=null);
@@ -40,6 +40,7 @@ public sealed class ValveReplayHost
             ValveLanePathTable.Provenance,
             // n1 / n4: a lane is EXACT only when every path of it is (lane 1 p1 / p3 node count open, n8): F decided on 4 / 6 only.
             ValveLanePathTable.Paths.Select(p=>p.Lane).Distinct().Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null)){FountainRadius=fountainRadius};
+    public string? LastFrontNote{get;private set;}
     public static int PathNearest(IReadOnlyList<Vector3[]> paths,Vector3 e)
     {
         int best=0;float bd=float.MaxValue;
@@ -74,11 +75,25 @@ public sealed class ValveReplayHost
         if(lanePaths is not null&&!LaneExact(lane))return null;
         if(!lanes.ContainsKey(lane)||(basePoints is not null&&basePoints.TryGetValue(team,out var bpt)?bpt:Base(s,team)) is not{} b)return null;
         int enemy=team==2?3:2;var eb=(basePoints is not null&&basePoints.TryGetValue(enemy,out var bpe)?bpe:Base(s,enemy))??b;var path=Path(lane,team);
-        var towers=s.Where(x=>ValveFrontPoints.LaneTower(x.Role)).Select(x=>new ValveLaneTower(x.Team,LaneOf(x.Position)??0,x.Role,x.Alive,x.Position)).ToList();
+        // n8 20:19: membership = raw +0x2f1 in {1, 2} and the lane = schema m_iLane when READ (live); offline both stay the
+        // INTERPRETED role / nearest-path reading. A base guardian is a member only by its byte.
+        var towers=s.Where(x=>x.TypeByte is not null?x.TypeByte is 1 or 2:ValveFrontPoints.LaneTower(x.Role))
+            .Select(x=>new ValveLaneTower(x.Team,x.Lane??LaneOf(x.Position)??0,x.Role,x.Alive,x.Position,x.TypeByte is null?null:true)).ToList();
         if(lanePaths is not null&&lanePaths.TryGetValue(lane,out var ps)&&ValveFrontPoints.Outermost(towers,enemy,lane,eb) is{} E)
         {var chosen=ps[PathNearest(ps,E.Position)];path=team==2?chosen:chosen.Reverse().ToArray();}
         var S=ValveFrontPoints.S(towers,team,lane,b);var O=ValveFrontPoints.O(towers,team,lane,b,eb,path);
         // I-5: the front is raised 128 u and dropped to ground; offline the ground is the nearest lane-centerline node's z (INTERPRETED).
+        if(lanePaths is not null)
+        {
+            // n8 20:13 EXACT: the flow node over the WHOLE store (all lanes, all paths, authored order); the facing reading is
+            // DECODED (n8 20:19: neighbour - node, opposite of Next). gameTime = seconds since m_flGameStartTime (live).
+            var store=lanePaths.SelectMany(kv=>kv.Value.SelectMany((n,pi)=>n.Select((v,i)=>new ValveStoreNode(kv.Key,pi,i,v))));
+            float? r=float.IsFinite(gameTime)?ValveFrontExact.R(MathF.Max(0,MathF.Floor(gameTime/60f))):null;
+            var fx=ValveFrontExact.Compute(S,b,O,r,p0=>ValveFrontExact.Nearest(store,p0) is{} nn?ValveFrontExact.Facing(lanePaths[nn.Lane],nn.Path,nn.Index,team):null,
+                p=>new Vector3(p.X,p.Y,path[Nearest(path,p)].Z));
+            LastFrontNote=fx.Note;
+            return fx.Front;
+        }
         return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p),p=>new Vector3(p.X,p.Y,path[Nearest(path,p)].Z)).Front;
     }
     // DEFEND_BASE (n6, GAP 11): threats = enemy HERO pawns (n8 18:07 decode) alive and < 2000 u 2-D of our base,
@@ -102,7 +117,7 @@ public sealed class ValveReplayHost
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
         uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null,IReadOnlyDictionary<int,Vector3>? basePoints=null,Vector3? capturedStand=null,
-        ValveSafeSpotWorld? spot=null,Func<Vector3,bool>? reachable=null)
+        ValveSafeSpotWorld? spot=null,Func<Vector3,bool>? reachable=null,IReadOnlyDictionary<(int Team,int Lane),Vector3?>? heldFronts=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;
@@ -115,7 +130,10 @@ public sealed class ValveReplayHost
         string note="Hosted";
         if((lane is not{} l0||!lanes.ContainsKey(l0))&&pawn is{} pp&&LaneOf(pp) is{} nl){lane=nl;note="Hosted:LaneFromPosition";}
         if(lane is not{} l||!lanes.ContainsKey(l)||pawn is not{} p||b is null)return new(null,null,null,null,defend,"NoLaneOrPawn");
-        var own=Front(s,t,l,gameTime,basePoints);var foe=Front(s,enemy,l,gameTime,basePoints);
+        // n8 20:19 PHASE: the Director writes the front at tick % 100 == 1 and holds it; live passes the held table (a missing
+        // entry = not yet written / not observed -> Unknown). Offline (no table) the front is computed at the row (INTERPRETED).
+        Vector3? HeldOr(int team)=>heldFronts is null?Front(s,team,l,gameTime,basePoints):heldFronts.TryGetValue((team,l),out var hf)?hf:null;
+        var own=HeldOr(t);var foe=HeldOr(enemy);
         var path=Path(l,t);int i=Nearest(path,p);
         var facts=new ValveLaneFacts(p,b.Value,path[i],i>0?path[i-1]:path[i],own,foe,null,BaseOf(enemy));
         // n8 19:51: the EXACT SafeSpot tests when the host has the unit world (front / base / lane structures from here);

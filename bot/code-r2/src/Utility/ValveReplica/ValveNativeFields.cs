@@ -35,7 +35,8 @@ public static class ValveNativeOffsets
     // Rule 02 gate 0x841270 bot fields (n8 18:14).
     // Read-order probe (n8 19:18): CCitadelGameRules fields written in the post-entity-think slot.
     public const int GameRulesTimeLastSpawnCrates=0x32c,GameRulesNotifiedNextCrateSpawn=0x364,GameRulesCheckIdleTimerTimestamp=0x15f4,GameRulesCheckIdleTimerDuration=0x15f0;   // m_CheckIdleTimer.m_timestamp (n8 19:24)
-    public const int BotOrbTarget=0x4af8;   // n8 19:51: the orb-target handle (SafeSpot's push-past-front k = 10 if it resolves)
+    public const int BotOrbTarget=0x4af8;
+    public const int StructureTypeByte=0x2f1;   // n8 20:19: raw entity byte (not schema); S / E membership iff 1 or 2   // n8 19:51: the orb-target handle (SafeSpot's push-past-front k = 10 if it resolves)
     public const int ZipNodeDisabledForPlayers=0x946;   // node byte (lane gate, n8 18:47)
     public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
     // n8 18:33 (A): enemy RETENTION between re-picks: the re-pick deadline brain +0x1564 (GameTime float, set to now + 0.2 s)

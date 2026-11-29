@@ -49,8 +49,57 @@ public static class ValveDirectorFront
         return new(dropToGround is null?f:dropToGround(f),p0,r,blend);
     }
 }
+// FRONT EXACT (n8 20:13 re-decode, 0x84d880): r = minutes / 8 UNCLAMPED in P0 = S - d x 5 x r; flow node = GetNearest(P0,
+// team T) over the WHOLE lane store (all lanes, all paths; 3-D); f = GetFacing(node) for team T; dot3D(f, d) > 0 (strict)
+// -> front = (1 - r') P0 + r' O with r' = min(r, 1) (straight line); else P0; then z + 128 and the ground drop.
+// GetFacing (0x8a6590, n8 20:19 DECODED): neighbour - node, team 2 toward index + 1, else index - 1 = the opposite of
+// Next. An end node with no such neighbour: not decoded -> Unknown. The reading enum stays for the tests of the guard.
+public enum ValveFacingReading : byte { Unknown, TowardNext, TowardPrev }
+public readonly record struct ValveStoreNode(int Lane,int Path,int Index,Vector3 Position);
+public static class ValveFrontExact
+{
+    // minutes = floor((now - m_flGameStartTime + dev fake time) / 60) once m_eGameState >= 6, else 0 (0xa1f910).
+    public static float? Minutes(int? gameState,float now,float? gameStartTime,float devFakeTime=0)
+    {
+        if(gameState is not int gs)return null;
+        if(gs<6)return 0;
+        if(gameStartTime is not float st)return null;
+        return MathF.Max(0,MathF.Floor((now-st+devFakeTime)/60f));   // max(0, floorf(...)) (n8 20:19)
+    }
+    public static float R(float minutes)=>minutes/ValveDirectorFront.C1LaningEndMinutes;   // unclamped
+    // store: every node of every lane path, each path in AUTHORED index order. Next(i) per team (ValveLanePathResampler.Next).
+    public static Vector3? Facing(IReadOnlyList<Vector3[]> paths,int path,int index,int team,ValveFacingReading reading=ValveFacingReading.TowardPrev)
+    {
+        if(reading==ValveFacingReading.Unknown)return null;
+        var n=paths[path];int k=reading==ValveFacingReading.TowardPrev?(team==2?index+1:index-1):ValveLanePathResampler.Next(index,team);
+        if(k<0||k>=n.Length)return null;
+        return n[k]-n[index];   // TowardPrev = n8 20:19: Facing(T) = -Next direction (neighbour - node)
+    }
+    // Front phase (n8 20:19): Director slot 1 -> recomputed when tick % interval == 1, held for the next interval ticks.
+    public static bool IsFrontTick(int tick,int interval)=>interval>0&&tick%interval==1;
+    public static ValveStoreNode? Nearest(IEnumerable<ValveStoreNode> store,Vector3 p)
+    {
+        ValveStoreNode? b=null;float bd=float.MaxValue;
+        foreach(var n in store){float d=Vector3.DistanceSquared(n.Position,p);if(d<bd){bd=d;b=n;}}   // strict: the first wins ties (store order INTERPRETED)
+        return b;
+    }
+    public readonly record struct Result(Vector3? Front,Vector3 P0,float R,bool? Blended,string Note);
+    public static Result Compute(Vector3? s,Vector3 basePoint,Vector3 o,float? r,Func<Vector3,Vector3?> facingAt,Func<Vector3,Vector3>? drop)
+    {
+        var S=s??basePoint;var dv=o-S;var d=dv.LengthSquared()>0?Vector3.Normalize(dv):Vector3.Zero;
+        if(r is not float rv)return new(null,S,float.NaN,null,"ClockUnread");
+        var p0=S-d*ValveDirectorFront.C2PullbackUnits*rv;float rr=MathF.Min(rv,1f);
+        bool? blend;
+        if(rr==0f||d==Vector3.Zero)blend=false;                       // the blend cannot move the point
+        else{var f=facingAt(p0);blend=f is{} fv?Vector3.Dot(fv,d)>0:null;}
+        if(blend is null)return new(null,p0,rv,null,"FacingUndecoded");
+        var front=blend==true?(1-rr)*p0+rr*o:p0;
+        front=new Vector3(front.X,front.Y,front.Z+ValveDirectorFront.FrontGroundProbeRaise);
+        return new(drop is null?front:drop(front),p0,rv,blend,"Exact");
+    }
+}
 // Spec 12 S and O from structures and the team's lane path (nodes ordered from the team's own base toward the enemy).
-public readonly record struct ValveLaneTower(int Team,int Lane,string Role,bool Alive,Vector3 Position);
+public readonly record struct ValveLaneTower(int Team,int Lane,string Role,bool Alive,Vector3 Position,bool? Member=null);   // Member: raw +0x2f1 in {1, 2} when read (n8 20:19)
 public static class ValveFrontPoints
 {
     public const float GuardianSightRangePlayers=1338.58f,WalkerSightRangePlayers=944f,BaseGuardianSightRangePlayers=1100f;
@@ -62,7 +111,7 @@ public static class ValveFrontPoints
         // STRICTLY greater (best starts at 0): ties keep the earlier list entry, and a structure at distance 0 is never chosen.
         // The caller must pass the towers in Valve's structure-registration order (not exposed at runtime: INTERPRETED order).
         ValveLaneTower? best=null;float bd=0;
-        foreach(var x in towers){if(x.Team!=team||x.Lane!=lane||!x.Alive||!LaneTower(x.Role))continue;float d=Vector3.DistanceSquared(x.Position,teamBase);if(d>bd){bd=d;best=x;}}
+        foreach(var x in towers){if(x.Team!=team||x.Lane!=lane||!x.Alive||!(x.Member??LaneTower(x.Role)))continue;float d=Vector3.DistanceSquared(x.Position,teamBase);if(d>bd){bd=d;best=x;}}
         return best;
     }
     public static Vector3? S(IEnumerable<ValveLaneTower> towers,int team,int lane,Vector3 ownBase)=>Outermost(towers,team,lane,ownBase)?.Position;
