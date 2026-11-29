@@ -12,6 +12,8 @@ public static class ValveLaneData
     // MULTIPLIES by 39.3701 (spec 3 LaneFront). The two differ in the last float digit; each site uses its own operation.
     public const float InchesPerMetreDivisor=.0254f;
     public static float SafeSpotMetres(float metres)=>metres/InchesPerMetreDivisor;
+    // n2 19:59 audit: every site whose cited decode DIVIDES by 0.0254 (0x3d75e0, the teamsense range, SafeSpot) uses this.
+    public static float MetresDivided(float metres)=>metres/InchesPerMetreDivisor;
     public const float SafeSpotTargetRadius=6/.0254f,SafeSpotSafetyRadius=7/.0254f;   // 236.22 u / 275.59 u
     public const int SafeSpotSamplesMin=1,SafeSpotSamplesMax=3;
     public const float FallbackPathMin=250,FallbackPathMax=750;         // the fallback walker's window (0x8a9da0)

@@ -85,7 +85,7 @@ public readonly record struct ValveZipTaskResult(ValveTaskStatus Status,int? Fai
 public static class ValveZiplineTaskStatus
 {
     public const int FailNoNode=1,FailZiplineUnusable=30;
-    public static float RideAttackRange=>30*ValveLaneData.MetresToUnits;   // 30 x the unit scale of 0x1803d75e0, read as metres
+    public static float RideAttackRange=>ValveLaneData.MetresDivided(30);   // 0x856a0a -> 0x3d75e0 = x / 0.0254 (n8 19:43; n2 19:59 audit)
     // WAIT_FOR_MOVEMENT_TO_USE_ZIPLINE (0x8566a0), per run tick. canBoard = 0x3bf8b0(pawn,node) (read: mount distance + LOS).
     // follower = the standard wait-for-movement body's status (complete on path arrival, fail on path failure).
     public static ValveZipTaskResult WaitToUse(ref ReplicaCommand cmd,bool riding,Vector3? node,Vector3 eye,bool hasAbility,bool abilityReady,bool canBoard,ValveTaskStatus follower)

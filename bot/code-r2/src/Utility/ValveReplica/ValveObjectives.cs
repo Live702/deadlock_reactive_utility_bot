@@ -8,7 +8,7 @@ public static class ValveObjectiveData
     public const float AttackLeashPastFront=1200;    // brain +0xcb8
     public const float DefendBaseRadius=ValveDefendBase.Radius; // brain +0xcbc, 2-D to our base point (one constant)
     public const float ZiplineFromBaseEnemyMetres=30;  // 30 x the unit scale of 0x1803d75e0, read as metres (inference)
-    public static float ZiplineFromBaseEnemyUnits=>ZiplineFromBaseEnemyMetres*ValveLaneData.MetresToUnits;   // ~1181 u
+    public static float ZiplineFromBaseEnemyUnits=>ValveLaneData.MetresDivided(ZiplineFromBaseEnemyMetres);   // 1181.10 u: 0x3d75e0 = x / 0.0254 (n8 19:43; n2 19:59 audit)
 }
 public readonly record struct ValveUnit(ulong Id,Vector3 Position,bool Alive);
 public readonly record struct ValveClaim(bool Claims,Vector3? Target,ulong? Subject,string Reason)

@@ -148,7 +148,7 @@ public sealed class ValveLaneAssigner
 public static class ValveLaneFlags
 {
     public const float TeamsensePushedRangeMetres=20;
-    public static float TeamsensePushedRange=>TeamsensePushedRangeMetres*ValveDifficulty.MetresToUnits;   // 787.4 u
+    public static float TeamsensePushedRange=>ValveLaneData.MetresDivided(TeamsensePushedRangeMetres);   // 787.4 u: Valve divides by 0.0254 (N-22, n8 17:21; n2 19:59 audit)
     public static bool? F(Vector3? enemyFront,IEnumerable<Vector3> ourUnits)
     {
         if(enemyFront is not{} e)return null;
