@@ -528,7 +528,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         float? ExactOr(float? fair,float? exact)=>mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?exact:fair;
         // The shadow (and its host) runs only for rows that are written: every re-selection emits (it changes the key).
         // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
-        ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;string? readOrderSource=null,readOrderLists=null;
+        ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;string? readOrderSource=null,readOrderLists=null;bool respawnFrameLogged=false;
         if(ValveReplicaFlag.Enabled)
         {
             var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
@@ -545,12 +545,17 @@ public sealed class NativeBrainObserver : N5PluginBase
             var cn=cu.Native with{PendingAbility=native.PendingAbility,Reevaluate=native.Reevaluate,LastAbilityTime=native.LastAbilityTime};
             var homeDistUsed=ExactOr(Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,Home(pawn.TeamNum)),
                 mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,exactHome):null);
-            var zfind=ZipFinding(pawn,native,cu.Position);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(cu.ZipUsable,zfind);
-            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(cu.Alive,cu.Health,cu.MaxHealth,cu.GameState,   // rule 03 EXACT (schema m_eGameState), class C
-                cu.InFountain,cu.UsingZipline,cu.HoldingIdol,
+            // n6 156 audit (19e): the life / health / modifier / zipline-usable state the think used is ROW t (agrees with Valve:
+            // HP thresholds 14 / 14, zip usable 5 / 5, alive 5 / 7, riding 26 / 29), EXCEPT on a respawn frame (dead at t-1, alive
+            // at t: Valve still picked IDLE, 2 / 2), where the respawn lands AFTER the think and the whole t-1 state applies.
+            bool respawnFrame=cPrevious is{Alive:false}&&cNow is{Alive:true}&&ReferenceEquals(cu,cPrevious);
+            var cl=respawnFrame?cu:cNow!;respawnFrameLogged=respawnFrame;
+            var zfind=ZipFinding(pawn,native,cu.Position);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(cl.ZipUsable,zfind);
+            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(cl.Alive,cl.Health,cl.MaxHealth,cu.GameState,   // rule 03 EXACT (schema m_eGameState), class C
+                cl.InFountain,cl.UsingZipline,cl.HoldingIdol,
                 homeDistUsed,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),InFriendlyBase=cu.InFriendlyBase,ZipFromBaseNodeFound=zf.NodeFound,ZipFromBaseEnemyClear=Bot.Utility.ValveReplica.ValveZipFromBase.EnemyClear(e is{IsValid:true},e is{IsValid:true,IsAlive:true},e?.Position,cu.Position),
+                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cl.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),InFriendlyBase=cl.InFriendlyBase,ZipFromBaseNodeFound=zf.NodeFound,ZipFromBaseEnemyClear=Bot.Utility.ValveReplica.ValveZipFromBase.EnemyClear(e is{IsValid:true},e is{IsValid:true,IsAlive:true},e?.Position,cu.Position),
                     ZipFromBaseProjects=zfind.Node is{} zbn?NavProjection.Projects(new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z),pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance):null,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
@@ -609,7 +614,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
             replicaFacts=reselect?shadow?.StrictFacts:null,idolMap=reselect&&_idolMap is{} im?new{im.Reason,entry=im.Entry(handle),broken=_idolMapBroken}:null,
             // READ ORDER (n2 19:06): which frame each class came from, and the class-C values USED beside the CURRENT raw ones.
-            readOrder=reselect&&shadow is not null?new{classBC=readOrderSource,lists=readOrderLists,classA="t",used=cPrevious is not null&&readOrderSource=="t-1"?CView(cPrevious):null,current=cNow is null?null:CView(cNow)}:null,
+            readOrder=reselect&&shadow is not null?new{classBC=readOrderSource,lifeState=respawnFrameLogged?"t-1:respawn":"t",lists=readOrderLists,classA="t",used=cPrevious is not null&&readOrderSource=="t-1"?CView(cPrevious):null,current=cNow is null?null:CView(cNow)}:null,
             // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.
             zipAttachState=zx.AttachState,zipDamagedTime=zx.DamagedTime,zipCooldownEnd=zx.CooldownEnd,zipUsable=zx.Usable,
             inFountain=zx.InFountain,usingZipline=zx.UsingZipline,holdingIdol=zx.HoldingIdol,

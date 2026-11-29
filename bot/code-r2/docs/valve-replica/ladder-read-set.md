@@ -37,10 +37,12 @@ A = computed inside the think before SelectSchedule (row t); B = written by Sele
   enemy (ChooseEnemy before SelectSchedule); G1 +0x1714 in captured-stand mode (written during SelectSchedule before the
   arrival test).
 - A (row t), n9 156 / n2 20:04: reevaluate +0x1898 and last-ability time +0x1880.
+- A (row t), n6 156 audit: alive, health / max health, the modifier states, zipline usable. EXCEPTION: on a respawn frame
+  (dead at t-1, alive at t) the respawn lands after the think, so the whole t-1 life state applies (readOrder.lifeState).
 - PROVISIONAL A (row t): pending ability +0x1890 (n9 154: row t reproduces Valve 44 / 44; n8 to re-read its writer).
 - B (row t-1): the retreat latch +0x1720.
-- C (row t-1): gate 0x841270's bot fields and takeover, game state, alive, health, position, modifier states,
-  the unit census, zipline usable, structures, idols, flag F.
+- C (row t-1): gate 0x841270's bot fields and takeover, game state, position,
+  the unit census, structures, idols, flag F.
 - D: ConVars, home / base points, zipline-node map data, lane polylines.
 LIVE SHADOW: B / C come from a one-frame buffer per bot (row readOrder.classBC = "t-1", or "noPrevFrame:t" when the previous
 tick was not captured); A comes from the current frame. readOrder.used and readOrder.current carry both values.
