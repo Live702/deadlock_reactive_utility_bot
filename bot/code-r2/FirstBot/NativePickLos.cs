@@ -62,18 +62,13 @@ internal static class NativePickLos
         var cls=GameEntities.FromHandle(cand.EntityHandle)?.GetType().Name??"Unresolved";
         if(cand.As<CCitadelPlayerPawn>() is{} hero)
         {
-            var m=hero.ModifierProp;if(m is null)return (null,"HeroNoModifiers");
-            return (ValvePickLos.HeroAim(hero.Position,hero.EyePosition,m.HasModifierState(EModifierState.ShrunkCharacter),m.HasModifierState(EModifierState.Sliding)),"Hero");
+            // n8 18:38 / n6 1451bbb: modifier states are Enabled OR EnabledPredicted (the shared OR-mask read).
+            if(NativeObserveExtras.ModState(hero,EModifierState.ShrunkCharacter) is not{} shrunk||NativeObserveExtras.ModState(hero,EModifierState.Sliding) is not{} sliding)return (null,"HeroModifiersUnread");
+            return (ValvePickLos.HeroAim(hero.Position,hero.EyePosition,shrunk,sliding),"Hero");
         }
-        if(CaiNpcFamily.Contains(cls))
-        {
-            // attach_hitloc, else ability_apply, cached as the index byte +0x16b4: != 0 -> that attachment's world position (not hostable).
-            if(Marshal.ReadByte(cand.Handle,NpcAimAttachment)!=0)return (null,"NpcAttachment:"+cls);
-            var vo=SchemaObject.At<Schema.CBaseModelEntity>(cand.Handle).m_vecViewOffset;
-            var eye=cand.Position+new Vector3(vo.m_vecX,vo.m_vecY,vo.m_vecZ);
-            var col=cand.Collision;var centre=col is null?cand.Position:Centre(cand,col);
-            return (ValvePickLos.OtherNpcAim(centre,cand.Position,eye),"NpcDefault:"+cls);
-        }
+        // n2 18:53: n8's 18:27 (generic CAI default) and 18:33 (attach_hitloc BY NAME first, then ability_apply = +0x16b4, then
+        // the body point) conflict for this family. Until n8 reconciles them, the family is Unknown, fail-closed (not a default).
+        if(CaiNpcFamily.Contains(cls))return (null,"NeedsAttachment:attach_hitloc");
         if(cls=="CNPC_Boss_Tier2")return (null,"WalkerAttachHitlocPlus12");   // attach_hitloc (+ (0,0,12) after a blocked probe): not hostable
         if(cls=="CNPC_Boss_Tier3")return (null,"Tier3AttachmentLoop");         // not fully decoded
         if(CentreClasses.Contains(cls)){var c=cand.Collision;return (c is null?cand.Position:Centre(cand,c),"WorldSpaceCenter:"+cls);}

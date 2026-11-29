@@ -44,11 +44,12 @@ public class ValvePickLosTests
   Assert.Contains("brain.EntityHandle,skipOwner?null:pawn.EntityHandle",s);Assert.Contains("((int)bc.SolidFlags&0x4)!=0",s);
   Assert.Contains("new CTraceFilter(false)",s);Assert.DoesNotContain("EntityIndex",s);
   // Gap 7: structures / NPCs get the CAI default aim point through m_vecViewOffset; attachment NPCs stay Unknown.
-  Assert.Contains("m_vecViewOffset",s);
+  Assert.Contains("if(CaiNpcFamily.Contains(cls))return (null,\"NeedsAttachment:attach_hitloc\");",s);   // n2 18:53: Unknown until n8 reconciles 18:27 / 18:33
+  Assert.DoesNotContain("m_vecViewOffset",s);
   // n2 18:38 / n8 18:33: n8's class table EXACTLY, by the most-derived schema class; anything else is Unknown.
   Assert.Contains("GameEntities.FromHandle(cand.EntityHandle)?.GetType().Name",s);
   foreach(var c in new[]{"CNPC_Trooper","CNPC_TrooperNeutral","CNPC_TrooperBoss","CNPC_BarrackBoss","CNPC_MidBoss","CNPC_Boss_Tier3Core","CNPC_BaseDefenseSentry","CNPC_ShieldedSentry","CNPC_Boss_Tier2","CNPC_Boss_Tier3"})Assert.Contains("\""+c+"\"",s);
-  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"NpcAttachment:\"+cls",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
+  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
   Assert.DoesNotContain("Marshal.Write",s);Assert.Equal(0x1041UL,ValvePickLos.InteractsWith);Assert.Equal(3,ValvePickLos.CollisionGroup);
  }
 }
