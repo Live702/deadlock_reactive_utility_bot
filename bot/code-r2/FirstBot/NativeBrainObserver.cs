@@ -252,7 +252,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             native.Skipped is null&&native.LastLaneChangeTime is not null?new("lastLaneChangeTime",native.LastLaneChangeTime,N,null,"m_pBot +0x4988 (GameTime)"):new("lastLaneChangeTime",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             new("lane",brainLane??(pawn.Controller is{} c?(int)c.AssignedLane:null),N,null,brainLane is not null?"brain lane":"controller AssignedLane"),
             new("gameClock",GameRules.GameClock,N),
-            new("inFriendlyBase",mods?.HasModifierState(EModifierState.InFriendlyBase),N,null,"modifier state InFriendlyBase (54), rule 12"),
+            new("inFriendlyBase",NativeObserveExtras.ModState(pawn,EModifierState.InFriendlyBase),N,null,"modifier state InFriendlyBase (54), rule 12"),
             ZipNodes() is{} zn?new("ziplineNodes",zn.Count,N,null,"zipline node table (n6 D1 cache), rule 12 finder"):new("ziplineNodes",null,S,null,"zipline node table not read"),
             new("structureEntities",_hostStructures.Count,N,null,"WorldSnapshot categories via the API"),
             new("structures",_hostStructures.Count,D,["structureEntities"],"role = our NativeTargetFacts classifier"),
@@ -485,12 +485,12 @@ public sealed class NativeBrainObserver : N5PluginBase
                 NativeObserveExtras.ModState(pawn,EModifierState.InFountain),NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured),
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=NativeObserveExtras.ModState(pawn,EModifierState.Obscured),
                  EnemyMemory=memEntries,PickLos=pickLos};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),   // the working lane m_pBot+0x4990 first
                     pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
-                    ZiplineNodes=ZipNodes(),InFriendlyBase=mods?.HasModifierState(EModifierState.InFriendlyBase),NavProjects=p=>NavProjects(p,pawn)};   // rule 12 on n6's ONE finder / projection   // rule 12 (n4)
+                    ZiplineNodes=ZipNodes(),InFriendlyBase=NativeObserveExtras.ModState(pawn,EModifierState.InFriendlyBase),NavProjects=p=>NavProjects(p,pawn)};   // rule 12 on n6's ONE finder / projection   // rule 12 (n4)
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,obs,host,rng,hin with{CapturedStand=standNow},out hosted);
@@ -519,7 +519,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             enemyMemory=reselect?native.EnemyMemory?.Select(m=>{var r=memEntries?.FirstOrDefault(x=>x.Handle==m.Handle);
                 int? rank=memEntries is{} me&&r is{Position:{} rp}?me.Where(x=>x.Position is not null).Select((x,i)=>(x,i)).OrderBy(z=>System.Numerics.Vector3.DistanceSquared(z.x.Position!.Value,pawn.EyePosition)).ThenBy(z=>z.i).Select(z=>z.x.Handle).ToList().IndexOf(m.Handle):null;
                 return new{handle=m.Handle,rank,lastSeen=m.LastSeen,resolved=r is{Handle:not 0},laneStructure=r?.LaneStructure,structureState=r?.StructureState,
-                    valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(rv,pawn.TeamNum,pawn.ModifierProp?.HasModifierState(EModifierState.Obscured)):null,
+                    valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(rv,pawn.TeamNum,NativeObserveExtras.ModState(pawn,EModifierState.Obscured)):null,
                     los=r is{Handle:not 0}?pickLos?.Invoke(m.Handle):null,
                     trace=losStore.TryGetValue(m.Handle,out var td)?new{aim=td.Aim,fraction=td.Fraction,startSolid=td.StartSolid,hit=td.HitHandle,hitClass=td.HitClass,hitIsSelf=td.HitHandle is{} hh?hh==pawn.EntityHandle:(bool?)null,hitToCentre=td.HitDistanceToCentre,boundingRadius=td.BoundingRadius,why=td.Why}:null};}).ToArray():null,
             seenGrace=native.SeenGrace,pickRange=native.PickRange,
