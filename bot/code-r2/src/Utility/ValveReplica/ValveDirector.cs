@@ -152,8 +152,20 @@ public static class ValveLaneFlags
     public static bool? F(Vector3? enemyFront,IEnumerable<Vector3> ourUnits)
     {
         if(enemyFront is not{} e)return null;
-        foreach(var u in ourUnits){float dx=u.X-e.X,dy=u.Y-e.Y,dz=u.Z-e.Z;if(MathF.Sqrt(dx*dx+dy*dy+dz*dz)<=TeamsensePushedRange)return true;}   // 3-D (inference)
+        // N-22 CORRECTED (n8 18:47): the unit query system's per-unit distance is 2-D (dx^2 + dy^2), strict < 787 u.
+        foreach(var u in ourUnits){float dx=u.X-e.X,dy=u.Y-e.Y;if(MathF.Sqrt(dx*dx+dy*dy)<TeamsensePushedRange)return true;}
         return false;
+    }
+    // Type mask 0xc (n8 14:56; bits 0x4 / 0x8 UNNAMED): whether it counts troopers is not decoded. F is decided only when
+    // the heroes-only and heroes+troopers readings AGREE; otherwise Unknown (no guess). troopers null = not hosted -> Unknown
+    // unless the heroes-only reading is already true (a hero alone satisfies both readings).
+    public static bool? FExact(Vector3? enemyFront,IEnumerable<Vector3> ourHeroes,IEnumerable<Vector3>? ourTroopers)
+    {
+        var h=F(enemyFront,ourHeroes);
+        if(h is null)return null;
+        if(h==true)return true;
+        if(ourTroopers is null)return null;
+        return F(enemyFront,ourHeroes.Concat(ourTroopers))==false?false:null;
     }
     // enemyLaneMapCount: null when the host cannot supply the Director map; then D is Unknown when a == 0.
     public static bool? DefendLane(bool? f,int allyHeroesInLane,int enemyHeroesInLane,int? enemyLaneMapCount)
