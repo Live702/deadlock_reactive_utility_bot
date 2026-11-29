@@ -19,7 +19,7 @@ internal static class NativeFieldReader
             allowed=ValveNativeOffsets.AllowedServerVersions,scope="steam.inf lookup for the native-field version guard; no default version"});}
         if(Refusal is not null)return new(){ServerVersion=Version,Skipped=Refusal+"; tried: "+string.Join(" | ",VersionProbe.Tried)};
         var errors=new List<string>();
-        uint? conditions=null;System.Numerics.Vector3? target=null;int? pending=null;bool? reeval=null;float? lastAbility=null;ulong? held=null,pressed=null;
+        System.Numerics.Vector3? target=null;int? pending=null;bool? reeval=null;float? lastAbility=null;ulong? held=null,pressed=null;
         try
         {
             var brain=pawn.BotBrain;
@@ -30,11 +30,10 @@ internal static class NativeFieldReader
                 reeval=Marshal.ReadByte(b,ValveNativeOffsets.Reevaluate)!=0;
                 lastAbility=F(b,ValveNativeOffsets.LastAbilityTime);
                 held=(ulong)Marshal.ReadInt64(b,ValveNativeOffsets.HeldMask);
-                conditions=(uint)Marshal.ReadInt32(b,ValveNativeOffsets.BrainConditions);
                 pressed=(ulong)Marshal.ReadInt64(b,ValveNativeOffsets.PressedMask);
             }
             else errors.Add("NoBrain");
-        }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;conditions=null;}
+        }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;}
         int? laneObjective=null;float? lastLaneChange=null;int? workingLane=null,assignedLane=null;float? recentDamage=null,nextRoll=null;bool? unseenA=null,unseenB=null;
         // n8 17:28: the "C+0x..." lane fields live on the CCitadelPlayerBot object at pawn.m_pBot (schema 0x1f00), NOT on the
         // controller (run 150 read garbage there). Reached through the existing schema field; read-only.
@@ -50,6 +49,14 @@ internal static class NativeFieldReader
             }
             else errors.Add("NoPlayerBot");
         }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;workingLane=null;assignedLane=null;recentDamage=null;nextRoll=null;unseenA=null;unseenB=null;}
+        // n7: the condition bitset by its SCHEMA field (CAI_BaseNPC.m_Conditions); the embedded struct's own address, read-only.
+        uint[]? conditions=null;
+        try
+        {
+            if(pawn.BotBrain is{IsValid:true} br&&br.Schema is Schema.CAI_BaseNPC npc&&npc.m_Conditions.Handle is var cb&&cb!=IntPtr.Zero)
+            {var w=new uint[ValveNativeOffsets.ConditionWords];for(int i=0;i<w.Length;i++)w[i]=(uint)Marshal.ReadInt32(cb,4*i);conditions=w;}
+            else errors.Add("NoConditions");
+        }catch(Exception e){errors.Add("Conditions:"+e.GetType().Name);conditions=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -59,7 +66,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING

@@ -5,15 +5,15 @@ public class ValveBotFieldsTests
 {
  [Fact] public void OffsetsAndTagsArePinned()
  {
-  Assert.Equal((0x4990,0x4994,0x4a98,0x4a9c,0x4aa0,0x4aa1,0xc58),(ValveNativeOffsets.BotWorkingLane,ValveNativeOffsets.BotAssignedLane,ValveNativeOffsets.BotRecentDamage,
-   ValveNativeOffsets.BotNextRoll,ValveNativeOffsets.BotUnseenA,ValveNativeOffsets.BotUnseenB,ValveNativeOffsets.BrainConditions));
-  Assert.Equal(0x20u,ValveNativeOffsets.SeeEnemyBit);
-  Assert.Equal("offset:m_pBot+0x4990",ValveNativeFields.Sources["workingLane"]);Assert.Equal("offset:brain+0xc58",ValveNativeFields.Sources["conditions"]);
+  Assert.Equal((0x4990,0x4994,0x4a98,0x4a9c,0x4aa0,0x4aa1),(ValveNativeOffsets.BotWorkingLane,ValveNativeOffsets.BotAssignedLane,ValveNativeOffsets.BotRecentDamage,
+   ValveNativeOffsets.BotNextRoll,ValveNativeOffsets.BotUnseenA,ValveNativeOffsets.BotUnseenB));
+  Assert.Equal(5,ValveNativeOffsets.CondSeeEnemyBit);
+  Assert.Equal("offset:m_pBot+0x4990",ValveNativeFields.Sources["workingLane"]);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);
  }
  [Fact] public void SeeEnemyIsBit5OfTheConditionsWord()
  {
-  Assert.True(new ValveNativeFields{Conditions=0x20}.SeeEnemy);Assert.True(new ValveNativeFields{Conditions=0xffffffff}.SeeEnemy);
-  Assert.False(new ValveNativeFields{Conditions=0xffffffdf}.SeeEnemy);Assert.Null(new ValveNativeFields().SeeEnemy);
+  Assert.True(new ValveNativeFields{Conditions=[0x20u,0,0,0]}.SeeEnemy);Assert.True(new ValveNativeFields{Conditions=[0xffffffffu,0,0,0]}.SeeEnemy);
+  Assert.False(new ValveNativeFields{Conditions=[0xffffffdfu,0,0,0]}.SeeEnemy);Assert.Null(new ValveNativeFields().SeeEnemy);
  }
  [Fact] public void PlausibilityCoversTheNewFields()
  {
@@ -29,6 +29,6 @@ public class ValveBotFieldsTests
   var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
   var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(d!.FullName,"FirstBot","NativeFieldReader.cs")),@"//[^\n]*","");
   foreach(var f in new[]{"BotWorkingLane","BotAssignedLane","BotRecentDamage","BotNextRoll","BotUnseenA","BotUnseenB"})Assert.Contains("(bp,ValveNativeOffsets."+f+")",src);
-  Assert.Contains("(b,ValveNativeOffsets.BrainConditions)",src);
+  Assert.Contains("npc.m_Conditions.Handle",src);Assert.DoesNotContain("BrainConditions",src);   // n7's schema read, no raw +0xc58
  }
 }
