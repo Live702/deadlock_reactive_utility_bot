@@ -8,16 +8,23 @@ public class ValveEnemyPickTests
  static ValveUnitFact H(uint h,int team,float x)=>ValveUnits.Hero(h,team,1,new(x,0,0),500);
  [Fact]public void NearestLiveNonDormantEnemyWithinSightWins()
  {
-  var p=ValveEnemyPicker.Choose(default,2,[T(1,3,900),T(2,3,500,dormant:true),T(3,2,100),H(4,3,700),T(5,3,1700),T(6,3,300,hp:0)],ValveDifficulty.Medium);
-  Assert.Equal(4u,p.Handle);Assert.Equal(2,p.Candidates);Assert.Equal("NearestFirst;LosUnknown",p.Reason);   // 1 and 4 qualify; own team, dormant, dead, beyond 1600 excluded
+  var p=ValveEnemyPicker.Choose(default,2,[T(1,3,900),T(2,3,500,dormant:true),T(3,2,100),H(4,3,700),T(5,3,1700),T(6,3,300,hp:0)],ValveDifficulty.Medium,_=>false);
+  Assert.Equal(4u,p.Handle);Assert.Equal(2,p.Candidates);Assert.Equal("NearestFirst:NoneInLos",p.Reason);   // 1 and 4 qualify; own team, dormant, dead, beyond 1600 excluded
  }
  [Fact]public void AnInSightCandidateBeatsANearerOccludedOne()
   =>Assert.Equal(1u,ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium,h=>h==1).Handle);
+ [Fact]public void UnknownLosIsNeverDefaulted_BaselineNotEstablished()
+ {
+  var p=ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium);   // no LOS input at all
+  Assert.Null(p.Handle);Assert.False(p.BaselineEstablished);Assert.Equal(ValveEnemyPicker.NotEstablished,p.Reason);
+  Assert.Equal(4u,ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium,h=>h==4?true:null).Handle);   // the nearest is known in LOS: decidable
+  Assert.Null(ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium,h=>h==4?false:(bool?)null).Handle);   // nearest out of LOS, next unknown: undecidable
+ }
  [Fact]public void NoSensedEnemyGivesNone()=>Assert.Null(ValveEnemyPicker.Choose(default,2,[T(1,3,2000)],ValveDifficulty.Medium).Handle);
  [Fact]public void TheShadowCarriesThePick()
  {
   var o=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null){Units=[T(7,3,400)],Eye=Vector3.Zero,Team=2};
-  var s=ValveShadow.Think(ValveDifficulty.Medium,o);Assert.Equal(7u,s.ReplicaEnemy);Assert.DoesNotContain("PriorityUnknown",s.ReplicaEnemyReason);
+  var s=ValveShadow.Think(ValveDifficulty.Medium,o);Assert.Null(s.ReplicaEnemy);Assert.Equal(ValveEnemyPicker.NotEstablished,s.ReplicaEnemyReason);   // LOS not hosted: no silent pick
   Assert.Equal("EyeNotHosted",ValveShadow.Think(ValveDifficulty.Medium,o with{Eye=null}).ReplicaEnemyReason);
  }
 }
