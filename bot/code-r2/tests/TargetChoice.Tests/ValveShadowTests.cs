@@ -41,8 +41,9 @@ public class ValveShadowTests
   var r=T(O());Assert.Equal(ValveShadow.AssumptionTable.Count,r.Assumptions.Count);
   Assert.All(ValveShadow.AssumptionTable,a=>Assert.False(string.IsNullOrWhiteSpace(a.Why)));
  }
- [Fact] public void ReplicaEnemyIsNullWithAReasonWhilePriorityIsUnknown()
- {var r=T(O(enemy:true));Assert.Null(r.ReplicaEnemy);Assert.StartsWith("PriorityUnknown",r.ReplicaEnemyReason);}
+ // D2 (n7 17:4x): the replica now picks its own enemy (ValveEnemyPicker); without a hosted eye it says so instead of a stale reason.
+ [Fact] public void ReplicaEnemyIsNullWithAReasonWhenTheEyeIsNotHosted()
+ {var r=T(O(enemy:true));Assert.Null(r.ReplicaEnemy);Assert.Equal("EyeNotHosted",r.ReplicaEnemyReason);}
  [Fact] public void NativeNamesMatchValvesStrings()
  {
   Assert.Equal("SCHED_BOT_PUSH_LANE",ValveSchedules.NativeName(T(O()).Assumed.Schedule));

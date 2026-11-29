@@ -23,6 +23,9 @@ public readonly record struct ValveShadowObservation(
     // for the RETREAT_ZIPLINE upgrade. Run 150: Valve chose RETREAT_ZIPLINE in 65 of 65 retreats with zipUsable true and
     // RETREAT_WALK in 46 of 46 with it false. null = not observed.
     public bool? ZiplineUsable{get;init;}
+    // D2: the bot's eye position, for the replica's own enemy pick (ValveEnemyPicker) over Units. null = not hosted.
+    public Vector3? Eye{get;init;}
+    public int? Team{get;init;}
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
     // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
@@ -69,8 +72,10 @@ public static class ValveShadow
         };
         if(host is not null){strict=host(strict);assumed=host(assumed);}
         var L=ValveScheduleLadder.Decoded();
+        // D2: the replica's own pick (nearest-first, n8 14:04), from the hosted units and the eye. The ATTACK row is dead on 6882.
+        var pick=o.Eye is{} eye&&o.Team is{} team&&o.Units.Count>0?ValveEnemyPicker.Choose(eye,team,o.Units,d):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":o.Units.Count==0?"UnitsNotHosted":"TeamNotHosted",0);
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
-            null,"PriorityUnknown: engage_last_hit_threshold / attack_enemies_inaccuracy_* not decoded; ATTACK row uses Valve's CAI enemy");
+            pick.Handle,pick.Reason);
     }
     static ValveAttackGateInput Gate(in ValveShadowObservation o,bool? npc,bool? phase)
         =>new(o.NativeEnemy,o.NativeEnemyAlive,o.NativeEnemyIsPlayer,npc,phase,true,o.NativeEnemyPosition??Vector3.Zero,o.OwnBase??Vector3.Zero,o.OwnBase is null?null:o.OwnFront);

@@ -78,3 +78,31 @@ public sealed class ValveEnemyChooser
     // Candidate cleanup: kept SeenGracePeriod after its last sensing refresh.
     public static bool Retained(double now,double lastSensed)=>now-lastSensed<=ValveBrainData.SeenGracePeriod;
 }
+
+// D2 (n2 17:33 defect list; n7): the replica's OWN enemy pick, wired into the comparison instead of a null with a stale reason.
+// REFERENCE 8.1 (n8 14:04): candidates come from senses memory; every live candidate's priority is 0 on 6882 (the dead
+// last-hit gate), so the order is priority descending (all 0, INT_MIN at exactly zero range) then distance^2 ascending; take
+// the first candidate in LOS within the weapon range R = 0.5 x (VData +0x58 + +0x5c), else the top one.
+// INTERPRETED inputs (each a host parameter): the sensed set = live, non-dormant enemy units within SightRange (players and
+// NPCs 1600 u, n8 14:47) of the eye; LOS-within-range is host-supplied (null = unknown -> false, so the top = nearest).
+public readonly record struct ValveEnemyPick(uint? Handle,string Reason,int Candidates);
+public static class ValveEnemyPicker
+{
+    public const float SightRange=1600;
+    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveUnitFact> units,ValveDifficulty d,Func<uint,bool?>? losWithinRange=null,float sightRange=SightRange)
+    {
+        var list=new List<ValveCandidate>();
+        foreach(var u in units)
+        {
+            if(u.Team==ourTeam||u.Team is not(2 or 3)||!ValveUnits.Alive(u)||u.Dormant)continue;
+            float d2=Vector3.DistanceSquared(u.Position,eye);if(d2>sightRange*sightRange)continue;
+            bool hero=u.Kind==ValveUnitKind.Hero;
+            var s=ValvePriority.Score(new(true,hero,hero,false,u.Health,d2,hero?ValveTargetClass.Player:ValveTargetClass.Trooper,false,false,false,false,false,false,false,null,false,false,false),d);
+            list.Add(new(u.Handle,d2,s is{} v?ValvePriority.Truncated(v):0,losWithinRange?.Invoke(u.Handle)==true));
+        }
+        if(list.Count==0)return new(null,"NoSensedEnemy",0);
+        var best=ValveEnemyChooser.Best(list);
+        bool anyLos=losWithinRange is not null;
+        return new(best,anyLos?"NearestFirst":"NearestFirst;LosUnknown",list.Count);
+    }
+}

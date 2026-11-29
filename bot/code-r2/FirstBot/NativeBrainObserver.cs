@@ -50,6 +50,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(t is not{IsValid:true}||!t.IsAlive||t.Health<=0)continue;
             list.Add(Bot.Utility.ValveReplica.ValveUnits.Trooper(t.EntityHandle,t.TeamNum,t.Lane,t.Position,t.Health,t.IsDormant));
         }
+        // D2 (n7): heroes are enemy candidates too (the existing pawn accessor; the per-bot pick skips its own handle by team).
+        foreach(var h in Entities.ByClass<CCitadelPlayerPawn>())
+            if(h is{IsValid:true,IsAlive:true}&&h.Health>0)list.Add(Bot.Utility.ValveReplica.ValveUnits.Hero(h.EntityHandle,h.TeamNum,null,h.Position,h.Health));
         _troopersTick=tick;_troopers=list;return list;
     }
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
@@ -110,7 +113,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
-                {Units=TroopersAt(tick),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable});   // RETREAT_ZIPLINE upgrade input (null when OFF)
+                {Units=TroopersAt(tick),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum});   // D2: the replica's own enemy pick   // RETREAT_ZIPLINE upgrade input (null when OFF)
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;

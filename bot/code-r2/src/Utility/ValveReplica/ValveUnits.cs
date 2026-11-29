@@ -14,6 +14,8 @@ public static class ValveUnits
     public static List<ValveEnemyUnit> EnemyUnits(IEnumerable<ValveUnitFact> units,int ourTeam)
         =>units.Where(u=>u.Team!=ourTeam&&u.Team is 2 or 3&&Alive(u)&&!u.Dormant).Select(u=>new ValveEnemyUnit(u.Position,true,u.SeenByTeam)).ToList();
     public static IEnumerable<ValveUnitFact> Troopers(IEnumerable<ValveUnitFact> units,int team)=>units.Where(u=>u.Kind==ValveUnitKind.Trooper&&u.Team==team);
+    public static ValveUnitFact Hero(uint handle,int team,int? lane,Vector3 position,float health)
+        =>new(handle,team,lane,position,health,ValveUnitKind.Hero,false,null);
     public static ValveUnitFact Trooper(uint handle,int team,int? lane,Vector3 position,float health,bool dormant)
         =>new(handle,team,lane,position,health,ValveUnitKind.Trooper,dormant,null);
 }
