@@ -42,6 +42,28 @@ public sealed class NativeBrainObserver : N5PluginBase
     private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
     // n8 17:57: the picker's validity gates, from the candidate's modifier states through the existing accessor (read-only).
     // null when the modifier component is absent (the gate is then Unknown in the replica, never a default).
+    // n8 18:02: the CAPTURED enemy memory (handle, lastSeen) resolved to picker entries, structures included (n9 18:11).
+    // Lane structure: type byte +0x2f1 in {1, 2}, state +0xc40 (entity-relative raw reads, read-only, version-guarded).
+    private static IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? ResolveMemory(ValveNativeFields native)
+    {
+        if(native.EnemyMemory is not{} raw||native.SeenGrace is not{} grace)return null;
+        return Bot.Utility.ValveReplica.ValveMemoryResolve.Entries(raw.Select(m=>(m.Handle,m.LastSeen)).ToList(),GlobalVars.CurTime,grace,h=>
+        {
+            var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true})return null;
+            bool hero=e.As<CCitadelPlayerPawn>() is not null;
+            byte type=System.Runtime.InteropServices.Marshal.ReadByte(e.Handle,0x2f1);bool lane=type is 1 or 2;
+            int? state=lane?System.Runtime.InteropServices.Marshal.ReadInt32(e.Handle,0xc40):null;
+            var npc=e.As<CAI_BaseNPC>();
+            return new Bot.Utility.ValveReplica.ValveMemoryEntry(h,e.TeamNum,e.Position,e.IsAlive,npc?.IsDormant??false,
+                hero?Bot.Utility.ValveReplica.ValveUnitKind.Hero:Bot.Utility.ValveReplica.ValveUnitKind.Trooper,CandidateStates(e)){LaneStructure=lane,StructureState=state};
+        });
+    }
+    private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors)
+    {
+        var c=NativePickLos.Build(pawn,native.PickRange,errors);if(c is null)return null;
+        return h=>{var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true})return null;
+            byte type=System.Runtime.InteropServices.Marshal.ReadByte(e.Handle,0x2f1);return NativePickLos.Test(c,e,type is 1 or 2);};
+    }
     private static Bot.Utility.ValveReplica.ValveCandidateStates? CandidateStates(CBaseEntity e)
     {
         var m=e.ModifierProp;if(m is null)return null;
@@ -282,6 +304,11 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         var native=NativeFieldReader.Read(pawn);
+        var pickLosErrors=new List<string>();
+        // n2 18:14: the LIVE enemy-memory read, resolved once per row and shared by the shadow and the log.
+        IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? memEntries=null;Func<uint,bool?>? pickLos=null;
+        try{memEntries=NativeFieldReader.Refusal is null?ResolveMemory(native):null;pickLos=PickLosFor(pawn,native,pickLosErrors);}
+        catch(Exception ex){pickLosErrors.Add("MemoryResolve:"+ex.GetType().Name);memEntries=null;pickLos=null;}
         // N5_VALVE_REPLICA_EXACT_INPUTS: Valve's own home and base (GameRules via its existing accessor) replace the substitutes.
         var mode=ValveReplicaFlag.Mode;var exactErrors=new List<string>();
         System.Numerics.Vector3? exactHome=null,exactBase=null;float? exactHomeDistance=null;
@@ -305,7 +332,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured)},   // D2: the replica's own enemy pick (n7)
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured),
+                 EnemyMemory=memEntries,PickLos=pickLos},   // D2: the replica's own enemy pick (n7)
    // RETREAT_ZIPLINE upgrade input (n7; null when OFF)
 host,rng,
                 new(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),   // n2 17:32: the working lane m_pBot+0x4990 first
@@ -324,7 +352,14 @@ host,rng,
                 errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,
             // n7: the full condition words on EVERY row (version-guarded via NativeFieldReader), so n9 can confirm the bits.
             conditions=native.Conditions,seeEnemy=native.SeeEnemy,haveEnemyLos=native.HaveEnemyLos,enemyOccluded=native.EnemyOccluded,
-            enemyMemory=reselect?native.EnemyMemory?.Select(m=>new{handle=m.Handle,lastSeen=m.LastSeen}).ToArray():null,enemyMemoryCount=native.EnemyMemory?.Count,
+            pickLos=reselect?new{enabled=NativePickLos.Enabled,errors=pickLosErrors,source=NativePickLos.Source}:null,
+            // n2 18:14 condition 4: Valve's current enemy must be in the raw list (null when either is absent).
+            enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm?rm.Any(m=>m.Handle==ce):(bool?)null,enemyMemoryCount=native.EnemyMemory?.Count,
+            // Condition 6: the raw list, logged with the replica's filters per entry (gate result and LOS) at re-selection rows.
+            enemyMemory=reselect?native.EnemyMemory?.Select(m=>{var r=memEntries?.FirstOrDefault(x=>x.Handle==m.Handle);
+                return new{handle=m.Handle,lastSeen=m.LastSeen,resolved=r is{Handle:not 0},laneStructure=r?.LaneStructure,structureState=r?.StructureState,
+                    valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(rv,pawn.TeamNum,pawn.ModifierProp?.HasModifierState(EModifierState.Obscured)):null,
+                    los=r is{Handle:not 0}?pickLos?.Invoke(m.Handle):null};}).ToArray():null,
             seenGrace=native.SeenGrace,pickRange=native.PickRange,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
                 native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.LaneObjective,native.LastLaneChangeTime,native.WorkingLane,native.AssignedLane,native.RecentDamage,native.NextRollTime,native.UnseenA,native.UnseenB,
