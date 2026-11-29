@@ -51,6 +51,7 @@ public static class ValveShadow
     };
     // host: optional HOSTED facts (the offline replay adapter, n7 14:4x) applied to both readings after the defaults, so a
     // fact the host can compute (LaneGoal, DefendBase, ...) replaces the strict null / assumed constant. null = unchanged.
+    static bool NativeOk(in ValveShadowObservation o)=>o.Native is{Skipped:null};
     public static ValveShadowResult Think(ValveDifficulty d,in ValveShadowObservation o,Func<ValveBrainFacts,ValveBrainFacts>? host=null)
     {
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
@@ -61,8 +62,9 @@ public static class ValveShadow
         {
             TestModeConVar=-1,      // our launcher never sets the test ConVar
             BrainDisabled=false,    // observe mode: Valve's brain is on; our bots are never takeover bots
-            GameState=o.GameState,Alive=o.Alive,ReevaluateFlag=null,InFountain=o.InFountain,HealthPercent=hp,
-            Retreat=retreat,PendingAbility=null,DefendBase=null,UsingZipline=o.UsingZipline,ZiplineFromBase=null,
+            GameState=o.GameState,Alive=o.Alive,ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate:null,   // rule 05 = Valve's own +0x1898 when read
+            InFountain=o.InFountain,HealthPercent=hp,
+            Retreat=retreat,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet:null,DefendBase=null,UsingZipline=o.UsingZipline,ZiplineFromBase=null,
             ReturnIdol=o.HoldingIdol==false?false:null,
             SupportAlly=false,      // TAKEOVER_SUPPORT_ALLY applies only to takeover bots
             Attack=attackStrict,LaneMode=null,LaneGoal=null,
@@ -70,7 +72,7 @@ public static class ValveShadow
         };
         var assumed=strict with
         {
-            ReevaluateFlag=false,PendingAbility=false,DefendBase=false,ZiplineFromBase=false,ReturnIdol=o.HoldingIdol??false,
+            ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate??false:false,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet??false:false,DefendBase=false,ZiplineFromBase=false,ReturnIdol=o.HoldingIdol??false,
             Attack=attackAssumed,LaneMode=0,LaneGoal=true,
         };
         if(host is not null){strict=host(strict);assumed=host(assumed);}

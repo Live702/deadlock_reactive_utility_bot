@@ -8,12 +8,11 @@ internal static class NativeFieldReader
 {
     // Run 149 fix: steam.inf located from the process exe first (deadworks.exe, game/bin/win64), every path tried is logged.
     internal static readonly ValveVersionGuard.Probe VersionProbe=ValveVersionGuard.Resolve(Environment.ProcessPath,AppContext.BaseDirectory,
-        SafeLocation(),File.Exists,File.ReadAllText);
+        null,File.Exists,File.ReadAllText);   // Assembly.Location is NOT used (empty under Deadworks' loader: run 149)
     private static readonly int? Version=VersionProbe.Version;
     internal static int? ServerVersion=>Version;   // the game build the decode is guarded to (row contract: replicaGameBuild)
     internal static readonly string? Refusal=ValveVersionGuard.Refusal(Version);
     private static bool _probeLogged;
-    private static string? SafeLocation(){try{return typeof(NativeFieldReader).Assembly.Location;}catch{return null;}}
     internal static ValveNativeFields Read(CCitadelPlayerPawn pawn)
     {
         if(!_probeLogged){_probeLogged=true;EvidenceJournalWorker.EnqueueDiagnostic("N5_VERSION_PROBE",new{version=Version,refusal=Refusal,path=VersionProbe.Path,tried=VersionProbe.Tried,
@@ -35,6 +34,14 @@ internal static class NativeFieldReader
             }
             else errors.Add("NoBrain");
         }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;}
+        int? laneObjective=null;float? lastLaneChange=null;
+        try
+        {
+            var c=pawn.Controller;
+            if(c is{IsValid:true}&&c.Handle is var cp&&cp!=IntPtr.Zero)
+            {laneObjective=Marshal.ReadInt32(cp,ValveNativeOffsets.ControllerLaneObjective);lastLaneChange=F(cp,ValveNativeOffsets.ControllerLastLaneChange);}
+            else errors.Add("NoController");
+        }catch(Exception e){errors.Add("Controller:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -43,7 +50,7 @@ internal static class NativeFieldReader
             else errors.Add("NoZiplineAbility");
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         return new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Errors=errors};
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors};
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING

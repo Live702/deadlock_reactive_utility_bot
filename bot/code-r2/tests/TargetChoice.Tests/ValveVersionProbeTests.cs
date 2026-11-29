@@ -65,4 +65,12 @@ public class ValveVersionProbeTests
   var p=ValveVersionGuard.Resolve(exe,null,"",File.Exists,File.ReadAllText);
   Assert.Equal(6883,p.Version);Assert.Null(ValveVersionGuard.Refusal(p.Version));
  }
+ [Fact] public void ReaderAnchorsOnProcessPathWithNoAssemblyLocationAndNoEmptyCatch()
+ {
+  var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
+  var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(d!.FullName,"FirstBot","NativeFieldReader.cs")),@"//[^\n]*","");
+  Assert.Contains("ValveVersionGuard.Resolve(Environment.ProcessPath",src);Assert.DoesNotContain("Assembly.Location",src);
+  Assert.DoesNotMatch(@"catch\s*\{\s*\}",src);Assert.DoesNotMatch(@"catch\s*\{\s*return null;\s*\}",src);
+  Assert.Contains("N5_VERSION_PROBE",src);
+ }
 }

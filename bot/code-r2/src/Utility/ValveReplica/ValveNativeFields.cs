@@ -14,6 +14,8 @@ public static class ValveNativeOffsets
     public const int PressedMask=0x1738;       // uint64 pressed buttons
     public const ulong ZiplineButton=0x100000000000000UL,MantleButton=0x1000000000000UL;
     public static readonly int[] AllowedServerVersions=[6882,6883];
+    // Controller (C = pawn.Controller native pointer): lane picks captured as OUTCOMES (n2 17:1x).
+    public const int ControllerLaneObjective=0x4998,ControllerLastLaneChange=0x4988;
 }
 public sealed record ValveNativeFields
 {
@@ -27,6 +29,8 @@ public sealed record ValveNativeFields
     public ulong? PressedMask {get;init;}
     public float? ZiplineDamagedTime {get;init;}
     public int? ZiplineAttachState {get;init;}
+    public int? LaneObjective {get;init;}            // C+0x4998 (2 = defend objective: rule 16)
+    public float? LastLaneChangeTime {get;init;}     // C+0x4988
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)
@@ -37,6 +41,7 @@ public sealed record ValveNativeFields
         ["targetSlot"]="offset:+0x1714",["pendingAbility"]="offset:+0x1890",["reevaluate"]="offset:+0x1898",["lastAbilityTime"]="offset:+0x1880",
         ["heldMask"]="offset:+0x1730",["pressedMask"]="offset:+0x1738",["ziplineDamagedTime"]="schema:CCitadel_Ability_ZipLine.m_flDamagedTime",
         ["ziplineAttachState"]="schema:CCitadel_Ability_ZipLine.m_eAttachState",
+        ["laneObjective"]="offset:controller+0x4998",["lastLaneChangeTime"]="offset:controller+0x4988",
     };
 }
 public static class ValveVersionGuard
@@ -64,7 +69,11 @@ public static class ValveVersionGuard
             try{var v=ParseServerVersion(read(full));tried.Add(full+(v is null?" (no ServerVersion)":" (ok)"));return v;}
             catch(Exception e){tried.Add(full+" ("+e.GetType().Name+")");return null;}
         }
-        string? Dir(string? p){try{return string.IsNullOrEmpty(p)?null:System.IO.Path.GetDirectoryName(p);}catch{return null;}}
+        string? Dir(string? p)
+        {
+            if(string.IsNullOrEmpty(p))return null;
+            try{return System.IO.Path.GetDirectoryName(p);}catch(Exception e){tried.Add(p+" (dir: "+e.GetType().Name+")");return null;}
+        }
         if(Dir(processPath) is{} exe){var c=System.IO.Path.Combine(exe,"..","..","citadel","steam.inf");if(Try(c) is{} v)return new(v,System.IO.Path.GetFullPath(c),tried);}
         foreach(var start in new[]{string.IsNullOrEmpty(baseDirectory)?null:baseDirectory,Dir(assemblyLocation)})
         {

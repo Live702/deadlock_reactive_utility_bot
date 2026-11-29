@@ -14,7 +14,7 @@ public class ValveNativeFieldsTests
  {
   Assert.Equal((0x1714,0x1890,0x1898,0x1880,0x1730,0x1738),(ValveNativeOffsets.TargetSlot,ValveNativeOffsets.PendingAbility,ValveNativeOffsets.Reevaluate,ValveNativeOffsets.LastAbilityTime,ValveNativeOffsets.HeldMask,ValveNativeOffsets.PressedMask));
   Assert.Equal("offset:+0x1714",ValveNativeFields.Sources["targetSlot"]);Assert.Equal("offset:+0x1890",ValveNativeFields.Sources["pendingAbility"]);
-  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(8,ValveNativeFields.Sources.Count);
+  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(10,ValveNativeFields.Sources.Count);Assert.Equal("offset:controller+0x4998",ValveNativeFields.Sources["laneObjective"]);
   Assert.Equal(0x100000000000000UL,ValveNativeOffsets.ZiplineButton);
  }
  [Fact] public void DerivedFactsNullWhenNotRead()
