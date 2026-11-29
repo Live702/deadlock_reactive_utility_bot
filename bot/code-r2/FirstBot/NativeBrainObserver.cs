@@ -715,7 +715,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         long c0=ObserverProfile.Now;
         if(ValveReplicaFlag.Enabled){_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;}
         ObserverProfile.Add(ObserverProfile.S.CaptureC,c0);
-        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
+        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced,reselect))return;   // ROADMAP 11: every instant gets its row
         _emitStart=ObserverProfile.Now;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         // n4 tip19d (same capture, cheaper): on an emitted row the class-C capture of THIS frame (cNow) already holds this exact

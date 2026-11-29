@@ -178,3 +178,37 @@ public class GameStateProbeTests
   Assert.True(o.IndexOf("GameStateProbe(tick);",StringComparison.Ordinal)<o.IndexOf("foreach(var handle in BotOwnership.Snapshot()",StringComparison.Ordinal));   // runs every frame, before the bots
  }
 }
+// ROADMAP 11 (n1): every re-selection instant (incl. an m_flTimeStarted change on an unchanged key) gets a row at its tick;
+// the forced rows leave the heartbeat / coalescing state untouched (IDENTITY: the other rows are exactly the unforced ones).
+public class ObserverCadenceTests
+{
+ [Fact] public void AStartTimeRestartOnAnUnchangedKeyEmitsAtItsTick()
+ {
+  var s=new NativeBrainObserveSampler();var k=new NativeBrainObserveKey(1,"SCHED_MOVE_WITHOUT_GOAL",0,null);
+  Assert.True(s.Reselected(7,1,k.Schedule,0,10f));s.ShouldEmit(7,100,k,out _,out _,true);
+  Assert.True(s.Reselected(7,1,k.Schedule,0,10.5f));                       // same schedule, same task, new start time
+  Assert.True(s.ShouldEmit(7,132,k,out var ch,out long c,true));Assert.False(ch);Assert.Equal(0,c);
+  Assert.False(s.ShouldEmit(7,133,k,out _,out _));                         // no instant: still coalesced
+ }
+ [Fact] public void ForcedRowsAddRowsAndChangeNothingElse()
+ {
+  var rnd=new Random(5);var keys=new[]{new NativeBrainObserveKey(1,"A",0,null),new NativeBrainObserveKey(1,"A",1,null),new NativeBrainObserveKey(1,"B",0,9)};
+  var a=new NativeBrainObserveSampler();var b=new NativeBrainObserveSampler();
+  var ra=new List<(int,bool,long)>();var rb=new List<(int,bool,long)>();var forcedOnly=0;
+  var k=keys[0];
+  for(int t=0;t<5000;t++)
+  {
+   if(rnd.Next(40)==0)k=keys[rnd.Next(keys.Length)];
+   bool inst=rnd.Next(30)==0;
+   bool ea=a.ShouldEmit(3,t,k,out var cha,out long ca);if(ea)ra.Add((t,cha,ca));
+   bool eb=b.ShouldEmit(3,t,k,out var chb,out long cb,inst);
+   if(eb&&!ea){forcedOnly++;Assert.True(inst);Assert.False(chb);Assert.Equal(0,cb);}
+   else if(eb)rb.Add((t,chb,cb));
+   Assert.True(!ea||eb);                                                   // every unforced row is still emitted
+  }
+  Assert.Equal(ra,rb);Assert.True(forcedOnly>0);                          // identical except the added instant rows
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverPassesTheInstant()
+  =>Assert.Contains("out bool changed,out long coalesced,reselect))return;",File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs")));
+}

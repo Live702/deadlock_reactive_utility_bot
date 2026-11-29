@@ -32,11 +32,14 @@ public sealed class NativeBrainObserveSampler(int heartbeatTicks=NativeBrainObse
         n.Seen=true;n.Life=life;n.Schedule=schedule;n.Task=task;if(timeStarted is not null)n.TimeStarted=timeStarted;
         return r&&schedule is not null;
     }
-    public bool ShouldEmit(uint actor,int tick,in NativeBrainObserveKey key,out bool changed,out long coalesced)
+    // reselect (ROADMAP 11, n1): a re-selection instant (Reselected: incl. an m_flTimeStarted change on an unchanged key) ALWAYS
+    // yields a row at its tick. A row forced this way does NOT touch the heartbeat / coalescing state (it is still counted as
+    // coalesced, Next is kept), so every other row is identical to the unforced output (identity: the extra rows only).
+    public bool ShouldEmit(uint actor,int tick,in NativeBrainObserveKey key,out bool changed,out long coalesced,bool reselect=false)
     {
         if(!slots.TryGetValue(actor,out var s))slots[actor]=s=new();
         changed=!s.Seen||key!=s.Last;
-        if(!changed&&tick<s.Next){s.Coalesced++;coalesced=0;return false;}
+        if(!changed&&tick<s.Next){s.Coalesced++;coalesced=0;return reselect;}
         coalesced=s.Coalesced;s.Coalesced=0;s.Last=key;s.Seen=true;s.Next=tick+heartbeatTicks;
         return true;
     }
