@@ -1,5 +1,6 @@
 using System.Numerics;
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8 02.50): ChooseEnemy 0x5e7ba0, ShouldChooseNewEnemy 0xd66090, BestEnemy 0xd47310, candidate builder 0xd51360, sort 0xd43790/0xd45350, PriorityEvaluator 0x828310, priority wrapper 0x828c90, SetEnemy 0x618a10, valid-enemy 0xd56e70, candidate cleanup 0xd62150.
 // Target class as the brain classifies it (only the classes the priority reads).
 public enum ValveTargetClass { Other, Player, Trooper, Sentry, TrooperBoss, Shrine, Walker, BaseGuardian, Patron }
 public readonly record struct ValvePriorityInput(

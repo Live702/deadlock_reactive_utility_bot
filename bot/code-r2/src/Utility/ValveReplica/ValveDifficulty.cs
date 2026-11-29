@@ -1,4 +1,5 @@
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8): CBotDifficultyDefinition constructor 0x73c1c0, serializer 0x751ef0; difficulty record at bot +0x4b98.
 // N5_VALVE_REPLICA (USER 12:52 ruling). Re-implemented from n8's written descriptions only; no decompiled code copied.
 // Source: bot_difficulty.vdata (6882, _scratch/n8-6882-vdata) and n8 2026.11.28-02.50 (loader offsets, consumers).
 // A null field is UNKNOWN: not authored and its constructor default was not found. Never substitute a guess.

@@ -1,4 +1,5 @@
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8 spec 7): ability chooser 0x853a40; ability virtuals state 0x960, targeting 0x950, flags 0xa30, cast range 0x988/0x808, castable 0x55d7b0, other primary 0x553e60, training mode 0xa378d0, enemy distance 0xc6c070, pawn check 0xc5de70.
 // n8 spec 7 (2026.11.28-13.12_spec_valve-ability-chooser-infernus.md), from the prose only. The chooser is GENERIC and
 // data-driven: the Infernus classes override none of the six virtuals, so use is decided by each ability's VData.
 // Unknown pieces (the state query meaning, targeting types 4/5/9, the pawn-side enemy check, whether castable includes

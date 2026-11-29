@@ -1,5 +1,6 @@
 using System.Numerics;
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8 02.50): CombatDecision 0x854260, GunAttack 0x8558b0, Reload 0x855cd0, LOS trace 0xc5e490, weapon range 0x272d10, not-shot helper 0x808180.
 public enum ValveGunRefusal { None, AttacksDisabled, Disarmed, NoWeaponOrReloading, NoTarget, ReactionTime, LosGrace, AimAngle }
 public readonly record struct ValveGunInput(
     float DisableGunAttacks, bool DisableAttacks, bool Disarmed, bool PawnSpecialState, bool HasPrimaryWeapon, bool WeaponInReload,
