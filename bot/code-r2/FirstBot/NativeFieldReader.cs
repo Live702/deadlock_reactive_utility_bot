@@ -179,17 +179,22 @@ internal static class NativeFieldReader
             return new(F(g,off),F(g,off+4),F(g,off+8));
         }catch(Exception e){errors.Add("Home:"+e.GetType().Name);return null;}
     }
+    // n8 20:31 CLOSURE: the team BASE POINT B_T (0xa1e7f0) = schema CCitadelGameRules.m_hTowerAmber (+0x100, team 2) /
+    // m_hTowerSapphire (+0x104, team 3): that entity's position. Read through the citadel_gamerules proxy's m_pGameRules (the
+    // existing path), version-guarded, read-only; an invalid entity or a non-finite position is refused and named.
     internal static System.Numerics.Vector3? ValveBase(int team,List<string> errors)
     {
         if(Refusal is not null){errors.Add(Refusal);return null;}
         try
         {
-            if(ValveInputSelect.BaseHandleOffset(team) is not{} off){errors.Add("BaseTeam");return null;}
-            var g=GameRules.Pointer;if(g==IntPtr.Zero){errors.Add("NoGameRules");return null;}
-            uint h=(uint)Marshal.ReadInt32(g,off);
-            var e=CBaseEntity.FromHandle(h);
+            if(Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true})?.Schema is not Schema.CCitadelGameRulesProxy px||px.m_pGameRules is not{} gr){errors.Add("NoGameRules");return null;}
+            var tower=team switch{2=>gr.m_hTowerAmber,3=>gr.m_hTowerSapphire,_=>null};
+            if(team is not(2 or 3)){errors.Add("BaseTeam");return null;}
+            var e=tower?.Entity;
             if(e is not{IsValid:true}){errors.Add("BaseEntityInvalid");return null;}
-            return e.Position;
+            var p=e.Position;
+            if(!float.IsFinite(p.X)||!float.IsFinite(p.Y)||!float.IsFinite(p.Z)||MathF.Abs(p.X)>1e5f||MathF.Abs(p.Y)>1e5f){errors.Add("BasePositionImplausible");return null;}
+            return p;
         }catch(Exception ex){errors.Add("Base:"+ex.GetType().Name);return null;}
     }
 }

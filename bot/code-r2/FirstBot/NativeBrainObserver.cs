@@ -402,7 +402,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         var N=Bot.Utility.ValveReplica.ValveProvenance.NativeRead;var D=Bot.Utility.ValveReplica.ValveProvenance.Derived;var S=Bot.Utility.ValveReplica.ValveProvenance.Substitute;var C=Bot.Utility.ValveReplica.ValveProvenance.CapturedRow;
         bool exact=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact;
         var home=exact&&exactHome is not null?(exactHome,N,null as string):(HomeFor0(pawn.TeamNum),S,exact?"GameRules home read failed: "+string.Join(";",exactErrors):"FAIR mode: spawn centroid");
-        var bse=exact&&exactBase is not null?(exactBase,N,null as string):(OwnPatron(pawn.TeamNum),S,exact?"GameRules base read failed: "+string.Join(";",exactErrors):"FAIR mode: own Patron");
+        var bse=exactBase is not null?(exactBase,N,"schema CCitadelGameRules.m_hTowerAmber / m_hTowerSapphire (n8 20:31)" as string):(OwnPatron(pawn.TeamNum),S,"base read failed: "+string.Join(";",exactErrors));
         var mods=pawn.ModifierProp;
         var inputs=new List<Bot.Utility.ValveReplica.ValveInputRecord>
         {
@@ -477,8 +477,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     private System.Numerics.Vector3? HomeFor0(int team)=>Home(team);
     private static IReadOnlyDictionary<int,System.Numerics.Vector3>? ExactBasePoints(Bot.Utility.ValveReplica.ValveInputMode mode,List<string> errors)
     {
-        if(mode!=Bot.Utility.ValveReplica.ValveInputMode.Exact)return null;
-        var d=new Dictionary<int,System.Numerics.Vector3>();
+        var d=new Dictionary<int,System.Numerics.Vector3>();   // n8 20:31: public schema data, every mode (the Patron substitute only on a failed read)
         foreach(int t in new[]{2,3})if(NativeFieldReader.ValveBase(t,errors) is{} b)d[t]=b;
         return d.Count==0?null:d;
     }
@@ -788,9 +787,10 @@ public sealed class NativeBrainObserver : N5PluginBase
         // N5_VALVE_REPLICA_EXACT_INPUTS: Valve's own home and base (GameRules via its existing accessor) replace the substitutes.
         var mode=ValveReplicaFlag.Mode;var exactErrors=new List<string>();
         System.Numerics.Vector3? exactHome=null,exactBase=null;float? exactHomeDistance=null;
+        exactBase=NativeFieldReader.ValveBase(pawn.TeamNum,exactErrors);   // n8 20:31: the base point is PUBLIC schema data -> every mode
         if(mode==Bot.Utility.ValveReplica.ValveInputMode.Exact)
         {
-            exactHome=NativeFieldReader.ValveHome(pawn.TeamNum,exactErrors);exactBase=NativeFieldReader.ValveBase(pawn.TeamNum,exactErrors);
+            exactHome=NativeFieldReader.ValveHome(pawn.TeamNum,exactErrors);
             exactHomeDistance=Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,exactHome);
         }
         float? ExactOr(float? fair,float? exact)=>mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?exact:fair;
@@ -823,7 +823,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             Bot.Utility.ValveReplica.ValveShadowObservation obs=new(cl.Alive,cl.Health,cl.MaxHealth,cu.GameState,   // rule 03 EXACT (schema m_eGameState), class C
                 cl.InFountain,cl.UsingZipline,cl.HoldingIdol,
                 homeDistUsed,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
-                Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
+                exactBase??Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)   // n8 20:31: the schema base in every mode
                 {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cl.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),InFriendlyBase=cl.InFriendlyBase,ZipFromBaseNodeFound=zf.NodeFound,ZipFromBaseEnemyClear=Bot.Utility.ValveReplica.ValveZipFromBase.EnemyClear(e is{IsValid:true},e is{IsValid:true,IsAlive:true},e?.Position,cu.Position),
                     ZipFromBaseProjects=zfind.Node is{} zbn?NavProjection.Projects(new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z),pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance):null,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cl.Obscured,
                  EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position,
