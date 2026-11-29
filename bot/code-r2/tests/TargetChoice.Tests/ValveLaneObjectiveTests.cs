@@ -67,18 +67,20 @@ public class ValvePushLaneTests
   Assert.Equal(ValveStandPoint.Source.FallbackEnemyBase,ValveStandPoint.Choose(F(enemyBase:new(10000,0,0)),ValveDifficulty.Hard,new Script(0),AllOk).Source);
   Assert.Equal(ValveStandPoint.Source.None,ValveStandPoint.Choose(F(),ValveDifficulty.Hard,new Script(0),AllOk).Source);
  }
- [Fact]public void SafeSpotTakesTheFirstSafeReachableOf1To3SamplesWithin236u()
+ [Fact]public void SafeSpotTakesTheFirstSafeReachableOf1To3SquareSamples_FourDrawsEach()
  {
   var s=new Vector3(0,0,0);
-  var t=new Tests(p=>p.X<0);                                 // only samples with negative x are safe
-  var rng=new Script(3,0,100,180,100,90,50);                   // 3 samples: angle 0 r100 (unsafe), angle 180 r100 (safe)
+  var t=new Tests(p=>p.X<0);                                   // only samples with negative x are safe
+  var rng=new Script(3, 100,50,7,0, -100,20,7,1);              // count 3; sample 1 (+100,+50) unsafe; sample 2 (-100,+20) safe
   var r=ValveSafeSpot.Pick(s,rng,t);
-  Assert.Equal(3,r.Samples);Assert.Equal(1,r.Chosen);Assert.Equal(-100,r.Point.X,3);
-  Assert.Equal(276f,t.LastRadius,0);                           // safety radius 7 m
-  Assert.Equal((1f,3f),rng.Calls[0]);Assert.Equal(0f,rng.Calls[2].Item1);Assert.Equal(236.2206f,rng.Calls[2].Item2,3);
+  Assert.Equal(3,r.Samples);Assert.Equal(1,r.Chosen);Assert.Equal(new Vector3(-100,20,0),r.Point);
+  Assert.Equal(276f,t.LastRadius,0);
+  Assert.Equal((1f,3f),rng.Calls[0]);
+  float R=ValveLaneData.SafeSpotTargetRadius;Assert.Equal((-R,R),rng.Calls[1]);Assert.Equal((-R,R),rng.Calls[2]);Assert.Equal((-R,R),rng.Calls[3]);Assert.Equal((0f,1f),rng.Calls[4]);
+  Assert.Equal(9,rng.Calls.Count);                             // 1 + 4 per sample for the 2 samples drawn
  }
  [Fact]public void SafeSpotReturnsTheRawPointWhenNoSamplePasses()
- {var r=ValveSafeSpot.Pick(new(5,5,5),new Script(2,10,10,20,20),NoneOk);Assert.Equal(-1,r.Chosen);Assert.Equal(new Vector3(5,5,5),r.Point);}
+ {var r=ValveSafeSpot.Pick(new(5,5,5),new Script(2,10,10,0,0,20,20,0,0),NoneOk);Assert.Equal(-1,r.Chosen);Assert.Equal(new Vector3(5,5,5),r.Point);}
  [Fact]public void AnUnreachableSampleIsRejectedEvenIfSafe()
  {var r=ValveSafeSpot.Pick(default,new Script(1,0,50),new Tests(_=>true,_=>false));Assert.Equal(-1,r.Chosen);}
  // LaneGoal.
@@ -166,9 +168,9 @@ public class ValveObjectiveTests
  [Fact]public void ConstantsMatchTheSpec()
  {
   Assert.Equal(1200,ValveObjectiveData.AttackLeashPastFront);Assert.Equal(2000,ValveObjectiveData.DefendBaseRadius);
-  Assert.Equal(236.2206f,ValveLaneData.SafeSpotTargetRadius,3);Assert.Equal(275.5907f,ValveLaneData.SafeSpotSafetyRadius,3);
+  Assert.Equal(6/.0254f,ValveLaneData.SafeSpotTargetRadius);Assert.Equal(7/.0254f,ValveLaneData.SafeSpotSafetyRadius);   // divide by 0.0254 (spec 3), not x 39.3701
   Assert.Equal(200,ValveLaneData.EngageLaneSideDist);
   foreach(var d in new[]{ValveDifficulty.Easy,ValveDifficulty.Medium,ValveDifficulty.Hard,ValveDifficulty.Guided})
-  {Assert.Equal(ValveLaneData.EngageLaneSideDist,d.EngageLaneSideDist);Assert.Equal(ValveLaneData.SafeSpotTargetRadius,d.SafeSpotTargetRadius*ValveLaneData.MetresToUnits,3);Assert.Equal(3,d.SafeSpotSamplesMax);}
+  {Assert.Equal(ValveLaneData.EngageLaneSideDist,d.EngageLaneSideDist);Assert.Equal(ValveLaneData.SafeSpotTargetRadius,ValveLaneData.SafeSpotMetres(d.SafeSpotTargetRadius),3);Assert.Equal(3,d.SafeSpotSamplesMax);}
  }
 }

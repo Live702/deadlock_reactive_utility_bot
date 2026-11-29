@@ -26,10 +26,8 @@ public static class ValvePriority
         bool lastHit=t.Health<=lht;
         float r=(t.IsHero?d.EngageDistanceHeroMult:0)*ed*(lastHit?lhm:0);
         if(t.DistanceSquared>r*r)return 0;
-        // INTERPRETED (n7 14:0x): with R = 0 (every non-last-hit target under the threshold-0 default) a target at exactly 0
-        // distance passes the gate and the next line is 0/0 = NaN in Valve's float maths too (its int truncation of NaN is
-        // the x86 "indefinite" value). Measure-zero in play; the replica returns 0 here instead of a NaN priority.
-        if(r*r<=0)return 0;
+        // I-1 (n8 16:58 CONFIRMED with a note): at dist^2 = R^2 = 0 the gate does not exit, and the next line is 0/0 = NaN, as in
+        // Valve's float maths. Kept FAITHFUL: the score is NaN and Truncated() gives cvttss2si's INT_MIN, which ranks BELOW 0.
         if(t.IsHero&&t.HeroFlagEc4)return 0;
         if(t.Unkillable||t.UnkillableHidden)return 0;
         float b=Base;
@@ -48,8 +46,9 @@ public static class ValvePriority
         if(t.GlobalDesignatedTimerTarget)s+=10;
         return s;
     }
-    // The slot-523 wrapper truncates to int (toward zero).
-    public static int Truncated(float s)=>(int)s;
+    // The slot-523 wrapper truncates with cvttss2si: toward zero; NaN or out of int range gives 0x80000000 (INT_MIN). .NET's
+    // (int) cast saturates instead, so the x86 result is written out.
+    public static int Truncated(float s)=>float.IsNaN(s)||s>=2147483648f||s<-2147483648f?int.MinValue:(int)s;
 }
 public readonly record struct ValveCandidate(uint Handle,float DistanceSquared,int Priority,bool LosWithinRange);
 public sealed class ValveEnemyChooser

@@ -10,9 +10,10 @@ For each native path whose schedule is SCHED_BOT_PUSH_LANE (the leg built by GET
 (goalBase) and the replica row of the same actor at or just before the path tick: P (LaneFront: front + pull-back, BEFORE
 the random lateral and SafeSpot), the enemy front Q, the pawn X, the hosted lane. Spec 3 predicts:
   d2(X,S') > 1300 -> G = X + 1300 u toward the stand, through SafeSpot   (a LEG)
-  else            -> G = SafeSpot(P + side * U(-200, 200)), side = perp(Q - P): |G - P| <= 200 + 236 = 436 u (RANDOM)
+  else            -> G = SafeSpot(P + side * U(-200, 200)), side = perp(Q - P); SafeSpot is a +/-236 u world-axis square
+                     (n8 16:58 I-2), so on the lane axes |along| <= 334 u and |lateral| <= 200 + 334 u (RANDOM)
 Classes (one per leg; the four USER classes):
-  random-draw          G is inside the random envelope of the prediction (lateral <= 200 + 236 and along <= 236)
+  random-draw          G is inside the random envelope of the prediction (lateral <= 200 + 334 and along <= 334)
   unavailable-input    brainLane missing, or the replica had no front / position for the row
   uncertain-semantics  inputs complete, the lane agrees, but G is outside the envelope (S, O, flow, clock or SafeSpot reading)
   code-defect          inputs complete and the miss violates an unambiguous rule: a leg longer than 1300 + 236 from X, or a
@@ -20,6 +21,9 @@ Classes (one per leg; the four USER classes):
 Also reports, per arrival (the MWG re-selection after a completed PUSH_LANE), |X - G| (Valve's own arrival) and |X - P|.
 """
 import bisect, json, math, sys, collections
+
+# SafeSpot is a uniform SQUARE offset of +/-236 u on the world axes (n8 16:58, I-2), so on the lane axes it reaches 236*sqrt(2).
+SAFE = 236.2205 * math.sqrt(2)
 
 def rows(path, names):
     with open(path, encoding='utf-8', errors='replace') as f:
@@ -35,13 +39,13 @@ def classify(g, x, p, q, lane_valve, lane_rep):
     if lane_valve is None or p is None or x is None: return 'unavailable-input', None
     if lane_rep is not None and lane_valve != lane_rep: return 'code-defect', 'lane'
     dxp = h(x, p)
-    if dxp > 1300 + 436:   # a leg: G must sit about 1300 u from X toward the stand (+ SafeSpot 236)
-        return ('random-draw', 'leg') if abs(h(x, g) - 1300) <= 236 else ('code-defect', 'leg-length')
+    if dxp > 1300 + 200 + SAFE:   # a leg: G must sit about 1300 u from X toward the stand (+ SafeSpot 236)
+        return ('random-draw', 'leg') if abs(h(x, g) - 1300) <= SAFE else ('code-defect', 'leg-length')
     # within reach: G = SafeSpot(P + lateral); decompose G - P on the lane axis (Q - P) and its perpendicular
-    if q is None: return ('random-draw', 'no-axis') if h(g, p) <= 436 else ('uncertain-semantics', 'no-axis')
+    if q is None: return ('random-draw', 'no-axis') if h(g, p) <= 200 + SAFE else ('uncertain-semantics', 'no-axis')
     ax = (q[0]-p[0], q[1]-p[1]); n = math.hypot(*ax) or 1; ax = (ax[0]/n, ax[1]/n)
     v = (g[0]-p[0], g[1]-p[1]); along = v[0]*ax[0] + v[1]*ax[1]; lat = -v[0]*ax[1] + v[1]*ax[0]
-    if abs(lat) <= 200 + 236 and abs(along) <= 236: return 'random-draw', None
+    if abs(lat) <= 200 + SAFE and abs(along) <= SAFE: return 'random-draw', None
     return 'uncertain-semantics', f'along={along:.0f} lateral={lat:.0f}'
 
 def main(diag, reprows, out=None):

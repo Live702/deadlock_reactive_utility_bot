@@ -125,8 +125,11 @@ public class ValveDirectorTests
   Assert.Equal(ValveSchedule.BotDefendObjective,l.Select(new ValveBrainFacts{LaneMode=(int)ValveLaneObjective.DefendLane,LaneGoal=true}).Schedule);
   Assert.Equal(ValveSchedule.BotPushLane,l.Select(new ValveBrainFacts{LaneMode=0,LaneGoal=true}).Schedule);
  }
- [Fact]public void BaseThreatIsWithin3000OfOurBase()
- {Assert.True(ValveDirectorHelpers.BaseThreat(new(3000,0,0),default));Assert.False(ValveDirectorHelpers.BaseThreat(new(3001,0,0),default));}
+ [Fact]public void BaseThreatIsDeadStrictAnd2D_I7Corrected()
+ {
+  Assert.False(ValveDirectorHelpers.BaseThreat(new(0,0,0),default));                               // radius +0x48 = 0: always false
+  Assert.True(ValveDirectorHelpers.BaseThreat(new(2999,0,999),default,3000));Assert.False(ValveDirectorHelpers.BaseThreat(new(3000,0,0),default,3000));   // strict, 2-D
+ }
  [Fact]public void BotsPerLaneExcludeSelfAndCountHeroesRespawningWithin10s()
  {
   ValveDirectorHelpers.TeamBot[] b=[new(1,4,true,null),new(2,4,true,null),new(3,4,false,9),new(4,4,false,11),new(5,6,true,null)];

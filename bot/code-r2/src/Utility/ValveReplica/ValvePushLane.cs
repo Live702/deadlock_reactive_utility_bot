@@ -8,7 +8,11 @@ public static class ValveLaneData
 {
     public const float MetresToUnits=39.3701f;                          // the spec's x 39.3701 (and / 0.0254)
     public const float EngageLaneSideDist=200;                          // engage_lane_side_dist default (profile +0x2c), not authored
-    public const float SafeSpotTargetRadius=6*MetresToUnits,SafeSpotSafetyRadius=7*MetresToUnits;   // 236 u / 276 u
+    // Numeric audit: SafeSpot converts metres by DIVIDING by 0.0254 (spec 3: "/ 0.0254 -> 236 u and 276 u"); the stand pull-back
+    // MULTIPLIES by 39.3701 (spec 3 LaneFront). The two differ in the last float digit; each site uses its own operation.
+    public const float InchesPerMetreDivisor=.0254f;
+    public static float SafeSpotMetres(float metres)=>metres/InchesPerMetreDivisor;
+    public const float SafeSpotTargetRadius=6/.0254f,SafeSpotSafetyRadius=7/.0254f;   // 236.22 u / 275.59 u
     public const int SafeSpotSamplesMin=1,SafeSpotSamplesMax=3;
     public const float FallbackPathMin=250,FallbackPathMax=750;         // the fallback walker's window (0x8a9da0)
     public const float SafetyDistanceDefaultMetres=5;                   // constructor default (profile +0x34)
@@ -33,26 +37,23 @@ public static class ValveSafeSpot
     // decoded beyond "random draws within the target radius": we draw a uniform angle and a uniform radius (inference).
     public readonly record struct Result(Vector3 Point,int Samples,int Chosen);   // Chosen -1 = none passed, S returned
     public static Result Pick(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius=ValveLaneData.SafeSpotTargetRadius,float safetyRadius=ValveLaneData.SafeSpotSafetyRadius)
-    {
-        int n=rng.Int(ValveLaneData.SafeSpotSamplesMin,ValveLaneData.SafeSpotSamplesMax);
-        for(int i=0;i<n;i++)
-        {
-            float a=rng.Float(0,360)*MathF.PI/180,r=rng.Float(0,targetRadius);
-            var c=new Vector3(s.X+MathF.Cos(a)*r,s.Y+MathF.Sin(a)*r,s.Z);
-            if(tests.IsSafe(c,safetyRadius)&&tests.Reachable(c))return new(c,n,i);
-        }
-        return new(s,n,-1);
-    }
+        =>PickWith(s,rng,tests,targetRadius,safetyRadius,ValveLaneData.SafeSpotSamplesMin,ValveLaneData.SafeSpotSamplesMax);
     // The difficulty profile's SafeSpot fields (profile +0xd8 / +0xdc in metres, +0xe4 / +0xe8 samples) as Valve reads them.
     public static Result Pick(Vector3 s,IValveRandom rng,IValveSpotTests tests,ValveDifficulty d)
-        =>PickWith(s,rng,tests,d.SafeSpotTargetRadius*ValveLaneData.MetresToUnits,d.SafeSpotSafetyRadius*ValveLaneData.MetresToUnits,d.SafeSpotSamplesMin,d.SafeSpotSamplesMax);
+        =>PickWith(s,rng,tests,ValveLaneData.SafeSpotMetres(d.SafeSpotTargetRadius),ValveLaneData.SafeSpotMetres(d.SafeSpotSafetyRadius),d.SafeSpotSamplesMin,d.SafeSpotSamplesMax);
+    // I-2 CORRECTED (n8 16:58, 0x823360): RandomInt for the count; then per sample THREE RandomFloat(lo, hi): #1 is added to x,
+    // #2 to y (a uniform SQUARE offset, not polar), #3 is drawn and DISCARDED; then one RandomInt(0, 1) (unused here). Four
+    // draws per sample keep the stream aligned with Valve's. The square's half-width is the target radius and the discarded
+    // draw's range is taken as the same (INTERPRETED: the bounds are not stated beyond "within the target radius").
     static Result PickWith(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius,float safetyRadius,int min,int max)
     {
         int n=rng.Int(min,max);
         for(int i=0;i<n;i++)
         {
-            float a=rng.Float(0,360)*MathF.PI/180,r=rng.Float(0,targetRadius);
-            var c=new Vector3(s.X+MathF.Cos(a)*r,s.Y+MathF.Sin(a)*r,s.Z);
+            float dx=rng.Float(-targetRadius,targetRadius),dy=rng.Float(-targetRadius,targetRadius);
+            rng.Float(-targetRadius,targetRadius);   // #3: drawn, discarded
+            rng.Int(0,1);                            // the coin flip
+            var c=new Vector3(s.X+dx,s.Y+dy,s.Z);
             if(tests.IsSafe(c,safetyRadius)&&tests.Reachable(c))return new(c,n,i);
         }
         return new(s,n,-1);

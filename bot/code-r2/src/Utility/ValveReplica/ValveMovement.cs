@@ -55,7 +55,7 @@ public static class ReplicaSteering
         if(IsZero(dir))return;
         float h=MathF.Sqrt(dir.X*dir.X+dir.Y*dir.Y);
         float fx=0,fy=0;if(h>0){fx=dir.X/h;fy=dir.Y/h;}      // vertical-only direction: zero axes (traversal may still mantle)
-        double yaw=viewYawDegrees*Math.PI/180;float vx=(float)Math.Cos(yaw),vy=(float)Math.Sin(yaw);
+        float yaw=viewYawDegrees*(MathF.PI/180);float vx=MathF.Cos(yaw),vy=MathF.Sin(yaw);   // float32 (numeric audit)
         float F=fx*vx+fy*vy,L=fx*-vy+fy*vx;                  // left = forward rotated +90 degrees (Source: +y is left of +x)
         cmd.Forward=F;cmd.Left=L;
         if(F>0)cmd.Held|=ReplicaKeys.Forward;else if(F<0)cmd.Held|=ReplicaKeys.Back;
@@ -85,30 +85,33 @@ public static class ReplicaTraversal
     }
 }
 
-// Doc "Stuck detection" (inside the builder) and "Recovery".
+// Doc "Stuck detection" (inside the builder) and "Recovery". Numeric audit (n1 rule A): Valve's game time is float32
+// (GlobalVars.CurTime), so the timers, the attempt window and every comparison are float32 here too.
 public sealed class ReplicaStuck
 {
     public enum Verdict : byte { None, Progress, Suppressed, Waiting, Recover, MajorEscape }
-    WorldPoint anchor;double longTimer=double.NaN,shortTimer=double.NaN;readonly Queue<double> attempts=new();
-    public int RecentAttempts=>attempts.Count;public double ShortTimer=>shortTimer;public double LongTimer=>longTimer;
+    WorldPoint anchor;float longTimer=float.NaN,shortTimer=float.NaN;readonly Queue<float> attempts=new();
+    public int RecentAttempts=>attempts.Count;public float ShortTimer=>shortTimer;public float LongTimer=>longTimer;
     static float H(WorldPoint a,WorldPoint b)=>MathF.Sqrt((a.X-b.X)*(a.X-b.X)+(a.Y-b.Y)*(a.Y-b.Y));
-    public void Reset(double now,WorldPoint own){anchor=own;longTimer=now;shortTimer=now;}
+    public void Reset(double nowIn,WorldPoint own){float now=(float)nowIn;anchor=own;longTimer=now;shortTimer=now;}
     // Progress is HORIZONTAL only. The major escape (Valve: teleport to a GameRules point) is reported, never performed:
     // our executor has no setters, so the host abandons the goal and re-paths instead.
-    public Verdict Evaluate(double now,WorldPoint own,bool airborne,bool holdingIdol,bool busy,bool taskDisallows,bool stunned,bool commandRestricted)
+    public Verdict Evaluate(double nowIn,WorldPoint own,bool airborne,bool holdingIdol,bool busy,bool taskDisallows,bool stunned,bool commandRestricted)
     {
+        float now=(float)nowIn;   // the host clock enters as float32 game time
         Prune(now);
-        if(double.IsNaN(longTimer)||H(own,anchor)>ReplicaMovementConstants.StuckDistance){Reset(now,own);return Verdict.Progress;}
+        if(float.IsNaN(longTimer)||H(own,anchor)>ReplicaMovementConstants.StuckDistance){Reset(now,own);return Verdict.Progress;}
         if(!holdingIdol&&(now-longTimer>ReplicaMovementConstants.MajorStuckTime||attempts.Count>ReplicaMovementConstants.MajorStuckAttemptCount))return Verdict.MajorEscape;
         if(busy||taskDisallows||stunned||commandRestricted)return Verdict.Suppressed;
-        double threshold=airborne?ReplicaMovementConstants.StuckTimeAir:ReplicaMovementConstants.StuckTime;
+        float threshold=airborne?ReplicaMovementConstants.StuckTimeAir:ReplicaMovementConstants.StuckTime;
         return now-shortTimer>threshold?Verdict.Recover:Verdict.Waiting;
     }
     public readonly record struct Recovery(bool Dash,float Yaw,int BestProbe,float BestScore);
     // yaw0 and the two random draws come from the host. probeScores[k] scores the 400 u probe at yaw0 + 90k (the probe
     // scoring itself is Unknown in the doc; the host supplies it). First best wins ties (strictly-greater keeps the earlier).
-    public Recovery Recover(ref ReplicaCommand cmd,double now,float yaw0,ReadOnlySpan<float> probeScores,float random)
+    public Recovery Recover(ref ReplicaCommand cmd,double nowIn,float yaw0,ReadOnlySpan<float> probeScores,float random)
     {
+        float now=(float)nowIn;
         int best=0;float bestScore=float.NegativeInfinity;
         for(int k=0;k<ReplicaMovementConstants.ProbeCount&&k<probeScores.Length;k++)if(probeScores[k]>bestScore){bestScore=probeScores[k];best=k;}
         float yaw=Wrap(yaw0+ReplicaMovementConstants.ProbeStepDegrees*best);
@@ -129,7 +132,7 @@ public sealed class ReplicaStuck
         Prune(now);attempts.Enqueue(now);
         return new(dash,yaw,best,bestScore);
     }
-    void Prune(double now){while(attempts.Count>0&&now-attempts.Peek()>ReplicaMovementConstants.AttemptWindowSeconds)attempts.Dequeue();}
+    void Prune(float now){while(attempts.Count>0&&now-attempts.Peek()>ReplicaMovementConstants.AttemptWindowSeconds)attempts.Dequeue();}
     static float Wrap(float d){d%=360;if(d<0)d+=360;return d;}
 }
 

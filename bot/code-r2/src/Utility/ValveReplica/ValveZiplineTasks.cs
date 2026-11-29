@@ -7,7 +7,7 @@ namespace Bot.Utility.ValveReplica;
 public static class ValveZiplineData
 {
     public const ulong ZiplineBit=1UL<<56,MantleBit=1UL<<48;
-    public const double MinButtonHold=.175;              // m_flMinButtonHoldTimeToActivate (only for Zipline+Mantle, 04:37)
+    public const float MinButtonHold=.175f;              // m_flMinButtonHoldTimeToActivate (only for Zipline+Mantle, 04:37)
     public const float RestrictedLookTolerance=80;       // read as "view within ~80 deg of the line", not decoded
     public const float MaxMountDistance2DMetres=15;      // "15m": unit conversion Unknown; ~590 u at 39.37 is an UPPER bound
     public const float LatchSpeed=1500,LatchSpeedInitial=600,LatchSpeedEnd=750,LatchMaxTime=.5f;
@@ -28,11 +28,12 @@ public enum ValveAttachState : byte { None=0, AwaitingTether=1, Latched=2, Attac
 // while the press time is set AND elapsed <= 0.175 AND NoDelay is false. Any tick without Zipline held resets it.
 public sealed class ValveZiplineHoldGate
 {
-    double pressAt=double.NaN;bool noDelay;
-    public bool Tick(double now,bool ziplineHeld,bool ziplineFresh,bool mantleFresh)
+    float pressAt=float.NaN;bool noDelay;   // float32 game time (numeric audit)
+    public bool Tick(double nowIn,bool ziplineHeld,bool ziplineFresh,bool mantleFresh)
     {
-        if(!ziplineHeld){pressAt=double.NaN;noDelay=false;return false;}
-        if(double.IsNaN(pressAt)){pressAt=now;noDelay=!(ziplineFresh&&mantleFresh);}
+        float now=(float)nowIn;
+        if(!ziplineHeld){pressAt=float.NaN;noDelay=false;return false;}
+        if(float.IsNaN(pressAt)){pressAt=now;noDelay=!(ziplineFresh&&mantleFresh);}
         bool blocked=!noDelay&&now-pressAt<=ValveZiplineData.MinButtonHold;
         return !blocked;
     }
@@ -108,10 +109,13 @@ public static class ValveZiplineTaskStatus
     }
     // WAIT_ZIPLINING_ATTACK (0x856910), inside SCHED_BOT_ZIPLINING: not riding = Complete; else attack a live current enemy
     // within ~1181 u while riding (0x856420, internals Unknown: the host's attack runs), Running.
-    public static (ValveZipTaskResult Result,bool Attack) Ride(bool riding,bool enemyAlive,float enemyDistance)
+    // I-8 CONFIRMED (n8 16:58): strict, 2-D: (30 x scale) > distance, x and y only.
+    public static (ValveZipTaskResult Result,bool Attack) Ride(bool riding,bool enemyAlive,Vector3 pawn,Vector3 enemy)
+        =>Ride(riding,enemyAlive,MathF.Sqrt((enemy.X-pawn.X)*(enemy.X-pawn.X)+(enemy.Y-pawn.Y)*(enemy.Y-pawn.Y)));
+    public static (ValveZipTaskResult Result,bool Attack) Ride(bool riding,bool enemyAlive,float enemyDistance2D)
     {
         if(!riding)return (new(ValveTaskStatus.Complete,null,"RideOver"),false);
-        bool attack=enemyAlive&&enemyDistance<RideAttackRange;
+        bool attack=enemyAlive&&RideAttackRange>enemyDistance2D;
         return (new(ValveTaskStatus.Running,null,attack?"RideAttack":"Ride"),attack);
     }
     // There is NO explicit dismount rule: the ride ends by itself (line end, knocked off); the only deliberate detach is
