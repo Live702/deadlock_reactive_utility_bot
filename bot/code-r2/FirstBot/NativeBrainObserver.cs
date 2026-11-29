@@ -100,6 +100,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(brain.Schema is Schema.CAI_BaseNPC schema)
             {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";}
         }
+        // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
+        var native=NativeFieldReader.Read(pawn);
         // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
         ValveShadowResult? shadow=null;
         if(ValveReplicaFlag.Enabled)
@@ -110,7 +112,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
-                {Units=TroopersAt(tick)});
+                {Units=TroopersAt(tick),Native=native});
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
@@ -121,6 +123,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane=NativeBotLane.Read(pawn),alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
+            nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
+                native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.Errors,sources=ValveNativeFields.Sources}:null,
             // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).
             replicaSchedule=reselect?replicaSchedule:null,replicaRule=reselect?shadow?.Strict.Rule:null,replicaUnknown=reselect?shadow?.Strict.UnknownSkipped:null,
             replicaScheduleAssumed=reselect?replicaScheduleAssumed:null,replicaRuleAssumed=reselect?shadow?.Assumed.Rule:null,
