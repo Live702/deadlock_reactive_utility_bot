@@ -44,7 +44,11 @@ public class ValvePickLosTests
   Assert.Contains("brain.EntityHandle,skipOwner?null:pawn.EntityHandle",s);Assert.Contains("((int)bc.SolidFlags&0x4)!=0",s);
   Assert.Contains("new CTraceFilter(false)",s);Assert.DoesNotContain("EntityIndex",s);
   // Gap 7: structures / NPCs get the CAI default aim point through m_vecViewOffset; attachment NPCs stay Unknown.
-  Assert.Contains("m_vecViewOffset",s);Assert.Contains("\"NpcAttachment\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
+  Assert.Contains("m_vecViewOffset",s);
+  // n2 18:38 / n8 18:33: n8's class table EXACTLY, by the most-derived schema class; anything else is Unknown.
+  Assert.Contains("GameEntities.FromHandle(cand.EntityHandle)?.GetType().Name",s);
+  foreach(var c in new[]{"CNPC_Trooper","CNPC_TrooperNeutral","CNPC_TrooperBoss","CNPC_BarrackBoss","CNPC_MidBoss","CNPC_Boss_Tier3Core","CNPC_BaseDefenseSentry","CNPC_ShieldedSentry","CNPC_Boss_Tier2","CNPC_Boss_Tier3"})Assert.Contains("\""+c+"\"",s);
+  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"NpcAttachment:\"+cls",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
   Assert.DoesNotContain("Marshal.Write",s);Assert.Equal(0x1041UL,ValvePickLos.InteractsWith);Assert.Equal(3,ValvePickLos.CollisionGroup);
  }
 }
@@ -66,7 +70,7 @@ public class ValveLiveMemoryWiringTests
  {
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("if(store.TryGetValue(h,out var d))return d.Pass;",o);Assert.Contains("d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;return d.Pass;",o);
+  Assert.Contains("if(store.TryGetValue(h,out var d))return d.Pass;",o);Assert.Contains("d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;NativePickLos.NoteStored(d,pawn.EntityHandle);return d.Pass;",o);
   Assert.Contains("pickLos=PickLosFor(pawn,native,pickLosErrors,losStore)",o);Assert.Contains("trace=losStore.TryGetValue(m.Handle,out var td)",o);Assert.Contains("hitClass=td.HitClass,hitIsSelf=",o);   // n2 18:31: the hit entity on every trace
   Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos}",o);
  }
