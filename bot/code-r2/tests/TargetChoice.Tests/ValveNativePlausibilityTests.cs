@@ -39,4 +39,10 @@ public class ValveNativePlausibilityTests
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
  [Fact] public void TheReaderAppliesTheCheckToEveryRead()
   =>Assert.Contains("return ValveNativePlausibility.Check(new(){ServerVersion=Version,",File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeFieldReader.cs")));
+ [Fact] public void LaneObjectiveRangeIsZeroToEight()   // n2 17:38: n8 spec 9 objectives 0..8 (my 17:36 guidance said 0..2; wrong)
+ {
+  for(int o=0;o<=8;o++)Assert.True(ValveNativePlausibility.LaneObjective(o));
+  Assert.False(ValveNativePlausibility.LaneObjective(9));Assert.False(ValveNativePlausibility.LaneObjective(-1));
+  Assert.Equal(8,ValveNativePlausibility.Check(Good with{LaneObjective=8},100).LaneObjective);   // 8 is kept, not dropped
+ }
 }
