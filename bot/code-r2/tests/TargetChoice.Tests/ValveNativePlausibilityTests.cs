@@ -64,7 +64,7 @@ public class ValveAuditItemsTests
   var bad=ValveNativePlausibility.Check(f with{TakeoverByte=7},100);Assert.Null(bad.TakeoverByte);Assert.Contains(bad.Errors,e=>e.StartsWith("implausible:takeover="));
   Assert.Null(ValveNativePlausibility.Check(f with{TakeoverByte=1,TakeoverTime=500},100).TakeoverTime);   // a set takeover time must be <= now
   Assert.Contains("static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;",Obs);
-  Assert.Contains("BrainDisabled=NotTakenOver(native),SupportAlly=NotTakenOver(native)",Obs);
+  Assert.Contains("BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native)",Obs);   // rule 02 = the exact gate (n8 18:14)
   Assert.Equal((0x4ba0,0x4ba4),(ValveNativeOffsets.BotTakeover,ValveNativeOffsets.BotTakeoverTime));
  }
  [Fact] public void TheTestModeConVarIsReadThroughConVarFindOnceNamedElseUnknown()

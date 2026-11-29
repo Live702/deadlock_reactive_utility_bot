@@ -34,7 +34,7 @@ internal static class NativeFieldReader
             }
             else errors.Add("NoBrain");
         }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;}
-        int? laneObjective=null;float? lastLaneChange=null;int? takeover=null;float? takeoverTime=null;
+        int? laneObjective=null;float? lastLaneChange=null;int? takeover=null;float? takeoverTime=null;int? g4ac0=null,g4aa8=null,g4948=null;long? g4be0=null;uint? g4940=null;
         // n8 17:28: the "C+0x..." lane fields live on the CCitadelPlayerBot object at pawn.m_pBot (schema 0x1f00), NOT on the
         // controller (run 150 read garbage there). Reached through the existing schema field; read-only.
         try
@@ -42,9 +42,11 @@ internal static class NativeFieldReader
             var bot=(pawn.Schema as Schema.CCitadelPlayerPawn)?.m_pBot;
             if(bot is{IsValid:true}&&bot.Handle is var bp&&bp!=IntPtr.Zero)
             {laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);
-             takeover=Marshal.ReadByte(bp,ValveNativeOffsets.BotTakeover);takeoverTime=F(bp,ValveNativeOffsets.BotTakeoverTime);}
+             takeover=Marshal.ReadByte(bp,ValveNativeOffsets.BotTakeover);takeoverTime=F(bp,ValveNativeOffsets.BotTakeoverTime);
+             g4ac0=Marshal.ReadInt32(bp,ValveNativeOffsets.BotGate4ac0);g4aa8=Marshal.ReadInt32(bp,ValveNativeOffsets.BotGate4aa8);g4be0=Marshal.ReadInt64(bp,ValveNativeOffsets.BotGate4be0);
+             g4940=(uint)Marshal.ReadInt32(bp,ValveNativeOffsets.BotGate4940);g4948=Marshal.ReadInt32(bp,ValveNativeOffsets.BotGate4948);}
             else errors.Add("NoPlayerBot");
-        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;takeover=null;takeoverTime=null;}
+        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;takeover=null;takeoverTime=null;g4ac0=null;g4aa8=null;g4be0=null;g4940=null;g4948=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -54,11 +56,18 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,TakeoverByte=takeover,TakeoverTime=takeoverTime,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,TakeoverByte=takeover,TakeoverTime=takeoverTime,Gate4ac0=g4ac0,Gate4aa8=g4aa8,Gate4be0=g4be0,Gate4940=g4940,Gate4948=g4948,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING
     // GameRules.Pointer accessor (n2 16:41: allowed only via that path), version-guarded, read-only. Null + error on failure.
+    // A read-only int field of CCitadelGameRules through GameRules.Pointer (version-guarded); null on any failure.
+    internal static int? GameRulesInt(int offset,List<string>? errors=null)
+    {
+        if(Refusal is not null){errors?.Add("GameRulesInt:"+Refusal);return null;}
+        try{var g=GameRules.Pointer;if(g==IntPtr.Zero){errors?.Add("NoGameRules");return null;}return Marshal.ReadInt32(g,offset);}
+        catch(Exception e){errors?.Add("GameRulesInt:"+e.GetType().Name);return null;}
+    }
     internal static System.Numerics.Vector3? ValveHome(int team,List<string> errors)
     {
         if(Refusal is not null){errors.Add(Refusal);return null;}

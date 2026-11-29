@@ -91,8 +91,33 @@ public sealed class NativeBrainObserver : N5PluginBase
     // Rules 02 / 14 (n2 17:46): hosted from the takeover byte (m_pBot +0x4ba0). Only the safe direction is decoded: NOT taken
     // over -> brain not disabled and no support-ally takeover (false). Taken over -> Unknown (0x841270's other terms are undecoded).
     static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;
+    // Rule 02 EXACT (n8 18:14): the gate 0x841270 from READ values - ConVars through the existing ConVar.Find (null = not
+    // registered), the m_pBot gate fields, the takeover byte, and IsBotMatch = Bots.AiEnabled (n8 14:27). The game-mode test
+    // 0xa378e0 is true for GameRules +0x134 == 5 or map "start"; its mode ConVar is unnamed, so otherwise it is Unknown.
+    static int? CV(string n){try{return ConVar.Find(n)?.GetInt();}catch{return null;}}
+    static bool? BrainDisabledGate(ValveNativeFields n)
+    {
+        if(n.Skipped is not null)return null;
+        bool? mode=Server.MapName=="start"||NativeFieldReader.GameRulesInt(0x134)==5?true:null;
+        return Bot.Utility.ValveReplica.ValveBrainDisabledGate.Evaluate(new()
+        {
+            ForceSchedule=CV("citadel_bot_brain_force_schedule"),Takeover=n.Takeover,
+            SlotDebugConVars=Bot.Utility.ValveReplica.ValveBrainDisabledGate.SlotDebugNames.ToDictionary(x=>x,x=>CV(x)),
+            Field4ac0=n.Gate4ac0,Field4aa8=n.Gate4aa8,Field4be0=n.Gate4be0,
+            Handle4940Resolves=n.Gate4940 is{} h?CBaseEntity.FromHandle(h) is{IsValid:true}:null,Counter4948=n.Gate4948,
+            TestConVars=Bot.Utility.ValveReplica.ValveBrainDisabledGate.TestNames.ToDictionary(x=>x,x=>CV(x)),
+            IsBotMatch=Bots.AiEnabled,GameModeTest=mode,OneOnOneMatch=CV("citadel_one_on_one_match"),
+        });
+    }
+    // Rule 03 EXACT (n8 18:19): Valve's own m_eGameState (GameRules +0xfc) through the schema: the citadel_gamerules proxy's
+    // m_pGameRules. Not Deadworks' GameRules.GameState enum (run 150: 7 where Valve was in PreGameWait = 6).
+    static int? NativeGameState()
+    {
+        try{return Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true})?.Schema is Schema.CCitadelGameRulesProxy px&&px.m_pGameRules is{} gr?(int)gr.m_eGameState:null;}
+        catch{return null;}
+    }
     // Rule 01 (n2 17:46): the test-mode ConVar, read through the EXISTING ConVar.Find once n8 resolves its NAME. Unresolved -> Unknown.
-    internal static readonly string? TestModeConVarName=null;   // n8: the int ConVar behind 0x183c99fc0 (readonly, not const: set when resolved)
+    internal static readonly string? TestModeConVarName="citadel_bot_brain_force_schedule";   // n8 18:14: rule 01 (>= 0 -> test), default -1
     static int? TestModeConVarValue(){try{return TestModeConVarName is{} n&&ConVar.Find(n) is{} c?c.GetInt():null;}catch{return null;}}
     static readonly string? BuildTip=typeof(NativeBrainObserver).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute),false)
         .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a=>a.Key=="N5BuildTip")?.Value;
@@ -115,7 +140,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         var mods=pawn.ModifierProp;
         var inputs=new List<Bot.Utility.ValveReplica.ValveInputRecord>
         {
-            new("alive",pawn.IsAlive,N),new("health",pawn.Health,N),new("maxHealth",pawn.GetMaxHealth(),N),new("gameState",(int)GameRules.GameState,N),
+            new("alive",pawn.IsAlive,N),new("health",pawn.Health,N),new("maxHealth",pawn.GetMaxHealth(),N),new("gameState",NativeGameState(),NativeGameState() is null?S:N,null,"schema CCitadelGameRules.m_eGameState via the citadel_gamerules proxy"),
             new("difficulty",pawn.BotDifficulty?.ToString(),N),new("position",A(pawn.Position),N),
             new("inFountain",mods?.HasModifierState(EModifierState.InFountain),N),new("usingZipline",mods?.HasModifierState(EModifierState.UsingZipline),N),
             new("holdingIdol",mods?.HasModifierState(EModifierState.HoldingIdol),N),
@@ -330,11 +355,12 @@ public sealed class NativeBrainObserver : N5PluginBase
             var known=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString());var difficulty=known??ValveDifficulty.Easy;
             var host=known is null?null:Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
-            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
+            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),NativeGameState(),   // rule 03 EXACT (schema m_eGameState)
+                
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=NotTakenOver(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)};
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
@@ -373,6 +399,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             pathGoalSameTick=reselect?A(PathGoal(pawn)):null,
             // G1 on EVERY emitted row (not only re-selections), so its write time is visible in the row history (n2 18:04 proof).
             goalSlotRow=A(native.TargetSlot),
+            gameStateNative=NativeGameState(),   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
             laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are

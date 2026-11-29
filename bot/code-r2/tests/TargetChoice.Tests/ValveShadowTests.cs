@@ -26,7 +26,7 @@ public class ValveShadowTests
   Assert.Equal(ValveSchedule.BotIdle,T(O(hp:10,home:100)).Assumed.Schedule);                                  // home < 250
  }
  [Fact] public void DeadOrGameOverIsIdleWithNoAssumptionNeeded()
- {Assert.Equal(("04 NotAlive",ValveSchedule.BotIdle),(T(O(alive:false)).Strict.Rule,T(O(alive:false)).Strict.Schedule));Assert.Equal("03 GameOver",T(O(state:6)).Strict.Rule);}
+ {Assert.Equal(("04 NotAlive",ValveSchedule.BotIdle),(T(O(alive:false)).Strict.Rule,T(O(alive:false)).Strict.Schedule));Assert.Equal("03 PreGameWait",T(O(state:6)).Strict.Rule);}
  [Fact] public void FountainBelow90IdlesInBothReadings()=>Assert.Equal(ValveSchedule.BotIdle,T(O(hp:50,fountain:true)).Strict.Schedule);
  [Fact] public void RidingAZiplineIsZiplining()=>Assert.Equal(ValveSchedule.BotZiplining,T(O(zip:true)).Assumed.Schedule);
  [Fact] public void Rule15IsDeadSoNoEnemyEverYieldsAttackInEitherReading()

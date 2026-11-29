@@ -18,6 +18,8 @@ public static class ValveNativeOffsets
     public const int PawnBotPointerSchemaOffset=0x1f00,BotLaneObjective=0x4998,BotLastLaneChange=0x4988;   // +0x4988 is a GameTime float
     // n2 17:46 / n8 13:02: the TAKEOVER pair read by rules 02 (brain disabled) and 14 (support ally): byte flag + GameTime.
     public const int BotTakeover=0x4ba0,BotTakeoverTime=0x4ba4;
+    // Rule 02 gate 0x841270 bot fields (n8 18:14).
+    public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
 }
 public sealed record ValveNativeFields
 {
@@ -36,6 +38,8 @@ public sealed record ValveNativeFields
     public int? TakeoverByte {get;init;}             // m_pBot +0x4ba0 (raw byte: 0 / 1)
     public float? TakeoverTime {get;init;}           // m_pBot +0x4ba4 (GameTime)
     public bool? Takeover=>TakeoverByte is{} t?t!=0:null;
+    public int? Gate4ac0 {get;init;} public int? Gate4aa8 {get;init;} public long? Gate4be0 {get;init;}
+    public uint? Gate4940 {get;init;} public int? Gate4948 {get;init;}
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)

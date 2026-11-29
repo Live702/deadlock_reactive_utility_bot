@@ -60,7 +60,7 @@ public sealed class ValveScheduleLadder
     {
         new("01 TestOverride",f=>f.TestModeConVar is not{} t?ValveRowResult.Unknown:t<0?ValveRowResult.No:ValveRowResult.Of(true,t==1?ValveSchedule.BotTestSchedule:ValveSchedule.BotTestIdle)),
         new("02 BrainDisabled",ValveSchedule.BotIdle,f=>f.BrainDisabled),
-        new("03 GameOver",ValveSchedule.BotIdle,f=>f.GameState is{} g?g==6:null),
+        new("03 PreGameWait",ValveSchedule.BotIdle,f=>f.GameState is{} g?g==6:null),
         new("04 NotAlive",ValveSchedule.BotIdle,f=>f.Alive is{} a?!a:null),
         new("05 Reevaluate",ValveSchedule.WaitForReevaluate,f=>f.ReevaluateFlag),
         new("07 FountainHeal",ValveSchedule.BotIdle,f=>f.InFountain==false?false:f.InFountain is null||f.HealthPercent is null?null:f.HealthPercent<90),
