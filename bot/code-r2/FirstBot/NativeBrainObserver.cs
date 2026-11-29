@@ -324,6 +324,8 @@ host,rng,
                 errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,
             // n7: the full condition words on EVERY row (version-guarded via NativeFieldReader), so n9 can confirm the bits.
             conditions=native.Conditions,seeEnemy=native.SeeEnemy,haveEnemyLos=native.HaveEnemyLos,enemyOccluded=native.EnemyOccluded,
+            enemyMemory=reselect?native.EnemyMemory?.Select(m=>new{handle=m.Handle,lastSeen=m.LastSeen}).ToArray():null,enemyMemoryCount=native.EnemyMemory?.Count,
+            seenGrace=native.SeenGrace,pickRange=native.PickRange,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
                 native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.LaneObjective,native.LastLaneChangeTime,native.WorkingLane,native.AssignedLane,native.RecentDamage,native.NextRollTime,native.UnseenA,native.UnseenB,
                 conditions=native.Conditions,seeEnemy=native.SeeEnemy,native.Errors,sources=ValveNativeFields.Sources}:null,
