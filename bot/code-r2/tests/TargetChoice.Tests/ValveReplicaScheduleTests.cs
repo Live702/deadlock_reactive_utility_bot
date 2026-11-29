@@ -498,14 +498,15 @@ public class ValveZipFromBaseTests
   Assert.Equal(false,ValveZipFromBase.Decide(true,false,true,false,null));   // no node
   Assert.Equal(false,ValveZipFromBase.Decide(true,false,true,true,false));   // projection fails
  }
- [Fact] public void ALiveEnemyWithin30mBlocksAndTheBoundaryIsUnknown()
+ [Fact] public void TheConvertedRadiusIsNotHostedSoALiveEnemyIsUnknown()
  {
-  Assert.Equal(1181.1f,ValveZipFromBase.EnemyClearUnits,1);
+  Assert.Null(ValveZipFromBase.EnemyClearUnits);                                          // 0x3d75e0 not decoded: no literal of ours
+  Assert.Equal(30f,ValveZipFromBase.EnemyClearMetres);
   Assert.Equal(true,ValveZipFromBase.EnemyClear(false,false,null,V(0,0)));
-  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,false,V(10,0),V(0,0)));             // dead enemy ignored
-  Assert.Equal(false,ValveZipFromBase.EnemyClear(true,true,V(1000,0,5000),V(0,0)));        // 2-D
-  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,true,V(1300,0),V(0,0)));
-  Assert.Null(ValveZipFromBase.EnemyClear(true,true,V(1181.5f,0),V(0,0)));
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,false,V(10,0),V(0,0)));              // dead enemy ignored
+  Assert.Null(ValveZipFromBase.EnemyClear(true,true,V(5000,0),V(0,0)));                    // live enemy, radius unknown
+  Assert.Equal(false,ValveZipFromBase.EnemyClear(true,true,V(999,0,5000),V(0,0),1000));   // 2-D, strict: dist < radius fails
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,true,V(1000,0),V(0,0),1000));
  }
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
  [Fact] public void TheObserverAndTheHostedThinkWireRule12()
