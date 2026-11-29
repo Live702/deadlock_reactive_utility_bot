@@ -22,6 +22,8 @@ public readonly record struct ValveShadowObservation(
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
     // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
+    // n8 16:41 native fields (read-only, version-guarded; null when not read). n6 consumes them in tip14 hosting.
+    public ValveNativeFields? Native {get;init;}
 }
 public readonly record struct ValveShadowAssumption(string Rule,string Input,string Value,string Why);
 public readonly record struct ValveShadowResult(ValveSelection Strict,ValveSelection Assumed,IReadOnlyList<string> Assumptions,

@@ -176,6 +176,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         // what the chooser could see: the enemy kind and distance, and per signature slot whether it is ready plus its range.
         if(reselect&&schedule=="SCHED_BOT_USE_ABILITY")AbilityInputs(handle,life,tick,pawn,enemy,schedule,task);
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
+        // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
+        var native=NativeFieldReader.Read(pawn);
         // The shadow (and its host) runs only for rows that are written: every re-selection emits (it changes the key).
         // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
         ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;
@@ -190,7 +192,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
-                {Units=TroopersAt(tick)},host,rng,
+                {Units=TroopersAt(tick),Native=native},host,rng,
                 new(pawn.TeamNum,pawn.Controller is{} oc?(int)oc.AssignedLane:null,pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)),out hosted);
         }
@@ -201,6 +203,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane=NativeBotLane.Read(pawn),alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
+            nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
+                native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.Errors,sources=ValveNativeFields.Sources}:null,
             // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).
             replicaSchedule=reselect?replicaSchedule:null,replicaRule=reselect?shadow?.Strict.Rule:null,replicaUnknown=reselect?shadow?.Strict.UnknownSkipped:null,
             replicaScheduleAssumed=reselect?replicaScheduleAssumed:null,replicaRuleAssumed=reselect?shadow?.Assumed.Rule:null,

@@ -29,6 +29,18 @@ public class ValveReplicaLogOnlyTests
   Assert.DoesNotMatch(@"brain\.[A-Za-z_]+\s*=[^=]",src);
   Assert.Contains("EvidenceJournalWorker.EnqueueDiagnostic(\"N5_NATIVE_BRAIN_OBSERVE\"",src);
  }
+ [Fact] public void NativeFieldReadsAreReadOnly()   // n2 16:41 condition 4
+ {
+  foreach(var file in new[]{"NativeFieldReader.cs","NativeBrainObserver.cs"})
+  {
+   var src=Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",file)),@"//[^\n]*","");
+   foreach(var bad in new[]{"Marshal.Write","WriteInt","WriteByte","WriteInt16","WriteInt64","unsafe","stackalloc","Marshal.Copy","SetString(","NotifyChanged("})Assert.DoesNotContain(bad,src);
+   Assert.DoesNotMatch(@"\*\s*\([^)]*\*\)\s*\w+\s*=",src);                                    // no pointer store
+  }
+  var readers=Directory.GetFiles(Path.Combine(Root(),"FirstBot"),"*.cs",SearchOption.AllDirectories)
+   .Where(f=>File.ReadAllText(f).Contains("NativeFieldReader.Read(")).Select(f=>Path.GetFileName(f)!).ToArray();
+  Assert.Equal(new[]{"NativeBrainObserver.cs"},readers);
+ }
  [Fact] public void TheReplicaModuleCannotTouchTheGame()
  {
   var refs=typeof(Bot.Utility.ValveReplica.ValveShadow).Assembly.GetReferencedAssemblies().Select(a=>a.Name).ToArray();

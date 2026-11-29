@@ -61,3 +61,16 @@ Unknowns, kept as inputs or null rather than guessed: engage_last_hit_threshold,
 | Retreat home point | GameRules +0x16b8 (team 2) / +0x16c4 (team 3) | centroid of the team's info_team_spawn entities (n8 spec 13; dl_midtown (-1280,-10016,1231) / (1280,10208,1218)) | ValveHomeSubstitute; live: Entities.ByDesignerName("info_team_spawn"); replay: the static centroids |
 | Team base point | the entity in GameRules +0x100 | own Patron position, as is | same |
 
+## NATIVE FIELDS (read-only, version-guarded; n8 16:41, n2 16:41 conditions)
+
+| Field | Source tag | Logged on | Replica input |
+|---|---|---|---|
+| Valve's stand / defend goal | offset:+0x1714 (brain) | native re-selection rows (nativeFields) | ValveShadowObservation.Native.TargetSlot |
+| pending ability slot | offset:+0x1890 (uint16, 0xffff none) | same | Native.PendingAbilitySet |
+| reevaluate flag | offset:+0x1898 | same | Native.Reevaluate |
+| ability chooser timer | offset:+0x1880 | same | Native.LastAbilityTime |
+| held / pressed masks | offset:+0x1730 / +0x1738 (scratch: may read after reset) | same | Native.HeldMask / PressedMask |
+| zipline damaged time / attach state | schema:CCitadel_Ability_ZipLine.m_flDamagedTime / m_eAttachState | same | Native.ZiplineUsable / ZiplineAttached |
+
+Guard: game/citadel/steam.inf ServerVersion in {6882, 6883}, else nothing read and `skipped` names why. Failures give null plus an error name.
+
