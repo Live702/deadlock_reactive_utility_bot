@@ -25,10 +25,13 @@ public class ValveLaneNodesTests
 public class ValveLanePathResamplerTests
 {
  static ValvePathNode N(float x,float y)=>new(new(x,y,0),Vector3.Zero,Vector3.Zero);
- [Fact]public void AStraightPathGivesCeilLOver150PlusOnePointsWithExactEndpoints()
+ // n8 19:28: N = n = ceilf(L / 150) points: node 0, t = i / n for i = 1 .. n - 2, then the last node (t = (n-1)/n is skipped).
+ [Fact]public void AStraightPathGivesCeilLOver150PointsWithExactEndpoints()
  {
   var p=ValveLanePathResampler.Resample([N(0,0),N(1000,0)],Vector3.Zero,Vector3.Zero);
-  Assert.Equal(8,p.Length);                                   // L = 1000 -> n = ceil(6.67) = 7 -> 8 points
+  Assert.Equal(7,p.Length);                                   // L = 1000 -> n = ceil(6.67) = 7 -> 7 points
+  var knots=ValveLanePathResampler.Knots([N(0,0),N(1000,0)],out _);
+  Assert.Equal(ValveLanePathResampler.Sample([N(0,0),N(1000,0)],knots,5/7f),p[5]);   // the last interior point is t = (n-2)/n
   Assert.Equal(Vector3.Zero,p[0]);Assert.Equal(new Vector3(1000,0,0),p[^1]);
   // Zero tangents: the Bezier eases in and out, and with RAW u inside the segment (n8 17:49) the spacing is uneven.
   Assert.True(p[1].X<1000/7f-5,$"raw u puts the first interior point at {p[1].X}, short of the arc-length 142.9");

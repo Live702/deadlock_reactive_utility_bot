@@ -42,7 +42,8 @@ def resample(e,spacing=150.0):
     o,a,s=e['origin'],e['angles'],e['scales'][0]
     assert a==[0.0,0.0,0.0] and e['scales']==[1.0,1.0,1.0],'rotation/scale not exercised'
     w=lambda p:[f32(o[i]+s*p[i]) for i in range(3)]
-    pts=[w(n[0]['position'])]+[w(sample(f32(i/cnt))) for i in range(1,cnt)]+[w(n[-1]['position'])]
+    # n8 19:28: node 0, t = i/n for i = 1..n-2, then the last node (N = n).
+    pts=[w(n[0]['position'])]+[w(sample(f32(i/cnt))) for i in range(1,cnt-1)]+[w(n[-1]['position'])]
     return pts,L,cnt
 if __name__=='__main__':
     ents=parse(sys.argv[1]);meta=json.loads(sys.argv[2])

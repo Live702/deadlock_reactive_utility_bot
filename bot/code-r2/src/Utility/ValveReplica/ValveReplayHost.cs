@@ -21,7 +21,31 @@ public sealed class ValveReplayHost
     // laneNodesExact (n2 18:47): F is DERIVED from the enemy front, which is only exact once the lane nodes are Valve's own
     // (n7's exact resampler). Until then (lane-selected.json centerlines) F is Unknown, never a reconstructed guess.
     readonly bool laneNodesExact;
+    readonly HashSet<int> exactLanes=new();
+    bool LaneExact(int lane)=>laneNodesExact||exactLanes.Contains(lane);
     public ValveReplayHost(IReadOnlyDictionary<int,Vector3[]> lanes,bool laneNodesExact=false){this.lanes=lanes;this.laneNodesExact=laneNodesExact;}
+    // n8 19:28: with the EXACT lane table every lane has four paths; the front walk uses the path holding the node nearest E
+    // (the enemy's outermost lane tower), and LaneOf searches every node of the lane. All paths are ordered from team 2's side
+    // (authored index 0 is at team 2's end: y ~ -7400 vs team 2 home y -10016).
+    readonly IReadOnlyDictionary<int,Vector3[][]>? lanePaths;
+    public string LaneProvenance{get;}="SUBSTITUTE:lane-selected centerlines";
+    public ValveReplayHost(IReadOnlyDictionary<int,Vector3[][]> lanePaths,string provenance,IEnumerable<int>? exactLanes=null)
+    {
+        this.lanePaths=lanePaths;LaneProvenance=provenance;
+        this.exactLanes=exactLanes is null?new HashSet<int>():new HashSet<int>(exactLanes);
+        lanes=lanePaths.ToDictionary(kv=>kv.Key,kv=>kv.Value[0]);   // default order only (no E): path 0 (INTERPRETED)
+    }
+    public static ValveReplayHost FromExactLaneTable()
+        =>new(ValveLanePathTable.Paths.GroupBy(p=>p.Lane).ToDictionary(g=>g.Key,g=>g.OrderBy(p=>p.PathIndex).Select(p=>ValveLanePathTable.Resampled(p.Lane,p.PathIndex)).ToArray()),
+            ValveLanePathTable.Provenance,
+            // n1 / n4: a lane is EXACT only when every path of it is (lane 1 p1 / p3 node count open, n8): F decided on 4 / 6 only.
+            ValveLanePathTable.Paths.Select(p=>p.Lane).Distinct().Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null));
+    public static int PathNearest(IReadOnlyList<Vector3[]> paths,Vector3 e)
+    {
+        int best=0;float bd=float.MaxValue;
+        for(int k=0;k<paths.Count;k++)foreach(var v in paths[k]){float d=Vector3.DistanceSquared(v,e);if(d<bd){bd=d;best=k;}}
+        return best;
+    }
     // n8 spec 13 (15:07): HOME = the centroid of the team's info_team_spawn entities (dl_midtown values below) [PUBLIC];
     // retreat arrival = 2-D < 250 u from it. IN_FOUNTAIN (state 52) is not logged: INTERPRETED as 2-D <= FountainRadius from
     // home (the fountain volume's extent is not decoded; run 145's fountain-heal IDLE picks sit at a median 99 u, p90 512 u).
@@ -37,6 +61,7 @@ public sealed class ValveReplayHost
     public int? LaneOf(Vector3 p)
     {
         int? best=null;float bd=float.MaxValue;
+        if(lanePaths is not null){foreach(var (l,ps) in lanePaths){float d=ps.Min(n=>n.Min(x=>H(x,p)));if(d<bd){bd=d;best=l;}}return best;}
         foreach(var (l,n) in lanes){float d=n.Min(x=>H(x,p));if(d<bd){bd=d;best=l;}}
         return best;
     }
@@ -45,9 +70,13 @@ public sealed class ValveReplayHost
     // Spec 12 (n8 14:59): S = our outermost standing Guardian/Walker; O = the sight-range point outside the enemy's outermost.
     public Vector3? Front(IReadOnlyList<ValveReplayStructure> s,int team,int lane,float gameTime,IReadOnlyDictionary<int,Vector3>? basePoints=null)
     {
+        // n1 19:2x: on the EXACT table a lane with an open path count (lane 1 p1 / p3) has no exact front: Unknown (BNE).
+        if(lanePaths is not null&&!LaneExact(lane))return null;
         if(!lanes.ContainsKey(lane)||(basePoints is not null&&basePoints.TryGetValue(team,out var bpt)?bpt:Base(s,team)) is not{} b)return null;
         int enemy=team==2?3:2;var eb=(basePoints is not null&&basePoints.TryGetValue(enemy,out var bpe)?bpe:Base(s,enemy))??b;var path=Path(lane,team);
         var towers=s.Where(x=>ValveFrontPoints.LaneTower(x.Role)).Select(x=>new ValveLaneTower(x.Team,LaneOf(x.Position)??0,x.Role,x.Alive,x.Position)).ToList();
+        if(lanePaths is not null&&lanePaths.TryGetValue(lane,out var ps)&&ValveFrontPoints.Outermost(towers,enemy,lane,eb) is{} E)
+        {var chosen=ps[PathNearest(ps,E.Position)];path=team==2?chosen:chosen.Reverse().ToArray();}
         var S=ValveFrontPoints.S(towers,team,lane,b);var O=ValveFrontPoints.O(towers,team,lane,b,eb,path);
         // I-5: the front is raised 128 u and dropped to ground; offline the ground is the nearest lane-centerline node's z (INTERPRETED).
         return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p),p=>new Vector3(p.X,p.Y,path[Nearest(path,p)].Z)).Front;
@@ -99,7 +128,7 @@ public sealed class ValveReplayHost
         if(heroes is not null)
         {
             // F EXACT up to the unnamed type mask (n1 18:4x): decided only when heroes-only and heroes+troopers agree.
-            fF=!laneNodesExact?null:ValveLaneFlags.FExact(foe,heroes.Where(h=>h.Team==t&&h.Alive).Select(h=>h.Position),troopers?.Where(x=>x.Team==t&&x.Alive).Select(x=>x.Position));
+            fF=!LaneExact(l)?null:ValveLaneFlags.FExact(foe,heroes.Where(h=>h.Team==t&&h.Alive).Select(h=>h.Position),troopers?.Where(x=>x.Team==t&&x.Alive).Select(x=>x.Position));
             int a=heroes.Count(h=>h.Team==t&&h.Alive&&h.Lane==l),e=heroes.Count(h=>h.Team==enemy&&h.Alive&&h.Lane==l);
             dL=ValveLaneFlags.DefendLane(fF,a,e,null);
         }

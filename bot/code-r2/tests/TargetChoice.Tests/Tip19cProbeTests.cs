@@ -52,3 +52,15 @@ public class Tip19cLaneOpenTests
   Assert.NotNull(ValveLanePathTable.ExactNodesInLane(4));Assert.NotNull(ValveLanePathTable.ExactNodesInLane(6));
  }
 }
+public class Tip19dLaneExactTests
+{
+ [Fact] public void TheExactTableHostDecidesFOnlyOnFullyExactLanes()
+ {
+  var src=File.ReadAllText(Path.Combine(new DirectoryInfo(AppContext.BaseDirectory).Parent!.Parent!.Parent!.Parent!.Parent!.FullName,"src","Utility","ValveReplica","ValveReplayHost.cs"));
+  Assert.Contains("fF=!LaneExact(l)?null:",src);Assert.Contains("if(lanePaths is not null&&!LaneExact(lane))return null;",src);
+  var h=ValveReplayHost.FromExactLaneTable();
+  Assert.Null(h.Front([new(2,"patron",true,new(0,-10000,0)),new(3,"patron",true,new(0,10000,0))],2,1,600f));   // lane 1: BNE
+  Assert.Contains("Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null)",src);
+  Assert.Equal(new[]{4,6},ValveLanePathTable.Paths.Select(p=>p.Lane).Distinct().Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null).OrderBy(x=>x).ToArray());
+ }
+}

@@ -98,5 +98,5 @@ public class ValveFlagFExactTests
  [Fact] public void TheRangeIs787u2DStrict()
  {Assert.Equal(true,ValveLaneFlags.FExact(E,[new(786,0,5000)],[]));Assert.Equal(false,ValveLaneFlags.FExact(E,[new(788,0,0)],[]));Assert.Equal(true,ValveLaneFlags.FExact(E,[new(550,550,0)],[]));}   // N-22: 2-D, z ignored; 778 u
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
- [Fact] public void TheHostDerivesFOnlyOnExactLaneNodes()=>Assert.Contains("fF=!laneNodesExact?null:ValveLaneFlags.FExact(foe,",File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveReplayHost.cs")));
+ [Fact] public void TheHostDerivesFOnlyOnExactLaneNodes()=>Assert.Contains("fF=!LaneExact(l)?null:ValveLaneFlags.FExact(foe,",File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveReplayHost.cs")));
 }

@@ -17,6 +17,7 @@ public sealed class NativeBrainObserver : N5PluginBase
 {
     public override string Name => "NativeBrainObserver";
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_NATIVE_BRAIN_OBSERVE")=="1";
+    internal static readonly bool ExactLanePaths=Environment.GetEnvironmentVariable("N7_VALVE_EXACT_LANE_PATHS")=="1";
     private readonly NativeBrainObserveSampler _sampler=new();
     // n4 (n8 14:40 checklist 12/32/41): trooper facts for the replica's inputs, read ONCE per tick through the existing
     // accessors WorldSnapshot already uses (NativeCandidateInventory + CNPC_Trooper TeamNum/Lane/Position/Health/IsDormant).
@@ -90,6 +91,9 @@ public sealed class NativeBrainObserver : N5PluginBase
     private Bot.Utility.ValveReplica.ValveReplayHost? Host()
     {
         if(_host is not null)return _host;
+        // n7 (n1 18:4x / n8 19:28): N7_VALVE_EXACT_LANE_PATHS=1 (default OFF) hosts the EXACT lane_marker_path table (6883 map copy)
+        // in place of the lane-selected centerline SUBSTITUTE.
+        if(ExactLanePaths)return _host=Bot.Utility.ValveReplica.ValveReplayHost.FromExactLaneTable();
         LaneGeometryCatalog.Update();
         var g=LaneGeometryCatalog.Current;
         if(!new[]{1,4,6}.All(g.ContainsKey))return null;
@@ -631,6 +635,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             seenUnits=native.SeenUnits,timeLastLook=native.TimeLastLook,enemyInSeen=enemy is{} se&&native.SeenUnits is{} su?su.Contains(se):(bool?)null,
             // n2 18:38: hitIsSelf must be 0 on 154. The CUMULATIVE self-hit count is on EVERY row, so a first-row abort check can read it.
             pickLosSelfHits=NativePickLos.SelfHits,
+            laneNodesProvenance=reselect?_host?.LaneProvenance:null,
             pickLos=reselect?new{enabled=NativePickLos.Enabled,errors=pickLosErrors,source=NativePickLos.Source}:null,
             // n2 18:14 condition 4: Valve's current enemy must be in the raw list (null when either is absent).
             enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm?rm.Any(m=>m.Handle==ce):(bool?)null,enemyMemoryCount=native.EnemyMemory?.Count,
