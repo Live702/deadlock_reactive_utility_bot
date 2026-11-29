@@ -26,6 +26,13 @@ public readonly record struct ValveShadowObservation(
     public ValveNativeFields? Native {get;init;}
     // N5_VALVE_REPLICA_EXACT_INPUTS: which input set this row used (logged as inputMode).
     public ValveInputMode InputMode {get;init;}=ValveInputMode.Fair;
+    // LITERAL AUDIT (n2 17:39): facts that were hard-coded are now HOSTED inputs, null = Unknown (rule fails closed in STRICT;
+    // the old value survives only as a declared ASSUMPTION).
+    public int? TestModeConVar {get;init;}      // rule 01: the test ConVar (name unresolved, n8) -> Unknown until read with ConVar.Find
+    public bool? BrainDisabled {get;init;}      // rule 02: 0x841270 (reads the takeover pair, m_pBot +0x4ba0 / +0x4ba4)
+    public bool? SupportAlly {get;init;}        // rule 14: TAKEOVER_SUPPORT_ALLY (the same takeover state)
+    public bool? RetrieveIdol {get;init;}       // rule 17: idol assignment COND (n8 audit), not hosted
+    public bool? Hostile {get;init;}            // rule 15 gate: relationship vfunc 0x1058 (moot: the gate is dead on Priority first)
 }
 public readonly record struct ValveShadowAssumption(string Rule,string Input,string Value,string Why);
 public readonly record struct ValveShadowResult(ValveSelection Strict,ValveSelection Assumed,IReadOnlyList<string> Assumptions,
@@ -42,6 +49,11 @@ public static class ValveShadow
     {
         new("05 Reevaluate","ReevaluateFlag","false","brain +0x1898 writer not decoded; a re-evaluate pulse is brief"),
         new("08 Retreat","Zipline capability/node/reachability","false (walk)","node finder and reachability test not hosted"),
+        new("08 Retreat","Home distance / lane flag F","walk; F not modelled -> threshold 20","home point or F unread: the retreat (15-20 %) or its variant is otherwise Unknown"),
+        new("01 TestOverride","TestModeConVar","-1 (off)","ConVar name unresolved; our launcher sets no test ConVar"),
+        new("02 BrainDisabled","BrainDisabled","false","takeover state (m_pBot +0x4ba0) not read; our bots are never takeover bots"),
+        new("14 SupportAlly","SupportAlly","false","TAKEOVER_SUPPORT_ALLY: takeover state not read"),
+        new("17 RetrieveIdol","RetrieveIdol","false","idol-assignment COND not hosted"),
         new("09 PendingAbility","PendingAbility","false","brain +0x1890 not observable; spec 6 chooser not hosted"),
         new("10 DefendBase","DefendBase","false","team-sight enemy census near base not hosted yet"),
         new("12 ZiplineFromBase","ZiplineFromBase","false","lane zip boarding point not hosted"),
@@ -57,32 +69,36 @@ public static class ValveShadow
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
         var retreat=ValveRetreat.Decide(d,new(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D??float.NaN,false,false,false){ZiplineFactsHosted=false});
         bool? attackStrict=ValveAttackGate.Test(Gate(o,npc:null,phase:false));   // training-mode test: decoded, false in matches
-        bool? attackAssumed=ValveAttackGate.Test(Gate(o,npc:true,phase:false));
+        bool? attackAssumed=ValveAttackGate.Test(Gate(o with{Hostile=o.Hostile??true},npc:true,phase:false));
         var strict=new ValveBrainFacts
         {
-            TestModeConVar=-1,      // our launcher never sets the test ConVar
-            BrainDisabled=false,    // observe mode: Valve's brain is on; our bots are never takeover bots
+            TestModeConVar=o.TestModeConVar,   // LITERAL AUDIT: was -1
+            BrainDisabled=o.BrainDisabled,     // LITERAL AUDIT: was false
             GameState=o.GameState,Alive=o.Alive,ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate:null,   // rule 05 = Valve's own +0x1898 when read
             InFountain=o.InFountain,HealthPercent=hp,
             Retreat=retreat,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet:null,DefendBase=null,UsingZipline=o.UsingZipline,ZiplineFromBase=null,
             ReturnIdol=o.HoldingIdol==false?false:null,
-            SupportAlly=false,      // TAKEOVER_SUPPORT_ALLY applies only to takeover bots
+            SupportAlly=o.SupportAlly,         // LITERAL AUDIT: was false
             Attack=attackStrict,LaneMode=null,LaneGoal=null,
-            RetrieveIdol=false,     // out of scope (n4: ValveObjectives.RetrieveIdol -> No)
+            RetrieveIdol=o.RetrieveIdol,       // LITERAL AUDIT: was false
         };
         var assumed=strict with
         {
             ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate??false:false,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet??false:false,DefendBase=false,ZiplineFromBase=false,ReturnIdol=o.HoldingIdol??false,
             Attack=attackAssumed,LaneMode=0,LaneGoal=true,
+            // LITERAL AUDIT: the former hard-coded values, now declared assumptions (AssumptionTable) in ASSUMED only.
+            TestModeConVar=o.TestModeConVar??-1,BrainDisabled=o.BrainDisabled??false,SupportAlly=o.SupportAlly??false,RetrieveIdol=o.RetrieveIdol??false,
         };
         if(host is not null){strict=host(strict);assumed=host(assumed);}
         // D1: the ASSUMED reading takes the declared walk assumption ("08 Retreat: zipline ... = false (walk)"); STRICT keeps Unknown.
         if(assumed.Retreat is{} ar&&ar.VariantUnknown)assumed=assumed with{Retreat=ar with{VariantUnknown=false}};
+        // RetreatUnknown (F not modelled, 15-20 %): ASSUMED takes the declared threshold 20 -> retreat (walk).
+        if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
         var L=ValveScheduleLadder.Decoded();
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
             null,"PriorityUnknown: engage_last_hit_threshold / attack_enemies_inaccuracy_* not decoded; ATTACK row uses Valve's CAI enemy")
             {StrictFacts=strict,AssumedFacts=assumed};
     }
     static ValveAttackGateInput Gate(in ValveShadowObservation o,bool? npc,bool? phase)
-        =>new(o.NativeEnemy,o.NativeEnemyAlive,o.NativeEnemyIsPlayer,npc,phase,true,o.NativeEnemyPosition??Vector3.Zero,o.OwnBase??Vector3.Zero,o.OwnBase is null?null:o.OwnFront);
+        =>new(o.NativeEnemy,o.NativeEnemyAlive,o.NativeEnemyIsPlayer,npc,phase,o.Hostile,o.NativeEnemyPosition??Vector3.Zero,o.OwnBase??Vector3.Zero,o.OwnBase is null?null:o.OwnFront);
 }

@@ -29,7 +29,12 @@ public class ValveReplayTests
  [Fact]public void ForcedGoIsExcludedAsNotValvesChoice()
  {var f=Rows()[3];Assert.True(f.Excluded);Assert.Equal("NotValveChoice:SCHED_FORCED_GO",f.ExcludedReason);Assert.Null(ValveReplay.ToScoreRow(f).NativeSchedule);}
  [Fact]public void TheReplicaRetreatsAt15PercentHealth()
- {var r=Rows()[2];Assert.True(r.ReplicaRetreat);Assert.StartsWith("SCHED_BOT_RETREAT",r.ReplicaScheduleAssumed);}
+ {
+  // LITERAL AUDIT (n2 17:39): at 15 % with flag F unread, Valve's threshold is 20 (F set) or 15 (F clear), so WHETHER it
+  // retreats is Unknown in STRICT (no hidden "20"); ASSUMED takes the declared threshold 20 and retreats.
+  var r=Rows()[2];Assert.False(r.ReplicaRetreat);Assert.StartsWith("RetreatUnknown",r.ReplicaRetreatReason);
+  Assert.StartsWith("SCHED_BOT_RETREAT",r.ReplicaScheduleAssumed);
+ }
  [Fact]public void TheScoreCountsOnlyValveChosenReselections()
  {
   var s=ValveShadowScore.Score(Rows().Select(ValveReplay.ToScoreRow));
@@ -88,5 +93,37 @@ public class ValveReplayHostDefendTests
  {
   var t=new[]{new ValveReplayTrooper(3,true,V(0,1500))};
   Assert.Equal(true,ValveReplayHost.DefendBase(V(0,0),2,0,H,t));Assert.Null(ValveReplayHost.DefendBase(null,2,1,H,t));
+ }
+}
+
+// LITERAL AUDIT (n2 17:39): no fact reaches the STRICT ladder as a hard-coded value.
+public class ValveLiteralAuditTests
+{
+ static readonly ValveDifficulty D=ValveDifficulty.Medium;
+ static ValveShadowObservation O(float hp=100,float? home=5000)=>new(true,hp,100,4,false,false,false,home,false,false,false,null,null,null);
+ [Fact] public void FormerLiteralsAreUnknownInStrictAndAssumedOnlyInAssumed()
+ {
+  var r=ValveShadow.Think(D,O());
+  Assert.Null(r.StrictFacts!.TestModeConVar);Assert.Null(r.StrictFacts.BrainDisabled);Assert.Null(r.StrictFacts.SupportAlly);Assert.Null(r.StrictFacts.RetrieveIdol);
+  foreach(var rule in new[]{"01 TestOverride","02 BrainDisabled","14 SupportAlly","17 RetrieveIdol"})Assert.Contains(rule,r.Strict.UnknownSkipped);
+  Assert.Equal((-1,false,false,false),(r.AssumedFacts!.TestModeConVar,r.AssumedFacts.BrainDisabled,r.AssumedFacts.SupportAlly,r.AssumedFacts.RetrieveIdol));
+ }
+ [Fact] public void HostedValuesReplaceTheUnknowns()
+ {
+  var r=ValveShadow.Think(D,O() with{TestModeConVar=-1,BrainDisabled=false,SupportAlly=false,RetrieveIdol=false});
+  foreach(var rule in new[]{"01 TestOverride","02 BrainDisabled","14 SupportAlly","17 RetrieveIdol"})Assert.DoesNotContain(rule,r.Strict.UnknownSkipped);
+ }
+ [Theory][InlineData(15f,true)][InlineData(19.9f,true)][InlineData(14.9f,false)][InlineData(20f,false)]
+ public void UnmodelledFlagFLeavesOnlyThe15To20BandUnknown(float hp,bool unknown)
+  =>Assert.Equal(unknown,ValveRetreat.Decide(D,new(hp,100,ValveLaneFlag.NotModeled,5000,false,false,false)).RetreatUnknown);
+ [Fact] public void AnUnknownHomeDistanceIsNotSilentlyNotHome()
+ {
+  var r=ValveRetreat.Decide(D,new(10,100,ValveLaneFlag.Set,float.NaN,true,true,true));
+  Assert.True(r.VariantUnknown);Assert.EndsWith(";HomeUnknown",r.Reason);
+ }
+ [Fact] public void TheAttackGateNoLongerAssumesHostile()
+ {
+  Assert.Equal(false,ValveAttackGate.Test(new(true,true,true,true,false,null,new(1,0,0),default,null)));          // hostile Unknown, Priority 0 -> false
+  Assert.Null(ValveAttackGate.Test(new(true,true,true,true,false,null,new(1,0,0),default,null){Priority=1}));      // with Priority, Unknown hostility is Unknown
  }
 }
