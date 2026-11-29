@@ -69,7 +69,7 @@ public sealed class ValveReplayHost
         return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
-        uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null,IReadOnlyDictionary<int,Vector3>? basePoints=null)
+        uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null,IReadOnlyDictionary<int,Vector3>? basePoints=null,Vector3? capturedStand=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;
@@ -86,6 +86,9 @@ public sealed class ValveReplayHost
         var path=Path(l,t);int i=Nearest(path,p);
         var facts=new ValveLaneFacts(p,b.Value,path[i],i>0?path[i-1]:path[i],own,foe,null,BaseOf(enemy));
         var g=ValveLaneGoal.Evaluate(facts,d,rng,Pass);
+        // CAPTURED-STAND mode (n2 / n8 18:01, split (a)): Valve's own G1 (brain +0x1714, the read OUTCOME of StandPoint incl.
+        // its unstored side draw) is the stand; LaneGoal's decoded distance test then runs EXACTLY on it (rules 18 / 19).
+        if(capturedStand is{} cg){g=ValveLaneGoal.FromStand(p,cg,g.Stand);note+=";StandCaptured";}
         // Flag F and D (n8 14:56): our units within 787 u of the ENEMY front for this lane; outnumbered by lane heroes.
         // INTERPRETED: "our units" = our heroes (troopers are not in the logs: under-counts F); the Director's per-lane
         // enemy count map is not hosted (null), so D is Unknown when no ally hero is in the lane.

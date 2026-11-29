@@ -15,6 +15,8 @@ public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,
     public bool? PendingAbility {get;init;}
     // Valve's exact team base points (GameRules +0x100 / +0x104 entity) when read; null / missing team -> the host's Patron.
     public IReadOnlyDictionary<int,Vector3>? BasePoints{get;init;}
+    // Split (a): Valve's captured stand G1 (brain +0x1714) as the stand input; null = the replica's own StandPoint.
+    public Vector3? CapturedStand{get;init;}
 }
 public static class ValveHostedThink
 {
@@ -23,7 +25,7 @@ public static class ValveHostedThink
         hosted=null;
         if(host is not null&&rng is not null)
         {
-            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints);
+            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints,x.CapturedStand);
             if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
         }
         var hv=hosted;var obs=o;var xin=x;

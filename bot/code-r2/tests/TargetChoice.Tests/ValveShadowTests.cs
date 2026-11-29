@@ -86,7 +86,10 @@ public class ValveHostedThinkTests
   var replay=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveReplay.cs"));
   Assert.Contains("ValveHostedThink.Think(",live);Assert.Contains("ValveHostedThink.Think(",replay);
   Assert.DoesNotContain("ValveShadow.Think(",live);Assert.DoesNotContain("host.Host(",replay);                // no second copy of the glue
-  Assert.True(live.IndexOf("_sampler.ShouldEmit(",StringComparison.Ordinal)<live.IndexOf("ValveHostedThink.Think(",StringComparison.Ordinal)); // hosted only for written rows
+  // Within Observe (the per-frame path), hosting runs only after the emit check. The one-tick goal follow-up is separate
+  // and runs only for a pending re-selection.
+  var observe=live[live.IndexOf("    private void Observe(uint handle,int tick)",StringComparison.Ordinal)..];
+  Assert.True(observe.IndexOf("_sampler.ShouldEmit(",StringComparison.Ordinal)<observe.IndexOf("ValveHostedThink.Think(",StringComparison.Ordinal)); // hosted only for written rows
   Assert.Contains("replicaFacts=reselect?shadow?.StrictFacts:null",live);
  }
 }
@@ -129,5 +132,32 @@ public class ValveStandDiagnosticTests
   Assert.Contains(">=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance",o);
   var hosted=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveHostedThink.cs"));
   Assert.DoesNotContain("TargetSlot",hosted);                                         // the shared think never consumes Valve's intermediate
+ }
+}
+// Split (a) (n2 / n8 18:01): Valve's captured stand G1 drives LaneGoal's decoded distance test exactly; timing proof fields.
+public class ValveCapturedStandTests
+{
+ static readonly System.Numerics.Vector3 P=new(0,0,0);
+ static ValveStandPoint.Result R=>new(ValveStandPoint.Source.None,null,null,0,null);
+ [Theory][InlineData(100f,"Arrived")][InlineData(249.9f,"Arrived")][InlineData(250f,"Push")][InlineData(1300f,"Push")][InlineData(1300.1f,"PushLeg")]
+ public void LaneGoalOnACapturedStandIsTheDecodedDistanceTest(float d,string verdict)
+  =>Assert.Equal(verdict,ValveLaneGoal.FromStand(P,new(d,0,0),R).Verdict.ToString());
+ [Fact] public void ALegTowardAFarStandIs1300u()
+ {var r=ValveLaneGoal.FromStand(P,new(5000,0,0),R);Assert.Equal(1300f,r.Target!.Value.X,3);}
+ [Fact] public void TheHostUsesTheCapturedStandAndSaysSo()
+ {
+  var lanes=new Dictionary<int,System.Numerics.Vector3[]>{[1]=new[]{new System.Numerics.Vector3(0,-9000,0),new(0,0,0),new(0,9000,0)}};
+  var s=new List<ValveReplayStructure>{new(2,"patron",true,new(0,-9000,0)),new(3,"patron",true,new(0,9000,0))};
+  var h=new ValveReplayHost(lanes).Host(2,1,new(0,-1000,0),0,s,new List<ValveReplayHero>(),ValveDifficulty.Medium,new ValveRandom(1),1,null,null,new(0,-900,0));
+  Assert.Equal(ValveLaneGoal.Verdict.Arrived,h.Verdict);Assert.Equal(false,h.LaneGoal);Assert.EndsWith(";StandCaptured",h.Note);
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverFollowsUpOneTickLaterWithTheProofFields()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"@event=\"goal-followup\"","goalSlotSameTick=","goalSlotNextTick=","goalSlotChanged=","pathGoalNextTick=","staleAfterDeath=","ticksAfterReselect=",
+   "replicaScheduleCapturedNext=","if(tick<=f.Tick)".Replace("if(tick<=f.Tick)","tick<=f.Tick"),"goalSlotRow=A(native.TargetSlot)","pathGoalSameTick="})Assert.Contains(f,o);
+  Assert.Contains("ValveReplicaFlag.CapturedStand",o);
+  Assert.Contains("\"N5_VALVE_REPLICA_CAPTURED_STAND\"",File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","ConfigReceipt.cs")));
  }
 }
