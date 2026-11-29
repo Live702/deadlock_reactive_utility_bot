@@ -13,16 +13,28 @@ internal static class NativeFieldReader
     internal static int? ServerVersion=>Version;   // the game build the decode is guarded to (row contract: replicaGameBuild)
     internal static readonly string? Refusal=ValveVersionGuard.Refusal(Version);
     private static bool _probeLogged;
-    internal static ValveNativeFields Read(CCitadelPlayerPawn pawn)
+    // resolvePerGroup=true is the OLD resolution (pawn.BotBrain and its schema view once per group), kept for IdentityCheck.
+    internal static ValveNativeFields Read(CCitadelPlayerPawn pawn,bool resolvePerGroup=false)
     {
         if(!_probeLogged){_probeLogged=true;EvidenceJournalWorker.EnqueueDiagnostic("N5_VERSION_PROBE",new{version=Version,refusal=Refusal,path=VersionProbe.Path,tried=VersionProbe.Tried,
             allowed=ValveNativeOffsets.AllowedServerVersions,scope="steam.inf lookup for the native-field version guard; no default version"});}
         if(Refusal is not null)return new(){ServerVersion=Version,Skipped=Refusal+"; tried: "+string.Join(" | ",VersionProbe.Tried)};
         var errors=new List<string>();
+        // tip19f (same reads, cheaper): the brain entity and its CAI schema view are resolved ONCE per call instead of once per
+        // group. A resolution failure is rethrown inside each group's own try, so every group still records its own named
+        // error exactly as before; a schema-view failure is retried per group (as before).
+        Exception? brainFault=null;var brainOnce=default(CBaseEntity);
+        try{brainOnce=pawn.BotBrain;}catch(Exception e){brainFault=e;}
+        Schema.CAI_BaseNPC? npcOnce=null;
+        Schema.CAI_BaseNPC? Npc()
+        {
+            if(resolvePerGroup){brainOnce=pawn.BotBrain;return brainOnce is{IsValid:true} fb&&fb.Schema is Schema.CAI_BaseNPC fn?fn:null;}
+            if(brainFault is not null)throw brainFault;if(npcOnce is null&&brainOnce is{IsValid:true} bb&&bb.Schema is Schema.CAI_BaseNPC n)npcOnce=n;return npcOnce;
+        }
         System.Numerics.Vector3? target=null;int? pending=null;bool? reeval=null;float? lastAbility=null;ulong? held=null,pressed=null;
         try
         {
-            var brain=pawn.BotBrain;
+            if(brainFault is not null&&!resolvePerGroup)throw brainFault;var brain=resolvePerGroup?pawn.BotBrain:brainOnce;
             if(brain is{IsValid:true}&&brain.Handle is var b&&b!=IntPtr.Zero)
             {
                 target=new(F(b,ValveNativeOffsets.TargetSlot),F(b,ValveNativeOffsets.TargetSlot+4),F(b,ValveNativeOffsets.TargetSlot+8));
@@ -57,7 +69,7 @@ internal static class NativeFieldReader
         uint[]? conditions=null;
         try
         {
-            if(pawn.BotBrain is{IsValid:true} br&&br.Schema is Schema.CAI_BaseNPC npc&&npc.m_Conditions.Handle is var cb&&cb!=IntPtr.Zero)
+            if(Npc() is{} npc&&npc.m_Conditions.Handle is var cb&&cb!=IntPtr.Zero)
             {var w=new uint[ValveNativeOffsets.ConditionWords];for(int i=0;i<w.Length;i++)w[i]=(uint)Marshal.ReadInt32(cb,4*i);conditions=w;}
             else errors.Add("NoConditions");
         }catch(Exception e){errors.Add("Conditions:"+e.GetType().Name);conditions=null;}
@@ -65,7 +77,7 @@ internal static class NativeFieldReader
         List<ValveMemoryRaw>? memory=null;float? grace=null,pickRange=null,repick=null;bool? dirty=null;
         try
         {
-            if(pawn.BotBrain is{IsValid:true} br2&&br2.Schema is Schema.CAI_BaseNPC npc2&&npc2.m_pEnemyServices is{} es&&es.Handle is var ep&&ep!=IntPtr.Zero)
+            if(Npc() is{} npc2&&brainOnce is{} br2&&npc2.m_pEnemyServices is{} es&&es.Handle is var ep&&ep!=IntPtr.Zero)
             {
                 int count=Marshal.ReadInt32(ep,ValveNativeOffsets.MemCount),cap=Marshal.ReadInt32(ep,ValveNativeOffsets.MemCapacity);float g=F(ep,ValveNativeOffsets.MemGrace);
                 var list=new List<ValveMemoryRaw>();
@@ -89,7 +101,7 @@ internal static class NativeFieldReader
         List<uint>? seen=null;float? lastLook=null;
         try
         {
-            if(pawn.BotBrain is{IsValid:true} br3&&br3.Schema is Schema.CAI_BaseNPC npc3&&npc3.m_pSenses is{} sn&&sn.Handle is var sp&&sp!=IntPtr.Zero)
+            if(Npc() is{} npc3&&npc3.m_pSenses is{} sn&&sn.Handle is var sp&&sp!=IntPtr.Zero)
             {
                 int count=Marshal.ReadInt32(sp,ValveNativeOffsets.SeenCount);float ll=F(sp,ValveNativeOffsets.SeenLastLook);var list=new List<uint>();
                 if(count>0&&count<=ValveNativeOffsets.SeenMax)

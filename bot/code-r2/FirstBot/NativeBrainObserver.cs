@@ -171,12 +171,23 @@ public sealed class NativeBrainObserver : N5PluginBase
     // (citadel_bot_team_sensing_tick_interval), held between rebuilds.
     private Bot.Utility.ValveReplica.ValveIdolAssignmentMap? _idolMap;private bool _idolMapBroken;
     private List<Bot.Utility.ValveReplica.ValveIdol> _idolsNow=new();
-    private void IdolMapObserve(int tick)
+    // tip19f (n1 / n5 157: GameStateIdol 1.45 ms per frame): the map reads players and idols ONLY on a rebuild tick
+    // (ValveIdolAssignmentMap.Observe returns before using them otherwise), so they are built only then; the idol list is built
+    // on demand once per tick for the rows that need it. Same map, same rows. IdentityCheck runs the OLD every-frame path on a
+    // shadow map and compares the decisions for every player.
+    private List<Bot.Utility.ValveReplica.ValveIdol> IdolsNow(int tick)
     {
-        _idolsNow=new();
-        foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})_idolsNow.Add(new(e.EntityHandle,e.Position,true));}
-        if(_idolMapBroken)return;
-        _idolMap??=new();
+        if(_idolsTick==tick)return _idolsNow;
+        var list=new List<Bot.Utility.ValveReplica.ValveIdol>();
+        foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})list.Add(new(e.EntityHandle,e.Position,true));}
+        _idolsTick=tick;return _idolsNow=list;
+    }
+    private int _idolsTick=-1;
+    private static readonly Bot.Utility.ValveReplica.ValveIdolPlayer[] NoPlayers=[];
+    private static readonly Bot.Utility.ValveReplica.ValveIdol[] NoIdols=[];
+    private Bot.Utility.ValveReplica.ValveIdolAssignmentMap? _idolMapOld;
+    private List<Bot.Utility.ValveReplica.ValveIdolPlayer> IdolPlayers()
+    {
         var players=new List<Bot.Utility.ValveReplica.ValveIdolPlayer>();
         foreach(var c in Players.GetAllControllers())
         {
@@ -184,7 +195,25 @@ public sealed class NativeBrainObserver : N5PluginBase
             var hp=cc.GetHeroPawn();if(hp is not{IsValid:true})continue;
             players.Add(new(cc.Slot,hp.EntityHandle,cc.TeamNum,hp.IsAlive,hp.Position));   // controller team (n8: pawn's only if no controller)
         }
-        _idolMap.Observe(tick,CV("citadel_bot_team_sensing_tick_interval"),players,_idolsNow);
+        return players;
+    }
+    private void IdolMapObserve(int tick)
+    {
+        if(_idolMapBroken)return;
+        _idolMap??=new();
+        int? iv=CV("citadel_bot_team_sensing_tick_interval");
+        bool rebuild=iv is int v&&Bot.Utility.ValveReplica.ValveIdolAssignmentMap.IsRebuildTick(tick,v);
+        IReadOnlyList<Bot.Utility.ValveReplica.ValveIdolPlayer> players=rebuild?IdolPlayers():NoPlayers;
+        IReadOnlyList<Bot.Utility.ValveReplica.ValveIdol> idols=rebuild?IdolsNow(tick):NoIdols;
+        _idolMap.Observe(tick,iv,players,idols);
+        if(IdentityCheck)
+        {
+            _idolMapOld??=new();var allPlayers=IdolPlayers();
+            _idolMapOld.Observe(tick,iv,allPlayers,IdolsNow(tick));
+            bool same=_idolMapOld.Reason==_idolMap.Reason;
+            foreach(var p in allPlayers)same&=_idolMapOld.Decide(p.Pawn)==_idolMap.Decide(p.Pawn)&&_idolMapOld.Entry(p.Pawn)==_idolMap.Entry(p.Pawn);
+            ObserverProfile.Identity(same);
+        }
     }
     // SAFESPOT unit world (n8 19:51 / 19:53), EXACT inputs only (the queries read true positions = ORACLE for unseen enemies,
     // so FAIR keeps the tagged substitute). Heroes, troopers, neutrals, bosses (guardians / walkers / barracks / patron) and
@@ -228,7 +257,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var assigned=_idolMap.Decide(self);
             if(assigned!=true)return assigned;
             if(notLate is null)return null;
-            var idols=_idolsNow;
+            var idols=IdolsNow(GlobalVars.TickCount);
             if(_idolMap.Entry(self) is not{} id||idols.FirstOrDefault(i=>i.Id==id) is not{Alive:true} mine)return null;   // the entry's idol must still be known
             return NavProjection.Projects(mine.Position,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
         }
@@ -295,7 +324,17 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     // Rule 03 EXACT (n8 18:19): Valve's own m_eGameState (GameRules +0xfc) through the schema: the citadel_gamerules proxy's
     // m_pGameRules. Not Deadworks' GameRules.GameState enum (run 150: 7 where Valve was in PreGameWait = 6).
+    // tip19f: the game state is global for the frame (nothing simulates inside our callback), so it is read ONCE per tick
+    // (the designer-name search walked the entity list per bot). IdentityCheck re-reads it and compares.
+    static int _gameStateTick=-1;static int? _gameState;
     static int? NativeGameState()
+    {
+        int t=GlobalVars.TickCount;
+        if(t!=_gameStateTick){_gameState=NativeGameStateFresh();_gameStateTick=t;}
+        else if(IdentityCheck)ObserverProfile.Identity(NativeGameStateFresh()==_gameState);
+        return _gameState;
+    }
+    static int? NativeGameStateFresh()
     {
         try{return Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true})?.Schema is Schema.CCitadelGameRulesProxy px&&px.m_pGameRules is{} gr?(int)gr.m_eGameState:null;}
         catch{return null;}
@@ -574,10 +613,25 @@ public sealed class NativeBrainObserver : N5PluginBase
         bool? InFountain,bool? UsingZipline,bool? HoldingIdol,bool? ZipUsable,ValveNativeFields Native,bool? InFriendlyBase=null,bool? Obscured=null);   // n4: D2 Obscured is class C too
     private readonly Dictionary<uint,CFrame> _cPrev=new();
     private (int Tick,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero> Heroes,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> Troopers)? _listsPrev,_listsCur;
+    // tip19f: the same reads in the same order, timed per part (n1: profile INSIDE CaptureC).
     private static CFrame CaptureC(CCitadelPlayerPawn pawn,int tick,bool alive)
-        =>new(tick,alive,alive?pawn.Health:0,pawn.GetMaxHealth(),pawn.Position,NativeGameState(),NativeObserveExtras.ModState(pawn,EModifierState.InFountain),
-            NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
-            NativeObserveExtras.ZipFacts(pawn).Usable,NativeFieldReader.Read(pawn),NativeObserveExtras.ModState(pawn,(EModifierState)54),NativeObserveExtras.ModState(pawn,EModifierState.Obscured));   // InFriendlyBase 54 (rule 12)
+    {
+        long t=ObserverProfile.Now;
+        float health=alive?pawn.Health:0;float maxHealth=pawn.GetMaxHealth();var position=pawn.Position;
+        ObserverProfile.Add(ObserverProfile.S.C_Basic,t);t=ObserverProfile.Now;
+        var gs=NativeGameState();
+        ObserverProfile.Add(ObserverProfile.S.C_GameState,t);t=ObserverProfile.Now;
+        var inFountain=NativeObserveExtras.ModState(pawn,EModifierState.InFountain);var usingZip=NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline);
+        var holding=NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol);
+        ObserverProfile.Add(ObserverProfile.S.C_ModStates,t);t=ObserverProfile.Now;
+        var zipUsable=NativeObserveExtras.ZipFacts(pawn).Usable;
+        ObserverProfile.Add(ObserverProfile.S.C_ZipFacts,t);t=ObserverProfile.Now;
+        var nat=NativeFieldReader.Read(pawn);
+        ObserverProfile.Add(ObserverProfile.S.C_Read,t);t=ObserverProfile.Now;
+        var friendly=NativeObserveExtras.ModState(pawn,(EModifierState)54);var obscured=NativeObserveExtras.ModState(pawn,EModifierState.Obscured);   // InFriendlyBase 54 (rule 12)
+        ObserverProfile.Add(ObserverProfile.S.C_ModStates,t);
+        return new(tick,alive,health,maxHealth,position,gs,inFountain,usingZip,holding,zipUsable,nat,friendly,obscured);
+    }
     static object CView(CFrame c)=>new{c.Tick,c.Alive,c.Health,c.MaxHealth,position=new[]{c.Position.X,c.Position.Y,c.Position.Z},c.GameState,c.InFountain,c.UsingZipline,c.HoldingIdol,c.ZipUsable,c.InFriendlyBase,
         pendingAbility=c.Native.PendingAbility,reevaluate=c.Native.Reevaluate,takeover=c.Native.TakeoverByte};
     // FRAME-ORDER PROBE (n2 19:14, criterion pre-registered BEFORE data): GameRules::Think (run from CGameRulesGameSystem
@@ -685,7 +739,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         // compares the two serialised records.
         var native=cNow?.Native??NativeFieldReader.Read(pawn);
         if(IdentityCheck&&cNow is not null)
-            ObserverProfile.Identity(System.Text.Json.JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn)));
+            ObserverProfile.Identity(System.Text.Json.JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn,resolvePerGroup:true)));   // tip19f: against the OLD per-group resolution
         var pickLosErrors=new List<string>();
         // n2 18:14: the LIVE enemy-memory read, resolved once per row and shared by the shadow and the log.
         IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? memEntries=null;Func<uint,bool?>? pickLos=null;var losStore=new Dictionary<uint,NativePickLos.Detail>();

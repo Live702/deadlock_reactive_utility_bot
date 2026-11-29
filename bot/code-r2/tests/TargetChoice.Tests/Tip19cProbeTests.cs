@@ -81,7 +81,7 @@ public class Tip19dSamplerTests
   Assert.Contains("Environment.GetEnvironmentVariable(\"N4_SAMPLER_IDENTITY_CHECK\")==\"1\"",o);
   Assert.Contains("lc.Item3.SequenceEqual(HostTroopers(tick))",o);
   Assert.Contains("var native=cNow?.Native??NativeFieldReader.Read(pawn);",o);
-  Assert.Contains("JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn))",o);
+  Assert.Contains("JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn,resolvePerGroup:true))",o);
   // the lean census keeps HostTroopers' filters and fields
   var lean=o.Substring(o.IndexOf("HostTroopersLean(int tick)\n"));lean=lean.Substring(0,lean.IndexOf("private int _leanCapacity"));
   Assert.Contains("!t.IsAlive||t.Health<=0||t.IsDormant",lean);Assert.Contains("list.Add(new(t.TeamNum,true,t.Position));",lean);

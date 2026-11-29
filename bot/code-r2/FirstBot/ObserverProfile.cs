@@ -4,7 +4,7 @@ using System.Diagnostics;
 // Logging only, under N5_NATIVE_BRAIN_OBSERVE; it changes no other row.
 internal static class ObserverProfile
 {
-    internal enum S{Frame,GameStateIdol,CrateProbe,BotTotal,BrainWords,CaptureC,EmitPath,ListsCur,IdentityCheck,Count}
+    internal enum S{Frame,GameStateIdol,CrateProbe,BotTotal,BrainWords,CaptureC,EmitPath,ListsCur,IdentityCheck,C_Basic,C_GameState,C_ModStates,C_ZipFacts,C_Read,Count}
     internal const int Window=600;
     static readonly long[] Acc=new long[(int)S.Count],Max=new long[(int)S.Count],Cur=new long[(int)S.Count];
     static int _frames;static long _identityFrames,_identityMismatches;

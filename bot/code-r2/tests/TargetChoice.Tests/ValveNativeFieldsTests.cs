@@ -51,7 +51,7 @@ public class ValveConditionBitsTests
  {
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeFieldReader.cs"));
-  Assert.Contains("br.Schema is Schema.CAI_BaseNPC npc&&npc.m_Conditions.Handle",s);
+  Assert.Contains("Npc() is{} npc&&npc.m_Conditions.Handle",s);Assert.Contains("bb.Schema is Schema.CAI_BaseNPC n",s);
   Assert.Contains("(uint)Marshal.ReadInt32(cb,4*i)",s);Assert.DoesNotContain("Marshal.Write",s);
   Assert.True(s.IndexOf("if(Refusal is not null)return",StringComparison.Ordinal)<s.IndexOf("m_Conditions",StringComparison.Ordinal));   // the version guard returns first
   var o=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativeBrainObserver.cs"));
