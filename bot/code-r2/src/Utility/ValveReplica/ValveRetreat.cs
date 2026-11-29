@@ -18,6 +18,8 @@ public readonly record struct ValveRetreatInput(float Health,float MaxHealth,Val
     // D1 (n2 17:33): false = the three zipline facts above were NOT hosted (no capability read, no node finder 0xc3f1a0, no
     // reachability 0x54de00), so the walk-vs-zipline VARIANT is Unknown, not "walk". Callers that pass real facts keep true.
     public bool ZiplineFactsHosted{get;init;}=true;
+    // true: the schedule was mapped from the observed "usable" state alone (n7 3ead18a), INTERPRETED; ASSUMED only.
+    public bool InterpretedUsableMapping{get;init;}
 }
 public readonly record struct ValveRetreatDecision(bool Retreat,ValveSchedule Schedule,string Reason,float HealthPercent,float Threshold)
 {
@@ -40,9 +42,12 @@ public static class ValveRetreat
     // usable -> walk), so (1) is read as "the zipline ability is usable" (n8 spec 13's 0x3bfbc0 test). (2) and (3) are not
     // hosted; on dl_midtown lanes 1, 4 and 6 each have an authored path, so they are taken as passing when usable
     // (INTERPRETED: a bot off every zipline path would differ). Usable unknown -> no upgrade (walk), reported.
+    // n2 17:48 (D1 strict): "usable" is only ONE of spec 2's three conditions; the node finder and reachability are NOT
+    // hosted, so the walk-vs-zipline variant stays UNKNOWN in STRICT (ZiplineFactsHosted=false) even when usable is read.
+    // The computed schedule (usable -> zipline, else walk) is n7's mapping and is used only by ASSUMED, tagged INTERPRETED.
     public static ValveRetreatInput Input(float health,float maxHealth,ValveLaneFlag flag,float? homeDistance2D,bool? ziplineUsable)
         =>new(health,maxHealth,flag,homeDistance2D??float.NaN,ziplineUsable==true,ziplineUsable==true,ziplineUsable==true)
-          {ZiplineFactsHosted=ziplineUsable is not null};   // n6 5cbcf02 + n7 3ead18a: unhosted (null) -> the zipline variant is UNKNOWN
+          {ZiplineFactsHosted=false,InterpretedUsableMapping=ziplineUsable is not null};
     public static ValveRetreatDecision Decide(ValveDifficulty d,in ValveRetreatInput x)
     {
         float hp=HealthPercent(x.Health,x.MaxHealth);float threshold=Threshold(d,x.LaneFlag);
@@ -56,7 +61,8 @@ public static class ValveRetreat
         // Home distance unknown (NaN): "not home" would be a hidden default; the variant (IDLE vs walk vs zipline) is Unknown.
         if(!float.IsFinite(x.DistanceToHome2D))return new(true,ValveSchedule.BotRetreatWalk,why+";HomeUnknown",hp,threshold){VariantUnknown=true};
         bool zip=x.ZiplineCapability&&x.ZiplineNodeFound&&x.ZiplineReachable;
-        return new(true,zip?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,x.ZiplineFactsHosted?why:why+";ZiplineVariantUnknown",hp,threshold)
+        return new(true,zip?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,
+            x.ZiplineFactsHosted?why:why+";ZiplineVariantUnknown"+(x.InterpretedUsableMapping?";INTERPRETED:usable->node+reach":""),hp,threshold)
             {VariantUnknown=!x.ZiplineFactsHosted};
     }
 }
