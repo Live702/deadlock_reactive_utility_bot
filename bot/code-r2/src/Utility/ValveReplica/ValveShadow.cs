@@ -31,7 +31,7 @@ public readonly record struct ValveShadowObservation(
     // The CAPTURED enemy memory (brain +0xd40, n2 17:59), resolved by the host. null = not captured (never reconstructed).
     public IReadOnlyList<ValveMemoryEntry>? EnemyMemory{get;init;}
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
-    // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
+    // and the DEFEND_BASE census (41: enemy HERO pawns only per n8 18:07 - ValveUnits.DefendBaseCensus).
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
     // n8 16:41 native fields (read-only, version-guarded; null when not read). n6 consumes them in tip14 hosting.
     public ValveNativeFields? Native {get;init;}

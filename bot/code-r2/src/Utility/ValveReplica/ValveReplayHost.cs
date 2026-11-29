@@ -49,23 +49,21 @@ public sealed class ValveReplayHost
         // I-5: the front is raised 128 u and dropped to ground; offline the ground is the nearest lane-centerline node's z (INTERPRETED).
         return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p),p=>new Vector3(p.X,p.Y,path[Nearest(path,p)].Z)).Front;
     }
-    // DEFEND_BASE (n6, GAP 11): threats = enemy heroes + live troopers (when the frame has them) < 2000 u of our base,
+    // DEFEND_BASE (n6, GAP 11): threats = enemy HERO pawns (n8 18:07 decode) alive and < 2000 u 2-D of our base,
     // RESPONDERS = our heroes ranked by distance to base, through ValveDefendDispatcher (literal k+1). Offline there is no
     // sight, so the census is omniscient. Without the bot's own id (actor 0) the dispatch cannot rank, so the pre-dispatch
     // "any threat" read is kept, noted as NoSelfId.
-    public const bool CensusCountsTroopers=false;   // INTERPRETED (run 150); see DefendBase
     sealed class Zero:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
     public static bool? DefendBase(Vector3? basePoint,int team,uint actor,IReadOnlyList<ValveReplayHero>? heroes,IReadOnlyList<ValveReplayTrooper>? troopers)
     {
         if(basePoint is not{} b||heroes is null)return null;
         int enemy=team==2?3:2;
-        // n4 18:0x (run 150, 311 Valve PUSH_LANE vs replica DEFEND_BASE rows): Valve's census counts enemy HEROES only.
-        // Troopers alone never made Valve defend (171 of the 311 rows had troopers and no hero near the base); a heroes-only
-        // count reproduces 1109 of Valve's 1133 DEFEND_BASE re-selections and removes 282 of the 311 false fires (the rest
-        // within the 1 Hz snapshot alignment). INTERPRETED from runtime evidence, pending n8's static read of 0x81c350's
-        // unit filter; the trooper list stays an input so the census can be switched back by this one constant.
-        var threats=heroes.Where(h=>h.Team==enemy).Select(h=>new ValveEnemyUnit(h.Position,h.Alive,null))
-            .Concat(CensusCountsTroopers?(troopers??[]).Where(x=>x.Team==enemy).Select(x=>new ValveEnemyUnit(x.Position,x.Alive,null)):[]).ToList();
+        // DEFEND_BASE census, DECODED (n8 18:07, spec 2026.11.28-18.07_spec_valve-defend-base-census.md; 0x81c350): the
+        // iterator 0x7d3a70 walks PLAYER SLOTS (controller by slot 0x1d3e6b0), takes each controller's m_hHeroPawn (+0x99c,
+        // 0xb45ce0), keeps it iff its team is the enemy (filter 0x1d0b8b0 at 0x81c425), it is ALIVE (+0x530 at 0x81c488) and
+        // its 2-D distance to the base point is < VData +0xcbc = 2000 (0x81c49e-0x81c4d3). ENEMY HERO PAWNS ONLY: no troopers,
+        // NPCs or summons, so the trooper list is not part of the census (the parameter is kept for the call sites).
+        var threats=heroes.Where(h=>h.Team==enemy).Select(h=>new ValveEnemyUnit(h.Position,h.Alive,null)).ToList();
         if(actor==0)return threats.Any(u=>u.Alive&&H(u.Position,b)<ValveDefendBase.Radius);
         var ours=heroes.Where(h=>h.Team==team).Select(h=>new ValveAlly(h.Handle,h.Position,h.Alive)).ToList();
         return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;

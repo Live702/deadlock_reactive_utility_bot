@@ -79,7 +79,7 @@ public class ValveReplayHostDefendTests
 {
  static System.Numerics.Vector3 V(float x,float y)=>new(x,y,0);
  static readonly ValveReplayHero[] H={new(1,2,true,V(100,0)),new(2,2,true,V(200,0)),new(3,2,true,V(300,0)),new(9,3,true,V(0,9000))};
- // n4 (run 150): the census counts enemy HEROES only (ValveReplayHost.CensusCountsTroopers = false, INTERPRETED).
+ // n8 18:07 decode (0x81c350): the census is enemy HERO pawns only, alive, 2-D distance < 2000 (strict).
  static ValveReplayHero[] WithThreat=>[..H,new(8,3,true,V(0,1500))];
  [Fact] public void OneHeroThreatDispatchesTwoOfThreeResponders()
  {
@@ -88,11 +88,19 @@ public class ValveReplayHostDefendTests
  [Fact] public void TroopersAloneNeverTriggerDefendBase()
  {
   var t=new[]{new ValveReplayTrooper(3,true,V(0,1500)),new ValveReplayTrooper(3,true,V(0,200))};
-  Assert.False(ValveReplayHost.CensusCountsTroopers);
   Assert.Equal(new[]{false,false,false},new uint[]{1,2,3}.Select(a=>ValveReplayHost.DefendBase(V(0,0),2,a,H,t)==true).ToArray());
   Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,0,H,t));
   Assert.Equal(new[]{true,true,false},new uint[]{1,2,3}.Select(a=>ValveReplayHost.DefendBase(V(0,0),2,a,WithThreat,t)==true).ToArray()); // troopers do not raise k
   Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,H,null));
+ }
+ [Fact] public void CensusIsAliveAndStrictTwoDimensional2000()
+ {
+  ValveReplayHero[] At(float y,bool alive=true,float z=0)=>[..H,new(8,3,alive,new(0,y,z))];
+  Assert.Equal(true,ValveReplayHost.DefendBase(V(0,0),2,1,At(1999.9f),null));
+  Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,At(2000f),null));                                    // strictly less than 2000
+  Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,At(500f,alive:false),null));                         // dead heroes do not count
+  Assert.Equal(true,ValveReplayHost.DefendBase(V(0,0),2,1,At(1500f,z:5000),null));                              // height is ignored (2-D)
+  Assert.Equal(false,ValveReplayHost.DefendBase(V(0,0),2,1,[..H,new(8,2,true,V(0,100))],null));                // own team's heroes are not threats
  }
  [Fact] public void NoSelfIdKeepsTheAnyThreatReadAndNoBaseIsUnknown()
  {

@@ -16,9 +16,12 @@ public sealed record ValveCandidateStates(bool NoTarget,bool InvisibleToEnemy,bo
 public static class ValveUnits
 {
     public static bool Alive(in ValveUnitFact u)=>u.Health>0;
-    // Enemy units of `ourTeam`, alive and not dormant, in the DEFEND_BASE census / candidate shape.
+    // Enemy units of `ourTeam`, alive and not dormant (the candidate shape). NOT the DEFEND_BASE census: see DefendBaseCensus.
     public static List<ValveEnemyUnit> EnemyUnits(IEnumerable<ValveUnitFact> units,int ourTeam)
         =>units.Where(u=>u.Team!=ourTeam&&u.Team is 2 or 3&&Alive(u)&&!u.Dormant).Select(u=>new ValveEnemyUnit(u.Position,true,u.SeenByTeam)).ToList();
+    // DEFEND_BASE census per n8's 18:07 decode (0x81c350): enemy HERO pawns only (troopers are not counted).
+    public static List<ValveEnemyUnit> DefendBaseCensus(IEnumerable<ValveUnitFact> units,int ourTeam)
+        =>units.Where(u=>u.Kind==ValveUnitKind.Hero&&u.Team!=ourTeam&&u.Team is 2 or 3&&Alive(u)).Select(u=>new ValveEnemyUnit(u.Position,true,u.SeenByTeam)).ToList();
     public static IEnumerable<ValveUnitFact> Troopers(IEnumerable<ValveUnitFact> units,int team)=>units.Where(u=>u.Kind==ValveUnitKind.Trooper&&u.Team==team);
     public static ValveUnitFact Hero(uint handle,int team,int? lane,Vector3 position,float health)
         =>new(handle,team,lane,position,health,ValveUnitKind.Hero,false,null);

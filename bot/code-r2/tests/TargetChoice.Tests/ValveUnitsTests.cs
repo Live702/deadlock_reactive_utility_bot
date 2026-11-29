@@ -12,11 +12,14 @@ public class ValveUnitsTests
   Assert.Single(e);Assert.Equal(new Vector3(100,0,0),e[0].Position);Assert.Null(e[0].SeenByTeam);   // seen-ness not established
   Assert.Equal(3,ValveUnits.Troopers(u,3).Count());
  }
- [Fact] public void TroopersFeedTheDefendBaseCensus()
+ [Fact] public void DefendBaseCensusIsEnemyHeroesOnly()   // n8 18:07 decode (0x81c350)
  {
-  var u=new[]{ValveUnits.Trooper(1,3,1,new(1500,0,0),200,false)};
-  Assert.True(ValveDefendBase.Test(Vector3.Zero,ValveUnits.EnemyUnits(u,2),valveOmniscient:true).Fires);   // Valve's reading
-  Assert.False(ValveDefendBase.Test(Vector3.Zero,ValveUnits.EnemyUnits(u,2),valveOmniscient:false).Fires); // fair: not team-seen
+  var u=new[]{ValveUnits.Trooper(1,3,1,new(1500,0,0),200,false),new ValveUnitFact(2,3,1,new(1800,0,0),500,ValveUnitKind.Hero,false,null),
+   new ValveUnitFact(3,2,1,new(100,0,0),500,ValveUnitKind.Hero,false,null),new ValveUnitFact(4,3,1,new(100,0,0),0,ValveUnitKind.Hero,false,null)};
+  var c=ValveUnits.DefendBaseCensus(u,2);
+  Assert.Single(c);Assert.Equal(new Vector3(1800,0,0),c[0].Position);                                  // the trooper, the ally and the dead hero are out
+  Assert.False(ValveDefendBase.Test(Vector3.Zero,ValveUnits.DefendBaseCensus([u[0]],2),valveOmniscient:true).Fires);   // a trooper alone: no defend
+  Assert.True(ValveDefendBase.Test(Vector3.Zero,c,valveOmniscient:true).Fires);
  }
  [Fact] public void ReplayFrameTroopersBecomeObservationUnits()
  {
