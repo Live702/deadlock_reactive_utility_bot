@@ -73,7 +73,7 @@ public class ValveSelectScheduleLadderTests
  static ValveSelection S(ValveBrainFacts f)=>L.Select(f);
  [Fact] public void Has18EvaluatedRulesInSpecOrderAndTheFallback()
  {
-  Assert.Equal(new[]{"01 TestOverride","02 BrainDisabled","03 GameOver","04 NotAlive","05 Reevaluate","07 FountainHeal","08 Retreat","09 PendingAbility",
+  Assert.Equal(new[]{"01 TestOverride","02 BrainDisabled","03 PreGameWait","04 NotAlive","05 Reevaluate","07 FountainHeal","08 Retreat","09 PendingAbility",
    "10 DefendBase","11 Riding","12 ZiplineFromBase","13 ReturnIdol","14 SupportAlly","15 Attack","16 DefendObjective","17 RetrieveIdol","18 PushLane"},L.Rows.Select(r=>r.Rule));
   Assert.Equal(ValveSchedule.MoveWithoutGoal,S(N()).Schedule);                                  // 19 fallback
   Assert.Empty(S(N()).UnknownSkipped);
@@ -87,7 +87,7 @@ public class ValveSelectScheduleLadderTests
  }
  [Fact] public void R02BrainDisabled()=>Assert.Equal(("02 BrainDisabled",ValveSchedule.BotIdle),(S(N() with{BrainDisabled=true,Alive=false}).Rule,S(N() with{BrainDisabled=true}).Schedule));
  [Fact] public void R03GameOverIsState6()
- {Assert.Equal(ValveSchedule.BotIdle,S(N() with{GameState=6,Alive=false}).Schedule);Assert.Equal("03 GameOver",S(N() with{GameState=6,Alive=false}).Rule);Assert.Equal(ValveSchedule.MoveWithoutGoal,S(N() with{GameState=5}).Schedule);}
+ {Assert.Equal(ValveSchedule.BotIdle,S(N() with{GameState=6,Alive=false}).Schedule);Assert.Equal("03 PreGameWait",S(N() with{GameState=6,Alive=false}).Rule);Assert.Equal(ValveSchedule.MoveWithoutGoal,S(N() with{GameState=5}).Schedule);}
  [Fact] public void R04NotAlive()=>Assert.Equal(("04 NotAlive",ValveSchedule.BotIdle),(S(N() with{Alive=false,ReevaluateFlag=true}).Rule,S(N() with{Alive=false}).Schedule));
  [Fact] public void R05Reevaluate()=>Assert.Equal(("05 Reevaluate",ValveSchedule.WaitForReevaluate),(S(N() with{ReevaluateFlag=true,InFountain=true,HealthPercent=10}).Rule,S(N() with{ReevaluateFlag=true}).Schedule));
  [Fact] public void R07FountainHealBelow90OutranksRetreat()

@@ -32,6 +32,8 @@ public static class ValveNativeOffsets
     // grace in (0, 10], lastSeen finite and not in the future, handles ascending; any failure drops the whole read, named.
     public const int MemCount=0x50,MemEntries=0x58,MemCapacity=0x60,MemGrace=0x7c,MemStride=0x18,MemHandle=0x8,MemLastSeen=0x10,MemoryMax=256;
     public const int PickRange=0x1710;
+    // Rule 02 gate 0x841270 bot fields (n8 18:14).
+    public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
 }
 public readonly record struct ValveMemoryRaw(uint Handle,float LastSeen);
 public static class ValveMemoryPlausibility
@@ -80,6 +82,8 @@ public sealed record ValveNativeFields
     public int? TakeoverByte {get;init;}             // m_pBot +0x4ba0 (raw byte: 0 / 1)
     public float? TakeoverTime {get;init;}           // m_pBot +0x4ba4 (GameTime)
     public bool? Takeover=>TakeoverByte is{} t?t!=0:null;
+    public int? Gate4ac0 {get;init;} public int? Gate4aa8 {get;init;} public long? Gate4be0 {get;init;}
+    public uint? Gate4940 {get;init;} public int? Gate4948 {get;init;}
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)

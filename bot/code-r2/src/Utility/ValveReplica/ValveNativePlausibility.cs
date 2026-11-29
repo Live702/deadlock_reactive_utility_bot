@@ -40,6 +40,9 @@ public static class ValveNativePlausibility
             RecentDamage=Keep(f.RecentDamage,f.RecentDamage is not{} rd||Amount(rd),"recentDamage"),
             NextRollTime=Keep(f.NextRollTime,f.NextRollTime is not{} nr||FutureTime(nr,now),"nextRollTime"),
             TakeoverByte=Keep(f.TakeoverByte,f.TakeoverByte is not{} tb||tb is 0 or 1,"takeover"),
+            // gate fields: sane int / counter ranges (a pointer and a handle carry any bits)
+            Gate4ac0=Keep(f.Gate4ac0,f.Gate4ac0 is not{} g0||g0>=-1&&g0<1_000_000,"gate4ac0"),Gate4aa8=Keep(f.Gate4aa8,f.Gate4aa8 is not{} g1||g1>=-1&&g1<1_000_000,"gate4aa8"),
+            Gate4948=Keep(f.Gate4948,f.Gate4948 is not{} g2||g2>=0&&g2<1_000_000,"gate4948"),
             // the takeover time is only meaningful while taken over; when set it must be a GameTime in [0, now]
             TakeoverTime=Keep(f.TakeoverTime,f.TakeoverTime is not{} tt||f.TakeoverByte!=1||Time(tt,now),"takeoverTime"),
         };
