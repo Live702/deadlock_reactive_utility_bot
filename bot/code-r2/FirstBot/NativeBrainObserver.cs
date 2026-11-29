@@ -116,6 +116,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
         int? brainLane=NativeBotLane.Read(pawn);
         NativeObserveExtras.Path(handle,life,tick,pawn,schedule,task,brainLane);   // N5_NATIVE_OBSERVE_EXTRA (default OFF)
+        NativeObserveExtras.CaptureLaneMarkers();   // once per map
         bool reselect=_sampler.Reselected(handle,life,schedule,task);   // Valve re-selected: the ONLY instants the replica pick is scored
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         var p=pawn.Position;var zx=NativeObserveExtras.ZipFacts(pawn);
