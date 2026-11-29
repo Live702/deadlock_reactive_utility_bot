@@ -47,6 +47,7 @@ public sealed record ValveReplayFrame
     public int? LaneObjective{get;init;}
     public int? ZipAttachState{get;init;}
     public bool? PendingAbility{get;init;}
+    public bool? ZipUsable{get;init;}
     // Hosting inputs (optional): the snapshot's structures [team, role, alive, x, y, z] and heroes [handle, team, alive, x, y, z].
     public List<object[]>? Structures{get;init;}
     public List<object[]>? Heroes{get;init;}
@@ -111,7 +112,7 @@ public static class ValveReplay
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain??host?.InFountain(f.Team,pawnV),riding,f.HoldingIdol,
                 host is not null?ValveReplayHost.HomeDistance(f.Team,pawnV)??f.DistanceToHome2D:f.DistanceToHome2D,
                 f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
-                {Units=Units(f)};
+                {Units=Units(f),ZiplineUsable=f.ZipUsable};
             ValveReplayHosted? hosted=null;
             if(host is not null)
             {
@@ -128,7 +129,7 @@ public static class ValveReplay
                 LaneGoal=hv.Value.LaneGoal??x.LaneGoal,DefendBase=hv.Value.DefendBase??x.DefendBase,Attack=false,
                 LaneMode=f.LaneObjective??(hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):x.LaneMode),   // Valve's logged objective first
                 PendingAbility=f.PendingAbility??x.PendingAbility,
-                Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,new(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D??float.NaN,false,false,false)):x.Retreat,
+                Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,ValveRetreat.Input(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D,obs.ZiplineUsable)):x.Retreat,
             });
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
