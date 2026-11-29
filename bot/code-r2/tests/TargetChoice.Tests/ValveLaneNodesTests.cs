@@ -30,15 +30,32 @@ public class ValveLanePathResamplerTests
   var p=ValveLanePathResampler.Resample([N(0,0),N(1000,0)],Vector3.Zero,Vector3.Zero);
   Assert.Equal(8,p.Length);                                   // L = 1000 -> n = ceil(6.67) = 7 -> 8 points
   Assert.Equal(Vector3.Zero,p[0]);Assert.Equal(new Vector3(1000,0,0),p[^1]);
-  for(int i=1;i<p.Length;i++)Assert.True(Vector3.Distance(p[i-1],p[i])<=150.01f);
-  Assert.Equal(1000/7f,p[1].X,1);                             // uniform arc-length spacing
+  // Zero tangents: the Bezier eases in and out, and with RAW u inside the segment (n8 17:49) the spacing is uneven.
+  Assert.True(p[1].X<1000/7f-5,$"raw u puts the first interior point at {p[1].X}, short of the arc-length 142.9");
  }
  [Fact]public void ShortOrSinglePathsAreDropped()
- {Assert.Empty(ValveLanePathResampler.Resample([N(0,0)],Vector3.Zero,Vector3.Zero));Assert.Empty(ValveLanePathResampler.Resample([N(5,5),N(5,5)],Vector3.Zero,Vector3.Zero));}
+ {
+  Assert.Empty(ValveLanePathResampler.Resample([N(0,0)],Vector3.Zero,Vector3.Zero));
+  // Identical nodes: the float chord sum is ~1e-6, not exactly 0 (as in Valve's own float maths); every point is the node.
+  Assert.All(ValveLanePathResampler.Resample([N(5,5),N(5,5)],Vector3.Zero,Vector3.Zero),q=>Assert.Equal(5,q.X,3));
+ }
  [Fact]public void PointsAreTransformedToWorldByTheEntityOrigin()
  {var p=ValveLanePathResampler.Resample([N(0,0),N(100,0)],new(500,-200,30),Vector3.Zero);Assert.Equal(new Vector3(500,-200,30),p[0]);Assert.Equal(new Vector3(600,-200,30),p[^1]);}
  [Fact]public void YawRotatesLocalPoints()
  {var p=ValveLanePathResampler.Resample([N(0,0),N(100,0)],Vector3.Zero,new(0,90,0));Assert.Equal(0,p[^1].X,2);Assert.Equal(100,MathF.Abs(p[^1].Y),2);}
+ // n8 17:49: knots by arc length across segments, RAW u inside one: a segment with uneven Bezier speed samples unevenly.
+ [Fact]public void KnotsAreArcLengthAcrossSegmentsAndURawWithin()
+ {
+  ValvePathNode[] two=[N(0,0),N(100,0),N(400,0)];   // segment lengths 100 and 300
+  var k=ValveLanePathResampler.Knots(two,out float L);Assert.Equal(400,L,1);Assert.Equal(0,k[0]);Assert.Equal(.25f,k[1],3);Assert.Equal(1,k[2]);
+  Assert.Equal(100,ValveLanePathResampler.Sample(two,k,.25f).X,1);
+  // One segment with handles pulled toward the start: u = 0.5 is NOT the arc-length midpoint.
+  ValvePathNode[] bent=[new(new(0,0,0),Vector3.Zero,new(0,0,0)),new(new(300,0,0),new(-290,0,0),Vector3.Zero)];
+  var kb=ValveLanePathResampler.Knots(bent,out _);var mid=ValveLanePathResampler.Sample(bent,kb,.5f);
+  Assert.True(MathF.Abs(mid.X-150)>5,$"raw u gives {mid.X}, not the arc-length midpoint 150");
+ }
+ [Fact]public void SegmentLengthIsA100StepChordSum()
+  =>Assert.Equal(100,ValveLanePathResampler.SegmentLength([N(0,0),N(100,0)],0),3);
  [Fact]public void TeamTwoStepsDownTheIndexTeamThreeUp()
  {Assert.Equal(4,ValveLanePathResampler.Next(5,2));Assert.Equal(6,ValveLanePathResampler.Next(5,3));}
 }
