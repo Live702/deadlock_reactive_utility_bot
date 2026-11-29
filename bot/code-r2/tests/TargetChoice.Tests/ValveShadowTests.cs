@@ -49,3 +49,39 @@ public class ValveShadowTests
   Assert.Equal(ValveSchedule.BotPushLane,ValveSchedules.FromNative("SCHED_BOT_PUSH_LANE"));
  }
 }
+// tip14: ONE hosting step for the replay and the live shadow (ValveHostedThink), and the evaluated facts exposed.
+public class ValveHostedThinkTests
+{
+ static readonly ValveDifficulty D=ValveDifficulty.Medium;
+ static ValveShadowObservation O(bool enemy=false)=>new(true,1000,1000,4,false,false,false,null,enemy,enemy,true,enemy?new System.Numerics.Vector3(100,0,0):null,null,null);
+ static readonly IReadOnlyDictionary<int,System.Numerics.Vector3[]> Lanes=new Dictionary<int,System.Numerics.Vector3[]>{[1]=new[]{new System.Numerics.Vector3(0,-9000,0),new(0,0,0),new(0,9000,0)}};
+ [Fact] public void WithoutAHostItIsThePlainShadowThink()
+ {
+  var a=ValveHostedThink.Think(D,O(),null,null,default,out var hosted);var b=ValveShadow.Think(D,O());
+  Assert.Null(hosted);Assert.Equal((b.Strict.Schedule,b.Strict.Rule,b.Assumed.Schedule),(a.Strict.Schedule,a.Strict.Rule,a.Assumed.Schedule));
+ }
+ [Fact] public void TheEvaluatedFactsAreExposedForTheDifferentialLog()
+ {
+  var r=ValveShadow.Think(D,O());Assert.NotNull(r.StrictFacts);Assert.NotNull(r.AssumedFacts);
+  Assert.Equal(100f,r.StrictFacts!.HealthPercent);Assert.Equal(true,r.AssumedFacts!.LaneGoal);   // the assumed reading's lane goal
+ }
+ [Fact] public void AHostForcesRule15FalseAndAppliesHostedFacts()
+ {
+  var host=new ValveReplayHost(Lanes);
+  var s=new List<ValveReplayStructure>{new(2,"patron",true,new(0,-9000,0)),new(3,"patron",true,new(0,9000,0))};
+  var heroes=new List<ValveReplayHero>{new(1,2,true,new(0,-8000,0),1),new(9,3,true,new(0,-8500,0),1)};
+  var r=ValveHostedThink.Think(D,O(enemy:true),host,new ValveRandom(1),new(2,1,new(0,-8000,0),0,s,heroes,1,null),out var hosted);
+  Assert.NotNull(hosted);Assert.Equal(false,r.StrictFacts!.Attack);Assert.Equal(true,hosted!.Value.DefendBase);
+  Assert.Equal(ValveSchedule.BotDefendBase,r.Strict.Schedule);                                     // enemy hero 500 u from our base
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheLiveShadowAndTheReplayCallTheSameHostingStep()
+ {
+  var live=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  var replay=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveReplay.cs"));
+  Assert.Contains("ValveHostedThink.Think(",live);Assert.Contains("ValveHostedThink.Think(",replay);
+  Assert.DoesNotContain("ValveShadow.Think(",live);Assert.DoesNotContain("host.Host(",replay);                // no second copy of the glue
+  Assert.True(live.IndexOf("_sampler.ShouldEmit(",StringComparison.Ordinal)<live.IndexOf("ValveHostedThink.Think(",StringComparison.Ordinal)); // hosted only for written rows
+  Assert.Contains("replicaFacts=reselect?shadow?.StrictFacts:null",live);
+ }
+}

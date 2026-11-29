@@ -15,7 +15,7 @@ public class ValveReplicaLogOnlyTests
    .Where(f=>File.ReadAllText(f).Contains("ValveReplicaFlag.Enabled")).Select(f=>Path.GetFileName(f)!).ToArray();
   Assert.Equal(new[]{"NativeBrainObserver.cs"},readers);
   var users=Directory.GetFiles(Path.Combine(Root(),"FirstBot"),"*.cs",SearchOption.AllDirectories)
-   .Where(f=>Regex.IsMatch(File.ReadAllText(f),@"\bValveShadow\.Think\b")).Select(f=>Path.GetFileName(f)!).ToArray();
+   .Where(f=>Regex.IsMatch(File.ReadAllText(f),@"\b(ValveShadow|ValveHostedThink)\.Think\b")).Select(f=>Path.GetFileName(f)!).ToArray();
   Assert.Equal(new[]{"NativeBrainObserver.cs"},users);
  }
  [Fact] public void TheObserverWritesNothingToTheGame()
@@ -41,7 +41,7 @@ public class ValveReplicaLogOnlyTests
   Assert.Same(Bot.Utility.ValveReplica.ValveDifficulty.Hard,Bot.Utility.ValveReplica.ValveDifficulty.ForNativeName("Hard"));
   Assert.Same(Bot.Utility.ValveReplica.ValveDifficulty.Easy,Bot.Utility.ValveReplica.ValveDifficulty.ForNativeName(null));
   var src=File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("ValveShadow.Think(ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString())",src);
+  Assert.Contains("var difficulty=ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString());",src);Assert.Contains("ValveHostedThink.Think(difficulty,",src); // tip14: via the shared hosting step
   Assert.DoesNotContain("ValveShadow.Think(ValveDifficulty.Medium",src);
  }
 }

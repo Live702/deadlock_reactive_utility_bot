@@ -96,23 +96,9 @@ public static class ValveReplay
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain,f.UsingZipline,f.HoldingIdol,f.DistanceToHome2D,
                 f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
                 {Units=Units(f)};
-            ValveReplayHosted? hosted=null;
-            if(host is not null)
-            {
-                if(!rngs.TryGetValue(f.Actor,out var rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-                hosted=host.Host(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),d,rng,f.Actor,Troopers(f));
-                if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
-            }
-            var hv=hosted;
-            // Hosted facts. Rule 15 ATTACK_ENEMY is DEAD on 6882 (n8 14:41: its "hostile" test is Priority >= 1, and Priority is
-            // always 0), so the faithful replica forces it false. Rule 16: objective 2 = D. Retreat threshold from F.
-            var obs=o;
-            var sh=ValveShadow.Think(d,o,hv is null?null:x=>x with
-            {
-                LaneGoal=hv.Value.LaneGoal??x.LaneGoal,DefendBase=hv.Value.DefendBase??x.DefendBase,Attack=false,
-                LaneMode=hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):x.LaneMode,
-                Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,new(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D??float.NaN,false,false,false)):x.Retreat,
-            });
+            ValveRandom? rng=null;
+            if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
+            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)),out var hosted);
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {

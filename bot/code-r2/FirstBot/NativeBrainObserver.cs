@@ -40,6 +40,52 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,Home(pawn.TeamNum));
     private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
+    // LIVE HOSTING (tip14, n2 15:41 / 16:29): the live shadow is fed through the SAME ValveHostedThink + ValveReplayHost as the
+    // offline replay. Live sources are the replay's own sources at the source: lane nodes = the selected lane geometry
+    // (LaneGeometryCatalog, the same lane-selected data), ordered from team 2; structures = WorldSnapshot's categories and
+    // role classifier (NativeTargetFacts), cached at 1 Hz; heroes = the observed bots with the controller lane, as the
+    // replay frames; troopers = the live non-dormant census; per-bot RNG seeded by the handle, as the replay.
+    static readonly int[] HostStructureCategories=[NativeCandidateInventory.Guardian,NativeCandidateInventory.Walker,NativeCandidateInventory.Barrack,NativeCandidateInventory.Patron,NativeCandidateInventory.Building];
+    private Bot.Utility.ValveReplica.ValveReplayHost? _host;
+    private readonly Dictionary<uint,Bot.Utility.ValveReplica.ValveRandom> _hostRng=new();
+    private List<Bot.Utility.ValveReplica.ValveReplayStructure> _hostStructures=new();private float _hostStructuresAt=-1;
+    private List<Bot.Utility.ValveReplica.ValveReplayHero> _hostHeroes=new();private int _hostHeroesTick=-1;
+    private Bot.Utility.ValveReplica.ValveReplayHost? Host()
+    {
+        if(_host is not null)return _host;
+        LaneGeometryCatalog.Update();
+        var g=LaneGeometryCatalog.Current;
+        if(!new[]{1,4,6}.All(g.ContainsKey))return null;
+        return _host=new(Bot.Utility.ValveReplica.ValveHostedThink.Lanes(g.Select(kv=>(kv.Key,(IEnumerable<System.Numerics.Vector3>)kv.Value.FromStartTo(kv.Value.Length,2)))));
+    }
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayStructure> HostStructures()
+    {
+        if(_hostStructuresAt>=0&&GlobalVars.CurTime-_hostStructuresAt<1f)return _hostStructures;
+        var list=new List<Bot.Utility.ValveReplica.ValveReplayStructure>();
+        foreach(int category in HostStructureCategories)
+        foreach(var entity in category==NativeCandidateInventory.Guardian
+            ?NativeCandidateInventory.For(category).Concat(NativeCandidateInventory.For(NativeCandidateInventory.Trooper).Where(e=>e.Schema is Schema.CNPC_TrooperBoss)).DistinctBy(e=>e.EntityHandle)
+            :NativeCandidateInventory.For(category))
+        {
+            if(!entity.IsValid||entity.TeamNum is not(2 or 3))continue;
+            var role=NativeTargetFacts.Observe(entity,2).StructureRole;if(role is null)continue;
+            list.Add(new(entity.TeamNum,role,entity.IsAlive,entity.Position));
+        }
+        _hostStructuresAt=GlobalVars.CurTime;return _hostStructures=list;
+    }
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero> HostHeroes(int tick)
+    {
+        if(tick==_hostHeroesTick)return _hostHeroes;
+        var list=new List<Bot.Utility.ValveReplica.ValveReplayHero>();
+        foreach(var h in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct())
+        {
+            var p=CBaseEntity.FromHandle<CCitadelPlayerPawn>(h);if(p is not{IsValid:true})continue;
+            list.Add(new(h,p.TeamNum,p.IsAlive,p.Position,p.Controller is{} c?(int)c.AssignedLane:null));
+        }
+        _hostHeroesTick=tick;return _hostHeroes=list;
+    }
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> HostTroopers(int tick)
+        =>TroopersAt(tick).Where(u=>!u.Dormant).Select(u=>new Bot.Utility.ValveReplica.ValveReplayTrooper(u.Team,u.Health>0,u.Position)).ToList();
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> TroopersAt(int tick)
     {
         if(tick==_troopersTick)return _troopers;
@@ -125,25 +171,31 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(brain.Schema is Schema.CAI_BaseNPC schema)
             {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";}
         }
-        // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
-        ValveShadowResult? shadow=null;
-        if(ValveReplicaFlag.Enabled)
-        {
-            var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
-            var mods=pawn.ModifierProp;
-            shadow=ValveShadow.Think(ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString()),new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
-                mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
-                HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
-                Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
-                {Units=TroopersAt(tick)});
-        }
-        string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
-        string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
         bool reselect=_sampler.Reselected(handle,life,schedule,task);   // Valve re-selected: the ONLY instants the replica pick is scored
         // ABILITY CHOOSER INPUTS (n1/n8 15:11): at the START of a native USE_ABILITY (its re-selection instant), one row with
         // what the chooser could see: the enemy kind and distance, and per signature slot whether it is ready plus its range.
         if(reselect&&schedule=="SCHED_BOT_USE_ABILITY")AbilityInputs(handle,life,tick,pawn,enemy,schedule,task);
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
+        // The shadow (and its host) runs only for rows that are written: every re-selection emits (it changes the key).
+        // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
+        ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;
+        if(ValveReplicaFlag.Enabled)
+        {
+            var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
+            var mods=pawn.ModifierProp;
+            var difficulty=ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString());
+            var host=Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
+            if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
+            shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
+                mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
+                HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
+                Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
+                {Units=TroopersAt(tick)},host,rng,
+                new(pawn.TeamNum,pawn.Controller is{} oc?(int)oc.AssignedLane:null,pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
+                    handle,host is null?null:HostTroopers(tick)),out hosted);
+        }
+        string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
+        string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
         var p=pawn.Position;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane=NativeBotLane.Read(pawn),alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
@@ -157,6 +209,16 @@ public sealed class NativeBrainObserver : N5PluginBase
             replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
             replicaRetreat=shadow is{} sr?new{sr.Retreat.Retreat,sr.Retreat.Reason,sr.Retreat.HealthPercent,sr.Retreat.Threshold}:null,
+            // Live hosting, the replay's field names (ValveReplayRow): what the shared host computed for this row.
+            hostedLaneGoal=hosted?.LaneGoal,hostedLaneVerdict=hosted?.Verdict?.ToString(),hostedDefendBase=hosted?.DefendBase,hostNote=hosted?.Note,
+            hostedStandDistance2D=hosted?.StandDistance2D,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
+            // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
+            // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
+            // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
+            replicaFacts=reselect?shadow?.StrictFacts:null,
+            replicaHostInputs=reselect&&shadow is not null?new{lane=pawn.Controller is{} hc?(int)hc.AssignedLane:(int?)null,brainLane=NativeBotLane.Read(pawn),gameClock=GameRules.GameClock,
+                structures=_hostStructures.Count,heroes=_hostHeroes.Count,troopers=_troopers.Count,homeDistance2D=HomeDistance2D(pawn),
+                hostedOwnFront=hosted?.OwnFront is{} hf?new[]{hf.X,hf.Y,hf.Z}:null,hostedEnemyFront=hosted?.EnemyFront is{} ef?new[]{ef.X,ef.Y,ef.Z}:null}:null,
             observeOnly=true,policyInput=false,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."});
     }

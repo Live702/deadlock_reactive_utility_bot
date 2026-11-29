@@ -25,7 +25,13 @@ public readonly record struct ValveShadowObservation(
 }
 public readonly record struct ValveShadowAssumption(string Rule,string Input,string Value,string Why);
 public readonly record struct ValveShadowResult(ValveSelection Strict,ValveSelection Assumed,IReadOnlyList<string> Assumptions,
-    ValveRetreatDecision Retreat,uint? ReplicaEnemy,string ReplicaEnemyReason);
+    ValveRetreatDecision Retreat,uint? ReplicaEnemy,string ReplicaEnemyReason)
+{
+    // The EXACT facts each ladder reading evaluated (after hosting), so a run can log the captured inputs beside both
+    // decisions (USER 16:38 differential method: native and replica compared on the SAME captured inputs).
+    public ValveBrainFacts? StrictFacts{get;init;}
+    public ValveBrainFacts? AssumedFacts{get;init;}
+}
 public static class ValveShadow
 {
     public static readonly IReadOnlyList<ValveShadowAssumption> AssumptionTable=new ValveShadowAssumption[]
@@ -66,7 +72,8 @@ public static class ValveShadow
         if(host is not null){strict=host(strict);assumed=host(assumed);}
         var L=ValveScheduleLadder.Decoded();
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
-            null,"PriorityUnknown: engage_last_hit_threshold / attack_enemies_inaccuracy_* not decoded; ATTACK row uses Valve's CAI enemy");
+            null,"PriorityUnknown: engage_last_hit_threshold / attack_enemies_inaccuracy_* not decoded; ATTACK row uses Valve's CAI enemy")
+            {StrictFacts=strict,AssumedFacts=assumed};
     }
     static ValveAttackGateInput Gate(in ValveShadowObservation o,bool? npc,bool? phase)
         =>new(o.NativeEnemy,o.NativeEnemyAlive,o.NativeEnemyIsPlayer,npc,phase,true,o.NativeEnemyPosition??Vector3.Zero,o.OwnBase??Vector3.Zero,o.OwnBase is null?null:o.OwnFront);
