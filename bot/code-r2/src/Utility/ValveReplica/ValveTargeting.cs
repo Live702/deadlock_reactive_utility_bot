@@ -80,37 +80,56 @@ public sealed class ValveEnemyChooser
     public static bool Retained(double now,double lastSensed)=>now-lastSensed<=ValveBrainData.SeenGracePeriod;
 }
 
-// D2 (n2 17:33 defect list; n7): the replica's OWN enemy pick, wired into the comparison.
-// REFERENCE 8.1 (n8 14:04): candidates come from senses memory; every live candidate's priority is 0 on 6882, so the order
-// is priority descending then distance^2 ascending; take the first candidate in LOS within the weapon range, else the top.
-// STRICT (n2 17:41): LOS-within-range is an input. An UNKNOWN LOS is never defaulted: walking the sorted list, an Unknown
-// before the first known-true candidate makes the pick UNDECIDABLE -> Handle null, BaselineNotEstablished. Only when every
-// candidate is known false does the top win. The sensed set = live, non-dormant enemy units within SightRange (players and
-// NPCs 1600 u, n8 14:47) of the eye (INTERPRETED until the senses-memory admission is decoded).
+// D2 (n8 17:57; n2 17:59 ruling): Valve's picker has NO line-of-sight test and NO range cap. Its candidates are exactly the
+// brain's ENEMY MEMORY (brain +0xd40: CAPTURED by the host, never reconstructed), each filtered by the validity virtual
+// 0xd56e70's gates, hosted EXACTLY:
+//  1 NoTarget; 2 the two entity flag bits (read as not-solid / dormant: the entry's Dormant, INTERPRETED); 3 not alive or
+//  friendly; 4 a LANE STRUCTURE (type byte 1/2) whose state +0xc40 is 5 or 6 (the state is a host input; null -> Unknown);
+//  5 InvisibleToEnemy; 6 Invulnerable unless NpcTargetableWhileInvulnerable; 7 IgnoredByNpcTargeting; 8 IsAsleep unless the
+//  brain virtual +0x1050 says otherwise (not decoded: IsAsleep -> Unknown); 9 Obscured unless the bot is Obscured too
+//  (skipped for team byte 4).
+// Then priority descending (all 0 on 6882), distance^2 ascending: the first valid entry. STRICT: no captured memory, an entry
+// that cannot be resolved (no position), or an Unknown gate ranked before the first valid one -> BaselineNotEstablished.
+public readonly record struct ValveMemoryEntry(uint Handle,int Team,Vector3? Position,bool Alive,bool Dormant,ValveUnitKind? Kind,ValveCandidateStates? States)
+{
+    public bool LaneStructure{get;init;}          // type byte +0x2f1 in {1, 2} (Guardian / Walker)
+    public int? StructureState{get;init;}         // +0xc40 (gate 4 rejects 5 and 6)
+}
 public readonly record struct ValveEnemyPick(uint? Handle,string Reason,int Candidates,bool BaselineEstablished=true);
 public static class ValveEnemyPicker
 {
-    public const float SightRange=1600;
-    public const string NotEstablished="BaselineNotEstablished:LosUnknown";
-    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveUnitFact> units,ValveDifficulty d,Func<uint,bool?>? losWithinRange=null,float sightRange=SightRange)
+    public const string NoMemory="BaselineNotEstablished:EnemyMemoryNotCaptured";
+    public const string NotEstablished="BaselineNotEstablished:CandidateGateUnknown";
+    public const string Unresolved="BaselineNotEstablished:MemoryEntryUnresolved";
+    // true = valid, false = rejected, null = Unknown.
+    public static bool? Valid(in ValveMemoryEntry e,int ourTeam,bool? botObscured)
     {
-        var list=new List<(ValveCandidate C,bool? Los)>();
-        foreach(var u in units)
+        if(e.Team==ourTeam||!e.Alive||e.Dormant)return false;                                       // gates 2 (dormant) and 3
+        if(e.LaneStructure){if(e.StructureState is not{} st)return null;if(st is 5 or 6)return false;}   // gate 4
+        if(e.States is not{} s)return null;
+        if(s.NoTarget||s.InvisibleToEnemy||s.IgnoredByNpcTargeting)return false;                    // gates 1, 5, 7
+        if(s.Invulnerable&&!s.NpcTargetableWhileInvulnerable)return false;                         // gate 6
+        if(s.Obscured&&ourTeam!=4){if(botObscured is null)return null;if(botObscured==false)return false;}   // gate 9
+        if(s.IsAsleep)return null;                                                                    // gate 8
+        return true;
+    }
+    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveMemoryEntry>? memory,ValveDifficulty d,bool? botObscured=null)
+    {
+        if(memory is null)return new(null,NoMemory,0,false);
+        if(memory.Count==0)return new(null,"EmptyMemory",0);
+        if(memory.Any(e=>e.Position is null&&e.Team!=ourTeam&&e.Alive))return new(null,Unresolved,memory.Count,false);   // cannot rank it
+        var ranked=memory.Where(e=>e.Position is not null).Select(e=>
         {
-            if(u.Team==ourTeam||u.Team is not(2 or 3)||!ValveUnits.Alive(u)||u.Dormant)continue;
-            float d2=Vector3.DistanceSquared(u.Position,eye);if(d2>sightRange*sightRange)continue;
-            bool hero=u.Kind==ValveUnitKind.Hero;
-            var s=ValvePriority.Score(new(true,hero,hero,false,u.Health,d2,hero?ValveTargetClass.Player:ValveTargetClass.Trooper,false,false,false,false,false,false,false,null,false,false,false),d);
-            bool? los=losWithinRange?.Invoke(u.Handle);
-            list.Add((new(u.Handle,d2,s is{} v?ValvePriority.Truncated(v):0,los==true),los));
-        }
-        if(list.Count==0)return new(null,"NoSensedEnemy",0);
-        var sorted=list.OrderByDescending(x=>x.C.Priority).ThenBy(x=>x.C.DistanceSquared).ToList();
-        foreach(var x in sorted)
+            float d2=Vector3.DistanceSquared(e.Position!.Value,eye);bool hero=e.Kind==ValveUnitKind.Hero;
+            var s=ValvePriority.Score(new(true,hero,hero,false,1,d2,hero?ValveTargetClass.Player:ValveTargetClass.Trooper,false,false,false,false,false,false,false,null,false,false,false),d);
+            return (E:e,D2:d2,P:s is{} v?ValvePriority.Truncated(v):0);
+        }).OrderByDescending(x=>x.P).ThenBy(x=>x.D2);
+        foreach(var x in ranked)
         {
-            if(x.Los==true)return new(x.C.Handle,"NearestFirst:InLos",list.Count);
-            if(x.Los is null)return new(null,NotEstablished,list.Count,false);   // could have been in LOS: undecidable
+            var ok=Valid(x.E,ourTeam,botObscured);
+            if(ok==true)return new(x.E.Handle,"FirstValidInMemory",memory.Count);
+            if(ok is null)return new(null,NotEstablished,memory.Count,false);
         }
-        return new(sorted[0].C.Handle,"NearestFirst:NoneInLos",list.Count);
+        return new(null,"NoValidMemoryEntry",memory.Count);
     }
 }

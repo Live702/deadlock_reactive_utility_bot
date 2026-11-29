@@ -6,7 +6,13 @@ namespace Bot.Utility.ValveReplica;
 // trooperEntities. SeenByTeam is the fair-information tag: null = not established by team sight (live observe seats have
 // no perception; replay snapshots are server-side), so a FAIR consumer must not treat these as seen.
 public enum ValveUnitKind { Hero, Trooper }
-public readonly record struct ValveUnitFact(uint Handle,int Team,int? Lane,Vector3 Position,float Health,ValveUnitKind Kind,bool Dormant,bool? SeenByTeam);
+public readonly record struct ValveUnitFact(uint Handle,int Team,int? Lane,Vector3 Position,float Health,ValveUnitKind Kind,bool Dormant,bool? SeenByTeam)
+{
+    // n8 17:57: the candidate's modifier states for the picker's validity gates (null = not hosted -> the gate is Unknown).
+    public ValveCandidateStates? States{get;init;}
+}
+// The modifier states the validity virtual 0xd56e70 tests (Deadworks EModifierState values, n8 17:57).
+public sealed record ValveCandidateStates(bool NoTarget,bool InvisibleToEnemy,bool Invulnerable,bool NpcTargetableWhileInvulnerable,bool IgnoredByNpcTargeting,bool IsAsleep,bool Obscured);
 public static class ValveUnits
 {
     public static bool Alive(in ValveUnitFact u)=>u.Health>0;
