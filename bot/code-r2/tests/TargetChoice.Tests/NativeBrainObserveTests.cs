@@ -164,7 +164,7 @@ public class ReadOrderClassTests
  {
   var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
   foreach(var f in new[]{"_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;","cPrevious.Tick==tick-1?cPrevious:cNow!",
-   "new(cl.Alive,cl.Health,cl.MaxHealth,cu.GameState,","var cl=respawnFrame?cu:cNow!;","Native=cn,","BrainDisabled=BrainDisabledGate(cn)","var cn=cu.Native with{PendingAbility=native.PendingAbility,Reevaluate=native.Reevaluate,LastAbilityTime=native.LastAbilityTime};","PendingAbility=native.PendingAbilitySet,","_listsPrev=_listsCur;",
+   "new(cl.Alive,cl.Health,cl.MaxHealth,cu.GameState,","var cl=cNow!;","Native=cn,","BrainDisabled=BrainDisabledGate(cn)","var cn=cu.Native with{PendingAbility=native.PendingAbility,Reevaluate=native.Reevaluate,LastAbilityTime=native.LastAbilityTime};","PendingAbility=native.PendingAbilitySet,","_listsPrev=_listsCur;",
    "readOrder=reselect&&shadow is not null?new{classBC=readOrderSource","used=","current="})Assert.Contains(f,o);
   // the capture happens EVERY frame, before the emit check (so t-1 always exists for the next tick)
   Assert.True(o.IndexOf("cNow=CaptureC(pawn,tick,alive)",StringComparison.Ordinal)<o.IndexOf("_sampler.ShouldEmit(",o.IndexOf("cNow=CaptureC(pawn,tick,alive)",StringComparison.Ordinal),StringComparison.Ordinal));

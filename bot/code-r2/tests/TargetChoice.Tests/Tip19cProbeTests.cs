@@ -120,3 +120,15 @@ public class Tip19eMergePinTests
    Assert.Contains(f,o);
  }
 }
+public class Tip19eRelabelTests
+{
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+ [Fact] public void SafeSpotIsInterpretedAndARespawnFrameIsBne()   // n2 20:20 / 20:23
+ {
+  var o=File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs"));var h=File.ReadAllText(Path.Combine(Root(),"src","Utility","ValveReplica","ValveReplayHost.cs"));
+  Assert.Contains("new(\"safeSpotTests\",\"Interpreted\",D,",o);Assert.DoesNotContain("new(\"safeSpotTests\",\"Exact\"",o);
+  Assert.Contains("note+=\";SafeSpotInterpreted\";",h);Assert.DoesNotContain("SafeSpotExact\"",h);
+  Assert.Contains("var cl=cNow!;",o);Assert.DoesNotContain("respawnFrame?cu:cNow",o);
+  Assert.Contains("respawnFrame?new(\"respawnFrame\",true,S,",o);Assert.Contains("respawnFrame:respawnFrameLogged",o);
+ }
+}

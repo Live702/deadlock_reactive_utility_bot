@@ -328,7 +328,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     private Dictionary<string,object?> RowContract(CCitadelPlayerPawn pawn,uint handle,int tick,int? brainLane,Bot.Utility.ValveReplica.ValveInputMode mode,
         ValveNativeFields native,System.Numerics.Vector3? exactHome,System.Numerics.Vector3? exactBase,List<string> exactErrors,ValveShadowResult shadow,
-        Bot.Utility.ValveReplica.ValveReplayHosted? hosted,int? task,uint? enemy,CBaseEntity? e2)
+        Bot.Utility.ValveReplica.ValveReplayHosted? hosted,int? task,uint? enemy,CBaseEntity? e2,bool respawnFrame=false)
     {
         var N=Bot.Utility.ValveReplica.ValveProvenance.NativeRead;var D=Bot.Utility.ValveReplica.ValveProvenance.Derived;var S=Bot.Utility.ValveReplica.ValveProvenance.Substitute;
         bool exact=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact;
@@ -343,6 +343,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("holdingIdol",NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),N),
             new("enemy",enemy,N),new("enemyAlive",e2 is{IsValid:true,IsAlive:true},N),new("enemyIsPlayer",e2!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e2.EntityHandle)!=null,N),
             new("enemyPosition",A(e2?.Position),N),
+            // n2 20:23: a respawn-frame row (dead at t-1, alive at t) is BASELINE-NOT-ESTABLISHED until the respawn order is decoded.
+            respawnFrame?new("respawnFrame",true,S,null,"respawn frame: life-state read order not decoded (n2 20:23) -> BNE"):new("respawnFrame",false,N,null,"not a respawn frame"),
             native.PendingAbility is not null&&native.Skipped is null
                 ?new("pendingAbility",native.PendingAbility,N,null,"brain +0x1890")
                 :new("pendingAbility",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
@@ -369,8 +371,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("ownFront",A(hosted?.OwnFront),D,["structures","base","gameClock","laneNodes"]),
             new("enemyFront",A(hosted?.EnemyFront),D,["structures","base","gameClock","laneNodes"]),
             new("defendBase",hosted?.DefendBase,D,["heroes","troopers","base"]),
-            hosted?.Note?.Contains("SafeSpotExact")==true
-                ?new("safeSpotTests","Exact",D,["heroes","troopers","structures","ownFront","base","orbTarget"],"n8 19:51 / 19:53 score and masks; z band, objective test and lane-structure count INTERPRETED (agreement)")
+            hosted?.Note?.Contains("SafeSpotInterpreted")==true
+                // n2 20:20 RELABEL: n8's 20:06 SafeSpot corrections are not in this build, so the tests are Interpreted, not Exact.
+                ?new("safeSpotTests","Interpreted",D,["heroes","troopers","structures","ownFront","base","orbTarget"],"Interpreted: n8 19:51 / 19:53 score and masks WITHOUT the 20:06 corrections; z band, objective test and lane-structure count INTERPRETED (agreement)")
                 :new("safeSpotTests","AllPass",S,null,"FAIR mode (the queries read true positions = ORACLE) or no unit world: the host passes every sample"),
             // Split (a): with the captured stand, LaneGoal depends ONLY on Valve's G1 and the position (no laneNodes / SafeSpot).
             new("stand",A(native.TargetSlot),native.TargetSlot is null?S:N,null,"brain +0x1714 (G1), read on the re-selection tick"),
@@ -720,7 +723,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             // HP thresholds 14 / 14, zip usable 5 / 5, alive 5 / 7, riding 26 / 29), EXCEPT on a respawn frame (dead at t-1, alive
             // at t: Valve still picked IDLE, 2 / 2), where the respawn lands AFTER the think and the whole t-1 state applies.
             bool respawnFrame=cPrevious is{Alive:false}&&cNow is{Alive:true}&&ReferenceEquals(cu,cPrevious);
-            var cl=respawnFrame?cu:cNow!;respawnFrameLogged=respawnFrame;
+            // n2 20:23: the respawn exception is NOT a rule until decoded: row t is used, and the row is BNE (respawnFrame substitute).
+            var cl=cNow!;respawnFrameLogged=respawnFrame;
             var zfind=ZipFinding(pawn,native,cu.Position);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(cl.ZipUsable,zfind);
             Bot.Utility.ValveReplica.ValveShadowObservation obs=new(cl.Alive,cl.Health,cl.MaxHealth,cu.GameState,   // rule 03 EXACT (schema m_eGameState), class C
                 cl.InFountain,cl.UsingZipline,cl.HoldingIdol,
@@ -818,7 +822,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
             replicaFacts=reselect?shadow?.StrictFacts:null,idolMap=reselect&&_idolMap is{} im?new{im.Reason,entry=im.Entry(handle),broken=_idolMapBroken}:null,
             // READ ORDER (n2 19:06): which frame each class came from, and the class-C values USED beside the CURRENT raw ones.
-            readOrder=reselect&&shadow is not null?new{classBC=readOrderSource,lifeState=respawnFrameLogged?"t-1:respawn":"t",lists=readOrderLists,classA="t",used=cPrevious is not null&&readOrderSource=="t-1"?CView(cPrevious):null,current=cNow is null?null:CView(cNow)}:null,
+            readOrder=reselect&&shadow is not null?new{classBC=readOrderSource,lifeState=respawnFrameLogged?"t:respawnFrame-BNE":"t",lists=readOrderLists,classA="t",used=cPrevious is not null&&readOrderSource=="t-1"?CView(cPrevious):null,current=cNow is null?null:CView(cNow)}:null,
             // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.
             zipAttachState=zx.AttachState,zipDamagedTime=zx.DamagedTime,zipCooldownEnd=zx.CooldownEnd,zipUsable=zx.Usable,
             inFountain=zx.InFountain,usingZipline=zx.UsingZipline,holdingIdol=zx.HoldingIdol,
@@ -830,7 +834,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             observeOnly=true,policyInput=false,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."};
         // TIP16 ROW CONTRACT (n2 16:56 / 17:06): on re-selection rows the ONE writer adds n9's required fields + provenance.
-        if(reselect&&shadow is{} cs)row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null));
+        if(reselect&&shadow is{} cs)row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null,respawnFrame:respawnFrameLogged));
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",row);
     }
 }

@@ -124,7 +124,7 @@ public sealed class ValveReplayHost
         if(spot is not null&&reachable is not null)
         {
             bool noEnemyLane=!s.Any(x=>x.Team==enemy&&x.Alive&&ValveFrontPoints.LaneTower(x.Role)&&LaneOf(x.Position)==l);
-            tests=new ValveExactSpotTests(spot with{Front=own,Base=b,NoEnemyLaneStructures=noEnemyLane},reachable);note+=";SafeSpotExact";
+            tests=new ValveExactSpotTests(spot with{Front=own,Base=b,NoEnemyLaneStructures=noEnemyLane},reachable);note+=";SafeSpotInterpreted";   // n2 20:20 RELABEL: n8 20:06 corrections not in (was SafeSpotExact)
         }
         var g=ValveLaneGoal.Evaluate(facts,d,rng,tests);
         // CAPTURED-STAND mode (n2 / n8 18:01, split (a)): Valve's own G1 (brain +0x1714, the read OUTCOME of StandPoint incl.
