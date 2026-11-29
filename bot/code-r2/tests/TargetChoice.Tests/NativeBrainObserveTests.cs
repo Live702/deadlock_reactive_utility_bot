@@ -166,3 +166,14 @@ public class ReadOrderClassTests
   Assert.True(o.IndexOf("cNow=CaptureC(pawn,tick,alive)",StringComparison.Ordinal)<o.IndexOf("_sampler.ShouldEmit(",o.IndexOf("cNow=CaptureC(pawn,tick,alive)",StringComparison.Ordinal),StringComparison.Ordinal));
  }
 }
+// n2 19:14: the pre-registered frame-order probe (one row per Valve game-state change, with the lag to the state's start).
+public class GameStateProbeTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheProbeLogsTheChangeFrameWithItsLagAndCriterion()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"GameStateProbe(tick);","@event=\"gamestate-change\"","stateStartTime=start","lag=start is{} st?GlobalVars.CurTime-st:(float?)null","if(prev is null)return;"})Assert.Contains(f,o);
+  Assert.True(o.IndexOf("GameStateProbe(tick);",StringComparison.Ordinal)<o.IndexOf("foreach(var handle in BotOwnership.Snapshot()",StringComparison.Ordinal));   // runs every frame, before the bots
+ }
+}
