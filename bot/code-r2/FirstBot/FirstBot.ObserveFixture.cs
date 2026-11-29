@@ -84,8 +84,13 @@ public sealed partial class FirstBot
         if(!Stage("lane-geometry",()=>{LaneGeometryCatalog.Update();return new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey);}))
         {Log("refused",new{fixture="observe",reason="three lane geometries required (or the geometry stage threw)"});return false;}
         List<(LeashingSeat Seat,System.Numerics.Vector3 Spawn,System.Numerics.Vector3 WalkGoal)>? plans=null;
-        if(!Stage("seat-plan",()=>(plans=PlanLeashSeats(LeashingFixture.SixVSixSeats,true,seat=>ObserveFixture.SeatsAdded.Contains(ObserveKey(seat)),forObserve:true))!=null))return false;
-        Log("observe-fixture-plan",new{planned=plans!.Count,alreadyAdded=ObserveFixture.SeatsAdded.Count,aiEnabled=Bots.AiEnabled,gameState=GameRules.GameState.ToString()});
+        // Seat count (N5_OBSERVE_FIXTURE_SEATS 0/1/2/12, lane N5_OBSERVE_FIXTURE_LANE for 1-2): a subset of the same 6v6 seats.
+        var chosen=Bot.Utility.ObserveFixtureSeats.Select(Environment.GetEnvironmentVariable("N5_OBSERVE_FIXTURE_SEATS"),Environment.GetEnvironmentVariable("N5_OBSERVE_FIXTURE_LANE"),out string seatReason);
+        if(chosen is null){Log("refused",new{fixture="observe",reason=seatReason});return true;}   // a bad seat flag is final, not retried
+        var seats=LeashingFixture.SixVSixSeats.ToArray().Where(x=>chosen.Contains((x.Team,x.Lane,x.Ordinal))).ToArray();
+        if(seats.Length==0){Log("observe-fixture-roster",new{complete=true,actors=0,seats=seatReason,owned=_owned.Count});return true;}
+        if(!Stage("seat-plan",()=>(plans=PlanLeashSeats(seats,true,seat=>ObserveFixture.SeatsAdded.Contains(ObserveKey(seat)),forObserve:true))!=null))return false;
+        Log("observe-fixture-plan",new{seats=seatReason,planned=plans!.Count,alreadyAdded=ObserveFixture.SeatsAdded.Count,aiEnabled=Bots.AiEnabled,gameState=GameRules.GameState.ToString()});
         foreach(var plan in plans)
         {
             var seat=plan.Seat;CCitadelPlayerPawn? pawn=null;
@@ -98,7 +103,7 @@ public sealed partial class FirstBot
                 setup="observe-only: native add + lane only; not owned, no controller, no commands; Valve's brain drives"});
         }
         bool complete=false;
-        Stage("roster",()=>complete=LeashingFixture.SixVSixSeats.ToArray().All(seat=>ObserveFixture.SeatsAdded.Contains(ObserveKey(seat))));
+        Stage("roster",()=>complete=seats.All(seat=>ObserveFixture.SeatsAdded.Contains(ObserveKey(seat))));
         Log("observe-fixture-roster",new{complete,actors=ObserveFixture.Lanes.Count,owned=_owned.Count,ownership=BotOwnership.Snapshot().Length,nativeAI=Bots.AiEnabled,lanes=new[]{1,4,6}});
         return complete;
     }
