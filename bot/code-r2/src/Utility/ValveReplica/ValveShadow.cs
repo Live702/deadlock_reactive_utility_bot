@@ -24,6 +24,8 @@ public readonly record struct ValveShadowObservation(
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
     // n8 16:41 native fields (read-only, version-guarded; null when not read). n6 consumes them in tip14 hosting.
     public ValveNativeFields? Native {get;init;}
+    // N5_VALVE_REPLICA_EXACT_INPUTS: which input set this row used (logged as inputMode).
+    public ValveInputMode InputMode {get;init;}=ValveInputMode.Fair;
 }
 public readonly record struct ValveShadowAssumption(string Rule,string Input,string Value,string Why);
 public readonly record struct ValveShadowResult(ValveSelection Strict,ValveSelection Assumed,IReadOnlyList<string> Assumptions,

@@ -48,4 +48,29 @@ internal static class NativeFieldReader
             HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Errors=errors};
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
+    // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING
+    // GameRules.Pointer accessor (n2 16:41: allowed only via that path), version-guarded, read-only. Null + error on failure.
+    internal static System.Numerics.Vector3? ValveHome(int team,List<string> errors)
+    {
+        if(Refusal is not null){errors.Add(Refusal);return null;}
+        try
+        {
+            if(ValveInputSelect.HomeOffset(team) is not{} off){errors.Add("HomeTeam");return null;}
+            var g=GameRules.Pointer;if(g==IntPtr.Zero){errors.Add("NoGameRules");return null;}
+            return new(F(g,off),F(g,off+4),F(g,off+8));
+        }catch(Exception e){errors.Add("Home:"+e.GetType().Name);return null;}
+    }
+    internal static System.Numerics.Vector3? ValveBase(int team,List<string> errors)
+    {
+        if(Refusal is not null){errors.Add(Refusal);return null;}
+        try
+        {
+            if(ValveInputSelect.BaseHandleOffset(team) is not{} off){errors.Add("BaseTeam");return null;}
+            var g=GameRules.Pointer;if(g==IntPtr.Zero){errors.Add("NoGameRules");return null;}
+            uint h=(uint)Marshal.ReadInt32(g,off);
+            var e=CBaseEntity.FromHandle(h);
+            if(e is not{IsValid:true}){errors.Add("BaseEntityInvalid");return null;}
+            return e.Position;
+        }catch(Exception ex){errors.Add("Base:"+ex.GetType().Name);return null;}
+    }
 }

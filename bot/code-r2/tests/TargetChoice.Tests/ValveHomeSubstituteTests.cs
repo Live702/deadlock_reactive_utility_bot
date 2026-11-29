@@ -31,7 +31,7 @@ public class ValveHomeSubstituteTests
   Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Base point")&&t.Note.StartsWith("SUBSTITUTE"));
   var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs")),@"//[^\n]*","");
   Assert.Contains("HomeDistance2D(pawn)",src);Assert.Contains("NativeCandidateInventory.Patron",src);
-  Assert.DoesNotContain("GameRules.Pointer",src);Assert.DoesNotContain("0x16b8",src);Assert.DoesNotContain("0x100",src);
+  Assert.DoesNotContain("GameRules.Pointer",src);   // the only GameRules read is NativeFieldReader's EXACT path (flag-gated)
   Assert.Contains("SUBSTITUTE",File.ReadAllText(Path.Combine(Root(),"docs","valve-replica","pure-module.md")));
  }
  [Fact] public void Spec13HomeIsTheSpawnCentroidAndBrainLaneIsObserved()

@@ -180,6 +180,15 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         var native=NativeFieldReader.Read(pawn);
+        // N5_VALVE_REPLICA_EXACT_INPUTS: Valve's own home and base (GameRules via its existing accessor) replace the substitutes.
+        var mode=ValveReplicaFlag.Mode;var exactErrors=new List<string>();
+        System.Numerics.Vector3? exactHome=null,exactBase=null;float? exactHomeDistance=null;
+        if(mode==Bot.Utility.ValveReplica.ValveInputMode.Exact)
+        {
+            exactHome=NativeFieldReader.ValveHome(pawn.TeamNum,exactErrors);exactBase=NativeFieldReader.ValveBase(pawn.TeamNum,exactErrors);
+            exactHomeDistance=Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,exactHome);
+        }
+        float? ExactOr(float? fair,float? exact)=>mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?exact:fair;
         // The shadow (and its host) runs only for rows that are written: every re-selection emits (it changes the key).
         // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
         ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;
@@ -192,9 +201,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
-                HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
-                Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
-                {Units=TroopersAt(tick),Native=native},host,rng,
+                ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
+                Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
+                {Units=TroopersAt(tick),Native=native,InputMode=mode},host,rng,
                 new(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet},out hosted);
         }
@@ -205,6 +214,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane,alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
+            inputMode=Bot.Utility.ValveReplica.ValveInputSelect.Tag(mode),
+            exactInputs=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?new{home=exactHome is{} xh?new[]{xh.X,xh.Y,xh.Z}:null,baseEntityPosition=exactBase is{} xb?new[]{xb.X,xb.Y,xb.Z}:null,
+                errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
                 native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.Errors,sources=ValveNativeFields.Sources}:null,
             // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).

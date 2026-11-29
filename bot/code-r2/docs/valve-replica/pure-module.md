@@ -74,3 +74,12 @@ Unknowns, kept as inputs or null rather than guessed: engage_last_hit_threshold,
 
 Guard: game/citadel/steam.inf ServerVersion in {6882, 6883}, else nothing read and `skipped` names why. Failures give null plus an error name.
 
+## INPUT MODE: N5_VALVE_REPLICA_EXACT_INPUTS (n1 12:59 rule (A))
+
+| Input | FAIR (default) | EXACT (=1) |
+|---|---|---|
+| retreat home | info_team_spawn centroid | GameRules +0x16b8 / +0x16c4 (Vector3), via the existing GameRules.Pointer accessor |
+| base point | own Patron | the entity in GameRules +0x100 / +0x104 (handle), its position |
+| DEFEND_BASE census (live host) | omniscient (n6 host) | omniscient |
+In EXACT a missing Valve value is null (with an error name in exactInputs.errors), never the substitute. Every row logs inputMode=EXACT/FAIR. The replay frames carry no captured GameRules values, so the OFFLINE replay is FAIR only.
+
