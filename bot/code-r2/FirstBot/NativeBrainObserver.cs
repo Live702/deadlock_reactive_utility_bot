@@ -326,6 +326,9 @@ host,rng,
             replicaRetreat=shadow is{} sr?new{sr.Retreat.Retreat,sr.Retreat.Reason,sr.Retreat.HealthPercent,sr.Retreat.Threshold}:null,
             // Live hosting, the replay's field names (ValveReplayRow): what the shared host computed for this row.
             hostedLaneGoal=hosted?.LaneGoal,hostedLaneVerdict=hosted?.Verdict?.ToString(),hostedDefendBase=hosted?.DefendBase,hostNote=hosted?.Note,
+            // D3 (n7 941f88c): the replica's PRE-snap chooser goal, from the SAME shared host value the replay row writes
+            // (run 152: absent on live rows because only ValveReplay wrote it).
+            replicaGoalPreSnap=reselect&&hosted?.GoalPreSnap is{} gps?new[]{gps.X,gps.Y,gps.Z}:null,
             hostedStandDistance2D=hosted?.StandDistance2D,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are

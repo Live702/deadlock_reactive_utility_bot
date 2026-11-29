@@ -57,3 +57,15 @@ public class ValveReplicaLogOnlyTests
   Assert.DoesNotContain("ValveShadow.Think(ValveDifficulty.Medium",src);
  }
 }
+// run 152: D3's replicaGoalPreSnap must be on LIVE shadow rows, written from the shared host value like the replay row.
+public class ValveLiveRowD3Tests
+{
+ [Fact] public void LiveRowsCarryReplicaGoalPreSnapFromTheSharedHost()
+ {
+  var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
+  var live=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(d!.FullName,"FirstBot","NativeBrainObserver.cs")),@"//[^\n]*","");
+  var replay=File.ReadAllText(Path.Combine(d.FullName,"src","Utility","ValveReplica","ValveReplay.cs"));
+  Assert.Contains("replicaGoalPreSnap=reselect&&hosted?.GoalPreSnap",live);
+  Assert.Contains("ReplicaGoalPreSnap=reselect&&hosted?.GoalPreSnap",replay);       // the same source on both paths
+ }
+}
