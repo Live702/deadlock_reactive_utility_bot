@@ -44,12 +44,13 @@ public class ValvePickLosTests
   Assert.Contains("brain.EntityHandle,skipOwner?null:pawn.EntityHandle",s);Assert.Contains("((int)bc.SolidFlags&0x4)!=0",s);
   Assert.Contains("new CTraceFilter(false)",s);Assert.DoesNotContain("EntityIndex",s);
   // Gap 7: structures / NPCs get the CAI default aim point through m_vecViewOffset; attachment NPCs stay Unknown.
-  Assert.Contains("if(CaiNpcFamily.Contains(cls))return (null,\"NeedsAttachment:attach_hitloc\");",s);   // n2 18:53: Unknown until n8 reconciles 18:27 / 18:33
-  Assert.DoesNotContain("m_vecViewOffset",s);
+  // n2 19:40 / n8 20:00 / 20:22 supersede n2 18:53's hold: the family aims at Valve's cached attachment (fresh only), byte 0 the CAI default.
+  Assert.Contains("var r=NativeAttachmentCache.Attachment(cand,att);",s);Assert.DoesNotContain("NeedsAttachment:attach_hitloc",s);
+  Assert.Contains("m_vecViewOffset",s);   // n2 19:40 withdrew the 18:53 hold: byte 0 = the CAI default via m_vecViewOffset, EXACT
   // n2 18:38 / n8 18:33: n8's class table EXACTLY, by the most-derived schema class; anything else is Unknown.
   Assert.Contains("GameEntities.FromHandle(cand.EntityHandle)?.GetType().Name",s);
   foreach(var c in new[]{"CNPC_Trooper","CNPC_TrooperNeutral","CNPC_TrooperBoss","CNPC_BarrackBoss","CNPC_MidBoss","CNPC_Boss_Tier3Core","CNPC_BaseDefenseSentry","CNPC_ShieldedSentry","CNPC_Boss_Tier2","CNPC_Boss_Tier3"})Assert.Contains("\""+c+"\"",s);
-  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
+  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"NpcAttachment:\"+cls+\":\"+r.Why",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
   Assert.DoesNotContain("Marshal.Write",s);Assert.Equal(0x1041UL,ValvePickLos.InteractsWith);Assert.Equal(3,ValvePickLos.CollisionGroup);
  }
 }
@@ -111,6 +112,29 @@ public class ValveLiveMemoryWiringTests
    {Eye=Vector3.Zero,Team=2,EnemyMemory=[M(7,100),far],PickLos=_=>true,BotOrigin=Vector3.Zero,CurrentEnemy=9,CurrentEnemyFacts=far,RepickDeadline=10.2f,EnemyChoiceDirty=false,Now=10.1f};
   Assert.Equal(9u,ValveShadow.Think(ValveDifficulty.Medium,o).ReplicaEnemy);                                 // the farther, retained enemy
   Assert.Equal(7u,ValveShadow.Think(ValveDifficulty.Medium,o with{Now=10.3f}).ReplicaEnemy);                 // after the deadline: nearest
+ }
+ // n8 20:22: the attachment CACHE read: schema path to the node, node-origin guard, both dirty bytes 0, bounded index, OFF flag.
+ [Fact]public void TheAttachmentCacheReadIsFreshOnlyBoundedAndOff()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var a=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeAttachmentCache.cs"));
+  Assert.Contains("Environment.GetEnvironmentVariable(\"N7_ATTACHMENT_CACHE\")==\"1\"",a);
+  Assert.Contains("SchemaObject.At<Schema.CBodyComponentSkeletonInstance>(body.Handle).m_skeletonInstance",a);
+  Assert.Contains("Transforms=0x1a0,AttachStart=0x1b4,RecomputeCount=0x1b8,Model=0x1c0,DirtyAttach=0xf5,DirtyNode=0xf4,Stride=32",a);
+  Assert.Contains("if(da!=0||dn!=0)return new(null,$\"Dirty({da},{dn})\");",a);Assert.Contains("int idx=start+index1Based-1;",a);
+  Assert.Contains("if(NativeFieldReader.Refusal is not null)return new(null,\"Version\");",a);
+  Assert.Contains("\"NodeMismatch\"",a);Assert.DoesNotContain("Marshal.Write",a);Assert.DoesNotContain("delegate* unmanaged",a);
+  var l=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativePickLos.cs"));
+  Assert.Contains("var r=NativeAttachmentCache.Attachment(cand,att);",l);Assert.Contains("\"WalkerAttachHitlocPlus12\"",l);   // the Walker stays Unknown
+ }
+ // n2 20:26: the think-order diagnostic fields (target and brain-owner index and simulation time).
+ [Fact]public void TheThinkOrderDiagnosticIsLogged()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("targetIndex=CBaseEntity.FromHandle(m.Handle)?.EntityIndex,targetSimTime=SimTime(m.Handle),",o);
+  Assert.Contains("brainOwnerIndex=reselect?pawn.EntityIndex:(int?)null,brainOwnerSimTime=reselect?SimTime(pawn.EntityHandle):null,",o);
+  Assert.Contains("SchemaObject.At<Schema.CBaseEntity>(e.Handle).m_flSimulationTime",o);
  }
  // n9 18:11: Valve picking candidate rank 2 / 3 is the LOS fallthrough: nearer candidates fail the trace.
  [Fact]public void RankTwoIsPickedWhenTheNearerCandidateFailsTheTrace()
