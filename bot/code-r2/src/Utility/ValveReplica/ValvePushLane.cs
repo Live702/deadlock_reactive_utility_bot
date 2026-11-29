@@ -124,6 +124,14 @@ public static class ValveLaneGoal
     public readonly record struct Result(Verdict Verdict,Vector3? Target,ValveStandPoint.Result Stand,float Distance2D);
     // LaneGoal (0x81da20), the push gate: legs of at most 1300 u (2-D test, 3-D step), arrived inside 250 u (2-D), where
     // the ladder falls through to SCHED_MOVE_WITHOUT_GOAL.
+    // LaneGoal's decoded distance test on a GIVEN stand G (no StandPoint, no draw, no SafeSpot): > 1300 u (2-D) a leg toward G,
+    // >= 250 u push to G, else arrived. Used with Valve's captured G1 (split (a)); the leg's SafeSpot is not applied here.
+    public static Result FromStand(Vector3 pawn,Vector3 g,ValveStandPoint.Result replicaStand)
+    {
+        float d2=MathF.Sqrt((g.X-pawn.X)*(g.X-pawn.X)+(g.Y-pawn.Y)*(g.Y-pawn.Y));
+        if(d2>ValveBrainData.MaxPathDistance)return new(Verdict.PushLeg,pawn+Vector3.Normalize(g-pawn)*ValveBrainData.MaxPathDistance,replicaStand,d2);
+        return new(d2>=ValveBrainData.MinLanePathDistance?Verdict.Push:Verdict.Arrived,g,replicaStand,d2);
+    }
     public static Result Evaluate(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
     {
         var st=ValveStandPoint.Choose(f,d,rng,tests);

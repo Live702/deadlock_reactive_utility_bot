@@ -139,7 +139,11 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("enemyFront",A(hosted?.EnemyFront),D,["structures","base","gameClock","laneNodes"]),
             new("defendBase",hosted?.DefendBase,D,["heroes","troopers","base"]),
             new("safeSpotTests","AllPass",S,null,"SafeSpot safety / reachability tests are CORE (undecoded); the host passes every sample"),
-            new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base","safeSpotTests"]),
+            // Split (a): with the captured stand, LaneGoal depends ONLY on Valve's G1 and the position (no laneNodes / SafeSpot).
+            new("stand",A(native.TargetSlot),native.TargetSlot is null?S:N,null,"brain +0x1714 (G1), read on the re-selection tick"),
+            hosted?.Note?.Contains("StandCaptured")==true
+                ?new("laneGoal",hosted?.LaneGoal,D,["stand","position"])
+                :new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base","safeSpotTests"]),
             new("flagF",hosted?.FlagF,D,["enemyFront","heroes"]),new("defendLane",hosted?.DefendLane,D,["flagF","heroes"]),
         };
         var picked=shadow.Strict.Schedule;
@@ -250,11 +254,45 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         catch{} // a read failure must never affect the game
     }
+    private sealed record GoalFollowUp(int Tick,uint Life,string? Schedule,int? Task,uint? Enemy,Bot.Utility.ValveReplica.ValveDifficulty Difficulty,
+        Bot.Utility.ValveReplica.ValveShadowObservation Obs,Bot.Utility.ValveReplica.ValveHostInputs Inputs,System.Numerics.Vector3? SameTickStand,
+        Bot.Utility.ValveReplica.ValveReplayHost? Host,Bot.Utility.ValveReplica.ValveRandom? Rng);
+    private readonly Dictionary<uint,GoalFollowUp> _goalFollowUp=new();
+    // The navigator's current path goal (the same read as ReadDelegationState): where Valve's movement is actually headed.
+    static System.Numerics.Vector3? PathGoal(CCitadelPlayerPawn pawn)
+    {
+        try
+        {
+            if(pawn.BotBrain is{IsValid:true} b&&b.Schema is Schema.CAI_BaseNPC sc&&sc.m_pNavigator?.m_pPath is{} path)
+            {var g=path.m_goal.m_goalLocation.m_vWorldSpacePos;if(float.IsFinite(g.X)&&MathF.Abs(g.X)<1e6f&&MathF.Abs(g.Y)<1e6f)return g;}
+        }catch{}
+        return null;
+    }
+    // The first frame AFTER a re-selection tick: read +0x1714 again and decide rules 18 / 19 on that G1 with the re-selection
+    // tick's other inputs unchanged. Emitted as event="goal-followup" (the reselect row keeps the same-tick read).
+    private void GoalFollowUpRow(uint handle,int tick,CCitadelPlayerPawn pawn,bool aliveNow,uint lifeNow)
+    {
+        if(!_goalFollowUp.TryGetValue(handle,out var f)||tick<=f.Tick)return;
+        _goalFollowUp.Remove(handle);
+        var next=NativeFieldReader.Read(pawn).TargetSlot;var g1=next is{} n&&n!=System.Numerics.Vector3.Zero?n:(System.Numerics.Vector3?)null;
+        var r=Bot.Utility.ValveReplica.ValveHostedThink.Think(f.Difficulty,f.Obs,f.Host,f.Rng,f.Inputs with{CapturedStand=g1},out var h);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="goal-followup",actor=handle,life=f.Life,reselectTick=f.Tick,tick,
+            schedule=f.Schedule,task=f.Task,enemy=f.Enemy,goalSlotSameTick=A(f.SameTickStand),goalSlotNextTick=A(g1),
+            // PROOF fields (n2 18:04): did +0x1714 change between the two reads, and what is the navigator's path goal now; a
+            // death / respawn in between makes the follow-up stale (BASELINE-NOT-ESTABLISHED, never FAIL).
+            goalSlotChanged=f.SameTickStand is{} s0&&g1 is{} s1?System.Numerics.Vector3.Distance(s0,s1)>0.01f:(bool?)null,
+            pathGoalNextTick=A(PathGoal(pawn)),aliveNext=aliveNow,lifeNext=lifeNow,staleAfterDeath=!aliveNow||lifeNow!=f.Life,
+            ticksAfterReselect=tick-f.Tick,
+            replicaScheduleCapturedNext=ValveSchedules.NativeName(r.Strict.Schedule),replicaRuleCapturedNext=r.Strict.Rule,replicaUnknownCapturedNext=r.Strict.UnknownSkipped,
+            hostedLaneVerdictNext=h?.Verdict?.ToString(),standDistanceNext2D=h?.StandDistance2D,standSource="captured-G1 (+0x1714) read one tick after the re-selection",
+            observeOnly=true,policyInput=false,commands=0});
+    }
     private void Observe(uint handle,int tick)
     {
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
         if(pawn is not{IsValid:true})return;
         bool alive=pawn.IsAlive;uint life=_sampler.Life(handle,alive);
+        if(ValveReplicaFlag.CapturedStand)GoalFollowUpRow(handle,tick,pawn,alive,life);
         string? schedule=null;int? task=null,taskStatus=null;uint? enemy=null;string read="UNKNOWN: native brain unavailable";
         if(pawn.BotBrain is{IsValid:true} brain)
         {
@@ -292,15 +330,19 @@ public sealed class NativeBrainObserver : N5PluginBase
             var known=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString());var difficulty=known??ValveDifficulty.Easy;
             var host=known is null?null:Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
-            shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
+            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=NotTakenOver(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum},   // D2: the replica's own enemy pick (n7)
-   // RETREAT_ZIPLINE upgrade input (n7; null when OFF)
-host,rng,
-                new(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
-                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)},out hosted);
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=NotTakenOver(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
+            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
+                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)};
+            // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
+            var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;
+            shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,obs,host,rng,hin with{CapturedStand=standNow},out hosted);
+            // TIMING (n9 18:03: 112 stale-G1 rows): on a native re-selection, keep these inputs and re-read +0x1714 on the NEXT
+            // tick, after Valve's SelectSchedule has written it; the follow-up row carries the captured-stand decision on that G1.
+            if(reselect&&ValveReplicaFlag.CapturedStand)_goalFollowUp[handle]=new(tick,life,schedule,task,enemy,difficulty,obs,hin,standNow,host,rng);
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
@@ -328,6 +370,9 @@ host,rng,
             // MWG pair (run 150, 680 rows): Valve's own stand / goal slot (+0x1714, written before LaneGoal's 250 u arrival test)
             // as a DIAGNOSTIC next to the hosted stand. Not fed to STRICT (it is Valve's intermediate, not an input we host).
             valveStandDistance2D=reselect&&native.TargetSlot is{} vs?MathF.Sqrt((vs.X-pawn.Position.X)*(vs.X-pawn.Position.X)+(vs.Y-pawn.Position.Y)*(vs.Y-pawn.Position.Y)):(float?)null,
+            pathGoalSameTick=reselect?A(PathGoal(pawn)):null,
+            // G1 on EVERY emitted row (not only re-selections), so its write time is visible in the row history (n2 18:04 proof).
+            goalSlotRow=A(native.TargetSlot),
             laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are

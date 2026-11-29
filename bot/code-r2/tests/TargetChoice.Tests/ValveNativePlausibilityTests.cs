@@ -70,5 +70,5 @@ public class ValveAuditItemsTests
  [Fact] public void TheTestModeConVarIsReadThroughConVarFindOnceNamedElseUnknown()
  {Assert.Contains("TestModeConVarName is{} n&&ConVar.Find(n) is{} c?c.GetInt():null",Obs);Assert.Contains("TestModeConVar=TestModeConVarValue()",Obs);}
  [Fact] public void SafeSpotIsASubstituteInputThatTheLaneGoalDependsOn()
- {Assert.Contains("new(\"safeSpotTests\",\"AllPass\",S,",Obs);Assert.Contains("\"base\",\"safeSpotTests\"]",Obs);}
+ {Assert.Contains("new(\"safeSpotTests\",\"AllPass\",S,",Obs);Assert.Contains("\"base\",\"safeSpotTests\"]",Obs);Assert.Contains("new(\"laneGoal\",hosted?.LaneGoal,D,[\"stand\",\"position\"])",Obs);}
 }
