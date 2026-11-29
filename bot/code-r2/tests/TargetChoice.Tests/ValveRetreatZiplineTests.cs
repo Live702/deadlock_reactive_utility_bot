@@ -44,6 +44,9 @@ public class ValveZiplineFinderTests
   Assert.Equal("WorkingLaneUnread",ValveZiplineFinder.Find(N,V(0,0),2,null,_=>true).Note);
   var none=ValveZiplineFinder.Find(N,V(0,0),2,6,_=>true);Assert.Null(none.Node);Assert.Equal(false,none.Reachable);
   Assert.Equal((true,false,false),ValveZiplineFinder.Facts(true,none));
+  var found=ValveZiplineFinder.Find(N,V(0,0),2,1,_=>true);
+  Assert.Equal((true,(bool?)null,(bool?)true),ValveZiplineFinder.Facts(true,found));                              // n2 18:45: the unread lane gate -> Unknown
+  Assert.Equal((true,(bool?)true,(bool?)true),ValveZiplineFinder.Facts(true,found,laneGateRead:true));
   Assert.Equal((true,(bool?)null,(bool?)null),ValveZiplineFinder.Facts(true,ValveZiplineFinder.Find(null,V(0,0),2,1,_=>true)));
  }
  [Fact] public void TheThreeHostedFactsDecideTheVariantInStrict()
