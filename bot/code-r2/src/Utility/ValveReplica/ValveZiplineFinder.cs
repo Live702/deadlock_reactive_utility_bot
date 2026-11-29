@@ -2,10 +2,11 @@ using System.Numerics;
 namespace Bot.Utility.ValveReplica;
 // D1 hosting (n8 17:58 spec): the RETREAT_ZIPLINE upgrade's node finder and reachability, re-described (no code copied).
 //  Finder 0xc3f1b0: over the zipline-node registry keep node team == bot team (team -1 = any); if lane > 0, node lane ==
-//    the bot's WORKING lane (bot +0x4990); a lane-active gate (INTERPRETED: "zipline enabled for this lane"; hosted as
-//    passing and tagged). Pick the NEAREST by 3-D distance (strict <, so the first in registry order wins ties).
-//  Reachability 0x54de00 = GetNearestNav: the node projects onto the nav mesh within 10000 u (NOT a path search). The
-//    host supplies the projection test (Nav.GetNearestPoint).
+//    the bot's WORKING lane (bot +0x4990); a lane-active gate (table 0x18435a398 + node byte +0x946 + the pawn's modifier word
+//    3; INTERPRETED by n8 and UNREAD here). Pick the NEAREST by 3-D distance (strict <, first in registry order wins ties).
+//    n2 18:45: the unread gate makes a FOUND node Unknown in STRICT (the gate can only remove nodes, so "no node" stays decided).
+//  Reachability 0x54de00 = GetNearestNav: the node projects onto the nav mesh (NOT a path search). Max distance 10000 u:
+//    n8 17:58 spec section 3 ("max distance ... 10000 (zipline and RETURN_IDOL)" at the 0x54de00 call sites). Host: Nav.GetNearestPoint.
 // Upgrade (spec 2 step 5) = capability (the zipline ability's usable state, n2 17:48) AND a node AND it projects.
 public readonly record struct ValveZipNode(uint Id,int Team,int Lane,Vector3 Position);
 public readonly record struct ValveZipFinding(ValveZipNode? Node,bool? Reachable,string Note);
@@ -30,10 +31,15 @@ public static class ValveZiplineFinder
         if(nodes is null)return new(null,null,"RegistryUnread");
         if(lane is null)return new(null,null,"WorkingLaneUnread");
         var n=Nearest(nodes,pawn,team,lane.Value);
-        if(n is null)return new(null,false,"NoNode;LaneGateINTERPRETED:pass");
-        return new(n,projects(n.Value.Position),"Node;LaneGateINTERPRETED:pass");
+        if(n is null)return new(null,false,"NoNode");
+        return new(n,projects(n.Value.Position),"Node;LaneGateUnread->Unknown");
     }
     // The three spec-2 conditions -> the walk / zipline variant facts (null = Unknown).
-    public static (bool? Capability,bool? NodeFound,bool? Reachable) Facts(bool? usable,in ValveZipFinding f)
-        =>(usable,f.Note is "RegistryUnread" or "WorkingLaneUnread"?null:f.Node is not null,f.Node is null?(f.Note.StartsWith("NoNode")?false:null):f.Reachable);
+    // laneGateRead: false until the lane-active gate is hosted (n2 18:45). Then a FOUND node is Unknown (the gate may exclude it).
+    public static (bool? Capability,bool? NodeFound,bool? Reachable) Facts(bool? usable,in ValveZipFinding f,bool laneGateRead=false)
+    {
+        if(f.Note is "RegistryUnread" or "WorkingLaneUnread")return (usable,null,null);
+        if(f.Node is null)return (usable,false,false);                    // no candidate even before the gate: decided
+        return laneGateRead?(usable,true,f.Reachable):(usable,null,f.Reachable);
+    }
 }
