@@ -30,6 +30,9 @@ public static class ValveNativeOffsets
     // grace in (0, 10], lastSeen finite and not in the future, handles ascending; any failure drops the whole read, named.
     public const int MemCount=0x50,MemEntries=0x58,MemCapacity=0x60,MemGrace=0x7c,MemStride=0x18,MemHandle=0x8,MemLastSeen=0x10,MemoryMax=256;
     public const int PickRange=0x1710;
+    // n8 18:33 (A): enemy RETENTION between re-picks: the re-pick deadline brain +0x1564 (GameTime float, set to now + 0.2 s)
+    // and the enemy services' "choice dirty" byte +0x78 (read as a bool, INTERPRETED: slot 0xe8 tests it).
+    public const int RepickDeadline=0x1564,MemDirty=0x78;
     // n8 19:09: the SEEN list (what COND_SEE_ENEMY's 0xd488d0 tests): the SCHEMA pointer CAI_BaseNPC.m_pSenses (brain +0xc50);
     // relative to it m_vecSeenUnits count int +0x100, handle array pointer +0x108 (u32 handles), m_flTimeLastLook float +0x118.
     public const int SeenCount=0x100,SeenHandles=0x108,SeenLastLook=0x118,SeenMax=256;
@@ -85,6 +88,8 @@ public sealed record ValveNativeFields
     public IReadOnlyList<ValveMemoryRaw>? EnemyMemory {get;init;}   // m_pEnemyServices entries (null = not read / implausible)
     public float? SeenGrace {get;init;}
     public float? PickRange {get;init;}
+    public float? RepickDeadline {get;init;}          // brain +0x1564
+    public bool? EnemyChoiceDirty {get;init;}         // m_pEnemyServices +0x78
     public IReadOnlyList<uint>? SeenUnits {get;init;}  // m_pSenses m_vecSeenUnits (null = not read / implausible)
     public float? TimeLastLook {get;init;}               // brain +0x1710: the final pick's LOS range R
     static bool? Bit(uint[]? w,int bit)=>w is{} a&&bit/32<a.Length?(a[bit/32]&(1u<<(bit%32)))!=0:null;
@@ -104,7 +109,7 @@ public sealed record ValveNativeFields
         ["workingLane"]="offset:m_pBot+0x4990",["assignedLane"]="offset:m_pBot+0x4994",["recentDamage"]="offset:m_pBot+0x4a98",
         ["nextRollTime"]="offset:m_pBot+0x4a9c",["unseenA"]="offset:m_pBot+0x4aa0",["unseenB"]="offset:m_pBot+0x4aa1",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
-        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
+        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["repickDeadline"]="offset:+0x1564 (GameTime float)",["enemyChoiceDirty"]="schema:CAI_BaseNPC.m_pEnemyServices +0x78 (byte)",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
     };
 }
 public static class ValveVersionGuard

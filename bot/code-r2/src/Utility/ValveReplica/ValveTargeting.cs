@@ -151,6 +151,28 @@ public static class ValveEnemyPicker
     }
 }
 
+// n8 18:33 (A): Valve re-picks only when ShouldChooseNewEnemy holds: no current enemy, the current one fails the validity
+// gates, the choice is dirty, or now >= the re-pick deadline (brain +0x1564). Otherwise it KEEPS the current enemy, even if
+// memory has pruned it. Run 154: 10 of the 14 visible-hero order FAILs were Valve keeping its previous enemy.
+public static class ValveEnemyRetention
+{
+    public const string Retained="Retained:RepickDeadlineNotReached";
+    public const string RetentionUnknown="BaselineNotEstablished:RetentionInputUnknown";
+    // null -> re-pick; a pick -> keep (or BNE when an input is Unknown).
+    public static ValveEnemyPick? Keep(uint? current,ValveMemoryEntry? currentFacts,int ourTeam,bool? botObscured,bool? dirty,float? deadline,float now)
+    {
+        if(current is null)return null;                                              // 1: no current enemy
+        if(currentFacts is not{} f)return new(null,RetentionUnknown,0,false);          // the current enemy's gates cannot be evaluated
+        var ok=ValveEnemyPicker.Valid(f,ourTeam,botObscured);
+        if(ok is null)return new(null,RetentionUnknown,0,false);
+        if(ok==false)return null;                                                     // 2: fails validity
+        if(dirty is null||deadline is null)return new(null,RetentionUnknown,0,false);
+        if(dirty==true)return null;                                                   // 3: dirty
+        if(now>=deadline)return null;                                                 // 4: deadline reached
+        return new(current,Retained,0);
+    }
+}
+
 // The captured memory (handle, lastSeen; n8 18:02) resolved to picker entries by the host. Pure: resolve(handle) returns the
 // entity facts or null (the handle no longer resolves -> Valve prunes it); entries past lastSeen + grace are pruned too.
 public static class ValveMemoryResolve

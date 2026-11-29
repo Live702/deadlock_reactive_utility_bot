@@ -58,7 +58,7 @@ internal static class NativeFieldReader
             else errors.Add("NoConditions");
         }catch(Exception e){errors.Add("Conditions:"+e.GetType().Name);conditions=null;}
         // n7 (n8 18:02): the enemy memory through the SCHEMA pointer m_pEnemyServices; read-only, plausibility-checked.
-        List<ValveMemoryRaw>? memory=null;float? grace=null,pickRange=null;
+        List<ValveMemoryRaw>? memory=null;float? grace=null,pickRange=null,repick=null;bool? dirty=null;
         try
         {
             if(pawn.BotBrain is{IsValid:true} br2&&br2.Schema is Schema.CAI_BaseNPC npc2&&npc2.m_pEnemyServices is{} es&&es.Handle is var ep&&ep!=IntPtr.Zero)
@@ -74,6 +74,9 @@ internal static class NativeFieldReader
                 var bad=ValveMemoryPlausibility.Check(count,cap,g,list,GlobalVars.CurTime);
                 if(bad is null){memory=list;grace=g;}else errors.Add(bad);
                 pickRange=F(br2.Handle,ValveNativeOffsets.PickRange);
+                var dl=F(br2.Handle,ValveNativeOffsets.RepickDeadline);
+                if(float.IsFinite(dl)&&dl>=0&&dl<GlobalVars.CurTime+10)repick=dl;else errors.Add($"RepickDeadline({dl})");
+                var db=Marshal.ReadByte(ep,ValveNativeOffsets.MemDirty);if(db<=1)dirty=db==1;else errors.Add($"EnemyDirty({db})");
                 if(!(pickRange is{} pr&&float.IsFinite(pr)&&pr>=0&&pr<100000)){errors.Add($"PickRange({pickRange})");pickRange=null;}
             }
             else errors.Add("NoEnemyServices");
@@ -105,7 +108,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,SeenUnits=seen,TimeLastLook=lastLook,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,RepickDeadline=repick,EnemyChoiceDirty=dirty,SeenUnits=seen,TimeLastLook=lastLook,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING
