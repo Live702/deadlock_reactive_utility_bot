@@ -26,6 +26,12 @@ public readonly record struct ValveShadowObservation(
     // D2: the bot's eye position, for the replica's own enemy pick (ValveEnemyPicker) over Units. null = not hosted.
     public Vector3? Eye{get;init;}
     public int? Team{get;init;}
+    // Enemy LOS input (n1 17:5x; n8 17:51): COND_SEE_ENEMY (brain m_Conditions bit 5) is about Valve's CURRENT enemy only,
+    // and it is LOS, not "LOS within weapon range". So: see == false decides false; see == true needs the weapon range R
+    // (0.5 x (VData +0x58 + +0x5c), not yet read) to decide; every other candidate stays Unknown (strict: no default).
+    public uint? NativeEnemyHandle{get;init;}
+    public bool? SeeEnemy{get;init;}
+    public float? WeaponRange{get;init;}
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
     // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
@@ -103,7 +109,16 @@ public static class ValveShadow
         if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
         var L=ValveScheduleLadder.Decoded();
         // D2: the replica's own pick (nearest-first, n8 14:04), from the hosted units and the eye. The ATTACK row is dead on 6882.
-        var pick=o.Eye is{} eye&&o.Team is{} team&&o.Units.Count>0?ValveEnemyPicker.Choose(eye,team,o.Units,d):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":o.Units.Count==0?"UnitsNotHosted":"TeamNotHosted",0);
+        var obs=o;
+        Func<uint,bool?> los=h=>
+        {
+            if(obs.NativeEnemyHandle is not{} ne||h!=ne||obs.SeeEnemy is not{} see)return null;
+            if(!see)return false;
+            if(obs.WeaponRange is not{} r||obs.Eye is not{} e0)return null;
+            foreach(var u in obs.Units)if(u.Handle==h)return Vector3.Distance(u.Position,e0)<=r;   // 3-D, inclusive (INTERPRETED)
+            return null;
+        };
+        var pick=o.Eye is{} eye&&o.Team is{} team&&o.Units.Count>0?ValveEnemyPicker.Choose(eye,team,o.Units,d,los):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":o.Units.Count==0?"UnitsNotHosted":"TeamNotHosted",0);
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
             pick.Handle,pick.Reason)
             {StrictFacts=strict,AssumedFacts=assumed};
