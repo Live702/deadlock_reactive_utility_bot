@@ -40,10 +40,10 @@ public sealed class ValveReplayHost
     static bool LaneRole(string r)=>r is "guardian" or "walker" or "barrack";
     Vector3? Base(IReadOnlyList<ValveReplayStructure> s,int team)=>s.Where(x=>x.Team==team&&x.Role=="patron").Select(x=>(Vector3?)x.Position).FirstOrDefault();
     // Spec 12 (n8 14:59): S = our outermost standing Guardian/Walker; O = the sight-range point outside the enemy's outermost.
-    public Vector3? Front(IReadOnlyList<ValveReplayStructure> s,int team,int lane,float gameTime)
+    public Vector3? Front(IReadOnlyList<ValveReplayStructure> s,int team,int lane,float gameTime,IReadOnlyDictionary<int,Vector3>? basePoints=null)
     {
-        if(!lanes.ContainsKey(lane)||Base(s,team) is not{} b)return null;
-        int enemy=team==2?3:2;var eb=Base(s,enemy)??b;var path=Path(lane,team);
+        if(!lanes.ContainsKey(lane)||(basePoints is not null&&basePoints.TryGetValue(team,out var bpt)?bpt:Base(s,team)) is not{} b)return null;
+        int enemy=team==2?3:2;var eb=(basePoints is not null&&basePoints.TryGetValue(enemy,out var bpe)?bpe:Base(s,enemy))??b;var path=Path(lane,team);
         var towers=s.Where(x=>ValveFrontPoints.LaneTower(x.Role)).Select(x=>new ValveLaneTower(x.Team,LaneOf(x.Position)??0,x.Role,x.Alive,x.Position)).ToList();
         var S=ValveFrontPoints.S(towers,team,lane,b);var O=ValveFrontPoints.O(towers,team,lane,b,eb,path);
         return ValveDirectorFront.Compute(S,b,O,gameTime,p=>ValveFrontPoints.Flow(path,p)).Front;
@@ -64,19 +64,22 @@ public sealed class ValveReplayHost
         return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
-        uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null)
+        uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null,IReadOnlyDictionary<int,Vector3>? basePoints=null)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
-        int t=team.Value,enemy=t==2?3:2;var b=Base(s,t);
+        int t=team.Value,enemy=t==2?3:2;
+        // Valve's exact base (GameRules handle +0x100 / +0x104) when the host is given it; else the Patron (INTERPRETED).
+        Vector3? BaseOf(int team)=>basePoints is not null&&basePoints.TryGetValue(team,out var bp)?bp:Base(s,team);
+        var b=BaseOf(t);
         bool? defend=DefendBase(b,t,self,heroes,troopers);
         // INTERPRETED (run 145): the logged lane is the controller's AssignedLane, which turns 0 for every bot after about
         // 6-10 min while Valve keeps pushing; the brain lane (+0x4990) is not logged. Fallback: the nearest centerline.
         string note="Hosted";
         if((lane is not{} l0||!lanes.ContainsKey(l0))&&pawn is{} pp&&LaneOf(pp) is{} nl){lane=nl;note="Hosted:LaneFromPosition";}
         if(lane is not{} l||!lanes.ContainsKey(l)||pawn is not{} p||b is null)return new(null,null,null,null,defend,"NoLaneOrPawn");
-        var own=Front(s,t,l,gameTime);var foe=Front(s,enemy,l,gameTime);
+        var own=Front(s,t,l,gameTime,basePoints);var foe=Front(s,enemy,l,gameTime,basePoints);
         var path=Path(l,t);int i=Nearest(path,p);
-        var facts=new ValveLaneFacts(p,b.Value,path[i],i>0?path[i-1]:path[i],own,foe,null,Base(s,enemy));
+        var facts=new ValveLaneFacts(p,b.Value,path[i],i>0?path[i-1]:path[i],own,foe,null,BaseOf(enemy));
         var g=ValveLaneGoal.Evaluate(facts,d,rng,Pass);
         // Flag F and D (n8 14:56): our units within 787 u of the ENEMY front for this lane; outnumbered by lane heroes.
         // INTERPRETED: "our units" = our heroes (troopers are not in the logs: under-counts F); the Director's per-lane

@@ -84,6 +84,16 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         _hostHeroesTick=tick;return _hostHeroes=list;
     }
+    // n6 (n2 16:52): in EXACT mode the live HOST also uses Valve's own base points (GameRules +0x100 / +0x104 entity, n4's
+    // NativeFieldReader.ValveBase) for the DEFEND_BASE census and the Director front, not only the attack leash. A team whose
+    // read fails keeps the host's Patron (the error is in exactInputs.errors). FAIR mode passes none (unchanged).
+    private static IReadOnlyDictionary<int,System.Numerics.Vector3>? ExactBasePoints(Bot.Utility.ValveReplica.ValveInputMode mode,List<string> errors)
+    {
+        if(mode!=Bot.Utility.ValveReplica.ValveInputMode.Exact)return null;
+        var d=new Dictionary<int,System.Numerics.Vector3>();
+        foreach(int t in new[]{2,3})if(NativeFieldReader.ValveBase(t,errors) is{} b)d[t]=b;
+        return d.Count==0?null:d;
+    }
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> HostTroopers(int tick)
         =>TroopersAt(tick).Where(u=>!u.Dormant).Select(u=>new Bot.Utility.ValveReplica.ValveReplayTrooper(u.Team,u.Health>0,u.Position)).ToList();
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> TroopersAt(int tick)
@@ -213,7 +223,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
                 {Units=TroopersAt(tick),Native=native,InputMode=mode},host,rng,
                 new(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
-                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet},out hosted);
+                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,BasePoints=ExactBasePoints(mode,exactErrors)},out hosted);
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
