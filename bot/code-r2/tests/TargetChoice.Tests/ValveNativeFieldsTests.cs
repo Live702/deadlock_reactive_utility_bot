@@ -14,7 +14,7 @@ public class ValveNativeFieldsTests
  {
   Assert.Equal((0x1714,0x1890,0x1898,0x1880,0x1730,0x1738),(ValveNativeOffsets.TargetSlot,ValveNativeOffsets.PendingAbility,ValveNativeOffsets.Reevaluate,ValveNativeOffsets.LastAbilityTime,ValveNativeOffsets.HeldMask,ValveNativeOffsets.PressedMask));
   Assert.Equal("offset:+0x1714",ValveNativeFields.Sources["targetSlot"]);Assert.Equal("offset:+0x1890",ValveNativeFields.Sources["pendingAbility"]);
-  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(20,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
+  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(22,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
   Assert.Equal((0x1f00,0x4998,0x4988),(ValveNativeOffsets.PawnBotPointerSchemaOffset,ValveNativeOffsets.BotLaneObjective,ValveNativeOffsets.BotLastLaneChange));
   Assert.Equal(0x100000000000000UL,ValveNativeOffsets.ZiplineButton);
  }
@@ -79,5 +79,27 @@ public class ValveEnemyMemoryReadTests
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeFieldReader.cs"));
   Assert.Contains("npc2.m_pEnemyServices is{} es",s);Assert.Contains("ValveMemoryPlausibility.Check(",s);Assert.DoesNotContain("Marshal.Write",s);
+ }
+}
+
+// n8 19:09: the senses seen list (schema pointer m_pSenses; count +0x100, handles +0x108, last look +0x118).
+public class ValveSeenListReadTests
+{
+ [Fact]public void PlausibleSeenListPasses()=>Assert.Null(ValveSeenPlausibility.Check(2,99.5f,[10u,20u],100));
+ [Fact]public void BoundsTimeAndHandlesAreChecked()
+ {
+  Assert.StartsWith("SeenCount",ValveSeenPlausibility.Check(300,99,[],100));Assert.StartsWith("SeenCount",ValveSeenPlausibility.Check(-1,99,[],100));
+  Assert.StartsWith("SeenLastLook",ValveSeenPlausibility.Check(0,101,[],100));Assert.StartsWith("SeenLastLook",ValveSeenPlausibility.Check(0,float.NaN,[],100));
+  Assert.StartsWith("SeenHandle",ValveSeenPlausibility.Check(1,99,[0xffffffffu],100));
+ }
+ [Fact]public void TheReaderUsesTheSchemaPointerAndLogsEveryRow()
+ {
+  Assert.Equal((0x100,0x108,0x118),(ValveNativeOffsets.SeenCount,ValveNativeOffsets.SeenHandles,ValveNativeOffsets.SeenLastLook));
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeFieldReader.cs"));
+  Assert.Contains("npc3.m_pSenses is{} sn",s);Assert.Contains("ValveSeenPlausibility.Check(",s);Assert.DoesNotContain("Marshal.Write",s);
+  Assert.True(s.IndexOf("if(Refusal is not null)return",StringComparison.Ordinal)<s.IndexOf("m_pSenses",StringComparison.Ordinal));
+  var o=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("seenUnits=native.SeenUnits,timeLastLook=native.TimeLastLook,enemyInSeen=",o);
  }
 }

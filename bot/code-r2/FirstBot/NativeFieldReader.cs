@@ -81,6 +81,24 @@ internal static class NativeFieldReader
             }
             else errors.Add("NoEnemyServices");
         }catch(Exception e){errors.Add("Memory:"+e.GetType().Name);memory=null;grace=null;pickRange=null;}
+        // n7 (n8 19:09): the SEEN list through the SCHEMA pointer m_pSenses; read-only, bounded, plausibility-checked.
+        List<uint>? seen=null;float? lastLook=null;
+        try
+        {
+            if(pawn.BotBrain is{IsValid:true} br3&&br3.Schema is Schema.CAI_BaseNPC npc3&&npc3.m_pSenses is{} sn&&sn.Handle is var sp&&sp!=IntPtr.Zero)
+            {
+                int count=Marshal.ReadInt32(sp,ValveNativeOffsets.SeenCount);float ll=F(sp,ValveNativeOffsets.SeenLastLook);var list=new List<uint>();
+                if(count>0&&count<=ValveNativeOffsets.SeenMax)
+                {
+                    var arr=Marshal.ReadIntPtr(sp,ValveNativeOffsets.SeenHandles);
+                    if(arr==IntPtr.Zero)errors.Add("SeenNullHandles");
+                    else for(int i=0;i<count;i++)list.Add((uint)Marshal.ReadInt32(arr,4*i));
+                }
+                var bad=ValveSeenPlausibility.Check(count,ll,list,GlobalVars.CurTime);
+                if(bad is null){seen=list;lastLook=ll;}else errors.Add(bad);
+            }
+            else errors.Add("NoSenses");
+        }catch(Exception e){errors.Add("Seen:"+e.GetType().Name);seen=null;lastLook=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -90,7 +108,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,TakeoverByte=takeover,TakeoverTime=takeoverTime,
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,SeenUnits=seen,TimeLastLook=lastLook,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,TakeoverByte=takeover,TakeoverTime=takeoverTime,
             WorkingLane=workingLane,AssignedLane=assignedLane,RecentDamage=recentDamage,NextRollTime=nextRoll,UnseenA=unseenA,UnseenB=unseenB,Gate4ac0=g4ac0,Gate4aa8=g4aa8,Gate4be0=g4be0,Gate4940=g4940,Gate4948=g4948,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));

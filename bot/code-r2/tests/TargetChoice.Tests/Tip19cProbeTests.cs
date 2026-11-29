@@ -31,3 +31,14 @@ public class Tip19cProbeTests
   Assert.DoesNotContain("Marshal.Write",r);
  }
 }
+public class Tip19cSeenStoreTests
+{
+ [Fact] public void TheSeenListIsInTheLostStoreCheck()
+ {
+  var read=new ValveNativeFields{SeenUnits=null,TimeLastLook=null,Errors=[]};
+  Assert.Contains("seenUnits",read.NotStored());Assert.Contains("timeLastLook",read.NotStored());           // read, no error, null: a lost store
+  var named=new ValveNativeFields{SeenUnits=null,TimeLastLook=null,Errors=["SeenCount(999)"]};
+  Assert.DoesNotContain("seenUnits",named.NotStored());Assert.DoesNotContain("timeLastLook",named.NotStored());   // the reader named its failure
+  Assert.DoesNotContain("seenUnits",new ValveNativeFields{SeenUnits=[1u],TimeLastLook=3f,Errors=[]}.NotStored());
+ }
+}
