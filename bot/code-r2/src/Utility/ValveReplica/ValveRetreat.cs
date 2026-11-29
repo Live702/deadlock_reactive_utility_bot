@@ -23,6 +23,8 @@ public readonly record struct ValveRetreatDecision(bool Retreat,ValveSchedule Sc
 {
     // true: retreating and not home, but the zipline facts were not hosted, so RETREAT_WALK vs RETREAT_ZIPLINE is Unknown.
     public bool VariantUnknown{get;init;}
+    // LITERAL AUDIT: true = WHETHER to retreat is Unknown (F not modelled and HP% in [low_health_pushed, low_health)).
+    public bool RetreatUnknown{get;init;}
 }
 public static class ValveRetreat
 {
@@ -44,10 +46,15 @@ public static class ValveRetreat
     public static ValveRetreatDecision Decide(ValveDifficulty d,in ValveRetreatInput x)
     {
         float hp=HealthPercent(x.Health,x.MaxHealth);float threshold=Threshold(d,x.LaneFlag);
+        // F not modelled: the threshold is 20 (set) or 15 (clear / missing). Between them the answer is Unknown, not "20".
+        if(x.LaneFlag==ValveLaneFlag.NotModeled&&x.TakeoverInWindow!=true&&hp>=d.LowHealthPushed&&hp<d.LowHealth)
+            return new(false,ValveSchedule.None,"RetreatUnknown:LaneFlagFNotModeled",hp,threshold){RetreatUnknown=true};
         bool takeover=!(hp<threshold)&&x.TakeoverInWindow==true;
         if(!(hp<threshold)&&!takeover)return new(false,ValveSchedule.None,"NoRetreat",hp,threshold);
         string why=takeover?"TakeoverWindow":"BelowThreshold";
         if(float.IsFinite(x.DistanceToHome2D)&&x.DistanceToHome2D<HomeRadius)return new(true,ValveSchedule.BotIdle,why+";Home",hp,threshold);
+        // Home distance unknown (NaN): "not home" would be a hidden default; the variant (IDLE vs walk vs zipline) is Unknown.
+        if(!float.IsFinite(x.DistanceToHome2D))return new(true,ValveSchedule.BotRetreatWalk,why+";HomeUnknown",hp,threshold){VariantUnknown=true};
         bool zip=x.ZiplineCapability&&x.ZiplineNodeFound&&x.ZiplineReachable;
         return new(true,zip?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,x.ZiplineFactsHosted?why:why+";ZiplineVariantUnknown",hp,threshold)
             {VariantUnknown=!x.ZiplineFactsHosted};

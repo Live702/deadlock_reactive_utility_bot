@@ -65,7 +65,7 @@ public sealed class ValveScheduleLadder
         new("05 Reevaluate",ValveSchedule.WaitForReevaluate,f=>f.ReevaluateFlag),
         new("07 FountainHeal",ValveSchedule.BotIdle,f=>f.InFountain==false?false:f.InFountain is null||f.HealthPercent is null?null:f.HealthPercent<90),
         // D1: a retreat whose walk-vs-zipline variant is Unknown FAILS CLOSED (reported), never a confident RETREAT_WALK.
-        new("08 Retreat",f=>f.Retreat is not{} r||r.Retreat&&r.VariantUnknown?ValveRowResult.Unknown:ValveRowResult.Of(r.Retreat,r.Schedule,r.Retreat?ValveLatch.Set:ValveLatch.Unchanged)),
+        new("08 Retreat",f=>f.Retreat is not{} r||r.RetreatUnknown||r.Retreat&&r.VariantUnknown?ValveRowResult.Unknown:ValveRowResult.Of(r.Retreat,r.Schedule,r.Retreat?ValveLatch.Set:ValveLatch.Unchanged)),
         new("09 PendingAbility",ValveSchedule.BotUseAbility,f=>f.PendingAbility),
         new("10 DefendBase",ValveSchedule.BotDefendBase,f=>f.DefendBase),
         new("11 Riding",ValveSchedule.BotZiplining,f=>f.UsingZipline),
