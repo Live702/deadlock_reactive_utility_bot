@@ -29,7 +29,15 @@ public readonly record struct ValveLaneFacts(
     Vector3? EnemyBase);               // 0xa1e7f0(GameRules, enemy team): the fallback of the fallback (inference)
 
 // SafeSpot (0x823360) tests; internals of the safety test are Unknown, so the host supplies both.
-public interface IValveSpotTests { bool IsSafe(Vector3 point,float safetyRadius); bool Reachable(Vector3 point); }
+public interface IValveSpotTests
+{
+    bool IsSafe(Vector3 point,float safetyRadius);
+    bool Reachable(Vector3 point);
+    // n8 16:57 (SafeSpot danger score, CORE): SafeSpot SCORES every sample and keeps the best. The curve, the same-team sign
+    // and the 0.127 veto distance are open, so the host supplies the score; the default maps IsSafe to 0 / -1000 (the
+    // objective veto value), which reproduces the first-safe pick when every safe sample scores alike.
+    float Score(Vector3 point,float safetyRadius)=>IsSafe(point,safetyRadius)?0:-1000;
+}
 
 public static class ValveSafeSpot
 {
@@ -47,15 +55,19 @@ public static class ValveSafeSpot
     // draw's range is taken as the same (INTERPRETED: the bounds are not stated beyond "within the target radius").
     static Result PickWith(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius,float safetyRadius,int min,int max)
     {
-        int n=rng.Int(min,max);
+        int n=rng.Int(min,max);int best=-1;float bestScore=float.NegativeInfinity;Vector3 bestPoint=s;
         for(int i=0;i<n;i++)
         {
             float dx=rng.Float(-targetRadius,targetRadius),dy=rng.Float(-targetRadius,targetRadius);
             rng.Float(-targetRadius,targetRadius);   // #3: drawn, discarded
             rng.Int(0,1);                            // the coin flip
             var c=new Vector3(s.X+dx,s.Y+dy,s.Z);
-            if(tests.IsSafe(c,safetyRadius)&&tests.Reachable(c))return new(c,n,i);
+            if(!tests.Reachable(c))continue;         // the nav feasibility test (spec 3)
+            float sc=tests.Score(c,safetyRadius);
+            if(sc>bestScore){bestScore=sc;best=i;bestPoint=c;}   // strict: the first best wins ties (pending n8)
         }
+        // INTERPRETED (pending n8): an all-vetoed set still returns its best sample only if it is not the -1000 veto; else S.
+        if(best>=0&&bestScore>-1000)return new(bestPoint,n,best);
         return new(s,n,-1);
     }
 }

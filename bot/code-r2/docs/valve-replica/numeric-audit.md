@@ -31,4 +31,6 @@ The replica is checked against the decode for float32 versus double, cvttss2si t
 | N-25 | front P0 height (I-5) | P0 as computed | only x and y are written | **open**: z = the slot's prior value |
 | N-26 | recovery probe ties (I-9) | first best | not re-read | **open** |
 
+| N-27 | SafeSpot pick | the first safe and reachable sample | the BEST-scoring sample (n8 16:57; float score, host-supplied until the curve is decoded) | **fixed**: all samples drawn and scored, strict > (tie open); `SafeSpotKeepsTheBestScoringSample…` |
+
 **Faithfulness note:** with N-9, the replica's SafeSpot stream is draw-aligned with Valve's (four draws per sample). Identity still needs Valve's own draw values (USER condition 5).
