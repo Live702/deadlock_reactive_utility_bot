@@ -26,6 +26,12 @@ public readonly record struct ValveShadowObservation(
     // D1 hosted (n8 17:58): the node finder's result and the nearest-nav projection of that node (null = Unknown).
     // Rule 13 hosted (ValveReturnIdol.Decide); null = not hosted (then holding -> Unknown as before).
     public bool? ReturnIdolHosted{get;init;}
+    // Rule 12 hosted inputs (ValveZipFromBase): InFriendlyBase (54), enemy clear (30 m), the gated node and its projection
+    // at the pawn's z. Flag F joins in the hosted think. null = not observed.
+    public bool? InFriendlyBase{get;init;}
+    public bool? ZipFromBaseEnemyClear{get;init;}
+    public bool? ZipFromBaseNodeFound{get;init;}
+    public bool? ZipFromBaseProjects{get;init;}
     public bool? ZiplineNodeFound{get;init;}
     public bool? ZiplineReachable{get;init;}
     // D2: the bot's eye position, for the replica's own enemy pick (ValveEnemyPicker) over Units. null = not hosted.
@@ -76,7 +82,7 @@ public static class ValveShadow
         new("17 RetrieveIdol","RetrieveIdol","false","idol-assignment COND not hosted"),
         new("09 PendingAbility","PendingAbility","false","brain +0x1890 not observable; spec 6 chooser not hosted"),
         new("10 DefendBase","DefendBase","false","team-sight enemy census near base not hosted yet"),
-        new("12 ZiplineFromBase","ZiplineFromBase","false","lane zip boarding point not hosted"),
+        new("12 ZiplineFromBase","ZiplineFromBase","false when Unknown","hosted (ValveZipFromBase); Unknown only while F or an input is unread"),
         new("13 ReturnIdol","ReturnIdol","= HoldingIdol","return sites not hosted; a holder is assumed to have one"),
         new("16 DefendObjective","LaneMode","not 2","controller +0x4998 meaning not decoded"),
         new("18 PushLane","LaneGoal","true","spec 3's StandPoint falls back to the enemy base, so a lane goal always exists unless Arrived; lane fronts not hosted"),
@@ -96,7 +102,7 @@ public static class ValveShadow
             BrainDisabled=o.BrainDisabled,     // LITERAL AUDIT: was false
             GameState=o.GameState,Alive=o.Alive,ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate:null,   // rule 05 = Valve's own +0x1898 when read
             InFountain=o.InFountain,HealthPercent=hp,
-            Retreat=retreat,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet:null,DefendBase=null,UsingZipline=o.UsingZipline,ZiplineFromBase=null,
+            Retreat=retreat,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet:null,DefendBase=null,UsingZipline=o.UsingZipline,ZiplineFromBase=ValveZipFromBase.Decide(o.InFriendlyBase,null,o.ZipFromBaseEnemyClear,o.ZipFromBaseNodeFound,o.ZipFromBaseProjects),   // F joins in the hosted think
             ReturnIdol=o.ReturnIdolHosted??(o.HoldingIdol==false?false:null),
             SupportAlly=o.SupportAlly,         // LITERAL AUDIT: was false
             Attack=attackStrict,LaneMode=null,LaneGoal=null,
@@ -104,7 +110,7 @@ public static class ValveShadow
         };
         var assumed=strict with
         {
-            ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate??false:false,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet??false:false,DefendBase=false,ZiplineFromBase=false,ReturnIdol=o.HoldingIdol??false,
+            ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate??false:false,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet??false:false,DefendBase=false,ZiplineFromBase=ValveZipFromBase.Decide(o.InFriendlyBase,null,o.ZipFromBaseEnemyClear,o.ZipFromBaseNodeFound,o.ZipFromBaseProjects)??false,ReturnIdol=o.HoldingIdol??false,
             Attack=attackAssumed,LaneMode=0,LaneGoal=true,
             // LITERAL AUDIT: the former hard-coded values, now declared assumptions (AssumptionTable) in ASSUMED only.
             TestModeConVar=o.TestModeConVar??-1,BrainDisabled=o.BrainDisabled??false,SupportAlly=o.SupportAlly??false,RetrieveIdol=o.RetrieveIdol??false,

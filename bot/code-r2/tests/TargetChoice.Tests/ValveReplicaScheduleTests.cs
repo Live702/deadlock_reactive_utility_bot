@@ -485,3 +485,34 @@ public class ValveReturnIdolTests
   }
  }
 }
+// Rule 12 ZIPLINE_FROM_BASE hosted (n8 18:19; gate EXACT n8 19:34).
+public class ValveZipFromBaseTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ [Fact] public void ItIsAThreeValuedAndOfTheFiveConditions()
+ {
+  Assert.Equal(true,ValveZipFromBase.Decide(true,false,true,true,true));
+  Assert.Equal(false,ValveZipFromBase.Decide(false,null,null,null,null));   // outside the base: decided even with F Unknown
+  Assert.Null(ValveZipFromBase.Decide(true,null,true,true,true));            // F Unknown in the base
+  Assert.Equal(false,ValveZipFromBase.Decide(true,true,true,true,true));     // F set
+  Assert.Equal(false,ValveZipFromBase.Decide(true,false,true,false,null));   // no node
+  Assert.Equal(false,ValveZipFromBase.Decide(true,false,true,true,false));   // projection fails
+ }
+ [Fact] public void ALiveEnemyWithin30mBlocksAndTheBoundaryIsUnknown()
+ {
+  Assert.Equal(1181.1f,ValveZipFromBase.EnemyClearUnits,1);
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(false,false,null,V(0,0)));
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,false,V(10,0),V(0,0)));             // dead enemy ignored
+  Assert.Equal(false,ValveZipFromBase.EnemyClear(true,true,V(1000,0,5000),V(0,0)));        // 2-D
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,true,V(1300,0),V(0,0)));
+  Assert.Null(ValveZipFromBase.EnemyClear(true,true,V(1181.5f,0),V(0,0)));
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverAndTheHostedThinkWireRule12()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"(EModifierState)54","InFriendlyBase=cu.InFriendlyBase","ZipFromBaseNodeFound=zf.NodeFound","new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z)"})Assert.Contains(f,o);
+  var h=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveHostedThink.cs"));
+  Assert.Contains("ValveZipFromBase.Decide(obs.InFriendlyBase,hv.Value.FlagF,",h);
+ }
+}

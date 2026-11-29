@@ -16,7 +16,7 @@ and is listed in replicaUnknown. Order and conditions are n8's 18:14 decode.
 | 09 | PendingAbility | brain +0x1890 != 0xffff | native-read |
 | 10 | DefendBase | census: enemy HERO pawns only, alive, < 2000 u (2-D, strict) of the base (n8 18:07 decode, 0x81c350; troopers are NOT counted) (EXACT: GameRules +0x100 / +0x104 entity; else Patron); responders: our heroes ranked by distance to base; self = the pawn handle; literal k+1 | derived (from native-read heroes / troopers and the base) |
 | 11 | Riding | pawn.ModifierProp.HasModifierState(UsingZipline) (modifier state 89) ONLY | native-read |
-| 12 | ZiplineFromBase | not hosted | Unknown |
+| 12 | ZiplineFromBase | hosted (ValveZipFromBase: InFriendlyBase 54, NOT F, no live enemy < 30 m 2-D, gated node, projection at pawn z) | false outside the base; Unknown only while F (or an input) is unread |
 | 13 | ReturnIdol | HasModifierState(HoldingIdol); return sites not hosted | false when not holding; Unknown when holding |
 | 14 | SupportAlly | takeover m_pBot+0x4ba0 (not taken over -> false) | native-read; taken over -> Unknown |
 | 15 | Attack | gate requires Priority >= 1, always 0 on 6882 / 6883 | decoded constant: false |
