@@ -38,7 +38,13 @@ public sealed class NativeBrainObserver : N5PluginBase
         var spawns=Entities.ByDesignerName("info_team_spawn").Where(e=>e is{IsValid:true}&&e.TeamNum==team).Select(e=>e.Position).ToList();
         return _home[team]=Bot.Utility.ValveReplica.ValveHomeSubstitute.Centroid(spawns);
     }
-    private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,Home(pawn.TeamNum));
+    // n6 (n2 16:52 / n1): Valve's EXACT home / base (GameRulesPointReader, guarded, read-only) REPLACE the substitutes when
+    // the read is present and plausible; otherwise the substitute is used and the source says which (logged per row).
+    private (System.Numerics.Vector3? Point,string Source) HomeFor(int team)
+    {var g=GameRulesPointReader.Read();return Bot.Utility.ValveReplica.ValveGameRulesPoints.Choose(g.Home(team),team==2?"gamerules:+0x16b8":"gamerules:+0x16c4",Home(team),"substitute:spawn-centroid");}
+    private (System.Numerics.Vector3? Point,string Source) BaseFor(int team)
+    {var g=GameRulesPointReader.Read();return Bot.Utility.ValveReplica.ValveGameRulesPoints.Choose(g.Base(team),team==2?"gamerules:+0x100":"gamerules:+0x104(INTERPRETED)",OwnPatron(team),"substitute:patron");}
+    private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,HomeFor(pawn.TeamNum).Point);
     private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
     // LIVE HOSTING (tip14, n2 15:41 / 16:29): the live shadow is fed through the SAME ValveHostedThink + ValveReplayHost as the
     // offline replay. Live sources are the replay's own sources at the source: lane nodes = the selected lane geometry
@@ -83,6 +89,20 @@ public sealed class NativeBrainObserver : N5PluginBase
             list.Add(new(h,p.TeamNum,p.IsAlive,p.Position,p.Controller is{} c?(int)c.AssignedLane:null));
         }
         _hostHeroesTick=tick;return _hostHeroes=list;
+    }
+    private object HomeBaseReceipt(int team)
+    {
+        var g=GameRulesPointReader.Read();var h=HomeFor(team);var b=BaseFor(team);var hs=Home(team);var bs=OwnPatron(team);
+        static float[]? A(System.Numerics.Vector3? v)=>v is{} x?new[]{x.X,x.Y,x.Z}:null;
+        return new{home=A(h.Point),homeSource=h.Source,@base=A(b.Point),baseSource=b.Source,
+            homeSubstitute=A(hs),baseSubstitute=A(bs),baseEntity=team==2?g.BaseEntity2:g.BaseEntity3,baseHandle=team==2?g.BaseHandle2:g.BaseHandle3,
+            exactVsSubstituteHome2D=h.Source.StartsWith("gamerules",StringComparison.Ordinal)&&hs is{} s1&&h.Point is{} p1?MathF.Sqrt((p1.X-s1.X)*(p1.X-s1.X)+(p1.Y-s1.Y)*(p1.Y-s1.Y)):(float?)null,
+            g.ServerVersion,skipped=g.Skipped,errors=g.Errors};
+    }
+    private IReadOnlyDictionary<int,System.Numerics.Vector3>? HostBasePoints()
+    {
+        var g=GameRulesPointReader.Read();var d=new Dictionary<int,System.Numerics.Vector3>();
+        if(g.Base2 is{} b2)d[2]=b2;if(g.Base3 is{} b3)d[3]=b3;return d.Count==0?null:d;   // missing team -> the host's Patron
     }
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> HostTroopers(int tick)
         =>TroopersAt(tick).Where(u=>!u.Dormant).Select(u=>new Bot.Utility.ValveReplica.ValveReplayTrooper(u.Team,u.Health>0,u.Position)).ToList();
@@ -193,10 +213,10 @@ public sealed class NativeBrainObserver : N5PluginBase
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 HomeDistance2D(pawn),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
-                Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum)),null)
+                Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(BaseFor(pawn.TeamNum).Point),null)
                 {Units=TroopersAt(tick),Native=native},host,rng,
                 new(pawn.TeamNum,pawn.Controller is{} oc?(int)oc.AssignedLane:null,pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
-                    handle,host is null?null:HostTroopers(tick)),out hosted);
+                    handle,host is null?null:HostTroopers(tick)){BasePoints=HostBasePoints()},out hosted);
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
@@ -222,6 +242,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
             replicaFacts=reselect?shadow?.StrictFacts:null,
+            homeBase=reselect?HomeBaseReceipt(pawn.TeamNum):null,
             replicaHostInputs=reselect&&shadow is not null?new{lane=pawn.Controller is{} hc?(int)hc.AssignedLane:(int?)null,brainLane=NativeBotLane.Read(pawn),gameClock=GameRules.GameClock,
                 structures=_hostStructures.Count,heroes=_hostHeroes.Count,troopers=_troopers.Count,homeDistance2D=HomeDistance2D(pawn),
                 hostedOwnFront=hosted?.OwnFront is{} hf?new[]{hf.X,hf.Y,hf.Z}:null,hostedEnemyFront=hosted?.EnemyFront is{} ef?new[]{ef.X,ef.Y,ef.Z}:null}:null,

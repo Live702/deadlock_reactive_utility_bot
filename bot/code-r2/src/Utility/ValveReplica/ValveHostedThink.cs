@@ -7,7 +7,11 @@ namespace Bot.Utility.ValveReplica;
 // Hosted facts: rule 15 ATTACK_ENEMY is DEAD on 6882 (Priority >= 1, always 0), so it is forced false; rule 16 objective 2
 // = D; the retreat threshold comes from F. A null host (or null inputs) leaves the shadow's own defaults.
 public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,float GameTime,IReadOnlyList<ValveReplayStructure>? Structures,
-    IReadOnlyList<ValveReplayHero>? Heroes,uint Self,IReadOnlyList<ValveReplayTrooper>? Troopers);
+    IReadOnlyList<ValveReplayHero>? Heroes,uint Self,IReadOnlyList<ValveReplayTrooper>? Troopers)
+{
+    // Valve's exact team base points (GameRules +0x100 / +0x104 entity) when read; null / missing team -> the host's Patron.
+    public IReadOnlyDictionary<int,Vector3>? BasePoints{get;init;}
+}
 public static class ValveHostedThink
 {
     public static ValveShadowResult Think(ValveDifficulty d,ValveShadowObservation o,ValveReplayHost? host,IValveRandom? rng,in ValveHostInputs x,out ValveReplayHosted? hosted)
@@ -15,7 +19,7 @@ public static class ValveHostedThink
         hosted=null;
         if(host is not null&&rng is not null)
         {
-            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers);
+            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints);
             if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
         }
         var hv=hosted;var obs=o;

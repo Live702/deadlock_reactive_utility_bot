@@ -25,13 +25,17 @@ public class ValveHomeSubstituteTests
   var far=ValveRetreat.Decide(d,new(10,100,ValveLaneFlag.NotModeled,ValveHomeSubstitute.DistanceToHome2D(new(300,0,0),Vector3.Zero)!.Value,false,false,false));
   Assert.Equal(ValveSchedule.BotRetreatWalk,far.Schedule);
  }
- [Fact] public void TaggedSubstituteAndNoRawGameRulesRead()
+ // n2 16:52 / n1: the EXACT GameRules points replace the substitutes; the substitutes remain only as a tagged fallback, and the
+ // raw reads live ONLY in the guarded GameRulesPointReader (never in the observer itself).
+ [Fact] public void ExactPointsFirstSubstituteFallbackAndRawReadsOnlyInTheGuardedReader()
  {
-  Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Retreat.home")&&t.Note.StartsWith("SUBSTITUTE"));
-  Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Base point")&&t.Note.StartsWith("SUBSTITUTE"));
+  Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Retreat.home")&&t.Note.StartsWith("EXACT")&&t.Note.Contains("SUBSTITUTE fallback"));
+  Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Base point")&&t.Note.StartsWith("EXACT")&&t.Note.Contains("SUBSTITUTE fallback"));
   var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs")),@"//[^\n]*","");
-  Assert.Contains("HomeDistance2D(pawn)",src);Assert.Contains("NativeCandidateInventory.Patron",src);
-  Assert.DoesNotContain("GameRules.Pointer",src);Assert.DoesNotContain("0x16b8",src);Assert.DoesNotContain("0x100",src);
+  Assert.Contains("HomeDistance2D(pawn)",src);Assert.Contains("NativeCandidateInventory.Patron",src);           // the fallback is still there
+  Assert.DoesNotContain("GameRules.Pointer",src);Assert.DoesNotContain("Marshal.",src);                           // no raw read in the observer
+  var readers=Directory.GetFiles(Path.Combine(Root(),"FirstBot"),"*.cs",SearchOption.AllDirectories).Where(f=>File.ReadAllText(f).Contains("GameRules.Pointer")).Select(Path.GetFileName).ToArray();
+  Assert.Equal(new[]{"GameRulesPointReader.cs"},readers);
   Assert.Contains("SUBSTITUTE",File.ReadAllText(Path.Combine(Root(),"docs","valve-replica","pure-module.md")));
  }
  [Fact] public void Spec13HomeIsTheSpawnCentroidAndBrainLaneIsObserved()
