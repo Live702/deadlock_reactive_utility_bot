@@ -88,6 +88,7 @@ public sealed record ValveNativeFields
     public IReadOnlyList<ValveMemoryRaw>? EnemyMemory {get;init;}   // m_pEnemyServices entries (null = not read / implausible)
     public float? SeenGrace {get;init;}
     public float? PickRange {get;init;}
+    public bool PickRangeUnset {get;init;}            // brain +0x1710 == -1 (unset sentinel; R null, fail-closed; n1 roadmap 7)
     public float? RepickDeadline {get;init;}          // brain +0x1564
     public bool? EnemyChoiceDirty {get;init;}         // m_pEnemyServices +0x78
     public IReadOnlyList<uint>? SeenUnits {get;init;}  // m_pSenses m_vecSeenUnits (null = not read / implausible)

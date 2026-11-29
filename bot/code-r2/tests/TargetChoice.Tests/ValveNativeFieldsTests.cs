@@ -103,3 +103,19 @@ public class ValveSeenListReadTests
   Assert.Contains("seenUnits=native.SeenUnits,timeLastLook=native.TimeLastLook,enemyInSeen=",o);
  }
 }
+
+// n1 roadmap 7: brain +0x1710 == -1 is an unset sentinel, fail-closed with its own cause, never a read error.
+public class ValvePickRangeSentinelTests
+{
+ [Fact]public void MinusOneIsAnUnsetSentinelNotAReadError()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeFieldReader.cs"));
+  Assert.Contains("if(pickRange==-1f){pickRange=null;rangeUnset=true;}",s);
+  Assert.True(s.IndexOf("if(pickRange==-1f)",StringComparison.Ordinal)<s.IndexOf("errors.Add($\"PickRange(",StringComparison.Ordinal));
+  var l=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativePickLos.cs"));
+  Assert.Contains("if(rangeUnset){errors.Add(\"PickRangeUnset(-1)\");return null;}",l);
+  Assert.Contains("pickRangeUnset=native.PickRangeUnset",File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativeBrainObserver.cs")));
+  Assert.False(new ValveNativeFields().PickRangeUnset);
+ }
+}

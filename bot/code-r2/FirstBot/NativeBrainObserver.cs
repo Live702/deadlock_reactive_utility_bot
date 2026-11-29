@@ -76,7 +76,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors,Dictionary<uint,NativePickLos.Detail> store)
     {
-        var c=NativePickLos.Build(pawn,native.PickRange,errors);if(c is null)return null;
+        var c=NativePickLos.Build(pawn,native.PickRange,errors,native.PickRangeUnset);if(c is null)return null;
         return h=>
         {
             if(store.TryGetValue(h,out var d))return d.Pass;
@@ -378,6 +378,7 @@ host,rng,
             // n7: the full condition words on EVERY row (version-guarded via NativeFieldReader), so n9 can confirm the bits.
             conditions=native.Conditions,seeEnemy=native.SeeEnemy,haveEnemyLos=native.HaveEnemyLos,enemyOccluded=native.EnemyOccluded,
             // n8 19:09: the senses' seen list on EVERY row, and whether Valve's enemy is in it (bit 5 is then checked directly).
+            pickRangeUnset=native.PickRangeUnset,
             seenUnits=native.SeenUnits,timeLastLook=native.TimeLastLook,enemyInSeen=enemy is{} se&&native.SeenUnits is{} su?su.Contains(se):(bool?)null,
             // n2 18:38: hitIsSelf must be 0 on 154. The CUMULATIVE self-hit count is on EVERY row, so a first-row abort check can read it.
             pickLosSelfHits=NativePickLos.SelfHits,

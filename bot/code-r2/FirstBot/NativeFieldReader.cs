@@ -58,7 +58,7 @@ internal static class NativeFieldReader
             else errors.Add("NoConditions");
         }catch(Exception e){errors.Add("Conditions:"+e.GetType().Name);conditions=null;}
         // n7 (n8 18:02): the enemy memory through the SCHEMA pointer m_pEnemyServices; read-only, plausibility-checked.
-        List<ValveMemoryRaw>? memory=null;float? grace=null,pickRange=null,repick=null;bool? dirty=null;
+        List<ValveMemoryRaw>? memory=null;float? grace=null,pickRange=null,repick=null;bool? dirty=null;bool rangeUnset=false;
         try
         {
             if(pawn.BotBrain is{IsValid:true} br2&&br2.Schema is Schema.CAI_BaseNPC npc2&&npc2.m_pEnemyServices is{} es&&es.Handle is var ep&&ep!=IntPtr.Zero)
@@ -77,7 +77,11 @@ internal static class NativeFieldReader
                 var dl=F(br2.Handle,ValveNativeOffsets.RepickDeadline);
                 if(float.IsFinite(dl)&&dl>=0&&dl<GlobalVars.CurTime+10)repick=dl;else errors.Add($"RepickDeadline({dl})");
                 var db=Marshal.ReadByte(ep,ValveNativeOffsets.MemDirty);if(db<=1)dirty=db==1;else errors.Add($"EnemyDirty({db})");
-                if(!(pickRange is{} pr&&float.IsFinite(pr)&&pr>=0&&pr<100000)){errors.Add($"PickRange({pickRange})");pickRange=null;}
+                // n1 roadmap 7 (runs 154 / 155: 131 / 160 rows): brain +0x1710 reads EXACTLY -1 before the weapon range is set (spawn,
+                // zipline / from-base schedules). That is an UNSET sentinel, not a bad read: the memory list is fine on those rows.
+                // Fail-closed: no range (LOS Unknown, cause PickRangeUnset), and it is kept OUT of the read-error list.
+                if(pickRange==-1f){pickRange=null;rangeUnset=true;}
+                else if(!(pickRange is{} pr&&float.IsFinite(pr)&&pr>=0&&pr<100000)){errors.Add($"PickRange({pickRange})");pickRange=null;}
             }
             else errors.Add("NoEnemyServices");
         }catch(Exception e){errors.Add("Memory:"+e.GetType().Name);memory=null;grace=null;pickRange=null;}
@@ -108,7 +112,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,RepickDeadline=repick,EnemyChoiceDirty=dirty,SeenUnits=seen,TimeLastLook=lastLook,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,PickRangeUnset=rangeUnset,RepickDeadline=repick,EnemyChoiceDirty=dirty,SeenUnits=seen,TimeLastLook=lastLook,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING

@@ -22,10 +22,11 @@ internal static class NativePickLos
     internal sealed record Context(Vector3 Start,float Range,float SightPlayers,float SightNpcs,float Radius,uint BrainId,uint? OwnerId,ushort Hierarchy);
     // Per-candidate trace detail for the row log (n9 18:30: 129 bit-5-SEES vs trace-BLOCKED rows to explain).
     internal readonly record struct Detail(bool? Pass,string Aim,float? Fraction,bool? StartSolid,uint? HitHandle,float? HitDistanceToCentre,float? BoundingRadius,string? Why){public string? HitClass{get;init;}}
-    internal static Context? Build(CCitadelPlayerPawn pawn,float? pickRange,List<string> errors)
+    internal static Context? Build(CCitadelPlayerPawn pawn,float? pickRange,List<string> errors,bool rangeUnset=false)
     {
         if(!Enabled){errors.Add("PickLosFlagOff");return null;}
         if(NativeFieldReader.Refusal is not null){errors.Add("PickLosVersion");return null;}
+        if(rangeUnset){errors.Add("PickRangeUnset(-1)");return null;}   // fail-closed until n8 decodes how 0xd52fa0 treats R = -1
         if(pickRange is not{} r){errors.Add("PickLosNoRange");return null;}
         var brain=pawn.BotBrain;if(brain is not{IsValid:true}){errors.Add("PickLosNoBrain");return null;}
         try
