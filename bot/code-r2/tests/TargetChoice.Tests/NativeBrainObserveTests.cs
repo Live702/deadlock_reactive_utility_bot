@@ -131,3 +131,15 @@ public class ValveModifierStateTests
   foreach(var f in new[]{"state.m_flTimeStarted.Value","scheduleTimeStarted,readCurTime=GlobalVars.CurTime,tickInterval=GlobalVars.IntervalPerTick","scheduleStartLag="})Assert.Contains(f,o);
  }
 }
+
+// Run 154: a change of Valve's schedule start time is an instant even with the same schedule and task (16 missed re-picks).
+public class ReselectByTimeStartedTests
+{
+ [Fact] public void ATimeStartedChangeIsAnInstant()
+ {
+  var s=new NativeBrainObserveSampler();
+  Assert.True(s.Reselected(7,1,"SCHED_BOT_IDLE",0,10f));Assert.False(s.Reselected(7,1,"SCHED_BOT_IDLE",0,10f));
+  Assert.True(s.Reselected(7,1,"SCHED_BOT_IDLE",0,12f));                    // same schedule, task 0 -> 0: only the start time shows it
+  Assert.False(s.Reselected(7,1,"SCHED_BOT_IDLE",0,null));                  // unread start time: no false instant
+ }
+}
