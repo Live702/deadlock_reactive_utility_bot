@@ -331,6 +331,20 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         catch{} // a read failure must never affect the game
     }
+    private sealed record PrevFrame(string? Schedule,int? Task,int? TaskStatus,bool? Reevaluate,double ScheduleStart);
+    private readonly Dictionary<uint,PrevFrame> _prevFrame=new();
+    // TASK_STATUS 4 = TASKSTATUS_COMPLETE (Source CAI TaskStatus_e; INTERPRETED: the enum order is the public SDK's).
+    const int TaskStatusComplete=4;
+    static string ReselectCause(PrevFrame? p,string? schedule,int? task,double now)
+    {
+        if(p is null||p.Schedule is null)return "firstObservation";
+        if(p.Reevaluate==true)return "reevaluateFlag";                                    // +0x1898 -> COND_BOT_REEVALUATE
+        if(p.Schedule=="SCHED_BOT_IDLE"&&now-p.ScheduleStart>=Bot.Utility.ValveReplica.ValveScheduler.IdleWaitSeconds-0.02)return "idleWait2s";
+        int last=ValveSchedules.Tasks.TryGetValue(ValveSchedules.FromNative(p.Schedule),out var t)?t.Length-1:-1;
+        if(p.Task==last&&p.TaskStatus==TaskStatusComplete)return "scheduleCompleted";
+        if(p.Task==last)return "lastTaskEnded";                                            // the last task ended between frames
+        return "unknown:interruptOrFailure";                                               // condition bits / failure codes are not read
+    }
     private sealed record GoalFollowUp(int Tick,uint Life,string? Schedule,int? Task,uint? Enemy,Bot.Utility.ValveReplica.ValveDifficulty Difficulty,
         Bot.Utility.ValveReplica.ValveShadowObservation Obs,Bot.Utility.ValveReplica.ValveHostInputs Inputs,System.Numerics.Vector3? SameTickStand,
         Bot.Utility.ValveReplica.ValveReplayHost? Host,Bot.Utility.ValveReplica.ValveRandom? Rng);
@@ -377,7 +391,13 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(brain.Schema is Schema.CAI_BaseNPC schema)
             {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";}
         }
-        bool reselect=_sampler.Reselected(handle,life,schedule,task);   // Valve re-selected: the ONLY instants the replica pick is scored
+        bool reselect=_sampler.Reselected(handle,life,schedule,task);
+        // RE-SELECTION CAUSE (n2 18:22; n8 18:23): from Valve's state on the PREVIOUS frame (kept every frame).
+        _prevFrame.TryGetValue(handle,out var pf);
+        string? reselectCause=reselect?ReselectCause(pf,schedule,task,GlobalVars.CurTime):null;
+        var pfNow=new PrevFrame(schedule,task,taskStatus,NativeFieldReader.ReevaluateFlag(pawn),
+            pf is not null&&pf.Schedule==schedule&&!(task==0&&pf.Task is>0)?pf.ScheduleStart:GlobalVars.CurTime);
+        _prevFrame[handle]=pfNow;   // Valve re-selected: the ONLY instants the replica pick is scored
         // ABILITY CHOOSER INPUTS (n1/n8 15:11): at the START of a native USE_ABILITY (its re-selection instant), one row with
         // what the chooser could see: the enemy kind and distance, and per signature slot whether it is ready plus its range.
         if(reselect&&schedule=="SCHED_BOT_USE_ABILITY")AbilityInputs(handle,life,tick,pawn,enemy,schedule,task);
@@ -435,7 +455,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         object row=new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane,alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
-            reselect,
+            reselect,reselectCause,
+            reselectEvidence=reselect&&pf is not null?new{prevSchedule=pf.Schedule,prevTask=pf.Task,prevTaskStatus=pf.TaskStatus,prevReevaluate=pf.Reevaluate,prevScheduleAge=GlobalVars.CurTime-pf.ScheduleStart}:null,
             inputMode=Bot.Utility.ValveReplica.ValveInputSelect.Tag(mode),
             exactInputs=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?new{home=exactHome is{} xh?new[]{xh.X,xh.Y,xh.Z}:null,baseEntityPosition=exactBase is{} xb?new[]{xb.X,xb.Y,xb.Z}:null,
                 errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,

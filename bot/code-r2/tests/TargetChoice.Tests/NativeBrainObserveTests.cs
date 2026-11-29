@@ -52,7 +52,7 @@ public class NativeBrainObserveTests
   Assert.False(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",0));Assert.False(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",1)); // mid-leg: task advances, no re-pick
   Assert.True(s.Reselected(7,1,"SCHED_BOT_PUSH_LANE",0));                         // task reset to 0: re-picked the same schedule
   Assert.True(s.Reselected(7,1,"SCHED_BOT_ATTACK_ENEMY",0));                      // schedule change
-  Assert.True(s.Reselected(7,2,"SCHED_BOT_ATTACK_ENEMY",0));                      // new life
+  Assert.False(s.Reselected(7,2,"SCHED_BOT_ATTACK_ENEMY",0));                     // n8 18:23: a new life alone does not re-select
   Assert.False(s.Reselected(9,1,null,null));                                      // no native schedule: nothing to score
  }
  // Ability observe (n1 15:0x): the cast receipt and the task name, read-only.
@@ -76,5 +76,18 @@ public class NativeBrainObserveTests
   var s=Src();
   Assert.Contains("if(reselect&&schedule==\"SCHED_BOT_USE_ABILITY\")AbilityInputs(",s);
   foreach(var f in new[]{"@event=\"ability-inputs\"","enemyIsPlayer","enemyDistance","ready","range","inRange=","EAbilitySlot.Signature1","EAbilitySlot.Signature4","AbilityProperties.AbilityCastRange"})Assert.Contains(f,s);
+ }
+}
+// n2 18:22 / n8 18:23: every re-selection row carries the native trigger inferred from the previous frame.
+public class ReselectCauseTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverRecordsTheCauseAndItsEvidence()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"reselect,reselectCause,","reselectEvidence=","\"reevaluateFlag\"","\"idleWait2s\"","\"scheduleCompleted\"","\"unknown:interruptOrFailure\"","\"firstObservation\"",
+   "NativeFieldReader.ReevaluateFlag(pawn)","Bot.Utility.ValveReplica.ValveScheduler.IdleWaitSeconds"})Assert.Contains(f,o);
+  // the cause is derived from the PREVIOUS frame, which is stored every frame (before the emit check)
+  Assert.True(o.IndexOf("_prevFrame[handle]=pfNow;",StringComparison.Ordinal)<o.IndexOf("_sampler.ShouldEmit(",o.IndexOf("_prevFrame[handle]=pfNow;",StringComparison.Ordinal),StringComparison.Ordinal));
  }
 }

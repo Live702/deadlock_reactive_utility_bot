@@ -45,7 +45,7 @@ public class ValveReplayTests
  {
   ValveReplayFrame F(int tick,bool alive,string s)=>new(){Actor=5,Tick=tick,Alive=alive,Health=alive?1000:0,MaxHealth=1000,Schedule=s,Task=0};
   var fs=new[]{F(1,true,"SCHED_BOT_PUSH_LANE"),F(2,false,"SCHED_BOT_IDLE"),F(3,true,"SCHED_BOT_IDLE"),F(4,true,"SCHED_BOT_PUSH_LANE")};
-  Assert.True(ValveReplay.Run(fs,ValveDifficulty.Medium).ToList()[2].Reselect);                               // live rule: a new life counts
+  Assert.False(ValveReplay.Run(fs,ValveDifficulty.Medium).ToList()[2].Reselect);                              // n8 18:23: a respawn does NOT re-select (live rule now)
   var r=ValveReplay.Run(fs,ValveDifficulty.Medium,lifeCountsAsReselect:false).ToList();
   Assert.True(r[1].Reselect);Assert.False(r[2].Reselect);Assert.True(r[3].Reselect);
  }

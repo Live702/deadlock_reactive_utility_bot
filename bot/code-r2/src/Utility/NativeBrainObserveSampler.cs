@@ -17,14 +17,16 @@ public sealed class NativeBrainObserveSampler(int heartbeatTicks=NativeBrainObse
         return s.Life;
     }
     // Valve's RE-SELECTION instant (n2 13:38): the native schedule changed, or its task index reset to 0 (a re-pick of the
-    // same schedule). The first observation of a life counts. Limit: re-picking the same one-task schedule while it is
+    // same schedule). The first observation counts; a respawn alone does not (n8 18:23). Limit: re-picking the same one-task schedule while it is
     // still on task 0 is invisible from outside (no index change).
     sealed class Native{public string? Schedule;public int? Task;public uint Life;public bool Seen;}
     readonly Dictionary<uint,Native> natives=new();
     public bool Reselected(uint actor,uint life,string? schedule,int? task)
     {
         if(!natives.TryGetValue(actor,out var n))natives[actor]=n=new();
-        bool r=!n.Seen||n.Life!=life||schedule!=n.Schedule||task==0&&n.Task is>0;
+        // n8 18:23: a RESPAWN does NOT re-select (the ladder runs only on completion / failure / interrupt). A new life alone is
+        // therefore not an instant; the first observation still is.
+        bool r=!n.Seen||schedule!=n.Schedule||task==0&&n.Task is>0;
         n.Seen=true;n.Life=life;n.Schedule=schedule;n.Task=task;
         return r&&schedule is not null;
     }

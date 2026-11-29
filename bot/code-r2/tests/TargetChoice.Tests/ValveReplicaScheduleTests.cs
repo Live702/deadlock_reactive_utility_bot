@@ -364,3 +364,32 @@ public class ValveReselectionTests
  [Fact] public void EveryScheduleWithATaskListHasAnInterruptEntry()
   =>Assert.All(ValveSchedules.Tasks.Keys.Where(k=>k is not(ValveSchedule.Fail or ValveSchedule.ForcedGo)),k=>Assert.True(Spec.ContainsKey(k),k.ToString()));
 }
+// n8 18:23: SCHED_BOT_IDLE = TASK_WAIT 2.0 s + COND_BOT_REEVALUATE; Valve re-selects at min(IDLE start + 2 s, the interrupt).
+public class ValveIdleWaitTests
+{
+ static ValveBrainFacts Dead=>new(){TestModeConVar=-1,BrainDisabled=false,GameState=7,Alive=false};
+ static ValveBrainFacts AlivePush=>new(){TestModeConVar=-1,BrainDisabled=false,GameState=7,Alive=true,ReevaluateFlag=false,InFountain=false,HealthPercent=100,
+  Retreat=new(false,ValveSchedule.None,"NoRetreat",100,20),PendingAbility=false,DefendBase=false,UsingZipline=false,ZiplineFromBase=false,ReturnIdol=false,SupportAlly=false,Attack=false,LaneMode=0,LaneGoal=true,RetrieveIdol=false};
+ [Fact] public void IdleHoldsForTwoSecondsThenReselects()
+ {
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  Assert.Equal(ValveSchedule.BotIdle,s.Tick(10,ValveTaskStatus.Running,0,Dead).Schedule);
+  Assert.Equal(ValveScheduleEnd.None,s.Tick(11.9,ValveTaskStatus.Complete,0,AlivePush).Ended);                // the host's status is ignored for TASK_WAIT; respawned, still IDLE
+  var r=s.Tick(12.0,ValveTaskStatus.Running,0,AlivePush);
+  Assert.Equal((ValveScheduleEnd.Completed,ValveSchedule.BotPushLane,"IdleWait2s"),(r.Ended,r.Schedule,r.Cause));
+ }
+ [Fact] public void ReevaluateInterruptsIdleEarly()
+ {
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());s.Tick(10,ValveTaskStatus.Running,0,Dead);
+  var r=s.Tick(10.5,ValveTaskStatus.Running,ValveCondition.Reevaluate,AlivePush);
+  Assert.Equal(ValveScheduleEnd.Interrupted,r.Ended);Assert.StartsWith("Interrupt:",r.Cause);Assert.Equal(ValveSchedule.BotPushLane,r.Schedule);
+ }
+ [Fact] public void EveryReselectionCarriesItsCause()
+ {
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  Assert.Equal("FirstSelection",s.Tick(0,ValveTaskStatus.Running,0,AlivePush).Cause);
+  Assert.Null(s.Tick(1,ValveTaskStatus.Running,0,AlivePush).Cause);
+  s.Tick(2,ValveTaskStatus.Complete,0,AlivePush);Assert.Equal("Completed",s.Tick(3,ValveTaskStatus.Complete,0,AlivePush).Cause);
+  Assert.Equal("TaskFailed",s.Tick(4,ValveTaskStatus.Failed,0,AlivePush).Cause);
+ }
+}
