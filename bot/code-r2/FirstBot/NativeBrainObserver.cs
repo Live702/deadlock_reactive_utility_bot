@@ -230,8 +230,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             new("alive",pawn.IsAlive,N),new("health",pawn.Health,N),new("maxHealth",pawn.GetMaxHealth(),N),new("gameState",NativeGameState(),NativeGameState() is null?S:N,null,"schema CCitadelGameRules.m_eGameState via the citadel_gamerules proxy"),
             new("difficulty",pawn.BotDifficulty?.ToString(),N),new("position",A(pawn.Position),N),
-            new("inFountain",mods?.HasModifierState(EModifierState.InFountain),N),new("usingZipline",mods?.HasModifierState(EModifierState.UsingZipline),N),
-            new("holdingIdol",mods?.HasModifierState(EModifierState.HoldingIdol),N),
+            new("inFountain",NativeObserveExtras.ModState(pawn,EModifierState.InFountain),N),new("usingZipline",NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),N),
+            new("holdingIdol",NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),N),
             new("enemy",enemy,N),new("enemyAlive",e2 is{IsValid:true,IsAlive:true},N),new("enemyIsPlayer",e2!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e2.EntityHandle)!=null,N),
             new("enemyPosition",A(e2?.Position),N),
             native.PendingAbility is not null&&native.Skipped is null
@@ -430,12 +430,13 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(pawn is not{IsValid:true})return;
         bool alive=pawn.IsAlive;uint life=_sampler.Life(handle,alive);
         if(ValveReplicaFlag.CapturedStand)GoalFollowUpRow(handle,tick,pawn,alive,life);
-        string? schedule=null;int? task=null,taskStatus=null;uint? enemy=null;string read="UNKNOWN: native brain unavailable";
+        string? schedule=null;int? task=null,taskStatus=null;uint? enemy=null;string read="UNKNOWN: native brain unavailable";float? scheduleTimeStarted=null;
         if(pawn.BotBrain is{IsValid:true} brain)
         {
             schedule=brain.Schedule;enemy=brain.Enemy?.EntityHandle;read="OBSERVED: native brain schedule/enemy";
             if(brain.Schema is Schema.CAI_BaseNPC schema)
-            {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";}
+            {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";
+             try{scheduleTimeStarted=state.m_flTimeStarted.Value;}catch{scheduleTimeStarted=null;}}   // n8: brain +0xe58, schema read-only
         }
         bool reselect=_sampler.Reselected(handle,life,schedule,task);
         // RE-SELECTION CAUSE (n2 18:22; n8 18:23): from Valve's state on the PREVIOUS frame (kept every frame).
@@ -481,7 +482,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var zfind=ZipFinding(pawn,native);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(NativeObserveExtras.ZipFacts(pawn).Usable,zfind);
             Bot.Utility.ValveReplica.ValveShadowObservation obs=new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),NativeGameState(),   // rule 03 EXACT (schema m_eGameState)
                 
-                mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
+                NativeObserveExtras.ModState(pawn,EModifierState.InFountain),NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
                 {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured),
@@ -546,6 +547,11 @@ public sealed class NativeBrainObserver : N5PluginBase
             // G1 on EVERY emitted row (not only re-selections), so its write time is visible in the row history (n2 18:04 proof).
             goalSlotRow=A(native.TargetSlot),
             gameStateNative=NativeGameState(),
+            // n1 / n2 18:39: Valve's own schedule start (m_ScheduleState.m_flTimeStarted). The true instant is the tick on which it
+            // CHANGES. READ-ORDER PROOF: on that row, lag 0 (TimeStarted == CurTime) means we read AFTER Valve's think this tick;
+            // a lag of one tick interval means we read before it, on the following tick.
+            scheduleTimeStarted,readCurTime=GlobalVars.CurTime,tickInterval=GlobalVars.IntervalPerTick,
+            scheduleStartLag=scheduleTimeStarted is{} st?GlobalVars.CurTime-st:(float?)null,
             state89=StateBits(pawn,89),
             zipFinder=ValveReplicaFlag.Enabled?ZipFinderReceipt(pawn,native):null,   // D1 inputs (n8 17:58)   // UsingZipline in each modifier mask (rule 11 diagnostic)   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
             laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,

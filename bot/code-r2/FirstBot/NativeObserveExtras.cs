@@ -13,6 +13,20 @@ using DeadworksManaged.Game;
 //     usingZipline, holdingIdol (modifier states 52 / 89 / 155).
 internal static class NativeObserveExtras
 {
+    // Valve's HasModifierState (n8 18:38): ENABLED OR ENABLED-PREDICTED mask, read through the schema (CBaseEntity.m_pModifierProp),
+    // read-only. Used for EVERY modifier-state input of the replica (n2 18:39); null when the property is unreadable.
+    internal static bool? ModState(CCitadelPlayerPawn pawn,EModifierState state)
+    {
+        try
+        {
+            if((pawn.Schema as DeadworksManaged.Game.Schema.CBaseEntity)?.m_pModifierProp is not{} mp)return null;
+            int w=(int)state>>5;
+            Span<uint> en=stackalloc uint[w+1],pr=stackalloc uint[w+1];
+            for(int i=0;i<=w;i++){en[i]=mp.m_bvEnabledStateMask[i];pr[i]=mp.m_bvEnabledPredictedStateMask[i];}
+            return Bot.Utility.ValveReplica.ValveModifierState.Has(en,pr,(int)state);
+        }
+        catch{return null;}
+    }
     // 3. N5_NATIVE_LANE_MARKERS (n1 17:3x: replace the laneNodes SUBSTITUTE): one row per map, listing every CLaneMarkerPath
     //    entity (schema m_iLane, m_iPath) with its entity index and world position, read through Entities.All + the schema.
     //    These are the map's own lane path markers. Whether Valve's lane-node registry (0xc3f1a0) is built from exactly
@@ -54,12 +68,12 @@ internal static class NativeObserveExtras
     {
         if(!Enabled)return default;
         var mods=pawn.ModifierProp;
-        bool? inFountain=mods?.HasModifierState(EModifierState.InFountain);
+        bool? inFountain=ModState(pawn,EModifierState.InFountain);
         var ability=pawn.AbilityComponent?.GetAbilityBySlot(EAbilitySlot.Ability_ZipLine);
         if(ability?.Schema is not Schema.CCitadel_Ability_ZipLine zip)
-            return new(null,null,null,null,inFountain,mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol));
+            return new(null,null,null,null,inFountain,ModState(pawn,EModifierState.UsingZipline),ModState(pawn,EModifierState.HoldingIdol));
         float damaged=zip.m_flDamagedTime.Value,cooldown=zip.m_flCooldownEnd.Value;
         bool? usable=Bot.Utility.ValveReplica.ValveZiplineData.UsableFair(inFountain,GlobalVars.CurTime,cooldown,damaged);
-        return new((int)zip.m_eAttachState,damaged,cooldown,usable,inFountain,mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol));
+        return new((int)zip.m_eAttachState,damaged,cooldown,usable,inFountain,ModState(pawn,EModifierState.UsingZipline),ModState(pawn,EModifierState.HoldingIdol));
     }
 }
