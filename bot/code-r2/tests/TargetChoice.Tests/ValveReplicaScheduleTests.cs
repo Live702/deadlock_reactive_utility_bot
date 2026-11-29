@@ -393,3 +393,30 @@ public class ValveIdleWaitTests
   Assert.Equal("TaskFailed",s.Tick(4,ValveTaskStatus.Failed,0,AlivePush).Cause);
  }
 }
+// I-10 (n8 18:53): PUSH_LANE = GET_PATH (tolerance 100; completes when the path is built) then WAIT_FOR_MOVEMENT (arrive within 100).
+public class ValvePushLaneTaskTests
+{
+ static readonly System.Numerics.Vector3 G=new(1000,0,0);
+ static ValveTaskStatus? S(ValveTask t,float x,bool? built=null)=>ValveTaskSemantics.Status(ValveSchedule.BotPushLane,t,new(G,new(x,0,0),built));
+ [Fact] public void GetPathSucceedsAtOnceWithin100ElseOnTheBuild()
+ {
+  Assert.Equal(ValveTaskStatus.Complete,S(ValveTask.BotGetPathToLocation,950));                 // 50 u: success with no path
+  Assert.Equal(ValveTaskStatus.Complete,S(ValveTask.BotGetPathToLocation,0,true));
+  Assert.Equal(ValveTaskStatus.Failed,S(ValveTask.BotGetPathToLocation,0,false));
+  Assert.Equal(ValveTaskStatus.Running,S(ValveTask.BotGetPathToLocation,0,null));              // build unknown: never a guessed completion
+ }
+ [Fact] public void WaitForMovementCompletesOnArrivalWithin100()
+ {Assert.Equal(ValveTaskStatus.Running,S(ValveTask.WaitForMovement,800));Assert.Equal(ValveTaskStatus.Complete,S(ValveTask.WaitForMovement,901));Assert.Equal(ValveTaskStatus.Running,S(ValveTask.WaitForMovement,900));}
+ [Fact] public void OtherSchedulesKeepTheHostsStatus()=>Assert.Null(ValveTaskSemantics.Status(ValveSchedule.BotRetreatWalk,ValveTask.WaitForMovement,new(G,new(990,0,0),true)));
+ [Fact] public void TheSchedulerRunsThePushLegToArrivalThenReselects()
+ {
+  var f=new ValveBrainFacts{TestModeConVar=-1,BrainDisabled=false,GameState=7,Alive=true,ReevaluateFlag=false,InFountain=false,HealthPercent=100,
+   Retreat=new(false,ValveSchedule.None,"NoRetreat",100,20),PendingAbility=false,DefendBase=false,UsingZipline=false,ZiplineFromBase=false,ReturnIdol=false,SupportAlly=false,Attack=false,LaneMode=0,LaneGoal=true,RetrieveIdol=false};
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  Assert.Equal(ValveSchedule.BotPushLane,s.Tick(0,ValveTaskStatus.Running,0,f).Schedule);
+  Assert.Equal(ValveTask.WaitForMovement,s.Tick(1,ValveTaskStatus.Running,0,f,new(G,new(0,0,0),true)).Task);    // path built -> walking
+  Assert.Equal(ValveScheduleEnd.None,s.Tick(2,ValveTaskStatus.Complete,0,f,new(G,new(500,0,0),true)).Ended);  // the host says complete; decoded says not arrived
+  var r=s.Tick(3,ValveTaskStatus.Running,0,f,new(G,new(950,0,0),true));
+  Assert.Equal((ValveScheduleEnd.Completed,"Completed"),(r.Ended,r.Cause));
+ }
+}
