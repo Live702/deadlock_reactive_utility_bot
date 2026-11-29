@@ -58,11 +58,17 @@ public sealed class NativeBrainObserver : N5PluginBase
                 hero?Bot.Utility.ValveReplica.ValveUnitKind.Hero:Bot.Utility.ValveReplica.ValveUnitKind.Trooper,CandidateStates(e)){LaneStructure=lane,StructureState=state};
         });
     }
-    private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors)
+    // The trace result is STORED per handle (n2 18:28 store test): the picker and the row log read the same Detail.
+    private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors,Dictionary<uint,NativePickLos.Detail> store)
     {
         var c=NativePickLos.Build(pawn,native.PickRange,errors);if(c is null)return null;
-        return h=>{var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true})return null;
-            byte type=System.Runtime.InteropServices.Marshal.ReadByte(e.Handle,0x2f1);return NativePickLos.Test(c,e,type is 1 or 2);};
+        return h=>
+        {
+            if(store.TryGetValue(h,out var d))return d.Pass;
+            var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true}){store[h]=new(null,"Unresolved",null,null,null,null,null,"NoEntity");return null;}
+            byte type=System.Runtime.InteropServices.Marshal.ReadByte(e.Handle,0x2f1);
+            d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;return d.Pass;
+        };
     }
     private static Bot.Utility.ValveReplica.ValveCandidateStates? CandidateStates(CBaseEntity e)
     {
@@ -306,8 +312,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         var native=NativeFieldReader.Read(pawn);
         var pickLosErrors=new List<string>();
         // n2 18:14: the LIVE enemy-memory read, resolved once per row and shared by the shadow and the log.
-        IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? memEntries=null;Func<uint,bool?>? pickLos=null;
-        try{memEntries=NativeFieldReader.Refusal is null?ResolveMemory(native):null;pickLos=PickLosFor(pawn,native,pickLosErrors);}
+        IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? memEntries=null;Func<uint,bool?>? pickLos=null;var losStore=new Dictionary<uint,NativePickLos.Detail>();
+        try{memEntries=NativeFieldReader.Refusal is null?ResolveMemory(native):null;pickLos=PickLosFor(pawn,native,pickLosErrors,losStore);}
         catch(Exception ex){pickLosErrors.Add("MemoryResolve:"+ex.GetType().Name);memEntries=null;pickLos=null;}
         // N5_VALVE_REPLICA_EXACT_INPUTS: Valve's own home and base (GameRules via its existing accessor) replace the substitutes.
         var mode=ValveReplicaFlag.Mode;var exactErrors=new List<string>();
@@ -356,10 +362,13 @@ host,rng,
             // n2 18:14 condition 4: Valve's current enemy must be in the raw list (null when either is absent).
             enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm?rm.Any(m=>m.Handle==ce):(bool?)null,enemyMemoryCount=native.EnemyMemory?.Count,
             // Condition 6: the raw list, logged with the replica's filters per entry (gate result and LOS) at re-selection rows.
+            // n2 18:31 pick-order test: each entry's rank in the replica's order (dist^2 from the eye, stable; all priorities 0).
             enemyMemory=reselect?native.EnemyMemory?.Select(m=>{var r=memEntries?.FirstOrDefault(x=>x.Handle==m.Handle);
-                return new{handle=m.Handle,lastSeen=m.LastSeen,resolved=r is{Handle:not 0},laneStructure=r?.LaneStructure,structureState=r?.StructureState,
+                int? rank=memEntries is{} me&&r is{Position:{} rp}?me.Where(x=>x.Position is not null).Select((x,i)=>(x,i)).OrderBy(z=>System.Numerics.Vector3.DistanceSquared(z.x.Position!.Value,pawn.EyePosition)).ThenBy(z=>z.i).Select(z=>z.x.Handle).ToList().IndexOf(m.Handle):null;
+                return new{handle=m.Handle,rank,lastSeen=m.LastSeen,resolved=r is{Handle:not 0},laneStructure=r?.LaneStructure,structureState=r?.StructureState,
                     valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(rv,pawn.TeamNum,pawn.ModifierProp?.HasModifierState(EModifierState.Obscured)):null,
-                    los=r is{Handle:not 0}?pickLos?.Invoke(m.Handle):null};}).ToArray():null,
+                    los=r is{Handle:not 0}?pickLos?.Invoke(m.Handle):null,
+                    trace=losStore.TryGetValue(m.Handle,out var td)?new{aim=td.Aim,fraction=td.Fraction,startSolid=td.StartSolid,hit=td.HitHandle,hitClass=td.HitClass,hitIsSelf=td.HitHandle is{} hh?hh==pawn.EntityHandle:(bool?)null,hitToCentre=td.HitDistanceToCentre,boundingRadius=td.BoundingRadius,why=td.Why}:null};}).ToArray():null,
             seenGrace=native.SeenGrace,pickRange=native.PickRange,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
                 native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.LaneObjective,native.LastLaneChangeTime,native.WorkingLane,native.AssignedLane,native.RecentDamage,native.NextRollTime,native.UnseenA,native.UnseenB,

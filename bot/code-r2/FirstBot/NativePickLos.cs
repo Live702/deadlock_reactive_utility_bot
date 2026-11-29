@@ -17,8 +17,11 @@ using Bot.Utility.ValveReplica;
 internal static class NativePickLos
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N7_VALVE_PICK_LOS")=="1";
-    internal const string Source="derived:Trace.TraceShape sphere(VData m_flBeamWeaponWidth) mask 0x1041 group 3 ignore brain/pawn (n8 18:05)";
-    internal sealed record Context(Vector3 Start,float Range,float SightPlayers,float SightNpcs,float Radius,int BrainIndex,int PawnIndex,ushort Hierarchy);
+    internal const string Source="derived:Trace.TraceShape sphere(VData m_flBeamWeaponWidth) mask 0x1041 group 3 ignore brain/pawn HANDLES, owner skipped if brain m_usSolidFlags&4 (n8 18:05, 18:27)";
+    internal const int NpcAimAttachment=0x16b4;   // raw byte on the NPC (n8 18:27 gap 7): != 0 -> an attachment-by-index aim point (no accessor -> Unknown)
+    internal sealed record Context(Vector3 Start,float Range,float SightPlayers,float SightNpcs,float Radius,uint BrainId,uint? OwnerId,ushort Hierarchy);
+    // Per-candidate trace detail for the row log (n9 18:30: 129 bit-5-SEES vs trace-BLOCKED rows to explain).
+    internal readonly record struct Detail(bool? Pass,string Aim,float? Fraction,bool? StartSolid,uint? HitHandle,float? HitDistanceToCentre,float? BoundingRadius,string? Why){public string? HitClass{get;init;}}
     internal static Context? Build(CCitadelPlayerPawn pawn,float? pickRange,List<string> errors)
     {
         if(!Enabled){errors.Add("PickLosFlagOff");return null;}
@@ -31,34 +34,62 @@ internal static class NativePickLos
             var vd=SchemaObject.At<Schema.CAI_CitadelNPCVData>(vp);
             float sp=vd.m_flSightRangePlayers,sn=vd.m_flSightRangeNPCs,bw=vd.m_flBeamWeaponWidth;
             if(!(float.IsFinite(sp)&&sp>0&&float.IsFinite(sn)&&sn>0&&float.IsFinite(bw))){errors.Add($"PickLosVData({sp},{sn},{bw})");return null;}
-            ushort hier=brain.Collision is{} c?c.Attribute.HierarchyId:(ushort)0;
-            return new(ValvePickLos.Start(pawn.EyePosition,brain.Rotation),r,sp,sn,ValvePickLos.Radius(bw),brain.EntityIndex,pawn.EntityIndex,hier);
+            // n8 18:27 gap 3: the owner ignore is SKIPPED when the brain's m_usSolidFlags has bit 0x4 (read by name, never assumed).
+            var bc=brain.Collision;if(bc is null){errors.Add("PickLosNoBrainCollision");return null;}
+            bool skipOwner=((int)bc.SolidFlags&0x4)!=0;
+            // Gap 2: ids are EHandle ints (the brain's; the owner = the bot pawn).
+            return new(ValvePickLos.Start(pawn.EyePosition,brain.Rotation),r,sp,sn,ValvePickLos.Radius(bw),brain.EntityHandle,skipOwner?null:pawn.EntityHandle,bc.Attribute.HierarchyId);
         }
         catch(Exception e){errors.Add("PickLos:"+e.GetType().Name);return null;}
     }
-    // null = Unknown (not a hero, trace not run, or any read failed).
-    internal static unsafe bool? Test(Context c,CBaseEntity cand,bool laneStructure)
+    // WorldSpaceCenter (gap 5): local (mins + maxs) / 2 through the collision's transform; axis-aligned for BBox, rotated otherwise.
+    internal static Vector3 Centre(CBaseEntity e,CCollisionProperty c)
+    {
+        var local=(c.Mins+c.Maxs)*0.5f;
+        if(c.SolidType==SolidType.BBox)return e.Position+local;
+        var a=e.Rotation;
+        // Source angles (pitch, yaw, roll) -> rotation: yaw about Z, pitch about Y, roll about X.
+        var m=Matrix4x4.CreateRotationX(a.Z*MathF.PI/180f)*Matrix4x4.CreateRotationY(a.X*MathF.PI/180f)*Matrix4x4.CreateRotationZ(a.Y*MathF.PI/180f);
+        return e.Position+Vector3.Transform(local,m);
+    }
+    // The aim point (gap 7): hero pawn by height fraction; NPC with attachment byte != 0 -> Unknown; NPC default via m_vecViewOffset.
+    internal static (Vector3? Point,string Aim) Aim(CBaseEntity cand)
+    {
+        if(cand.As<CCitadelPlayerPawn>() is{} hero)
+        {
+            var m=hero.ModifierProp;if(m is null)return (null,"HeroNoModifiers");
+            return (ValvePickLos.HeroAim(hero.Position,hero.EyePosition,m.HasModifierState(EModifierState.ShrunkCharacter),m.HasModifierState(EModifierState.Sliding)),"Hero");
+        }
+        if(cand.As<CAI_BaseNPC>() is null)return (null,"NotNpc:"+cand.DesignerName);
+        if(Marshal.ReadByte(cand.Handle,NpcAimAttachment)!=0)return (null,"NpcAttachment");
+        var vo=SchemaObject.At<Schema.CBaseModelEntity>(cand.Handle).m_vecViewOffset;
+        var eye=cand.Position+new Vector3(vo.m_vecX,vo.m_vecY,vo.m_vecZ);
+        var col=cand.Collision;var centre=col is null?cand.Position:Centre(cand,col);
+        return (ValvePickLos.OtherNpcAim(centre,cand.Position,eye),"NpcDefault");
+    }
+    internal static unsafe Detail Test(Context c,CBaseEntity cand,bool laneStructure)
     {
         try
         {
-            var hero=cand.As<CCitadelPlayerPawn>();if(hero is null)return null;
-            var m=hero.ModifierProp;if(m is null)return null;
-            var end=ValvePickLos.HeroAim(hero.Position,hero.EyePosition,m.HasModifierState(EModifierState.ShrunkCharacter),m.HasModifierState(EModifierState.Sliding));
-            if(!ValvePickLos.InRange(c.Start,end,c.Range,true,laneStructure,c.SightPlayers,c.SightNpcs))return false;
-            var filter=new CTraceFilter(true){IterateEntities=true,QueryShapeAttributes=new RnQueryShapeAttr_t{
+            var (aim,kind)=Aim(cand);if(aim is not{} end)return new(null,kind,null,null,null,null,null,"NoAimPoint");
+            bool player=cand.As<CCitadelPlayerPawn>() is not null;
+            if(!ValvePickLos.InRange(c.Start,end,c.Range,player,laneStructure,c.SightPlayers,c.SightNpcs))return new(false,kind,null,null,null,null,null,"OutOfRange");
+            // Gap 1: the stock CTraceFilter adds no test, so Deadworks' plain vtable (ShouldHitEntity = true); the engine applies the ignore ids.
+            var filter=new CTraceFilter(false){IterateEntities=true,QueryShapeAttributes=new RnQueryShapeAttr_t{
                 InteractsWith=(InteractionLayer)ValvePickLos.InteractsWith,InteractsExclude=InteractionLayer.None,InteractsAs=InteractionLayer.None,
                 CollisionGroup=(CollisionGroup)ValvePickLos.CollisionGroup,ObjectSetMask=RnQueryObjectSet.All,TargetDetailLayer=0}};
-            filter.QueryShapeAttributes.EntityIdsToIgnore[0]=(uint)c.BrainIndex;
-            filter.QueryShapeAttributes.OwnerIdsToIgnore[0]=(uint)c.PawnIndex;
+            filter.QueryShapeAttributes.EntityIdsToIgnore[0]=c.BrainId;
+            if(c.OwnerId is{} oid)filter.QueryShapeAttributes.OwnerIdsToIgnore[0]=oid;
             filter.QueryShapeAttributes.HierarchyIds[0]=c.Hierarchy;
             var ray=new Ray_t();ray.Init(Vector3.Zero,c.Radius);
             var tr=CGameTrace.Create();
             Trace.TraceShape(c.Start,end,ray,filter,ref tr);
-            if(tr.StartPos==Vector3.Zero&&tr.EndPos==Vector3.Zero)return null;   // the trace did not run (interface not ready)
-            var col=hero.Collision;if(col is null)return null;
-            var centre=hero.Position+(col.Mins+col.Maxs)*0.5f;              // axis-aligned pawn hull (INTERPRETED: WorldSpaceCenter)
-            return ValvePickLos.Pass(tr.StartInSolid,tr.Fraction,tr.pEntity==hero.Handle,tr.EndPos,centre,col.BoundingRadius);
+            if(tr.StartPos==Vector3.Zero&&tr.EndPos==Vector3.Zero)return new(null,kind,null,null,null,null,null,"TraceNotRun");
+            var col=cand.Collision;var centre=col is null?cand.Position:Centre(cand,col);float br=col?.BoundingRadius??0;
+            var he=tr.HitEntity;uint? hit=he?.EntityHandle;string? hitClass=he?.DesignerName;
+            bool pass=ValvePickLos.Pass(tr.StartInSolid,tr.Fraction,tr.pEntity==cand.Handle,tr.EndPos,centre,br);
+            return new(pass,kind,tr.Fraction,tr.StartInSolid,hit,Vector3.Distance(tr.EndPos,centre),br,null){HitClass=hitClass};
         }
-        catch(Exception){return null;}
+        catch(Exception e){return new(null,"Error",null,null,null,null,null,e.GetType().Name);}
     }
 }

@@ -39,7 +39,12 @@ public class ValvePickLosTests
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativePickLos.cs"));
   Assert.Contains("Environment.GetEnvironmentVariable(\"N7_VALVE_PICK_LOS\")==\"1\"",s);Assert.Contains("Trace.TraceShape(",s);
-  Assert.Contains("ray.Init(Vector3.Zero,c.Radius)",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
+  Assert.Contains("ray.Init(Vector3.Zero,c.Radius)",s);
+  // n8 18:27: ids are HANDLES; the owner ignore is skipped when the brain's m_usSolidFlags has 0x4; stock filter (no extra test).
+  Assert.Contains("brain.EntityHandle,skipOwner?null:pawn.EntityHandle",s);Assert.Contains("((int)bc.SolidFlags&0x4)!=0",s);
+  Assert.Contains("new CTraceFilter(false)",s);Assert.DoesNotContain("EntityIndex",s);
+  // Gap 7: structures / NPCs get the CAI default aim point through m_vecViewOffset; attachment NPCs stay Unknown.
+  Assert.Contains("m_vecViewOffset",s);Assert.Contains("\"NpcAttachment\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
   Assert.DoesNotContain("Marshal.Write",s);Assert.Equal(0x1041UL,ValvePickLos.InteractsWith);Assert.Equal(3,ValvePickLos.CollisionGroup);
  }
 }
@@ -55,6 +60,22 @@ public class ValveLiveMemoryWiringTests
   Assert.Contains("enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm",o);
   Assert.Contains("valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(",o);
   Assert.DoesNotContain("Marshal.Write",o);
+ }
+ // n2 18:28 store test: the trace result is stored once per handle and read back by BOTH the picker and the row log.
+ [Fact]public void TheTraceResultIsStoredAndLoggedFromTheSameStore()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("if(store.TryGetValue(h,out var d))return d.Pass;",o);Assert.Contains("d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;return d.Pass;",o);
+  Assert.Contains("pickLos=PickLosFor(pawn,native,pickLosErrors,losStore)",o);Assert.Contains("trace=losStore.TryGetValue(m.Handle,out var td)",o);Assert.Contains("hitClass=td.HitClass,hitIsSelf=",o);   // n2 18:31: the hit entity on every trace
+  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos}",o);
+ }
+ // n8 18:27: the candidates are re-sorted by (priority desc, dist^2 asc), stable (insertion sort, n <= 32): ties keep memory order.
+ [Fact]public void CandidatesAreReSortedByDistanceWithTiesInMemoryOrder()
+ {
+  ValveMemoryEntry M(uint h,float x)=>new(h,3,new(x,0,0),true,false,ValveUnitKind.Trooper,new(false,false,false,false,false,false,false));
+  Assert.Equal(30u,ValveEnemyPicker.Choose(default,2,[M(10,900),M(20,600),M(30,300)],ValveDifficulty.Medium,null,_=>true).Handle);   // not handle order
+  Assert.Equal(20u,ValveEnemyPicker.Choose(default,2,[M(20,500),M(40,500)],ValveDifficulty.Medium,null,_=>true).Handle);             // tie: memory order
  }
  // n9 18:11: Valve picking candidate rank 2 / 3 is the LOS fallthrough: nearer candidates fail the trace.
  [Fact]public void RankTwoIsPickedWhenTheNearerCandidateFailsTheTrace()
