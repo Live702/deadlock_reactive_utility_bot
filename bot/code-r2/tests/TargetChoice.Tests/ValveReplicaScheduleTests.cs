@@ -420,3 +420,30 @@ public class ValvePushLaneTaskTests
   Assert.Equal((ValveScheduleEnd.Completed,"Completed"),(r.Ended,r.Cause));
  }
 }
+// Rule 17 idol assignment, DERIVED (n8 18:55): per alive idol, the nearest candidate within 4500 u (strict, first wins).
+public class ValveIdolAssignmentTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ static readonly ValveIdol[] I={new(100,V(0,0),true)};
+ [Fact] public void NoAliveIdolIsFalseExactly()
+ {Assert.Equal(false,ValveIdolAssignment.IsAssigned([],[new(1,V(10,0),true,true)],1));Assert.Equal(false,ValveIdolAssignment.IsAssigned([new(100,V(0,0),false)],[new(1,V(10,0),true,true)],1));}
+ [Fact] public void TheNearestWithin4500GetsIt()
+ {
+  ValveIdolCandidate[] c=[new(1,V(1000,0),true,true),new(2,V(500,0),true,true)];
+  Assert.Equal(true,ValveIdolAssignment.IsAssigned(I,c,2));Assert.Equal(false,ValveIdolAssignment.IsAssigned(I,c,1));
+  Assert.Equal(false,ValveIdolAssignment.IsAssigned(I,[new(1,V(4500,0),true,true)],1));                          // strict: 4500 is out
+ }
+ [Fact] public void TiesGoToTheFirstInListOrder()
+  =>Assert.Equal(true,ValveIdolAssignment.IsAssigned(I,[new(1,V(300,0),true,true),new(2,V(-300,0),true,true)],1));
+ [Fact] public void A2DVersus3DDisagreementIsUnknown()
+ {
+  // candidate 1 is nearer in 2-D but far above; candidate 2 is nearer in 3-D: the metric decides, so Unknown.
+  ValveIdolCandidate[] c=[new(1,V(100,0,2000),true,true),new(2,V(500,0,0),true,true)];
+  Assert.Null(ValveIdolAssignment.IsAssigned(I,c,1));Assert.Null(ValveIdolAssignment.IsAssigned(I,c,2));
+ }
+ [Fact] public void ANearerNonBotMakesTheCandidateListMatter()
+ {
+  ValveIdolCandidate[] c=[new(9,V(100,0),true,false),new(1,V(500,0),true,true)];
+  Assert.Null(ValveIdolAssignment.IsAssigned(I,c,1));                                                             // bots-only: 1; all players: 9
+ }
+}
