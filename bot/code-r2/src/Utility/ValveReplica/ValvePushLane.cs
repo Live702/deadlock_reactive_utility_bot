@@ -116,6 +116,10 @@ public static class ValveStandPoint
 
 public static class ValveLaneGoal
 {
+    // D3 (n8 17:37): the chooser goal G1 that Valve writes to brain +0x1714 at re-selection, PRE-snap: the stand (already
+    // through SafeSpot), or for a leg (2-D d > 1300) SafeSpot(pawn + 1300 x unit3D(stand - pawn)). It is the value to compare
+    // with Valve's logged +0x1714 (never the navigator's post-snap goal or waypoints). Null only when there is no stand.
+    public static Vector3? PreSnapGoal(in Result r)=>r.Target;
     public enum Verdict : byte { Push, PushLeg, Arrived, NoStand }
     public readonly record struct Result(Verdict Verdict,Vector3? Target,ValveStandPoint.Result Stand,float Distance2D);
     // LaneGoal (0x81da20), the push gate: legs of at most 1300 u (2-D test, 3-D step), arrived inside 250 u (2-D), where
@@ -131,6 +135,6 @@ public static class ValveLaneGoal
             return new(Verdict.PushLeg,ValveSafeSpot.Pick(leg,rng,tests,d).Point,st,d2);
         }
         if(d2>=ValveBrainData.MinLanePathDistance)return new(Verdict.Push,g,st,d2);
-        return new(Verdict.Arrived,null,st,d2);
+        return new(Verdict.Arrived,g,st,d2);   // D3 (n8 17:37): G1 = brain +0x1714 still holds the stand when LaneGoal returns false
     }
 }

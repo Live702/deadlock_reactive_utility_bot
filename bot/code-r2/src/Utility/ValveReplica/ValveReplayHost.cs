@@ -14,7 +14,7 @@ namespace Bot.Utility.ValveReplica;
 public readonly record struct ValveReplayStructure(int Team,string Role,bool Alive,Vector3 Position);
 public readonly record struct ValveReplayHero(uint Handle,int Team,bool Alive,Vector3 Position,int? Lane=null);
 public readonly record struct ValveReplayTrooper(int Team,bool Alive,Vector3 Position);
-public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Verdict? Verdict,Vector3? OwnFront,Vector3? EnemyFront,bool? DefendBase,string Note,float? StandDistance2D=null,Vector3? Stand=null,bool? FlagF=null,bool? DefendLane=null,Vector3? LaneFrontP=null,int? Lane=null,Vector3? Leg=null);
+public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Verdict? Verdict,Vector3? OwnFront,Vector3? EnemyFront,bool? DefendBase,string Note,float? StandDistance2D=null,Vector3? Stand=null,bool? FlagF=null,bool? DefendLane=null,Vector3? LaneFrontP=null,int? Lane=null,Vector3? Leg=null,Vector3? GoalPreSnap=null);
 public sealed class ValveReplayHost
 {
     readonly IReadOnlyDictionary<int,Vector3[]> lanes;   // lane -> nodes ordered from team 2's side
@@ -93,6 +93,6 @@ public sealed class ValveReplayHost
         // stand-arrival audit: Valve's own path goal must lie within the random envelope of P (or be the 1300 u leg).
         ValveLaneFront.TryGet(facts,d.SafetyDistanceBehindAllyCreeps,out var lp,out _);
         return new(g.Verdict is ValveLaneGoal.Verdict.Push or ValveLaneGoal.Verdict.PushLeg,g.Verdict,own,foe,defend,note,g.Distance2D,g.Stand.Point,fF,dL,own is null?null:lp,l,
-            g.Verdict==ValveLaneGoal.Verdict.PushLeg?g.Target:null);
+            g.Verdict==ValveLaneGoal.Verdict.PushLeg?g.Target:null,ValveLaneGoal.PreSnapGoal(g));
     }
 }

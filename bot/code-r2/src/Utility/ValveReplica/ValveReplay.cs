@@ -68,7 +68,7 @@ public sealed record ValveReplayRow
     public bool Excluded{get;init;} public string? ExcludedReason{get;init;}
     // The previous native schedule of this actor was not Valve's choice (FORCED_GO): the re-selection follows OUR forcing.
     public bool AfterNotValveChoice{get;init;}
-    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;} public bool? HostedFlagF{get;init;} public bool? HostedDefendLane{get;init;} public float[]? HostedLaneFrontP{get;init;} public float[]? HostedEnemyFront{get;init;} public int? HostedLane{get;init;} public float[]? HostedPosition{get;init;}
+    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;} public bool? HostedFlagF{get;init;} public bool? HostedDefendLane{get;init;} public float[]? HostedLaneFrontP{get;init;} public float[]? ReplicaGoalPreSnap{get;init;} public float[]? HostedEnemyFront{get;init;} public int? HostedLane{get;init;} public float[]? HostedPosition{get;init;}
     public bool Replay{get;init;}=true; public bool ObserveOnly{get;init;}=true; public int Commands{get;init;}
     public string? Source{get;init;}
 }
@@ -142,7 +142,7 @@ public static class ValveReplay
                 ReplicaEnemy=sh.ReplicaEnemy,ReplicaEnemyReason=sh.ReplicaEnemyReason,
                 ReplicaRetreat=sh.Retreat.Retreat,ReplicaRetreatReason=sh.Retreat.Reason,
                 Excluded=excluded,ExcludedReason=excluded?"NotValveChoice:"+f.Schedule:null,AfterNotValveChoice=afterForced,Source=f.Source,
-                HostedLaneGoal=hosted?.LaneGoal,HostedLaneVerdict=hosted?.Verdict?.ToString(),HostedDefendBase=hosted?.DefendBase,HostNote=hosted?.Note,HostedStandDistance2D=hosted?.StandDistance2D,HostedFlagF=hosted?.FlagF,HostedDefendLane=hosted?.DefendLane,HostedLaneFrontP=hosted?.LaneFrontP is{} lfp?[lfp.X,lfp.Y,lfp.Z]:null,HostedEnemyFront=hosted?.EnemyFront is{} ef?[ef.X,ef.Y,ef.Z]:null,HostedLane=hosted?.Lane,HostedPosition=f.Position,HostedOwnFront=hosted?.OwnFront is{} hf?[hf.X,hf.Y,hf.Z]:null,
+                HostedLaneGoal=hosted?.LaneGoal,HostedLaneVerdict=hosted?.Verdict?.ToString(),HostedDefendBase=hosted?.DefendBase,HostNote=hosted?.Note,HostedStandDistance2D=hosted?.StandDistance2D,HostedFlagF=hosted?.FlagF,HostedDefendLane=hosted?.DefendLane,HostedLaneFrontP=hosted?.LaneFrontP is{} lfp?[lfp.X,lfp.Y,lfp.Z]:null,ReplicaGoalPreSnap=reselect&&hosted?.GoalPreSnap is{} gps?[gps.X,gps.Y,gps.Z]:null,HostedEnemyFront=hosted?.EnemyFront is{} ef?[ef.X,ef.Y,ef.Z]:null,HostedLane=hosted?.Lane,HostedPosition=f.Position,HostedOwnFront=hosted?.OwnFront is{} hf?[hf.X,hf.Y,hf.Z]:null,
             };
         }
     }
