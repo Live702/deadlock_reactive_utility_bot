@@ -58,7 +58,7 @@ def main_observe(diag, table):
              'source': name, 'structures': structs, 'heroes': list(heroes.values()),
              # observe fields when the receipt carries them (requested 15:09; absent in runs <= 146)
              'brainLane': o.get('brainLane'), 'laneObjective': o.get('laneObjective'), 'zipAttachState': o.get('zipAttachState'),
-             'pendingAbility': o.get('pendingAbility')}
+             'pendingAbility': o.get('pendingAbility'), 'zipUsable': o.get('zipUsable')}
         for k in ('inFountain', 'usingZipline', 'holdingIdol'):
             if o.get(k) is not None: f[k] = o[k]
         out.write(json.dumps(f) + '\n')

@@ -32,6 +32,15 @@ public static class ValveRetreat
     public static float Threshold(ValveDifficulty d,ValveLaneFlag f)=>f switch
     {ValveLaneFlag.Set=>d.LowHealth,ValveLaneFlag.Clear=>d.LowHealthPushed,ValveLaneFlag.EntryMissing=>d.LowHealthPushed,_=>d.LowHealth};
     public static bool ShouldRetreat(ValveDifficulty d,float health,float maxHealth,ValveLaneFlag f)=>HealthPercent(health,maxHealth)<Threshold(d,f);
+    // The zipline upgrade's three conditions from what is observed (n7, run 150 identity check). Spec 2 step 5: (1) the zipline
+    // capability, (2) the node finder returns a node for (team, lane, position), (3) node-to-home reachability.
+    // Observed: the upgrade tracks the slot-9 zipline ability's USABLE state exactly (65 / 65 usable -> zipline; 46 / 46 not
+    // usable -> walk), so (1) is read as "the zipline ability is usable" (n8 spec 13's 0x3bfbc0 test). (2) and (3) are not
+    // hosted; on dl_midtown lanes 1, 4 and 6 each have an authored path, so they are taken as passing when usable
+    // (INTERPRETED: a bot off every zipline path would differ). Usable unknown -> no upgrade (walk), reported.
+    public static ValveRetreatInput Input(float health,float maxHealth,ValveLaneFlag flag,float? homeDistance2D,bool? ziplineUsable)
+        =>new(health,maxHealth,flag,homeDistance2D??float.NaN,ziplineUsable==true,ziplineUsable==true,ziplineUsable==true)
+          {ZiplineFactsHosted=ziplineUsable is not null};   // n6 5cbcf02 + n7 3ead18a: unhosted (null) -> the zipline variant is UNKNOWN
     public static ValveRetreatDecision Decide(ValveDifficulty d,in ValveRetreatInput x)
     {
         float hp=HealthPercent(x.Health,x.MaxHealth);float threshold=Threshold(d,x.LaneFlag);

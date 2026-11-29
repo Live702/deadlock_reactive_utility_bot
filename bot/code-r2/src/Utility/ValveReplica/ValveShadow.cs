@@ -19,6 +19,10 @@ public readonly record struct ValveShadowObservation(
     float? DistanceToHome2D,bool NativeEnemy,bool NativeEnemyAlive,bool NativeEnemyIsPlayer,Vector3? NativeEnemyPosition,
     Vector3? OwnBase,Vector3? OwnFront)
 {
+    // The zipline usable fact (n8 spec 13: slot-9 ability; in the fountain now >= m_flCooldownEnd, else m_flDamagedTime + 3 s)
+    // for the RETREAT_ZIPLINE upgrade. Run 150: Valve chose RETREAT_ZIPLINE in 65 of 65 retreats with zipUsable true and
+    // RETREAT_WALK in 46 of 46 with it false. null = not observed.
+    public bool? ZiplineUsable{get;init;}
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
     // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
@@ -55,7 +59,7 @@ public static class ValveShadow
     public static ValveShadowResult Think(ValveDifficulty d,in ValveShadowObservation o,Func<ValveBrainFacts,ValveBrainFacts>? host=null)
     {
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
-        var retreat=ValveRetreat.Decide(d,new(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D??float.NaN,false,false,false){ZiplineFactsHosted=false});
+        var retreat=ValveRetreat.Decide(d,ValveRetreat.Input(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D,o.ZiplineUsable));
         bool? attackStrict=ValveAttackGate.Test(Gate(o,npc:null,phase:false));   // training-mode test: decoded, false in matches
         bool? attackAssumed=ValveAttackGate.Test(Gate(o,npc:true,phase:false));
         var strict=new ValveBrainFacts

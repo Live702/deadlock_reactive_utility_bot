@@ -47,6 +47,7 @@ public sealed record ValveReplayFrame
     public int? LaneObjective{get;init;}
     public int? ZipAttachState{get;init;}
     public bool? PendingAbility{get;init;}
+    public bool? ZipUsable{get;init;}
     // Hosting inputs (optional): the snapshot's structures [team, role, alive, x, y, z] and heroes [handle, team, alive, x, y, z].
     public List<object[]>? Structures{get;init;}
     public List<object[]>? Heroes{get;init;}
@@ -111,7 +112,7 @@ public static class ValveReplay
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain??host?.InFountain(f.Team,pawnV),riding,f.HoldingIdol,
                 host is not null?ValveReplayHost.HomeDistance(f.Team,pawnV)??f.DistanceToHome2D:f.DistanceToHome2D,
                 f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
-                {Units=Units(f)};
+                {Units=Units(f),ZiplineUsable=f.ZipUsable};
             ValveRandom? rng=null;
             if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
             var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
