@@ -79,30 +79,37 @@ public sealed class ValveEnemyChooser
     public static bool Retained(double now,double lastSensed)=>now-lastSensed<=ValveBrainData.SeenGracePeriod;
 }
 
-// D2 (n2 17:33 defect list; n7): the replica's OWN enemy pick, wired into the comparison instead of a null with a stale reason.
-// REFERENCE 8.1 (n8 14:04): candidates come from senses memory; every live candidate's priority is 0 on 6882 (the dead
-// last-hit gate), so the order is priority descending (all 0, INT_MIN at exactly zero range) then distance^2 ascending; take
-// the first candidate in LOS within the weapon range R = 0.5 x (VData +0x58 + +0x5c), else the top one.
-// INTERPRETED inputs (each a host parameter): the sensed set = live, non-dormant enemy units within SightRange (players and
-// NPCs 1600 u, n8 14:47) of the eye; LOS-within-range is host-supplied (null = unknown -> false, so the top = nearest).
-public readonly record struct ValveEnemyPick(uint? Handle,string Reason,int Candidates);
+// D2 (n2 17:33 defect list; n7): the replica's OWN enemy pick, wired into the comparison.
+// REFERENCE 8.1 (n8 14:04): candidates come from senses memory; every live candidate's priority is 0 on 6882, so the order
+// is priority descending then distance^2 ascending; take the first candidate in LOS within the weapon range, else the top.
+// STRICT (n2 17:41): LOS-within-range is an input. An UNKNOWN LOS is never defaulted: walking the sorted list, an Unknown
+// before the first known-true candidate makes the pick UNDECIDABLE -> Handle null, BaselineNotEstablished. Only when every
+// candidate is known false does the top win. The sensed set = live, non-dormant enemy units within SightRange (players and
+// NPCs 1600 u, n8 14:47) of the eye (INTERPRETED until the senses-memory admission is decoded).
+public readonly record struct ValveEnemyPick(uint? Handle,string Reason,int Candidates,bool BaselineEstablished=true);
 public static class ValveEnemyPicker
 {
     public const float SightRange=1600;
+    public const string NotEstablished="BaselineNotEstablished:LosUnknown";
     public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveUnitFact> units,ValveDifficulty d,Func<uint,bool?>? losWithinRange=null,float sightRange=SightRange)
     {
-        var list=new List<ValveCandidate>();
+        var list=new List<(ValveCandidate C,bool? Los)>();
         foreach(var u in units)
         {
             if(u.Team==ourTeam||u.Team is not(2 or 3)||!ValveUnits.Alive(u)||u.Dormant)continue;
             float d2=Vector3.DistanceSquared(u.Position,eye);if(d2>sightRange*sightRange)continue;
             bool hero=u.Kind==ValveUnitKind.Hero;
             var s=ValvePriority.Score(new(true,hero,hero,false,u.Health,d2,hero?ValveTargetClass.Player:ValveTargetClass.Trooper,false,false,false,false,false,false,false,null,false,false,false),d);
-            list.Add(new(u.Handle,d2,s is{} v?ValvePriority.Truncated(v):0,losWithinRange?.Invoke(u.Handle)==true));
+            bool? los=losWithinRange?.Invoke(u.Handle);
+            list.Add((new(u.Handle,d2,s is{} v?ValvePriority.Truncated(v):0,los==true),los));
         }
         if(list.Count==0)return new(null,"NoSensedEnemy",0);
-        var best=ValveEnemyChooser.Best(list);
-        bool anyLos=losWithinRange is not null;
-        return new(best,anyLos?"NearestFirst":"NearestFirst;LosUnknown",list.Count);
+        var sorted=list.OrderByDescending(x=>x.C.Priority).ThenBy(x=>x.C.DistanceSquared).ToList();
+        foreach(var x in sorted)
+        {
+            if(x.Los==true)return new(x.C.Handle,"NearestFirst:InLos",list.Count);
+            if(x.Los is null)return new(null,NotEstablished,list.Count,false);   // could have been in LOS: undecidable
+        }
+        return new(sorted[0].C.Handle,"NearestFirst:NoneInLos",list.Count);
     }
 }
