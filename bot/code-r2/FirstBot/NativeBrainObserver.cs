@@ -87,6 +87,66 @@ public sealed class NativeBrainObserver : N5PluginBase
     // n6 (n2 16:52): in EXACT mode the live HOST also uses Valve's own base points (GameRules +0x100 / +0x104 entity, n4's
     // NativeFieldReader.ValveBase) for the DEFEND_BASE census and the Director front, not only the attack leash. A team whose
     // read fails keeps the host's Patron (the error is in exactInputs.errors). FAIR mode passes none (unchanged).
+    static float[]? A(System.Numerics.Vector3? v)=>v is{} x?new[]{x.X,x.Y,x.Z}:null;
+    static readonly string? BuildTip=typeof(NativeBrainObserver).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute),false)
+        .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a=>a.Key=="N5BuildTip")?.Value;
+    static object Merge(object row,Dictionary<string,object?> contract)
+    {
+        var o=System.Text.Json.JsonSerializer.SerializeToNode(row)!.AsObject();
+        foreach(var kv in contract)o[kv.Key]=System.Text.Json.JsonSerializer.SerializeToNode(kv.Value);
+        return o;
+    }
+    // Every ladder input with its HONEST provenance (n9's vocabulary). API reads of the live game = native-read; our own
+    // computations = derived (from the inputs they use); our recorded lane polylines and every fallback = substitute.
+    private Dictionary<string,object?> RowContract(CCitadelPlayerPawn pawn,uint handle,int tick,int? brainLane,Bot.Utility.ValveReplica.ValveInputMode mode,
+        ValveNativeFields native,System.Numerics.Vector3? exactHome,System.Numerics.Vector3? exactBase,List<string> exactErrors,ValveShadowResult shadow,
+        Bot.Utility.ValveReplica.ValveReplayHosted? hosted,int? task,uint? enemy,CBaseEntity? e2)
+    {
+        var N=Bot.Utility.ValveReplica.ValveProvenance.NativeRead;var D=Bot.Utility.ValveReplica.ValveProvenance.Derived;var S=Bot.Utility.ValveReplica.ValveProvenance.Substitute;
+        bool exact=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact;
+        var home=exact&&exactHome is not null?(exactHome,N,null as string):(HomeFor0(pawn.TeamNum),S,exact?"GameRules home read failed: "+string.Join(";",exactErrors):"FAIR mode: spawn centroid");
+        var bse=exact&&exactBase is not null?(exactBase,N,null as string):(OwnPatron(pawn.TeamNum),S,exact?"GameRules base read failed: "+string.Join(";",exactErrors):"FAIR mode: own Patron");
+        var mods=pawn.ModifierProp;
+        var inputs=new List<Bot.Utility.ValveReplica.ValveInputRecord>
+        {
+            new("alive",pawn.IsAlive,N),new("health",pawn.Health,N),new("maxHealth",pawn.GetMaxHealth(),N),new("gameState",(int)GameRules.GameState,N),
+            new("difficulty",pawn.BotDifficulty?.ToString(),N),new("position",A(pawn.Position),N),
+            new("inFountain",mods?.HasModifierState(EModifierState.InFountain),N),new("usingZipline",mods?.HasModifierState(EModifierState.UsingZipline),N),
+            new("holdingIdol",mods?.HasModifierState(EModifierState.HoldingIdol),N),
+            new("enemy",enemy,N),new("enemyAlive",e2 is{IsValid:true,IsAlive:true},N),new("enemyIsPlayer",e2!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e2.EntityHandle)!=null,N),
+            new("enemyPosition",A(e2?.Position),N),
+            native.PendingAbility is not null&&native.Skipped is null
+                ?new("pendingAbility",native.PendingAbility,N,null,"brain +0x1890")
+                :new("pendingAbility",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            new("home",A(home.Item1),home.Item2,null,home.Item3),new("base",A(bse.Item1),bse.Item2,null,bse.Item3),
+            new("homeDistance2D",Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,home.Item1),D,["home","position"]),
+            new("lane",brainLane??(pawn.Controller is{} c?(int)c.AssignedLane:null),N,null,brainLane is not null?"brain lane":"controller AssignedLane"),
+            new("gameClock",GameRules.GameClock,N),
+            new("structureEntities",_hostStructures.Count,N,null,"WorldSnapshot categories via the API"),
+            new("structures",_hostStructures.Count,D,["structureEntities"],"role = our NativeTargetFacts classifier"),
+            new("heroes",_hostHeroes.Count,N),new("troopers",_troopers.Count,N),
+            new("laneNodes",LaneGeometryCatalog.Current.Count,S,null,"lane-selected.json centerlines; Valve's lane node table (0xc3f1a0) is not read"),
+            new("ownFront",A(hosted?.OwnFront),D,["structures","base","gameClock","laneNodes"]),
+            new("enemyFront",A(hosted?.EnemyFront),D,["structures","base","gameClock","laneNodes"]),
+            new("defendBase",hosted?.DefendBase,D,["heroes","troopers","base"]),
+            new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base"]),
+            new("flagF",hosted?.FlagF,D,["enemyFront","heroes"]),new("defendLane",hosted?.DefendLane,D,["flagF","heroes"]),
+        };
+        var picked=shadow.Strict.Schedule;
+        float[]? goal=picked switch
+        {
+            Bot.Utility.ValveReplica.ValveSchedule.BotPushLane or Bot.Utility.ValveReplica.ValveSchedule.BotDefendObjective=>A(hosted?.Stand),
+            Bot.Utility.ValveReplica.ValveSchedule.BotRetreatWalk or Bot.Utility.ValveReplica.ValveSchedule.BotRetreatZipline=>A(home.Item1),
+            _=>null,
+        };
+        return Bot.Utility.ValveReplica.ValveRowContract.Write(new()
+        {
+            ReplicaCommit=BuildTip,ReplicaGameBuild=NativeFieldReader.ServerVersion,Mode=mode,ReplicaUnknown=shadow.Strict.UnknownSkipped,Inputs=inputs,
+            ReplicaTask=Bot.Utility.ValveReplica.ValveRowContract.FirstTask(picked),ReplicaGoal=goal,ReplicaEnemy=shadow.ReplicaEnemy,
+            NativeTask=task,NativeEnemy=enemy,NativeGoalSlot=A(native.TargetSlot),
+        });
+    }
+    private System.Numerics.Vector3? HomeFor0(int team)=>Home(team);
     private static IReadOnlyDictionary<int,System.Numerics.Vector3>? ExactBasePoints(Bot.Utility.ValveReplica.ValveInputMode mode,List<string> errors)
     {
         if(mode!=Bot.Utility.ValveReplica.ValveInputMode.Exact)return null;
@@ -228,7 +288,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
         var p=pawn.Position;var zx=NativeObserveExtras.ZipFacts(pawn);
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
+        object row=new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
             team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane,alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
@@ -252,13 +312,13 @@ public sealed class NativeBrainObserver : N5PluginBase
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
             replicaFacts=reselect?shadow?.StrictFacts:null,
-            replicaHostInputs=reselect&&shadow is not null?new{lane=pawn.Controller is{} hc?(int)hc.AssignedLane:(int?)null,brainLane=NativeBotLane.Read(pawn),gameClock=GameRules.GameClock,
-                structures=_hostStructures.Count,heroes=_hostHeroes.Count,troopers=_troopers.Count,homeDistance2D=HomeDistance2D(pawn),
-                hostedOwnFront=hosted?.OwnFront is{} hf?new[]{hf.X,hf.Y,hf.Z}:null,hostedEnemyFront=hosted?.EnemyFront is{} ef?new[]{ef.X,ef.Y,ef.Z}:null}:null,
             // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.
             zipAttachState=zx.AttachState,zipDamagedTime=zx.DamagedTime,zipCooldownEnd=zx.CooldownEnd,zipUsable=zx.Usable,
             inFountain=zx.InFountain,usingZipline=zx.UsingZipline,holdingIdol=zx.HoldingIdol,
             observeOnly=true,policyInput=false,commands=0,
-            scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."});
+            scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."};
+        // TIP16 ROW CONTRACT (n2 16:56 / 17:06): on re-selection rows the ONE writer adds n9's required fields + provenance.
+        if(reselect&&shadow is{} cs)row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null));
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",row);
     }
 }

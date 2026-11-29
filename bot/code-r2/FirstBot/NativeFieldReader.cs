@@ -7,6 +7,7 @@ using Bot.Utility.ValveReplica;
 internal static class NativeFieldReader
 {
     private static readonly int? Version=ReadVersion();
+    internal static int? ServerVersion=>Version;   // the game build the decode is guarded to (row contract: replicaGameBuild)
     internal static readonly string? Refusal=ValveVersionGuard.Refusal(Version);
     private static int? ReadVersion()
     {
