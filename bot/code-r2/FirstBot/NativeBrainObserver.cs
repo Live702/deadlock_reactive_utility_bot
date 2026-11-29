@@ -133,8 +133,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             var list=new List<Bot.Utility.ValveReplica.ValveZipNode>();
             foreach(var n in GameEntities.OfType<Schema.CCitadelZipLineNode>())
-            {var e=n.Entity;if(e is not{IsValid:true})continue;var b=NativeFieldReader.EntityByte(e,ValveNativeOffsets.ZipNodeDisabledForPlayers);
-             list.Add(new(e.EntityHandle,e.TeamNum,n.m_iPrimaryLane,e.Position){DisabledForPlayers=b is{} v?v!=0:null});}
+            {var e=n.Entity;if(e is not{IsValid:true})continue;   // n8 19:34: the gate's node byte IS the schema field m_bDisableZippingToByPlayers
+             list.Add(new(e.EntityHandle,e.TeamNum,n.m_iPrimaryLane,e.Position){DisabledForPlayers=n.m_bDisableZippingToByPlayers});}
             _zipNodesAt=GlobalVars.CurTime;return _zipNodes=list.Count==0?null:list;
         }
         catch{_zipNodesAt=GlobalVars.CurTime;return _zipNodes=null;}   // registry unread -> Unknown (not "no node")
@@ -358,14 +358,14 @@ public sealed class NativeBrainObserver : N5PluginBase
     // READ ORDER (n2 19:04 / 19:06; ValveInputClasses): class B / C inputs come from the PREVIOUS frame (post-think t-1 =
     // the state this tick's think started from), class A from the current one. One buffer per bot.
     private sealed record CFrame(int Tick,bool Alive,float Health,float MaxHealth,System.Numerics.Vector3 Position,int? GameState,
-        bool? InFountain,bool? UsingZipline,bool? HoldingIdol,bool? ZipUsable,ValveNativeFields Native);
+        bool? InFountain,bool? UsingZipline,bool? HoldingIdol,bool? ZipUsable,ValveNativeFields Native,bool? InFriendlyBase=null);
     private readonly Dictionary<uint,CFrame> _cPrev=new();
     private (int Tick,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero> Heroes,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> Troopers)? _listsPrev,_listsCur;
     private static CFrame CaptureC(CCitadelPlayerPawn pawn,int tick,bool alive)
         =>new(tick,alive,alive?pawn.Health:0,pawn.GetMaxHealth(),pawn.Position,NativeGameState(),NativeObserveExtras.ModState(pawn,EModifierState.InFountain),
             NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
-            NativeObserveExtras.ZipFacts(pawn).Usable,NativeFieldReader.Read(pawn));
-    static object CView(CFrame c)=>new{c.Tick,c.Alive,c.Health,c.MaxHealth,position=new[]{c.Position.X,c.Position.Y,c.Position.Z},c.GameState,c.InFountain,c.UsingZipline,c.HoldingIdol,c.ZipUsable,
+            NativeObserveExtras.ZipFacts(pawn).Usable,NativeFieldReader.Read(pawn),NativeObserveExtras.ModState(pawn,(EModifierState)54));   // InFriendlyBase 54 (rule 12)
+    static object CView(CFrame c)=>new{c.Tick,c.Alive,c.Health,c.MaxHealth,position=new[]{c.Position.X,c.Position.Y,c.Position.Z},c.GameState,c.InFountain,c.UsingZipline,c.HoldingIdol,c.ZipUsable,c.InFriendlyBase,
         pendingAbility=c.Native.PendingAbility,reevaluate=c.Native.Reevaluate,takeover=c.Native.TakeoverByte};
     // FRAME-ORDER PROBE (n2 19:14, criterion pre-registered BEFORE data): GameRules::Think (run from CGameRulesGameSystem
     // FrameUpdatePostEntityThink, which also runs Director::Think) writes m_eGameState and its start time. On the FIRST frame
@@ -496,7 +496,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 cu.InFountain,cu.UsingZipline,cu.HoldingIdol,
                 homeDistUsed,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
+                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),InFriendlyBase=cu.InFriendlyBase,ZipFromBaseNodeFound=zf.NodeFound,ZipFromBaseEnemyClear=Bot.Utility.ValveReplica.ValveZipFromBase.EnemyClear(e is{IsValid:true},e is{IsValid:true,IsAlive:true},e?.Position,cu.Position),
+                    ZipFromBaseProjects=zfind.Node is{} zbn?NavProjection.Projects(new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z),pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance):null,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))

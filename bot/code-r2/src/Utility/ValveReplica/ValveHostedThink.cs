@@ -34,6 +34,7 @@ public static class ValveHostedThink
             LaneGoal=hv.Value.LaneGoal??f.LaneGoal,DefendBase=hv.Value.DefendBase??f.DefendBase,Attack=false,
             LaneMode=xin.LaneObjective??(hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):f.LaneMode),   // Valve's logged objective first
             PendingAbility=xin.PendingAbility??f.PendingAbility,
+            ZiplineFromBase=ValveZipFromBase.Decide(obs.InFriendlyBase,hv.Value.FlagF,obs.ZipFromBaseEnemyClear,obs.ZipFromBaseNodeFound,obs.ZipFromBaseProjects)??f.ZiplineFromBase,   // rule 12 with F
             Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,ValveRetreat.Input(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D,obs.ZiplineUsable,obs.ZiplineNodeFound,obs.ZiplineReachable)):f.Retreat,
         });
     }

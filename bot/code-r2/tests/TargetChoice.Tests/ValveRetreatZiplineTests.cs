@@ -101,7 +101,7 @@ public class ValveZipLaneGateTests
  [Fact] public void TheObserverReadsTheThreeGateInputs()
  {
   var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
-  foreach(var f in new[]{"ValveZiplineFinder.FindGated(","CV(\"citadel_active_lane\")","NativeObserveExtras.ModState(pawn,(EModifierState)108)","NativeFieldReader.EntityByte(e,ValveNativeOffsets.ZipNodeDisabledForPlayers)"})Assert.Contains(f,o);
+  foreach(var f in new[]{"ValveZiplineFinder.FindGated(","CV(\"citadel_active_lane\")","NativeObserveExtras.ModState(pawn,(EModifierState)108)","DisabledForPlayers=n.m_bDisableZippingToByPlayers"})Assert.Contains(f,o);
   Assert.Equal(0x946,ValveNativeOffsets.ZipNodeDisabledForPlayers);
  }
 }
