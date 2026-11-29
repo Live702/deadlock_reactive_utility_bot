@@ -49,8 +49,9 @@ internal static class NativeFieldReader
             if(z is{IsValid:true}&&z.Schema is Schema.CCitadel_Ability_ZipLine zip){damaged=GlobalVars.CurTime-zip.m_flDamagedTime.Elapsed;attach=(int)zip.m_eAttachState;}
             else errors.Add("NoZiplineAbility");
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
-        return new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors};
+        // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
+        return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING
