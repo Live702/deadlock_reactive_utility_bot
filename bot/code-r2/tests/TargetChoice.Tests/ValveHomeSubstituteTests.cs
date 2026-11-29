@@ -30,7 +30,7 @@ public class ValveHomeSubstituteTests
   Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Retreat.home")&&t.Note.StartsWith("SUBSTITUTE"));
   Assert.Contains(ValveFairInfo.Tags,t=>t.Input.StartsWith("Base point")&&t.Note.StartsWith("SUBSTITUTE"));
   var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs")),@"//[^\n]*","");
-  Assert.Contains("HomeDistance2D(pawn)",src);Assert.Contains("NativeCandidateInventory.Patron",src);
+  Assert.Contains("DistanceToHome2D(cu.Position,Home(pawn.TeamNum))",src); /* read order: the class-C position of t-1 */Assert.Contains("NativeCandidateInventory.Patron",src);
   Assert.DoesNotContain("GameRules.Pointer",src);   // the only GameRules read is NativeFieldReader's EXACT path (flag-gated)
   Assert.Contains("SUBSTITUTE",File.ReadAllText(Path.Combine(Root(),"docs","valve-replica","pure-module.md")));
  }

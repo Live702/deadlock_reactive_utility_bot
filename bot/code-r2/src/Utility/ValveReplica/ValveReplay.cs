@@ -73,6 +73,8 @@ public sealed record ValveReplayRow
     public bool Replay{get;init;}=true; public bool ObserveOnly{get;init;}=true; public int Commands{get;init;}
     public string? Source{get;init;}
 }
+// READ ORDER (n2 19:04): for an instant at row t, class B / C inputs (ValveInputClasses) belong to the actor's row at t-1 and
+// class A to row t; frames built from single rows mix them. The live shadow already applies the split (readOrder field).
 public static class ValveReplay
 {
     // Native schedules that are not Valve's own choice in our logs: FORCED_GO is OUR forcing (leash / run plans), so the

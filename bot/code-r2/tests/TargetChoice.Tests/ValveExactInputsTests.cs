@@ -25,7 +25,7 @@ public class ValveExactInputsTests
   var src=Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs")),@"//[^\n]*","");
   Assert.Contains("inputMode=Bot.Utility.ValveReplica.ValveInputSelect.Tag(mode)",src);
   Assert.Contains("InputMode=mode",src);
-  Assert.Contains("ValveInputSelect.Pick(mode,exactBase,",src);Assert.Contains("ExactOr(HomeDistance2D(pawn),exactHomeDistance)",src);
+  Assert.Contains("ValveInputSelect.Pick(mode,exactBase,",src);Assert.Contains("ExactOr(Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,Home(pawn.TeamNum)),",src); /* read order: class C position from t-1 */
   var reader=Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeFieldReader.cs")),@"//[^\n]*","");
   Assert.Contains("GameRules.Pointer",reader);Assert.DoesNotContain("Marshal.Write",reader);
  }

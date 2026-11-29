@@ -171,8 +171,8 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     static bool? NavProjects(System.Numerics.Vector3 p,CCitadelPlayerPawn pawn)=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
     // The decoded lane gate (n8 18:47): citadel_active_lane (ConVar.Find), node +0x946, and the pawn's ZiplineIntro (108, OR-mask read).
-    private Bot.Utility.ValveReplica.ValveZipFinding ZipFinding(CCitadelPlayerPawn pawn,ValveNativeFields n)
-        =>Bot.Utility.ValveReplica.ValveZiplineFinder.FindGated(ZipNodes(),pawn.Position,pawn.TeamNum,n.Skipped is null?n.WorkingLane:null,
+    private Bot.Utility.ValveReplica.ValveZipFinding ZipFinding(CCitadelPlayerPawn pawn,ValveNativeFields n,System.Numerics.Vector3? at=null)
+        =>Bot.Utility.ValveReplica.ValveZiplineFinder.FindGated(ZipNodes(),at??pawn.Position,pawn.TeamNum,n.Skipped is null?n.WorkingLane:null,
             CV("citadel_active_lane"),NativeObserveExtras.ModState(pawn,(EModifierState)108),p=>NavProjects(p,pawn));
     // RULE 11 diagnostic (n2 18:30; n9 discriminator): Deadworks' HasModifierState(UsingZipline = 89) was FALSE on every
     // native ZIPLINING row of 150 / 152 (attach state 3). The enum maps correctly (89). Deadworks reads m_bvEnabledStateMask;
@@ -335,11 +335,13 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
         int tick=GlobalVars.TickCount;
+        _listsPrev=_listsCur;   // READ ORDER (n2 19:06): class-C census lists from the PREVIOUS frame
         try{CrateProbe(tick);}catch{}   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
         foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
         {
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
         }
+        if(ValveReplicaFlag.Enabled){try{_listsCur=(tick,HostHeroes(tick),HostTroopers(tick));}catch{_listsCur=null;}}
     }
     // n2 19:13 (P2 / P3 test): the brain words are read EVERY frame; a "brain-words" row is written whenever any of the three
     // changes from the previous frame, carrying both frames' raw values, so the per-frame series is reconstructable exactly.
@@ -364,9 +366,10 @@ public sealed class NativeBrainObserver : N5PluginBase
         var errors=new List<string>();
         float? last=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesTimeLastSpawnCrates,errors);
         int? notified=NativeFieldReader.GameRulesByte(ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn,errors);
+        float? idleTimer=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesCheckIdleTimerTimestamp,errors);   // n8 19:24: 1 Hz restart in GameRules::Think
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="frame-probe",tick,time=GlobalVars.CurTime,
-            timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,errors=errors.Count>0?errors:null,
-            source="CCitadelGameRules +0x32c m_timeLastSpawnCrates / +0x364 m_bNotifiedClientsOfNextCrateSpawn via NativeFieldReader (the existing GameRules accessor; n8 19:18)",
+            curTime=GlobalVars.CurTime,timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,checkIdleTimerTimestamp=idleTimer,errors=errors.Count>0?errors:null,
+            source="CCitadelGameRules +0x32c m_timeLastSpawnCrates / +0x364 m_bNotifiedClientsOfNextCrateSpawn / +0x15f4 m_CheckIdleTimer.m_timestamp via NativeFieldReader (the existing GameRules accessor; n8 19:18)",
             observeOnly=true,policyInput=false,commands=0});
     }
     // The brain entity's own modifier count (n2 19:09; n8 19:08: s = the brain's BONUS_ATTACK_RANGE_PERCENT, else 1.0), through
@@ -435,6 +438,20 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         catch{} // a read failure must never affect the game
     }
+    // READ ORDER (n2 19:04 / 19:06; ValveInputClasses): class B / C inputs come from the PREVIOUS frame (post-think t-1 =
+    // the state this tick's think started from), class A from the current one. One buffer per bot.
+    private sealed record CFrame(int Tick,bool Alive,float Health,float MaxHealth,System.Numerics.Vector3 Position,int? GameState,
+        bool? InFountain,bool? UsingZipline,bool? HoldingIdol,bool? ZipUsable,ValveNativeFields Native,
+        bool? InFriendlyBase=null,bool? ZiplineIntro=null,bool? Obscured=null);   // n4 tip19c: rule 12 / D2 modifier states are class C too
+    private readonly Dictionary<uint,CFrame> _cPrev=new();
+    private (int Tick,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero> Heroes,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> Troopers)? _listsPrev,_listsCur;
+    private static CFrame CaptureC(CCitadelPlayerPawn pawn,int tick,bool alive)
+        =>new(tick,alive,alive?pawn.Health:0,pawn.GetMaxHealth(),pawn.Position,NativeGameState(),NativeObserveExtras.ModState(pawn,EModifierState.InFountain),
+            NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
+            NativeObserveExtras.ZipFacts(pawn).Usable,NativeFieldReader.Read(pawn),NativeObserveExtras.ModState(pawn,EModifierState.InFriendlyBase),
+            NativeObserveExtras.ModState(pawn,(EModifierState)108),NativeObserveExtras.ModState(pawn,EModifierState.Obscured));
+    static object CView(CFrame c)=>new{c.Tick,c.Alive,c.Health,c.MaxHealth,position=new[]{c.Position.X,c.Position.Y,c.Position.Z},c.GameState,c.InFountain,c.UsingZipline,c.HoldingIdol,c.ZipUsable,
+        pendingAbility=c.Native.PendingAbility,reevaluate=c.Native.Reevaluate,takeover=c.Native.TakeoverByte};
     private sealed record PrevFrame(string? Schedule,int? Task,int? TaskStatus,bool? Reevaluate,double ScheduleStart);
     private readonly Dictionary<uint,PrevFrame> _prevFrame=new();
     // TASK_STATUS 4 = TASKSTATUS_COMPLETE (Source CAI TaskStatus_e; INTERPRETED: the enum order is the public SDK's).
@@ -510,6 +527,9 @@ public sealed class NativeBrainObserver : N5PluginBase
         NativeObserveExtras.Path(handle,life,tick,pawn,schedule,task,brainLane);   // N5_NATIVE_OBSERVE_EXTRA (default OFF; n7)
         NativeObserveExtras.CaptureLaneMarkers();   // once per map (n7 188950d, N5_NATIVE_LANE_MARKERS)
         BrainWordsFrame(handle,life,tick,pawn);   // n2 19:13: every frame, lossless (a row on every change, with t-1 beside it)
+        // READ ORDER: capture this frame's class-C state every frame (it is the NEXT tick's t-1), keep the previous one.
+        CFrame? cPrevious=null,cNow=null;
+        if(ValveReplicaFlag.Enabled){_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;}
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         var native=NativeFieldReader.Read(pawn);
@@ -529,7 +549,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         float? ExactOr(float? fair,float? exact)=>mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?exact:fair;
         // The shadow (and its host) runs only for rows that are written: every re-selection emits (it changes the key).
         // N5_VALVE_REPLICA shadow (log only): the replica's own schedule from the same observed inputs.
-        ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;
+        ValveShadowResult? shadow=null;Bot.Utility.ValveReplica.ValveReplayHosted? hosted=null;string? readOrderSource=null,readOrderLists=null;
         if(ValveReplicaFlag.Enabled)
         {
             var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
@@ -538,19 +558,25 @@ public sealed class NativeBrainObserver : N5PluginBase
             var known=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString());var difficulty=known??ValveDifficulty.Easy;
             var host=known is null?null:Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
-            var zfind=ZipFinding(pawn,native);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(NativeObserveExtras.ZipFacts(pawn).Usable,zfind);
-            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),NativeGameState(),   // rule 03 EXACT (schema m_eGameState)
-                
-                NativeObserveExtras.ModState(pawn,EModifierState.InFountain),NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
-                ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
+            // class B / C from the previous frame when it IS the previous tick; else the current frame, flagged (readOrderSource).
+            var cu=cPrevious is not null&&cPrevious.Tick==tick-1?cPrevious:cNow!;readOrderSource=ReferenceEquals(cu,cPrevious)?"t-1":"noPrevFrame:t";
+            var cn=cu.Native;
+            var homeDistUsed=ExactOr(Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,Home(pawn.TeamNum)),
+                mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,exactHome):null);
+            var zfind=ZipFinding(pawn,native,cu.Position);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(cu.ZipUsable,zfind);
+            Bot.Utility.ValveReplica.ValveShadowObservation obs=new(cu.Alive,cu.Health,cu.MaxHealth,cu.GameState,   // rule 03 EXACT (schema m_eGameState), class C
+                cu.InFountain,cu.UsingZipline,cu.HoldingIdol,
+                homeDistUsed,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=NativeObserveExtras.ModState(pawn,EModifierState.Obscured),
+                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cu.Obscured,
                  EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
-            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),   // the working lane m_pBot+0x4990 first
-                    pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
-                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
-                    ZiplineNodes=ZipNodes(),InFriendlyBase=NativeObserveExtras.ModState(pawn,EModifierState.InFriendlyBase),NavProjects=p=>NavProjects(p,pawn),
-                    ActiveLaneConVar=CV("citadel_active_lane"),ZiplineIntro=NativeObserveExtras.ModState(pawn,(EModifierState)108)};   // rule 12 on n6's ONE finder / projection   // rule 12 (n4)
+            var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
+            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
+                    host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
+                {PendingAbility=cn.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),   // objective and working lane = class A (pre-pass): current
+                 ZiplineNodes=ZipNodes(),InFriendlyBase=cu.InFriendlyBase,NavProjects=p=>NavProjects(p,pawn),
+                 ActiveLaneConVar=CV("citadel_active_lane"),ZiplineIntro=cu.ZiplineIntro};   // rule 12 (n4): modifier states class C from t-1
+            readOrderLists=lp is null?"noPrevFrame:t":"t-1";
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,obs,host,rng,hin with{CapturedStand=standNow},out hosted);
@@ -623,6 +649,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
             replicaFacts=reselect?shadow?.StrictFacts:null,
+            // READ ORDER (n2 19:06): which frame each class came from, and the class-C values USED beside the CURRENT raw ones.
+            readOrder=reselect&&shadow is not null?new{classBC=readOrderSource,lists=readOrderLists,classA="t",used=cPrevious is not null&&readOrderSource=="t-1"?CView(cPrevious):null,current=cNow is null?null:CView(cNow)}:null,
             // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.
             zipAttachState=zx.AttachState,zipDamagedTime=zx.DamagedTime,zipCooldownEnd=zx.CooldownEnd,zipUsable=zx.Usable,
             inFountain=zx.InFountain,usingZipline=zx.UsingZipline,holdingIdol=zx.HoldingIdol,
