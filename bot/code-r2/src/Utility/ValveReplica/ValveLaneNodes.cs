@@ -34,11 +34,26 @@ public readonly record struct ValvePathNode(Vector3 Position,Vector3 InTangent,V
 public static class ValveLanePathResampler
 {
     public const float MaxSpacing=150;   // citadel_trooper_lane_node_max_spacing (default)
-    public const int LengthSteps=100;    // the segment-length chord sum (n8 17:49)
+    // n8 19:48 (0x2608740): the segment length is ADAPTIVE (replaces the fixed 100-step chord sum): power-basis cubic in float32,
+    // k = 2, 4, 8 ... 128 points, stop at the first pass within 1% (relative) of the previous one; else the 128-point value.
+    public const int MaxLengthPoints=128;public const float LengthTolerance=0.01f;
     static Vector3 Bez(Vector3 a,Vector3 b,Vector3 c,Vector3 d,float t){float u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;}
     static (Vector3 A,Vector3 B,Vector3 C,Vector3 D) Seg(IReadOnlyList<ValvePathNode> n,int i)=>(n[i].Position,n[i].Position+n[i].OutTangent,n[i+1].Position+n[i+1].InTangent,n[i+1].Position);
     public static float SegmentLength(IReadOnlyList<ValvePathNode> n,int i)
-    {var s=Seg(n,i);float len=0;var prev=s.A;for(int j=1;j<=LengthSteps;j++){var q=Bez(s.A,s.B,s.C,s.D,j/(float)LengthSteps);len+=Vector3.Distance(prev,q);prev=q;}return len;}
+    {
+        var s=Seg(n,i);
+        Vector3 a=s.A,b=3*(s.B-s.A),c=3*(s.A-2*s.B+s.C),d=-s.A+3*s.B-3*s.C+s.D;
+        Vector3 Ev(float t)=>a+t*(b+t*(c+t*d));
+        float prev=0,len=0;
+        for(int k=2;k<=MaxLengthPoints;k*=2)
+        {
+            float dt=1f/(k-1);len=0;var q=Ev(0);
+            for(int j=1;j<k;j++){var r=Ev(j*dt);len+=Vector3.Distance(q,r);q=r;}
+            if(len>0&&MathF.Abs(len-prev)/len<LengthTolerance)return len;
+            prev=len;
+        }
+        return len;
+    }
     // Sample(t) in LOCAL space, t clamped to [0, 1].
     public static Vector3 Sample(IReadOnlyList<ValvePathNode> n,float[] knots,float t)
     {

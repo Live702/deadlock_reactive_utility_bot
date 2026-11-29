@@ -35,11 +35,11 @@ public sealed class ValveReplayHost
         this.exactLanes=exactLanes is null?new HashSet<int>():new HashSet<int>(exactLanes);
         lanes=lanePaths.ToDictionary(kv=>kv.Key,kv=>kv.Value[0]);   // default order only (no E): path 0 (INTERPRETED)
     }
-    public static ValveReplayHost FromExactLaneTable()
+    public static ValveReplayHost FromExactLaneTable(float fountainRadius=600)
         =>new(ValveLanePathTable.Paths.GroupBy(p=>p.Lane).ToDictionary(g=>g.Key,g=>g.OrderBy(p=>p.PathIndex).Select(p=>ValveLanePathTable.Resampled(p.Lane,p.PathIndex)).ToArray()),
             ValveLanePathTable.Provenance,
             // n1 / n4: a lane is EXACT only when every path of it is (lane 1 p1 / p3 node count open, n8): F decided on 4 / 6 only.
-            ValveLanePathTable.Paths.Select(p=>p.Lane).Distinct().Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null));
+            ValveLanePathTable.Paths.Select(p=>p.Lane).Distinct().Where(l=>ValveLanePathTable.ExactNodesInLane(l) is not null)){FountainRadius=fountainRadius};
     public static int PathNearest(IReadOnlyList<Vector3[]> paths,Vector3 e)
     {
         int best=0;float bd=float.MaxValue;
