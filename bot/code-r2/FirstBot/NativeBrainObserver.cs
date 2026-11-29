@@ -712,7 +712,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var cu=cPrevious is not null&&cPrevious.Tick==tick-1?cPrevious:cNow!;readOrderSource=ReferenceEquals(cu,cPrevious)?"t-1":"noPrevFrame:t";
             // n9 154 interim (44 / 44, P2 < P3 refuted): pendingAbility +0x1890 reproduces Valve from ROW t, so it is held as class A
             // (current frame) until n8 re-reads its writer; every other native field stays class C (t-1).
-            var cn=cu.Native with{PendingAbility=native.PendingAbility};
+            var cn=cu.Native with{PendingAbility=native.PendingAbility,Reevaluate=native.Reevaluate,LastAbilityTime=native.LastAbilityTime};   // class A, row t: +0x1890, +0x1898, +0x1880 (n9 156 regression; n2 20:04)
             var homeDistUsed=ExactOr(Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,Home(pawn.TeamNum)),
                 mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,exactHome):null);
             var zfind=ZipFinding(pawn,native,cu.Position);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(cu.ZipUsable,zfind);
