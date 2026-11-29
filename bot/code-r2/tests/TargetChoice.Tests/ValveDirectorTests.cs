@@ -23,9 +23,22 @@ public class ValveDirectorTests
  [Fact]public void RStepsByWholeMinutes()
  {Assert.Equal(0,ValveDirectorFront.R(59));Assert.Equal(1/8f,ValveDirectorFront.R(60));Assert.Equal(1/8f,ValveDirectorFront.R(119));Assert.Equal(0,ValveDirectorFront.R(-5));}
  [Fact]public void FlowAgainstDKeepsP0()
- {var r=ValveDirectorFront.Compute(new(1000,0,50),default,new(5000,0,0),240,Against);Assert.False(r.Blended);Assert.Equal(997.5f,r.Front.X,2);Assert.Equal(r.P0,r.Front);}
+ {var r=ValveDirectorFront.Compute(new(1000,0,50),default,new(5000,0,0),240,Against);Assert.False(r.Blended);Assert.Equal(997.5f,r.Front.X,2);Assert.Equal(r.P0+new Vector3(0,0,128),r.Front);}   // I-5: z + 128 (no ground trace hosted)
  [Fact]public void FlowAlongDBlends()
  {var r=ValveDirectorFront.Compute(new(1000,0,0),default,new(5000,0,0),240,Along);Assert.True(r.Blended);Assert.Equal(.5f*997.5f+.5f*5000,r.Front.X,1);}
+ [Fact]public void TheFrontIsRaised128ThenDroppedToGround_I5Corrected()
+ {
+  var r=ValveDirectorFront.Compute(new(1000,0,50),default,new(5000,0,0),240,Along,p=>new(p.X,p.Y,10));   // a ground trace to z = 10
+  Assert.Equal(10,r.Front.Z);
+  Vector3? seen=null;ValveDirectorFront.Compute(new(1000,0,50),default,new(5000,0,0),0,Along,p=>{seen=p;return p;});
+  Assert.Equal(50+128,seen!.Value.Z,3);                                                                  // the trace starts 128 u above
+ }
+ [Fact]public void SNeverPicksADistanceZeroTowerAndTiesKeepTheEarlier_N21()
+ {
+  List<ValveLaneTower> t=[new(2,1,"guardian",true,new(0,0,0)),new(2,1,"walker",true,new(0,1000,0)),new(2,1,"guardian",true,new(1000,0,0))];
+  Assert.Equal(new Vector3(0,1000,0),ValveFrontPoints.S(t,2,1,Vector3.Zero));                           // tie at 1000: the earlier
+  Assert.Null(ValveFrontPoints.S([new(2,1,"guardian",true,new(0,0,0))],2,1,Vector3.Zero));            // distance 0: never chosen
+ }
  [Fact]public void NoSUsesTheBasePoint()=>Assert.Equal(new Vector3(-100,0,0),ValveDirectorFront.Compute(null,new(-100,0,0),new(5000,0,0),0,Along).P0);
  // S and O (spec 12).
  static readonly Vector3[] Path=Enumerable.Range(0,21).Select(i=>new Vector3(0,-10000+i*1000,0)).ToArray();   // team 2's lane, own base to enemy

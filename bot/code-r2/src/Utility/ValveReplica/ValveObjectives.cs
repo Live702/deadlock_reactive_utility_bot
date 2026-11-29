@@ -71,12 +71,20 @@ public static class ValveObjectives
     }
 
     // Step 13 RETURN_IDOL (0x81e200, entry decoded): HOLDING_IDOL (state 155), then the nearest reachable return site.
+    // I-3 CORRECTED (n8 17:21, 0x81e200): walk the return-site list, skip disabled sites, keep the NEAREST to the pawn (replace
+    // only on strictly smaller distance: ties keep the earlier entry); then ONE reachability test on that site only. If it
+    // fails, no claim (no fallback to the next site). Target = the site origin with z + 32.
+    public const float ReturnSiteZOffset=32;
     public static ValveClaim ReturnIdol(bool holdingIdol,Vector3 pawn,ReadOnlySpan<(Vector3 Site,bool Reachable)> sites)
+        =>ReturnIdol(holdingIdol,pawn,sites,default);
+    public static ValveClaim ReturnIdol(bool holdingIdol,Vector3 pawn,ReadOnlySpan<(Vector3 Site,bool Reachable)> sites,ReadOnlySpan<bool> disabled)
     {
         if(!holdingIdol)return ValveClaim.No("NotHoldingIdol");
         int best=-1;float bd=float.PositiveInfinity;
-        for(int i=0;i<sites.Length;i++){if(!sites[i].Reachable)continue;float d=Vector3.Distance(sites[i].Site,pawn);if(d<bd){bd=d;best=i;}}
-        return best<0?ValveClaim.No("NoReachableReturnSite"):new(true,sites[best].Site,null,"ReturnIdol");
+        for(int i=0;i<sites.Length;i++){if(i<disabled.Length&&disabled[i])continue;float d=Vector3.Distance(sites[i].Site,pawn);if(d<bd){bd=d;best=i;}}
+        if(best<0)return ValveClaim.No("NoReturnSite");
+        if(!sites[best].Reachable)return ValveClaim.No("NearestReturnSiteUnreachable");
+        var site=sites[best].Site;return new(true,new Vector3(site.X,site.Y,site.Z+ReturnSiteZOffset),null,"ReturnIdol");
     }
 
     // Step 14 TAKEOVER_SUPPORT_ALLY: only for a bot that took over a human's hero. Ours never are.

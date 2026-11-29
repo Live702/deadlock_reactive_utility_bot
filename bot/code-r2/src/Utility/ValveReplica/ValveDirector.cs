@@ -32,16 +32,21 @@ public static class ValveDirectorFront
     public const float C1LaningEndMinutes=8,C2PullbackUnits=5;   // C1 in MINUTES (r uses floor(live minutes), never seconds)
     // liveSeconds: seconds since the match went live (game-rules state >= 6, minus the start time); 0 before.
     public static float R(float liveSeconds)=>float.IsFinite(liveSeconds)&&liveSeconds>0?MathF.Min(MathF.Floor(liveSeconds/60)/C1LaningEndMinutes,1):0;
-    public static Result Compute(Vector3? s,Vector3 basePoint,Vector3 o,float liveSeconds,Func<Vector3,Vector3> flowAt)
-        =>ComputeWith(s,basePoint,o,R(liveSeconds),C2PullbackUnits,flowAt);
-    public static Result ComputeWith(Vector3? structure,Vector3 basePoint,Vector3 objective,float r,float c2,Func<Vector3,Vector3> flowAt)
+    // I-5 CORRECTED (n8 17:21): both branches produce (x, y, z); then z += 128 and the point is DROPPED TO GROUND (0xc66160, a
+    // trace down) before it is stored. dropToGround is the host's trace (null = not hosted: the raised point is returned).
+    public const float FrontGroundProbeRaise=128;
+    public static Result Compute(Vector3? s,Vector3 basePoint,Vector3 o,float liveSeconds,Func<Vector3,Vector3> flowAt,Func<Vector3,Vector3>? dropToGround=null)
+        =>ComputeWith(s,basePoint,o,R(liveSeconds),C2PullbackUnits,flowAt,dropToGround);
+    public static Result ComputeWith(Vector3? structure,Vector3 basePoint,Vector3 objective,float r,float c2,Func<Vector3,Vector3> flowAt,Func<Vector3,Vector3>? dropToGround=null)
     {
         var s=structure??basePoint;var dv=objective-s;
         var d=dv.LengthSquared()>0?Vector3.Normalize(dv):Vector3.Zero;
         r=Math.Clamp(r,0,1);
         var p0=s-d*c2*r;
         bool blend=Vector3.Dot(flowAt(p0),d)>0;
-        return new(blend?(1-r)*p0+r*objective:p0,p0,r,blend);   // "P0 in x and y (z kept)": P0 as is
+        var f=blend?(1-r)*p0+r*objective:p0;
+        f=new Vector3(f.X,f.Y,f.Z+FrontGroundProbeRaise);
+        return new(dropToGround is null?f:dropToGround(f),p0,r,blend);
     }
 }
 // Spec 12 S and O from structures and the team's lane path (nodes ordered from the team's own base toward the enemy).
@@ -52,7 +57,14 @@ public static class ValveFrontPoints
     public static bool LaneTower(string role)=>role is "guardian" or "walker";    // type byte 1/2 (read as tiers 1/2)
     public static float? SightRange(string role)=>role switch{"guardian"=>GuardianSightRangePlayers,"walker"=>WalkerSightRangePlayers,_=>null};
     public static ValveLaneTower? Outermost(IEnumerable<ValveLaneTower> towers,int team,int lane,Vector3 teamBase)
-        =>towers.Where(x=>x.Team==team&&x.Lane==lane&&x.Alive&&LaneTower(x.Role)).OrderByDescending(x=>Vector3.DistanceSquared(x.Position,teamBase)).Cast<ValveLaneTower?>().FirstOrDefault();
+    {
+        // N-21 DECODED (n8 17:21): walk the team's structure list in index order; keep the max 3-D distance^2, replacing only on
+        // STRICTLY greater (best starts at 0): ties keep the earlier list entry, and a structure at distance 0 is never chosen.
+        // The caller must pass the towers in Valve's structure-registration order (not exposed at runtime: INTERPRETED order).
+        ValveLaneTower? best=null;float bd=0;
+        foreach(var x in towers){if(x.Team!=team||x.Lane!=lane||!x.Alive||!LaneTower(x.Role))continue;float d=Vector3.DistanceSquared(x.Position,teamBase);if(d>bd){bd=d;best=x;}}
+        return best;
+    }
     public static Vector3? S(IEnumerable<ValveLaneTower> towers,int team,int lane,Vector3 ownBase)=>Outermost(towers,team,lane,ownBase)?.Position;
     // ownPath: our lane nodes, ordered from our base toward the enemy. The step direction "back from E toward our side" is an
     // inference (n8: node order not decoded).

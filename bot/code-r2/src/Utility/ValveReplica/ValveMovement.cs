@@ -112,9 +112,12 @@ public sealed class ReplicaStuck
     public Recovery Recover(ref ReplicaCommand cmd,double nowIn,float yaw0,ReadOnlySpan<float> probeScores,float random)
     {
         float now=(float)nowIn;
-        int best=0;float bestScore=float.NegativeInfinity;
+        // I-9 CONFIRMED (n8 17:21): score = the 400 u trace fraction; the best starts at 0 and is replaced only on STRICTLY greater
+        // (ties: the first probe); all zero -> the start angle stays and the >= 0.2 test fails (mantle). Angles normalised to
+        // [-180, 180]. The start angle is Valve's RandomFloat(0, 360) (RecoverDraw draws it).
+        int best=0;float bestScore=0;
         for(int k=0;k<ReplicaMovementConstants.ProbeCount&&k<probeScores.Length;k++)if(probeScores[k]>bestScore){bestScore=probeScores[k];best=k;}
-        float yaw=Wrap(yaw0+ReplicaMovementConstants.ProbeStepDegrees*best);
+        float yaw=Normalize180(yaw0+ReplicaMovementConstants.ProbeStepDegrees*best);
         cmd.ViewYaw=yaw;cmd.ViewPitch=0;cmd.FaceOverride=true;      // overrides aim this tick
         bool dash=bestScore>=ReplicaMovementConstants.DashScoreMin&&random>=ReplicaMovementConstants.DashRandomMin;
         if(dash)
@@ -133,7 +136,10 @@ public sealed class ReplicaStuck
         return new(dash,yaw,best,bestScore);
     }
     void Prune(float now){while(attempts.Count>0&&now-attempts.Peek()>ReplicaMovementConstants.AttemptWindowSeconds)attempts.Dequeue();}
-    static float Wrap(float d){d%=360;if(d<0)d+=360;return d;}
+    static float Normalize180(float d){d%=360;if(d>180)d-=360;else if(d<-180)d+=360;return d;}
+    // The full draw order: the start angle RandomFloat(0, 360), then (after the probes) the dash roll.
+    public Recovery RecoverDraw(ref ReplicaCommand cmd,double now,ReadOnlySpan<float> probeScores,Bot.Utility.ValveReplica.IValveRandom rng)
+    {float yaw0=rng.Float(0,360);return Recover(ref cmd,now,yaw0,probeScores,rng.Float(0,1));}
 }
 
 // n8 13:13 answers to n7 (part B.3, "Navigation use"), folded in here. How a schedule's goal reaches the path follower:

@@ -116,6 +116,13 @@ public class ReplicaMovementTests
  }
 
  // --- Recovery ---
+ [Fact]public void ProbeTiesGoToTheFirstAndAllZeroKeepsTheStartAngle_I9()
+ {
+  var s=new ReplicaStuck();var c=ReplicaCommand.Fresh;
+  Assert.Equal(1,s.Recover(ref c,1,170,[.1f,.9f,.9f,0],.9f).BestProbe);                                 // tie: the first
+  Assert.Equal(-100f,c.ViewYaw);                                                                         // 260 normalised to [-180, 180]
+  var z=ReplicaCommand.Fresh;var r=s.Recover(ref z,2,30,[0,0,0,0],.9f);Assert.Equal(0,r.BestProbe);Assert.False(r.Dash);Assert.Equal(30f,z.ViewYaw);
+ }
  [Fact]public void RecoveryTurnsToTheBestOfFourProbesAtLevelPitch()
  {
   var s=new ReplicaStuck();var c=ReplicaCommand.Fresh;

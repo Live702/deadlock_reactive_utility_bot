@@ -100,7 +100,7 @@ public class ValveNavigationUseTests
  [Fact]public void DefendBaseClaimDefaultsToTheDispatchersEngageRadius()
  {
   var c=ValveObjectives.DefendBase(default,[new ValveUnit(1,new(1000,0,0),true)],new ValveDefendResponders([new ValveAlly(9,Vector3.Zero,true)],9),new Fixed0(),new Ok());
-  Assert.Equal(1000+ValveDefendDispatcher.EngageRadius-ValveLaneData.SafeSpotTargetRadius,c.Target!.Value.X,2);   // Float()=lo: angle 0, then the SafeSpot square offset -236Assert.Equal(393.7f,ValveDefendDispatcher.EngageRadius,1);
+  Assert.Equal(1000+ValveDefendDispatcher.EngageRadius,c.Target!.Value.X,2);   // angle 0; SafeSpot: no sample beats S (equal scores), so SAssert.Equal(393.7f,ValveDefendDispatcher.EngageRadius,1);
  }
  sealed class Fixed0:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
  // B.2 order: PUSH_LANE yields only by ladder order: anything above step 18 wins.
