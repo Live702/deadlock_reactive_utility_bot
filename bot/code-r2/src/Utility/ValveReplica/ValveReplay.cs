@@ -112,7 +112,7 @@ public static class ValveReplay
             var o=new ValveShadowObservation(f.Alive,f.Health,f.MaxHealth,f.GameState,f.InFountain??host?.InFountain(f.Team,pawnV),riding,f.HoldingIdol,
                 host is not null?ValveReplayHost.HomeDistance(f.Team,pawnV)??f.DistanceToHome2D:f.DistanceToHome2D,
                 f.Enemy is not null,f.Enemy is not null&&f.EnemyAlive,f.EnemyIsPlayer,V(f.EnemyPosition),V(f.OwnBase),V(f.OwnFront))
-                {Units=Units(f),ZiplineUsable=f.ZipUsable};
+                {Units=Units(f),ZiplineUsable=f.ZipUsable,Eye=V(f.Position) is{} pe?pe+new System.Numerics.Vector3(0,0,ValveReplayEye.EyeHeight):null,Team=f.Team};
             ValveRandom? rng=null;
             if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
             var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
@@ -151,5 +151,12 @@ public static class ValveReplay
     public static string ToLogLine(ValveReplayRow r)=>"N5_NATIVE_BRAIN_OBSERVE "+JsonSerializer.Serialize(r,Json);
     public static ValveReplayFrame ParseFrame(string jsonLine)=>JsonSerializer.Deserialize<ValveReplayFrame>(jsonLine,Json)!;
     public static IReadOnlyList<ValveUnitFact> Units(ValveReplayFrame f)
-        =>f.Troopers is null?[]:f.Troopers.Where(t=>V(t.Position) is not null).Select(t=>ValveUnits.Trooper(t.Handle,t.Team,t.Lane,V(t.Position)!.Value,t.Health,t.Dormant)).ToList();
+    {
+        var u=f.Troopers is null?new List<ValveUnitFact>():f.Troopers.Where(t=>V(t.Position) is not null).Select(t=>ValveUnits.Trooper(t.Handle,t.Team,t.Lane,V(t.Position)!.Value,t.Health,t.Dormant)).ToList();
+        if(Heroes(f) is{} hs)foreach(var h in hs)if(h.Handle!=f.Actor)u.Add(ValveUnits.Hero(h.Handle,h.Team,h.Lane,h.Position,h.Alive?1:0));   // D2: heroes are candidates too
+        return u;
+    }
 }
+
+// INTERPRETED: the bot's eye = its origin + 64 u (the observe row carries the origin only; Valve measures from the eye).
+public static class ValveReplayEye{public const float EyeHeight=64;}
