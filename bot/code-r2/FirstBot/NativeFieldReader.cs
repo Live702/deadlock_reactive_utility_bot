@@ -6,21 +6,18 @@ using Bot.Utility.ValveReplica;
 // brain's own native pointer at the offsets in ValveNativeOffsets, and schema reads on the zipline ability. No writes.
 internal static class NativeFieldReader
 {
-    private static readonly int? Version=ReadVersion();
+    // Run 149 fix: steam.inf located from the process exe first (deadworks.exe, game/bin/win64), every path tried is logged.
+    internal static readonly ValveVersionGuard.Probe VersionProbe=ValveVersionGuard.Resolve(Environment.ProcessPath,AppContext.BaseDirectory,
+        SafeLocation(),File.Exists,File.ReadAllText);
+    private static readonly int? Version=VersionProbe.Version;
     internal static readonly string? Refusal=ValveVersionGuard.Refusal(Version);
-    private static int? ReadVersion()
-    {
-        try
-        {
-            var dir=new DirectoryInfo(Path.GetDirectoryName(typeof(NativeFieldReader).Assembly.Location)??AppContext.BaseDirectory);
-            for(int i=0;i<8&&dir!=null;i++,dir=dir.Parent)
-            {var f=Path.Combine(dir.FullName,"citadel","steam.inf");if(File.Exists(f))return ValveVersionGuard.ParseServerVersion(File.ReadAllText(f));}
-        }catch{}
-        return null;
-    }
+    private static bool _probeLogged;
+    private static string? SafeLocation(){try{return typeof(NativeFieldReader).Assembly.Location;}catch{return null;}}
     internal static ValveNativeFields Read(CCitadelPlayerPawn pawn)
     {
-        if(Refusal is not null)return new(){ServerVersion=Version,Skipped=Refusal};
+        if(!_probeLogged){_probeLogged=true;EvidenceJournalWorker.EnqueueDiagnostic("N5_VERSION_PROBE",new{version=Version,refusal=Refusal,path=VersionProbe.Path,tried=VersionProbe.Tried,
+            allowed=ValveNativeOffsets.AllowedServerVersions,scope="steam.inf lookup for the native-field version guard; no default version"});}
+        if(Refusal is not null)return new(){ServerVersion=Version,Skipped=Refusal+"; tried: "+string.Join(" | ",VersionProbe.Tried)};
         var errors=new List<string>();
         System.Numerics.Vector3? target=null;int? pending=null;bool? reeval=null;float? lastAbility=null;ulong? held=null,pressed=null;
         try

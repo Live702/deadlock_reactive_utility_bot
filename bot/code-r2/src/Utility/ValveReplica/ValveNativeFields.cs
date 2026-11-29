@@ -48,5 +48,32 @@ public static class ValveVersionGuard
         {var l=raw.Trim();if(l.StartsWith("ServerVersion=",StringComparison.OrdinalIgnoreCase)&&int.TryParse(l["ServerVersion=".Length..].Trim(),out int v))return v;}
         return null;
     }
+    // Locating game/citadel/steam.inf on the DEPLOYED layout (run 149: the old walk-up from Assembly.Location found
+    // nothing). Anchors, in order, each tried and LOGGED (no default version, no fallback):
+    //  1. the process exe directory (deadworks.exe in game/bin/win64): ../../citadel/steam.inf;
+    //  2. AppContext.BaseDirectory, walking up to 8 levels for citadel/steam.inf;
+    //  3. the plugin assembly directory (only if non-empty), walking up likewise.
+    public sealed record Probe(int? Version,string? Path,IReadOnlyList<string> Tried);
+    public static Probe Resolve(string? processPath,string? baseDirectory,string? assemblyLocation,Func<string,bool> exists,Func<string,string> read)
+    {
+        var tried=new List<string>();
+        int? Try(string candidate)
+        {
+            string full;try{full=System.IO.Path.GetFullPath(candidate);}catch(Exception e){tried.Add(candidate+" ("+e.GetType().Name+")");return null;}
+            if(!exists(full)){tried.Add(full+" (absent)");return null;}
+            try{var v=ParseServerVersion(read(full));tried.Add(full+(v is null?" (no ServerVersion)":" (ok)"));return v;}
+            catch(Exception e){tried.Add(full+" ("+e.GetType().Name+")");return null;}
+        }
+        string? Dir(string? p){try{return string.IsNullOrEmpty(p)?null:System.IO.Path.GetDirectoryName(p);}catch{return null;}}
+        if(Dir(processPath) is{} exe){var c=System.IO.Path.Combine(exe,"..","..","citadel","steam.inf");if(Try(c) is{} v)return new(v,System.IO.Path.GetFullPath(c),tried);}
+        foreach(var start in new[]{string.IsNullOrEmpty(baseDirectory)?null:baseDirectory,Dir(assemblyLocation)})
+        {
+            if(start is null)continue;
+            string? d=start;
+            for(int i=0;i<8&&!string.IsNullOrEmpty(d);i++,d=Dir(d.TrimEnd('/','\\')))
+            {var c=System.IO.Path.Combine(d,"citadel","steam.inf");if(Try(c) is{} v)return new(v,System.IO.Path.GetFullPath(c),tried);}
+        }
+        return new(null,null,tried);
+    }
     public static string? Refusal(int? version)=>version is null?"ServerVersionUnknown":ValveNativeOffsets.AllowedServerVersions.Contains(version.Value)?null:$"ServerVersion{version}NotAllowed";
 }
