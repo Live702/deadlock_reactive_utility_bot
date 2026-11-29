@@ -50,6 +50,26 @@ public readonly record struct ValveSchedulerStep(ValveSchedule Schedule,int Task
     public string? Cause{get;init;}
 }
 
+// I-10 (n8 18:53): PUSH_LANE's task semantics. GET_PATH_TO_LOCATION (tolerance 100): success with NO path when the pawn is
+// already within 100 u (3-D, decoded at task start, 0x809110); otherwise it completes when the path is BUILT (a host fact)
+// and fails when the build fails. WAIT_FOR_MOVEMENT: completes on arrival within 100 u (3-D; the navigator's per-tick test is
+// n8's I-10, read as the same tolerance). Unknown inputs keep the task Running (never a guessed completion).
+public readonly record struct ValveTaskInputs(System.Numerics.Vector3? Goal,System.Numerics.Vector3 Pawn,bool? PathBuilt);
+public static class ValveTaskSemantics
+{
+    public const float PushLaneTolerance=100f;
+    public static ValveTaskStatus? Status(ValveSchedule s,ValveTask t,in ValveTaskInputs x)
+    {
+        if(s!=ValveSchedule.BotPushLane||x.Goal is not{} g)return null;          // not covered here: the host's status stands
+        bool within=System.Numerics.Vector3.Distance(x.Pawn,g)<PushLaneTolerance;
+        return t switch
+        {
+            ValveTask.BotGetPathToLocation=>within?ValveTaskStatus.Complete:x.PathBuilt switch{true=>ValveTaskStatus.Complete,false=>ValveTaskStatus.Failed,_=>ValveTaskStatus.Running},
+            ValveTask.WaitForMovement=>within?ValveTaskStatus.Complete:ValveTaskStatus.Running,
+            _=>null,
+        };
+    }
+}
 public sealed class ValveScheduler
 {
     readonly ValveScheduleLadder ladder;readonly IReadOnlyDictionary<ValveSchedule,ValveCondition> interrupts;
@@ -70,8 +90,10 @@ public sealed class ValveScheduler
     public string LastCause{get;private set;}="";
 
     // One tick: apply the current task's status and the live conditions, then re-select if the schedule ended.
-    public ValveSchedulerStep Tick(double now,ValveTaskStatus status,ValveCondition conditions,ValveBrainFacts facts)
+    public ValveSchedulerStep Tick(double now,ValveTaskStatus status,ValveCondition conditions,ValveBrainFacts facts,ValveTaskInputs? task=null)
     {
+        // I-10: PUSH_LANE's decoded task semantics replace the host's status when the task inputs are given.
+        if(task is{} ti&&CurrentTask is{} ct&&ValveTaskSemantics.Status(Current,ct,ti) is{} decoded)status=decoded;
         var previous=Current;var ended=ValveScheduleEnd.None;string cause="";
         // The decoded TASK_WAIT of SCHED_BOT_IDLE: its status comes from its own 2.0 s timer, not from the host.
         if(Current==ValveSchedule.BotIdle&&CurrentTask==ValveTask.Wait)status=now-TaskStartedAt>=IdleWaitSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
