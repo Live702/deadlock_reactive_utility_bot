@@ -154,6 +154,8 @@ public class ReadOrderClassTests
   Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.B,Bot.Utility.ValveReplica.ValveInputClasses.Of("retreat latch"));
   Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.C,Bot.Utility.ValveReplica.ValveInputClasses.Of("health"));
   Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.A,Bot.Utility.ValveReplica.ValveInputClasses.Of("pendingAbility"));   // n9 154: row t
+  Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.A,Bot.Utility.ValveReplica.ValveInputClasses.Of("reevaluate"));       // n9 156 / n2 20:04
+  Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.A,Bot.Utility.ValveReplica.ValveInputClasses.Of("lastAbilityTime"));
   Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.D,Bot.Utility.ValveReplica.ValveInputClasses.Of("home / base points"));
  }
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
