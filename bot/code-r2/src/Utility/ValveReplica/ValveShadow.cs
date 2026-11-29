@@ -30,6 +30,8 @@ public readonly record struct ValveShadowObservation(
     public bool? BotObscured{get;init;}
     // The CAPTURED enemy memory (brain +0xd40, n2 17:59), resolved by the host. null = not captured (never reconstructed).
     public IReadOnlyList<ValveMemoryEntry>? EnemyMemory{get;init;}
+    // The final pick's LOS-within-R per candidate (DERIVED trace once n8 decodes its parameters). null = Unknown -> BNE.
+    public Func<uint,bool?>? PickLos{get;init;}
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
     // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
@@ -107,7 +109,7 @@ public static class ValveShadow
         if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
         var L=ValveScheduleLadder.Decoded();
         // D2: the replica's own pick (nearest-first, n8 14:04), from the hosted units and the eye. The ATTACK row is dead on 6882.
-        var pick=o.Eye is{} eye&&o.Team is{} team?ValveEnemyPicker.Choose(eye,team,o.EnemyMemory,d,o.BotObscured):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":"TeamNotHosted",0,false);
+        var pick=o.Eye is{} eye&&o.Team is{} team?ValveEnemyPicker.Choose(eye,team,o.EnemyMemory,d,o.BotObscured,o.PickLos):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":"TeamNotHosted",0,false);
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
             pick.Handle,pick.Reason)
             {StrictFacts=strict,AssumedFacts=assumed};

@@ -88,8 +88,10 @@ public sealed class ValveEnemyChooser
 //  5 InvisibleToEnemy; 6 Invulnerable unless NpcTargetableWhileInvulnerable; 7 IgnoredByNpcTargeting; 8 IsAsleep unless the
 //  brain virtual +0x1050 says otherwise (not decoded: IsAsleep -> Unknown); 9 Obscured unless the bot is Obscured too
 //  (skipped for team byte 4).
-// Then priority descending (all 0 on 6882), distance^2 ascending: the first valid entry. STRICT: no captured memory, an entry
-// that cannot be resolved (no position), or an Unknown gate ranked before the first valid one -> BaselineNotEstablished.
+// Then priority descending (all 0 on 6882), distance^2 ascending; the FINAL pick (n8 18:02 correction: virtual +0x1030) takes
+// the first valid entry with LOS within R (R = brain +0x1710 plus a trace), else the top valid one. LOS is an input: Unknown
+// (until the trace parameters are decoded and re-run as a DERIVED trace) -> BaselineNotEstablished, never dropped.
+// STRICT: no captured memory, an unresolved entry, an Unknown gate or an Unknown LOS ahead of the decision -> BNE.
 public readonly record struct ValveMemoryEntry(uint Handle,int Team,Vector3? Position,bool Alive,bool Dormant,ValveUnitKind? Kind,ValveCandidateStates? States)
 {
     public bool LaneStructure{get;init;}          // type byte +0x2f1 in {1, 2} (Guardian / Walker)
@@ -113,7 +115,8 @@ public static class ValveEnemyPicker
         if(s.IsAsleep)return null;                                                                    // gate 8
         return true;
     }
-    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveMemoryEntry>? memory,ValveDifficulty d,bool? botObscured=null)
+    public const string LosUnknown="BaselineNotEstablished:PickLosUnknown";
+    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveMemoryEntry>? memory,ValveDifficulty d,bool? botObscured=null,Func<uint,bool?>? losWithinRange=null)
     {
         if(memory is null)return new(null,NoMemory,0,false);
         if(memory.Count==0)return new(null,"EmptyMemory",0);
@@ -124,12 +127,30 @@ public static class ValveEnemyPicker
             var s=ValvePriority.Score(new(true,hero,hero,false,1,d2,hero?ValveTargetClass.Player:ValveTargetClass.Trooper,false,false,false,false,false,false,false,null,false,false,false),d);
             return (E:e,D2:d2,P:s is{} v?ValvePriority.Truncated(v):0);
         }).OrderByDescending(x=>x.P).ThenBy(x=>x.D2);
+        uint? top=null;
         foreach(var x in ranked)
         {
             var ok=Valid(x.E,ourTeam,botObscured);
-            if(ok==true)return new(x.E.Handle,"FirstValidInMemory",memory.Count);
             if(ok is null)return new(null,NotEstablished,memory.Count,false);
+            if(ok==false)continue;
+            top??=x.E.Handle;
+            var los=losWithinRange?.Invoke(x.E.Handle);
+            if(los is null)return new(null,LosUnknown,memory.Count,false);
+            if(los==true)return new(x.E.Handle,"FirstValidInLos",memory.Count);
         }
-        return new(null,"NoValidMemoryEntry",memory.Count);
+        return top is{} t0?new(t0,"TopValidNoneInLos",memory.Count):new(null,"NoValidMemoryEntry",memory.Count);
+    }
+}
+
+// The captured memory (handle, lastSeen; n8 18:02) resolved to picker entries by the host. Pure: resolve(handle) returns the
+// entity facts or null (the handle no longer resolves -> Valve prunes it); entries past lastSeen + grace are pruned too.
+public static class ValveMemoryResolve
+{
+    public static IReadOnlyList<ValveMemoryEntry>? Entries(IReadOnlyList<(uint Handle,float LastSeen)>? raw,float now,float grace,Func<uint,ValveMemoryEntry?> resolve)
+    {
+        if(raw is null)return null;
+        var list=new List<ValveMemoryEntry>();
+        foreach(var (h,seen) in raw){if(now>=seen+grace)continue;if(resolve(h) is{} e)list.Add(e);}
+        return list;
     }
 }
