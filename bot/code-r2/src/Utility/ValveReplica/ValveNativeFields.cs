@@ -30,8 +30,22 @@ public static class ValveNativeOffsets
     // grace in (0, 10], lastSeen finite and not in the future, handles ascending; any failure drops the whole read, named.
     public const int MemCount=0x50,MemEntries=0x58,MemCapacity=0x60,MemGrace=0x7c,MemStride=0x18,MemHandle=0x8,MemLastSeen=0x10,MemoryMax=256;
     public const int PickRange=0x1710;
+    // n8 19:09: the SEEN list (what COND_SEE_ENEMY's 0xd488d0 tests): the SCHEMA pointer CAI_BaseNPC.m_pSenses (brain +0xc50);
+    // relative to it m_vecSeenUnits count int +0x100, handle array pointer +0x108 (u32 handles), m_flTimeLastLook float +0x118.
+    public const int SeenCount=0x100,SeenHandles=0x108,SeenLastLook=0x118,SeenMax=256;
 }
 public readonly record struct ValveMemoryRaw(uint Handle,float LastSeen);
+public static class ValveSeenPlausibility
+{
+    // Bounded count; the last-look time finite and not in the future; handles non-zero and not the invalid handle.
+    public static string? Check(int count,float lastLook,IReadOnlyList<uint> handles,float now)
+    {
+        if(count<0||count>ValveNativeOffsets.SeenMax)return $"SeenCount({count})";
+        if(!float.IsFinite(lastLook)||lastLook>now+0.5f||lastLook<0)return $"SeenLastLook({lastLook})";
+        for(int i=0;i<handles.Count;i++)if(handles[i]==0||handles[i]==0xffffffffu)return $"SeenHandle({i}:{handles[i]:x})";
+        return null;
+    }
+}
 public static class ValveMemoryPlausibility
 {
     public static string? Check(int count,int capacity,float grace,IReadOnlyList<ValveMemoryRaw> entries,float now)
@@ -70,7 +84,9 @@ public sealed record ValveNativeFields
     public uint[]? Conditions {get;init;}            // schema CAI_BaseNPC.m_Conditions, ConditionWords u32 words
     public IReadOnlyList<ValveMemoryRaw>? EnemyMemory {get;init;}   // m_pEnemyServices entries (null = not read / implausible)
     public float? SeenGrace {get;init;}
-    public float? PickRange {get;init;}               // brain +0x1710: the final pick's LOS range R
+    public float? PickRange {get;init;}
+    public IReadOnlyList<uint>? SeenUnits {get;init;}  // m_pSenses m_vecSeenUnits (null = not read / implausible)
+    public float? TimeLastLook {get;init;}               // brain +0x1710: the final pick's LOS range R
     static bool? Bit(uint[]? w,int bit)=>w is{} a&&bit/32<a.Length?(a[bit/32]&(1u<<(bit%32)))!=0:null;
     public bool? SeeEnemy=>Bit(Conditions,ValveNativeOffsets.CondSeeEnemyBit);            // static decode; EXACT only after n9's check
     public bool? HaveEnemyLos=>Bit(Conditions,ValveNativeOffsets.CondHaveEnemyLosBit);
@@ -88,7 +104,7 @@ public sealed record ValveNativeFields
         ["workingLane"]="offset:m_pBot+0x4990",["assignedLane"]="offset:m_pBot+0x4994",["recentDamage"]="offset:m_pBot+0x4a98",
         ["nextRollTime"]="offset:m_pBot+0x4a9c",["unseenA"]="offset:m_pBot+0x4aa0",["unseenB"]="offset:m_pBot+0x4aa1",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
-        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
+        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
     };
 }
 public static class ValveVersionGuard

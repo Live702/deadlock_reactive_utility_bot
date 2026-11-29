@@ -358,6 +358,8 @@ host,rng,
                 errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,
             // n7: the full condition words on EVERY row (version-guarded via NativeFieldReader), so n9 can confirm the bits.
             conditions=native.Conditions,seeEnemy=native.SeeEnemy,haveEnemyLos=native.HaveEnemyLos,enemyOccluded=native.EnemyOccluded,
+            // n8 19:09: the senses' seen list on EVERY row, and whether Valve's enemy is in it (bit 5 is then checked directly).
+            seenUnits=native.SeenUnits,timeLastLook=native.TimeLastLook,enemyInSeen=enemy is{} se&&native.SeenUnits is{} su?su.Contains(se):(bool?)null,
             // n2 18:38: hitIsSelf must be 0 on 154. The CUMULATIVE self-hit count is on EVERY row, so a first-row abort check can read it.
             pickLosSelfHits=NativePickLos.SelfHits,
             pickLos=reselect?new{enabled=NativePickLos.Enabled,errors=pickLosErrors,source=NativePickLos.Source}:null,
