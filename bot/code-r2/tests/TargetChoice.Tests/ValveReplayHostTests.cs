@@ -43,12 +43,15 @@ public class ValveReplayHostTests
  }
  [Fact]public void FlagFAndDefendLaneAreHostedFromHeroes()
  {
-  var h=new ValveReplayHost(Lanes);var d=ValveDifficulty.Hard;
+  var d=ValveDifficulty.Hard;
   // Team 3's front on lane 1 at game start is its outermost tower, the guardian (0,3000). Our hero within 787 u sets F; 2 v 1 in lane 1: D.
   ValveReplayHero me=new(1,2,true,new(0,2500,0),1),e1=new(8,3,true,new(0,4000,0),1),e2=new(9,3,true,new(0,4200,0),1);
+  // n2 18:47: on SUBSTITUTE lane nodes (lane-selected centerlines) F is Unknown, never a reconstructed guess.
+  Assert.Null(new ValveReplayHost(Lanes).Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1).FlagF);
+  var h=new ValveReplayHost(Lanes,laneNodesExact:true);
   var r=h.Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1);
   Assert.True(r.FlagF);Assert.True(r.DefendLane);
-  var far=h.Host(2,1,new(0,-2000,0),0,S(),[me with{Position=new(0,-2000,0)},e1,e2],d,new ValveRandom(1),self:1);
+  var far=h.Host(2,1,new(0,-2000,0),0,S(),[me with{Position=new(0,-2000,0)},e1,e2],d,new ValveRandom(1),self:1,troopers:[]);
   Assert.False(far.FlagF);Assert.False(far.DefendLane);
  }
  [Fact]public void ALane0BotTakesTheNearestCenterline()

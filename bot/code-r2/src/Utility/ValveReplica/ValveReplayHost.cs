@@ -18,7 +18,10 @@ public readonly record struct ValveReplayHosted(bool? LaneGoal,ValveLaneGoal.Ver
 public sealed class ValveReplayHost
 {
     readonly IReadOnlyDictionary<int,Vector3[]> lanes;   // lane -> nodes ordered from team 2's side
-    public ValveReplayHost(IReadOnlyDictionary<int,Vector3[]> lanes)=>this.lanes=lanes;
+    // laneNodesExact (n2 18:47): F is DERIVED from the enemy front, which is only exact once the lane nodes are Valve's own
+    // (n7's exact resampler). Until then (lane-selected.json centerlines) F is Unknown, never a reconstructed guess.
+    readonly bool laneNodesExact;
+    public ValveReplayHost(IReadOnlyDictionary<int,Vector3[]> lanes,bool laneNodesExact=false){this.lanes=lanes;this.laneNodesExact=laneNodesExact;}
     // n8 spec 13 (15:07): HOME = the centroid of the team's info_team_spawn entities (dl_midtown values below) [PUBLIC];
     // retreat arrival = 2-D < 250 u from it. IN_FOUNTAIN (state 52) is not logged: INTERPRETED as 2-D <= FountainRadius from
     // home (the fountain volume's extent is not decoded; run 145's fountain-heal IDLE picks sit at a median 99 u, p90 512 u).
@@ -95,7 +98,8 @@ public sealed class ValveReplayHost
         bool? fF=null,dL=null;
         if(heroes is not null)
         {
-            fF=ValveLaneFlags.F(foe,heroes.Where(h=>h.Team==t&&h.Alive).Select(h=>h.Position));
+            // F EXACT up to the unnamed type mask (n1 18:4x): decided only when heroes-only and heroes+troopers agree.
+            fF=!laneNodesExact?null:ValveLaneFlags.FExact(foe,heroes.Where(h=>h.Team==t&&h.Alive).Select(h=>h.Position),troopers?.Where(x=>x.Team==t&&x.Alive).Select(x=>x.Position));
             int a=heroes.Count(h=>h.Team==t&&h.Alive&&h.Lane==l),e=heroes.Count(h=>h.Team==enemy&&h.Alive&&h.Lane==l);
             dL=ValveLaneFlags.DefendLane(fF,a,e,null);
         }
