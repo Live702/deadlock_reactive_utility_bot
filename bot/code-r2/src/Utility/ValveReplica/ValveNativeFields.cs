@@ -85,6 +85,34 @@ public sealed record ValveNativeFields
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)
         =>inFountain?(cooldownEnd is{} c?now>=c:null):ZiplineDamagedTime is not{} d?null:d<=0||now>=d+3f; // spec 13 table
     public bool? ZiplineAttached=>ZiplineAttachState is{} s?s==3:null;
+    // Lost-store detector (n1 18:2x): for every source key, the record's value. A key whose value is null while nothing was
+    // skipped and no error names it was read but never stored (tip18f/19a's merge loss).
+    public IReadOnlyDictionary<string,object?> Values()=>new Dictionary<string,object?>
+    {
+        ["targetSlot"]=TargetSlot,["pendingAbility"]=PendingAbility,["reevaluate"]=Reevaluate,["lastAbilityTime"]=LastAbilityTime,["heldMask"]=HeldMask,
+        ["pressedMask"]=PressedMask,["ziplineDamagedTime"]=ZiplineDamagedTime,["ziplineAttachState"]=ZiplineAttachState,["laneObjective"]=LaneObjective,
+        ["lastLaneChangeTime"]=LastLaneChangeTime,["workingLane"]=WorkingLane,["assignedLane"]=AssignedLane,["recentDamage"]=RecentDamage,
+        ["nextRollTime"]=NextRollTime,["unseenA"]=UnseenA,["unseenB"]=UnseenB,["conditions"]=Conditions,["seeEnemy"]=SeeEnemy,
+    };
+    // Which reader group each field belongs to: a group error (e.g. "NoPlayerBot", "PlayerBot:<ex>") or "implausible:<field>"
+    // explains that field's null. Only an UNEXPLAINED null is a lost store.
+    static string Group(string key)=>key switch
+    {
+        "targetSlot" or "pendingAbility" or "reevaluate" or "lastAbilityTime" or "heldMask" or "pressedMask"=>"Brain",
+        "ziplineDamagedTime" or "ziplineAttachState"=>"Zipline",
+        "conditions" or "seeEnemy"=>"Conditions",
+        _=>"PlayerBot",
+    };
+    public IReadOnlyList<string> NotStored()
+    {
+        if(Skipped is not null)return [];
+        bool Explained(string key)
+        {
+            var g=Group(key);
+            return Errors.Any(e=>e=="No"+g||e.StartsWith(g+":")||e=="No"+g+"Ability"||e.StartsWith("implausible:"+key+"="));
+        }
+        return Values().Where(kv=>kv.Value is null&&Sources.ContainsKey(kv.Key)&&!Explained(kv.Key)).Select(kv=>kv.Key).ToList();
+    }
     public static readonly IReadOnlyDictionary<string,string> Sources=new Dictionary<string,string>
     {
         ["targetSlot"]="offset:+0x1714",["pendingAbility"]="offset:+0x1890",["reevaluate"]="offset:+0x1898",["lastAbilityTime"]="offset:+0x1880",

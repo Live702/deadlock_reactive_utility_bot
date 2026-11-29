@@ -25,9 +25,14 @@ public sealed record ValveRowContractInput
     public uint? NativeEnemy{get;init;}
     public float[]? NativeGoalSlot{get;init;}
     public IReadOnlyList<string>? RandomNeeded{get;init;}   // null = not enumerated (then only randomRead=false is written)
+    // n1 / n2 18:2x: native fields the reader READ (no skip, no error) but whose value is null in the record = a lost store.
+    public IReadOnlyList<string> NotStored{get;init;}=[];
 }
 public static class ValveRowContract
 {
+    // Inputs whose native value can legitimately be null (Valve has no current enemy): a null here IS what was read.
+    // Every other native-read / captured-row input must carry a value (n2 18:29).
+    public static readonly IReadOnlySet<string> NullIsANativeValue=new HashSet<string>{"enemy","enemyPosition"};
     public static string Word(ValveProvenance p)=>p switch
     {ValveProvenance.NativeRead=>"native-read",ValveProvenance.CapturedRow=>"captured-row",ValveProvenance.Derived=>"derived",_=>"substitute"};
     public static Dictionary<string,object?> Write(ValveRowContractInput x)
@@ -39,6 +44,18 @@ public static class ValveRowContract
             if(i.From is not{Length:>0})throw new InvalidOperationException("derived input without from: "+i.Name);
             foreach(var f in i.From)if(!names.Contains(f))throw new InvalidOperationException($"derived input {i.Name} names unrecorded input {f}");
         }
+        // CONTRACT CHECKS (n2 18:29; n1 18:2x). (1) provenance-against-null: an input tagged native-read or captured-row with a
+        // null value is a violation: it is DEMOTED to substitute (so step 0 fails the row) and named. (2) a field read but never
+        // stored (x.NotStored) is a violation too. Both go to contractViolations.
+        var violations=new List<string>();
+        var inputs=x.Inputs.Select(i=>
+        {
+            if(i.Value is null&&i.Source is ValveProvenance.NativeRead or ValveProvenance.CapturedRow&&!NullIsANativeValue.Contains(i.Name))
+            {violations.Add("ProvenanceNull:"+i.Name);return i with{Source=ValveProvenance.Substitute,Note="CONTRACT VIOLATION: "+Word(i.Source)+" but null"};}
+            return i;
+        }).ToList();
+        foreach(var n in x.NotStored)violations.Add("NotStored:"+n);
+        x=x with{Inputs=inputs};
         var substitutes=x.Inputs.Where(i=>i.Source==ValveProvenance.Substitute).Select(i=>i.Name).ToArray();
         var prov=new Dictionary<string,object?>();
         foreach(var i in x.Inputs)
@@ -62,6 +79,7 @@ public static class ValveRowContract
             ["inputProvenance"]=prov,
         };
         if(x.RandomNeeded is not null)row["randomNeeded"]=x.RandomNeeded.ToArray();
+        row["contractViolations"]=violations.ToArray();
         foreach(var kv in x.SeededState)row[kv.Key]=kv.Value;          // stateSeeded=true is always backed by the fields
         return row;
     }

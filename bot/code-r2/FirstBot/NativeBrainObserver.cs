@@ -135,6 +135,19 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     // Every ladder input with its HONEST provenance (n9's vocabulary). API reads of the live game = native-read; our own
     // computations = derived (from the inputs they use); our recorded lane polylines and every fallback = substitute.
+    // n1 18:2x: a field READ but never STORED fails the row contract, and the FIRST such row is announced loudly once.
+    private static bool _notStoredAnnounced;
+    private static IReadOnlyList<string> NotStoredOnce(ValveNativeFields native)
+    {
+        var lost=native.NotStored();
+        if(lost.Count>0&&!_notStoredAnnounced)
+        {
+            _notStoredAnnounced=true;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_ROW_CONTRACT_VIOLATION",new{tick=GlobalVars.TickCount,notStored=lost,
+                scope="native fields read (no skip, no error) but null in the stored record: a lost store; every such row fails the contract"});
+        }
+        return lost;
+    }
     private Dictionary<string,object?> RowContract(CCitadelPlayerPawn pawn,uint handle,int tick,int? brainLane,Bot.Utility.ValveReplica.ValveInputMode mode,
         ValveNativeFields native,System.Numerics.Vector3? exactHome,System.Numerics.Vector3? exactBase,List<string> exactErrors,ValveShadowResult shadow,
         Bot.Utility.ValveReplica.ValveReplayHosted? hosted,int? task,uint? enemy,CBaseEntity? e2)
@@ -196,7 +209,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             ReplicaCommit=BuildTip,ReplicaGameBuild=NativeFieldReader.ServerVersion,Mode=mode,ReplicaUnknown=shadow.Strict.UnknownSkipped,Inputs=inputs,
             ReplicaTask=Bot.Utility.ValveReplica.ValveRowContract.FirstTask(picked),ReplicaGoal=goal,ReplicaEnemy=shadow.ReplicaEnemy,
-            NativeTask=task,NativeEnemy=enemy,NativeGoalSlot=A(native.TargetSlot),
+            NativeTask=task,NativeEnemy=enemy,NativeGoalSlot=A(native.TargetSlot),NotStored=NotStoredOnce(native),
         });
     }
     private System.Numerics.Vector3? HomeFor0(int team)=>Home(team);
