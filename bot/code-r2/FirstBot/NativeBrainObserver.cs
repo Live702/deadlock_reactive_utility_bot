@@ -175,6 +175,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         // ABILITY CHOOSER INPUTS (n1/n8 15:11): at the START of a native USE_ABILITY (its re-selection instant), one row with
         // what the chooser could see: the enemy kind and distance, and per signature slot whether it is ready plus its range.
         if(reselect&&schedule=="SCHED_BOT_USE_ABILITY")AbilityInputs(handle,life,tick,pawn,enemy,schedule,task);
+        int? brainLane=NativeBotLane.Read(pawn);
+        NativeObserveExtras.Path(handle,life,tick,pawn,schedule,task,brainLane);   // N5_NATIVE_OBSERVE_EXTRA (default OFF; n7)
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         var native=NativeFieldReader.Read(pawn);
@@ -198,9 +200,9 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
         string? replicaScheduleAssumed=shadow is{} sa?ValveSchedules.NativeName(sa.Assumed.Schedule):null;
-        var p=pawn.Position;
+        var p=pawn.Position;var zx=NativeObserveExtras.ZipFacts(pawn);
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="think",actor=handle,life,tick,time=GlobalVars.CurTime,clock=GameRules.GameClock,
-            team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane=NativeBotLane.Read(pawn),alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
+            team=(int)pawn.TeamNum,lane=pawn.Controller?.AssignedLane,brainLane,alive,schedule,task,taskName=TaskName(schedule,task),taskStatus,enemy,
             hp=alive?pawn.Health:0,maxHp=pawn.GetMaxHealth(),x=p.X,y=p.Y,z=p.Z,changed,coalesced,read,
             reselect,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
@@ -223,6 +225,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             replicaHostInputs=reselect&&shadow is not null?new{lane=pawn.Controller is{} hc?(int)hc.AssignedLane:(int?)null,brainLane=NativeBotLane.Read(pawn),gameClock=GameRules.GameClock,
                 structures=_hostStructures.Count,heroes=_hostHeroes.Count,troopers=_troopers.Count,homeDistance2D=HomeDistance2D(pawn),
                 hostedOwnFront=hosted?.OwnFront is{} hf?new[]{hf.X,hf.Y,hf.Z}:null,hostedEnemyFront=hosted?.EnemyFront is{} ef?new[]{ef.X,ef.Y,ef.Z}:null}:null,
+            // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.
+            zipAttachState=zx.AttachState,zipDamagedTime=zx.DamagedTime,zipCooldownEnd=zx.CooldownEnd,zipUsable=zx.Usable,
+            inFountain=zx.InFountain,usingZipline=zx.UsingZipline,holdingIdol=zx.HoldingIdol,
             observeOnly=true,policyInput=false,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."});
     }

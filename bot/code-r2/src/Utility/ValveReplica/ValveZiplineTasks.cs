@@ -13,6 +13,11 @@ public static class ValveZiplineData
     public const float LatchSpeed=1500,LatchSpeedInitial=600,LatchSpeedEnd=750,LatchMaxTime=.5f;
     public const float ZipSpeedInner=693,ZipSpeedOuter=810,ZipAcc=1000,ExitSpeedMax=1300,ExitSpeedMaxBrawl=800,ExitVertical=300;
     public const int UsingZiplineState=89;
+    // n8 spec 13 (15:07; schema-confirmed 15:1x): COND_ZIPLINE_USABLE = the slot-9 ability's time remaining == 0. In the
+    // fountain: now >= m_flCooldownEnd; elsewhere: m_flDamagedTime unset (<= 0) or now >= m_flDamagedTime + DamageCooldown (3 s).
+    public const float DamageCooldown=3;
+    public static bool? UsableFair(bool? inFountain,float now,float cooldownEnd,float damagedTime)
+        =>inFountain is null?null:inFountain.Value?now>=cooldownEnd:damagedTime<=0||now>=damagedTime+DamageCooldown;
     // Authored paths (map unchanged on 6882): lane -> (node count, Amber-to-Sapphire by index?)
     public static readonly IReadOnlyDictionary<int,(int Nodes,bool AmberToSapphireByIndex)> Paths=new Dictionary<int,(int,bool)>{[4]=(37,true),[6]=(46,true),[1]=(46,false)};
 }
