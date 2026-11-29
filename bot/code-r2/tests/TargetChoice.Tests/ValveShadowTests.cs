@@ -17,7 +17,11 @@ public class ValveShadowTests
  }
  [Fact] public void LowHpRetreatsInBothReadingsAt20Percent()
  {
-  Assert.Equal(ValveSchedule.BotRetreatWalk,T(O(hp:19)).Strict.Schedule);Assert.Equal(ValveSchedule.BotRetreatWalk,T(O(hp:19)).Assumed.Schedule);
+  // D1 (run 150): the walk-vs-zipline variant needs unhosted zipline facts, so STRICT reports rule 08 Unknown (never a
+  // confident RETREAT_WALK); ASSUMED takes the declared walk assumption.
+  Assert.Contains("08 Retreat",T(O(hp:19)).Strict.UnknownSkipped);Assert.NotEqual(ValveSchedule.BotRetreatWalk,T(O(hp:19)).Strict.Schedule);
+  Assert.Equal(ValveSchedule.BotRetreatWalk,T(O(hp:19)).Assumed.Schedule);
+  Assert.Equal(ValveSchedule.BotIdle,T(O(hp:10,home:100)).Strict.Schedule);                                   // home needs no zipline fact
   Assert.Equal(ValveSchedule.BotPushLane,T(O(hp:21)).Assumed.Schedule);
   Assert.Equal(ValveSchedule.BotIdle,T(O(hp:10,home:100)).Assumed.Schedule);                                  // home < 250
  }
@@ -83,5 +87,33 @@ public class ValveHostedThinkTests
   Assert.DoesNotContain("ValveShadow.Think(",live);Assert.DoesNotContain("host.Host(",replay);                // no second copy of the glue
   Assert.True(live.IndexOf("_sampler.ShouldEmit(",StringComparison.Ordinal)<live.IndexOf("ValveHostedThink.Think(",StringComparison.Ordinal)); // hosted only for written rows
   Assert.Contains("replicaFacts=reselect?shadow?.StrictFacts:null",live);
+ }
+}
+
+// D1 (n2 17:33): Valve RETREAT_ZIPLINE vs replica RETREAT_WALK on 72 run-150 re-selections. The replica passed the three
+// zipline facts as a hard false, so it chose WALK with an empty replicaUnknown (a measurement defect: rows looked clean).
+public class ValveRetreatVariantTests
+{
+ static readonly ValveDifficulty D=ValveDifficulty.Medium;
+ [Fact] public void UnhostedZiplineFactsMakeTheVariantUnknown()
+ {
+  var r=ValveRetreat.Decide(D,new(10,100,ValveLaneFlag.Set,5000,false,false,false){ZiplineFactsHosted=false});
+  Assert.True(r.Retreat);Assert.True(r.VariantUnknown);Assert.EndsWith(";ZiplineVariantUnknown",r.Reason);
+ }
+ [Fact] public void HostedFactsDecideTheVariant()
+ {
+  Assert.Equal(ValveSchedule.BotRetreatZipline,ValveRetreat.Decide(D,new(10,100,ValveLaneFlag.Set,5000,true,true,true)).Schedule);
+  Assert.False(ValveRetreat.Decide(D,new(10,100,ValveLaneFlag.Set,5000,false,true,true)).VariantUnknown);
+ }
+ [Fact] public void HomeAndNoRetreatNeedNoZiplineFact()
+ {
+  Assert.False(ValveRetreat.Decide(D,new(10,100,ValveLaneFlag.Set,100,false,false,false){ZiplineFactsHosted=false}).VariantUnknown);   // IDLE at home
+  Assert.False(ValveRetreat.Decide(D,new(90,100,ValveLaneFlag.Set,5000,false,false,false){ZiplineFactsHosted=false}).Retreat);
+ }
+ [Fact] public void TheLadderFailsClosedOnAnUnknownVariant()
+ {
+  var unknown=ValveRetreat.Decide(D,new(10,100,ValveLaneFlag.Set,5000,false,false,false){ZiplineFactsHosted=false});
+  var sel=ValveScheduleLadder.Decoded().Select(new ValveBrainFacts{TestModeConVar=-1,BrainDisabled=false,GameState=4,Alive=true,ReevaluateFlag=false,InFountain=false,HealthPercent=10,Retreat=unknown});
+  Assert.Contains("08 Retreat",sel.UnknownSkipped);Assert.NotEqual(ValveSchedule.BotRetreatWalk,sel.Schedule);
  }
 }

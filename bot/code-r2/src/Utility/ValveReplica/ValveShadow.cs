@@ -55,7 +55,7 @@ public static class ValveShadow
     public static ValveShadowResult Think(ValveDifficulty d,in ValveShadowObservation o,Func<ValveBrainFacts,ValveBrainFacts>? host=null)
     {
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
-        var retreat=ValveRetreat.Decide(d,new(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D??float.NaN,false,false,false));
+        var retreat=ValveRetreat.Decide(d,new(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D??float.NaN,false,false,false){ZiplineFactsHosted=false});
         bool? attackStrict=ValveAttackGate.Test(Gate(o,npc:null,phase:false));   // training-mode test: decoded, false in matches
         bool? attackAssumed=ValveAttackGate.Test(Gate(o,npc:true,phase:false));
         var strict=new ValveBrainFacts
@@ -76,6 +76,8 @@ public static class ValveShadow
             Attack=attackAssumed,LaneMode=0,LaneGoal=true,
         };
         if(host is not null){strict=host(strict);assumed=host(assumed);}
+        // D1: the ASSUMED reading takes the declared walk assumption ("08 Retreat: zipline ... = false (walk)"); STRICT keeps Unknown.
+        if(assumed.Retreat is{} ar&&ar.VariantUnknown)assumed=assumed with{Retreat=ar with{VariantUnknown=false}};
         var L=ValveScheduleLadder.Decoded();
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
             null,"PriorityUnknown: engage_last_hit_threshold / attack_enemies_inaccuracy_* not decoded; ATTACK row uses Valve's CAI enemy")

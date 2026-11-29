@@ -15,8 +15,15 @@ public readonly record struct ValveRetreatInput(float Health,float MaxHealth,Val
     // Spec 2 step 1.2 (13:02): a TAKEOVER bot (one that took over a human's hero) also heads home inside its takeover
     // window. Never true for our bots (we never take over); null = Unknown, never taken. Window ConVar unresolved.
     public bool? TakeoverInWindow{get;init;}
+    // D1 (n2 17:33): false = the three zipline facts above were NOT hosted (no capability read, no node finder 0xc3f1a0, no
+    // reachability 0x54de00), so the walk-vs-zipline VARIANT is Unknown, not "walk". Callers that pass real facts keep true.
+    public bool ZiplineFactsHosted{get;init;}=true;
 }
-public readonly record struct ValveRetreatDecision(bool Retreat,ValveSchedule Schedule,string Reason,float HealthPercent,float Threshold);
+public readonly record struct ValveRetreatDecision(bool Retreat,ValveSchedule Schedule,string Reason,float HealthPercent,float Threshold)
+{
+    // true: retreating and not home, but the zipline facts were not hosted, so RETREAT_WALK vs RETREAT_ZIPLINE is Unknown.
+    public bool VariantUnknown{get;init;}
+}
 public static class ValveRetreat
 {
     public const float HomeRadius=250; // brain +0xc90 (constructor), matching VData MinLanePathDistance
@@ -33,6 +40,7 @@ public static class ValveRetreat
         string why=takeover?"TakeoverWindow":"BelowThreshold";
         if(float.IsFinite(x.DistanceToHome2D)&&x.DistanceToHome2D<HomeRadius)return new(true,ValveSchedule.BotIdle,why+";Home",hp,threshold);
         bool zip=x.ZiplineCapability&&x.ZiplineNodeFound&&x.ZiplineReachable;
-        return new(true,zip?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,why,hp,threshold);
+        return new(true,zip?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,x.ZiplineFactsHosted?why:why+";ZiplineVariantUnknown",hp,threshold)
+            {VariantUnknown=!x.ZiplineFactsHosted};
     }
 }
