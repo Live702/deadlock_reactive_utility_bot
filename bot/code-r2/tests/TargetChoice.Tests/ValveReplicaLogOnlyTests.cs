@@ -41,6 +41,12 @@ public class ValveReplicaLogOnlyTests
    .Where(f=>File.ReadAllText(f).Contains("NativeFieldReader.Read(")).Select(f=>Path.GetFileName(f)!).ToArray();
   Assert.Equal(new[]{"NativeBrainObserver.cs"},readers);
  }
+ [Fact] public void TheNavProjectionOnlyQueries()   // rule 12 (n4 tip19b)
+ {
+  var src=Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeNavProjection.cs")),@"//[^\n]*","");
+  Assert.Single(Regex.Matches(src,@"\bNav\."));Assert.Contains("Nav.GetNearestPoint(",src);
+  foreach(var bad in new[]{"MoveTo","SetMoveInput","WriteMove","PathTo","Teleport"})Assert.DoesNotContain(bad,src);
+ }
  [Fact] public void TheReplicaModuleCannotTouchTheGame()
  {
   var refs=typeof(Bot.Utility.ValveReplica.ValveShadow).Assembly.GetReferencedAssemblies().Select(a=>a.Name).ToArray();

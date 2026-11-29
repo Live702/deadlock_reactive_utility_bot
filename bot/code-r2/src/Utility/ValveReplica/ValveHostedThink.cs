@@ -15,6 +15,10 @@ public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,
     public bool? PendingAbility {get;init;}
     // Valve's exact team base points (GameRules +0x100 / +0x104 entity) when read; null / missing team -> the host's Patron.
     public IReadOnlyDictionary<int,Vector3>? BasePoints{get;init;}
+    // Rule 12 (n4, n8 18:19): the node table, InFriendlyBase and the nav projection (null = not hosted -> rule 12 Unknown).
+    public IReadOnlyList<ValveZiplineNode>? ZiplineNodes{get;init;}
+    public bool? InFriendlyBase{get;init;}
+    public Func<Vector3,bool?>? NavProjects{get;init;}
     // Split (a): Valve's captured stand G1 (brain +0x1714) as the stand input; null = the replica's own StandPoint.
     public Vector3? CapturedStand{get;init;}
 }
@@ -34,6 +38,8 @@ public static class ValveHostedThink
             LaneGoal=hv.Value.LaneGoal??f.LaneGoal,DefendBase=hv.Value.DefendBase??f.DefendBase,Attack=false,
             LaneMode=xin.LaneObjective??(hv.Value.DefendLane is{} dl?(dl?(int)ValveLaneObjective.DefendLane:0):f.LaneMode),   // Valve's logged objective first
             PendingAbility=xin.PendingAbility??f.PendingAbility,
+            ZiplineFromBase=xin.Pawn is{} zp?ValveZiplineFinder.ZipFromBase(xin.InFriendlyBase,hv.Value.FlagF,zp,obs.NativeEnemy?obs.NativeEnemyAlive:false,obs.NativeEnemyPosition,
+                xin.ZiplineNodes,xin.Team,xin.Lane,xin.NavProjects??(_=>null)).Fires:f.ZiplineFromBase,   // rule 12 (n8 18:19), n4
             Retreat=hv.Value.FlagF is{} ff?ValveRetreat.Decide(d,ValveRetreat.Input(obs.Health,obs.MaxHealth,ValveLaneFlags.RetreatFlag(ff),obs.DistanceToHome2D,obs.ZiplineUsable)):f.Retreat,
         });
     }

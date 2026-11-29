@@ -39,6 +39,21 @@ public sealed class NativeBrainObserver : N5PluginBase
         return _home[team]=Bot.Utility.ValveReplica.ValveHomeSubstitute.Centroid(spawns);
     }
     private float? HomeDistance2D(CCitadelPlayerPawn pawn)=>Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,Home(pawn.TeamNum));
+    // Rule 12 (n8 18:19 / 17:58): the zipline node table [PUBLIC] read once per map through the existing schema enumeration
+    // (CCitadelZipLineNode: TeamNum, m_iPrimaryLane, position); the nav projection = the existing Nav.GetNearestPoint with
+    // Valve's max distance 10000 (hull: the default hull; Valve's pawn hull +0xb6c is not read, so a hull mismatch is possible).
+    private static IReadOnlyList<Bot.Utility.ValveReplica.ValveZiplineNode>? _zipNodes;
+    private static IReadOnlyList<Bot.Utility.ValveReplica.ValveZiplineNode>? ZiplineNodes()
+    {
+        if(_zipNodes is{Count:>0})return _zipNodes;
+        try
+        {
+            var list=new List<Bot.Utility.ValveReplica.ValveZiplineNode>();
+            foreach(var n in GameEntities.OfType<Schema.CCitadelZipLineNode>())
+                if(n.Entity is CBaseEntity{IsValid:true} e)list.Add(new(e.EntityHandle,e.TeamNum,n.m_iPrimaryLane,e.Position));
+            return _zipNodes=list.Count>0?list:null;
+        }catch{return null;}
+    }
     private int _troopersTick=-1;private IReadOnlyList<Bot.Utility.ValveReplica.ValveUnitFact> _troopers=[];
     // n8 17:57: the picker's validity gates, from the candidate's modifier states through the existing accessor (read-only).
     // null when the modifier component is absent (the gate is then Unknown in the replica, never a default).
@@ -223,6 +238,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             native.Skipped is null&&native.LastLaneChangeTime is not null?new("lastLaneChangeTime",native.LastLaneChangeTime,N,null,"m_pBot +0x4988 (GameTime)"):new("lastLaneChangeTime",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             new("lane",brainLane??(pawn.Controller is{} c?(int)c.AssignedLane:null),N,null,brainLane is not null?"brain lane":"controller AssignedLane"),
             new("gameClock",GameRules.GameClock,N),
+            new("inFriendlyBase",mods?.HasModifierState(EModifierState.InFriendlyBase),N,null,"modifier state InFriendlyBase (54), rule 12"),
+            ZiplineNodes() is{} zn?new("ziplineNodes",zn.Count,N,null,"CCitadelZipLineNode table (schema), rule 12 finder"):new("ziplineNodes",null,S,null,"zipline node table not read"),
             new("structureEntities",_hostStructures.Count,N,null,"WorldSnapshot categories via the API"),
             new("structures",_hostStructures.Count,D,["structureEntities"],"role = our NativeTargetFacts classifier"),
             new("heroes",_hostHeroes.Count,N),new("troopers",_troopers.Count,N),
@@ -456,7 +473,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                  EnemyMemory=memEntries,PickLos=pickLos};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),   // the working lane m_pBot+0x4990 first
                     pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
-                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)};
+                    handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
+                    ZiplineNodes=ZiplineNodes(),InFriendlyBase=mods?.HasModifierState(EModifierState.InFriendlyBase),NavProjects=NativeNavProjection.Projects};   // rule 12 (n4)
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,obs,host,rng,hin with{CapturedStand=standNow},out hosted);
