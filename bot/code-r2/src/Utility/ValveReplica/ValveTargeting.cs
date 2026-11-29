@@ -97,7 +97,12 @@ public readonly record struct ValveMemoryEntry(uint Handle,int Team,Vector3? Pos
     public bool LaneStructure{get;init;}          // type byte +0x2f1 in {1, 2} (Guardian / Walker)
     public int? StructureState{get;init;}         // +0xc40 (gate 4 rejects 5 and 6)
 }
-public readonly record struct ValveEnemyPick(uint? Handle,string Reason,int Candidates,bool BaselineEstablished=true);
+public readonly record struct ValveEnemyPick(uint? Handle,string Reason,int Candidates,bool BaselineEstablished=true)
+{
+    // n2 18:47: the sort key per candidate on every pick (priority, dist^2, the stable memory index), in the sorted order.
+    public IReadOnlyList<ValveSortKey>? Order{get;init;}
+}
+public readonly record struct ValveSortKey(uint Handle,int Priority,float Dist2,int MemoryIndex);
 public static class ValveEnemyPicker
 {
     public const string NoMemory="BaselineNotEstablished:EnemyMemoryNotCaptured";
@@ -116,29 +121,33 @@ public static class ValveEnemyPicker
         return true;
     }
     public const string LosUnknown="BaselineNotEstablished:PickLosUnknown";
-    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveMemoryEntry>? memory,ValveDifficulty d,bool? botObscured=null,Func<uint,bool?>? losWithinRange=null)
+    // n8 18:27: dist^2 is 3-D from the BOT to the candidate (the builder's 16-byte entry), not from the eye: pass the bot origin
+    // as sortFrom (the eye is used only when the origin is not hosted, as before). Insertion sort, stable for <= 32 candidates.
+    public static ValveEnemyPick Choose(Vector3 eye,int ourTeam,IReadOnlyList<ValveMemoryEntry>? memory,ValveDifficulty d,bool? botObscured=null,Func<uint,bool?>? losWithinRange=null,Vector3? sortFrom=null)
     {
         if(memory is null)return new(null,NoMemory,0,false);
         if(memory.Count==0)return new(null,"EmptyMemory",0);
         if(memory.Any(e=>e.Position is null&&e.Team!=ourTeam&&e.Alive))return new(null,Unresolved,memory.Count,false);   // cannot rank it
-        var ranked=memory.Where(e=>e.Position is not null).Select(e=>
+        var from=sortFrom??eye;
+        var ranked=memory.Select((e,i)=>(e,i)).Where(z=>z.e.Position is not null).Select(z=>
         {
-            float d2=Vector3.DistanceSquared(e.Position!.Value,eye);bool hero=e.Kind==ValveUnitKind.Hero;
+            var e=z.e;float d2=Vector3.DistanceSquared(e.Position!.Value,from);bool hero=e.Kind==ValveUnitKind.Hero;
             var s=ValvePriority.Score(new(true,hero,hero,false,1,d2,hero?ValveTargetClass.Player:ValveTargetClass.Trooper,false,false,false,false,false,false,false,null,false,false,false),d);
-            return (E:e,D2:d2,P:s is{} v?ValvePriority.Truncated(v):0);
-        }).OrderByDescending(x=>x.P).ThenBy(x=>x.D2);
+            return (E:e,D2:d2,P:s is{} v?ValvePriority.Truncated(v):0,I:z.i);
+        }).OrderByDescending(x=>x.P).ThenBy(x=>x.D2).ThenBy(x=>x.I).ToList();
+        var order=ranked.Select(x=>new ValveSortKey(x.E.Handle,x.P,x.D2,x.I)).ToArray();
         uint? top=null;
         foreach(var x in ranked)
         {
             var ok=Valid(x.E,ourTeam,botObscured);
-            if(ok is null)return new(null,NotEstablished,memory.Count,false);
+            if(ok is null)return new(null,NotEstablished,memory.Count,false){Order=order};
             if(ok==false)continue;
             top??=x.E.Handle;
             var los=losWithinRange?.Invoke(x.E.Handle);
-            if(los is null)return new(null,LosUnknown,memory.Count,false);
-            if(los==true)return new(x.E.Handle,"FirstValidInLos",memory.Count);
+            if(los is null)return new(null,LosUnknown,memory.Count,false){Order=order};
+            if(los==true)return new(x.E.Handle,"FirstValidInLos",memory.Count){Order=order};
         }
-        return top is{} t0?new(t0,"TopValidNoneInLos",memory.Count):new(null,"NoValidMemoryEntry",memory.Count);
+        return (top is{} t0?new ValveEnemyPick(t0,"TopValidNoneInLos",memory.Count):new ValveEnemyPick(null,"NoValidMemoryEntry",memory.Count)) with{Order=order};
     }
 }
 
