@@ -377,7 +377,11 @@ host,rng,
             // D3 (n7 941f88c): the replica's PRE-snap chooser goal, from the SAME shared host value the replay row writes
             // (run 152: absent on live rows because only ValveReplay wrote it).
             replicaGoalPreSnap=reselect&&hosted?.GoalPreSnap is{} gps?new[]{gps.X,gps.Y,gps.Z}:null,
-            hostedStandDistance2D=hosted?.StandDistance2D,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
+            hostedStandDistance2D=hosted?.StandDistance2D,
+            // MWG pair (run 150, 680 rows): Valve's own stand / goal slot (+0x1714, written before LaneGoal's 250 u arrival test)
+            // as a DIAGNOSTIC next to the hosted stand. Not fed to STRICT (it is Valve's intermediate, not an input we host).
+            valveStandDistance2D=reselect&&native.TargetSlot is{} vs?MathF.Sqrt((vs.X-pawn.Position.X)*(vs.X-pawn.Position.X)+(vs.Y-pawn.Position.Y)*(vs.Y-pawn.Position.Y)):(float?)null,
+            laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).

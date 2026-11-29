@@ -118,3 +118,16 @@ public class ValveRetreatVariantTests
   Assert.Contains("08 Retreat",sel.UnknownSkipped);Assert.NotEqual(ValveSchedule.BotRetreatWalk,sel.Schedule);
  }
 }
+// MWG pair (run 150, 680 rows): Valve's stand slot (+0x1714) is logged beside the hosted stand as a DIAGNOSTIC only.
+public class ValveStandDiagnosticTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void ValvesStandDistanceIsLoggedButNotFedToStrict()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("valveStandDistance2D=reselect&&native.TargetSlot",o);Assert.Contains("laneGoalIfValveStand=",o);
+  Assert.Contains(">=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance",o);
+  var hosted=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveHostedThink.cs"));
+  Assert.DoesNotContain("TargetSlot",hosted);                                         // the shared think never consumes Valve's intermediate
+ }
+}
