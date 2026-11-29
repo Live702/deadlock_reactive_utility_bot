@@ -512,7 +512,7 @@ public class ValveZipFromBaseTests
  [Fact] public void TheObserverAndTheHostedThinkWireRule12()
  {
   var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
-  foreach(var f in new[]{"(EModifierState)54","InFriendlyBase=cu.InFriendlyBase","ZipFromBaseNodeFound=zf.NodeFound","new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z)"})Assert.Contains(f,o);
+  foreach(var f in new[]{"(EModifierState)54","InFriendlyBase=cl.InFriendlyBase","ZipFromBaseNodeFound=zf.NodeFound","new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z)"})Assert.Contains(f,o);
   var h=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveHostedThink.cs"));
   Assert.Contains("ValveZipFromBase.Decide(obs.InFriendlyBase,hv.Value.FlagF,",h);
  }
