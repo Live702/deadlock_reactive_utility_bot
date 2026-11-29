@@ -1,4 +1,5 @@
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8 02.50): UpdateInputCommands 0x848440 (combat 0x854260, aim 0x8705d0, serialization 0x8092c0, scratch reset 0x80ec20); AbilityUse 0x853a40, Parry 0x8551f0, Melee 0x854ed0, Reload 0x855cd0, Roll 0x81f230, GunAttack 0x8558b0.
 // Registered ConVar defaults and brain VData values, as decoded by n8 (6882 registration code and npc_units
 // npc_player_bot_brain). These are resource/registration values, not sampled live values.
 public static class ValveConVars

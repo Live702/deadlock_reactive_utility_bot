@@ -1,5 +1,6 @@
 using System.Numerics;
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8 02.50/00.27): AimUpdate 0x8705d0, aim-target source 0x82d7a0, aim admission 0x868b10, per-shot error 0x82d050, hero aim point 0x8088c0, NPC aim point 0xd474c0, angle approach 0x80e9f0.
 public interface IValveRandom { float Float(float lo,float hi); int Int(int lo,int hi); }
 public sealed class ValveRandom(int seed):IValveRandom
 {

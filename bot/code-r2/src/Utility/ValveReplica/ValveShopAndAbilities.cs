@@ -1,4 +1,5 @@
 namespace Bot.Utility.ValveReplica;
+// RVAs (6882, n8 spec 6/7): shop think 0x858a40 (siblings 0x859130, 0x877d20), item resolve 0xfad9f0, eligibility 0xc71da0, excluded 0x55d7a0, blocked 0x55d9f0, buy-now 0xc6f0f0/0x864e30/0xc626c0/0x8650c0; ability chooser 0x853a40, pending clear 0x7d8bb0.
 // n8 spec 6 (2026.11.28-13.04_spec_valve-items-and-abilities-outline.md), re-implemented from its prose; no code copied.
 // ITEMS: choice + log only. Buying is USER-gated, so nothing here sends a buy. ABILITIES: the chooser only picks a slot;
 // the host casts through the EXISTING usercmd path (n2: no new e.Force). Per-ability can-cast / range / target-validity
