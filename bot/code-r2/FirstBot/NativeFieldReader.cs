@@ -52,6 +52,27 @@ internal static class NativeFieldReader
             {var w=new uint[ValveNativeOffsets.ConditionWords];for(int i=0;i<w.Length;i++)w[i]=(uint)Marshal.ReadInt32(cb,4*i);conditions=w;}
             else errors.Add("NoConditions");
         }catch(Exception e){errors.Add("Conditions:"+e.GetType().Name);conditions=null;}
+        // n7 (n8 18:02): the enemy memory through the SCHEMA pointer m_pEnemyServices; read-only, plausibility-checked.
+        List<ValveMemoryRaw>? memory=null;float? grace=null,pickRange=null;
+        try
+        {
+            if(pawn.BotBrain is{IsValid:true} br2&&br2.Schema is Schema.CAI_BaseNPC npc2&&npc2.m_pEnemyServices is{} es&&es.Handle is var ep&&ep!=IntPtr.Zero)
+            {
+                int count=Marshal.ReadInt32(ep,ValveNativeOffsets.MemCount),cap=Marshal.ReadInt32(ep,ValveNativeOffsets.MemCapacity);float g=F(ep,ValveNativeOffsets.MemGrace);
+                var list=new List<ValveMemoryRaw>();
+                if(count>0&&count<=ValveNativeOffsets.MemoryMax&&count<=cap)
+                {
+                    var arr=Marshal.ReadIntPtr(ep,ValveNativeOffsets.MemEntries);
+                    if(arr==IntPtr.Zero)errors.Add("MemoryNullEntries");
+                    else for(int i=0;i<count;i++){var at=arr+i*ValveNativeOffsets.MemStride;list.Add(new((uint)Marshal.ReadInt32(at,ValveNativeOffsets.MemHandle),F(at,ValveNativeOffsets.MemLastSeen)));}
+                }
+                var bad=ValveMemoryPlausibility.Check(count,cap,g,list,GlobalVars.CurTime);
+                if(bad is null){memory=list;grace=g;}else errors.Add(bad);
+                pickRange=F(br2.Handle,ValveNativeOffsets.PickRange);
+                if(!(pickRange is{} pr&&float.IsFinite(pr)&&pr>=0&&pr<100000)){errors.Add($"PickRange({pickRange})");pickRange=null;}
+            }
+            else errors.Add("NoEnemyServices");
+        }catch(Exception e){errors.Add("Memory:"+e.GetType().Name);memory=null;grace=null;pickRange=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -61,7 +82,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,Conditions=conditions,EnemyMemory=memory,SeenGrace=grace,PickRange=pickRange,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING

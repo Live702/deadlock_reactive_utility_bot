@@ -21,6 +21,29 @@ public static class ValveNativeOffsets
     // COND_HAVE_ENEMY_LOS = bit 9, COND_ENEMY_OCCLUDED = bit 10. The bitset's size is not decoded: ConditionWords u32 words
     // are captured whole so n9 can confirm the bits by observation (runs 151 / 152) before the bit counts as EXACT.
     public const int ConditionWords=4,CondSeeEnemyBit=5,CondHaveEnemyLosBit=9,CondEnemyOccludedBit=10;
+    // n8 18:02 (spec valve-enemy-memory-layout): the enemy memory is CAI_CitadelEnemyServices, located by the SCHEMA pointer
+    // CAI_BaseNPC.m_pEnemyServices (brain +0xd40); relative to it: count int +0x50, entries pointer +0x58, capacity +0x60, seen
+    // grace float +0x7c (1.75). Entries are 0x18 bytes: +0x8 entity handle, +0x10 lastSeen GameTime; sorted ascending by handle.
+    // The final pick's LOS range R = brain +0x1710 (float). Plausibility (n2 condition): 0 <= count <= capacity <= MemoryMax,
+    // grace in (0, 10], lastSeen finite and not in the future, handles ascending; any failure drops the whole read, named.
+    public const int MemCount=0x50,MemEntries=0x58,MemCapacity=0x60,MemGrace=0x7c,MemStride=0x18,MemHandle=0x8,MemLastSeen=0x10,MemoryMax=256;
+    public const int PickRange=0x1710;
+}
+public readonly record struct ValveMemoryRaw(uint Handle,float LastSeen);
+public static class ValveMemoryPlausibility
+{
+    public static string? Check(int count,int capacity,float grace,IReadOnlyList<ValveMemoryRaw> entries,float now)
+    {
+        if(count<0||capacity<0||count>capacity||capacity>ValveNativeOffsets.MemoryMax)return $"MemoryCount({count}/{capacity})";
+        if(!(grace>0&&grace<=10))return $"MemoryGrace({grace})";
+        for(int i=0;i<entries.Count;i++)
+        {
+            var e=entries[i];
+            if(!float.IsFinite(e.LastSeen)||e.LastSeen>now+0.5f)return $"MemoryLastSeen({i}:{e.LastSeen})";
+            if(i>0&&entries[i-1].Handle>=e.Handle)return $"MemoryOrder({i})";
+        }
+        return null;
+    }
 }
 public sealed record ValveNativeFields
 {
@@ -37,6 +60,9 @@ public sealed record ValveNativeFields
     public int? LaneObjective {get;init;}            // C+0x4998 (2 = defend objective: rule 16)
     public float? LastLaneChangeTime {get;init;}     // C+0x4988
     public uint[]? Conditions {get;init;}            // schema CAI_BaseNPC.m_Conditions, ConditionWords u32 words
+    public IReadOnlyList<ValveMemoryRaw>? EnemyMemory {get;init;}   // m_pEnemyServices entries (null = not read / implausible)
+    public float? SeenGrace {get;init;}
+    public float? PickRange {get;init;}               // brain +0x1710: the final pick's LOS range R
     static bool? Bit(uint[]? w,int bit)=>w is{} a&&bit/32<a.Length?(a[bit/32]&(1u<<(bit%32)))!=0:null;
     public bool? SeeEnemy=>Bit(Conditions,ValveNativeOffsets.CondSeeEnemyBit);            // static decode; EXACT only after n9's check
     public bool? HaveEnemyLos=>Bit(Conditions,ValveNativeOffsets.CondHaveEnemyLosBit);
@@ -52,7 +78,7 @@ public sealed record ValveNativeFields
         ["heldMask"]="offset:+0x1730",["pressedMask"]="offset:+0x1738",["ziplineDamagedTime"]="schema:CCitadel_Ability_ZipLine.m_flDamagedTime",
         ["ziplineAttachState"]="schema:CCitadel_Ability_ZipLine.m_eAttachState",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
-        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
+        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
     };
 }
 public static class ValveVersionGuard
