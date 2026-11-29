@@ -19,7 +19,8 @@ public static class ValveNativeOffsets
     // n2 17:46 / n8 13:02: the TAKEOVER pair read by rules 02 (brain disabled) and 14 (support ally): byte flag + GameTime.
     public const int BotTakeover=0x4ba0,BotTakeoverTime=0x4ba4;
     // Rule 02 gate 0x841270 bot fields (n8 18:14).
-    public const int BotWorkingLane=0x4990;   // n8 / n2 17:29: the WORKING lane the brain and Director key on (pawn.BotLane is the ASSIGNED +0x4994)
+    public const int BotWorkingLane=0x4990;
+    public const int ZipNodeDisabledForPlayers=0x946;   // node byte (lane gate, n8 18:47)   // n8 / n2 17:29: the WORKING lane the brain and Director key on (pawn.BotLane is the ASSIGNED +0x4994)
     public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
 }
 public sealed record ValveNativeFields

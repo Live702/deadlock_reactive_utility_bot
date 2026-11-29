@@ -69,3 +69,39 @@ public class ValveZiplineFinderTests
   Assert.Single(System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Replace(nav,@"//[^\n]*",""),@"\bNav\."));Assert.Contains("Nav.GetNearestPoint(p,pawn,maxDistance)",nav);   // read-only projection only
  }
 }
+// The decoded lane gate (n8 18:47): (IsLaneActive AND node +0x946 == 0) OR the pawn has ZiplineIntro (108).
+public class ValveZipLaneGateTests
+{
+ static System.Numerics.Vector3 V(float x,float y)=>new(x,y,0);
+ static ValveZipNode Z(uint id,int lane,float y,bool? disabled)=>new(id,2,lane,V(0,y)){DisabledForPlayers=disabled};
+ [Fact] public void LaneActiveIsDecoded()
+ {
+  Assert.Equal(true,ValveZiplineFinder.LaneActive(0,3));Assert.Equal(true,ValveZiplineFinder.LaneActive(4,0));Assert.Equal(true,ValveZiplineFinder.LaneActive(4,4));
+  Assert.Equal(false,ValveZiplineFinder.LaneActive(4,6));Assert.Null(ValveZiplineFinder.LaneActive(4,null));
+ }
+ [Fact] public void ADisabledNodeIsSkippedUnlessZiplineIntro()
+ {
+  var nodes=new[]{Z(1,1,10,true),Z(2,1,50,false)};
+  Assert.Equal(2u,ValveZiplineFinder.NearestGated(nodes,V(0,0),2,1,0,false).Node!.Value.Id);   // the nearer node is disabled for players
+  Assert.Equal(1u,ValveZiplineFinder.NearestGated(nodes,V(0,0),2,1,0,true).Node!.Value.Id);    // ZiplineIntro accepts it
+ }
+ [Fact] public void AnUnreadGateOnANearerNodeIsUnknownButNotOnAFartherOne()
+ {
+  Assert.False(ValveZiplineFinder.NearestGated(new[]{Z(1,1,10,null),Z(2,1,50,false)},V(0,0),2,1,0,false).Known);
+  var r=ValveZiplineFinder.NearestGated(new[]{Z(1,1,10,false),Z(2,1,50,null)},V(0,0),2,1,0,false);Assert.True(r.Known);Assert.Equal(1u,r.Node!.Value.Id);
+  Assert.False(ValveZiplineFinder.NearestGated(new[]{Z(1,1,10,true)},V(0,0),2,1,0,null).Known);            // fails the gate, intro unread
+ }
+ [Fact] public void TheGatedFindingIsDecidedInStrict()
+ {
+  var f=ValveZiplineFinder.FindGated(new[]{Z(1,1,10,false)},V(0,0),2,1,0,false,_=>true);
+  Assert.Equal((true,(bool?)true,(bool?)true),ValveZiplineFinder.Facts(true,f));
+  Assert.Equal((true,(bool?)null,(bool?)null),ValveZiplineFinder.Facts(true,ValveZiplineFinder.FindGated(new[]{Z(1,1,10,null)},V(0,0),2,1,0,false,_=>true)));
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverReadsTheThreeGateInputs()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"ValveZiplineFinder.FindGated(","CV(\"citadel_active_lane\")","NativeObserveExtras.ModState(pawn,(EModifierState)108)","NativeFieldReader.EntityByte(e,ValveNativeOffsets.ZipNodeDisabledForPlayers)"})Assert.Contains(f,o);
+  Assert.Equal(0x946,ValveNativeOffsets.ZipNodeDisabledForPlayers);
+ }
+}

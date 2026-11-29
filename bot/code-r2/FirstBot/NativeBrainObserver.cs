@@ -96,12 +96,13 @@ public sealed class NativeBrainObserver : N5PluginBase
     private List<Bot.Utility.ValveReplica.ValveZipNode>? _zipNodes;private float _zipNodesAt=-1;
     private IReadOnlyList<Bot.Utility.ValveReplica.ValveZipNode>? ZipNodes()
     {
-        if(_zipNodes is not null&&GlobalVars.CurTime-_zipNodesAt<5f)return _zipNodes;
+        if(_zipNodes is not null&&GlobalVars.CurTime-_zipNodesAt<1f)return _zipNodes;   // 1 s: node +0x946 can change
         try
         {
             var list=new List<Bot.Utility.ValveReplica.ValveZipNode>();
             foreach(var n in GameEntities.OfType<Schema.CCitadelZipLineNode>())
-            {var e=n.Entity;if(e is not{IsValid:true})continue;list.Add(new(e.EntityHandle,e.TeamNum,n.m_iPrimaryLane,e.Position));}
+            {var e=n.Entity;if(e is not{IsValid:true})continue;var b=NativeFieldReader.EntityByte(e,ValveNativeOffsets.ZipNodeDisabledForPlayers);
+             list.Add(new(e.EntityHandle,e.TeamNum,n.m_iPrimaryLane,e.Position){DisabledForPlayers=b is{} v?v!=0:null});}
             _zipNodesAt=GlobalVars.CurTime;return _zipNodes=list.Count==0?null:list;
         }
         catch{_zipNodesAt=GlobalVars.CurTime;return _zipNodes=null;}   // registry unread -> Unknown (not "no node")
@@ -112,8 +113,10 @@ public sealed class NativeBrainObserver : N5PluginBase
         return new{node=f.Node?.Id,nodePosition=A(f.Node?.Position),nodeLane=f.Node?.Lane,workingLane=n.WorkingLane,reachable=f.Reachable,f.Note,registry=_zipNodes?.Count};
     }
     static bool? NavProjects(System.Numerics.Vector3 p,CCitadelPlayerPawn pawn)=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
+    // The decoded lane gate (n8 18:47): citadel_active_lane (ConVar.Find), node +0x946, and the pawn's ZiplineIntro (108, OR-mask read).
     private Bot.Utility.ValveReplica.ValveZipFinding ZipFinding(CCitadelPlayerPawn pawn,ValveNativeFields n)
-        =>Bot.Utility.ValveReplica.ValveZiplineFinder.Find(ZipNodes(),pawn.Position,pawn.TeamNum,n.Skipped is null?n.WorkingLane:null,p=>NavProjects(p,pawn));
+        =>Bot.Utility.ValveReplica.ValveZiplineFinder.FindGated(ZipNodes(),pawn.Position,pawn.TeamNum,n.Skipped is null?n.WorkingLane:null,
+            CV("citadel_active_lane"),NativeObserveExtras.ModState(pawn,(EModifierState)108),p=>NavProjects(p,pawn));
     // RULE 11 diagnostic (n2 18:30; n9 discriminator): Deadworks' HasModifierState(UsingZipline = 89) was FALSE on every
     // native ZIPLINING row of 150 / 152 (attach state 3). The enum maps correctly (89). Deadworks reads m_bvEnabledStateMask;
     // Valve's 0xe3cbc0 may read another of the three masks. Log state 89's bit in ALL three (schema, read-only); n8 / the next
