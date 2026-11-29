@@ -125,6 +125,36 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         _idolMap.Observe(tick,CV("citadel_bot_team_sensing_tick_interval"),players,_idolsNow);
     }
+    // SAFESPOT unit world (n8 19:51 / 19:53), EXACT inputs only (the queries read true positions = ORACLE for unseen enemies,
+    // so FAIR keeps the tagged substitute). Heroes, troopers, neutrals, bosses (guardians / walkers / barracks / patron) and
+    // buildings, with health, world AABB, NO_INVIS (enemy InvisibleToEnemy) and NO_DORMANT_NEUTRALS. Cached per tick.
+    private List<Bot.Utility.ValveReplica.ValveThreatUnit>? _spotUnits;private int _spotUnitsTick=-1;
+    static Bot.Utility.ValveReplica.ValveThreatUnit Threat(CBaseEntity e,Bot.Utility.ValveReplica.ValveSpotKind k,bool? invisible=false,bool? dormant=false)
+    {
+        var c=e.Collision;
+        return new(e.EntityHandle,e.TeamNum,e.Health,e.Position,c?.WorldMins,c?.WorldMaxs,k,e.IsAlive&&e.Health>0,invisible,dormant);
+    }
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveThreatUnit> SpotUnits(int tick)
+    {
+        if(tick==_spotUnitsTick&&_spotUnits is not null)return _spotUnits;
+        var l=new List<Bot.Utility.ValveReplica.ValveThreatUnit>();
+        foreach(var h in Entities.ByClass<CCitadelPlayerPawn>())if(h is{IsValid:true})l.Add(Threat(h,Bot.Utility.ValveReplica.ValveSpotKind.Hero,NativeObserveExtras.ModState(h,EModifierState.InvisibleToEnemy)));
+        foreach(var t in Entities.ByClass<CNPC_Trooper>())if(t is{IsValid:true})l.Add(Threat(t,Bot.Utility.ValveReplica.ValveSpotKind.Trooper));
+        foreach(var n in GameEntities.OfType<Schema.CNPC_TrooperNeutral>()){var e=n.Entity;if(e is{IsValid:true})l.Add(Threat(e,Bot.Utility.ValveReplica.ValveSpotKind.Neutral,false,CBaseEntity.FromHandle<CNPC_Trooper>(e.EntityHandle)?.IsDormant));}
+        foreach(int k in new[]{0,1,2,3})foreach(var e in StructureIdentityInventory.For(k))if(e is{IsValid:true})l.Add(Threat(e,Bot.Utility.ValveReplica.ValveSpotKind.Boss));
+        foreach(var e in Entities.ByDesignerName("destroyable_building"))if(e is{IsValid:true})l.Add(Threat(e,Bot.Utility.ValveReplica.ValveSpotKind.Building));
+        _spotUnitsTick=tick;return _spotUnits=l;
+    }
+    private Bot.Utility.ValveReplica.ValveSafeSpotWorld? SpotWorld(CCitadelPlayerPawn pawn,int tick,Bot.Utility.ValveReplica.ValveInputMode mode,ValveNativeFields n)
+    {
+        if(mode!=Bot.Utility.ValveReplica.ValveInputMode.Exact)return null;
+        try
+        {
+            bool? orb=n.OrbTargetHandle is{} oh?oh!=0xffffffffu&&oh!=0&&CBaseEntity.FromHandle(oh) is{IsValid:true}:null;
+            return new(pawn.TeamNum,pawn.GetMaxHealth(),SpotUnits(tick)){OrbTargetResolves=orb};
+        }
+        catch{return null;}
+    }
     private bool? RetrieveIdolDerived(CCitadelPlayerPawn pawn,uint self,int tick)
     {
         try
@@ -256,13 +286,15 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("ownFront",A(hosted?.OwnFront),D,["structures","base","gameClock","laneNodes"]),
             new("enemyFront",A(hosted?.EnemyFront),D,["structures","base","gameClock","laneNodes"]),
             new("defendBase",hosted?.DefendBase,D,["heroes","troopers","base"]),
-            new("safeSpotTests","AllPass",S,null,"SafeSpot safety / reachability tests are CORE (undecoded); the host passes every sample"),
+            hosted?.Note?.Contains("SafeSpotExact")==true
+                ?new("safeSpotTests","Exact",D,["heroes","troopers","structures","ownFront","base","orbTarget"],"n8 19:51 / 19:53 score and masks; z band, objective test and lane-structure count INTERPRETED (agreement)")
+                :new("safeSpotTests","AllPass",S,null,"FAIR mode (the queries read true positions = ORACLE) or no unit world: the host passes every sample"),
             // Split (a): with the captured stand, LaneGoal depends ONLY on Valve's G1 and the position (no laneNodes / SafeSpot).
             new("stand",A(native.TargetSlot),native.TargetSlot is null?S:N,null,"brain +0x1714 (G1), read on the re-selection tick"),
             hosted?.Note?.Contains("StandCaptured")==true
                 ?new("laneGoal",hosted?.LaneGoal,D,["stand","position"])
                 :new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base","safeSpotTests"]),
-            new("flagF",hosted?.FlagF,D,["enemyFront","heroes"]),new("defendLane",hosted?.DefendLane,D,["flagF","heroes"]),
+            new("flagF",hosted?.FlagF,D,["enemyFront","structures"]),new("defendLane",hosted?.DefendLane,D,["flagF","heroes"]),
         };
         var picked=shadow.Strict.Schedule;
         float[]? goal=picked switch
@@ -522,7 +554,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
-                {PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)};   // objective = class A (pre-pass): current
+                {PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
+                 SpotWorld=SpotWorld(pawn,tick,mode,native),Reachable=p=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance)==true};   // objective = class A (pre-pass): current
             readOrderLists=lp is null?"noPrevFrame:t":"t-1";
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;

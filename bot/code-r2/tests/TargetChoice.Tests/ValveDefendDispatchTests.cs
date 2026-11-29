@@ -85,18 +85,17 @@ public class ValveDefendDispatchTests
   Assert.Equal(2,n);                                                       // k = 1, literal reading -> 2
  }
 }
-// Flag F (n8 14:56; n1 18:4x): a unit of type mask 0xc within 787 u (3-D) of the ENEMY front. The mask's bits are unnamed,
-// so F is decided only when the heroes-only and heroes+troopers readings agree.
+// Flag F CORRECTED (n8 19:53, 0x84f340): types 0xc = OUR bosses | buildings within 787 u (2-D, strict) of the ENEMY front.
 public class ValveFlagFExactTests
 {
  static readonly Vector3 E=new(0,0,0);
- [Fact] public void AHeroNearTheFrontSetsFUnderEitherReading()=>Assert.Equal(true,ValveLaneFlags.FExact(E,[new(500,0,0)],null));
- [Fact] public void NobodyNearIsClearOnlyWhenTroopersAreKnown()
- {Assert.Equal(false,ValveLaneFlags.FExact(E,[new(5000,0,0)],[new(4000,0,0)]));Assert.Null(ValveLaneFlags.FExact(E,[new(5000,0,0)],null));}
- [Fact] public void OnlyATrooperNearIsUnknownBecauseTheMaskIsUnnamed()=>Assert.Null(ValveLaneFlags.FExact(E,[new(5000,0,0)],[new(300,0,0)]));
- [Fact] public void NoEnemyFrontIsUnknown()=>Assert.Null(ValveLaneFlags.FExact(null,[new(1,0,0)],[]));
+ [Fact] public void OurStructureNearTheEnemyFrontSetsF()=>Assert.Equal(true,ValveLaneFlags.FExact(E,[new(500,0,0)]));
+ [Fact] public void NoStructureNearIsFalse()=>Assert.Equal(false,ValveLaneFlags.FExact(E,[new(5000,0,0)]));
+ [Fact] public void NoEnemyFrontIsUnknown()=>Assert.Null(ValveLaneFlags.FExact(null,[new(1,0,0)]));
  [Fact] public void TheRangeIs787u2DStrict()
- {Assert.Equal(true,ValveLaneFlags.FExact(E,[new(786,0,5000)],[]));Assert.Equal(false,ValveLaneFlags.FExact(E,[new(788,0,0)],[]));Assert.Equal(true,ValveLaneFlags.FExact(E,[new(550,550,0)],[]));}   // N-22: 2-D, z ignored; 778 u
+ {Assert.Equal(true,ValveLaneFlags.FExact(E,[new(786,0,5000)]));Assert.Equal(false,ValveLaneFlags.FExact(E,[new(788,0,0)]));Assert.Equal(true,ValveLaneFlags.FExact(E,[new(550,550,0)]));}   // N-22: 2-D; 778 u
+ [Fact] public void TheHostCountsOnlyOurStructures()
+  =>Assert.Contains("ValveLaneFlags.FExact(foe,s.Where(x=>x.Team==t&&x.Alive).Select(x=>x.Position))",File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveReplayHost.cs")));
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
  [Fact] public void TheHostDerivesFOnlyOnExactLaneNodes()=>Assert.Contains("fF=!laneNodesExact?null:ValveLaneFlags.FExact(foe,",File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveReplayHost.cs")));
 }
