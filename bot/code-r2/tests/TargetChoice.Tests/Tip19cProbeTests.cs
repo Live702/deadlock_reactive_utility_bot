@@ -73,3 +73,35 @@ public class Tip19dRetentionStoreTests
   Assert.DoesNotContain("enemyChoiceDirty",new ValveNativeFields{Errors=["NoEnemyServices"]}.NotStored());
  }
 }
+public class Tip19dSamplerTests
+{
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+ static string Src(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+ [Fact] public void TheSamplerIsProfiledPerSectionAndProvedIdentical()   // n2 19:47 (1) profile, (2) same capture cheaper, (3) proof
+ {
+  var o=Src("NativeBrainObserver.cs");var p=Src("ObserverProfile.cs");
+  foreach(var sec in new[]{"Frame","GameStateIdol","CrateProbe","BotTotal","BrainWords","CaptureC","EmitPath","ListsCur","IdentityCheck"})Assert.Contains(sec,p);
+  Assert.Contains("\"sampler-profile\"",p);Assert.DoesNotContain("new List",p.Substring(p.IndexOf("Add(S s")));
+  Assert.Contains("Environment.GetEnvironmentVariable(\"N4_SAMPLER_IDENTITY_CHECK\")==\"1\"",o);
+  Assert.Contains("lc.Item3.SequenceEqual(HostTroopers(tick))",o);
+  Assert.Contains("var native=cNow?.Native??NativeFieldReader.Read(pawn);",o);
+  Assert.Contains("JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn))",o);
+  // the lean census keeps HostTroopers' filters and fields
+  var lean=o.Substring(o.IndexOf("HostTroopersLean(int tick)\n"));lean=lean.Substring(0,lean.IndexOf("private int _leanCapacity"));
+  Assert.Contains("!t.IsAlive||t.Health<=0||t.IsDormant",lean);Assert.Contains("list.Add(new(t.TeamNum,true,t.Position));",lean);
+  Assert.Contains("h is{IsValid:true,IsAlive:true}&&h.Health>0)list.Add(new(h.TeamNum,true,h.Position));",lean);Assert.DoesNotContain("CandidateStates",lean);
+  // no thinning: every probe row is still written
+  Assert.Contains("@event=\"frame-probe\"",o);Assert.Contains("@event=\"brain-words\"",o);
+ }
+}
+public class Tip19dStandRowTests
+{
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+ [Fact] public void StandRowsCarryPAndTheAlongFrontDirection()   // n1 19:5x item (3); n8 19:39
+ {
+  var o=File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("standP=reselect?A(hosted?.LaneFrontP):null,",o);
+  Assert.Contains("standAlongFrontDir=reselect?AlongFront(hosted?.LaneFrontP,hosted?.EnemyFront):null,",o);
+  Assert.Contains("float dx=f.X-a.X,dy=f.Y-a.Y,l=MathF.Sqrt(dx*dx+dy*dy);",o);Assert.Contains("new[]{dx/l,dy/l,0f}",o);
+ }
+}

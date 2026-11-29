@@ -143,6 +143,12 @@ public sealed class NativeBrainObserver : N5PluginBase
     // NativeFieldReader.ValveBase) for the DEFEND_BASE census and the Director front, not only the attack leash. A team whose
     // read fails keeps the host's Patron (the error is in exactInputs.errors). FAIR mode passes none (unchanged).
     static float[]? A(System.Numerics.Vector3? v)=>v is{} x?new[]{x.X,x.Y,x.Z}:null;
+    internal static float[]? AlongFront(System.Numerics.Vector3? p,System.Numerics.Vector3? front)
+    {
+        if(p is not{} a||front is not{} f)return null;
+        float dx=f.X-a.X,dy=f.Y-a.Y,l=MathF.Sqrt(dx*dx+dy*dy);
+        return l>0&&float.IsFinite(l)?new[]{dx/l,dy/l,0f}:null;
+    }
     // Rules 02 / 14 (n2 17:46): hosted from the takeover byte (m_pBot +0x4ba0). Only the safe direction is decoded: NOT taken
     // over -> brain not disabled and no support-ally takeover (false). Taken over -> Unknown (0x841270's other terms are undecoded).
     static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;
@@ -383,44 +389,81 @@ public sealed class NativeBrainObserver : N5PluginBase
     protected override void OnGameFrameCore(bool simulating,bool firstTick,bool lastTick)
     {
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
-        int tick=GlobalVars.TickCount;
+        int tick=GlobalVars.TickCount;long f0=ObserverProfile.Now,t0=f0;
         GameStateProbe(tick);   // pre-registered frame-order probe (n2 19:14), one row per game-state change
         if(ValveReplicaFlag.Enabled){try{IdolMapObserve(tick);}catch{_idolMap=null;_idolMapBroken=true;}}
+        ObserverProfile.Add(ObserverProfile.S.GameStateIdol,t0);
         _listsPrev=_listsCur;   // READ ORDER (n2 19:06): class-C census lists from the PREVIOUS frame
-        try{CrateProbe(tick);}catch{}   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
+        t0=ObserverProfile.Now;try{CrateProbe(tick);}catch{}ObserverProfile.Add(ObserverProfile.S.CrateProbe,t0);   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
         foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
         {
+            long b0=ObserverProfile.Now;_emitStart=0;
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
+            if(_emitStart!=0)ObserverProfile.Add(ObserverProfile.S.EmitPath,_emitStart);
+            ObserverProfile.Add(ObserverProfile.S.BotTotal,b0);
         }
-        if(ValveReplicaFlag.Enabled){try{_listsCur=(tick,HostHeroes(tick),HostTroopers(tick));}catch{_listsCur=null;}}
+        t0=ObserverProfile.Now;
+        if(ValveReplicaFlag.Enabled){try{_listsCur=(tick,HostHeroes(tick),HostTroopersLean(tick));}catch{_listsCur=null;}}
+        ObserverProfile.Add(ObserverProfile.S.ListsCur,t0);
+        if(IdentityCheck&&ValveReplicaFlag.Enabled&&_listsCur is{} lc)
+        {
+            t0=ObserverProfile.Now;
+            try{ObserverProfile.Identity(lc.Item3.SequenceEqual(HostTroopers(tick)));}catch{ObserverProfile.Identity(false);}
+            ObserverProfile.Add(ObserverProfile.S.IdentityCheck,t0);
+        }
+        ObserverProfile.Add(ObserverProfile.S.Frame,f0);ObserverProfile.EndFrame(tick);
     }
+    // n2 19:47 step (3) PROOF: N4_SAMPLER_IDENTITY_CHECK=1 (default OFF) also builds the OLD list (HostTroopers over the full
+    // TroopersAt census) every frame and compares it element by element with the lean one; the count is in sampler-profile.
+    internal static readonly bool IdentityCheck=Environment.GetEnvironmentVariable("N4_SAMPLER_IDENTITY_CHECK")=="1";
+    // The SAME list HostTroopers(tick) returns (n6 f373861's class-C census, t-1), built without the per-unit lane and the 7
+    // CandidateStates modifier reads that HostTroopers discards. Same entities, same order, same filters (valid, alive, health
+    // > 0, not dormant; heroes are never dormant), same fields (team, health > 0, position). Reuses this tick's full census
+    // when an emitted row already built it.
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper> HostTroopersLean(int tick)
+    {
+        if(tick==_troopersTick)return HostTroopers(tick);
+        var list=new List<Bot.Utility.ValveReplica.ValveReplayTrooper>(_leanCapacity);
+        foreach(var identity in NativeCandidateInventory.For(NativeCandidateInventory.Trooper))
+        {
+            var t=CBaseEntity.FromHandle<CNPC_Trooper>(identity.EntityHandle);
+            if(t is not{IsValid:true}||!t.IsAlive||t.Health<=0||t.IsDormant)continue;
+            list.Add(new(t.TeamNum,true,t.Position));
+        }
+        foreach(var h in Entities.ByClass<CCitadelPlayerPawn>())
+            if(h is{IsValid:true,IsAlive:true}&&h.Health>0)list.Add(new(h.TeamNum,true,h.Position));
+        _leanCapacity=Math.Max(_leanCapacity,list.Count);return list;
+    }
+    private int _leanCapacity=64;private long _emitStart;
     // n2 19:13 (P2 / P3 test): the brain words are read EVERY frame; a "brain-words" row is written whenever any of the three
     // changes from the previous frame, carrying both frames' raw values, so the per-frame series is reconstructable exactly.
     private readonly Dictionary<uint,(int Tick,uint Life,int? P,float? L,int? R)> _brainWords=new();
+    private readonly List<string> _bwErrors=new();   // reused every frame; a row copies it (same JSON)
     private void BrainWordsFrame(uint handle,uint life,int tick,CCitadelPlayerPawn pawn)
     {
-        var errors=new List<string>();var (p,l,r)=NativeFieldReader.BrainWords(pawn,errors);
+        var errors=_bwErrors;errors.Clear();var (p,l,r)=NativeFieldReader.BrainWords(pawn,errors);
         bool had=_brainWords.TryGetValue(handle,out var prev);
         _brainWords[handle]=(tick,life,p,l,r);
         if(had&&prev.Life==life&&prev.P==p&&prev.L==l&&prev.R==r&&errors.Count==0)return;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="brain-words",actor=handle,life,tick,time=GlobalVars.CurTime,
             pendingAbility=p,pendingAbilityRaw=p is{} pv?$"0x{pv:x4}":null,lastAbilityTime=l,reevaluate=r,
             prevTick=had?prev.Tick:(int?)null,prevPendingAbility=had?prev.P:null,prevLastAbilityTime=had?prev.L:null,prevReevaluate=had?prev.R:null,
-            errors=errors.Count>0?errors:null,source="brain +0x1890 / +0x1880 / +0x1898, raw, every frame (written on change)",
+            errors=errors.Count>0?errors.ToList():null,source="brain +0x1890 / +0x1880 / +0x1898, raw, every frame (written on change)",
             observeOnly=true,policyInput=false,commands=0});
     }
     // READ-ORDER PROBE (n8 19:18, accepted by n2; n1): CCitadelGameRules.m_timeLastSpawnCrates (+0x32c, float GameTime) and
     // m_bNotifiedClientsOfNextCrateSpawn (+0x364, byte), both written in the post-entity-think slot. Read through the existing
     // GameRules.Pointer, version-guarded, read-only, on EVERY simulated frame; null + error on failure, never a default.
+    private static readonly List<string> _crateErrors=new();   // reused every frame; a row copies it (same JSON)
     private static void CrateProbe(int tick)
     {
-        var errors=new List<string>();
+        var errors=_crateErrors;errors.Clear();
         float? last=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesTimeLastSpawnCrates,errors);
         int? notified=NativeFieldReader.GameRulesByte(ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn,errors);
         float? idleTimer=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesCheckIdleTimerTimestamp,errors);
         float? idleDuration=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesCheckIdleTimerDuration,errors);   // n2 19:26   // n8 19:24: 1 Hz restart in GameRules::Think
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="frame-probe",tick,time=GlobalVars.CurTime,
-            curTime=GlobalVars.CurTime,timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,checkIdleTimerTimestamp=idleTimer,checkIdleTimerDuration=idleDuration,errors=errors.Count>0?errors:null,
+            curTime=GlobalVars.CurTime,timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,checkIdleTimerTimestamp=idleTimer,checkIdleTimerDuration=idleDuration,errors=errors.Count>0?errors.ToList():null,
             source="CCitadelGameRules +0x32c m_timeLastSpawnCrates / +0x364 m_bNotifiedClientsOfNextCrateSpawn / +0x15f0 m_CheckIdleTimer.m_duration / +0x15f4 m_timestamp via NativeFieldReader (the existing GameRules accessor; n8 19:18)",
             observeOnly=true,policyInput=false,commands=0});
     }
@@ -593,13 +636,21 @@ public sealed class NativeBrainObserver : N5PluginBase
         int? brainLane=NativeBotLane.Read(pawn);
         NativeObserveExtras.Path(handle,life,tick,pawn,schedule,task,brainLane);   // N5_NATIVE_OBSERVE_EXTRA (default OFF; n7)
         NativeObserveExtras.CaptureLaneMarkers();   // once per map (n7 188950d, N5_NATIVE_LANE_MARKERS)
-        BrainWordsFrame(handle,life,tick,pawn);   // n2 19:13: every frame, lossless (a row on every change, with t-1 beside it)
+        long w0=ObserverProfile.Now;BrainWordsFrame(handle,life,tick,pawn);ObserverProfile.Add(ObserverProfile.S.BrainWords,w0);   // n2 19:13: every frame, lossless (a row on every change, with t-1 beside it)
         // READ ORDER: capture this frame's class-C state every frame (it is the NEXT tick's t-1), keep the previous one.
         CFrame? cPrevious=null,cNow=null;
+        long c0=ObserverProfile.Now;
         if(ValveReplicaFlag.Enabled){_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;}
+        ObserverProfile.Add(ObserverProfile.S.CaptureC,c0);
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
+        _emitStart=ObserverProfile.Now;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
-        var native=NativeFieldReader.Read(pawn);
+        // n4 tip19d (same capture, cheaper): on an emitted row the class-C capture of THIS frame (cNow) already holds this exact
+        // read: same pawn, same frame, nothing simulated in between. Reused instead of reading twice. IdentityCheck re-reads and
+        // compares the two serialised records.
+        var native=cNow?.Native??NativeFieldReader.Read(pawn);
+        if(IdentityCheck&&cNow is not null)
+            ObserverProfile.Identity(System.Text.Json.JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn)));
         var pickLosErrors=new List<string>();
         // n2 18:14: the LIVE enemy-memory read, resolved once per row and shared by the shadow and the log.
         IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? memEntries=null;Func<uint,bool?>? pickLos=null;var losStore=new Dictionary<uint,NativePickLos.Detail>();
@@ -703,6 +754,10 @@ public sealed class NativeBrainObserver : N5PluginBase
             // D3 (n7 941f88c): the replica's PRE-snap chooser goal, from the SAME shared host value the replay row writes
             // (run 152: absent on live rows because only ValveReplay wrote it).
             replicaGoalPreSnap=reselect&&hosted?.GoalPreSnap is{} gps?new[]{gps.X,gps.Y,gps.Z}:null,
+            // n1 / n8 19:39 (SafeSpot "kept S'" check): the stand centre P (LaneFront, before the lateral and SafeSpot) and the
+            // along-front direction d = horizontal unit(enemy front - P). Kept <=> dot(G1 - P, d) == 0 on non-leg rows.
+            standP=reselect?A(hosted?.LaneFrontP):null,
+            standAlongFrontDir=reselect?AlongFront(hosted?.LaneFrontP,hosted?.EnemyFront):null,
             hostedStandDistance2D=hosted?.StandDistance2D,
             // MWG pair (run 150, 680 rows): Valve's own stand / goal slot (+0x1714, written before LaneGoal's 250 u arrival test)
             // as a DIAGNOSTIC next to the hosted stand. Not fed to STRICT (it is Valve's intermediate, not an input we host).
