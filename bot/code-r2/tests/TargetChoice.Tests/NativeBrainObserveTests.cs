@@ -91,3 +91,14 @@ public class ReselectCauseTests
   Assert.True(o.IndexOf("_prevFrame[handle]=pfNow;",StringComparison.Ordinal)<o.IndexOf("_sampler.ShouldEmit(",o.IndexOf("_prevFrame[handle]=pfNow;",StringComparison.Ordinal),StringComparison.Ordinal));
  }
 }
+// Rule 11 diagnostic: state 89 is logged from all three schema masks next to the API read.
+public class State89DiagnosticTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void AllThreeMasksAndTheApiAreLoggedReadOnly()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"mp.m_bvEnabledStateMask[w]","mp.m_bvEnabledPredictedStateMask[w]","mp.m_bvDisabledStateMask[w]","api=pawn.ModifierProp?.HasModifierState((EModifierState)state)","state89=StateBits(pawn,89)"})Assert.Contains(f,o);
+  Assert.Equal((2,25),(89/32,89%32));
+ }
+}

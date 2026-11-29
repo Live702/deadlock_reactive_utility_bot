@@ -122,6 +122,21 @@ public sealed class NativeBrainObserver : N5PluginBase
     // Rules 02 / 14 (n2 17:46): hosted from the takeover byte (m_pBot +0x4ba0). Only the safe direction is decoded: NOT taken
     // over -> brain not disabled and no support-ally takeover (false). Taken over -> Unknown (0x841270's other terms are undecoded).
     static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;
+    // RULE 11 diagnostic (n2 18:30; n9 discriminator): Deadworks' HasModifierState(UsingZipline = 89) was FALSE on every
+    // native ZIPLINING row of 150 / 152 (attach state 3). The enum maps correctly (89). Deadworks reads m_bvEnabledStateMask;
+    // Valve's 0xe3cbc0 may read another of the three masks. Log state 89's bit in ALL three (schema, read-only); n8 / the next
+    // run decide which one rule 11 uses. Word 89 / 32 = 2, bit 89 % 32 = 25.
+    static object? StateBits(CCitadelPlayerPawn pawn,int state)
+    {
+        try
+        {
+            if((pawn.Schema as Schema.CBaseEntity)?.m_pModifierProp is not{} mp)return null;
+            int w=state/32;uint bit=1u<<(state%32);
+            return new{enabled=(mp.m_bvEnabledStateMask[w]&bit)!=0,enabledPredicted=(mp.m_bvEnabledPredictedStateMask[w]&bit)!=0,disabled=(mp.m_bvDisabledStateMask[w]&bit)!=0,
+                api=pawn.ModifierProp?.HasModifierState((EModifierState)state)};
+        }
+        catch(Exception e){return new{error=e.GetType().Name};}
+    }
     // Rule 02 EXACT (n8 18:14): the gate 0x841270 from READ values - ConVars through the existing ConVar.Find (null = not
     // registered), the m_pBot gate fields, the takeover byte, and IsBotMatch = Bots.AiEnabled (n8 14:27). The game-mode test
     // 0xa378e0 is true for GameRules +0x134 == 5 or map "start"; its mode ConVar is unnamed, so otherwise it is Unknown.
@@ -494,7 +509,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             pathGoalSameTick=reselect?A(PathGoal(pawn)):null,
             // G1 on EVERY emitted row (not only re-selections), so its write time is visible in the row history (n2 18:04 proof).
             goalSlotRow=A(native.TargetSlot),
-            gameStateNative=NativeGameState(),   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
+            gameStateNative=NativeGameState(),
+            state89=StateBits(pawn,89),   // UsingZipline in each modifier mask (rule 11 diagnostic)   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
             laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
