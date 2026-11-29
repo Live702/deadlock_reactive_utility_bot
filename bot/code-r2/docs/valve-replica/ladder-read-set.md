@@ -36,9 +36,10 @@ A = computed inside the think before SelectSchedule (row t); B = written by Sele
 - A (row t): working lane +0x4990 and lane objective +0x4998 (pre-pass at the top of SelectSchedule); the CAI current
   enemy (ChooseEnemy before SelectSchedule); G1 +0x1714 in captured-stand mode (written during SelectSchedule before the
   arrival test).
+- PROVISIONAL A (row t): pending ability +0x1890 (n9 154: row t reproduces Valve 44 / 44; n8 to re-read its writer).
 - B (row t-1): the retreat latch +0x1720.
 - C (row t-1): gate 0x841270's bot fields and takeover, game state, alive, health, position, modifier states,
-  reevaluate +0x1898, pending ability +0x1890, the unit census, zipline usable, structures, idols, flag F.
+  reevaluate +0x1898, the unit census, zipline usable, structures, idols, flag F.
 - D: ConVars, home / base points, zipline-node map data, lane polylines.
 LIVE SHADOW: B / C come from a one-frame buffer per bot (row readOrder.classBC = "t-1", or "noPrevFrame:t" when the previous
 tick was not captured); A comes from the current frame. readOrder.used and readOrder.current carry both values.
