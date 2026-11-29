@@ -71,6 +71,9 @@ public sealed record ValveDifficulty(
     // n1/n2 14:55: the shadow uses the bot's ACTUAL difficulty. The host maps Deadworks' BotDifficulty name (Easy / Medium /
     // Hard; null when the hero is not a bot's) to the profile; unknown or null -> Easy, the observe fixture's seat difficulty.
     public static ValveDifficulty ForNativeName(string? name)=>name switch{"Medium"=>Medium,"Hard"=>Hard,"Guided"=>Guided,_=>Easy};
+    // n2 17:46: an UNKNOWN difficulty name is Unknown, not Easy (the profile-dependent inputs - creep safety distance, side
+    // offsets, SafeSpot radii - are then Unknown). ForNativeName is kept for the callers that state Easy explicitly.
+    public static ValveDifficulty? ForNativeNameOrNull(string? name)=>name switch{"Easy"=>Easy,"Medium"=>Medium,"Hard"=>Hard,"Guided"=>Guided,_=>null};
     public static ValveDifficulty For(ValveDifficultyLevel l)=>l switch{ValveDifficultyLevel.Easy=>Easy,ValveDifficultyLevel.Medium=>Medium,ValveDifficultyLevel.Hard=>Hard,ValveDifficultyLevel.Guided=>Guided,_=>throw new ArgumentOutOfRangeException(nameof(l))};
     public static readonly ValveDifficulty Guided=new(ValveDifficultyLevel.Guided,20f,5,true,false,true,75,0,2,20,0,50,null,.5f,.5f,.5f,0,null,200,0,0,20,5,null,null,0,0,0,10f,.02f,0);
 }

@@ -29,6 +29,9 @@ public class ValveBotFieldsTests
   var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
   var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(d!.FullName,"FirstBot","NativeFieldReader.cs")),@"//[^\n]*","");
   foreach(var f in new[]{"BotWorkingLane","BotAssignedLane","BotRecentDamage","BotNextRoll","BotUnseenA","BotUnseenB"})Assert.Contains("(bp,ValveNativeOffsets."+f+")",src);
+  // tip19b: every value read is also STORED in the returned record (tip18f/19a lost these in a merge and logged null)
+  foreach(var a in new[]{"WorkingLane=workingLane","AssignedLane=assignedLane","RecentDamage=recentDamage","NextRollTime=nextRoll","UnseenA=unseenA","UnseenB=unseenB",
+   "LaneObjective=laneObjective","LastLaneChangeTime=lastLaneChange","TakeoverByte=takeover","Conditions=conditions","EnemyMemory=memory"})Assert.Contains(a,src);
   Assert.Contains("npc.m_Conditions.Handle",src);Assert.DoesNotContain("BrainConditions",src);   // n7's schema read, no raw +0xc58
  }
 }

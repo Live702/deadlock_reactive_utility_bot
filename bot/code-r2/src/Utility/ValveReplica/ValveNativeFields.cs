@@ -23,6 +23,8 @@ public static class ValveNativeOffsets
     // COND_HAVE_ENEMY_LOS = bit 9, COND_ENEMY_OCCLUDED = bit 10. The bitset's size is not decoded: ConditionWords u32 words
     // are captured whole so n9 can confirm the bits by observation (runs 151 / 152) before the bit counts as EXACT.
     public const int ConditionWords=4,CondSeeEnemyBit=5,CondHaveEnemyLosBit=9,CondEnemyOccludedBit=10;
+    // n2 17:46 / n8 13:02: the TAKEOVER pair read by rules 02 (brain disabled) and 14 (support ally): byte flag + GameTime.
+    public const int BotTakeover=0x4ba0,BotTakeoverTime=0x4ba4;
     // n8 18:02 (spec valve-enemy-memory-layout): the enemy memory is CAI_CitadelEnemyServices, located by the SCHEMA pointer
     // CAI_BaseNPC.m_pEnemyServices (brain +0xd40); relative to it: count int +0x50, entries pointer +0x58, capacity +0x60, seen
     // grace float +0x7c (1.75). Entries are 0x18 bytes: +0x8 entity handle, +0x10 lastSeen GameTime; sorted ascending by handle.
@@ -75,6 +77,9 @@ public sealed record ValveNativeFields
     public bool? SeeEnemy=>Bit(Conditions,ValveNativeOffsets.CondSeeEnemyBit);            // static decode; EXACT only after n9's check
     public bool? HaveEnemyLos=>Bit(Conditions,ValveNativeOffsets.CondHaveEnemyLosBit);
     public bool? EnemyOccluded=>Bit(Conditions,ValveNativeOffsets.CondEnemyOccludedBit);
+    public int? TakeoverByte {get;init;}             // m_pBot +0x4ba0 (raw byte: 0 / 1)
+    public float? TakeoverTime {get;init;}           // m_pBot +0x4ba4 (GameTime)
+    public bool? Takeover=>TakeoverByte is{} t?t!=0:null;
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)

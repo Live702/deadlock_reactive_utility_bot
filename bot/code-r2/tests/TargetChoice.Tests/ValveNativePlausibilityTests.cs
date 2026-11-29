@@ -46,3 +46,29 @@ public class ValveNativePlausibilityTests
   Assert.Equal(8,ValveNativePlausibility.Check(Good with{LaneObjective=8},100).LaneObjective);   // 8 is kept, not dropped
  }
 }
+// n2 17:46 audit items: difficulty Unknown != Easy, takeover hosted, test ConVar hook, SafeSpot substitute input.
+public class ValveAuditItemsTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ static string Obs=>File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+ [Fact] public void AnUnknownDifficultyIsNullNotEasyAndDisablesHosting()
+ {
+  Assert.Null(ValveDifficulty.ForNativeNameOrNull("Insane"));Assert.Null(ValveDifficulty.ForNativeNameOrNull(null));
+  Assert.Same(ValveDifficulty.Easy,ValveDifficulty.ForNativeNameOrNull("Easy"));Assert.Same(ValveDifficulty.Hard,ValveDifficulty.ForNativeNameOrNull("Hard"));
+  Assert.Contains("var host=known is null?null:Host();",Obs);
+ }
+ [Fact] public void TheTakeoverByteIsCheckedAndHostsOnlyTheDecodedDirection()
+ {
+  var f=new ValveNativeFields{TakeoverByte=0,TakeoverTime=0};
+  Assert.Equal(false,ValveNativePlausibility.Check(f,100).Takeover);
+  var bad=ValveNativePlausibility.Check(f with{TakeoverByte=7},100);Assert.Null(bad.TakeoverByte);Assert.Contains(bad.Errors,e=>e.StartsWith("implausible:takeover="));
+  Assert.Null(ValveNativePlausibility.Check(f with{TakeoverByte=1,TakeoverTime=500},100).TakeoverTime);   // a set takeover time must be <= now
+  Assert.Contains("static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;",Obs);
+  Assert.Contains("BrainDisabled=NotTakenOver(native),SupportAlly=NotTakenOver(native)",Obs);
+  Assert.Equal((0x4ba0,0x4ba4),(ValveNativeOffsets.BotTakeover,ValveNativeOffsets.BotTakeoverTime));
+ }
+ [Fact] public void TheTestModeConVarIsReadThroughConVarFindOnceNamedElseUnknown()
+ {Assert.Contains("TestModeConVarName is{} n&&ConVar.Find(n) is{} c?c.GetInt():null",Obs);Assert.Contains("TestModeConVar=TestModeConVarValue()",Obs);}
+ [Fact] public void SafeSpotIsASubstituteInputThatTheLaneGoalDependsOn()
+ {Assert.Contains("new(\"safeSpotTests\",\"AllPass\",S,",Obs);Assert.Contains("\"base\",\"safeSpotTests\"]",Obs);}
+}

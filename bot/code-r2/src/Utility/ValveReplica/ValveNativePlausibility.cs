@@ -39,6 +39,9 @@ public static class ValveNativePlausibility
             AssignedLane=Keep(f.AssignedLane,f.AssignedLane is not{} al||Lane(al),"assignedLane"),
             RecentDamage=Keep(f.RecentDamage,f.RecentDamage is not{} rd||Amount(rd),"recentDamage"),
             NextRollTime=Keep(f.NextRollTime,f.NextRollTime is not{} nr||FutureTime(nr,now),"nextRollTime"),
+            TakeoverByte=Keep(f.TakeoverByte,f.TakeoverByte is not{} tb||tb is 0 or 1,"takeover"),
+            // the takeover time is only meaningful while taken over; when set it must be a GameTime in [0, now]
+            TakeoverTime=Keep(f.TakeoverTime,f.TakeoverTime is not{} tt||f.TakeoverByte!=1||Time(tt,now),"takeoverTime"),
         };
         return r with{Errors=e};
     }

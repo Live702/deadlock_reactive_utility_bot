@@ -119,6 +119,12 @@ public sealed class NativeBrainObserver : N5PluginBase
     // NativeFieldReader.ValveBase) for the DEFEND_BASE census and the Director front, not only the attack leash. A team whose
     // read fails keeps the host's Patron (the error is in exactInputs.errors). FAIR mode passes none (unchanged).
     static float[]? A(System.Numerics.Vector3? v)=>v is{} x?new[]{x.X,x.Y,x.Z}:null;
+    // Rules 02 / 14 (n2 17:46): hosted from the takeover byte (m_pBot +0x4ba0). Only the safe direction is decoded: NOT taken
+    // over -> brain not disabled and no support-ally takeover (false). Taken over -> Unknown (0x841270's other terms are undecoded).
+    static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;
+    // Rule 01 (n2 17:46): the test-mode ConVar, read through the EXISTING ConVar.Find once n8 resolves its NAME. Unresolved -> Unknown.
+    internal static readonly string? TestModeConVarName=null;   // n8: the int ConVar behind 0x183c99fc0 (readonly, not const: set when resolved)
+    static int? TestModeConVarValue(){try{return TestModeConVarName is{} n&&ConVar.Find(n) is{} c?c.GetInt():null;}catch{return null;}}
     static readonly string? BuildTip=typeof(NativeBrainObserver).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute),false)
         .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a=>a.Key=="N5BuildTip")?.Value;
     static object Merge(object row,Dictionary<string,object?> contract)
@@ -171,7 +177,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("ownFront",A(hosted?.OwnFront),D,["structures","base","gameClock","laneNodes"]),
             new("enemyFront",A(hosted?.EnemyFront),D,["structures","base","gameClock","laneNodes"]),
             new("defendBase",hosted?.DefendBase,D,["heroes","troopers","base"]),
-            new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base"]),
+            new("safeSpotTests","AllPass",S,null,"SafeSpot safety / reachability tests are CORE (undecoded); the host passes every sample"),
+            new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base","safeSpotTests"]),
             new("flagF",hosted?.FlagF,D,["enemyFront","heroes"]),new("defendLane",hosted?.DefendLane,D,["flagF","heroes"]),
         };
         var picked=shadow.Strict.Schedule;
@@ -325,14 +332,15 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             var e=enemy is{} eh?CBaseEntity.FromHandle(eh):null;
             var mods=pawn.ModifierProp;
-            var difficulty=ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString());
-            var host=Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
+            // n2 17:46: an unknown difficulty is Unknown, not Easy: no hosting (the profile-dependent facts stay Unknown).
+            var known=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString());var difficulty=known??ValveDifficulty.Easy;
+            var host=known is null?null:Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),(int)GameRules.GameState,
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured),
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=NotTakenOver(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured),
                  EnemyMemory=memEntries,PickLos=pickLos},   // D2: the replica's own enemy pick (n7)
    // RETREAT_ZIPLINE upgrade input (n7; null when OFF)
 host,rng,
