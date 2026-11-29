@@ -52,21 +52,37 @@ internal static class NativePickLos
         var m=Matrix4x4.CreateRotationX(a.Z*MathF.PI/180f)*Matrix4x4.CreateRotationY(a.X*MathF.PI/180f)*Matrix4x4.CreateRotationZ(a.Y*MathF.PI/180f);
         return e.Position+Vector3.Transform(local,m);
     }
-    // The aim point (gap 7): hero pawn by height fraction; NPC with attachment byte != 0 -> Unknown; NPC default via m_vecViewOffset.
+    // The aim point by n8's 18:33 class table (vtable +0x610), matched on the entity's MOST-DERIVED schema class. EXACT where
+    // hostable; any class not in the table, and every attachment-based aim point (no read-only attachment accessor), is
+    // Unknown (n2 18:38), never a default aim.
+    internal static readonly HashSet<string> CaiNpcFamily=["CNPC_Trooper","CNPC_TrooperNeutral","CNPC_TrooperBoss","CNPC_BarrackBoss","CNPC_MidBoss"];
+    internal static readonly HashSet<string> CentreClasses=["CNPC_Boss_Tier3Core","CNPC_BaseDefenseSentry","CNPC_ShieldedSentry"];
     internal static (Vector3? Point,string Aim) Aim(CBaseEntity cand)
     {
+        var cls=GameEntities.FromHandle(cand.EntityHandle)?.GetType().Name??"Unresolved";
         if(cand.As<CCitadelPlayerPawn>() is{} hero)
         {
             var m=hero.ModifierProp;if(m is null)return (null,"HeroNoModifiers");
             return (ValvePickLos.HeroAim(hero.Position,hero.EyePosition,m.HasModifierState(EModifierState.ShrunkCharacter),m.HasModifierState(EModifierState.Sliding)),"Hero");
         }
-        if(cand.As<CAI_BaseNPC>() is null)return (null,"NotNpc:"+cand.DesignerName);
-        if(Marshal.ReadByte(cand.Handle,NpcAimAttachment)!=0)return (null,"NpcAttachment");
-        var vo=SchemaObject.At<Schema.CBaseModelEntity>(cand.Handle).m_vecViewOffset;
-        var eye=cand.Position+new Vector3(vo.m_vecX,vo.m_vecY,vo.m_vecZ);
-        var col=cand.Collision;var centre=col is null?cand.Position:Centre(cand,col);
-        return (ValvePickLos.OtherNpcAim(centre,cand.Position,eye),"NpcDefault");
+        if(CaiNpcFamily.Contains(cls))
+        {
+            // attach_hitloc, else ability_apply, cached as the index byte +0x16b4: != 0 -> that attachment's world position (not hostable).
+            if(Marshal.ReadByte(cand.Handle,NpcAimAttachment)!=0)return (null,"NpcAttachment:"+cls);
+            var vo=SchemaObject.At<Schema.CBaseModelEntity>(cand.Handle).m_vecViewOffset;
+            var eye=cand.Position+new Vector3(vo.m_vecX,vo.m_vecY,vo.m_vecZ);
+            var col=cand.Collision;var centre=col is null?cand.Position:Centre(cand,col);
+            return (ValvePickLos.OtherNpcAim(centre,cand.Position,eye),"NpcDefault:"+cls);
+        }
+        if(cls=="CNPC_Boss_Tier2")return (null,"WalkerAttachHitlocPlus12");   // attach_hitloc (+ (0,0,12) after a blocked probe): not hostable
+        if(cls=="CNPC_Boss_Tier3")return (null,"Tier3AttachmentLoop");         // not fully decoded
+        if(CentreClasses.Contains(cls)){var c=cand.Collision;return (c is null?cand.Position:Centre(cand,c),"WorldSpaceCenter:"+cls);}
+        return (null,"NotInTable:"+cls);
     }
+    // Cumulative over the process (all bots): traces whose hit entity was the tracing bot's own pawn. Counted at STORE time.
+    static long _selfHits;
+    internal static long SelfHits=>Interlocked.Read(ref _selfHits);
+    internal static void NoteStored(in Detail d,uint self){if(d.HitHandle==self)Interlocked.Increment(ref _selfHits);}
     internal static unsafe Detail Test(Context c,CBaseEntity cand,bool laneStructure)
     {
         try

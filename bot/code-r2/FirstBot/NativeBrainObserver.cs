@@ -67,7 +67,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(store.TryGetValue(h,out var d))return d.Pass;
             var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true}){store[h]=new(null,"Unresolved",null,null,null,null,null,"NoEntity");return null;}
             byte type=System.Runtime.InteropServices.Marshal.ReadByte(e.Handle,0x2f1);
-            d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;return d.Pass;
+            d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;NativePickLos.NoteStored(d,pawn.EntityHandle);return d.Pass;
         };
     }
     private static Bot.Utility.ValveReplica.ValveCandidateStates? CandidateStates(CBaseEntity e)
@@ -511,6 +511,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,
             // n7: the full condition words on EVERY row (version-guarded via NativeFieldReader), so n9 can confirm the bits.
             conditions=native.Conditions,seeEnemy=native.SeeEnemy,haveEnemyLos=native.HaveEnemyLos,enemyOccluded=native.EnemyOccluded,
+            // n2 18:38: hitIsSelf must be 0 on 154. The CUMULATIVE self-hit count is on EVERY row, so a first-row abort check can read it.
+            pickLosSelfHits=NativePickLos.SelfHits,
             pickLos=reselect?new{enabled=NativePickLos.Enabled,errors=pickLosErrors,source=NativePickLos.Source}:null,
             // n2 18:14 condition 4: Valve's current enemy must be in the raw list (null when either is absent).
             enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm?rm.Any(m=>m.Handle==ce):(bool?)null,enemyMemoryCount=native.EnemyMemory?.Count,
