@@ -13,6 +13,8 @@ public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,
     // (C+0x4998) and pending ability (B+0x1890) take precedence when observed. The Lane argument is the BRAIN lane first.
     public int? LaneObjective {get;init;}
     public bool? PendingAbility {get;init;}
+    // Valve's exact team base points (GameRules +0x100 / +0x104 entity) when read; null / missing team -> the host's Patron.
+    public IReadOnlyDictionary<int,Vector3>? BasePoints{get;init;}
 }
 public static class ValveHostedThink
 {
@@ -21,7 +23,7 @@ public static class ValveHostedThink
         hosted=null;
         if(host is not null&&rng is not null)
         {
-            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers);
+            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints);
             if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
         }
         var hv=hosted;var obs=o;var xin=x;
