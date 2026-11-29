@@ -339,7 +339,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
                 {Units=TroopersAt(tick),Native=native,InputMode=mode,ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=pawn.ModifierProp?.HasModifierState(EModifierState.Obscured),
-                 EnemyMemory=memEntries,PickLos=pickLos},   // D2: the replica's own enemy pick (n7)
+                 EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position},   // D2: the replica's own enemy pick (n7)
    // RETREAT_ZIPLINE upgrade input (n7; null when OFF)
 host,rng,
                 new(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),   // n2 17:32: the working lane m_pBot+0x4990 first
@@ -366,7 +366,7 @@ host,rng,
             // Condition 6: the raw list, logged with the replica's filters per entry (gate result and LOS) at re-selection rows.
             // n2 18:31 pick-order test: each entry's rank in the replica's order (dist^2 from the eye, stable; all priorities 0).
             enemyMemory=reselect?native.EnemyMemory?.Select(m=>{var r=memEntries?.FirstOrDefault(x=>x.Handle==m.Handle);
-                int? rank=memEntries is{} me&&r is{Position:{} rp}?me.Where(x=>x.Position is not null).Select((x,i)=>(x,i)).OrderBy(z=>System.Numerics.Vector3.DistanceSquared(z.x.Position!.Value,pawn.EyePosition)).ThenBy(z=>z.i).Select(z=>z.x.Handle).ToList().IndexOf(m.Handle):null;
+                int? rank=memEntries is{} me&&r is{Position:{} rp}?me.Where(x=>x.Position is not null).Select((x,i)=>(x,i)).OrderBy(z=>System.Numerics.Vector3.DistanceSquared(z.x.Position!.Value,pawn.Position)).ThenBy(z=>z.i).Select(z=>z.x.Handle).ToList().IndexOf(m.Handle):null;
                 return new{handle=m.Handle,rank,lastSeen=m.LastSeen,resolved=r is{Handle:not 0},laneStructure=r?.LaneStructure,structureState=r?.StructureState,
                     valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(rv,pawn.TeamNum,pawn.ModifierProp?.HasModifierState(EModifierState.Obscured)):null,
                     los=r is{Handle:not 0}?pickLos?.Invoke(m.Handle):null,
@@ -382,6 +382,8 @@ host,rng,
             replicaScheduleThink=replicaSchedule,replicaScheduleAssumedThink=replicaScheduleAssumed,
             replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
+            // n2 18:47: the replica's sort key per candidate on every pick (sorted order): priority, dist^2 from the bot, memory index.
+            replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(k=>new{handle=k.Handle,priority=k.Priority,dist2=k.Dist2,memoryIndex=k.MemoryIndex}).ToArray():null,
             replicaRetreat=shadow is{} sr?new{sr.Retreat.Retreat,sr.Retreat.Reason,sr.Retreat.HealthPercent,sr.Retreat.Threshold}:null,
             // Live hosting, the replay's field names (ValveReplayRow): what the shared host computed for this row.
             hostedLaneGoal=hosted?.LaneGoal,hostedLaneVerdict=hosted?.Verdict?.ToString(),hostedDefendBase=hosted?.DefendBase,hostNote=hosted?.Note,

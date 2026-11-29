@@ -60,7 +60,7 @@ public class ValveLiveMemoryWiringTests
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
   Assert.Contains("memEntries=NativeFieldReader.Refusal is null?ResolveMemory(native):null",o);
-  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos}",o);
+  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position}",o);
   Assert.Contains("enemyInMemory=enemy is{} ce&&native.EnemyMemory is{} rm",o);
   Assert.Contains("valid=r is{} rv&&rv.Handle!=0?Bot.Utility.ValveReplica.ValveEnemyPicker.Valid(",o);
   Assert.DoesNotContain("Marshal.Write",o);
@@ -72,7 +72,7 @@ public class ValveLiveMemoryWiringTests
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
   Assert.Contains("if(store.TryGetValue(h,out var d))return d.Pass;",o);Assert.Contains("d=NativePickLos.Test(c,e,type is 1 or 2);store[h]=d;NativePickLos.NoteStored(d,pawn.EntityHandle);return d.Pass;",o);
   Assert.Contains("pickLos=PickLosFor(pawn,native,pickLosErrors,losStore)",o);Assert.Contains("trace=losStore.TryGetValue(m.Handle,out var td)",o);Assert.Contains("hitClass=td.HitClass,hitIsSelf=",o);   // n2 18:31: the hit entity on every trace
-  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos}",o);
+  Assert.Contains("EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position}",o);
  }
  // n8 18:27: the candidates are re-sorted by (priority desc, dist^2 asc), stable (insertion sort, n <= 32): ties keep memory order.
  [Fact]public void CandidatesAreReSortedByDistanceWithTiesInMemoryOrder()
@@ -80,6 +80,20 @@ public class ValveLiveMemoryWiringTests
   ValveMemoryEntry M(uint h,float x)=>new(h,3,new(x,0,0),true,false,ValveUnitKind.Trooper,new(false,false,false,false,false,false,false));
   Assert.Equal(30u,ValveEnemyPicker.Choose(default,2,[M(10,900),M(20,600),M(30,300)],ValveDifficulty.Medium,null,_=>true).Handle);   // not handle order
   Assert.Equal(20u,ValveEnemyPicker.Choose(default,2,[M(20,500),M(40,500)],ValveDifficulty.Medium,null,_=>true).Handle);             // tie: memory order
+ }
+ // n8 18:27 / n2 18:47: the sort key is dist^2 from the BOT origin, and the pick carries the key per candidate.
+ [Fact]public void TheSortKeyIsFromTheBotOriginAndIsLogged()
+ {
+  ValveMemoryEntry M(uint h,Vector3 p)=>new(h,3,p,true,false,ValveUnitKind.Trooper,new(false,false,false,false,false,false,false));
+  // From the eye (0,0,64), A at (0,0,120) is nearer; from the origin (0,0,0), B at (50,0,0) is nearer.
+  var mem=new[]{M(1,new(0,0,120)),M(2,new(50,0,0))};
+  Assert.Equal(1u,ValveEnemyPicker.Choose(new(0,0,64),2,mem,ValveDifficulty.Medium,null,_=>true).Handle);
+  var p=ValveEnemyPicker.Choose(new(0,0,64),2,mem,ValveDifficulty.Medium,null,_=>true,Vector3.Zero);
+  Assert.Equal(2u,p.Handle);
+  Assert.Equal([2u,1u],p.Order!.Select(k=>k.Handle));Assert.Equal(2500f,p.Order![0].Dist2);Assert.Equal(1,p.Order![0].MemoryIndex);Assert.Equal(0,p.Order![0].Priority);
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("BotOrigin=pawn.Position}",o);Assert.Contains("replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(",o);
  }
  // n9 18:11: Valve picking candidate rank 2 / 3 is the LOS fallthrough: nearer candidates fail the trace.
  [Fact]public void RankTwoIsPickedWhenTheNearerCandidateFailsTheTrace()

@@ -32,6 +32,7 @@ public readonly record struct ValveShadowObservation(
     public IReadOnlyList<ValveMemoryEntry>? EnemyMemory{get;init;}
     // The final pick's LOS-within-R per candidate (DERIVED trace once n8 decodes its parameters). null = Unknown -> BNE.
     public Func<uint,bool?>? PickLos{get;init;}
+    public Vector3? BotOrigin{get;init;}         // n8 18:27: the sort key's dist^2 is from the bot (pawn abs origin)
     // Host unit facts (troopers; n4 per n8's 14:40 checklist). Empty = not hosted. Consumers: the candidate set (12, 32)
     // and the DEFEND_BASE census (41); ValveUnits.EnemyUnits gives the census shape.
     public IReadOnlyList<ValveUnitFact> Units {get;init;}=[];
@@ -51,6 +52,7 @@ public readonly record struct ValveShadowAssumption(string Rule,string Input,str
 public readonly record struct ValveShadowResult(ValveSelection Strict,ValveSelection Assumed,IReadOnlyList<string> Assumptions,
     ValveRetreatDecision Retreat,uint? ReplicaEnemy,string ReplicaEnemyReason)
 {
+    public IReadOnlyList<ValveSortKey>? EnemyOrder{get;init;}
     // The EXACT facts each ladder reading evaluated (after hosting), so a run can log the captured inputs beside both
     // decisions (USER 16:38 differential method: native and replica compared on the SAME captured inputs).
     public ValveBrainFacts? StrictFacts{get;init;}
@@ -109,10 +111,10 @@ public static class ValveShadow
         if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
         var L=ValveScheduleLadder.Decoded();
         // D2: the replica's own pick (nearest-first, n8 14:04), from the hosted units and the eye. The ATTACK row is dead on 6882.
-        var pick=o.Eye is{} eye&&o.Team is{} team?ValveEnemyPicker.Choose(eye,team,o.EnemyMemory,d,o.BotObscured,o.PickLos):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":"TeamNotHosted",0,false);
+        var pick=o.Eye is{} eye&&o.Team is{} team?ValveEnemyPicker.Choose(eye,team,o.EnemyMemory,d,o.BotObscured,o.PickLos,o.BotOrigin):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":"TeamNotHosted",0,false);
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,
             pick.Handle,pick.Reason)
-            {StrictFacts=strict,AssumedFacts=assumed};
+            {StrictFacts=strict,AssumedFacts=assumed,EnemyOrder=pick.Order};
     }
     static ValveAttackGateInput Gate(in ValveShadowObservation o,bool? npc,bool? phase)
         =>new(o.NativeEnemy,o.NativeEnemyAlive,o.NativeEnemyIsPlayer,npc,phase,o.Hostile,o.NativeEnemyPosition??Vector3.Zero,o.OwnBase??Vector3.Zero,o.OwnBase is null?null:o.OwnFront);
