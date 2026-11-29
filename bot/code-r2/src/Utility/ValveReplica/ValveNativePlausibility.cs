@@ -33,6 +33,9 @@ public static class ValveNativePlausibility
             ZiplineAttachState=Keep(f.ZiplineAttachState,f.ZiplineAttachState is not{} za||AttachState(za),"ziplineAttachState"),
             LaneObjective=Keep(f.LaneObjective,f.LaneObjective is not{} lo||LaneObjective(lo),"laneObjective"),
             LastLaneChangeTime=Keep(f.LastLaneChangeTime,f.LastLaneChangeTime is not{} lc||Time(lc,now),"lastLaneChangeTime"),
+            TakeoverByte=Keep(f.TakeoverByte,f.TakeoverByte is not{} tb||tb is 0 or 1,"takeover"),
+            // the takeover time is only meaningful while taken over; when set it must be a GameTime in [0, now]
+            TakeoverTime=Keep(f.TakeoverTime,f.TakeoverTime is not{} tt||f.TakeoverByte!=1||Time(tt,now),"takeoverTime"),
         };
         return r with{Errors=e};
     }

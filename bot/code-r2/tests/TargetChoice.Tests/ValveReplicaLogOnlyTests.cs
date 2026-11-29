@@ -46,14 +46,14 @@ public class ValveReplicaLogOnlyTests
   var refs=typeof(Bot.Utility.ValveReplica.ValveShadow).Assembly.GetReferencedAssemblies().Select(a=>a.Name).ToArray();
   Assert.DoesNotContain(refs,n=>n!.StartsWith("DeadworksManaged"));                // pure: no game assembly referenced
  }
- [Fact] public void ShadowUsesTheBotsActualDifficultyDefaultEasy()
+ [Fact] public void ShadowUsesTheBotsActualDifficultyUnknownIsNotEasy()
  {
   Assert.Same(Bot.Utility.ValveReplica.ValveDifficulty.Easy,Bot.Utility.ValveReplica.ValveDifficulty.ForNativeName("Easy"));
   Assert.Same(Bot.Utility.ValveReplica.ValveDifficulty.Medium,Bot.Utility.ValveReplica.ValveDifficulty.ForNativeName("Medium"));
   Assert.Same(Bot.Utility.ValveReplica.ValveDifficulty.Hard,Bot.Utility.ValveReplica.ValveDifficulty.ForNativeName("Hard"));
   Assert.Same(Bot.Utility.ValveReplica.ValveDifficulty.Easy,Bot.Utility.ValveReplica.ValveDifficulty.ForNativeName(null));
   var src=File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("var difficulty=ValveDifficulty.ForNativeName(pawn.BotDifficulty?.ToString());",src);Assert.Contains("ValveHostedThink.Think(difficulty,",src); // tip14: via the shared hosting step
+  Assert.Contains("var known=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString());",src);Assert.Contains("var host=known is null?null:Host();",src); /* n2 17:46: unknown != Easy */Assert.Contains("ValveHostedThink.Think(difficulty,",src); // tip14: via the shared hosting step
   Assert.DoesNotContain("ValveShadow.Think(ValveDifficulty.Medium",src);
  }
 }

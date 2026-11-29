@@ -16,6 +16,8 @@ public static class ValveNativeOffsets
     public static readonly int[] AllowedServerVersions=[6882,6883];
     // n8 17:28: the lane picks live on CCitadelPlayerBot (pawn.m_pBot, schema 0x1f00), not the controller. Captured as OUTCOMES.
     public const int PawnBotPointerSchemaOffset=0x1f00,BotLaneObjective=0x4998,BotLastLaneChange=0x4988;   // +0x4988 is a GameTime float
+    // n2 17:46 / n8 13:02: the TAKEOVER pair read by rules 02 (brain disabled) and 14 (support ally): byte flag + GameTime.
+    public const int BotTakeover=0x4ba0,BotTakeoverTime=0x4ba4;
 }
 public sealed record ValveNativeFields
 {
@@ -31,6 +33,9 @@ public sealed record ValveNativeFields
     public int? ZiplineAttachState {get;init;}
     public int? LaneObjective {get;init;}            // C+0x4998 (2 = defend objective: rule 16)
     public float? LastLaneChangeTime {get;init;}     // C+0x4988
+    public int? TakeoverByte {get;init;}             // m_pBot +0x4ba0 (raw byte: 0 / 1)
+    public float? TakeoverTime {get;init;}           // m_pBot +0x4ba4 (GameTime)
+    public bool? Takeover=>TakeoverByte is{} t?t!=0:null;
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)

@@ -34,16 +34,17 @@ internal static class NativeFieldReader
             }
             else errors.Add("NoBrain");
         }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;}
-        int? laneObjective=null;float? lastLaneChange=null;
+        int? laneObjective=null;float? lastLaneChange=null;int? takeover=null;float? takeoverTime=null;
         // n8 17:28: the "C+0x..." lane fields live on the CCitadelPlayerBot object at pawn.m_pBot (schema 0x1f00), NOT on the
         // controller (run 150 read garbage there). Reached through the existing schema field; read-only.
         try
         {
             var bot=(pawn.Schema as Schema.CCitadelPlayerPawn)?.m_pBot;
             if(bot is{IsValid:true}&&bot.Handle is var bp&&bp!=IntPtr.Zero)
-            {laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);}
+            {laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);
+             takeover=Marshal.ReadByte(bp,ValveNativeOffsets.BotTakeover);takeoverTime=F(bp,ValveNativeOffsets.BotTakeoverTime);}
             else errors.Add("NoPlayerBot");
-        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;}
+        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;takeover=null;takeoverTime=null;}
         float? damaged=null;int? attach=null;
         try
         {
@@ -53,7 +54,7 @@ internal static class NativeFieldReader
         }catch(Exception e){errors.Add("Zipline:"+e.GetType().Name);damaged=null;attach=null;}
         // n2 17:29: every raw value passes the plausibility test; a wrong-object read is dropped and named in Errors (loudly).
         return ValveNativePlausibility.Check(new(){ServerVersion=Version,TargetSlot=target,PendingAbility=pending,Reevaluate=reeval,LastAbilityTime=lastAbility,
-            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,Errors=errors},GlobalVars.CurTime);
+            HeldMask=held,PressedMask=pressed,ZiplineDamagedTime=damaged,ZiplineAttachState=attach,LaneObjective=laneObjective,LastLaneChangeTime=lastLaneChange,TakeoverByte=takeover,TakeoverTime=takeoverTime,Errors=errors},GlobalVars.CurTime);
     }
     private static float F(IntPtr p,int off)=>BitConverter.Int32BitsToSingle(Marshal.ReadInt32(p,off));
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING
