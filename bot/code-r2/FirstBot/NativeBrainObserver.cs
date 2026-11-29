@@ -91,6 +91,29 @@ public sealed class NativeBrainObserver : N5PluginBase
     // Rules 02 / 14 (n2 17:46): hosted from the takeover byte (m_pBot +0x4ba0). Only the safe direction is decoded: NOT taken
     // over -> brain not disabled and no support-ally takeover (false). Taken over -> Unknown (0x841270's other terms are undecoded).
     static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;
+    // D1 HOSTING (n8 17:58): the zipline-node registry = the CCitadelZipLineNode entities (team, m_iPrimaryLane, position:
+    // public map data), cached 5 s; reachability = a nearest-nav projection (Nav.GetNearestPoint, pawn hull, <= 10000 u).
+    private List<Bot.Utility.ValveReplica.ValveZipNode>? _zipNodes;private float _zipNodesAt=-1;
+    private IReadOnlyList<Bot.Utility.ValveReplica.ValveZipNode>? ZipNodes()
+    {
+        if(_zipNodes is not null&&GlobalVars.CurTime-_zipNodesAt<5f)return _zipNodes;
+        try
+        {
+            var list=new List<Bot.Utility.ValveReplica.ValveZipNode>();
+            foreach(var n in GameEntities.OfType<Schema.CCitadelZipLineNode>())
+            {var e=n.Entity;if(e is not{IsValid:true})continue;list.Add(new(e.EntityHandle,e.TeamNum,n.m_iPrimaryLane,e.Position));}
+            _zipNodesAt=GlobalVars.CurTime;return _zipNodes=list.Count==0?null:list;
+        }
+        catch{_zipNodesAt=GlobalVars.CurTime;return _zipNodes=null;}   // registry unread -> Unknown (not "no node")
+    }
+    private object ZipFinderReceipt(CCitadelPlayerPawn pawn,ValveNativeFields n)
+    {
+        var f=ZipFinding(pawn,n);
+        return new{node=f.Node?.Id,nodePosition=A(f.Node?.Position),nodeLane=f.Node?.Lane,workingLane=n.WorkingLane,reachable=f.Reachable,f.Note,registry=_zipNodes?.Count};
+    }
+    static bool? NavProjects(System.Numerics.Vector3 p,CCitadelPlayerPawn pawn)=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
+    private Bot.Utility.ValveReplica.ValveZipFinding ZipFinding(CCitadelPlayerPawn pawn,ValveNativeFields n)
+        =>Bot.Utility.ValveReplica.ValveZiplineFinder.Find(ZipNodes(),pawn.Position,pawn.TeamNum,n.Skipped is null?n.WorkingLane:null,p=>NavProjects(p,pawn));
     // RULE 11 diagnostic (n2 18:30; n9 discriminator): Deadworks' HasModifierState(UsingZipline = 89) was FALSE on every
     // native ZIPLINING row of 150 / 152 (attach state 3). The enum maps correctly (89). Deadworks reads m_bvEnabledStateMask;
     // Valve's 0xe3cbc0 may read another of the three masks. Log state 89's bit in ALL three (schema, read-only); n8 / the next
@@ -390,12 +413,13 @@ public sealed class NativeBrainObserver : N5PluginBase
             var known=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString());var difficulty=known??ValveDifficulty.Easy;
             var host=known is null?null:Host();Bot.Utility.ValveReplica.ValveRandom? rng=null;
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
+            var zfind=ZipFinding(pawn,native);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(NativeObserveExtras.ZipFacts(pawn).Usable,zfind);
             Bot.Utility.ValveReplica.ValveShadowObservation obs=new(alive,alive?pawn.Health:0,pawn.GetMaxHealth(),NativeGameState(),   // rule 03 EXACT (schema m_eGameState)
                 
                 mods?.HasModifierState(EModifierState.InFountain),mods?.HasModifierState(EModifierState.UsingZipline),mods?.HasModifierState(EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)};
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
@@ -436,7 +460,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             // G1 on EVERY emitted row (not only re-selections), so its write time is visible in the row history (n2 18:04 proof).
             goalSlotRow=A(native.TargetSlot),
             gameStateNative=NativeGameState(),
-            state89=StateBits(pawn,89),   // UsingZipline in each modifier mask (rule 11 diagnostic)   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
+            state89=StateBits(pawn,89),
+            zipFinder=ValveReplicaFlag.Enabled?ZipFinderReceipt(pawn,native):null,   // D1 inputs (n8 17:58)   // UsingZipline in each modifier mask (rule 11 diagnostic)   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
             laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are

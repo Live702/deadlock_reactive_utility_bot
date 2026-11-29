@@ -23,6 +23,9 @@ public readonly record struct ValveShadowObservation(
     // for the RETREAT_ZIPLINE upgrade. Run 150: Valve chose RETREAT_ZIPLINE in 65 of 65 retreats with zipUsable true and
     // RETREAT_WALK in 46 of 46 with it false. null = not observed.
     public bool? ZiplineUsable{get;init;}
+    // D1 hosted (n8 17:58): the node finder's result and the nearest-nav projection of that node (null = Unknown).
+    public bool? ZiplineNodeFound{get;init;}
+    public bool? ZiplineReachable{get;init;}
     // D2: the bot's eye position, for the replica's own enemy pick (ValveEnemyPicker) over Units. null = not hosted.
     public Vector3? Eye{get;init;}
     public int? Team{get;init;}
@@ -74,7 +77,7 @@ public static class ValveShadow
     public static ValveShadowResult Think(ValveDifficulty d,in ValveShadowObservation o,Func<ValveBrainFacts,ValveBrainFacts>? host=null)
     {
         float hp=ValveRetreat.HealthPercent(o.Health,o.MaxHealth);
-        var retreat=ValveRetreat.Decide(d,ValveRetreat.Input(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D,o.ZiplineUsable));
+        var retreat=ValveRetreat.Decide(d,ValveRetreat.Input(o.Health,o.MaxHealth,ValveLaneFlag.NotModeled,o.DistanceToHome2D,o.ZiplineUsable,o.ZiplineNodeFound,o.ZiplineReachable));
         bool? attackStrict=ValveAttackGate.Test(Gate(o,npc:null,phase:false));   // training-mode test: decoded, false in matches
         bool? attackAssumed=ValveAttackGate.Test(Gate(o with{Hostile=o.Hostile??true},npc:true,phase:false));
         var strict=new ValveBrainFacts
