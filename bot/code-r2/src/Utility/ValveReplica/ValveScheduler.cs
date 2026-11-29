@@ -44,7 +44,11 @@ public static class ValveConditions
         return c; // HealthCritical / ObjectiveLost / OutOfAmmo: no setter on 6882
     }
 }
-public readonly record struct ValveSchedulerStep(ValveSchedule Schedule,int TaskIndex,ValveTask? Task,ValveScheduleEnd Ended,ValveSchedule Previous,string Rule);
+public readonly record struct ValveSchedulerStep(ValveSchedule Schedule,int TaskIndex,ValveTask? Task,ValveScheduleEnd Ended,ValveSchedule Previous,string Rule)
+{
+    // why this tick re-selected (n2 18:22): FirstSelection / Completed / IdleWait2s / Interrupt:<conditions> / TaskFailed / AfterFail
+    public string? Cause{get;init;}
+}
 
 public sealed class ValveScheduler
 {
@@ -58,19 +62,28 @@ public sealed class ValveScheduler
     public ValveScheduler(ValveScheduleLadder ladder,IReadOnlyDictionary<ValveSchedule,ValveCondition>? interrupts=null)
     {this.ladder=ladder;this.interrupts=interrupts??ValveSchedules.Interrupts;}
     public ValveTask? CurrentTask=>ValveSchedules.Tasks.TryGetValue(Current,out var t)&&TaskIndex<t.Length?t[TaskIndex]:null;
+    // n8 18:23: SCHED_BOT_IDLE = TASK_WAIT 2.0 s (+ COND_BOT_REEVALUATE). The scheduler runs that decoded TASK_WAIT itself:
+    // it completes 2.0 s after the task began. This is a TASK duration, not a timed re-selection: the schedule ends only
+    // because its last task completed, exactly as in the CAI.
+    public const double IdleWaitSeconds=2.0;
+    public double TaskStartedAt{get;private set;}=double.NaN;
+    public string LastCause{get;private set;}="";
 
     // One tick: apply the current task's status and the live conditions, then re-select if the schedule ended.
     public ValveSchedulerStep Tick(double now,ValveTaskStatus status,ValveCondition conditions,ValveBrainFacts facts)
     {
-        var previous=Current;var ended=ValveScheduleEnd.None;
-        if(Current==ValveSchedule.None)ended=ValveScheduleEnd.Completed; // first tick: select
-        else if(Current==ValveSchedule.Fail)ended=ValveScheduleEnd.Completed;
-        else if(interrupts.TryGetValue(Current,out var mask)&&(mask&conditions)!=0)ended=ValveScheduleEnd.Interrupted;
-        else if(status==ValveTaskStatus.Failed)ended=ValveScheduleEnd.Failed;
+        var previous=Current;var ended=ValveScheduleEnd.None;string cause="";
+        // The decoded TASK_WAIT of SCHED_BOT_IDLE: its status comes from its own 2.0 s timer, not from the host.
+        if(Current==ValveSchedule.BotIdle&&CurrentTask==ValveTask.Wait)status=now-TaskStartedAt>=IdleWaitSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+        if(Current==ValveSchedule.None){ended=ValveScheduleEnd.Completed;cause="FirstSelection";} // first tick: select
+        else if(Current==ValveSchedule.Fail){ended=ValveScheduleEnd.Completed;cause="AfterFail";}
+        else if(interrupts.TryGetValue(Current,out var mask)&&(mask&conditions)!=0){ended=ValveScheduleEnd.Interrupted;cause="Interrupt:"+(mask&conditions);}
+        else if(status==ValveTaskStatus.Failed){ended=ValveScheduleEnd.Failed;cause="TaskFailed";}
         else if(status==ValveTaskStatus.Complete)
         {
-            TaskIndex++;
-            if(!ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex>=t.Length)ended=ValveScheduleEnd.Completed;
+            var finished=CurrentTask;TaskIndex++;TaskStartedAt=now;
+            if(!ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex>=t.Length)
+            {ended=ValveScheduleEnd.Completed;cause=Current==ValveSchedule.BotIdle&&finished==ValveTask.Wait?"IdleWait2s":"Completed";}
         }
         if(ended==ValveScheduleEnd.Failed)Begin(ValveSchedule.Fail,now,"TaskFailed");
         else if(ended!=ValveScheduleEnd.None)
@@ -78,7 +91,8 @@ public sealed class ValveScheduler
             var pick=ladder.Select(facts);Begin(pick.Schedule,now,pick.Rule);
             if(pick.Latch==ValveLatch.Set)RetreatLatch=true;else if(pick.Latch==ValveLatch.Cleared)RetreatLatch=false;
         }
-        return new(Current,TaskIndex,CurrentTask,ended,previous,Rule);
+        if(ended!=ValveScheduleEnd.None)LastCause=cause;
+        return new(Current,TaskIndex,CurrentTask,ended,previous,Rule){Cause=ended==ValveScheduleEnd.None?null:cause};
     }
-    void Begin(ValveSchedule s,double now,string rule){Current=s;TaskIndex=0;StartedAt=now;Rule=rule;}
+    void Begin(ValveSchedule s,double now,string rule){Current=s;TaskIndex=0;StartedAt=now;TaskStartedAt=now;Rule=rule;}
 }

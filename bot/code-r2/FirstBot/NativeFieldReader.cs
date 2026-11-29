@@ -62,6 +62,13 @@ internal static class NativeFieldReader
     // EXACT inputs (N5_VALVE_REPLICA_EXACT_INPUTS): Valve's own home vector and base entity, read through the EXISTING
     // GameRules.Pointer accessor (n2 16:41: allowed only via that path), version-guarded, read-only. Null + error on failure.
     // A read-only int field of CCitadelGameRules through GameRules.Pointer (version-guarded); null on any failure.
+    // The brain re-evaluate flag (+0x1898) alone, cheap enough to read every frame for the re-selection cause (n2 18:22).
+    internal static bool? ReevaluateFlag(CCitadelPlayerPawn pawn,List<string>? errors=null)
+    {
+        if(Refusal is not null){errors?.Add("Reevaluate:"+Refusal);return null;}
+        try{var b=pawn.BotBrain;if(b is not{IsValid:true}||b.Handle==IntPtr.Zero){errors?.Add("NoBrain");return null;}return Marshal.ReadByte(b.Handle,ValveNativeOffsets.Reevaluate)!=0;}
+        catch(Exception e){errors?.Add("Reevaluate:"+e.GetType().Name);return null;}
+    }
     internal static int? GameRulesInt(int offset,List<string>? errors=null)
     {
         if(Refusal is not null){errors?.Add("GameRulesInt:"+Refusal);return null;}
