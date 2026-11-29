@@ -53,13 +53,19 @@ public sealed class ValveReplayHost
     // RESPONDERS = our heroes ranked by distance to base, through ValveDefendDispatcher (literal k+1). Offline there is no
     // sight, so the census is omniscient. Without the bot's own id (actor 0) the dispatch cannot rank, so the pre-dispatch
     // "any threat" read is kept, noted as NoSelfId.
+    public const bool CensusCountsTroopers=false;   // INTERPRETED (run 150); see DefendBase
     sealed class Zero:IValveRandom{public float Float(float lo,float hi)=>lo;public int Int(int lo,int hi)=>lo;}
     public static bool? DefendBase(Vector3? basePoint,int team,uint actor,IReadOnlyList<ValveReplayHero>? heroes,IReadOnlyList<ValveReplayTrooper>? troopers)
     {
         if(basePoint is not{} b||heroes is null)return null;
         int enemy=team==2?3:2;
+        // n4 18:0x (run 150, 311 Valve PUSH_LANE vs replica DEFEND_BASE rows): Valve's census counts enemy HEROES only.
+        // Troopers alone never made Valve defend (171 of the 311 rows had troopers and no hero near the base); a heroes-only
+        // count reproduces 1109 of Valve's 1133 DEFEND_BASE re-selections and removes 282 of the 311 false fires (the rest
+        // within the 1 Hz snapshot alignment). INTERPRETED from runtime evidence, pending n8's static read of 0x81c350's
+        // unit filter; the trooper list stays an input so the census can be switched back by this one constant.
         var threats=heroes.Where(h=>h.Team==enemy).Select(h=>new ValveEnemyUnit(h.Position,h.Alive,null))
-            .Concat((troopers??[]).Where(x=>x.Team==enemy).Select(x=>new ValveEnemyUnit(x.Position,x.Alive,null))).ToList();
+            .Concat(CensusCountsTroopers?(troopers??[]).Where(x=>x.Team==enemy).Select(x=>new ValveEnemyUnit(x.Position,x.Alive,null)):[]).ToList();
         if(actor==0)return threats.Any(u=>u.Alive&&H(u.Position,b)<ValveDefendBase.Radius);
         var ours=heroes.Where(h=>h.Team==team).Select(h=>new ValveAlly(h.Handle,h.Position,h.Alive)).ToList();
         return ValveDefendDispatcher.Dispatch(b,threats,ours,actor,new Zero(),p=>p,valveOmniscient:true,reading:ValveDispatchReading.LiteralZeroBasedIndexLeK).Defends;
