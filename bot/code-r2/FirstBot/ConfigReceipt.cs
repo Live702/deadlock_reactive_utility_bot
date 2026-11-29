@@ -10,7 +10,7 @@ public sealed class ConfigReceipt : N5PluginBase
 {
     public override string Name => "ConfigReceipt";
     // The keys the observe fixture and the observer read, listed even when absent (null = not in the environment).
-    internal static readonly string[] Keys={"N5_OBSERVE_FIXTURE","N5_NATIVE_BRAIN_OBSERVE","N5_VALVE_REPLICA","N5_LEASHING_SLICE","N5_LANE_AUTOSTART",
+    internal static readonly string[] Keys={"N5_OBSERVE_FIXTURE","N5_OBSERVE_FIXTURE_SEATS","N5_OBSERVE_FIXTURE_LANE","N5_NATIVE_BRAIN_OBSERVE","N5_VALVE_REPLICA","N5_LEASHING_SLICE","N5_LANE_AUTOSTART",
         "N5_PROBE_AUTOSTART","N5_M1_SIX_V_SIX","N5_EVIDENCE_COMPLETIONS_FILE"};
     internal static object Receipt(bool isReload)
     {

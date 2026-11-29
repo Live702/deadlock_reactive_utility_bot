@@ -23,7 +23,7 @@ public class ObserveFixtureTests
  }
  [Fact] public void ItUsesTheSharedSeatPlanAndThe6v6Seats()
  {
-  Assert.Contains("PlanLeashSeats(LeashingFixture.SixVSixSeats,true,",Fixture);Assert.Contains("forObserve:true",Fixture);
+  Assert.Contains("PlanLeashSeats(seats,true,",Fixture);Assert.Contains("LeashingFixture.SixVSixSeats.ToArray().Where(",Fixture); // a subset of the 6v6 seats (N5_OBSERVE_FIXTURE_SEATS)Assert.Contains("forObserve:true",Fixture);
   Assert.Contains("PlanLeashSeats(LeashingFixture.Seats,LeashingFixture.M1,",Code(Read("FirstBot","FirstBot.LeashingFixture.cs")));
   var seats=Read("FirstBot","Decision","Fixtures","LeashingFixture.cs");
   Assert.Contains("m1Seats=[new(2,1,0),new(2,1,1),new(2,4,0),new(2,4,1),new(2,6,0),new(2,6,1),new(3,1,0),new(3,1,1),new(3,4,0),new(3,4,1),new(3,6,0),new(3,6,1)]",seats);
