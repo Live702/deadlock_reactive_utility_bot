@@ -21,3 +21,24 @@ public class ValveLaneNodesTests
   Assert.Equal("NativeRead:CLaneMarkerPath",ValveLaneNodes.Provenance);
  }
 }
+// n8 17:38: lane nodes = resampled path points (n + 1, endpoints exact, spacing <= 150).
+public class ValveLanePathResamplerTests
+{
+ static ValvePathNode N(float x,float y)=>new(new(x,y,0),Vector3.Zero,Vector3.Zero);
+ [Fact]public void AStraightPathGivesCeilLOver150PlusOnePointsWithExactEndpoints()
+ {
+  var p=ValveLanePathResampler.Resample([N(0,0),N(1000,0)],Vector3.Zero,Vector3.Zero);
+  Assert.Equal(8,p.Length);                                   // L = 1000 -> n = ceil(6.67) = 7 -> 8 points
+  Assert.Equal(Vector3.Zero,p[0]);Assert.Equal(new Vector3(1000,0,0),p[^1]);
+  for(int i=1;i<p.Length;i++)Assert.True(Vector3.Distance(p[i-1],p[i])<=150.01f);
+  Assert.Equal(1000/7f,p[1].X,1);                             // uniform arc-length spacing
+ }
+ [Fact]public void ShortOrSinglePathsAreDropped()
+ {Assert.Empty(ValveLanePathResampler.Resample([N(0,0)],Vector3.Zero,Vector3.Zero));Assert.Empty(ValveLanePathResampler.Resample([N(5,5),N(5,5)],Vector3.Zero,Vector3.Zero));}
+ [Fact]public void PointsAreTransformedToWorldByTheEntityOrigin()
+ {var p=ValveLanePathResampler.Resample([N(0,0),N(100,0)],new(500,-200,30),Vector3.Zero);Assert.Equal(new Vector3(500,-200,30),p[0]);Assert.Equal(new Vector3(600,-200,30),p[^1]);}
+ [Fact]public void YawRotatesLocalPoints()
+ {var p=ValveLanePathResampler.Resample([N(0,0),N(100,0)],Vector3.Zero,new(0,90,0));Assert.Equal(0,p[^1].X,2);Assert.Equal(100,MathF.Abs(p[^1].Y),2);}
+ [Fact]public void TeamTwoStepsDownTheIndexTeamThreeUp()
+ {Assert.Equal(4,ValveLanePathResampler.Next(5,2));Assert.Equal(6,ValveLanePathResampler.Next(5,3));}
+}
