@@ -23,7 +23,7 @@ public class ValveLanePathTableTests
   foreach(var p in fx.EnumerateArray())
   {
    var pts=ValveLanePathTable.Resampled(p.GetProperty("lane").GetInt32(),p.GetProperty("path").GetInt32());
-   Assert.Equal(p.GetProperty("n").GetInt32()+1,pts.Length);
+   Assert.Equal(p.GetProperty("n").GetInt32(),pts.Length);   // n8 19:28: N = n
    foreach(var kv in p.GetProperty("pts").EnumerateObject())
    {
     var e=kv.Value.EnumerateArray().Select(x=>x.GetSingle()).ToArray();
@@ -36,9 +36,26 @@ public class ValveLanePathTableTests
  [Theory]
  [InlineData(1,0,173)][InlineData(1,2,170)][InlineData(4,0,111)][InlineData(4,1,112)][InlineData(4,2,112)][InlineData(4,3,112)]
  [InlineData(6,0,165)][InlineData(6,1,166)][InlineData(6,2,166)][InlineData(6,3,166)]
- public void NodeCountMatchesValveOnTheValidatedPaths(int lane,int path,int n)=>Assert.Equal(n+1,ValveLanePathTable.Resampled(lane,path).Length);
+ public void NodeCountMatchesValveOnTheValidatedPaths(int lane,int path,int n)=>Assert.Equal(n,ValveLanePathTable.Resampled(lane,path).Length);
  [Theory][InlineData(1,1,171,170)][InlineData(1,3,172,171)]
  public void TwoLaneOnePathsAreOffByOneAgainstValve(int lane,int path,int ours,int valve)
- {Assert.Equal(ours+1,ValveLanePathTable.Resampled(lane,path).Length);Assert.Equal(1,ours-valve);}
+ {Assert.Equal(ours,ValveLanePathTable.Resampled(lane,path).Length);Assert.Equal(1,ours-valve);}   // not a float32 ceil boundary (L/150 = 170.285, 171.020)
+ // n8 19:28: the front walk uses the path holding the node nearest E; LaneOf searches every path.
+ [Fact]public void TheHostChoosesThePathNearestTheEnemyTower()
+ {
+  var h=ValveReplayHost.FromExactLaneTable();Assert.Equal(ValveLanePathTable.Provenance,h.LaneProvenance);
+  var paths=ValveLanePathTable.Paths.Where(p=>p.Lane==4).OrderBy(p=>p.PathIndex).Select(p=>ValveLanePathTable.Resampled(4,p.PathIndex)).ToArray();
+  for(int k=0;k<4;k++)Assert.Equal(k,ValveReplayHost.PathNearest(paths,paths[k][paths[k].Length/2]));
+  Assert.Equal(4,h.LaneOf(ValveLanePathTable.Resampled(4,2)[40]));Assert.Equal(1,h.LaneOf(ValveLanePathTable.Resampled(1,3)[60]));
+  Assert.True(ValveLanePathTable.Resampled(1,0)[0].Y<ValveLanePathTable.Resampled(1,0)[^1].Y);   // index 0 at team 2's end
+ }
+ [Fact]public void TheLiveHostIsBehindAnOffFlag()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("Environment.GetEnvironmentVariable(\"N7_VALVE_EXACT_LANE_PATHS\")==\"1\"",o);
+  Assert.Contains("if(ExactLanePaths)return _host=Bot.Utility.ValveReplica.ValveReplayHost.FromExactLaneTable();",o);
+  Assert.Contains("laneNodesProvenance=reselect?_host?.LaneProvenance:null",o);
+ }
  [Fact]public void NodesInLaneSpanAllFourPaths()=>Assert.Equal(4,ValveLanePathTable.NodesInLane(4).Select(n=>n.Path).Distinct().Count());
 }

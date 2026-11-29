@@ -57,15 +57,18 @@ public static class ValveLanePathResampler
         var m=Matrix4x4.CreateRotationX(anglesPyr.Z*MathF.PI/180)*Matrix4x4.CreateRotationY(anglesPyr.X*MathF.PI/180)*Matrix4x4.CreateRotationZ(anglesPyr.Y*MathF.PI/180);
         return origin+Vector3.Transform(local*scale,m);
     }
+    // n8 19:28 (EXACT): n = ceilf(L / spacing) with L summed in float32; the points are node 0, then t = i / n for
+    // i = 1 .. n - 2, then the last node: N = n points (corrects the earlier n + 1). n < 2 keeps both endpoints.
     public static Vector3[] Resample(IReadOnlyList<ValvePathNode> nodes,Vector3 origin,Vector3 anglesPyr,float scale=1,float spacing=MaxSpacing)
     {
         if(nodes.Count<=1)return [];   // k <= 1: dropped
         var knots=Knots(nodes,out float L);if(!(L>0))return [];
         int n=(int)MathF.Ceiling(L/spacing);
-        var outp=new Vector3[n+1];
+        if(n<2)return [ToWorld(nodes[0].Position,origin,anglesPyr,scale),ToWorld(nodes[^1].Position,origin,anglesPyr,scale)];
+        var outp=new Vector3[n];
         outp[0]=ToWorld(nodes[0].Position,origin,anglesPyr,scale);
-        for(int i=1;i<n;i++)outp[i]=ToWorld(Sample(nodes,knots,i/(float)n),origin,anglesPyr,scale);
-        outp[n]=ToWorld(nodes[^1].Position,origin,anglesPyr,scale);
+        for(int i=1;i<=n-2;i++)outp[i]=ToWorld(Sample(nodes,knots,i/(float)n),origin,anglesPyr,scale);
+        outp[n-1]=ToWorld(nodes[^1].Position,origin,anglesPyr,scale);
         return outp;
     }
     // Team step (0x8a89b0, decoded): team 2 walks index - 1, any other team index + 1.
