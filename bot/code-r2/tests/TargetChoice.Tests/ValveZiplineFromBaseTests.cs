@@ -38,4 +38,14 @@ public class ValveZiplineFromBaseTests
   Vector3? seen=null;ValveZiplineFinder.ZipFromBase(true,false,new(0,0,777),false,null,Nodes,2,1,p=>{seen=p;return true;});
   Assert.Equal(new Vector3(0,500,777),seen);
  }
+ [Fact] public void TheHostedRuleAppliesTheDecodedLaneGate()   // n8 18:47 via n6 09af924
+ {
+  var gated=new ValveZipNode[]{new(2,2,1,new(0,500,0)){DisabledForPlayers=true},new(1,2,1,new(0,1000,0)){DisabledForPlayers=false}};
+  ValveZiplineFinder.Rule12 G(int? cv,bool? intro,IReadOnlyList<ValveZipNode>? r=null)=>ValveZiplineFinder.ZipFromBase(true,false,Vector3.Zero,false,null,r??gated,2,1,_=>true,cv,intro,laneGate:true);
+  Assert.Equal(1u,G(0,false).Node!.Value.Id);                                   // the nearer node is disabled for players: the next one
+  Assert.Equal(2u,G(0,true).Node!.Value.Id);                                    // ZiplineIntro accepts any node
+  Assert.Equal((false,"NoZiplineNode"),(G(2,false).Fires,G(2,false).Reason));   // lane 1 is not the active lane 2
+  Assert.Equal((null,"LaneGateUnknown"),(G(null,false).Fires,G(null,false).Reason));   // ConVar unread
+  Assert.Null(G(0,false,[new(3,2,1,new(0,10,0))]).Fires);                       // +0x946 unread on the deciding node
+ }
 }

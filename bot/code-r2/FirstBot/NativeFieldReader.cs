@@ -104,6 +104,13 @@ internal static class NativeFieldReader
         try{var b=pawn.BotBrain;if(b is not{IsValid:true}||b.Handle==IntPtr.Zero){errors?.Add("NoBrain");return null;}return Marshal.ReadByte(b.Handle,ValveNativeOffsets.Reevaluate)!=0;}
         catch(Exception e){errors?.Add("Reevaluate:"+e.GetType().Name);return null;}
     }
+    // A read-only byte of an ENTITY at a decoded offset (version-guarded): the zipline node's +0x946 (lane gate, n8 18:47).
+    internal static int? EntityByte(CBaseEntity e,int offset,List<string>? errors=null)
+    {
+        if(Refusal is not null){errors?.Add("EntityByte:"+Refusal);return null;}
+        try{if(e is not{IsValid:true}||e.Handle==IntPtr.Zero){errors?.Add("NoEntity");return null;}return Marshal.ReadByte(e.Handle,offset);}
+        catch(Exception x){errors?.Add("EntityByte:"+x.GetType().Name);return null;}
+    }
     internal static int? GameRulesInt(int offset,List<string>? errors=null)
     {
         if(Refusal is not null){errors?.Add("GameRulesInt:"+Refusal);return null;}

@@ -33,6 +33,7 @@ public static class ValveNativeOffsets
     public const int MemCount=0x50,MemEntries=0x58,MemCapacity=0x60,MemGrace=0x7c,MemStride=0x18,MemHandle=0x8,MemLastSeen=0x10,MemoryMax=256;
     public const int PickRange=0x1710;
     // Rule 02 gate 0x841270 bot fields (n8 18:14).
+    public const int ZipNodeDisabledForPlayers=0x946;   // node byte (lane gate, n8 18:47)
     public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
 }
 public readonly record struct ValveMemoryRaw(uint Handle,float LastSeen);
