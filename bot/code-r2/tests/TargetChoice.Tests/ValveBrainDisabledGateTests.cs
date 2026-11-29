@@ -47,7 +47,7 @@ public class ValveRule03Tests
  [Fact] public void TheObserverReadsValvesOwnStateAndHostsTheGateAndTheTestConVar()
  {
   var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("px.m_pGameRules is{} gr?(int)gr.m_eGameState",o);Assert.Contains("pawn.GetMaxHealth(),pawn.Position,NativeGameState(),NativeObserveExtras.ModState",o);Assert.Contains("new(cu.Alive,cu.Health,cu.MaxHealth,cu.GameState,",o);Assert.DoesNotContain("(int)GameRules.GameState,",o);
+  Assert.Contains("CCitadelGameRulesProxy px?px.m_pGameRules",o);Assert.Contains("Rules() is{} gr?(int)gr.m_eGameState",o);Assert.Contains("pawn.GetMaxHealth(),pawn.Position,NativeGameState(),NativeObserveExtras.ModState",o);Assert.Contains("new(cu.Alive,cu.Health,cu.MaxHealth,cu.GameState,",o);Assert.DoesNotContain("(int)GameRules.GameState,",o);
   Assert.Contains("BrainDisabled=BrainDisabledGate(cn)",o);Assert.Contains("TestModeConVarName=\"citadel_bot_brain_force_schedule\"",o);Assert.Contains("gameStateNative=NativeGameState()",o);
  }
 }

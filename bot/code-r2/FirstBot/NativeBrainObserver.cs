@@ -132,7 +132,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         try
         {
-            if(Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true})?.Schema is not Schema.CCitadelGameRulesProxy px||px.m_pGameRules is not{} gr)return null;
+            if(Rules() is not{} gr)return null;
             return Bot.Utility.ValveReplica.ValveFrontExact.Minutes((int)gr.m_eGameState,GlobalVars.CurTime,gr.m_flGameStartTime) is float m?m*60f:null;   // whole minutes, as seconds
         }
         catch{return null;}
@@ -196,13 +196,21 @@ public sealed class NativeBrainObserver : N5PluginBase
     // RULE 17 map (n8 19:41 / 19:43): the Director's idol assignment, cleared and rebuilt at tick % interval == 6
     // (citadel_bot_team_sensing_tick_interval), held between rebuilds.
     private Bot.Utility.ValveReplica.ValveIdolAssignmentMap? _idolMap;private bool _idolMapBroken;
-    private List<Bot.Utility.ValveReplica.ValveIdol> _idolsNow=new();
+    // n1 (157: 1.45 ms / frame): the map changes ONLY on rebuild ticks (tick % interval == 6), so idols and controllers are
+    // gathered only then; other ticks advance the gap check alone (same output). The ConVar is read once per 100 ticks.
+    private int? _idolInterval;private int _idolIntervalTick=-1000;
+    static List<Bot.Utility.ValveReplica.ValveIdol> IdolsNow()
+    {
+        var l=new List<Bot.Utility.ValveReplica.ValveIdol>();
+        foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})l.Add(new(e.EntityHandle,e.Position,true));}
+        return l;
+    }
     private void IdolMapObserve(int tick)
     {
-        _idolsNow=new();
-        foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})_idolsNow.Add(new(e.EntityHandle,e.Position,true));}
         if(_idolMapBroken)return;
         _idolMap??=new();
+        if(tick-_idolIntervalTick>=100||tick<_idolIntervalTick){_idolInterval=CV("citadel_bot_team_sensing_tick_interval");_idolIntervalTick=tick;}
+        if(_idolInterval is not int iv||!Bot.Utility.ValveReplica.ValveIdolAssignmentMap.IsRebuildTick(tick,iv)){_idolMap.Observe(tick,_idolInterval,[],[]);return;}
         var players=new List<Bot.Utility.ValveReplica.ValveIdolPlayer>();
         foreach(var c in Players.GetAllControllers())
         {
@@ -210,7 +218,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var hp=cc.GetHeroPawn();if(hp is not{IsValid:true})continue;
             players.Add(new(cc.Slot,hp.EntityHandle,cc.TeamNum,hp.IsAlive,hp.Position));   // controller team (n8: pawn's only if no controller)
         }
-        _idolMap.Observe(tick,CV("citadel_bot_team_sensing_tick_interval"),players,_idolsNow);
+        _idolMap.Observe(tick,iv,players,IdolsNow());
     }
     // SAFESPOT unit world (n8 19:51 / 19:53), EXACT inputs only (the queries read true positions = ORACLE for unseen enemies,
     // so FAIR keeps the tagged substitute). Heroes, troopers, neutrals, bosses (guardians / walkers / barracks / patron) and
@@ -254,7 +262,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var assigned=_idolMap.Decide(self);
             if(assigned!=true)return assigned;
             if(notLate is null)return null;
-            var idols=_idolsNow;
+            var idols=IdolsNow();   // on demand (re-selection rows only)
             if(_idolMap.Entry(self) is not{} id||idols.FirstOrDefault(i=>i.Id==id) is not{Alive:true} mine)return null;   // the entry's idol must still be known
             return NavProjection.Projects(mine.Position,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
         }
@@ -321,9 +329,16 @@ public sealed class NativeBrainObserver : N5PluginBase
     }
     // Rule 03 EXACT (n8 18:19): Valve's own m_eGameState (GameRules +0xfc) through the schema: the citadel_gamerules proxy's
     // m_pGameRules. Not Deadworks' GameRules.GameState enum (run 150: 7 where Valve was in PreGameWait = 6).
+    // The citadel_gamerules proxy, cached (the per-frame probe looked it up by designer name every frame; n1 157 cost).
+    static CBaseEntity? _rulesProxy;
+    static Schema.CCitadelGameRules? Rules()
+    {
+        if(_rulesProxy is not{IsValid:true})_rulesProxy=Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true});
+        return _rulesProxy?.Schema is Schema.CCitadelGameRulesProxy px?px.m_pGameRules:null;
+    }
     static int? NativeGameState()
     {
-        try{return Entities.ByDesignerName("citadel_gamerules").FirstOrDefault(e=>e is{IsValid:true})?.Schema is Schema.CCitadelGameRulesProxy px&&px.m_pGameRules is{} gr?(int)gr.m_eGameState:null;}
+        try{return Rules() is{} gr?(int)gr.m_eGameState:null;}
         catch{return null;}
     }
     // Rule 01 (n2 17:46): the test-mode ConVar, read through the EXISTING ConVar.Find once n8 resolves its NAME. Unresolved -> Unknown.

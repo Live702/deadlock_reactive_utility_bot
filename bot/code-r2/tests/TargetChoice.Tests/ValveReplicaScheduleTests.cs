@@ -550,7 +550,7 @@ public class ValveIdolMapTests
  [Fact] public void TheObserverKeepsTheMapEveryFrameFromAllControllers()
  {
   var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
-  foreach(var f in new[]{"IdolMapObserve(tick);","Players.GetAllControllers()","cc.GetHeroPawn()","_idolMap.Observe(tick,CV(\"citadel_bot_team_sensing_tick_interval\"),players,_idolsNow);","_idolMap.Decide(self)","if(notLate==false)return false;"})Assert.Contains(f,o);
+  foreach(var f in new[]{"IdolMapObserve(tick);","Players.GetAllControllers()","cc.GetHeroPawn()","_idolMap.Observe(tick,iv,players,IdolsNow());","ValveIdolAssignmentMap.IsRebuildTick(tick,iv)","_idolMap.Observe(tick,_idolInterval,[],[]);","_idolMap.Decide(self)","if(notLate==false)return false;"})Assert.Contains(f,o);
  }
 }
 // SafeSpot tests EXACT (n8 19:51 / 19:53).
