@@ -91,6 +91,26 @@ public sealed class NativeBrainObserver : N5PluginBase
     // Rules 02 / 14 (n2 17:46): hosted from the takeover byte (m_pBot +0x4ba0). Only the safe direction is decoded: NOT taken
     // over -> brain not disabled and no support-ally takeover (false). Taken over -> Unknown (0x841270's other terms are undecoded).
     static bool? NotTakenOver(ValveNativeFields n)=>n.Skipped is null&&n.Takeover==false?false:null;
+    // RULE 17 DERIVED (n8 18:55): not late AND the Director's idol assignment (derived: each alive idol's nearest candidate within
+    // 4500 u) is this pawn AND the idol projects on the nav mesh. No alive idol -> FALSE exactly. Idols = CCitadelItemPickupIdol
+    // entities (public); candidates = the observed bots (all players in observe runs); late = game time > late-game ConVar x 360.
+    private bool? RetrieveIdolDerived(CCitadelPlayerPawn pawn,uint self,int tick)
+    {
+        try
+        {
+            var idols=new List<Bot.Utility.ValveReplica.ValveIdol>();
+            foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})idols.Add(new(e.EntityHandle,e.Position,true));}
+            if(idols.Count==0)return false;
+            var cands=HostHeroes(tick).Select(h=>new Bot.Utility.ValveReplica.ValveIdolCandidate(h.Handle,h.Position,h.Alive,true)).ToList();
+            var assigned=Bot.Utility.ValveReplica.ValveIdolAssignment.IsAssigned(idols,cands,self);
+            if(assigned!=true)return assigned;
+            if(CV("citadel_bot_director_late_game_time_minutes") is not{} lateMin)return null;
+            if(GameRules.GameClock>lateMin*360f)return false;                                    // late: rule 17 off (x 360, n8 13:48)
+            var mine=idols.FirstOrDefault(i=>Bot.Utility.ValveReplica.ValveIdolAssignment.Assigned(idols,cands,self,true,true) is{} id&&id==i.Id);
+            return NavProjection.Projects(mine.Position,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
+        }
+        catch{return null;}
+    }
     // D1 HOSTING (n8 17:58): the zipline-node registry = the CCitadelZipLineNode entities (team, m_iPrimaryLane, position:
     // public map data), cached 5 s; reachability = a nearest-nav projection (Nav.GetNearestPoint, pawn hull, <= 10000 u).
     private List<Bot.Utility.ValveReplica.ValveZipNode>? _zipNodes;private float _zipNodesAt=-1;
@@ -381,7 +401,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             {var state=schema.m_Scheduler.m_ScheduleState;task=state.m_nCurTask;taskStatus=(int)state.m_nTaskStatus;read="OBSERVED: native brain schedule/task/enemy";
              try{scheduleTimeStarted=state.m_flTimeStarted.Value;}catch{scheduleTimeStarted=null;}}   // n8: brain +0xe58, schema read-only
         }
-        bool reselect=_sampler.Reselected(handle,life,schedule,task);
+        bool reselect=_sampler.Reselected(handle,life,schedule,task,scheduleTimeStarted);
         // RE-SELECTION CAUSE (n2 18:22; n8 18:23): from Valve's state on the PREVIOUS frame (kept every frame).
         _prevFrame.TryGetValue(handle,out var pf);
         string? reselectCause=reselect?ReselectCause(pf,schedule,task,GlobalVars.CurTime):null;
@@ -423,7 +443,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 NativeObserveExtras.ModState(pawn,EModifierState.InFountain),NativeObserveExtras.ModState(pawn,EModifierState.UsingZipline),NativeObserveExtras.ModState(pawn,EModifierState.HoldingIdol),
                 ExactOr(HomeDistance2D(pawn),exactHomeDistance),e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
+                {Units=TroopersAt(tick),Native=native,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(native),SupportAlly=NotTakenOver(native),ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),Eye=pawn.EyePosition,Team=pawn.TeamNum};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)};
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
