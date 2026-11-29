@@ -1,0 +1,39 @@
+namespace Bot.Utility.ValveReplica;
+// READ-ORDER CLASSES (n2 19:04 / 19:06; run 154 proved the observer reads POST-think on the tick, lag 0 on 769 / 769):
+//  A = computed INSIDE the think BEFORE SelectSchedule   -> row t   (the value the ladder used is still there post-think)
+//  B = written BY SelectSchedule                          -> row t-1 (post-think row t already holds the ladder's OUTPUT)
+//  C = world state (entities, modifiers, health, native fields written outside the ladder) -> row t-1, CONDITIONAL
+//      (row t-1 is the previous tick's post-think state; world simulation between the two reads is not ordered by proof)
+//  D = static for the match (map data, ConVars, decoded constants) -> either row
+// Writers are n8's decodes. The live shadow uses this table: A from the current frame, B / C from a one-frame buffer.
+public enum ValveInputClass { A, B, C, D }
+public readonly record struct ValveInputClassRow(string Input,ValveInputClass Class,string Writer,string Row);
+public static class ValveInputClasses
+{
+    static ValveInputClassRow R(string i,ValveInputClass c,string w)=>new(i,c,w,c switch{ValveInputClass.A=>"t",ValveInputClass.D=>"t or t-1",_=>"t-1"});
+    public static readonly IReadOnlyList<ValveInputClassRow> Table=
+    [
+        R("testModeConVar (rule 01)",ValveInputClass.D,"ConVar citadel_bot_brain_force_schedule"),
+        R("brainDisabled gate (rule 02)",ValveInputClass.C,"0x841270 over ConVars (D) + m_pBot fields + takeover (written by the bot tick / takeover)"),
+        R("gameState (rule 03)",ValveInputClass.C,"GameRules m_eGameState (GameRules::Think)"),
+        R("alive (rule 04)",ValveInputClass.C,"pawn life state (damage / respawn)"),
+        R("reevaluate +0x1898 (rule 05)",ValveInputClass.C,"ability chooser 0x853a40 (pawn AbilityThink) and GatherConditions; consumed before the ladder"),
+        R("workingLane +0x4990 / laneObjective +0x4998",ValveInputClass.A,"pre-pass 0x865b30 at the TOP of SelectSchedule (step 6), before rules 7-19"),
+        R("inFountain / usingZipline / holdingIdol / ziplineIntro (modifier states)",ValveInputClass.C,"modifier system (Enabled | EnabledPredicted masks)"),
+        R("health / maxHealth (rules 07, 08)",ValveInputClass.C,"damage / regen"),
+        R("position (pawn)",ValveInputClass.C,"movement / physics"),
+        R("flag F (rules 08, 16)",ValveInputClass.C,"Director 0x84f340 (time-sliced sub-update of GameRules::Think); DERIVED here"),
+        R("home / base points",ValveInputClass.D,"GameRules +0x16b8 / +0x16c4 / +0x100 (map load)"),
+        R("pendingAbility +0x1890 (rule 09)",ValveInputClass.C,"ability chooser 0x853a40"),
+        R("enemy units / our heroes / troopers (rule 10 census)",ValveInputClass.C,"entity positions / life"),
+        R("zipline usable (rules 08, 12)",ValveInputClass.C,"zipline ability state"),
+        R("zipline nodes (team, lane, position, +0x946)",ValveInputClass.D,"map data (+0x946 may change: C if it does)"),
+        R("lane nodes / structures (front, stand)",ValveInputClass.C,"structures die: C; lane polylines: D"),
+        R("takeover +0x4ba0 (rule 14)",ValveInputClass.C,"takeover system"),
+        R("idols (rule 17)",ValveInputClass.C,"idol entities"),
+        R("current enemy (CAI)",ValveInputClass.A,"ChooseEnemy in the brain think before SelectSchedule"),
+        R("retreat latch +0x1720",ValveInputClass.B,"set by rule 08, cleared by rule 12 (SelectSchedule)"),
+        R("G1 stand slot +0x1714 (captured-stand mode)",ValveInputClass.A,"written by LaneGoal / the rule bodies DURING SelectSchedule, before the arrival test: row t holds the value that select used"),
+    ];
+    public static ValveInputClass Of(string input)=>Table.First(r=>r.Input.StartsWith(input,StringComparison.Ordinal)).Class;
+}

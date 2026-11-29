@@ -143,3 +143,26 @@ public class ReselectByTimeStartedTests
   Assert.False(s.Reselected(7,1,"SCHED_BOT_IDLE",0,null));                  // unread start time: no false instant
  }
 }
+// READ ORDER (n2 19:04 / 19:06): per-input classes A / B / C / D and the shadow's one-frame buffer.
+public class ReadOrderClassTests
+{
+ [Fact] public void ClassesSelectTheRow()
+ {
+  foreach(var r in Bot.Utility.ValveReplica.ValveInputClasses.Table)
+   Assert.Equal(r.Class switch{Bot.Utility.ValveReplica.ValveInputClass.A=>"t",Bot.Utility.ValveReplica.ValveInputClass.D=>"t or t-1",_=>"t-1"},r.Row);
+  Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.A,Bot.Utility.ValveReplica.ValveInputClasses.Of("workingLane"));     // pre-pass inside SelectSchedule
+  Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.B,Bot.Utility.ValveReplica.ValveInputClasses.Of("retreat latch"));
+  Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.C,Bot.Utility.ValveReplica.ValveInputClasses.Of("health"));
+  Assert.Equal(Bot.Utility.ValveReplica.ValveInputClass.D,Bot.Utility.ValveReplica.ValveInputClasses.Of("home / base points"));
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheShadowTakesClassCFromThePreviousFrameAndLogsBoth()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;","cPrevious.Tick==tick-1?cPrevious:cNow!",
+   "new(cu.Alive,cu.Health,cu.MaxHealth,cu.GameState,","Native=cn,","BrainDisabled=BrainDisabledGate(cn)","PendingAbility=cn.PendingAbilitySet","_listsPrev=_listsCur;",
+   "readOrder=reselect&&shadow is not null?new{classBC=readOrderSource","used=","current="})Assert.Contains(f,o);
+  // the capture happens EVERY frame, before the emit check (so t-1 always exists for the next tick)
+  Assert.True(o.IndexOf("cNow=CaptureC(pawn,tick,alive)",StringComparison.Ordinal)<o.IndexOf("_sampler.ShouldEmit(",o.IndexOf("cNow=CaptureC(pawn,tick,alive)",StringComparison.Ordinal),StringComparison.Ordinal));
+ }
+}

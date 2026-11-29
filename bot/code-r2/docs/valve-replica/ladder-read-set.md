@@ -27,3 +27,19 @@ and is listed in replicaUnknown. Order and conditions are n8's 18:14 decode.
 
 Re-selection instants: a native schedule change or a task reset to 0 (a respawn alone is NOT an instant, n8 18:23).
 Each re-selection row carries reselectCause (inferred from the previous frame) and its evidence.
+
+## Read-order classes (n2 19:04 / 19:06; run 154: the observer reads POST-think, lag 0 on 769 / 769)
+
+A = computed inside the think before SelectSchedule (row t); B = written by SelectSchedule (row t-1); C = world state
+(row t-1, conditional); D = static. Source of truth: src/Utility/ValveReplica/ValveInputClass.cs (ValveInputClasses.Table).
+
+- A (row t): working lane +0x4990 and lane objective +0x4998 (pre-pass at the top of SelectSchedule); the CAI current
+  enemy (ChooseEnemy before SelectSchedule); G1 +0x1714 in captured-stand mode (written during SelectSchedule before the
+  arrival test).
+- B (row t-1): the retreat latch +0x1720.
+- C (row t-1): gate 0x841270's bot fields and takeover, game state, alive, health, position, modifier states,
+  reevaluate +0x1898, pending ability +0x1890, the unit census, zipline usable, structures, idols, flag F.
+- D: ConVars, home / base points, zipline-node map data, lane polylines.
+LIVE SHADOW: B / C come from a one-frame buffer per bot (row readOrder.classBC = "t-1", or "noPrevFrame:t" when the previous
+tick was not captured); A comes from the current frame. readOrder.used and readOrder.current carry both values.
+REPLAY: frames are logged rows; class B / C inputs for an instant at row t must come from the actor's row at t-1 (n7 / n9).
