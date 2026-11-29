@@ -4,36 +4,44 @@ using Xunit;
 // D2 (n2 17:33): the replica's own enemy pick is wired into the comparison (REFERENCE 8.1, nearest-first on 6882).
 public class ValveEnemyPickTests
 {
- static ValveUnitFact T(uint h,int team,float x,bool dormant=false,float hp=100)=>ValveUnits.Trooper(h,team,1,new(x,0,0),hp,dormant);
- static ValveUnitFact H(uint h,int team,float x)=>ValveUnits.Hero(h,team,1,new(x,0,0),500);
- [Fact]public void NearestLiveNonDormantEnemyWithinSightWins()
+ static readonly ValveCandidateStates Clean=new(false,false,false,false,false,false,false);
+ static ValveMemoryEntry M(uint h,int team,float x,bool alive=true,bool dormant=false,ValveCandidateStates? s=null,ValveUnitKind k=ValveUnitKind.Trooper)=>new(h,team,new(x,0,0),alive,dormant,k,s??Clean);
+ static ValveEnemyPick C(IReadOnlyList<ValveMemoryEntry>? m,bool? obscured=null)=>ValveEnemyPicker.Choose(default,2,m,ValveDifficulty.Medium,obscured);
+ [Fact]public void TheFirstValidMemoryEntryWinsWithNoRangeCapAndNoLos()
  {
-  var p=ValveEnemyPicker.Choose(default,2,[T(1,3,900),T(2,3,500,dormant:true),T(3,2,100),H(4,3,700),T(5,3,1700),T(6,3,300,hp:0)],ValveDifficulty.Medium,_=>false);
-  Assert.Equal(4u,p.Handle);Assert.Equal(2,p.Candidates);Assert.Equal("NearestFirst:NoneInLos",p.Reason);   // 1 and 4 qualify; own team, dormant, dead, beyond 1600 excluded
+  var p=C([M(1,3,9000),M(2,3,500,dormant:true),M(3,2,100),M(4,3,7000,k:ValveUnitKind.Hero),M(6,3,300,alive:false)]);
+  Assert.Equal(4u,p.Handle);Assert.Equal("FirstValidInMemory",p.Reason);   // 7000 u away: no 1600 cap (memory decides)
  }
- [Fact]public void AnInSightCandidateBeatsANearerOccludedOne()
-  =>Assert.Equal(1u,ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium,h=>h==1).Handle);
- [Fact]public void UnknownLosIsNeverDefaulted_BaselineNotEstablished()
+ [Fact]public void NoCapturedMemoryIsBaselineNotEstablishedNeverAReconstruction()
+ {var p=C(null);Assert.Null(p.Handle);Assert.False(p.BaselineEstablished);Assert.Equal(ValveEnemyPicker.NoMemory,p.Reason);}
+ [Fact]public void AnUnresolvedEntryMakesThePickUndecidable()
+  =>Assert.Equal(ValveEnemyPicker.Unresolved,C([new(9,3,null,true,false,null,null),M(1,3,900)]).Reason);
+ [Theory]
+ [InlineData(true,false,false,false,false)][InlineData(false,true,false,false,false)][InlineData(false,false,true,false,false)][InlineData(false,false,false,true,false)]
+ public void GatesRejectNoTargetInvisibleIgnoredAndInvulnerable(bool noTarget,bool invisible,bool ignored,bool invulnerable,bool targetableWhileInvuln)
+  =>Assert.Equal(1u,C([M(9,3,300,s:new(noTarget,invisible,invulnerable,targetableWhileInvuln,ignored,false,false)),M(1,3,900)]).Handle);
+ [Fact]public void InvulnerableButNpcTargetableIsValid()=>Assert.Equal(9u,C([M(9,3,300,s:new(false,false,true,true,false,false,false)),M(1,3,900)]).Handle);
+ [Fact]public void ObscuredIsValidOnlyWhenTheBotIsObscuredToo()
  {
-  var p=ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium);   // no LOS input at all
-  Assert.Null(p.Handle);Assert.False(p.BaselineEstablished);Assert.Equal(ValveEnemyPicker.NotEstablished,p.Reason);
-  Assert.Equal(4u,ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium,h=>h==4?true:null).Handle);   // the nearest is known in LOS: decidable
-  Assert.Null(ValveEnemyPicker.Choose(default,2,[T(1,3,900),H(4,3,700)],ValveDifficulty.Medium,h=>h==4?false:(bool?)null).Handle);   // nearest out of LOS, next unknown: undecidable
+  var ob=new ValveCandidateStates(false,false,false,false,false,false,true);
+  Assert.Equal(1u,C([M(9,3,300,s:ob),M(1,3,900)],false).Handle);Assert.Equal(9u,C([M(9,3,300,s:ob),M(1,3,900)],true).Handle);Assert.Null(C([M(9,3,300,s:ob),M(1,3,900)]).Handle);
  }
- [Fact]public void SeeEnemyFeedsTheCurrentEnemyOnly()
+ [Fact]public void LaneStructuresInState5Or6AreRejectedAndUnknownStateIsUndecidable()
  {
-  var o=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null){Units=[T(1,3,300),H(4,3,700)],Eye=Vector3.Zero,Team=2};
-  // Nearest (1) is Valve's current enemy and is NOT seen -> false; the next (4) has no LOS input -> undecidable.
-  Assert.Equal(ValveEnemyPicker.NotEstablished,ValveShadow.Think(ValveDifficulty.Medium,o with{NativeEnemyHandle=1,SeeEnemy=false}).ReplicaEnemyReason);
-  // Seen, but the weapon range is unknown -> still undecidable; with the range known and inside it -> picked.
-  Assert.Null(ValveShadow.Think(ValveDifficulty.Medium,o with{NativeEnemyHandle=1,SeeEnemy=true}).ReplicaEnemy);
-  Assert.Equal(1u,ValveShadow.Think(ValveDifficulty.Medium,o with{NativeEnemyHandle=1,SeeEnemy=true,WeaponRange=500}).ReplicaEnemy);
+  var tower=M(9,3,300,k:ValveUnitKind.Trooper) with{LaneStructure=true,StructureState=5};
+  Assert.Equal(1u,C([tower,M(1,3,900)]).Handle);
+  Assert.Equal(9u,C([tower with{StructureState=2},M(1,3,900)]).Handle);   // structures ARE candidates (run 150: 709 Valve enemies)
+  Assert.Equal(ValveEnemyPicker.NotEstablished,C([tower with{StructureState=null},M(1,3,900)]).Reason);
  }
- [Fact]public void NoSensedEnemyGivesNone()=>Assert.Null(ValveEnemyPicker.Choose(default,2,[T(1,3,2000)],ValveDifficulty.Medium).Handle);
- [Fact]public void TheShadowCarriesThePick()
+ [Fact]public void UnknownGatesBeforeTheFirstValidAreUndecidable()
  {
-  var o=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null){Units=[T(7,3,400)],Eye=Vector3.Zero,Team=2};
-  var s=ValveShadow.Think(ValveDifficulty.Medium,o);Assert.Null(s.ReplicaEnemy);Assert.Equal(ValveEnemyPicker.NotEstablished,s.ReplicaEnemyReason);   // LOS not hosted: no silent pick
-  Assert.Equal("EyeNotHosted",ValveShadow.Think(ValveDifficulty.Medium,o with{Eye=null}).ReplicaEnemyReason);
+  Assert.Equal(ValveEnemyPicker.NotEstablished,C([new(9,3,new(300,0,0),true,false,ValveUnitKind.Trooper,null),M(1,3,900)]).Reason);
+  Assert.Null(C([M(9,3,300,s:new(false,false,false,false,false,true,false))]).Handle);   // IsAsleep: Unknown
+ }
+ [Fact]public void TheShadowCarriesThePickFromTheCapturedMemory()
+ {
+  var o=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null){Eye=Vector3.Zero,Team=2,EnemyMemory=[M(7,3,400)]};
+  Assert.Equal(7u,ValveShadow.Think(ValveDifficulty.Medium,o).ReplicaEnemy);
+  Assert.Equal(ValveEnemyPicker.NoMemory,ValveShadow.Think(ValveDifficulty.Medium,o with{EnemyMemory=null}).ReplicaEnemyReason);
  }
 }
