@@ -131,6 +131,18 @@ public sealed class NativeBrainObserver : N5PluginBase
     // RULE 17 DERIVED (n8 18:55): not late AND the Director's idol assignment (derived: each alive idol's nearest candidate within
     // 4500 u) is this pawn AND the idol projects on the nav mesh. No alive idol -> FALSE exactly. Idols = CCitadelItemPickupIdol
     // entities (public); candidates = the observed bots (all players in observe runs); late = game time > late-game ConVar x 360.
+    // RULE 13 hosted (n8 I-3): holding (class C, t-1) + the CCitadelIdolReturnTrigger sites (m_bDisabled; public) + ONE nav
+    // projection of the nearest site's origin + 32 u.
+    private bool? ReturnIdolHosted(CCitadelPlayerPawn pawn,CFrame cu)
+    {
+        try
+        {
+            var sites=new List<Bot.Utility.ValveReplica.ValveReturnSite>();
+            foreach(var t in GameEntities.OfType<Schema.CCitadelIdolReturnTrigger>()){var e=t.Entity;if(e is{IsValid:true})sites.Add(new(e.EntityHandle,e.Position,t.m_bDisabled));}
+            return Bot.Utility.ValveReplica.ValveReturnIdol.Decide(cu.HoldingIdol,sites,cu.Position,p=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance));
+        }
+        catch{return null;}
+    }
     private bool? RetrieveIdolDerived(CCitadelPlayerPawn pawn,uint self,int tick)
     {
         try
@@ -589,7 +601,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 cu.InFountain,cu.UsingZipline,cu.HoldingIdol,
                 homeDistUsed,e is{IsValid:true},e is{IsValid:true,IsAlive:true},e!=null&&CBaseEntity.FromHandle<CCitadelPlayerPawn>(e.EntityHandle)!=null,e?.Position,
                 Bot.Utility.ValveReplica.ValveInputSelect.Pick(mode,exactBase,Bot.Utility.ValveReplica.ValveHomeSubstitute.BaseFor(OwnPatron(pawn.TeamNum))),null)
-                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cu.Obscured,
+                {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cu.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cu.Obscured,
                  EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position};   // D2: the replica's own enemy pick (n7); RETREAT_ZIPLINE upgrade input (n7; null when OFF)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),

@@ -447,3 +447,41 @@ public class ValveIdolAssignmentTests
   Assert.Null(ValveIdolAssignment.IsAssigned(I,c,1));                                                             // bots-only: 1; all players: 9
  }
 }
+// Rule 13 (n1 19:3x; run 154: 30 re-selections, 12 eligible FAILs): Valve RETURN_IDOL vs replica PUSH_LANE because the return
+// sites were unhosted (13 Unknown). Hosting (ValveReturnIdol, n8 I-3): nearest enabled site, ONE projection, no fallback.
+public class ValveReturnIdolTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ [Fact] public void NotHoldingIsFalseAndUnreadHoldingIsUnknown()
+ {Assert.Equal(false,ValveReturnIdol.Decide(false,[],V(0,0),_=>true));Assert.Null(ValveReturnIdol.Decide(null,[],V(0,0),_=>true));}
+ [Fact] public void TheNearestEnabledSiteIsProjectedOnceWithNoFallback()
+ {
+  ValveReturnSite[] s=[new(1,V(100,0),true),new(2,V(500,0),false),new(3,V(900,0),false)];
+  System.Numerics.Vector3? asked=null;
+  Assert.Equal(true,ValveReturnIdol.Decide(true,s,V(0,0),p=>{asked=p;return true;}));Assert.Equal(V(500,0,32),asked);   // disabled 1 skipped; z + 32
+  Assert.Equal(false,ValveReturnIdol.Decide(true,s,V(0,0),p=>p.X<600?false:true));                                    // nearest fails: FALSE, site 3 never tried
+  Assert.Equal(false,ValveReturnIdol.Decide(true,[new(1,V(5,0),true)],V(0,0),_=>true));                                  // no enabled site
+ }
+ [Fact] public void MetricDisagreementOrAnUnreadNearerFlagIsUnknown()
+ {
+  Assert.Null(ValveReturnIdol.Decide(true,[new(1,V(100,0,3000),false),new(2,V(500,0),false)],V(0,0),_=>true));          // 2-D picks 1, 3-D picks 2
+  Assert.Null(ValveReturnIdol.Decide(true,[new(1,V(100,0),null),new(2,V(500,0),false)],V(0,0),_=>true));
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ // REPLAY of run 154's 30 rows: the logged replicaFacts (rules 1-12 decided false, 13 and 17 Unknown) with rule 13 hosted
+ // TRUE (holding + a reachable nearest site) -> RETURN_IDOL on every row, as Valve chose.
+ [Fact] public void Run154RowsPickReturnIdolOnceRule13IsHosted()
+ {
+  var lines=File.ReadAllLines(Path.Combine(Root().FullName,"tests","TargetChoice.Tests","Fixtures","run154-rule13-returnidol-facts.jsonl"));
+  Assert.Equal(30,lines.Length);
+  var opts=new System.Text.Json.JsonSerializerOptions{PropertyNameCaseInsensitive=true};
+  foreach(var l in lines)
+  {
+   var o=System.Text.Json.JsonDocument.Parse(l).RootElement;
+   var f=System.Text.Json.JsonSerializer.Deserialize<ValveBrainFacts>(o.GetProperty("facts").GetRawText(),opts)!;
+   Assert.Equal(ValveSchedule.BotPushLane,ValveScheduleLadder.Decoded().Select(f).Schedule);                       // the logged pick, reproduced
+   var s=ValveScheduleLadder.Decoded().Select(f with{ReturnIdol=true});
+   Assert.Equal((ValveSchedule.BotReturnIdol,"13 ReturnIdol"),(s.Schedule,s.Rule));
+  }
+ }
+}

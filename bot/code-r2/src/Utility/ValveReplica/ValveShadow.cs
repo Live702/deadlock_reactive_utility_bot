@@ -24,6 +24,8 @@ public readonly record struct ValveShadowObservation(
     // RETREAT_WALK in 46 of 46 with it false. null = not observed.
     public bool? ZiplineUsable{get;init;}
     // D1 hosted (n8 17:58): the node finder's result and the nearest-nav projection of that node (null = Unknown).
+    // Rule 13 hosted (ValveReturnIdol.Decide); null = not hosted (then holding -> Unknown as before).
+    public bool? ReturnIdolHosted{get;init;}
     public bool? ZiplineNodeFound{get;init;}
     public bool? ZiplineReachable{get;init;}
     // D2: the bot's eye position, for the replica's own enemy pick (ValveEnemyPicker) over Units. null = not hosted.
@@ -95,7 +97,7 @@ public static class ValveShadow
             GameState=o.GameState,Alive=o.Alive,ReevaluateFlag=NativeOk(o)?o.Native!.Reevaluate:null,   // rule 05 = Valve's own +0x1898 when read
             InFountain=o.InFountain,HealthPercent=hp,
             Retreat=retreat,PendingAbility=NativeOk(o)?o.Native!.PendingAbilitySet:null,DefendBase=null,UsingZipline=o.UsingZipline,ZiplineFromBase=null,
-            ReturnIdol=o.HoldingIdol==false?false:null,
+            ReturnIdol=o.ReturnIdolHosted??(o.HoldingIdol==false?false:null),
             SupportAlly=o.SupportAlly,         // LITERAL AUDIT: was false
             Attack=attackStrict,LaneMode=null,LaneGoal=null,
             RetrieveIdol=o.RetrieveIdol,       // LITERAL AUDIT: was false
