@@ -35,6 +35,7 @@ public static class ValveNativeOffsets
     // Rule 02 gate 0x841270 bot fields (n8 18:14).
     // Read-order probe (n8 19:18): CCitadelGameRules fields written in the post-entity-think slot.
     public const int GameRulesTimeLastSpawnCrates=0x32c,GameRulesNotifiedNextCrateSpawn=0x364,GameRulesCheckIdleTimerTimestamp=0x15f4,GameRulesCheckIdleTimerDuration=0x15f0;   // m_CheckIdleTimer.m_timestamp (n8 19:24)
+    public const int BotOrbTarget=0x4af8;   // n8 19:51: the orb-target handle (SafeSpot's push-past-front k = 10 if it resolves)
     public const int ZipNodeDisabledForPlayers=0x946;   // node byte (lane gate, n8 18:47)
     public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
     // n8 18:33 (A): enemy RETENTION between re-picks: the re-pick deadline brain +0x1564 (GameTime float, set to now + 0.2 s)
@@ -106,6 +107,7 @@ public sealed record ValveNativeFields
     public int? TakeoverByte {get;init;}             // m_pBot +0x4ba0 (raw byte: 0 / 1)
     public float? TakeoverTime {get;init;}           // m_pBot +0x4ba4 (GameTime)
     public bool? Takeover=>TakeoverByte is{} t?t!=0:null;
+    public uint? OrbTargetHandle {get;init;}         // m_pBot +0x4af8 (raw handle; resolution is checked by the observer)
     public int? Gate4ac0 {get;init;} public int? Gate4aa8 {get;init;} public long? Gate4be0 {get;init;}
     public uint? Gate4940 {get;init;} public int? Gate4948 {get;init;}
     public IReadOnlyList<string> Errors {get;init;}=[];
@@ -121,7 +123,7 @@ public sealed record ValveNativeFields
         ["pressedMask"]=PressedMask,["ziplineDamagedTime"]=ZiplineDamagedTime,["ziplineAttachState"]=ZiplineAttachState,["laneObjective"]=LaneObjective,
         ["lastLaneChangeTime"]=LastLaneChangeTime,["workingLane"]=WorkingLane,["assignedLane"]=AssignedLane,["recentDamage"]=RecentDamage,
         ["nextRollTime"]=NextRollTime,["unseenA"]=UnseenA,["unseenB"]=UnseenB,["conditions"]=Conditions,["seeEnemy"]=SeeEnemy,
-        ["seenUnits"]=SeenUnits,["timeLastLook"]=TimeLastLook,["repickDeadline"]=RepickDeadline,["enemyChoiceDirty"]=EnemyChoiceDirty,   // n7 c5e25ac   // n7 f81e1c4 (n4: in the lost-store check)
+        ["seenUnits"]=SeenUnits,["timeLastLook"]=TimeLastLook,["repickDeadline"]=RepickDeadline,["enemyChoiceDirty"]=EnemyChoiceDirty,["orbTargetHandle"]=OrbTargetHandle,   // n7 c5e25ac   // n7 f81e1c4 (n4: in the lost-store check)
     };
     // Which reader group each field belongs to: a group error (e.g. "NoPlayerBot", "PlayerBot:<ex>") or "implausible:<field>"
     // explains that field's null. Only an UNEXPLAINED null is a lost store.
@@ -154,7 +156,7 @@ public sealed record ValveNativeFields
         ["workingLane"]="offset:m_pBot+0x4990",["assignedLane"]="offset:m_pBot+0x4994",["recentDamage"]="offset:m_pBot+0x4a98",
         ["nextRollTime"]="offset:m_pBot+0x4a9c",["unseenA"]="offset:m_pBot+0x4aa0",["unseenB"]="offset:m_pBot+0x4aa1",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
-        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["repickDeadline"]="offset:+0x1564 (GameTime float)",["enemyChoiceDirty"]="schema:CAI_BaseNPC.m_pEnemyServices +0x78 (byte)",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
+        ["conditions"]="schema:CAI_BaseNPC.m_Conditions (4 x u32)",["enemyMemory"]="schema:CAI_BaseNPC.m_pEnemyServices +0x50/+0x58 (0x18 entries)",["pickRange"]="offset:+0x1710",["repickDeadline"]="offset:+0x1564 (GameTime float)",["orbTargetHandle"]="offset:m_pBot +0x4af8",["enemyChoiceDirty"]="schema:CAI_BaseNPC.m_pEnemyServices +0x78 (byte)",["seenUnits"]="schema:CAI_BaseNPC.m_pSenses +0x100/+0x108 (u32 handles)",["timeLastLook"]="schema:CAI_BaseNPC.m_pSenses +0x118",["seeEnemy"]="schema:CAI_BaseNPC.m_Conditions bit 5 (n8 17:51 static)",
     };
 }
 public static class ValveVersionGuard

@@ -41,18 +41,18 @@ public class ValveReplayHostTests
   Assert.False(h.Host(2,1,me.Position,0,S(),[me,new(9,3,true,new(0,-7000,0))],d,new ValveRandom(1),self:1).DefendBase);   // 2500 u: no threat
   Assert.True(h.Host(2,1,me.Position,0,S(),[me,threat],d,new ValveRandom(1)).DefendBase);                     // self unknown: n6's pre-dispatch any-threat read (NoSelfId)
  }
- [Fact]public void FlagFAndDefendLaneAreHostedFromHeroes()
+ [Fact]public void FlagFAndDefendLaneAreHostedFromOurStructures()
  {
   var d=ValveDifficulty.Hard;
-  // Team 3's front on lane 1 at game start is its outermost tower, the guardian (0,3000). Our hero within 787 u sets F; 2 v 1 in lane 1: D.
+  // n8 19:53: F = one of OUR bosses / buildings within 787 u of the ENEMY front (team 3's guardian at (0,3000)); heroes do not set it.
   ValveReplayHero me=new(1,2,true,new(0,2500,0),1),e1=new(8,3,true,new(0,4000,0),1),e2=new(9,3,true,new(0,4200,0),1);
-  // n2 18:47: on SUBSTITUTE lane nodes (lane-selected centerlines) F is Unknown, never a reconstructed guess.
-  Assert.Null(new ValveReplayHost(Lanes).Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1).FlagF);
+  var pushed=S();pushed.Add(new(2,"building",true,new(0,2400,0)));
+  Assert.Null(new ValveReplayHost(Lanes).Host(2,1,me.Position,0,pushed,[me,e1,e2],d,new ValveRandom(1),self:1).FlagF);   // substitute lane nodes: Unknown
   var h=new ValveReplayHost(Lanes,laneNodesExact:true);
-  var r=h.Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1);
+  var r=h.Host(2,1,me.Position,0,pushed,[me,e1,e2],d,new ValveRandom(1),self:1);
   Assert.True(r.FlagF);Assert.True(r.DefendLane);
-  var far=h.Host(2,1,new(0,-2000,0),0,S(),[me with{Position=new(0,-2000,0)},e1,e2],d,new ValveRandom(1),self:1,troopers:[]);
-  Assert.False(far.FlagF);Assert.False(far.DefendLane);
+  var heroOnly=h.Host(2,1,me.Position,0,S(),[me,e1,e2],d,new ValveRandom(1),self:1);
+  Assert.False(heroOnly.FlagF);Assert.False(heroOnly.DefendLane);                                         // our hero near the enemy front is not F
  }
  [Fact]public void ALane0BotTakesTheNearestCenterline()
  {var r=new ValveReplayHost(Lanes).Host(2,0,new(4900,-8000,0),0,S(),[],ValveDifficulty.Hard,new ValveRandom(1));Assert.Equal("Hosted:LaneFromPosition",r.Note);Assert.NotNull(r.LaneGoal);}

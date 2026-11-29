@@ -105,3 +105,11 @@ public class Tip19dStandRowTests
   Assert.Contains("float dx=f.X-a.X,dy=f.Y-a.Y,l=MathF.Sqrt(dx*dx+dy*dy);",o);Assert.Contains("new[]{dx/l,dy/l,0f}",o);
  }
 }
+public class Tip19eOrbStoreTests
+{
+ [Fact] public void TheOrbTargetIsInTheLostStoreCheck()
+ {
+  Assert.Contains("orbTargetHandle",new ValveNativeFields{Errors=[]}.NotStored());
+  Assert.DoesNotContain("orbTargetHandle",new ValveNativeFields{Errors=["NoPlayerBot"]}.NotStored());
+ }
+}

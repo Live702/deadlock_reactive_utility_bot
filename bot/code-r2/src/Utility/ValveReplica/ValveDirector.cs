@@ -159,14 +159,9 @@ public static class ValveLaneFlags
     // Type mask 0xc (n8 14:56; bits 0x4 / 0x8 UNNAMED): whether it counts troopers is not decoded. F is decided only when
     // the heroes-only and heroes+troopers readings AGREE; otherwise Unknown (no guess). troopers null = not hosted -> Unknown
     // unless the heroes-only reading is already true (a hero alone satisfies both readings).
-    public static bool? FExact(Vector3? enemyFront,IEnumerable<Vector3> ourHeroes,IEnumerable<Vector3>? ourTroopers)
-    {
-        var h=F(enemyFront,ourHeroes);
-        if(h is null)return null;
-        if(h==true)return true;
-        if(ourTroopers is null)return null;
-        return F(enemyFront,ourHeroes.Concat(ourTroopers))==false?false:null;
-    }
+    // CORRECTION (n8 19:53, 0x84f340): F's query is types 0xc = BOSS_FRIENDLY | BUILDING_FRIENDLY (flags 0xc), centred on
+    // the ENEMY front, 787 u 2-D: F = one of OUR bosses or buildings (towers) is within 787 u of the enemy front. Not units.
+    public static bool? FExact(Vector3? enemyFront,IEnumerable<Vector3> ourBossesAndBuildings)=>F(enemyFront,ourBossesAndBuildings);
     // enemyLaneMapCount: null when the host cannot supply the Director map; then D is Unknown when a == 0.
     public static bool? DefendLane(bool? f,int allyHeroesInLane,int enemyHeroesInLane,int? enemyLaneMapCount)
     {

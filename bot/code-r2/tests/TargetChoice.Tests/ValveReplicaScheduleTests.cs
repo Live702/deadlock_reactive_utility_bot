@@ -553,3 +553,56 @@ public class ValveIdolMapTests
   foreach(var f in new[]{"IdolMapObserve(tick);","Players.GetAllControllers()","cc.GetHeroPawn()","_idolMap.Observe(tick,CV(\"citadel_bot_team_sensing_tick_interval\"),players,_idolsNow);","_idolMap.Decide(self)","if(notLate==false)return false;"})Assert.Contains(f,o);
  }
 }
+// SafeSpot tests EXACT (n8 19:51 / 19:53).
+public class ValveSafeSpotExactTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ static ValveThreatUnit U(uint id,int team,float hp,System.Numerics.Vector3 p,ValveSpotKind k)=>new(id,team,hp,p,null,null,k);
+ static readonly ValveSafeSpotWorld W0=new(2,1000,[]){Front=V(10000,0),Base=V(-10000,0),NoEnemyLaneStructures=false,OrbTargetResolves=false};
+ [Fact] public void RadiiAndMasks()
+ {
+  Assert.Equal(236.2f+275.6f,ValveSafeSpotScore.Q1Radius(236.2f,275.6f),1);Assert.Equal(236.2f+5*275.6f,ValveSafeSpotScore.Q2Radius(236.2f,275.6f),1);
+  var units=new[]{U(1,3,500,V(400,0),ValveSpotKind.Hero),U(2,3,500,V(400,0),ValveSpotKind.Building),U(3,3,500,V(400,0),ValveSpotKind.Boss),
+   U(4,0,500,V(400,0),ValveSpotKind.Neutral),U(5,3,500,V(1000,0),ValveSpotKind.Trooper),U(6,3,500,V(1000,0),ValveSpotKind.Building)};
+  var g=ValveSafeSpotScore.Gather(units,V(0,0),236.2f,275.6f,float.PositiveInfinity);
+  Assert.Equal(new uint[]{1,3,4,2,3,6},g.Select(x=>x.Id).ToArray());   // Q1: hero, boss, neutral; Q2: building, boss AGAIN, far building; far trooper out
+ }
+ [Fact] public void InvisibleAndDormantNeutralsAreExcludedAndUnreadFlagsAreUnknown()
+ {
+  var u=new[]{new ValveThreatUnit(1,3,1,V(10,0),null,null,ValveSpotKind.Hero,true,true),new ValveThreatUnit(2,0,1,V(10,0),null,null,ValveSpotKind.Neutral,true,false,true)};
+  Assert.Empty(ValveSafeSpotScore.Gather(u,V(0,0),236,275,1e9f,out var k));Assert.True(k);
+  ValveSafeSpotScore.Gather([new ValveThreatUnit(1,3,1,V(10,0),null,null,ValveSpotKind.Hero,true,null)],V(0,0),236,275,1e9f,out var k2);Assert.False(k2);
+ }
+ [Fact] public void ScoreFriendPlusEnemyRemapUnclampedAndTheVeto()
+ {
+  float r=275.6f;
+  Assert.Equal(0.5f,ValveSafeSpotScore.Score(V(0,0),[U(1,2,500,V(100,0),ValveSpotKind.Hero)],W0,r)!.Value,4);
+  Assert.Equal(-0.5f*(0.75f+0.25f*(r-100)/r),ValveSafeSpotScore.Score(V(0,0),[U(1,3,500,V(100,0),ValveSpotKind.Hero)],W0,r)!.Value,4);
+  Assert.Equal(0f,ValveSafeSpotScore.Score(V(0,0),[U(1,3,500,V(400,0),ValveSpotKind.Hero)],W0,r)!.Value);        // unit beyond r skipped
+  Assert.Equal(-0.5f*(0.75f+0.25f*(r-2000)/r),ValveSafeSpotScore.Score(V(0,0),[U(1,3,500,V(2000,0),ValveSpotKind.Building)],W0,r)!.Value,3);   // enemy objective at any d, unclamped
+  var box=new ValveThreatUnit(9,2,500,V(0,0),V(-50,-50,-50),V(50,50,50),ValveSpotKind.Building);
+  Assert.Equal(-1000f,ValveSafeSpotScore.Score(V(0,0),[box],W0,r));Assert.Equal(0f,ValveSafeSpotScore.Score(V(60,0),[box],W0,r));   // veto inside a friendly structure only
+ }
+ [Fact] public void PushPastTheFrontCostsKTimesTheDistance()
+ {
+  var w=W0 with{Front=V(0,0),Base=V(-1000,0),NoEnemyLaneStructures=true,OrbTargetResolves=true};
+  Assert.Equal(-1000f,ValveSafeSpotScore.Score(V(100,0),[],w,275.6f));                      // k = 10, d_front = 100
+  Assert.Equal(-0.508f*100,ValveSafeSpotScore.Score(V(100,0),[],w with{OrbTargetResolves=false},275.6f)!.Value,3);
+  Assert.Equal(0f,ValveSafeSpotScore.Score(V(-100,0),[],w with{OrbTargetResolves=null},275.6f));   // behind the front: no term, orb irrelevant
+  Assert.Null(ValveSafeSpotScore.Score(V(100,0),[],w with{OrbTargetResolves=null},275.6f));
+  Assert.Equal(0f,ValveSafeSpotScore.Score(V(100,0),[],w with{NoEnemyLaneStructures=false},275.6f));
+ }
+ sealed class Seq(params float[] f):IValveRandom{int i;public float Float(float lo,float hi)=>f[i++%f.Length];public int Int(int lo,int hi)=>hi;}
+ [Fact] public void APickKeepsOnlyStrictlyBetterSamplesWithTheThreatsGatheredAroundSPrime()
+ {
+  // an enemy hero 200 u east of S'; samples x = +100 then -150 (y 0); the westward one scores better.
+  var w=W0 with{Units=[U(1,3,500,V(200,0),ValveSpotKind.Hero)]};
+  var t=new ValveExactSpotTests(w,_=>true);
+  var r=ValveSafeSpot.Pick(V(0,0),new Seq(100,0,0,-150,0,0),t,236.2f,275.6f);
+  Assert.False(r.Unknown);Assert.Equal(V(-150,0),r.Point);
+  var none=ValveSafeSpot.Pick(V(0,0),new Seq(0,0,0),new ValveExactSpotTests(W0,_=>true),236.2f,275.6f);
+  Assert.Equal(-1,none.Chosen);Assert.Equal(V(0,0),none.Point);                                  // ties keep S'
+  var zDiff=new ValveExactSpotTests(W0 with{Units=[U(1,3,500,V(100,0,1000),ValveSpotKind.Building)]},_=>true);   // only the unbounded z band includes it
+  Assert.True(ValveSafeSpot.Pick(V(0,0),new Seq(10,0,0),zDiff,236.2f,275.6f).Unknown);                            // the z band decides: Unknown
+ }
+}

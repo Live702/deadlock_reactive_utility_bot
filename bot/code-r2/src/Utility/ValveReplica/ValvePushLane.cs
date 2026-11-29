@@ -39,13 +39,16 @@ public interface IValveSpotTests
     float Score(Vector3 point,float safetyRadius)=>IsSafe(point,safetyRadius)?0:-1000;
     // n8 17:21: when a sample's coin flip is 0 the sample is first snapped to the nearest lane-path node (0x8a7d40 ...).
     Vector3 SnapToLaneNode(Vector3 point)=>point;
+    // n8 19:51: the threat set is gathered ONCE per SafeSpot call around S' (radii from R_s, R_safe); null score = Unknown.
+    void Begin(Vector3 sPrime,float targetRadius,float safetyRadius){}
+    float? ScoreOrNull(Vector3 point,float safetyRadius)=>Score(point,safetyRadius);
 }
 
 public static class ValveSafeSpot
 {
     // 1..3 samples around S within 236 u; first safe AND reachable wins, else S itself. The sample distribution is not
     // decoded beyond "random draws within the target radius": we draw a uniform angle and a uniform radius (inference).
-    public readonly record struct Result(Vector3 Point,int Samples,int Chosen);   // Chosen -1 = none passed, S returned
+    public readonly record struct Result(Vector3 Point,int Samples,int Chosen,bool Unknown=false);   // Chosen -1 = none passed, S returned; Unknown = a deciding score was unread
     public static Result Pick(Vector3 s,IValveRandom rng,IValveSpotTests tests,float targetRadius=ValveLaneData.SafeSpotTargetRadius,float safetyRadius=ValveLaneData.SafeSpotSafetyRadius)
         =>PickWith(s,rng,tests,targetRadius,safetyRadius,ValveLaneData.SafeSpotSamplesMin,ValveLaneData.SafeSpotSamplesMax);
     // The difficulty profile's SafeSpot fields (profile +0xd8 / +0xdc in metres, +0xe4 / +0xe8 samples) as Valve reads them.
@@ -61,7 +64,8 @@ public static class ValveSafeSpot
         // keep the earlier, S first); unreachable samples are skipped; if nothing beats S, the output is S unchanged.
         // Per sample: RandomFloat x, RandomFloat y (a square offset), a discarded RandomFloat, then RandomInt(0, 1): 0 = snap
         // the sample to the nearest lane-path node first, 1 = the raw offset.
-        int n=rng.Int(min,max);int best=-1;float bestScore=tests.Score(s,safetyRadius);Vector3 bestPoint=s;
+        tests.Begin(s,targetRadius,safetyRadius);
+        int n=rng.Int(min,max);int best=-1;float? s0=tests.ScoreOrNull(s,safetyRadius);bool unknown=s0 is null;float bestScore=s0??0f;Vector3 bestPoint=s;
         for(int i=0;i<n;i++)
         {
             float dx=rng.Float(-targetRadius,targetRadius),dy=rng.Float(-targetRadius,targetRadius);
@@ -70,10 +74,10 @@ public static class ValveSafeSpot
             var c=new Vector3(s.X+dx,s.Y+dy,s.Z);
             if(coin==0)c=tests.SnapToLaneNode(c);
             if(!tests.Reachable(c))continue;         // 0x54de00
-            float sc=tests.Score(c,safetyRadius);
+            if(tests.ScoreOrNull(c,safetyRadius) is not{} sc){unknown=true;continue;}   // draws stay aligned; the pick is Unknown
             if(sc>bestScore){bestScore=sc;best=i;bestPoint=c;}
         }
-        return new(bestPoint,n,best);
+        return new(bestPoint,n,best,unknown);
     }
 }
 
@@ -95,7 +99,7 @@ public static class ValveLaneFront
 public static class ValveStandPoint
 {
     public enum Source : byte { FrontSide, FallbackPath, FallbackEnemyBase, None }
-    public readonly record struct Result(Source Source,Vector3? Point,Vector3? Front,float SideOffset,Vector3? Unsnapped);
+    public readonly record struct Result(Source Source,Vector3? Point,Vector3? Front,float SideOffset,Vector3? Unsnapped,bool Unknown=false);
     // StandPoint (0x829e20).
     public static Result Choose(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
     {
@@ -106,7 +110,8 @@ public static class ValveStandPoint
             side=side.LengthSquared()>0?Vector3.Normalize(side):Vector3.Zero;
             float r=rng.Float(-d.EngageLaneSideDist,d.EngageLaneSideDist);   // profile +0x2c (default 200), fresh each call
             var s=p+side*r;
-            return new(Source.FrontSide,ValveSafeSpot.Pick(s,rng,tests,d).Point,p,r,s);
+            var ss=ValveSafeSpot.Pick(s,rng,tests,d);
+            return new(Source.FrontSide,ss.Point,p,r,s,ss.Unknown);
         }
         if(f.FallbackPathPoint is{} fp)return new(Source.FallbackPath,fp,null,0,fp);
         if(f.EnemyBase is{} eb)return new(Source.FallbackEnemyBase,eb,null,0,eb);
@@ -121,7 +126,7 @@ public static class ValveLaneGoal
     // with Valve's logged +0x1714 (never the navigator's post-snap goal or waypoints). Null only when there is no stand.
     public static Vector3? PreSnapGoal(in Result r)=>r.Target;
     public enum Verdict : byte { Push, PushLeg, Arrived, NoStand }
-    public readonly record struct Result(Verdict Verdict,Vector3? Target,ValveStandPoint.Result Stand,float Distance2D);
+    public readonly record struct Result(Verdict Verdict,Vector3? Target,ValveStandPoint.Result Stand,float Distance2D,bool Unknown=false);   // Unknown: a SafeSpot score was unread
     // LaneGoal (0x81da20), the push gate: legs of at most 1300 u (2-D test, 3-D step), arrived inside 250 u (2-D), where
     // the ladder falls through to SCHED_MOVE_WITHOUT_GOAL.
     // LaneGoal's decoded distance test on a GIVEN stand G (no StandPoint, no draw, no SafeSpot): > 1300 u (2-D) a leg toward G,
@@ -140,9 +145,10 @@ public static class ValveLaneGoal
         if(d2>ValveBrainData.MaxPathDistance)
         {
             var leg=f.Pawn+Vector3.Normalize(g-f.Pawn)*ValveBrainData.MaxPathDistance;
-            return new(Verdict.PushLeg,ValveSafeSpot.Pick(leg,rng,tests,d).Point,st,d2);
+            var lg=ValveSafeSpot.Pick(leg,rng,tests,d);
+            return new(Verdict.PushLeg,lg.Point,st,d2,st.Unknown||lg.Unknown);
         }
-        if(d2>=ValveBrainData.MinLanePathDistance)return new(Verdict.Push,g,st,d2);
-        return new(Verdict.Arrived,g,st,d2);   // D3 (n8 17:37): G1 = brain +0x1714 still holds the stand when LaneGoal returns false
+        if(d2>=ValveBrainData.MinLanePathDistance)return new(Verdict.Push,g,st,d2,st.Unknown);
+        return new(Verdict.Arrived,g,st,d2,st.Unknown);   // D3 (n8 17:37): G1 = brain +0x1714 still holds the stand when LaneGoal returns false
     }
 }
