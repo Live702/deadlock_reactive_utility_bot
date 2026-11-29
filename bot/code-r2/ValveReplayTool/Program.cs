@@ -5,18 +5,20 @@ using Bot.Utility.ValveReplica;
 // Usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes config/lane-selected.json] [--confusion 25]
 //        [--life-reselect true|false] [--fountain-radius 600]
 if(args.Length<2){Console.Error.WriteLine("usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes lane-selected.json] [--confusion N]");return 2;}
-var level=ValveDifficultyLevel.Medium;string? lanesPath=null;string? markersLog=null;int confusion=25;bool lifeReselect=true;float fountain=600;
+var level=ValveDifficultyLevel.Medium;bool exactLanes=false;string? lanesPath=null;string? markersLog=null;int confusion=25;bool lifeReselect=true;float fountain=600;
 for(int i=2;i+1<args.Length;i++)
 {
     if(args[i]=="--difficulty")level=Enum.Parse<ValveDifficultyLevel>(args[i+1],true);
     if(args[i]=="--lanes")lanesPath=args[i+1];
+    if(args[i]=="--exact-lane-paths")exactLanes=bool.Parse(args[i+1]);   // n7: the EXACT lane_marker_path table (6883 map copy)
     if(args[i]=="--native-lanes")markersLog=args[i+1];   // a diagnostics log with N5_NATIVE_LANE_MARKERS: Valve's map markers, not the recorded centerlines
     if(args[i]=="--confusion")confusion=int.Parse(args[i+1]);
     if(args[i]=="--life-reselect")lifeReselect=bool.Parse(args[i+1]);
     if(args[i]=="--fountain-radius")fountain=float.Parse(args[i+1],System.Globalization.CultureInfo.InvariantCulture);
 }
 ValveReplayHost? host=null;
-if(markersLog is not null)
+if(exactLanes){host=ValveReplayHost.FromExactLaneTable(fountain);Console.WriteLine($"laneNodes: {host.LaneProvenance}");}
+else if(markersLog is not null)
 {
     var line=File.ReadLines(markersLog).FirstOrDefault(l=>l.StartsWith("N5_NATIVE_LANE_MARKERS ",StringComparison.Ordinal))
         ??throw new InvalidOperationException("no N5_NATIVE_LANE_MARKERS row in "+markersLog);

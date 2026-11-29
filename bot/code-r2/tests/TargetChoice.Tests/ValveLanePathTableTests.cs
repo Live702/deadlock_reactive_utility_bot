@@ -31,15 +31,12 @@ public class ValveLanePathTableTests
    }
   }
  }
- // Validation on runs 150 / 152 / 153 (n7 18:5x, offline): node counts match Valve's quantized stands on 10 of 12 paths; lane 1
- // paths 1 and 3 quantize at n - 1 (open, n8 to decode AddLanePath's count). Pinned so a change is visible.
+ // Validation (n7 19:5x, offline, never fitted): with n8's 19:48 ADAPTIVE segment length, every one of 2,041 on-curve G1 stands
+ // on runs 150 / 152 / 153 / 154 quantizes at t x n (+-0.005) on ALL 12 paths; none at n +- 1 or at the skipped index n - 1.
  [Theory]
- [InlineData(1,0,173)][InlineData(1,2,170)][InlineData(4,0,111)][InlineData(4,1,112)][InlineData(4,2,112)][InlineData(4,3,112)]
+ [InlineData(1,0,173)][InlineData(1,1,170)][InlineData(1,2,170)][InlineData(1,3,171)][InlineData(4,0,111)][InlineData(4,1,112)][InlineData(4,2,112)][InlineData(4,3,112)]
  [InlineData(6,0,165)][InlineData(6,1,166)][InlineData(6,2,166)][InlineData(6,3,166)]
- public void NodeCountMatchesValveOnTheValidatedPaths(int lane,int path,int n)=>Assert.Equal(n,ValveLanePathTable.Resampled(lane,path).Length);
- [Theory][InlineData(1,1,171,170)][InlineData(1,3,172,171)]
- public void TwoLaneOnePathsAreOffByOneAgainstValve(int lane,int path,int ours,int valve)
- {Assert.Equal(ours,ValveLanePathTable.Resampled(lane,path).Length);Assert.Equal(1,ours-valve);}   // not a float32 ceil boundary (L/150 = 170.285, 171.020)
+ public void NodeCountMatchesValveOnAllTwelvePaths(int lane,int path,int n)=>Assert.Equal(n,ValveLanePathTable.Resampled(lane,path).Length);
  // n8 19:28: the front walk uses the path holding the node nearest E; LaneOf searches every path.
  [Fact]public void TheHostChoosesThePathNearestTheEnemyTower()
  {

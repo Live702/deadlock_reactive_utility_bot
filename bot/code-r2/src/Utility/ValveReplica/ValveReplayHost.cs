@@ -29,9 +29,9 @@ public sealed class ValveReplayHost
         this.lanePaths=lanePaths;LaneProvenance=provenance;
         lanes=lanePaths.ToDictionary(kv=>kv.Key,kv=>kv.Value[0]);   // default order only (no E): path 0 (INTERPRETED)
     }
-    public static ValveReplayHost FromExactLaneTable()
+    public static ValveReplayHost FromExactLaneTable(float fountainRadius=600)
         =>new(ValveLanePathTable.Paths.GroupBy(p=>p.Lane).ToDictionary(g=>g.Key,g=>g.OrderBy(p=>p.PathIndex).Select(p=>ValveLanePathTable.Resampled(p.Lane,p.PathIndex)).ToArray()),
-            ValveLanePathTable.Provenance);
+            ValveLanePathTable.Provenance){FountainRadius=fountainRadius};
     public static int PathNearest(IReadOnlyList<Vector3[]> paths,Vector3 e)
     {
         int best=0;float bd=float.MaxValue;

@@ -23,9 +23,19 @@ def bez(a,b,c,d,t):
 def seg(n,i):return n[i]['position'],add(n[i]['position'],n[i]['outTangent']),add(n[i+1]['position'],n[i+1]['inTangent']),n[i+1]['position']
 def dist(p,q):return f32(math.sqrt(sum((p[i]-q[i])**2 for i in range(3))))
 def seglen(n,i):
-    A,B,C,D=seg(n,i);L=0.0;prev=A
-    for j in range(1,101):q=bez(A,B,C,D,f32(j/100));L=f32(L+dist(prev,q));prev=q
-    return L
+    """n8 19:48 (0x2608740): ADAPTIVE length, float32, power-basis cubic; k = 2, 4, ... 128 points; stop when
+    |L_k - L_prev| / L_k < 0.01 (the first pass compares with 0); after the 128-point pass return that L."""
+    A,B,C,D=seg(n,i)
+    a=A;b=[f32(3*(B[j]-A[j])) for j in range(3)];c=[f32(3*(A[j]-2*B[j]+C[j])) for j in range(3)];d=[f32(-A[j]+3*B[j]-3*C[j]+D[j]) for j in range(3)]
+    ev=lambda t:[f32(a[j]+t*f32(b[j]+t*f32(c[j]+t*d[j]))) for j in range(3)]
+    k=2;prev=0.0
+    while True:
+        dt=f32(1/(k-1));L=0.0;q=ev(0.0)
+        for s in range(1,k):
+            r=ev(f32(s*dt));L=f32(L+dist(q,r));q=r
+        if L>0 and abs(L-prev)/L<0.01:return L
+        prev=L;k*=2
+        if k>128:return L
 def resample(e,spacing=150.0):
     n=e['nodes']
     if len(n)<=1:return []
