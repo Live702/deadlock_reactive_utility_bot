@@ -367,10 +367,11 @@ public sealed class NativeBrainObserver : N5PluginBase
         var errors=new List<string>();
         float? last=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesTimeLastSpawnCrates,errors);
         int? notified=NativeFieldReader.GameRulesByte(ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn,errors);
-        float? idleTimer=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesCheckIdleTimerTimestamp,errors);   // n8 19:24: 1 Hz restart in GameRules::Think
+        float? idleTimer=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesCheckIdleTimerTimestamp,errors);
+        float? idleDuration=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesCheckIdleTimerDuration,errors);   // n2 19:26   // n8 19:24: 1 Hz restart in GameRules::Think
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="frame-probe",tick,time=GlobalVars.CurTime,
-            curTime=GlobalVars.CurTime,timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,checkIdleTimerTimestamp=idleTimer,errors=errors.Count>0?errors:null,
-            source="CCitadelGameRules +0x32c m_timeLastSpawnCrates / +0x364 m_bNotifiedClientsOfNextCrateSpawn / +0x15f4 m_CheckIdleTimer.m_timestamp via NativeFieldReader (the existing GameRules accessor; n8 19:18)",
+            curTime=GlobalVars.CurTime,timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,checkIdleTimerTimestamp=idleTimer,checkIdleTimerDuration=idleDuration,errors=errors.Count>0?errors:null,
+            source="CCitadelGameRules +0x32c m_timeLastSpawnCrates / +0x364 m_bNotifiedClientsOfNextCrateSpawn / +0x15f0 m_CheckIdleTimer.m_duration / +0x15f4 m_timestamp via NativeFieldReader (the existing GameRules accessor; n8 19:18)",
             observeOnly=true,policyInput=false,commands=0});
     }
     // The brain entity's own modifier count (n2 19:09; n8 19:08: s = the brain's BONUS_ATTACK_RANGE_PERCENT, else 1.0), through
@@ -578,7 +579,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             if(host is not null&&!_hostRng.TryGetValue(handle,out rng))_hostRng[handle]=rng=new Bot.Utility.ValveReplica.ValveRandom(unchecked((int)handle));
             // class B / C from the previous frame when it IS the previous tick; else the current frame, flagged (readOrderSource).
             var cu=cPrevious is not null&&cPrevious.Tick==tick-1?cPrevious:cNow!;readOrderSource=ReferenceEquals(cu,cPrevious)?"t-1":"noPrevFrame:t";
-            var cn=cu.Native;
+            // n9 154 interim (44 / 44, P2 < P3 refuted): pendingAbility +0x1890 reproduces Valve from ROW t, so it is held as class A
+            // (current frame) until n8 re-reads its writer; every other native field stays class C (t-1).
+            var cn=cu.Native with{PendingAbility=native.PendingAbility};
             var homeDistUsed=ExactOr(Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,Home(pawn.TeamNum)),
                 mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(cu.Position,exactHome):null);
             var zfind=ZipFinding(pawn,native,cu.Position);var zf=Bot.Utility.ValveReplica.ValveZiplineFinder.Facts(cu.ZipUsable,zfind);
@@ -591,7 +594,8 @@ public sealed class NativeBrainObserver : N5PluginBase
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
-                {PendingAbility=cn.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),   // objective and working lane = class A (pre-pass): current
+                {PendingAbility=native.PendingAbilitySet,   // +0x1890 PROVISIONAL class A (row t), n6 30f2f3d
+                 LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),   // objective and working lane = class A (pre-pass): current
                  ZiplineNodes=ZipNodes(),InFriendlyBase=cu.InFriendlyBase,NavProjects=p=>NavProjects(p,pawn),
                  ActiveLaneConVar=CV("citadel_active_lane"),ZiplineIntro=cu.ZiplineIntro};   // rule 12 (n4): modifier states class C from t-1
             readOrderLists=lp is null?"noPrevFrame:t":"t-1";

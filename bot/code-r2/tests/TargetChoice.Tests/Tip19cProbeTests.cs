@@ -7,7 +7,7 @@ public class Tip19cProbeTests
  static string Src(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
  [Fact] public void OffsetsAreTheDecodedOnes()
  {
-  Assert.Equal(0x32c,ValveNativeOffsets.GameRulesTimeLastSpawnCrates);Assert.Equal(0x364,ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn);Assert.Equal(0x15f4,ValveNativeOffsets.GameRulesCheckIdleTimerTimestamp);
+  Assert.Equal(0x32c,ValveNativeOffsets.GameRulesTimeLastSpawnCrates);Assert.Equal(0x364,ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn);Assert.Equal(0x15f4,ValveNativeOffsets.GameRulesCheckIdleTimerTimestamp);Assert.Equal(0x15f0,ValveNativeOffsets.GameRulesCheckIdleTimerDuration);
   Assert.Equal(0x1890,ValveNativeOffsets.PendingAbility);Assert.Equal(0x1880,ValveNativeOffsets.LastAbilityTime);Assert.Equal(0x1898,ValveNativeOffsets.Reevaluate);
  }
  [Fact] public void TheProbesRunEveryFrameAndOnEveryRow()
@@ -16,7 +16,7 @@ public class Tip19cProbeTests
   int frame=o.IndexOf("protected override void OnGameFrameCore");Assert.True(frame>0);
   Assert.True(o.IndexOf("CrateProbe(tick)",frame)>frame&&o.IndexOf("CrateProbe(tick)",frame)<o.IndexOf("foreach(var handle",frame));   // once per frame, before the bots
   Assert.True(o.IndexOf("BrainWordsFrame(handle,life,tick,pawn);")<o.IndexOf("if(!_sampler.ShouldEmit("));                         // before the sampler can skip
-  Assert.Contains("checkIdleTimerTimestamp=idleTimer",o);Assert.Contains("curTime=GlobalVars.CurTime",o);
+  Assert.Contains("checkIdleTimerTimestamp=idleTimer,checkIdleTimerDuration=idleDuration",o);Assert.Contains("curTime=GlobalVars.CurTime",o);
   Assert.Contains("brainWords=new{",o);Assert.Contains("brainModifierCount=BrainModifierCount(pawn)",o);
   Assert.DoesNotContain("reselect?new{pendingAbility",o);
  }

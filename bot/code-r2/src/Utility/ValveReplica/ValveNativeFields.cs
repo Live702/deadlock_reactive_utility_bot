@@ -34,7 +34,7 @@ public static class ValveNativeOffsets
     public const int PickRange=0x1710;
     // Rule 02 gate 0x841270 bot fields (n8 18:14).
     // Read-order probe (n8 19:18): CCitadelGameRules fields written in the post-entity-think slot.
-    public const int GameRulesTimeLastSpawnCrates=0x32c,GameRulesNotifiedNextCrateSpawn=0x364,GameRulesCheckIdleTimerTimestamp=0x15f4;   // m_CheckIdleTimer.m_timestamp (n8 19:24)
+    public const int GameRulesTimeLastSpawnCrates=0x32c,GameRulesNotifiedNextCrateSpawn=0x364,GameRulesCheckIdleTimerTimestamp=0x15f4,GameRulesCheckIdleTimerDuration=0x15f0;   // m_CheckIdleTimer.m_timestamp (n8 19:24)
     public const int ZipNodeDisabledForPlayers=0x946;   // node byte (lane gate, n8 18:47)
     public const int BotGate4ac0=0x4ac0,BotGate4aa8=0x4aa8,BotGate4be0=0x4be0,BotGate4940=0x4940,BotGate4948=0x4948;
 }

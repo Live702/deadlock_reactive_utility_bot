@@ -24,7 +24,7 @@ public static class ValveInputClasses
         R("position (pawn)",ValveInputClass.C,"movement / physics"),
         R("flag F (rules 08, 16)",ValveInputClass.C,"Director 0x84f340 (time-sliced sub-update of GameRules::Think); DERIVED here"),
         R("home / base points",ValveInputClass.D,"GameRules +0x16b8 / +0x16c4 / +0x100 (map load)"),
-        R("pendingAbility +0x1890 (rule 09)",ValveInputClass.C,"ability chooser 0x853a40"),
+        R("pendingAbility +0x1890 (rule 09)",ValveInputClass.A,"ability chooser 0x853a40; PROVISIONAL A: n9 154 shows row t reproduces Valve 44 / 44 (P2 < P3 refuted); n8 to re-read the writer"),
         R("enemy units / our heroes / troopers (rule 10 census)",ValveInputClass.C,"entity positions / life"),
         R("zipline usable (rules 08, 12)",ValveInputClass.C,"zipline ability state"),
         R("zipline nodes (team, lane, position, +0x946)",ValveInputClass.D,"map data (+0x946 may change: C if it does)"),
