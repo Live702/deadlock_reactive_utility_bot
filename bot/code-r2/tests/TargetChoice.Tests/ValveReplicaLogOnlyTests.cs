@@ -43,7 +43,7 @@ public class ValveReplicaLogOnlyTests
  }
  [Fact] public void TheNavProjectionOnlyQueries()   // rule 12 (n4 tip19b)
  {
-  var src=Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeNavProjection.cs")),@"//[^\n]*","");
+  var src=Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot","NavProjection.cs")),@"//[^\n]*","");
   Assert.Single(Regex.Matches(src,@"\bNav\."));Assert.Contains("Nav.GetNearestPoint(",src);
   foreach(var bad in new[]{"MoveTo","SetMoveInput","WriteMove","PathTo","Teleport"})Assert.DoesNotContain(bad,src);
  }

@@ -48,6 +48,11 @@ public static class ValveRetreat
     public static ValveRetreatInput Input(float health,float maxHealth,ValveLaneFlag flag,float? homeDistance2D,bool? ziplineUsable)
         =>new(health,maxHealth,flag,homeDistance2D??float.NaN,ziplineUsable==true,ziplineUsable==true,ziplineUsable==true)
           {ZiplineFactsHosted=false,InterpretedUsableMapping=ziplineUsable is not null};
+    // D1 HOSTED (n8 17:58): all three conditions from read facts. Any null -> the variant stays Unknown in STRICT.
+    public static ValveRetreatInput Input(float health,float maxHealth,ValveLaneFlag flag,float? homeDistance2D,bool? usable,bool? nodeFound,bool? reachable)
+        =>usable is null||nodeFound is null||reachable is null
+            ?Input(health,maxHealth,flag,homeDistance2D,usable)
+            :new(health,maxHealth,flag,homeDistance2D??float.NaN,usable.Value,nodeFound.Value,reachable.Value){ZiplineFactsHosted=true};
     public static ValveRetreatDecision Decide(ValveDifficulty d,in ValveRetreatInput x)
     {
         float hp=HealthPercent(x.Health,x.MaxHealth);float threshold=Threshold(d,x.LaneFlag);

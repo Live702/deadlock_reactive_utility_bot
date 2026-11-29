@@ -25,3 +25,44 @@ public class ValveRetreatZiplineTests
   Assert.True(ValveZiplineData.UsableFair(false,66.5f,0,63.390625f));
  }
 }
+// D1 hosted (n8 17:58): node finder (nearest 3-D, same team, the working lane) + nearest-nav reachability.
+public class ValveZiplineFinderTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ static readonly ValveZipNode[] N={new(1,2,1,V(0,100)),new(2,2,1,V(0,50,300)),new(3,3,1,V(0,10)),new(4,2,4,V(0,5)),new(5,2,1,V(0,50,300))};
+ [Fact] public void NearestIs3DSameTeamSameLaneFirstWinsTies()
+ {
+  Assert.Equal(1u,ValveZiplineFinder.Nearest(N,V(0,0),2,1)!.Value.Id);            // node 2 is nearer in 2-D but 300 u up: 3-D picks 1
+  Assert.Equal(3u,ValveZiplineFinder.Nearest(N,V(0,0),3,1)!.Value.Id);            // team filter
+  Assert.Equal(4u,ValveZiplineFinder.Nearest(N,V(0,0),2,4)!.Value.Id);            // lane filter
+  Assert.Equal(4u,ValveZiplineFinder.Nearest(N,V(0,0),2,0)!.Value.Id);            // lane 0: no lane filter
+  Assert.Equal(2u,ValveZiplineFinder.Nearest(N,V(0,50,300),2,1)!.Value.Id);       // tie at 0 between 2 and 5: the first wins
+ }
+ [Fact] public void FindReportsUnreadInputsAsUnknownAndNoNodeAsFalse()
+ {
+  Assert.Equal("RegistryUnread",ValveZiplineFinder.Find(null,V(0,0),2,1,_=>true).Note);
+  Assert.Equal("WorkingLaneUnread",ValveZiplineFinder.Find(N,V(0,0),2,null,_=>true).Note);
+  var none=ValveZiplineFinder.Find(N,V(0,0),2,6,_=>true);Assert.Null(none.Node);Assert.Equal(false,none.Reachable);
+  Assert.Equal((true,false,false),ValveZiplineFinder.Facts(true,none));
+  Assert.Equal((true,(bool?)null,(bool?)null),ValveZiplineFinder.Facts(true,ValveZiplineFinder.Find(null,V(0,0),2,1,_=>true)));
+ }
+ [Fact] public void TheThreeHostedFactsDecideTheVariantInStrict()
+ {
+  var D=ValveDifficulty.Medium;
+  Assert.Equal(ValveSchedule.BotRetreatZipline,ValveRetreat.Decide(D,ValveRetreat.Input(10,100,ValveLaneFlag.Set,5000,true,true,true)).Schedule);
+  Assert.False(ValveRetreat.Decide(D,ValveRetreat.Input(10,100,ValveLaneFlag.Set,5000,true,true,true)).VariantUnknown);
+  Assert.Equal(ValveSchedule.BotRetreatWalk,ValveRetreat.Decide(D,ValveRetreat.Input(10,100,ValveLaneFlag.Set,5000,true,false,false)).Schedule);   // no node -> walk, decided
+  Assert.Equal(ValveSchedule.BotRetreatWalk,ValveRetreat.Decide(D,ValveRetreat.Input(10,100,ValveLaneFlag.Set,5000,false,true,true)).Schedule);   // not usable -> walk
+  Assert.True(ValveRetreat.Decide(D,ValveRetreat.Input(10,100,ValveLaneFlag.Set,5000,true,null,null)).VariantUnknown);                            // unhosted -> Unknown
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverHostsTheFinderAndTheProjection()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"GameEntities.OfType<Schema.CCitadelZipLineNode>()","NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance)",
+   "ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable","n.Skipped is null?n.WorkingLane:null","zipFinder="})Assert.Contains(f,o);
+  Assert.Equal(0x4990,ValveNativeOffsets.BotWorkingLane);
+  var nav=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NavProjection.cs"));
+  Assert.Single(System.Text.RegularExpressions.Regex.Matches(System.Text.RegularExpressions.Regex.Replace(nav,@"//[^\n]*",""),@"\bNav\."));Assert.Contains("Nav.GetNearestPoint(p,pawn,maxDistance)",nav);   // read-only projection only
+ }
+}
