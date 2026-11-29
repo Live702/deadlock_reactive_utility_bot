@@ -14,7 +14,7 @@ and is listed in replicaUnknown. Order and conditions are n8's 18:14 decode.
 | 07 | FountainHeal | pawn.ModifierProp.HasModifierState(InFountain); HP% = 100 x pawn.Health / pawn.GetMaxHealth() | native-read |
 | 08 | Retreat | HP%; lane flag F (hosted: derived from the enemy front + heroes; front built on substitute laneNodes); home distance (EXACT: GameRules +0x16b8 / +0x16c4; else spawn-centroid substitute); zipline variant | F derived (from a substitute); variant UNKNOWN in strict (node finder + reachability unhosted); F unread at 15-20 % -> Unknown |
 | 09 | PendingAbility | brain +0x1890 != 0xffff | native-read |
-| 10 | DefendBase | census: enemy heroes (+ troopers when hosted) < 2000 u (2-D) of the base (EXACT: GameRules +0x100 / +0x104 entity; else Patron); responders: our heroes ranked by distance to base; self = the pawn handle; literal k+1 | derived (from native-read heroes / troopers and the base) |
+| 10 | DefendBase | census: enemy HERO pawns only, alive, < 2000 u (2-D, strict) of the base (n8 18:07 decode, 0x81c350; troopers are NOT counted) (EXACT: GameRules +0x100 / +0x104 entity; else Patron); responders: our heroes ranked by distance to base; self = the pawn handle; literal k+1 | derived (from native-read heroes / troopers and the base) |
 | 11 | Riding | pawn.ModifierProp.HasModifierState(UsingZipline) (modifier state 89) ONLY | native-read |
 | 12 | ZiplineFromBase | not hosted | Unknown |
 | 13 | ReturnIdol | HasModifierState(HoldingIdol); return sites not hosted | false when not holding; Unknown when holding |

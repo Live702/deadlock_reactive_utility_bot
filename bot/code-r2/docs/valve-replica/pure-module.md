@@ -20,7 +20,7 @@ Namespace `Bot.Utility.ValveReplica`, folder `src/Utility/ValveReplica/`. Docs i
 | ValveEngage.cs | n6 | spec 5 engage / under-fire; the ValveInfo fair-information tags (ValveFairInfo.Tags); the rule-10 DEFEND_BASE predicate |
 | ValvePushLane.cs | n7 | PUSH_LANE stand, safe spot, lane goal (spec 3) |
 | ValveObjectives.cs | n7 (RetrieveIdol: n4) | objective step bodies (spec 4); DEFEND_BASE tagged ValveInfo.Omniscient, DefendBaseFair = the TeamSight substitute (n4) |
-| ValveUnits.cs | n4 | host unit facts (troopers: handle, team, lane, position, HP, dormant; SeenByTeam tag) for the candidate set and DEFEND_BASE census; live via NativeCandidateInventory, replay via snapshot trooperEntities |
+| ValveUnits.cs | n4 | host unit facts (troopers: handle, team, lane, position, HP, dormant; SeenByTeam tag) for the candidate set (the DEFEND_BASE census is enemy HERO pawns only per n8 18:07 / 0x81c350: ValveUnits.DefendBaseCensus); live via NativeCandidateInventory, replay via snapshot trooperEntities |
 | ValveRngStreams.cs | n4 | one IValveRandom per bot per subsystem, seeded from (match, bot, subsystem) |
 
 New code goes in this folder and namespace; add a row here.
