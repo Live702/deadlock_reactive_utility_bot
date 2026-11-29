@@ -16,6 +16,10 @@ public static class ValveNativeOffsets
     public static readonly int[] AllowedServerVersions=[6882,6883];
     // n8 17:28: the lane picks live on CCitadelPlayerBot (pawn.m_pBot, schema 0x1f00), not the controller. Captured as OUTCOMES.
     public const int PawnBotPointerSchemaOffset=0x1f00,BotLaneObjective=0x4998,BotLastLaneChange=0x4988;   // +0x4988 is a GameTime float
+    // n2 17:32 (1)(2): bot-object lanes and damage / roll / unseen fields.
+    public const int BotWorkingLane=0x4990,BotAssignedLane=0x4994,BotRecentDamage=0x4a98,BotNextRoll=0x4a9c,BotUnseenA=0x4aa0,BotUnseenB=0x4aa1;
+    // n2 17:52: COND_SEE_ENEMY = bit 5 of the brain's m_Conditions word (+0xc58), static from the registration order (6882/6883).
+    public const int BrainConditions=0xc58;public const uint SeeEnemyBit=0x20;
 }
 public sealed record ValveNativeFields
 {
@@ -31,6 +35,14 @@ public sealed record ValveNativeFields
     public int? ZiplineAttachState {get;init;}
     public int? LaneObjective {get;init;}            // C+0x4998 (2 = defend objective: rule 16)
     public float? LastLaneChangeTime {get;init;}     // C+0x4988
+    public int? WorkingLane {get;init;}              // m_pBot+0x4990 (the replica's lane, pending n8)
+    public int? AssignedLane {get;init;}             // m_pBot+0x4994
+    public float? RecentDamage {get;init;}           // m_pBot+0x4a98
+    public float? NextRollTime {get;init;}           // m_pBot+0x4a9c (a time; may be ahead of now)
+    public bool? UnseenA {get;init;}                 // m_pBot+0x4aa0
+    public bool? UnseenB {get;init;}                 // m_pBot+0x4aa1
+    public uint? Conditions {get;init;}              // brain+0xc58, the full word
+    public bool? SeeEnemy=>Conditions is{} c?(c&ValveNativeOffsets.SeeEnemyBit)!=0:null;   // derived from conditions (current enemy only)
     public IReadOnlyList<string> Errors {get;init;}=[];
     public bool? PendingAbilitySet=>PendingAbility is{} p?p!=0xffff:null;
     public bool? ZiplineUsable(float now,bool inFountain,float? cooldownEnd)
@@ -41,6 +53,8 @@ public sealed record ValveNativeFields
         ["targetSlot"]="offset:+0x1714",["pendingAbility"]="offset:+0x1890",["reevaluate"]="offset:+0x1898",["lastAbilityTime"]="offset:+0x1880",
         ["heldMask"]="offset:+0x1730",["pressedMask"]="offset:+0x1738",["ziplineDamagedTime"]="schema:CCitadel_Ability_ZipLine.m_flDamagedTime",
         ["ziplineAttachState"]="schema:CCitadel_Ability_ZipLine.m_eAttachState",
+        ["workingLane"]="offset:m_pBot+0x4990",["assignedLane"]="offset:m_pBot+0x4994",["recentDamage"]="offset:m_pBot+0x4a98",
+        ["nextRollTime"]="offset:m_pBot+0x4a9c",["unseenA"]="offset:m_pBot+0x4aa0",["unseenB"]="offset:m_pBot+0x4aa1",["conditions"]="offset:brain+0xc58",
         ["laneObjective"]="offset:m_pBot+0x4998",["lastLaneChangeTime"]="offset:m_pBot+0x4988 (GameTime float)",
     };
 }

@@ -44,6 +44,7 @@ public sealed record ValveReplayFrame
     // Observe fields requested from n2 (15:09): Valve's own brain lane (controller +0x4990) and Director lane objective (+0x4998),
     // the pawn's zipline attach state, and a pending ability. Absent in runs <= 146; used when present.
     public int? BrainLane{get;init;}
+    public int? WorkingLane{get;init;}            // m_pBot+0x4990 from nativeFields (n2 17:32: the replica lane, first)
     public int? LaneObjective{get;init;}
     public int? ZipAttachState{get;init;}
     public bool? PendingAbility{get;init;}
@@ -115,7 +116,7 @@ public static class ValveReplay
                 {Units=Units(f),ZiplineUsable=f.ZipUsable,Eye=V(f.Position) is{} pe?pe+new System.Numerics.Vector3(0,0,ValveReplayEye.EyeHeight):null,Team=f.Team};
             ValveRandom? rng=null;
             if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
+            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.WorkingLane??f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {

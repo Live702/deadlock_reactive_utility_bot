@@ -57,7 +57,7 @@ def main_observe(diag, table):
              'distanceToHome2D': ((x - HOME[o.get('team')][0]) ** 2 + (y - HOME[o.get('team')][1]) ** 2) ** .5 if o.get('team') in HOME and x is not None else None,
              'source': name, 'structures': structs, 'heroes': list(heroes.values()),
              # observe fields when the receipt carries them (requested 15:09; absent in runs <= 146)
-             'brainLane': o.get('brainLane'), 'laneObjective': o.get('laneObjective'), 'zipAttachState': o.get('zipAttachState'),
+             'brainLane': o.get('brainLane'), 'workingLane': (o.get('nativeFields') or {}).get('workingLane'), 'laneObjective': o.get('laneObjective'), 'zipAttachState': o.get('zipAttachState'),
              'pendingAbility': o.get('pendingAbility'), 'zipUsable': o.get('zipUsable')}
         for k in ('inFountain', 'usingZipline', 'holdingIdol'):
             if o.get(k) is not None: f[k] = o[k]

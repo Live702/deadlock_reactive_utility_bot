@@ -121,6 +121,14 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("home",A(home.Item1),home.Item2,null,home.Item3),new("base",A(bse.Item1),bse.Item2,null,bse.Item3),
             new("homeDistance2D",Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,home.Item1),D,["home","position"]),
             native.Skipped is null&&native.Reevaluate is not null?new("reevaluate",native.Reevaluate,N,null,"brain +0x1898 (rule 05)"):new("reevaluate",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.WorkingLane is not null?new("workingLane",native.WorkingLane,N,null,"m_pBot +0x4990"):new("workingLane",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.AssignedLane is not null?new("assignedLane",native.AssignedLane,N,null,"m_pBot +0x4994"):new("assignedLane",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.RecentDamage is not null?new("recentDamage",native.RecentDamage,N,null,"m_pBot +0x4a98"):new("recentDamage",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.NextRollTime is not null?new("nextRollTime",native.NextRollTime,N,null,"m_pBot +0x4a9c"):new("nextRollTime",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.UnseenA is not null?new("unseenA",native.UnseenA,N,null,"m_pBot +0x4aa0"):new("unseenA",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.UnseenB is not null?new("unseenB",native.UnseenB,N,null,"m_pBot +0x4aa1"):new("unseenB",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.Conditions is not null?new("conditions",native.Conditions,N,null,"brain +0xc58 (m_Conditions)"):new("conditions",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.SeeEnemy is not null?new("seeEnemy",native.SeeEnemy,D,["conditions"],"bit 5 of m_Conditions (current enemy only)"):new("seeEnemy",null,S,null,"conditions not read"),
             native.Skipped is null&&native.LaneObjective is not null?new("laneObjective",native.LaneObjective,N,null,"m_pBot +0x4998 (rule 16)"):new("laneObjective",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             native.Skipped is null&&native.LastLaneChangeTime is not null?new("lastLaneChangeTime",native.LastLaneChangeTime,N,null,"m_pBot +0x4988 (GameTime)"):new("lastLaneChangeTime",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             new("lane",brainLane??(pawn.Controller is{} c?(int)c.AssignedLane:null),N,null,brainLane is not null?"brain lane":"controller AssignedLane"),
@@ -291,7 +299,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 {Units=TroopersAt(tick),Native=native,InputMode=mode,ZiplineUsable=NativeObserveExtras.ZipFacts(pawn).Usable,Eye=pawn.EyePosition,Team=pawn.TeamNum},   // D2: the replica's own enemy pick (n7)
    // RETREAT_ZIPLINE upgrade input (n7; null when OFF)
 host,rng,
-                new(pawn.TeamNum,brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
+                new(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),   // n2 17:32: the working lane m_pBot+0x4990 first
+                    pawn.Position,GameRules.GameClock,host is null?null:HostStructures(),host is null?null:HostHeroes(tick),
                     handle,host is null?null:HostTroopers(tick)){PendingAbility=native.PendingAbilitySet,LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors)},out hosted);
         }
         string? replicaSchedule=shadow is{} sh?ValveSchedules.NativeName(sh.Strict.Schedule):null;
@@ -305,7 +314,8 @@ host,rng,
             exactInputs=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact?new{home=exactHome is{} xh?new[]{xh.X,xh.Y,xh.Z}:null,baseEntityPosition=exactBase is{} xb?new[]{xb.X,xb.Y,xb.Z}:null,
                 errors=exactErrors,sources=new{home="offset:GameRules+0x16b8/+0x16c4",baseHandle="offset:GameRules+0x100/+0x104"}}:null,
             nativeFields=reselect?new{native.ServerVersion,native.Skipped,targetSlot=native.TargetSlot is{} ts?new[]{ts.X,ts.Y,ts.Z}:null,native.PendingAbility,native.Reevaluate,
-                native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.LaneObjective,native.LastLaneChangeTime,native.Errors,sources=ValveNativeFields.Sources}:null,
+                native.LastAbilityTime,native.HeldMask,native.PressedMask,native.ZiplineDamagedTime,native.ZiplineAttachState,native.LaneObjective,native.LastLaneChangeTime,native.WorkingLane,native.AssignedLane,native.RecentDamage,native.NextRollTime,native.UnseenA,native.UnseenB,
+                conditions=native.Conditions,seeEnemy=native.SeeEnemy,native.Errors,sources=ValveNativeFields.Sources}:null,
             // Scored fields: present ONLY at Valve's re-selection instants (null otherwise).
             replicaSchedule=reselect?replicaSchedule:null,replicaRule=reselect?shadow?.Strict.Rule:null,replicaUnknown=reselect?shadow?.Strict.UnknownSkipped:null,
             replicaScheduleAssumed=reselect?replicaScheduleAssumed:null,replicaRuleAssumed=reselect?shadow?.Assumed.Rule:null,

@@ -1,0 +1,34 @@
+using Bot.Utility.ValveReplica;
+using Xunit;
+// n2 17:32 (1)(2) bot-object fields and n2 17:52 m_Conditions (COND_SEE_ENEMY bit 5).
+public class ValveBotFieldsTests
+{
+ [Fact] public void OffsetsAndTagsArePinned()
+ {
+  Assert.Equal((0x4990,0x4994,0x4a98,0x4a9c,0x4aa0,0x4aa1,0xc58),(ValveNativeOffsets.BotWorkingLane,ValveNativeOffsets.BotAssignedLane,ValveNativeOffsets.BotRecentDamage,
+   ValveNativeOffsets.BotNextRoll,ValveNativeOffsets.BotUnseenA,ValveNativeOffsets.BotUnseenB,ValveNativeOffsets.BrainConditions));
+  Assert.Equal(0x20u,ValveNativeOffsets.SeeEnemyBit);
+  Assert.Equal("offset:m_pBot+0x4990",ValveNativeFields.Sources["workingLane"]);Assert.Equal("offset:brain+0xc58",ValveNativeFields.Sources["conditions"]);
+ }
+ [Fact] public void SeeEnemyIsBit5OfTheConditionsWord()
+ {
+  Assert.True(new ValveNativeFields{Conditions=0x20}.SeeEnemy);Assert.True(new ValveNativeFields{Conditions=0xffffffff}.SeeEnemy);
+  Assert.False(new ValveNativeFields{Conditions=0xffffffdf}.SeeEnemy);Assert.Null(new ValveNativeFields().SeeEnemy);
+ }
+ [Fact] public void PlausibilityCoversTheNewFields()
+ {
+  var good=new ValveNativeFields{WorkingLane=4,AssignedLane=6,RecentDamage=120,NextRollTime=130};
+  var r=ValveNativePlausibility.Check(good,100);
+  Assert.Equal(4,r.WorkingLane);Assert.Equal(6,r.AssignedLane);Assert.Equal(120f,r.RecentDamage);Assert.Equal(130f,r.NextRollTime);Assert.Empty(r.Errors);
+  var bad=ValveNativePlausibility.Check(good with{WorkingLane=3,AssignedLane=0x1234,RecentDamage=float.NaN,NextRollTime=-5},100);
+  Assert.Null(bad.WorkingLane);Assert.Null(bad.AssignedLane);Assert.Null(bad.RecentDamage);Assert.Null(bad.NextRollTime);Assert.Equal(4,bad.Errors.Count);
+  Assert.Null(ValveNativePlausibility.Check(good with{NextRollTime=100+3601},100).NextRollTime);
+ }
+ [Fact] public void TheReaderReadsThemFromTheBotAndTheBrain()
+ {
+  var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
+  var src=System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(d!.FullName,"FirstBot","NativeFieldReader.cs")),@"//[^\n]*","");
+  foreach(var f in new[]{"BotWorkingLane","BotAssignedLane","BotRecentDamage","BotNextRoll","BotUnseenA","BotUnseenB"})Assert.Contains("(bp,ValveNativeOffsets."+f+")",src);
+  Assert.Contains("(b,ValveNativeOffsets.BrainConditions)",src);
+ }
+}

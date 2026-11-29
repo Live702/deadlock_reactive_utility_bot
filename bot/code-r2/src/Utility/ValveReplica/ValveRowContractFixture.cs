@@ -10,7 +10,7 @@ public static class ValveRowContractFixture
     [
         N("alive",true),N("health",900-10*i),N("maxHealth",1000),N("gameState",4),N("difficulty","Easy"),N("position",new[]{-7000f+10*i,-700f,129f}),
         N("inFountain",false),N("usingZipline",false),N("holdingIdol",false),N("enemy",null),N("enemyAlive",false),N("enemyIsPlayer",false),N("enemyPosition",null),
-        N("pendingAbility",0xffff),N("reevaluate",false),N("laneObjective",0),N("lastLaneChangeTime",12f),N("home",new[]{-1280f,-10016f,1231f}),N("base",new[]{-1280f,-8034f,632f}),
+        N("pendingAbility",0xffff),N("reevaluate",false),N("laneObjective",0),N("lastLaneChangeTime",12f),N("workingLane",1),N("assignedLane",1),N("recentDamage",0f),N("nextRollTime",70f),N("unseenA",false),N("unseenB",false),N("conditions",0u),new("seeEnemy",false,ValveProvenance.Derived,["conditions"]),N("home",new[]{-1280f,-10016f,1231f}),N("base",new[]{-1280f,-8034f,632f}),
         new("homeDistance2D",8000f-10*i,ValveProvenance.Derived,["home","position"]),N("lane",1),N("gameClock",60f+i),
         N("heroes",12),N("troopers",24),new("defendBase",false,ValveProvenance.Derived,["heroes","troopers","base"]),
     ];

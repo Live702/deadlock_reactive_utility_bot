@@ -19,7 +19,7 @@ internal static class NativeFieldReader
             allowed=ValveNativeOffsets.AllowedServerVersions,scope="steam.inf lookup for the native-field version guard; no default version"});}
         if(Refusal is not null)return new(){ServerVersion=Version,Skipped=Refusal+"; tried: "+string.Join(" | ",VersionProbe.Tried)};
         var errors=new List<string>();
-        System.Numerics.Vector3? target=null;int? pending=null;bool? reeval=null;float? lastAbility=null;ulong? held=null,pressed=null;
+        uint? conditions=null;System.Numerics.Vector3? target=null;int? pending=null;bool? reeval=null;float? lastAbility=null;ulong? held=null,pressed=null;
         try
         {
             var brain=pawn.BotBrain;
@@ -30,20 +30,26 @@ internal static class NativeFieldReader
                 reeval=Marshal.ReadByte(b,ValveNativeOffsets.Reevaluate)!=0;
                 lastAbility=F(b,ValveNativeOffsets.LastAbilityTime);
                 held=(ulong)Marshal.ReadInt64(b,ValveNativeOffsets.HeldMask);
+                conditions=(uint)Marshal.ReadInt32(b,ValveNativeOffsets.BrainConditions);
                 pressed=(ulong)Marshal.ReadInt64(b,ValveNativeOffsets.PressedMask);
             }
             else errors.Add("NoBrain");
-        }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;}
-        int? laneObjective=null;float? lastLaneChange=null;
+        }catch(Exception e){errors.Add("Brain:"+e.GetType().Name);target=null;pending=null;reeval=null;lastAbility=null;held=null;pressed=null;conditions=null;}
+        int? laneObjective=null;float? lastLaneChange=null;int? workingLane=null,assignedLane=null;float? recentDamage=null,nextRoll=null;bool? unseenA=null,unseenB=null;
         // n8 17:28: the "C+0x..." lane fields live on the CCitadelPlayerBot object at pawn.m_pBot (schema 0x1f00), NOT on the
         // controller (run 150 read garbage there). Reached through the existing schema field; read-only.
         try
         {
             var bot=(pawn.Schema as Schema.CCitadelPlayerPawn)?.m_pBot;
             if(bot is{IsValid:true}&&bot.Handle is var bp&&bp!=IntPtr.Zero)
-            {laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);}
+            {
+                laneObjective=Marshal.ReadInt32(bp,ValveNativeOffsets.BotLaneObjective);lastLaneChange=F(bp,ValveNativeOffsets.BotLastLaneChange);
+                workingLane=Marshal.ReadInt32(bp,ValveNativeOffsets.BotWorkingLane);assignedLane=Marshal.ReadInt32(bp,ValveNativeOffsets.BotAssignedLane);
+                recentDamage=F(bp,ValveNativeOffsets.BotRecentDamage);nextRoll=F(bp,ValveNativeOffsets.BotNextRoll);
+                unseenA=Marshal.ReadByte(bp,ValveNativeOffsets.BotUnseenA)!=0;unseenB=Marshal.ReadByte(bp,ValveNativeOffsets.BotUnseenB)!=0;
+            }
             else errors.Add("NoPlayerBot");
-        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;}
+        }catch(Exception e){errors.Add("PlayerBot:"+e.GetType().Name);laneObjective=null;lastLaneChange=null;workingLane=null;assignedLane=null;recentDamage=null;nextRoll=null;unseenA=null;unseenB=null;}
         float? damaged=null;int? attach=null;
         try
         {

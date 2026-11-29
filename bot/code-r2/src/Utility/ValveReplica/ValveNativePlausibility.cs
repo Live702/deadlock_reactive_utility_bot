@@ -18,6 +18,8 @@ public static class ValveNativePlausibility
     public static bool LaneObjective(int o)=>o is >=0 and <=8;
     public static bool Lane(int l)=>l is 0 or 1 or 4 or 6;
     public static bool AttachState(int s)=>s is >=0 and <=15;
+    // A scheduled time (next roll) may be ahead of now: finite, >= 0 and within an hour of now.
+    public static bool FutureTime(float t,float now)=>float.IsFinite(t)&&float.IsFinite(now)&&t>=0&&t<=now+3600;
     public static bool Amount(float a)=>float.IsFinite(a)&&a>=0&&a<1e6f;
     // Applies every rule to the fields present; implausible values are nulled and named in Errors.
     public static ValveNativeFields Check(ValveNativeFields f,float now)
@@ -33,6 +35,10 @@ public static class ValveNativePlausibility
             ZiplineAttachState=Keep(f.ZiplineAttachState,f.ZiplineAttachState is not{} za||AttachState(za),"ziplineAttachState"),
             LaneObjective=Keep(f.LaneObjective,f.LaneObjective is not{} lo||LaneObjective(lo),"laneObjective"),
             LastLaneChangeTime=Keep(f.LastLaneChangeTime,f.LastLaneChangeTime is not{} lc||Time(lc,now),"lastLaneChangeTime"),
+            WorkingLane=Keep(f.WorkingLane,f.WorkingLane is not{} wl||Lane(wl),"workingLane"),
+            AssignedLane=Keep(f.AssignedLane,f.AssignedLane is not{} al||Lane(al),"assignedLane"),
+            RecentDamage=Keep(f.RecentDamage,f.RecentDamage is not{} rd||Amount(rd),"recentDamage"),
+            NextRollTime=Keep(f.NextRollTime,f.NextRollTime is not{} nr||FutureTime(nr,now),"nextRollTime"),
         };
         return r with{Errors=e};
     }
