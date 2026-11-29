@@ -147,19 +147,39 @@ public sealed class NativeBrainObserver : N5PluginBase
         }
         catch{return null;}
     }
+    // RULE 17 map (n8 19:41 / 19:43): the Director's idol assignment, cleared and rebuilt at tick % interval == 6
+    // (citadel_bot_team_sensing_tick_interval), held between rebuilds.
+    private Bot.Utility.ValveReplica.ValveIdolAssignmentMap? _idolMap;private bool _idolMapBroken;
+    private List<Bot.Utility.ValveReplica.ValveIdol> _idolsNow=new();
+    private void IdolMapObserve(int tick)
+    {
+        _idolsNow=new();
+        foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})_idolsNow.Add(new(e.EntityHandle,e.Position,true));}
+        if(_idolMapBroken)return;
+        _idolMap??=new();
+        var players=new List<Bot.Utility.ValveReplica.ValveIdolPlayer>();
+        foreach(var c in Players.GetAllControllers())
+        {
+            if(c is not CCitadelPlayerController cc)continue;
+            var hp=cc.GetHeroPawn();if(hp is not{IsValid:true})continue;
+            players.Add(new(cc.Slot,hp.EntityHandle,cc.TeamNum,hp.IsAlive,hp.Position));   // controller team (n8: pawn's only if no controller)
+        }
+        _idolMap.Observe(tick,CV("citadel_bot_team_sensing_tick_interval"),players,_idolsNow);
+    }
     private bool? RetrieveIdolDerived(CCitadelPlayerPawn pawn,uint self,int tick)
     {
         try
         {
-            var idols=new List<Bot.Utility.ValveReplica.ValveIdol>();
-            foreach(var i in GameEntities.OfType<Schema.CCitadelItemPickupIdol>()){var e=i.Entity;if(e is{IsValid:true})idols.Add(new(e.EntityHandle,e.Position,true));}
-            if(idols.Count==0)return false;
-            var cands=HostHeroes(tick).Select(h=>new Bot.Utility.ValveReplica.ValveIdolCandidate(h.Handle,h.Position,h.Alive,true)).ToList();
-            var assigned=Bot.Utility.ValveReplica.ValveIdolAssignment.IsAssigned(idols,cands,self);
+            // n8 19:41 / 19:43: the map as of the last rebuild tick, not the current nearest.
+            // Three-valued AND: late (x 360, n8 13:48) decides FALSE even while the assignment is Unknown.
+            bool? notLate=CV("citadel_bot_director_late_game_time_minutes") is{} lateMin?GameRules.GameClock<=lateMin*360f:null;
+            if(notLate==false)return false;
+            if(_idolMap is null)return null;
+            var assigned=_idolMap.Decide(self);
             if(assigned!=true)return assigned;
-            if(CV("citadel_bot_director_late_game_time_minutes") is not{} lateMin)return null;
-            if(GameRules.GameClock>lateMin*360f)return false;                                    // late: rule 17 off (x 360, n8 13:48)
-            var mine=idols.FirstOrDefault(i=>Bot.Utility.ValveReplica.ValveIdolAssignment.Assigned(idols,cands,self,true,true) is{} id&&id==i.Id);
+            if(notLate is null)return null;
+            var idols=_idolsNow;
+            if(_idolMap.Entry(self) is not{} id||idols.FirstOrDefault(i=>i.Id==id) is not{Alive:true} mine)return null;   // the entry's idol must still be known
             return NavProjection.Projects(mine.Position,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance);
         }
         catch{return null;}
@@ -351,6 +371,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
         int tick=GlobalVars.TickCount;
         GameStateProbe(tick);   // pre-registered frame-order probe (n2 19:14), one row per game-state change
+        if(ValveReplicaFlag.Enabled){try{IdolMapObserve(tick);}catch{_idolMap=null;_idolMapBroken=true;}}
         _listsPrev=_listsCur;   // READ ORDER (n2 19:06): class-C census lists from the PREVIOUS frame
         try{CrateProbe(tick);}catch{}   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
         foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
@@ -685,7 +706,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
             // hosting), beside Valve's decision (schedule) and the replica's (replicaSchedule / replicaRule). Unknown inputs are
             // null here and listed in replicaUnknown, so a mismatch can be classed (unavailable input / semantics / defect / draw).
-            replicaFacts=reselect?shadow?.StrictFacts:null,
+            replicaFacts=reselect?shadow?.StrictFacts:null,idolMap=reselect&&_idolMap is{} im?new{im.Reason,entry=im.Entry(handle),broken=_idolMapBroken}:null,
             // READ ORDER (n2 19:06): which frame each class came from, and the class-C values USED beside the CURRENT raw ones.
             readOrder=reselect&&shadow is not null?new{classBC=readOrderSource,lists=readOrderLists,classA="t",used=cPrevious is not null&&readOrderSource=="t-1"?CView(cPrevious):null,current=cNow is null?null:CView(cNow)}:null,
             // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.

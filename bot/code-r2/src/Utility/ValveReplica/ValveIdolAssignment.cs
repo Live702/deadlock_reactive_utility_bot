@@ -39,3 +39,50 @@ public static class ValveIdolAssignment
         return rs.Length==1?rs[0]:null;
     }
 }
+// n8 19:41 (0x872cb0, EXACT candidate set): per team T in {2, 3}, the candidates are ALL player slots of team T (humans and
+// bots; no role, lane or bot filter), their hero pawn, alive. d = 3-D abs-origin distance to each idol in the Director's
+// list; ONE nearest (pawn, idol) pair per team with d < 4500 STRICT (ties: slot order, then idol order); map[pawn] = idol.
+// The map PERSISTS (Director +0x3c0) and is cleared only on the reset branch (+0x3fc > 0), whose TRIGGER is NOT decoded.
+public readonly record struct ValveIdolPlayer(int Slot,uint Pawn,int Team,bool Alive,Vector3 Position);
+public static class ValveIdolPass
+{
+    public static (uint Pawn,uint Idol)? Nearest(int team,IReadOnlyList<ValveIdolPlayer> players,IReadOnlyList<ValveIdol> idols,float care=ValveIdolAssignment.CareDistance)
+    {
+        float best=care;(uint,uint)? pick=null;
+        foreach(var p in players.OrderBy(p=>p.Slot))
+        {
+            if(p.Team!=team||!p.Alive)continue;
+            foreach(var i in idols)
+            {
+                if(!i.Alive)continue;
+                float d=Vector3.Distance(p.Position,i.Position);
+                if(d<best){best=d;pick=(p.Pawn,i.Id);}   // strict
+            }
+        }
+        return pick;
+    }
+}
+// The replica's copy of the Director's map (n8 19:43): CLEARED and REBUILT once per citadel_bot_team_sensing_tick_interval
+// (100) ticks, at tick % interval == 6, and held between rebuilds. So no unbounded history: Unknown (BNE) only before the
+// first observed rebuild, after a missed rebuild tick, or while the interval ConVar is unread. Positions are those read on
+// the rebuild tick (post-think; the frame-order probe is pending).
+public sealed class ValveIdolAssignmentMap
+{
+    public const int RebuildPhase=6;
+    readonly Dictionary<uint,uint> _map=new();int? _last;bool _built;
+    public string Reason{get;private set;}="BeforeFirstRebuild";
+    public static bool IsRebuildTick(int tick,int interval)=>interval>0&&tick%interval==RebuildPhase;
+    public void Observe(int tick,int? interval,IReadOnlyList<ValveIdolPlayer> players,IReadOnlyList<ValveIdol> idols)
+    {
+        if(interval is not int iv||iv<=0){_built=false;_last=tick;Reason="IntervalUnread";return;}
+        if(_built&&_last is int l)for(int t=l+1;t<tick;t++)if(IsRebuildTick(t,iv)){_built=false;Reason="MissedRebuild@"+t;break;}
+        _last=tick;
+        if(!IsRebuildTick(tick,iv))return;
+        _map.Clear();
+        foreach(var team in new[]{2,3})
+            if(ValveIdolPass.Nearest(team,players,idols) is{} w)_map[w.Pawn]=w.Idol;
+        _built=true;Reason="Rebuilt@"+tick;
+    }
+    public uint? Entry(uint pawn)=>_built&&_map.TryGetValue(pawn,out var i)?i:null;
+    public bool? Decide(uint pawn)=>_built?_map.ContainsKey(pawn):null;
+}

@@ -498,15 +498,15 @@ public class ValveZipFromBaseTests
   Assert.Equal(false,ValveZipFromBase.Decide(true,false,true,false,null));   // no node
   Assert.Equal(false,ValveZipFromBase.Decide(true,false,true,true,false));   // projection fails
  }
- [Fact] public void TheConvertedRadiusIsNotHostedSoALiveEnemyIsUnknown()
+ [Fact] public void ALiveEnemyWithin30mBlocks2DWithTheDecodedConversion()
  {
-  Assert.Null(ValveZipFromBase.EnemyClearUnits);                                          // 0x3d75e0 not decoded: no literal of ours
-  Assert.Equal(30f,ValveZipFromBase.EnemyClearMetres);
+  Assert.Equal(30/0.0254f,ValveZipFromBase.EnemyClearUnits);                             // 0x3d75e0 = x / 0.0254 (n8 19:43)
+  Assert.Equal(1181.1f,ValveZipFromBase.EnemyClearUnits!.Value,1);
   Assert.Equal(true,ValveZipFromBase.EnemyClear(false,false,null,V(0,0)));
-  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,false,V(10,0),V(0,0)));              // dead enemy ignored
-  Assert.Null(ValveZipFromBase.EnemyClear(true,true,V(5000,0),V(0,0)));                    // live enemy, radius unknown
-  Assert.Equal(false,ValveZipFromBase.EnemyClear(true,true,V(999,0,5000),V(0,0),1000));   // 2-D, strict: dist < radius fails
-  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,true,V(1000,0),V(0,0),1000));
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,false,V(10,0),V(0,0)));             // dead enemy ignored
+  Assert.Equal(false,ValveZipFromBase.EnemyClear(true,true,V(1181,0,5000),V(0,0)));       // 2-D
+  Assert.Equal(true,ValveZipFromBase.EnemyClear(true,true,V(1181.2f,0),V(0,0)));
+  Assert.Null(ValveZipFromBase.EnemyClear(true,true,null,V(0,0)));
  }
  static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
  [Fact] public void TheObserverAndTheHostedThinkWireRule12()
@@ -515,5 +515,41 @@ public class ValveZipFromBaseTests
   foreach(var f in new[]{"(EModifierState)54","InFriendlyBase=cu.InFriendlyBase","ZipFromBaseNodeFound=zf.NodeFound","new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z)"})Assert.Contains(f,o);
   var h=File.ReadAllText(Path.Combine(Root().FullName,"src","Utility","ValveReplica","ValveHostedThink.cs"));
   Assert.Contains("ValveZipFromBase.Decide(obs.InFriendlyBase,hv.Value.FlagF,",h);
+ }
+}
+// Rule 17 (n8 19:41): ONE nearest (player, idol) pair per team, all living team players, 3-D < 4500 strict; persistent map.
+public class ValveIdolMapTests
+{
+ static System.Numerics.Vector3 V(float x,float y,float z=0)=>new(x,y,z);
+ static ValveIdol I(uint id,float x)=>new(id,V(x,0),true);
+ [Fact] public void OnePairPerTeamOverAllPlayersIn3D()
+ {
+  ValveIdolPlayer[] p=[new(0,10,2,true,V(1000,0)),new(1,11,2,true,V(500,0)),new(2,12,3,true,V(100,0)),new(3,13,2,false,V(1,0))];
+  Assert.Equal((11u,1u),ValveIdolPass.Nearest(2,p,[I(1,0),I(2,4000)]));        // nearest pair only; the dead slot ignored
+  Assert.Equal((12u,1u),ValveIdolPass.Nearest(3,p,[I(1,0)]));                    // team-own players only
+  Assert.Null(ValveIdolPass.Nearest(2,[new(0,10,2,true,V(0,0,4500))],[I(1,0)])); // 3-D, strict 4500
+  Assert.Equal((10u,1u),ValveIdolPass.Nearest(2,[new(1,11,2,true,V(-5,0)),new(0,10,2,true,V(5,0))],[I(1,0)]));   // tie: slot order
+  Assert.Null(ValveIdolPass.Nearest(2,p,[]));
+ }
+ [Fact] public void TheMapIsRebuiltAtTickMod100Eq6AndHeldBetween()
+ {
+  ValveIdolPlayer[] near=[new(0,10,2,true,V(100,0)),new(1,11,2,true,V(3000,0))];
+  ValveIdolPlayer[] moved=[new(0,10,2,true,V(3000,0)),new(1,11,2,true,V(100,0))];
+  var m=new ValveIdolAssignmentMap();
+  m.Observe(5,100,near,[I(1,0)]);Assert.Null(m.Decide(10));Assert.Equal("BeforeFirstRebuild",m.Reason);   // BNE before the first rebuild
+  m.Observe(6,100,near,[I(1,0)]);Assert.Equal(true,m.Decide(10));Assert.Equal(false,m.Decide(11));
+  m.Observe(7,100,moved,[I(1,0)]);Assert.Equal(true,m.Decide(10));Assert.Equal(false,m.Decide(11));       // held between rebuilds
+  for(int t=8;t<106;t++)m.Observe(t,100,moved,[I(1,0)]);
+  m.Observe(106,100,moved,[I(1,0)]);Assert.Equal(false,m.Decide(10));Assert.Equal(true,m.Decide(11));     // CLEARED and rebuilt
+  m.Observe(150,100,moved,[]);Assert.Equal(true,m.Decide(11));                                            // gap without a rebuild tick: still held
+  m.Observe(210,100,moved,[]);Assert.Null(m.Decide(11));Assert.StartsWith("MissedRebuild",m.Reason);       // 206 missed
+  m.Observe(306,100,moved,[]);Assert.Equal(false,m.Decide(11));                                            // no idol: no write
+  var u=new ValveIdolAssignmentMap();u.Observe(6,null,near,[I(1,0)]);Assert.Null(u.Decide(10));Assert.Equal("IntervalUnread",u.Reason);
+ }
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ [Fact] public void TheObserverKeepsTheMapEveryFrameFromAllControllers()
+ {
+  var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+  foreach(var f in new[]{"IdolMapObserve(tick);","Players.GetAllControllers()","cc.GetHeroPawn()","_idolMap.Observe(tick,CV(\"citadel_bot_team_sensing_tick_interval\"),players,_idolsNow);","_idolMap.Decide(self)","if(notLate==false)return false;"})Assert.Contains(f,o);
  }
 }
