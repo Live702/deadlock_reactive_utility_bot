@@ -335,10 +335,45 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         if(!Enabled||!simulating||!GameRules.IsValid||!GlobalVars.IsValid)return;
         int tick=GlobalVars.TickCount;
+        try{CrateProbe(tick);}catch{}   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
         foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
         {
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
         }
+    }
+    // n2 19:13 (P2 / P3 test): the brain words are read EVERY frame; a "brain-words" row is written whenever any of the three
+    // changes from the previous frame, carrying both frames' raw values, so the per-frame series is reconstructable exactly.
+    private readonly Dictionary<uint,(int Tick,uint Life,int? P,float? L,int? R)> _brainWords=new();
+    private void BrainWordsFrame(uint handle,uint life,int tick,CCitadelPlayerPawn pawn)
+    {
+        var errors=new List<string>();var (p,l,r)=NativeFieldReader.BrainWords(pawn,errors);
+        bool had=_brainWords.TryGetValue(handle,out var prev);
+        _brainWords[handle]=(tick,life,p,l,r);
+        if(had&&prev.Life==life&&prev.P==p&&prev.L==l&&prev.R==r&&errors.Count==0)return;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="brain-words",actor=handle,life,tick,time=GlobalVars.CurTime,
+            pendingAbility=p,pendingAbilityRaw=p is{} pv?$"0x{pv:x4}":null,lastAbilityTime=l,reevaluate=r,
+            prevTick=had?prev.Tick:(int?)null,prevPendingAbility=had?prev.P:null,prevLastAbilityTime=had?prev.L:null,prevReevaluate=had?prev.R:null,
+            errors=errors.Count>0?errors:null,source="brain +0x1890 / +0x1880 / +0x1898, raw, every frame (written on change)",
+            observeOnly=true,policyInput=false,commands=0});
+    }
+    // READ-ORDER PROBE (n8 19:18, accepted by n2; n1): CCitadelGameRules.m_timeLastSpawnCrates (+0x32c, float GameTime) and
+    // m_bNotifiedClientsOfNextCrateSpawn (+0x364, byte), both written in the post-entity-think slot. Read through the existing
+    // GameRules.Pointer, version-guarded, read-only, on EVERY simulated frame; null + error on failure, never a default.
+    private static void CrateProbe(int tick)
+    {
+        var errors=new List<string>();
+        float? last=NativeFieldReader.GameRulesFloat(ValveNativeOffsets.GameRulesTimeLastSpawnCrates,errors);
+        int? notified=NativeFieldReader.GameRulesByte(ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn,errors);
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="frame-probe",tick,time=GlobalVars.CurTime,
+            timeLastSpawnCrates=last,notifiedClientsOfNextCrateSpawn=notified,errors=errors.Count>0?errors:null,
+            source="CCitadelGameRules +0x32c m_timeLastSpawnCrates / +0x364 m_bNotifiedClientsOfNextCrateSpawn via NativeFieldReader (the existing GameRules accessor; n8 19:18)",
+            observeOnly=true,policyInput=false,commands=0});
+    }
+    // The brain entity's own modifier count (n2 19:09; n8 19:08: s = the brain's BONUS_ATTACK_RANGE_PERCENT, else 1.0), through
+    // the schema m_pModifierProp and the API's read-only Modifiers enumeration. null when unreadable.
+    private static int? BrainModifierCount(CCitadelPlayerPawn pawn)
+    {
+        try{return pawn.BotBrain is{IsValid:true} b&&b.ModifierProp is{} mp?mp.Modifiers.Count():null;}catch{return null;}
     }
     // The current task's name from the decoded task lists (ValveSchedules.Tasks; 6872 classification), e.g. BotAimAbility /
     // BotUseAbility inside SCHED_BOT_USE_ABILITY. null when the schedule or index is unknown.
@@ -474,6 +509,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         int? brainLane=NativeBotLane.Read(pawn);
         NativeObserveExtras.Path(handle,life,tick,pawn,schedule,task,brainLane);   // N5_NATIVE_OBSERVE_EXTRA (default OFF; n7)
         NativeObserveExtras.CaptureLaneMarkers();   // once per map (n7 188950d, N5_NATIVE_LANE_MARKERS)
+        BrainWordsFrame(handle,life,tick,pawn);   // n2 19:13: every frame, lossless (a row on every change, with t-1 beside it)
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         var native=NativeFieldReader.Read(pawn);
@@ -590,6 +626,11 @@ public sealed class NativeBrainObserver : N5PluginBase
             // N5_NATIVE_OBSERVE_EXTRA (null when OFF): zipline usable / attached and modifier states, by schema name.
             zipAttachState=zx.AttachState,zipDamagedTime=zx.DamagedTime,zipCooldownEnd=zx.CooldownEnd,zipUsable=zx.Usable,
             inFountain=zx.InFountain,usingZipline=zx.UsingZipline,holdingIdol=zx.HoldingIdol,
+            // n2 19:13 (tip19c): the three brain words on EVERY emitted think row, not only re-selection rows (P2 / P3 test),
+            // with the raw pending word in hex; and the brain entity's modifier count (sight scale s: 0 -> s = 1.0 proven).
+            brainWords=new{pendingAbility=native.PendingAbility,pendingAbilityRaw=native.PendingAbility is{} pa?$"0x{pa:x4}":null,lastAbilityTime=native.LastAbilityTime,
+                reevaluate=native.Reevaluate,skipped=native.Skipped,errors=native.Errors.Count>0?native.Errors:null,source="brain +0x1890 / +0x1880 / +0x1898 (NativeFieldReader, version-guarded)"},
+            brainModifierCount=BrainModifierCount(pawn),
             observeOnly=true,policyInput=false,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."};
         // TIP16 ROW CONTRACT (n2 16:56 / 17:06): on re-selection rows the ONE writer adds n9's required fields + provenance.

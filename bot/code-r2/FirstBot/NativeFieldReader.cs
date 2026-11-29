@@ -111,6 +111,24 @@ internal static class NativeFieldReader
         try{if(e is not{IsValid:true}||e.Handle==IntPtr.Zero){errors?.Add("NoEntity");return null;}return Marshal.ReadByte(e.Handle,offset);}
         catch(Exception x){errors?.Add("EntityByte:"+x.GetType().Name);return null;}
     }
+    // The three brain words alone (+0x1890 pending ability u16, +0x1880 last ability time float, +0x1898 reevaluate byte),
+    // cheap enough for EVERY frame (n2 19:13). Raw values; null + error on failure.
+    internal static (int? Pending,float? LastAbility,int? Reevaluate) BrainWords(CCitadelPlayerPawn pawn,List<string> errors)
+    {
+        if(Refusal is not null){errors.Add("BrainWords:"+Refusal);return (null,null,null);}
+        try
+        {
+            var b=pawn.BotBrain;if(b is not{IsValid:true}||b.Handle==IntPtr.Zero){errors.Add("NoBrain");return (null,null,null);}
+            return ((ushort)Marshal.ReadInt16(b.Handle,ValveNativeOffsets.PendingAbility),F(b.Handle,ValveNativeOffsets.LastAbilityTime),Marshal.ReadByte(b.Handle,ValveNativeOffsets.Reevaluate));
+        }catch(Exception e){errors.Add("BrainWords:"+e.GetType().Name);return (null,null,null);}
+    }
+    internal static float? GameRulesFloat(int offset,List<string>? errors=null)=>GameRulesInt(offset,errors) is{} v?BitConverter.Int32BitsToSingle(v):null;
+    internal static int? GameRulesByte(int offset,List<string>? errors=null)
+    {
+        if(Refusal is not null){errors?.Add("GameRulesByte:"+Refusal);return null;}
+        try{var g=GameRules.Pointer;if(g==IntPtr.Zero){errors?.Add("NoGameRules");return null;}return Marshal.ReadByte(g,offset);}
+        catch(Exception e){errors?.Add("GameRulesByte:"+e.GetType().Name);return null;}
+    }
     internal static int? GameRulesInt(int offset,List<string>? errors=null)
     {
         if(Refusal is not null){errors?.Add("GameRulesInt:"+Refusal);return null;}

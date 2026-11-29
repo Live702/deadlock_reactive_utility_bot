@@ -1,0 +1,32 @@
+using Bot.Utility.ValveReplica;
+using Xunit;
+// tip19c (n2 19:13; n8 19:18 / n1): every-frame brain words, the brain modifier count, the post-entity-think crate probe.
+public class Tip19cProbeTests
+{
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+ static string Src(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+ [Fact] public void OffsetsAreTheDecodedOnes()
+ {
+  Assert.Equal(0x32c,ValveNativeOffsets.GameRulesTimeLastSpawnCrates);Assert.Equal(0x364,ValveNativeOffsets.GameRulesNotifiedNextCrateSpawn);
+  Assert.Equal(0x1890,ValveNativeOffsets.PendingAbility);Assert.Equal(0x1880,ValveNativeOffsets.LastAbilityTime);Assert.Equal(0x1898,ValveNativeOffsets.Reevaluate);
+ }
+ [Fact] public void TheProbesRunEveryFrameAndOnEveryRow()
+ {
+  var o=Src("NativeBrainObserver.cs");
+  int frame=o.IndexOf("protected override void OnGameFrameCore");Assert.True(frame>0);
+  Assert.True(o.IndexOf("CrateProbe(tick)",frame)>frame&&o.IndexOf("CrateProbe(tick)",frame)<o.IndexOf("foreach(var handle",frame));   // once per frame, before the bots
+  Assert.True(o.IndexOf("BrainWordsFrame(handle,life,tick,pawn);")<o.IndexOf("if(!_sampler.ShouldEmit("));                         // before the sampler can skip
+  Assert.Contains("brainWords=new{",o);Assert.Contains("brainModifierCount=BrainModifierCount(pawn)",o);
+  Assert.DoesNotContain("reselect?new{pendingAbility",o);
+ }
+ [Fact] public void TheReadersAreReadOnlyAndGuarded()
+ {
+  var r=Src("NativeFieldReader.cs");
+  foreach(var m in new[]{"GameRulesByte(","BrainWords("})
+  {
+   int i=r.IndexOf("internal static",r.IndexOf(m)-200);var body=r.Substring(r.IndexOf(m),600);
+   Assert.Contains("Refusal is not null",body);Assert.Contains("catch(Exception",body);Assert.DoesNotContain("Marshal.Write",body);
+  }
+  Assert.DoesNotContain("Marshal.Write",r);
+ }
+}
