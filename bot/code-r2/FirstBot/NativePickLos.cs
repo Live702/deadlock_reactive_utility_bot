@@ -69,7 +69,13 @@ internal static class NativePickLos
         if(CaiNpcFamily.Contains(cls))
         {
             // attach_hitloc, else ability_apply, cached as the index byte +0x16b4: != 0 -> that attachment's world position (not hostable).
-            if(Marshal.ReadByte(cand.Handle,NpcAimAttachment)!=0)return (null,"NpcAttachment:"+cls);
+            int att=Marshal.ReadByte(cand.Handle,NpcAimAttachment);
+            if(att!=0)
+            {
+                // n8 20:22: Valve's own cached attachment (attach_hitloc / ability_apply), only when the cache is FRESH.
+                var r=NativeAttachmentCache.Attachment(cand,att);
+                return r.Position is{} ap?(ap,"NpcAttachmentCache:"+cls):(null,"NpcAttachment:"+cls+":"+r.Why);
+            }
             var vo=SchemaObject.At<Schema.CBaseModelEntity>(cand.Handle).m_vecViewOffset;
             var eye=cand.Position+new Vector3(vo.m_vecX,vo.m_vecY,vo.m_vecZ);
             var col=cand.Collision;var centre=col is null?cand.Position:Centre(cand,col);

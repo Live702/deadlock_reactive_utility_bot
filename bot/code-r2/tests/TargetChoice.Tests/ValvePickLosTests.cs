@@ -48,7 +48,7 @@ public class ValvePickLosTests
   // n2 18:38 / n8 18:33: n8's class table EXACTLY, by the most-derived schema class; anything else is Unknown.
   Assert.Contains("GameEntities.FromHandle(cand.EntityHandle)?.GetType().Name",s);
   foreach(var c in new[]{"CNPC_Trooper","CNPC_TrooperNeutral","CNPC_TrooperBoss","CNPC_BarrackBoss","CNPC_MidBoss","CNPC_Boss_Tier3Core","CNPC_BaseDefenseSentry","CNPC_ShieldedSentry","CNPC_Boss_Tier2","CNPC_Boss_Tier3"})Assert.Contains("\""+c+"\"",s);
-  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"NpcAttachment:\"+cls",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
+  Assert.Contains("return (null,\"NotInTable:\"+cls);",s);Assert.Contains("\"NpcAttachment:\"+cls+\":\"+r.Why",s);Assert.Contains("\"WalkerAttachHitlocPlus12\"",s);Assert.Contains("(InteractionLayer)ValvePickLos.InteractsWith",s);Assert.Contains("(CollisionGroup)ValvePickLos.CollisionGroup",s);
   Assert.DoesNotContain("Marshal.Write",s);Assert.Equal(0x1041UL,ValvePickLos.InteractsWith);Assert.Equal(3,ValvePickLos.CollisionGroup);
  }
 }
@@ -110,6 +110,20 @@ public class ValveLiveMemoryWiringTests
    {Eye=Vector3.Zero,Team=2,EnemyMemory=[M(7,100),far],PickLos=_=>true,BotOrigin=Vector3.Zero,CurrentEnemy=9,CurrentEnemyFacts=far,RepickDeadline=10.2f,EnemyChoiceDirty=false,Now=10.1f};
   Assert.Equal(9u,ValveShadow.Think(ValveDifficulty.Medium,o).ReplicaEnemy);                                 // the farther, retained enemy
   Assert.Equal(7u,ValveShadow.Think(ValveDifficulty.Medium,o with{Now=10.3f}).ReplicaEnemy);                 // after the deadline: nearest
+ }
+ // n8 20:22: the attachment CACHE read: schema path to the node, node-origin guard, both dirty bytes 0, bounded index, OFF flag.
+ [Fact]public void TheAttachmentCacheReadIsFreshOnlyBoundedAndOff()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var a=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeAttachmentCache.cs"));
+  Assert.Contains("Environment.GetEnvironmentVariable(\"N7_ATTACHMENT_CACHE\")==\"1\"",a);
+  Assert.Contains("SchemaObject.At<Schema.CBodyComponentSkeletonInstance>(body.Handle).m_skeletonInstance",a);
+  Assert.Contains("Transforms=0x1a0,AttachStart=0x1b4,RecomputeCount=0x1b8,Model=0x1c0,DirtyAttach=0xf5,DirtyNode=0xf4,Stride=32",a);
+  Assert.Contains("if(da!=0||dn!=0)return new(null,$\"Dirty({da},{dn})\");",a);Assert.Contains("int idx=start+index1Based-1;",a);
+  Assert.Contains("if(NativeFieldReader.Refusal is not null)return new(null,\"Version\");",a);
+  Assert.Contains("\"NodeMismatch\"",a);Assert.DoesNotContain("Marshal.Write",a);Assert.DoesNotContain("delegate* unmanaged",a);
+  var l=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativePickLos.cs"));
+  Assert.Contains("var r=NativeAttachmentCache.Attachment(cand,att);",l);Assert.Contains("\"WalkerAttachHitlocPlus12\"",l);   // the Walker stays Unknown
  }
  // n9 18:11: Valve picking candidate rank 2 / 3 is the LOS fallthrough: nearer candidates fail the trace.
  [Fact]public void RankTwoIsPickedWhenTheNearerCandidateFailsTheTrace()
