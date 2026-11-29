@@ -14,7 +14,7 @@ public class ValveNativeFieldsTests
  {
   Assert.Equal((0x1714,0x1890,0x1898,0x1880,0x1730,0x1738),(ValveNativeOffsets.TargetSlot,ValveNativeOffsets.PendingAbility,ValveNativeOffsets.Reevaluate,ValveNativeOffsets.LastAbilityTime,ValveNativeOffsets.HeldMask,ValveNativeOffsets.PressedMask));
   Assert.Equal("offset:+0x1714",ValveNativeFields.Sources["targetSlot"]);Assert.Equal("offset:+0x1890",ValveNativeFields.Sources["pendingAbility"]);
-  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(18,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
+  Assert.StartsWith("schema:",ValveNativeFields.Sources["ziplineDamagedTime"]);Assert.Equal(20,ValveNativeFields.Sources.Count);Assert.StartsWith("schema:CAI_BaseNPC.m_Conditions",ValveNativeFields.Sources["conditions"]);Assert.Equal("offset:m_pBot+0x4998",ValveNativeFields.Sources["laneObjective"]);Assert.StartsWith("offset:m_pBot+0x4988",ValveNativeFields.Sources["lastLaneChangeTime"]);
   Assert.Equal((0x1f00,0x4998,0x4988),(ValveNativeOffsets.PawnBotPointerSchemaOffset,ValveNativeOffsets.BotLaneObjective,ValveNativeOffsets.BotLastLaneChange));
   Assert.Equal(0x100000000000000UL,ValveNativeOffsets.ZiplineButton);
  }
@@ -56,5 +56,28 @@ public class ValveConditionBitsTests
   Assert.True(s.IndexOf("if(Refusal is not null)return",StringComparison.Ordinal)<s.IndexOf("m_Conditions",StringComparison.Ordinal));   // the version guard returns first
   var o=File.ReadAllText(Path.Combine(root.FullName,"FirstBot","NativeBrainObserver.cs"));
   Assert.Contains("conditions=native.Conditions,seeEnemy=native.SeeEnemy",o);
+ }
+}
+
+// n8 18:02: the enemy memory read (schema pointer m_pEnemyServices; count / entries / capacity / grace; 0x18 entries).
+public class ValveEnemyMemoryReadTests
+{
+ static ValveMemoryRaw E(uint h,float t)=>new(h,t);
+ [Fact]public void PlausibleMemoryPasses()=>Assert.Null(ValveMemoryPlausibility.Check(2,8,1.75f,[E(10,99),E(20,100)],100));
+ [Theory][InlineData(9,8)][InlineData(-1,8)][InlineData(2,300)]
+ public void CountBeyondCapacityOrBoundsFails(int count,int cap)=>Assert.StartsWith("MemoryCount",ValveMemoryPlausibility.Check(count,cap,1.75f,[],100));
+ [Fact]public void GraceLastSeenAndOrderAreChecked()
+ {
+  Assert.StartsWith("MemoryGrace",ValveMemoryPlausibility.Check(0,8,0,[],100));
+  Assert.StartsWith("MemoryLastSeen",ValveMemoryPlausibility.Check(1,8,1.75f,[E(10,200)],100));          // in the future
+  Assert.StartsWith("MemoryOrder",ValveMemoryPlausibility.Check(2,8,1.75f,[E(20,99),E(10,99)],100));      // must be ascending by handle
+ }
+ [Fact]public void TheReaderUsesTheSchemaPointerAndTheDecodedLayout()
+ {
+  Assert.Equal((0x50,0x58,0x60,0x7c,0x18,0x8,0x10,0x1710),(ValveNativeOffsets.MemCount,ValveNativeOffsets.MemEntries,ValveNativeOffsets.MemCapacity,ValveNativeOffsets.MemGrace,
+   ValveNativeOffsets.MemStride,ValveNativeOffsets.MemHandle,ValveNativeOffsets.MemLastSeen,ValveNativeOffsets.PickRange));
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var s=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeFieldReader.cs"));
+  Assert.Contains("npc2.m_pEnemyServices is{} es",s);Assert.Contains("ValveMemoryPlausibility.Check(",s);Assert.DoesNotContain("Marshal.Write",s);
  }
 }
