@@ -145,6 +145,7 @@ internal static class ReplicaControl
         if(shadow.AssumedFacts is not{} shadowFacts)return null;
         var facts=shadowFacts with{ReevaluateFlag=false};                  // R3: never Valve's +0x1898                 // fail closed: no facts, no order
         var s=Of(handle,life);
+        var executor=LeashingNativeController.ExecutorOf(handle)?.ToString();   // the observer may not name the controller; the row says applied or computed only
         var ending=s.Order is{Action:ValveControlAction.Move}?Status(s,now,pawn,nativeSchedule):ValveTaskStatus.Running;
         if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
         var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
@@ -154,7 +155,8 @@ internal static class ReplicaControl
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=ReplicaRowJson.Fin(now),cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?ReplicaRowJson.Fin3(g.X,g.Y,g.Z):null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
-            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
+            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule,
+            executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)});   // applied: the order is applied only on the Delegation executor; any other actor's row is computed, not applied (n2 06:35)
         return order;
     }
     // n2 R5: the movement executor reported NativeRefused for the goal we handed it; the MOVE fails at the next peek.
