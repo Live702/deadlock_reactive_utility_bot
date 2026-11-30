@@ -46,6 +46,8 @@ public readonly record struct ValveShadowObservation(
     public Vector3? BotOrigin{get;init;}
     // Retention inputs (n8 18:33): Valve's CURRENT enemy (state carried between picks), its facts, the deadline, the dirty flag, now.
     public uint? CurrentEnemy{get;init;}
+    // n9 20:32: false = the previous frame's retention inputs are not available (gap / new life) -> BNE. null = not hosted (replay).
+    public bool? RetentionPrevFrame{get;init;}
     public ValveMemoryEntry? CurrentEnemyFacts{get;init;}
     public float? RepickDeadline{get;init;}
     public bool? EnemyChoiceDirty{get;init;}
@@ -128,7 +130,7 @@ public static class ValveShadow
         if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
         var L=ValveScheduleLadder.Decoded();
         // D2: the replica's own pick (nearest-first, n8 14:04), from the hosted units and the eye. The ATTACK row is dead on 6882.
-        var keep=o.Team is{} kt&&o.Now is{} now?ValveEnemyRetention.Keep(o.CurrentEnemy,o.CurrentEnemyFacts,kt,o.BotObscured,o.EnemyChoiceDirty,o.RepickDeadline,now)
+        var keep=o.RetentionPrevFrame==false?new ValveEnemyPick(null,ValveEnemyRetention.PrevFrameMissing,0,false):o.Team is{} kt&&o.Now is{} now?ValveEnemyRetention.Keep(o.CurrentEnemy,o.CurrentEnemyFacts,kt,o.BotObscured,o.EnemyChoiceDirty,o.RepickDeadline,now)
             :o.CurrentEnemy is null?null:new ValveEnemyPick(null,ValveEnemyRetention.RetentionUnknown,0,false);
         var pick=keep is{} kp?kp:o.Eye is{} eye&&o.Team is{} team?ValveEnemyPicker.Choose(eye,team,o.EnemyMemory,d,o.BotObscured,o.PickLos,o.BotOrigin):new ValveEnemyPick(null,o.Eye is null?"EyeNotHosted":"TeamNotHosted",0,false);
         return new(L.Select(strict),L.Select(assumed),AssumptionTable.Select(a=>a.Rule+":"+a.Input+"="+a.Value).ToArray(),retreat,

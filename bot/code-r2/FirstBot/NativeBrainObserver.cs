@@ -648,6 +648,10 @@ public sealed class NativeBrainObserver : N5PluginBase
             hostedLaneVerdictNext=h?.Verdict?.ToString(),standDistanceNext2D=h?.StandDistance2D,standSource="captured-G1 (+0x1714) read one tick after the re-selection",
             observeOnly=true,policyInput=false,commands=0});
     }
+    // n1 / n9 20:32 (157: D2 circular): retention's inputs come from the PREVIOUS frame (tick - 1, same life): Valve's enemy and
+    // the re-pick deadline / dirty flag as the brain think left them, never row t's enemy (an OUTPUT of this tick's decision).
+    // Stored on every Observe call; a gap or a new life -> the inputs are Unknown (BNE).
+    private readonly Dictionary<uint,(int Tick,uint Life,uint? Enemy,float? Deadline,bool? Dirty)> _prevPick=new();
     private void Observe(uint handle,int tick)
     {
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
@@ -688,6 +692,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         // read: same pawn, same frame, nothing simulated in between. Reused instead of reading twice. IdentityCheck re-reads and
         // compares the two serialised records.
         var native=cNow?.Native??NativeFieldReader.Read(pawn);
+        (int Tick,uint Life,uint? Enemy,float? Deadline,bool? Dirty)? prevPick=_prevPick.TryGetValue(handle,out var pq)&&pq.Tick==tick-1&&pq.Life==life?pq:null;
+        _prevPick[handle]=(tick,life,enemy,native.RepickDeadline,native.EnemyChoiceDirty);   // read by the NEXT frame only
         if(IdentityCheck&&cNow is not null)
             ObserverProfile.Identity(System.Text.Json.JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn)));
         var pickLosErrors=new List<string>();
@@ -737,7 +743,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 {Units=TroopersAt(tick),Native=cn,InputMode=mode,TestModeConVar=TestModeConVarValue(),BrainDisabled=BrainDisabledGate(cn),SupportAlly=NotTakenOver(cn),ZiplineUsable=cl.ZipUsable,ZiplineNodeFound=zf.NodeFound,ZiplineReachable=zf.Reachable,RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick),ReturnIdolHosted=ReturnIdolHosted(pawn,cu),InFriendlyBase=cl.InFriendlyBase,ZipFromBaseNodeFound=zf.NodeFound,ZipFromBaseEnemyClear=Bot.Utility.ValveReplica.ValveZipFromBase.EnemyClear(e is{IsValid:true},e is{IsValid:true,IsAlive:true},e?.Position,cu.Position),
                     ZipFromBaseProjects=zfind.Node is{} zbn?NavProjection.Projects(new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z),pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance):null,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cl.Obscured,
                  EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position,
-                 CurrentEnemy=enemy,CurrentEnemyFacts=enemy is{} cur?ResolveOne(cur):null,RepickDeadline=native.RepickDeadline,EnemyChoiceDirty=native.EnemyChoiceDirty,Now=GlobalVars.CurTime};   // n7 c5e25ac retention (class A); Obscured: modifier state, class A per n6 ef28372   // D2: the replica's own enemy pick (n7)
+                 RetentionPrevFrame=prevPick is not null,
+                 CurrentEnemy=prevPick?.Enemy,CurrentEnemyFacts=prevPick?.Enemy is{} cur?ResolveOne(cur):null,RepickDeadline=prevPick?.Deadline,EnemyChoiceDirty=prevPick?.Dirty,Now=GlobalVars.CurTime};   // n7 c5e25ac retention (class A); Obscured: modifier state, class A per n6 ef28372   // D2: the replica's own enemy pick (n7)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
@@ -796,6 +803,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             replicaScheduleThink=replicaSchedule,replicaScheduleAssumedThink=replicaScheduleAssumed,
             replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
+            retentionPrevFrame=reselect?prevPick is not null:(bool?)null,retentionPrevEnemy=reselect?prevPick?.Enemy:null,retentionPrevDeadline=reselect?prevPick?.Deadline:null,
             repickDeadline=reselect?native.RepickDeadline:null,enemyChoiceDirty=reselect?native.EnemyChoiceDirty:null,
             // n2 18:47: the replica's sort key per candidate on every pick (sorted order): priority, dist^2 from the bot, memory index.
             replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(k=>new{handle=k.Handle,priority=k.Priority,dist2=k.Dist2,memoryIndex=k.MemoryIndex}).ToArray():null,

@@ -95,7 +95,7 @@ public class ValveLiveMemoryWiringTests
   Assert.Equal([2u,1u],p.Order!.Select(k=>k.Handle));Assert.Equal(2500f,p.Order![0].Dist2);Assert.Equal(1,p.Order![0].MemoryIndex);Assert.Equal(0,p.Order![0].Priority);
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("BotOrigin=pawn.Position,",o);Assert.Contains("CurrentEnemy=enemy,CurrentEnemyFacts=",o);Assert.Contains("replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(",o);
+  Assert.Contains("BotOrigin=pawn.Position,",o);Assert.Contains("CurrentEnemy=prevPick?.Enemy,CurrentEnemyFacts=",o);Assert.DoesNotContain("CurrentEnemy=enemy,",o);Assert.Contains("replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(",o);
  }
  // n8 18:33 (A) / run 154: Valve KEEPS its current enemy until a re-pick condition fires.
  [Fact]public void TheCurrentEnemyIsRetainedUntilARepickConditionFires()
@@ -135,6 +135,19 @@ public class ValveLiveMemoryWiringTests
   Assert.Contains("targetIndex=CBaseEntity.FromHandle(m.Handle)?.EntityIndex,targetSimTime=SimTime(m.Handle),",o);
   Assert.Contains("brainOwnerIndex=reselect?pawn.EntityIndex:(int?)null,brainOwnerSimTime=reselect?SimTime(pawn.EntityHandle):null,",o);
   Assert.Contains("SchemaObject.At<Schema.CBaseEntity>(e.Handle).m_flSimulationTime",o);
+ }
+ // n9 20:32: retention reads the PREVIOUS frame (t - 1, same life), never row t's enemy; a missing t - 1 is BNE.
+ [Fact]public void RetentionUsesThePreviousFrameNotTheSameTickEnemy()
+ {
+  var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
+  var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
+  Assert.Contains("pq.Tick==tick-1&&pq.Life==life?pq:null;",o);
+  Assert.True(o.IndexOf("prevPick=_prevPick.TryGetValue",StringComparison.Ordinal)<o.IndexOf("_prevPick[handle]=(tick,life,enemy,",StringComparison.Ordinal));   // read t-1 BEFORE storing t
+  ValveMemoryEntry M(uint h,float x)=>new(h,3,new(x,0,0),true,false,ValveUnitKind.Hero,new(false,false,false,false,false,false,false));
+  var b=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null)
+   {Eye=Vector3.Zero,Team=2,EnemyMemory=[M(7,100)],PickLos=_=>true,BotOrigin=Vector3.Zero,Now=10.1f};
+  Assert.Equal(ValveEnemyRetention.PrevFrameMissing,ValveShadow.Think(ValveDifficulty.Medium,b with{RetentionPrevFrame=false}).ReplicaEnemyReason);
+  Assert.Equal(7u,ValveShadow.Think(ValveDifficulty.Medium,b with{RetentionPrevFrame=true}).ReplicaEnemy);   // no t-1 enemy: re-pick
  }
  // n9 18:11: Valve picking candidate rank 2 / 3 is the LOS fallthrough: nearer candidates fail the trace.
  [Fact]public void RankTwoIsPickedWhenTheNearerCandidateFailsTheTrace()
