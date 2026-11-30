@@ -63,3 +63,22 @@ public class ArrivalCompletesTests
         Assert.False(t.WouldEnd(1,ValveTaskStatus.Complete,ValveCondition.None));   // no inputs: the host's Complete advances one task, never a guessed end
     }
 }
+
+// n1 08:55: why Resume fires at 250 u. After ARRIVE_RELEASE the adapter's Mode stays Hold and requestedMove=false; native then walks the pawn toward its OWN goal;
+// beyond the 250 u radius the Resume suppression ends and the adapter restarts a Move to the same stand. 2bd3d3d does not cure that when the replica re-picks the same stand.
+public class SameStandAfterArrivalTests
+{
+    static readonly Vector3 Stand=new(100,200,30);
+    static ValveControlOrder Move(Vector3 g)=>ValveControlPlan.Plan(ValveSchedule.BotPushLane,"r",new ValveControlGoals(g,null),null);
+    [Fact] public void SameStandAfterArrivalHoldsAndReleasesToNative()
+    {
+        var o=ValveControlPlan.AfterArrival(Move(Stand+new Vector3(20,0,0)),Stand);
+        Assert.Equal(ValveControlAction.Hold,o.Action);Assert.Null(o.Goal);Assert.Equal("SameStandAfterArrival",o.Cause);Assert.Equal(ValveSchedule.BotPushLane,o.Schedule);
+    }
+    [Fact] public void ADifferentStandOrANonMoveOrderPassesThroughUnchanged()
+    {
+        var far=Move(Stand+new Vector3(400,0,0));Assert.Equal(far,ValveControlPlan.AfterArrival(far,Stand));
+        var hold=ValveControlPlan.Plan(ValveSchedule.BotIdle,"r",new ValveControlGoals(Stand,null),null);Assert.Equal(hold,ValveControlPlan.AfterArrival(hold,Stand));
+        var edge=Move(Stand+new Vector3(100,0,0));Assert.Equal(ValveControlAction.Move,ValveControlPlan.AfterArrival(edge,Stand).Action);   // not strictly inside the tolerance
+    }
+}

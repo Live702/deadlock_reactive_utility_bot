@@ -13,6 +13,13 @@ public static class ValveControlPlan
 {
     // The schedules the first demo controls with a hosted goal. Everything else is named here, once, so a reader sees it.
     static readonly HashSet<ValveSchedule> HoldSchedules=[ValveSchedule.None,ValveSchedule.BotIdle,ValveSchedule.WaitForReevaluate,ValveSchedule.Fail];
+    // N5_REPLICA_ARRIVAL_COMPLETES (n1 08:55): after an arrival completed the Move, a fresh Move to the SAME stand (within Tolerance of the goal just arrived at) would make
+    // the delegation walk back whenever native carries the pawn out of the release radius (the 250 u Resume). The replica has nothing to do there: it holds, releasing to native.
+    // Declared rule, not a native timing. Any other order, or a different stand, passes through unchanged.
+    public const float SameStandTolerance=100f;   // the replica's own PUSH_LANE tolerance (ValveTaskSemantics)
+    public static ValveControlOrder AfterArrival(in ValveControlOrder next,Vector3 arrivedGoal)
+        =>next.Action==ValveControlAction.Move&&next.Goal is{} g&&Vector3.Distance(g,arrivedGoal)<SameStandTolerance
+            ?next with{Action=ValveControlAction.Hold,Goal=null,Cause="SameStandAfterArrival"}:next;
     public static ValveControlOrder Plan(ValveSchedule schedule,string rule,in ValveControlGoals goals,uint? enemy)
     {
         ValveControlOrder Make(ValveControlAction a,Vector3? g,string c)=>new(a,schedule,rule,g,enemy,c);

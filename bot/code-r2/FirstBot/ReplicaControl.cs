@@ -180,6 +180,7 @@ internal static class ReplicaControl
         var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
+        if(s.Arrived&&s.Order is{Action:ValveControlAction.Move,Goal:{} arrivedAt})order=ValveControlPlan.AfterArrival(order,arrivedAt);   // flag ON only: Arrived is set only under ArrivalCompletes
         s.Order=order;s.OrderAt=now;s.YieldWait=order.Schedule==ValveSchedule.MoveWithoutGoal?ReplicaWait.MoveWithoutGoal(handle,life,s.YieldWaits++):HoldRecheckSeconds;   // n8 06:53: MOVE_WITHOUT_GOAL waits RandomFloat(1,2) s, no interrupts
         bool byArrival=s.Arrived;s.Arrived=false;
         s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
