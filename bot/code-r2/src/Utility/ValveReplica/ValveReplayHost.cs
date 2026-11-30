@@ -102,7 +102,7 @@ public sealed class ValveReplayHost
     }
     public ValveReplayHosted Host(int? team,int? lane,Vector3? pawn,float gameTime,IReadOnlyList<ValveReplayStructure>? s,IReadOnlyList<ValveReplayHero>? heroes,ValveDifficulty d,IValveRandom rng,
         uint self=0,IReadOnlyList<ValveReplayTrooper>? troopers=null,IReadOnlyDictionary<int,Vector3>? basePoints=null,Vector3? capturedStand=null,
-        ValveSafeSpotWorld? spot=null,Func<Vector3,bool>? reachable=null)
+        ValveSafeSpotWorld? spot=null,Func<Vector3,bool>? reachable=null,bool exactStand=false)
     {
         if(team is not(2 or 3)||s is null||s.Count==0)return new(null,null,null,null,null,"NoStructures");
         int t=team.Value,enemy=t==2?3:2;
@@ -126,7 +126,7 @@ public sealed class ValveReplayHost
             bool noEnemyLane=!s.Any(x=>x.Team==enemy&&x.Alive&&ValveFrontPoints.LaneTower(x.Role)&&LaneOf(x.Position)==l);
             tests=new ValveExactSpotTests(spot with{Front=own,Base=b,NoEnemyLaneStructures=noEnemyLane},reachable);note+=";SafeSpotInterpreted";   // n2 20:20 RELABEL: n8 20:06 corrections not in (was SafeSpotExact)
         }
-        var g=ValveLaneGoal.Evaluate(facts,d,rng,tests);
+        var g=ValveLaneGoal.Evaluate(facts,d,rng,tests,exactStand);
         // CAPTURED-STAND mode (n2 / n8 18:01, split (a)): Valve's own G1 (brain +0x1714, the read OUTCOME of StandPoint incl.
         // its unstored side draw) is the stand; LaneGoal's decoded distance test then runs EXACTLY on it (rules 18 / 19).
         if(capturedStand is{} cg){g=ValveLaneGoal.FromStand(p,cg,g.Stand);note+=";StandCaptured";}
@@ -142,7 +142,7 @@ public sealed class ValveReplayHost
         }
         // The replica's deterministic stand centre P (LaneFront, before the random lateral and SafeSpot) and the leg, for the
         // stand-arrival audit: Valve's own path goal must lie within the random envelope of P (or be the 1300 u leg).
-        ValveLaneFront.TryGet(facts,d.SafetyDistanceBehindAllyCreeps,out var lp,out _);
+        Vector3 lp;if(exactStand)ValveLaneFrontExact.TryGet(facts,d.SafetyDistanceBehindAllyCreeps,out lp);else ValveLaneFront.TryGet(facts,d.SafetyDistanceBehindAllyCreeps,out lp,out _);
         if(g.Unknown)note+=";SafeSpotUnknown";
         return new(g.Unknown?null:g.Verdict is ValveLaneGoal.Verdict.Push or ValveLaneGoal.Verdict.PushLeg,g.Verdict,own,foe,defend,note,g.Distance2D,g.Stand.Point,fF,dL,own is null?null:lp,l,
             g.Verdict==ValveLaneGoal.Verdict.PushLeg?g.Target:null,ValveLaneGoal.PreSnapGoal(g));

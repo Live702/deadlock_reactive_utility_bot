@@ -20,6 +20,8 @@ public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,
     // n8 19:51: the SafeSpot unit world and reachability (exact tests); null = the all-pass substitute.
     public ValveSafeSpotWorld? SpotWorld{get;init;}
     public Func<Vector3,bool>? Reachable{get;init;}
+    // n8 05.34 StandPoint relation (ValveStandPoint.ChooseExact) instead of the earlier one; default OFF.
+    public bool ExactStand{get;init;}
 }
 public static class ValveHostedThink
 {
@@ -28,7 +30,7 @@ public static class ValveHostedThink
         hosted=null;
         if(host is not null&&rng is not null)
         {
-            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints,x.CapturedStand,x.SpotWorld,x.Reachable);
+            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints,x.CapturedStand,x.SpotWorld,x.Reachable,x.ExactStand);
             if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
         }
         var hv=hosted;var obs=o;var xin=x;

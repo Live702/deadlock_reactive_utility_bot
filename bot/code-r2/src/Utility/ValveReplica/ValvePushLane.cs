@@ -98,13 +98,34 @@ public static class ValveLaneFront
     }
 }
 
+public static class ValveLaneFrontExact
+{
+    // n8 2026.11.30-05.34 section 2 (static, 6882/6883 same RVAs): O = F + dir x s x 39.3701, where F is the own-team front for the
+    // lane, s the profile's safety_distance_behind_ally_creeps in metres, and dir the pull-back direction. Valve takes dir from
+    // a zipline-node finder (0xc3f1a0) whose reference point is the 3 floats LEFT in StandPoint's stack slot before the call,
+    // so dir is NOT reproducible from game state (n8 Unknown 1). The replica takes n8's option (a), the no-node answer
+    // unit3D(B - pawn), with B our own base point; a zero vector stays zero. The error this adds is bounded by 2 x s x 39.3701
+    // (394 / 158 / 0 u for easy / medium / hard). No own front (lane missing, or its entry invalid) returns false, as Valve does.
+    public static bool TryGet(in ValveLaneFacts f,float safetyMetres,out Vector3 p)
+    {
+        p=default;
+        if(f.OwnFront is not{} front)return false;
+        var v=f.OwnBase-f.Pawn;
+        var dir=v.LengthSquared()>0?Vector3.Normalize(v):Vector3.Zero;
+        p=front+dir*safetyMetres*ValveLaneData.MetresToUnits;
+        return true;
+    }
+}
+
 public static class ValveStandPoint
 {
-    public enum Source : byte { FrontSide, FallbackPath, FallbackEnemyBase, None }
+    // FrontOnly: the own front is valid but the enemy front Q is not, so the side offset is skipped and P goes to SafeSpot unchanged.
+    public enum Source : byte { FrontSide, FallbackPath, FallbackEnemyBase, None, FrontOnly }
     public readonly record struct Result(Source Source,Vector3? Point,Vector3? Front,float SideOffset,Vector3? Unsnapped,bool Unknown=false);
-    // StandPoint (0x829e20).
-    public static Result Choose(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
+    // StandPoint (0x829e20). exact selects n8's 05.34 relation (ChooseExact); the default keeps the earlier one.
+    public static Result Choose(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests,bool exact=false)
     {
+        if(exact)return ChooseExact(f,d,rng,tests);
         if(ValveLaneFront.TryGet(f,d.SafetyDistanceBehindAllyCreeps,out var p,out _)&&f.EnemyFront is{} q&&(q-p).LengthSquared()>0)
         {
             var lane=Vector3.Normalize(q-p);                          // 3-D
@@ -114,6 +135,34 @@ public static class ValveStandPoint
             var s=p+side*r;
             var ss=ValveSafeSpot.Pick(s,rng,tests,d);
             return new(Source.FrontSide,ss.Point,p,r,s,ss.Unknown);
+        }
+        if(f.FallbackPathPoint is{} fp)return new(Source.FallbackPath,fp,null,0,fp);
+        if(f.EnemyBase is{} eb)return new(Source.FallbackEnemyBase,eb,null,0,eb);
+        return new(Source.None,null,null,0,null);
+    }
+    // n8 2026.11.30-05.34 section 3 (static). P comes from LaneFront. Q is the enemy team's front for the same lane.
+    //  - Q valid: d = unit3D(Q - P) (zero when the length is zero), perpendicular = unit3D(d.y, -d.x, 0), r = one draw in
+    //    [-w, +w] with w = engage_lane_side_dist, P' = P + perpendicular x r. The draw happens even when d is zero.
+    //  - Q missing or invalid: the side offset is skipped (no draw) and P goes to SafeSpot unchanged. It does NOT fall to the
+    //    path walk; that is the branch for an invalid OWN front.
+    //  - SafeSpot(P') with the default radii is the stand.
+    //  - No own front: the path-walk fallback (section 4) whose result is NOT passed through SafeSpot. The host supplies the
+    //    first accepted path point (acceptance rule still Unknown 2); without one, the enemy base, as in the earlier relation.
+    public static Result ChooseExact(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
+    {
+        if(ValveLaneFrontExact.TryGet(f,d.SafetyDistanceBehindAllyCreeps,out var p))
+        {
+            float r=0;var s=p;var source=Source.FrontOnly;
+            if(f.EnemyFront is{} q)
+            {
+                var lane=q-p;lane=lane.LengthSquared()>0?Vector3.Normalize(lane):Vector3.Zero;
+                var side=new Vector3(lane.Y,-lane.X,0);
+                side=side.LengthSquared()>0?Vector3.Normalize(side):Vector3.Zero;
+                r=rng.Float(-d.EngageLaneSideDist,d.EngageLaneSideDist);
+                s=p+side*r;source=Source.FrontSide;
+            }
+            var ss=ValveSafeSpot.Pick(s,rng,tests,d);
+            return new(source,ss.Point,p,r,s,ss.Unknown);
         }
         if(f.FallbackPathPoint is{} fp)return new(Source.FallbackPath,fp,null,0,fp);
         if(f.EnemyBase is{} eb)return new(Source.FallbackEnemyBase,eb,null,0,eb);
@@ -139,9 +188,9 @@ public static class ValveLaneGoal
         if(d2>ValveBrainData.MaxPathDistance)return new(Verdict.PushLeg,pawn+Vector3.Normalize(g-pawn)*ValveBrainData.MaxPathDistance,replicaStand,d2);
         return new(d2>=ValveBrainData.MinLanePathDistance?Verdict.Push:Verdict.Arrived,g,replicaStand,d2);
     }
-    public static Result Evaluate(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests)
+    public static Result Evaluate(in ValveLaneFacts f,ValveDifficulty d,IValveRandom rng,IValveSpotTests tests,bool exactStand=false)
     {
-        var st=ValveStandPoint.Choose(f,d,rng,tests);
+        var st=ValveStandPoint.Choose(f,d,rng,tests,exactStand);
         if(st.Point is not{} g)return new(Verdict.NoStand,null,st,float.NaN);
         float d2=MathF.Sqrt((g.X-f.Pawn.X)*(g.X-f.Pawn.X)+(g.Y-f.Pawn.Y)*(g.Y-f.Pawn.Y));
         if(d2>ValveBrainData.MaxPathDistance)
