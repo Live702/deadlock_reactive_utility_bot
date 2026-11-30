@@ -47,7 +47,7 @@ public class ReplicaEnemyStateTests
     [Fact] public void AnUnestablishedPickFailsClosedAndLeavesTheStateAlone()
     {
         var s=new ReplicaEnemyState(1);Step(s,10f,M(7,100));var before=s.Snapshot with{RecentDraws=[]};
-        var p=s.Step(10.3f,Vector3.Zero,2,()=>null,ValveDifficulty.Medium,_=>null);      // perception unavailable: BNE
+        var p=s.Step(10.3f,Vector3.Zero,2,()=>null,ValveDifficulty.Medium,_=>M(7,100,alive:false));      // held enemy invalid, perception unavailable: BNE, nothing cleared
         Assert.False(p.BaselineEstablished);Assert.Equal(before,s.Snapshot with{RecentDraws=[]});
     }
     [Fact] public void ASeedAndInputsGiveTheSameDeadlinesAndDraws()
@@ -63,5 +63,18 @@ public class ReplicaEnemyStateTests
         var s=new ReplicaEnemyState(7);for(int i=0;i<40;i++)Step(s,10f+i,M(7,100));
         var sn=s.Snapshot;Assert.Equal(40,sn.DrawCount);Assert.Equal(ReplicaEnemyState.DrawLogCap,sn.RecentDraws.Count);Assert.All(sn.RecentDraws,x=>Assert.Equal(0f,x.Value));
         Assert.Equal(7,sn.Seed);Assert.Equal(ValveBrainData.RepickSeconds,sn.Interval);
+    }
+    [Fact] public void TheChangeTimeMovesOnlyOnARealChange()
+    {
+        var s=new ReplicaEnemyState(1);Step(s,10f,M(7,100));Assert.Equal(10f,s.Snapshot.TimeEnemyChanged);Assert.Equal(ReplicaEnemyChange.Changed,s.LastChange);
+        Step(s,10.3f,M(7,100));Assert.Equal(10f,s.Snapshot.TimeEnemyChanged);Assert.Equal(ReplicaEnemyChange.None,s.LastChange);   // re-picked the same enemy: no stamp
+        Step(s,10.6f,M(7,100),M(8,10));Assert.Equal(10.6f,s.Snapshot.TimeEnemyChanged);Assert.Equal(ReplicaEnemyChange.Changed,s.LastChange);
+    }
+    [Fact] public void AHeldEntityThatNoLongerResolvesIsClearedThenRepickedInTheSameStep()
+    {
+        var s=new ReplicaEnemyState(1);Step(s,10f,M(7,100));
+        var p=Step(s,10.05f,M(8,50));   // 7 is gone from the world
+        Assert.Equal(8u,p.Handle);Assert.Equal(10.05f,s.Snapshot.TimeEnemyChanged);Assert.Equal(ReplicaEnemyChange.Changed,s.LastChange);   // cleared, then set: the net change is Changed
+        var q=Step(s,10.06f);Assert.Equal(ReplicaEnemyChange.Cleared,s.LastChange);Assert.Null(q.Handle);   // 8 gone and nothing else: cleared, no new enemy
     }
 }
