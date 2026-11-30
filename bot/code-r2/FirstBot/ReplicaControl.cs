@@ -26,12 +26,18 @@ internal static class ReplicaControl
     // Control-only timings the decode does not give (declared, logged on every order row as `assumptions`):
     // a hold or yielded stretch re-selects after this many seconds; a leg counts as arrived inside Valve's own 100 u.
     internal const double HoldRecheckSeconds=2.0;
-    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown";
+    // n2 R5: a MOVE that neither arrives nor is refused ends as Failed after this long (declared, not decoded).
+    internal const double MoveTimeoutSeconds=120.0;
+    // n2 R6: a "held" actor that travels farther than this from where the hold began was moved by Valve, not held.
+    internal const float HoldDisplacementLimit=100f;
+    // n2 R3: Valve's +0x1898 re-evaluate flag is a Valve-brain output; under control the replica declares it false and never reads it.
+    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s;Reevaluate=false(declared)";
     sealed class State
     {
         public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
-        public int Selections,Yields,Holds,Moves;
+        public int Selections,Yields,Holds,Moves,MoveFailures,MoveTimeouts,Refusals;
+        public bool Refused;public Vector3 OrderPos;public int FramesHold,FramesHoldMoved;public float HoldMaxDisplacement;
         public int FramesControlled,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
         public string? LastNativeSchedule;public int PeekDisagreements;public bool NotDelegationNoted;
     }
@@ -50,28 +56,35 @@ internal static class ReplicaControl
     }
     // n2 condition C3, measured per actor every frame: frames the replica controlled versus yielded, how often Valve's own schedule
     // changed while we held an order (an ownership signal, not yet proven to be a loss), and how often m_hEnemy equals the replica pick.
-    internal static void Tally(uint handle,uint life,string? nativeSchedule,uint? nativeEnemy)
+    internal static void Tally(uint handle,uint life,Vector3 pawn,string? nativeSchedule,uint? nativeEnemy)
     {
         var s=Of(handle,life);
         if(s.Order is not{} o){s.FramesNoOrder++;return;}
-        if(o.Action==ValveControlAction.Yield)s.FramesYielded++;else s.FramesControlled++;
+        if(o.Action==ValveControlAction.Yield)s.FramesYielded++;
+        else if(o.Action==ValveControlAction.Hold)
+        {
+            // n2 R6: a HOLD asks for no travel, so Valve moves the bot; it is its own column, and a hold that wandered is native.
+            s.FramesHold++;float d=Vector3.Distance(pawn,s.OrderPos);s.HoldMaxDisplacement=MathF.Max(s.HoldMaxDisplacement,d);
+            if(d>HoldDisplacementLimit)s.FramesHoldMoved++;
+        }
+        else s.FramesControlled++;
         if(nativeSchedule!=s.LastNativeSchedule){if(s.LastNativeSchedule is not null)s.NativeScheduleChanges++;s.LastNativeSchedule=nativeSchedule;}
         if(o.Enemy is{} want&&want!=0){s.FramesEnemyCompared++;if(nativeEnemy==want)s.FramesEnemyAgrees++;}
     }
     // The per-actor totals as of each order row (frames after the last selection are not yet counted in the last row).
-    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
+    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesHold=s.FramesHold,framesHoldMoved=s.FramesHoldMoved,holdMaxDisplacement=s.HoldMaxDisplacement,moveFailures=s.MoveFailures,moveTimeouts=s.MoveTimeouts,nativeRefusals=s.Refusals,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
         enemyCompared=s.FramesEnemyCompared,enemyAgrees=s.FramesEnemyAgrees,peekDisagreements=s.PeekDisagreements};
     // One cheap test per frame: does the replica's scheduler end its schedule now? Called before the observer's emit gate.
-    internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? reevaluate,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
+    internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
     {
         var s=Of(handle,life);
         if(!alive)return false;                                          // a dead bot has no order; the first frame alive selects
-        return s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(reevaluate,zipUsable,holdingIdol),TaskInputs(s,pawn));
+        return s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
     }
     // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
     // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
-    static ValveCondition Conditions(bool? reevaluate,bool? zipUsable,bool? holdingIdol)
-        =>ValveConditions.Gather(new ValveConditionFacts(reevaluate==true,false,false,zipUsable,null,holdingIdol),out _);
+    static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
+        =>ValveConditions.Gather(new ValveConditionFacts(false,false,false,zipUsable,null,holdingIdol),out _);
     static ValveTaskInputs? TaskInputs(State s,Vector3 pawn)
         =>s.Order is{Action:ValveControlAction.Move,Goal:{} g}?new ValveTaskInputs(g,pawn,null):null;
     // The current task's status from what we observe. MOVE: ValveTaskSemantics (arrival inside 100 u) via TaskInputs; HOLD and
@@ -83,26 +96,37 @@ internal static class ReplicaControl
         {
             // PUSH_LANE is decoded by ValveTaskSemantics through TaskInputs. Any other travelling schedule (RETREAT_WALK) is declared:
             // arrival inside the same 100 u completes the task, nothing else does (never a guessed completion).
-            if(o.Schedule==ValveSchedule.BotPushLane)return ValveTaskStatus.Running;
-            return o.Goal is{} g&&Vector3.Distance(pawn,g)<ValveTaskSemantics.PushLaneTolerance?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+            bool arrived=o.Goal is{} g&&Vector3.Distance(pawn,g)<ValveTaskSemantics.PushLaneTolerance;
+            if(arrived)return o.Schedule==ValveSchedule.BotPushLane?ValveTaskStatus.Running:ValveTaskStatus.Complete;   // PUSH_LANE arrival is decoded in TaskInputs
+            // n2 R5: an unreachable goal must not hold one schedule for the match. The adapter's NativeRefused or the declared timeout fails it.
+            return s.Refused||now-s.OrderAt>=MoveTimeoutSeconds?ValveTaskStatus.Failed:ValveTaskStatus.Running;
         }
         bool nativeMoved=o.Action==ValveControlAction.Yield&&nativeSchedule is not null&&s.NativeScheduleAtOrder is not null&&nativeSchedule!=s.NativeScheduleAtOrder;
         return nativeMoved||now-s.OrderAt>=HoldRecheckSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
     }
     // Called on a Due frame, after the hosted think ran on the same inputs: re-select with the replica's own facts and store the order.
-    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule,bool? reevaluate,bool? zipUsable,bool? holdingIdol)
+    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
     {
-        if(shadow.AssumedFacts is not{} facts)return null;                 // fail closed: no facts, no order
+        if(shadow.AssumedFacts is not{} shadowFacts)return null;
+        var facts=shadowFacts with{ReevaluateFlag=false};                  // R3: never Valve's +0x1898                 // fail closed: no facts, no order
         var s=Of(handle,life);
-        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(reevaluate,zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
+        var ending=s.Order is{Action:ValveControlAction.Move}?Status(s,now,pawn,nativeSchedule):ValveTaskStatus.Running;
+        if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
+        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),shadow.ReplicaEnemy);
-        s.Order=order;s.OrderAt=now;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
+        s.Order=order;s.OrderAt=now;s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=now,cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyReason=shadow.ReplicaEnemyReason,
             assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
         return order;
+    }
+    // n2 R5: the movement executor reported NativeRefused for the goal we handed it; the MOVE fails at the next peek.
+    internal static void NoteRefused(uint handle,uint life)
+    {
+        var s=Of(handle,life);
+        if(s.Order is{Action:ValveControlAction.Move}&&!s.Refused){s.Refused=true;s.Refusals++;}
     }
     // Control is applied to Delegation-executor actors only (a HOLD or YIELD means "release to Valve", which only that executor does).
     // A controlled-flag actor on another executor is told once per life, never silently left uncontrolled.

@@ -53,8 +53,33 @@ public class ReplicaControlGuardTests
  {
   var r=Src("ReplicaControl.cs");
   Assert.Single(Regex.Matches(r,@"ValveConditions\.Gather\("));                 // one builder: Due and Select cannot disagree
-  Assert.Equal(2,Regex.Matches(r,@"Conditions\(reevaluate,zipUsable,holdingIdol\)").Count);
+  Assert.Equal(2,Regex.Matches(r,@"Conditions\(zipUsable,holdingIdol\)").Count);
   Assert.Contains("peekDisagreements=",r);
-  Assert.Contains("pfNow.Reevaluate,cl.ZipUsable,cl.HoldingIdol);",Src("NativeBrainObserver.cs"));
+  Assert.Contains("schedule,cl.ZipUsable,cl.HoldingIdol);",Src("NativeBrainObserver.cs"));
+ }
+ // n2 R3: Valve's +0x1898 is never a control input; the replica declares reevaluate false and says so on the row.
+ [Fact] public void ReevaluateIsDeclaredFalseNeverValves()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Contains("shadowFacts with{ReevaluateFlag=false}",r);
+  Assert.Contains("new ValveConditionFacts(false,",r);
+  Assert.DoesNotContain("pfNow.Reevaluate",Src("NativeBrainObserver.cs").Substring(Src("NativeBrainObserver.cs").IndexOf("controlDue=",StringComparison.Ordinal),400));
+  Assert.Contains("Reevaluate=false(declared)",File.ReadAllText(Path.Combine(Root(),"FirstBot","ReplicaControl.cs")));
+ }
+ // n2 R5: a MOVE ends Failed on the executor's NativeRefused or a declared timeout, and is counted.
+ [Fact] public void ARefusedOrTimedOutMoveFails()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Contains("s.Refused||now-s.OrderAt>=MoveTimeoutSeconds?ValveTaskStatus.Failed",r);
+  Assert.Contains("MetaBot.ReplicaControl.NoteRefused(a.Handle,a.Life)",Src("LeashingNativeController.Delegation.cs"));
+  Assert.Contains("DelegationReason.NativeRefused",Src("LeashingNativeController.Delegation.cs"));
+  Assert.Contains("moveTimeouts=",r);Assert.Contains("nativeRefusals=",r);
+ }
+ // n2 R6: HOLD is its own column with displacement; a hold that moved more than 100 u is not counted as held.
+ [Fact] public void HoldTicksAreTheirOwnColumnWithDisplacement()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Contains("s.FramesHold++",r);Assert.Contains("d>HoldDisplacementLimit",r);Assert.Contains("framesHoldMoved=",r);Assert.Contains("holdMaxDisplacement=",r);
+  Assert.Contains("HoldDisplacementLimit=100f",r);
  }
 }

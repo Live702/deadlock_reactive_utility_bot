@@ -61,3 +61,16 @@ public class ValveSchedulerWouldEndTests
   Assert.False(s.WouldEnd(1.9,ValveTaskStatus.Running,ValveCondition.None));Assert.True(s.WouldEnd(2.0,ValveTaskStatus.Running,ValveCondition.None));
  }
 }
+
+// n2 R5 (pure part): a Failed task status ends the schedule, which is how a refused or timed-out MOVE leaves its schedule.
+public class ValveSchedulerFailedMoveTests
+{
+ [Fact] public void FailedStatusEndsAPushLaneWhileRunningDoesNot()
+ {
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,new ValveBrainFacts{LaneGoal=true});
+  Assert.Equal(ValveSchedule.BotPushLane,s.Current);
+  Assert.False(s.WouldEnd(1,ValveTaskStatus.Running,ValveCondition.None));
+  Assert.True(s.WouldEnd(1,ValveTaskStatus.Failed,ValveCondition.None));
+ }
+}
