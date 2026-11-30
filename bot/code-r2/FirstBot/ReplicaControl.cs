@@ -18,6 +18,8 @@ internal static class ReplicaControlFlag
     internal static readonly bool ArriveRelease=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVE_RELEASE")=="1";
     // n2 08:41:49: default OFF; the adapter's Arrived completes the replica's Move (and a two-task schedule's remaining tasks) so OUR ladder reselects.
     internal static readonly bool ArrivalCompletes=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVAL_COMPLETES")=="1";
+    // n1 08:2x (n8: native reads the working lane +0x4990, n9: it differs from AssignedLane on 1,151 rows): default OFF; the stand's lane input is the observer's already-read, plausibility-checked working lane (the controller's lane when unread). No new hook, no native write.
+    internal static readonly bool NativeLaneInput=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_WORKING_LANE")=="1";
     internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are

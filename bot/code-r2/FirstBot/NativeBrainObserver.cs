@@ -853,7 +853,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             // N5_REPLICA_CONTROL (n1 06:3x, n9 WorkingLane!=Assigned on 1,151 rows): under control the lane is OUR controller's AssignedLane only; Valve's WorkingLane/LaneObjective/brain lane never feed it.
             bool ctlLane=MetaBot.ReplicaControlFlag.Enabled;
-            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,ctlLane?(pawn.Controller is{} oc0?(int)oc0.AssignedLane:null):(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
+            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,Bot.Utility.ValveReplica.ValveLaneInput.Choose(ctlLane,MetaBot.ReplicaControlFlag.NativeLaneInput,native.Skipped is null?native.WorkingLane:null,brainLane,pawn.Controller is{} oc0?(int)oc0.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
                 {PendingAbility=native.PendingAbilitySet,   // +0x1890 PROVISIONAL class A (row t), n6 30f2f3d
                  LaneObjective=!ctlLane&&native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),

@@ -153,7 +153,7 @@ public class ReplicaControlGuardTests
  [Fact] public void UnderControlTheLaneIsTheControllersAssignedLaneOnly()
  {
   var o=Src("NativeBrainObserver.cs");var r=Src("ReplicaControl.cs");
-  Assert.Contains("ctlLane?(pawn.Controller is{} oc0?(int)oc0.AssignedLane:null)",o);Assert.Contains("LaneObjective=!ctlLane&&native.Skipped is null",o);
+  Assert.Contains("ValveLaneInput.Choose(ctlLane,",o);Assert.Contains("pawn.Controller is{} oc0?(int)oc0.AssignedLane:null)",o);Assert.Contains("LaneObjective=!ctlLane&&native.Skipped is null",o);
   Assert.DoesNotContain("WorkingLane",r);Assert.DoesNotContain("LaneObjective",r);
  }
  [Fact] public void ValveBrainInputsStillReadAreDeclaredOnTheRow()
