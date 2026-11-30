@@ -76,7 +76,7 @@ internal static class ReplicaControl
     // and its own dirty events; its memory is built by the host from public entity state and our own LOS probe, never Valve's list.
     // n6 audit of NativeBrainObserver's hosted-think inputs (read from the code, not run): the Valve-brain fields that STILL reach the replica's
     // schedule or goal under control. Each is a read of Valve's brain or bot-manager state, listed so none is silent. n2 decides whether any must go.
-    internal const string ValveBrainInputsStillRead="PendingAbility(+0x1890: yield trigger for BotUseAbility);Takeover(SupportAlly gate);BrainDisabled gate(convars+native);LastAbilityTime";
+    internal const string ValveBrainInputsStillRead="PendingAbility(+0x1890: yield trigger for BotUseAbility);Takeover(SupportAlly gate);BrainDisabled gate(convars+native);LastAbilityTime(carried on the native fields for row logging only; no replica code reads it)";
     internal const string EnemyAssumptions="EnemyMemory=public census+own LOS probe;SeenSampledAtRepick;SeenGrace=ValveBrainData.SeenGracePeriod(declared);RepickInterval=0.2s(declared,n8 unconfirmed);Jitter=0;Dirty=EnemyDied(resolve)+OwnDeath+OwnRespawn only;PickRange=brain VData constant";
     static object EnemyRow(State s)
     {
