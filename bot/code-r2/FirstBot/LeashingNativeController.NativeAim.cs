@@ -64,11 +64,12 @@ internal static partial class LeashingNativeController
         CBaseEntity? soulTarget=null;bool soulFacing=!runeFacing&&TrySoulOrbTarget(a,pawn,tick,out soulTarget); // N5_SOUL_HINT: orb window only
         var chosen=runeFacing?runeTarget:soulFacing?soulTarget:a.NativeChosen==0?null:CBaseEntity.FromHandle(a.NativeChosen);
         // N5_REPLICA_CONTROL (n6): the replica's enemy replaces ours (rune and soul facing included); null means Valve picks natively.
-        if(MetaBot.ReplicaControlFlag.Enabled&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaOrder))
+        if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaOrder))
         {
             chosen=replicaOrder.Enemy is{} replicaEnemy&&replicaEnemy!=0?CBaseEntity.FromHandle(replicaEnemy):null;
             a.NativeChosen=chosen is null?0:replicaOrder.Enemy!.Value;
         }
+        else if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor!=LeashMovementExecutor.Delegation)MetaBot.ReplicaControl.NoteNotDelegation(a.Handle,a.Life,a.Executor.ToString());
         CountTargetSource(a,runeFacing,soulFacing,chosen!=null,tick);
         if(chosen==null)
         {
@@ -112,7 +113,7 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(MetaBot.ReplicaControlFlag.Enabled&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaIntent))intent=MetaBot.ReplicaControl.Command(intent,replicaIntent);   // N5_REPLICA_CONTROL: the replica's goal replaces the utility stand
+        if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaIntent))intent=MetaBot.ReplicaControl.Command(intent,replicaIntent);   // N5_REPLICA_CONTROL: the replica's goal replaces the utility stand
         if(StopSeamEnabled||OwnNullLegDelegationEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;

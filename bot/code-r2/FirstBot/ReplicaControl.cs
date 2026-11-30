@@ -33,7 +33,7 @@ internal static class ReplicaControl
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
         public int Selections,Yields,Holds,Moves;
         public int FramesControlled,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
-        public string? LastNativeSchedule;public int PeekDisagreements;
+        public string? LastNativeSchedule;public int PeekDisagreements;public bool NotDelegationNoted;
     }
     static readonly Dictionary<uint,State> Actors=new();
     static State Of(uint handle,uint life)
@@ -103,6 +103,13 @@ internal static class ReplicaControl
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyReason=shadow.ReplicaEnemyReason,
             assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
         return order;
+    }
+    // Control is applied to Delegation-executor actors only (a HOLD or YIELD means "release to Valve", which only that executor does).
+    // A controlled-flag actor on another executor is told once per life, never silently left uncontrolled.
+    internal static void NoteNotDelegation(uint handle,uint life,string executor)
+    {
+        var s=Of(handle,life);if(s.NotDelegationNoted)return;s.NotDelegationNoted=true;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_SKIPPED",new{actor=handle,life,executor,why="REPLICA_CONTROL drives the Delegation executor only"});
     }
     // The command the delegation executor receives. MOVE hands it the replica's goal point; HOLD and YIELD ask for no travel, so the
     // delegation releases its request and Valve's brain moves the bot natively. Everything else in the command is left as it was.
