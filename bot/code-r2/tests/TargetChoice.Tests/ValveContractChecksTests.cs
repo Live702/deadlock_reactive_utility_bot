@@ -43,3 +43,36 @@ public class ValveFlagAgreementTests
   Assert.DoesNotContain((string[])off["contractViolations"]!,v=>v.StartsWith("ProvenanceFlag"));
  }
 }
+// n4 2026.11.30 run 158 abort: safeSpotTests listed "orbTarget" as a FROM input that was never recorded, so ValveRowContract.Write threw on EVERY
+// re-selection row, the observer's catch swallowed it after the sampler had updated its slot, and run 158 had 0 re-selection rows (nativeFields null
+// on every surviving row). These tests pin the cause, the fix and the no-silent-loss guard.
+public class ObserverContractInputsTests
+{
+ static DirectoryInfo Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!;}
+ static string Obs=>File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
+ static string InputsBlock()
+ {
+  var s=Obs;int a=s.IndexOf("var inputs=new List<Bot.Utility.ValveReplica.ValveInputRecord>",StringComparison.Ordinal),b=s.IndexOf("var picked=shadow.Strict.Schedule;",StringComparison.Ordinal);
+  Assert.True(a>0&&b>a);return s.Substring(a,b-a);
+ }
+ [Fact] public void EveryDerivedFromNameIsARecordedInput()
+ {
+  var block=InputsBlock();
+  var names=System.Text.RegularExpressions.Regex.Matches(block,"new\\(\"([A-Za-z0-9]+)\"").Select(m=>m.Groups[1].Value).ToHashSet();
+  var froms=System.Text.RegularExpressions.Regex.Matches(block,",D,\\[([^\\]]*)\\]").SelectMany(m=>System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value,"\"([A-Za-z0-9]+)\"").Select(x=>x.Groups[1].Value)).ToList();
+  Assert.NotEmpty(froms);Assert.Empty(froms.Where(f=>!names.Contains(f)).Distinct());
+  Assert.Contains("orbTarget",names);
+ }
+ [Fact] public void TheWriterThrowsOnAnUnrecordedFromSoTheGuardMatters()
+ {
+  var bad=new ValveRowContractInput{Mode=ValveInputMode.Exact,Inputs=[new("safeSpotTests","Interpreted",ValveProvenance.Derived,["orbTarget"])]};
+  Assert.Throws<InvalidOperationException>(()=>ValveRowContract.Write(bad));
+  var ok=new ValveRowContractInput{Mode=ValveInputMode.Exact,Inputs=[new("orbTarget",7u,ValveProvenance.NativeRead),new("safeSpotTests","Interpreted",ValveProvenance.Derived,["orbTarget"])]};
+  Assert.Empty((string[])ValveRowContract.Write(ok)["contractViolations"]!);
+ }
+ [Fact] public void AWriterFaultNeverLosesTheReselectionRowSilently()
+ {
+  var s=Obs;int at=s.IndexOf("if(reselect&&shadow is{} cs)",StringComparison.Ordinal);Assert.True(at>0);
+  var w=s.Substring(at,Math.Min(900,s.Length-at));Assert.Contains("try{row=Merge(row,RowContract(",w);Assert.Contains("RowContractWriterThrew",w);Assert.Contains("rowContractError",w);
+ }
+}
