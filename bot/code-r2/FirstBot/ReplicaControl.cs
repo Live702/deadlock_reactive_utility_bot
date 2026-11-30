@@ -12,6 +12,9 @@ internal static class ReplicaControlFlag
     internal static readonly string? Refusal=!Requested?null:!ValveReplicaFlag.Enabled?"needs N5_VALVE_REPLICA=1"
         :ValveReplicaFlag.ExactInputs?"refuses N5_VALVE_REPLICA_EXACT_INPUTS=1":ValveReplicaFlag.CapturedStand?"refuses N5_VALVE_REPLICA_CAPTURED_STAND=1":!NativePickLos.Enabled?"needs N7_VALVE_PICK_LOS=1 (the replica ranks enemies through its own LOS probe)":null;
     internal static readonly bool Enabled=Requested&&Refusal is null;
+    // DIAGNOSTIC, default OFF (n2 07:43:44): snaps only the goal handed to RequestValveMove with the nav query FirstBot already uses (Nav.GetNearestPoint, 500 u, hull 0).
+    // Not accepted as Valve's own snap until n8 shows PUSH_LANE uses the same query; the replica's schedule, goal and enemy are untouched.
+    internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
 // switched off at the source of each existing gate. They do NOT stop Valve's native brain from casting an ability it schedules

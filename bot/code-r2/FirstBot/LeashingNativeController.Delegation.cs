@@ -47,7 +47,14 @@ internal static partial class LeashingNativeController
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
                 {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
-                request=ValveAimResearchAdapter.RequestValveMove(pawn,order.Goal,run:true,tolerance:order.Tolerance);
+                var moveGoal=order.Goal;
+                if(MetaBot.ReplicaControlFlag.GoalNavSnap)
+                {
+                    var snapped=Nav.GetNearestPoint(order.Goal,maxDistance:500,hull:0);
+                    if(snapped is{} sp&&PositionEstimate.Finite(sp))moveGoal=sp;
+                    a.SnapProbe=new NavSnapProbe(GlobalVars.CurTime,order.Goal,snapped is{} s2&&PositionEstimate.Finite(s2)?s2:null,order.Reason.ToString());
+                }
+                request=ValveAimResearchAdapter.RequestValveMove(pawn,moveGoal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)
             {a.DelegationStopRequests++;bool cancelled=hotOrderCancelled||CancelNativeOrder(a,pawn);
@@ -92,12 +99,37 @@ internal static partial class LeashingNativeController
             Span<float> values=stackalloc float[7]{(float)order.Action,(float)order.Reason,(float)order.Mode,order.Tolerance,order.HoldSeconds,(float)a.ExecutorMs,DelegationHoldExperiment?1:0};
             var header=Header(a,TraceRowType.Parameter,125,0x80000000) with {Goal=order.Goal,Valid=127};Trace?.Append(in header,values);
         }
+        if(a.SnapProbe is{} probe)ProbeNavSnap(a,brain,probe);
         if(GlobalVars.CurTime>=a.NextContext)
         {
             a.NextContext=GlobalVars.CurTime+.2f;var angles=pawn.EyeAngles;
             EmitContext(a,pawn,new(0,0,angles.X,angles.Y,false,false,"native-delegation"),intent);
         }
         ObserveNativeActions(a,pawn);ConfirmNativeKills();return true;
+    }
+
+    // n2 07:43:44 diagnostic: per Move, the pre-snap goal, the snapped goal (null = snapNull, the pre-snap goal was sent) and the native Schedule at +0.05/+0.25/+0.5 s.
+    internal sealed class NavSnapProbe(float at,Vector3 pre,Vector3? snapped,string reason)
+    {
+        internal readonly float At=at;internal readonly Vector3 Pre=pre;internal readonly Vector3? Snapped=snapped;internal readonly string Reason=reason;
+        internal readonly List<object> Reads=[];internal int Next;
+    }
+    private static readonly float[] SnapProbeOffsets=[.05f,.25f,.5f];
+    private static void ProbeNavSnap(Actor a,CCitadelPlayerBotNPCBrain? brain,NavSnapProbe p)
+    {
+        float age=GlobalVars.CurTime-p.At;
+        while(p.Next<SnapProbeOffsets.Length&&age>=SnapProbeOffsets[p.Next])
+        {
+            var native=ReadDelegationState(brain);
+            p.Reads.Add(new{offset=SnapProbeOffsets[p.Next],age,schedule=native.Schedule,taskIndex=native.TaskIndex,taskStatus=native.TaskStatus});
+            p.Next++;
+        }
+        if(p.Next<SnapProbeOffsets.Length)return;
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_NAV_SNAP",new{actor=a.Handle,life=a.Life,time=p.At,reason=p.Reason,
+            diagnostic="N5_REPLICA_GOAL_NAV_SNAP: Nav.GetNearestPoint(goal,500,hull 0); not accepted as Valve's snap",
+            preSnap=new{x=p.Pre.X,y=p.Pre.Y,z=p.Pre.Z},snapped=p.Snapped is{} s?new{x=s.X,y=s.Y,z=s.Z}:null,snapNull=p.Snapped is null,
+            snapDz=p.Snapped is{} s3?(float?)(s3.Z-p.Pre.Z):null,sent=p.Snapped is null?"preSnap":"snapped",reads=p.Reads});
+        a.SnapProbe=null;
     }
 
     private sealed record DelegationNativeState(string? Schedule,int? TaskIndex,int? TaskStatus,bool? MovementTask,string MovementTaskStatus,

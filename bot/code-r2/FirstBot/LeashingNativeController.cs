@@ -84,7 +84,7 @@ internal static partial class LeashingNativeController
         internal long OwnArrivalAttemptObservations,OwnArrivalJumpAttempts,OwnArrivalMantleAttempts,OwnArrivalInnate1Attempts;
         internal ulong OwnArrivalLastAttemptBits;
         internal readonly GoalDelegationAdapter Delegation=new();internal float NextDelegationReadback;
-        internal ulong DelegationUrgentRevision=>UtilityGoals.UrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;
+        internal ulong DelegationUrgentRevision=>UtilityGoals.UrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;internal NavSnapProbe? SnapProbe;
         internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
         internal LeashMovementExecutor Executor;
         internal readonly LegacyPerceptionFacade Perception=new();
