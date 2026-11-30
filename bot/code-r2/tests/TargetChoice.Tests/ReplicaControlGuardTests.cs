@@ -48,6 +48,9 @@ public class ReplicaControlGuardTests
   Assert.Contains("&&!MetaBot.ReplicaDisable.Buy;",Src("PurchasePortIntegration.cs"));
   Assert.Contains("&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.AbilityPort.cs"));
   Assert.Contains("&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.AbilityLevelUp.cs"));
+  // n1 2026.11.30: no ability may fire with the switch on, so the two ability paths the port did not cover are gated at their own source too.
+  Assert.Contains("GetEnvironmentVariable(\"N5_UTILITY_ABILITY_INTENT\")==\"1\"&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.SustainedFire.cs"));
+  Assert.Contains("GetEnvironmentVariable(\"N5_HOT_STOVE_DPS_RELEASE\")==\"1\"&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.HotStove.cs"));
  }
  [Fact] public void ThePeekAndTheSelectionBuildTheirConditionsInOnePlace()
  {
