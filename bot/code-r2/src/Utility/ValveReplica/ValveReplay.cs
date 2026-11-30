@@ -96,7 +96,7 @@ public static class ValveReplay
     // Run 145: 111 of 187 IDLE disagreements are respawns where Valve's death-time IDLE just carries on (same schedule,
     // task 0, full HP), so Valve did not re-select. false = a new life counts only with a schedule change or task reset
     // (INTERPRETED; for n2 to rule on the shared sampler).
-    public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null,bool lifeCountsAsReselect=true)
+    public static IEnumerable<ValveReplayRow> Run(IEnumerable<ValveReplayFrame> frames,ValveDifficulty d,ValveReplayHost? host=null,bool lifeCountsAsReselect=true,bool exactStand=false)
     {
         var last=new Dictionary<uint,(uint Life,string? Schedule,int? Task)>();
         var sampler=new NativeBrainObserveSampler();var rngs=new Dictionary<uint,ValveRandom>();var prevSched=new Dictionary<uint,string?>();
@@ -118,7 +118,7 @@ public static class ValveReplay
                 {Units=Units(f),ZiplineUsable=f.ZipUsable,Eye=V(f.Position) is{} pe?pe+new System.Numerics.Vector3(0,0,ValveReplayEye.EyeHeight):null,Team=f.Team};
             ValveRandom? rng=null;
             if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.WorkingLane??f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
+            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.WorkingLane??f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){ExactStand=exactStand,LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {

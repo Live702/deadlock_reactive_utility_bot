@@ -3,9 +3,9 @@ using System.Text.Json;
 using Bot.Utility.ValveReplica;
 // valve-replay: frames JSONL (from extract_frames.py) -> replica rows in N5_NATIVE_BRAIN_OBSERVE shape + a score summary.
 // Usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes config/lane-selected.json] [--confusion 25]
-//        [--life-reselect true|false] [--fountain-radius 600]
+//        [--life-reselect true|false] [--fountain-radius 600] [--exact-stand true|false]
 if(args.Length<2){Console.Error.WriteLine("usage: valve-replay <frames.jsonl> <rows.log> [--difficulty Medium] [--lanes lane-selected.json] [--confusion N]");return 2;}
-var level=ValveDifficultyLevel.Medium;bool exactLanes=false;string? lanesPath=null;string? markersLog=null;int confusion=25;bool lifeReselect=true;float fountain=600;
+var level=ValveDifficultyLevel.Medium;bool exactLanes=false;string? lanesPath=null;string? markersLog=null;int confusion=25;bool lifeReselect=true;float fountain=600;bool exactStand=false;
 for(int i=2;i+1<args.Length;i++)
 {
     if(args[i]=="--difficulty")level=Enum.Parse<ValveDifficultyLevel>(args[i+1],true);
@@ -13,6 +13,7 @@ for(int i=2;i+1<args.Length;i++)
     if(args[i]=="--exact-lane-paths")exactLanes=bool.Parse(args[i+1]);   // n7: the EXACT lane_marker_path table (6883 map copy)
     if(args[i]=="--native-lanes")markersLog=args[i+1];   // a diagnostics log with N5_NATIVE_LANE_MARKERS: Valve's map markers, not the recorded centerlines
     if(args[i]=="--confusion")confusion=int.Parse(args[i+1]);
+    if(args[i]=="--exact-stand")exactStand=bool.Parse(args[i+1]);   // n7: n8 05.34 StandPoint / LaneFront relation (ValveStandPoint.ChooseExact)
     if(args[i]=="--life-reselect")lifeReselect=bool.Parse(args[i+1]);
     if(args[i]=="--fountain-radius")fountain=float.Parse(args[i+1],System.Globalization.CultureInfo.InvariantCulture);
 }
@@ -41,7 +42,7 @@ else if(lanesPath is not null)
     host=new ValveReplayHost(lanes){FountainRadius=fountain};
 }
 var frames=File.ReadLines(args[0]).Where(l=>l.Length>0).Select(ValveReplay.ParseFrame);
-var rows=ValveReplay.Run(frames,ValveDifficulty.For(level),host,lifeReselect).ToList();
+var rows=ValveReplay.Run(frames,ValveDifficulty.For(level),host,lifeReselect,exactStand).ToList();
 File.WriteAllLines(args[1],rows.Select(ValveReplay.ToLogLine));
 var s=ValveShadowScore.Score(rows.Select(ValveReplay.ToScoreRow));
 Console.WriteLine($"rows {s.Rows}  excluded(not Valve's choice) {rows.Count(r=>r.Excluded)}  difficulty {level}  hosted {(host is null?"no":"LaneGoal+DefendBase")}");
