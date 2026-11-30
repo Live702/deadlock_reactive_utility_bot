@@ -21,6 +21,8 @@ internal static class ReplicaControlFlag
     // The flags below are each default OFF, need control Enabled, and change one declared behaviour (none mirrors a Valve behaviour; each is a host choice).
     // N5_REPLICA_ARRIVE_RELEASE (n2 08:32:39): arrival sends no Stop, and a same-goal Resume is suppressed inside the declared 250 u (2D).
     internal static readonly bool ArriveRelease=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVE_RELEASE")=="1";
+    // N5_REPLICA_SAME_GOAL_NO_RESEND (n7 10:28, run180): a changed utility goal identity on the destination already travelled to sends no new MoveTo. Host choice.
+    internal static readonly bool SameGoalNoResend=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_SAME_GOAL_NO_RESEND")=="1";
     // N5_REPLICA_ARRIVAL_COMPLETES (n2 08:41:49): the adapter's Arrived completes the replica's Move (and the remaining tasks of a two-task schedule such as
     // PUSH_LANE), so OUR ladder reselects. Without it arrival never ended a PUSH_LANE.
     internal static readonly bool ArrivalCompletes=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVAL_COMPLETES")=="1";
