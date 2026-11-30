@@ -35,7 +35,7 @@ internal static partial class LeashingNativeController
         bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt,utilityOwnsGoalLifecycle:true,currentUtilityGoalIdentity:a.UtilityGoals.Current.HasValue?a.UtilityGoals.Current.Value.Goal.Value:0);
-        if(MetaBot.ReplicaControlFlag.Enabled&&order.Reason==DelegationReason.NativeRefused)MetaBot.ReplicaControl.NoteRefused(a.Handle,a.Life);   // n2 R5
+        if(MetaBot.ReplicaControlFlag.Enabled&&(order.Reason==DelegationReason.NativeRefused||order.Reason==DelegationReason.LegEndedHold))MetaBot.ReplicaControl.NoteRefused(a.Handle,a.Life);   // n2 R5
         string request="NONE";bool? idleAccepted=null;bool cancelledBeforeMove=false;
         if(brain is{IsValid:true})
         {

@@ -3,7 +3,7 @@ namespace MetaBot.Decision.Motor;
 
 public enum DelegationMode : byte { Released, Travel, Hold }
 public enum DelegationAction : byte { None, MoveTo, Stop, IdleSchedule }
-public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride, CompletedGoal, DriftRetry, ForcedGoEndedNativeReselect, NativeRefused, StandReacquire }
+public enum DelegationReason : byte { None, FirstGoal, OwnerChanged, GoalChanged, Resume, Arrived, HoldRequested, HoldPolicyChanged, NextLeg, StallRetry, UrgentIntent, InvalidInput, HoldRefresh, HoldExpired, HoldOverride, CompletedGoal, DriftRetry, ForcedGoEndedNativeReselect, NativeRefused, StandReacquire, LegEndedHold }
 public readonly record struct DelegationNativeReceipt(bool Known,bool ForcedGo,int TaskIndex,PositionEstimate WorldGoal,Vector3 Velocity,bool VelocityKnown,bool FreeMovement=false);
 public readonly record struct DelegationOrder(DelegationAction Action,DelegationReason Reason,DelegationMode Mode,Vector3 Goal,float Tolerance,float HoldSeconds)
 {
@@ -52,6 +52,12 @@ public sealed class GoalDelegationAdapter
     // N5_REPLICA_GOAL_NAV_SNAP (n2 08:17:21): when set, every geometry test (arrival, reacquire, leg, drift, progress) is made against the goal we SEND (the
     // snapped point), while identity, change and completion stay on the caller's raw goal. null = OFF, and then nothing here runs.
     public Func<Vector3,Vector3?>? GoalSnap {get;set;}
+    // N5_REPLICA_LEG_ONCE (default OFF, n2 08:28:40): when FORCED_GO ends before the leg is reached, do NOT re-send the same leg at once. Report the end
+    // once (LegEndedHold), send nothing and leave native's own schedule alone for LegHoldSeconds (declared = profile.RetrySeconds, not a native value);
+    // after that the ordinary retry resumes. null/false = OFF and nothing below runs.
+    public bool LegOnce {get;set;}
+    public long LegHolds {get;private set;}
+    private float legEndedAt=-1;
     public Vector3 LegPreSnap {get;private set;}
     private Vector3 snapIn,snapOut;private bool snapCached;
     private Vector3 SnapGoal(Vector3 point,bool cache)
@@ -168,7 +174,14 @@ public sealed class GoalDelegationAdapter
         bool lost=native.Known&&(!native.ForcedGo||native.WorldGoal.HasValue&&native.WorldGoal.Source==SourceId.OwnNative&&native.WorldGoal.Age==0&&Usable(native.WorldGoal.Value)&&Vector3.Distance(native.WorldGoal.Value,leg)>profile.Tolerance);
         bool drift=distance>bestLegDistance+profile.DriftMargin;
         bool stalled=now-progressAt>=profile.RetrySeconds;
-        bool retry=!changed&&!reachedLeg&&settled&&!taskStarting&&(lost||drift||stalled);
+        bool legHold=false,legHoldStart=false;
+        if(LegOnce&&!changed&&!reachedLeg&&settled&&!taskStarting&&lost)
+        {
+            if(legEndedAt<0){legEndedAt=now;legHoldStart=true;LegHolds++;}
+            legHold=now-legEndedAt<profile.RetrySeconds;
+        }
+        bool retry=!changed&&!reachedLeg&&settled&&!taskStarting&&(lost||drift||stalled)&&!legHold;
+        if(legHold){Mode=DelegationMode.Travel;holdExperiment=idleHoldExperiment;return Order(DelegationAction.None,legHoldStart?DelegationReason.LegEndedHold:DelegationReason.None,now);}
         Mode=DelegationMode.Travel;holdExperiment=idleHoldExperiment;
         if(!changed&&!reachedLeg&&!retry)return Order(DelegationAction.None,DelegationReason.None,now);
         var moveReason=reacquire?DelegationReason.StandReacquire:first?DelegationReason.FirstGoal:ownerChanged?DelegationReason.OwnerChanged:resume?DelegationReason.Resume
@@ -184,7 +197,7 @@ public sealed class GoalDelegationAdapter
         }
         if(retry||reacquire){failedReasserts++;Reassertions++;}
         if(reacquire)StandReacquisitions++;
-        bestLegDistance=progressDistance=Vector3.Distance(self.Value,leg);progressAt=lastMoveAt=now;requestedMove=true;
+        bestLegDistance=progressDistance=Vector3.Distance(self.Value,leg);progressAt=lastMoveAt=now;requestedMove=true;legEndedAt=-1;
         return Order(DelegationAction.MoveTo,moveReason,now);
     }
     private DelegationOrder Order(DelegationAction action,DelegationReason reason,float now)

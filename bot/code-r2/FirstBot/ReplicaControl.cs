@@ -14,6 +14,8 @@ internal static class ReplicaControlFlag
     internal static readonly bool Enabled=Requested&&Refusal is null;
     // DIAGNOSTIC, default OFF (n2 07:43:44): snaps only the goal handed to RequestValveMove with the nav query FirstBot already uses (Nav.GetNearestPoint, 500 u, hull 0).
     // Not accepted as Valve's own snap until n8 shows PUSH_LANE uses the same query; the replica's schedule, goal and enemy are untouched.
+    // n2 08:28:40: default OFF; after a FORCED_GO end the adapter holds its re-send for the declared RetrySeconds and fails the replica Move once.
+    internal static readonly bool LegOnce=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_LEG_ONCE")=="1";
     internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
