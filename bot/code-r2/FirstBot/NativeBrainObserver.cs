@@ -93,7 +93,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             }
             return Bot.Utility.ValveReplica.ValveMemoryResolve.Entries(seen.Select(kv=>(kv.Key,kv.Value)).ToList(),now,Bot.Utility.ValveReplica.ValveBrainData.SeenGracePeriod,ResolveOne);
         }
-        ReplicaControl.StepEnemy(handle,life,now,c.Alive,pawn.EyePosition,team,d,c.Obscured,Perception,ResolveOne,Los(),pawn.Position);
+        ReplicaControl.StepEnemy(handle,life,now,c.Alive,pawn.EyePosition,team,d,c.Obscured,Perception,ResolveOne,h=>Los() is{} f?f(h):null,pawn.Position);   // the probe context is built lazily, only at a re-pick
     }
     // Enemy-team handles the replica may perceive: the public trooper and hero census plus the lane structures.
     private IEnumerable<uint> ReplicaCandidateHandles(int tick,int team)
