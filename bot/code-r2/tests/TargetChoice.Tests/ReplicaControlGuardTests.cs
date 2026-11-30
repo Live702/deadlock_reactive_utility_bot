@@ -104,4 +104,11 @@ public class ReplicaControlGuardTests
   Assert.Contains("ReplicaControl.Sightings(",host);
  }
  [Fact] public void ControlNeedsTheOwnLosProbe(){Assert.Contains("N7_VALVE_PICK_LOS=1",Src("ReplicaControl.cs"));}
+ // n6 audit: the Valve-brain fields that still reach control are named on every order row, never silent.
+ [Fact] public void ValveBrainInputsStillReadAreDeclaredOnTheRow()
+ {
+  var r=Src("ReplicaControl.cs");var raw=File.ReadAllText(Path.Combine(Root(),"FirstBot","ReplicaControl.cs"));
+  Assert.Contains("valveBrainInputsStillRead=ValveBrainInputsStillRead",r);
+  foreach(var f in new[]{"PendingAbility","WorkingLane","LaneObjective","Takeover","BrainDisabled","LastAbilityTime"})Assert.Contains(f,raw);
+ }
 }

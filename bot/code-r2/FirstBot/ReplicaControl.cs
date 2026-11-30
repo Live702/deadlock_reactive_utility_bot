@@ -74,6 +74,9 @@ internal static class ReplicaControl
     }
     // n2 R3/R4 (05:49, 05:53): the replica OWNS its enemy retention. ReplicaEnemyState holds its own last pick, its own seeded deadline
     // and its own dirty events; its memory is built by the host from public entity state and our own LOS probe, never Valve's list.
+    // n6 audit of NativeBrainObserver's hosted-think inputs (read from the code, not run): the Valve-brain fields that STILL reach the replica's
+    // schedule or goal under control. Each is a read of Valve's brain or bot-manager state, listed so none is silent. n2 decides whether any must go.
+    internal const string ValveBrainInputsStillRead="PendingAbility(+0x1890: yield trigger for BotUseAbility);WorkingLane(+0x4990)+LaneObjective(+0x4998): lane for the PUSH_LANE goal, fallback controller AssignedLane;Takeover(SupportAlly gate);BrainDisabled gate(convars+native);LastAbilityTime";
     internal const string EnemyAssumptions="EnemyMemory=public census+own LOS probe;SeenSampledAtRepick;SeenGrace=ValveBrainData.SeenGracePeriod(declared);RepickInterval=0.2s(declared,n8 unconfirmed);Jitter=0;Dirty=EnemyDied(resolve)+OwnDeath+OwnRespawn only;PickRange=brain VData constant";
     static object EnemyRow(State s)
     {
@@ -151,7 +154,7 @@ internal static class ReplicaControl
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=now,cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
-            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
+            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
         return order;
     }
     // n2 R5: the movement executor reported NativeRefused for the goal we handed it; the MOVE fails at the next peek.
