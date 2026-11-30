@@ -46,9 +46,9 @@ public class ReplicaEnemyStateTests
     }
     [Fact] public void AnUnestablishedPickFailsClosedAndLeavesTheStateAlone()
     {
-        var s=new ReplicaEnemyState(1);Step(s,10f,M(7,100));var before=s.Snapshot with{RecentDraws=[]};
+        var s=new ReplicaEnemyState(1);Step(s,10f,M(7,100));var before=s.Snapshot with{RecentDraws=[],LastChange=ReplicaEnemyChange.None};
         var p=s.Step(10.3f,Vector3.Zero,2,()=>null,ValveDifficulty.Medium,_=>M(7,100,alive:false));      // held enemy invalid, perception unavailable: BNE, nothing cleared
-        Assert.False(p.BaselineEstablished);Assert.Equal(before,s.Snapshot with{RecentDraws=[]});
+        Assert.False(p.BaselineEstablished);Assert.Equal(before,s.Snapshot with{RecentDraws=[]});Assert.Equal(ReplicaEnemyChange.None,s.LastChange);
     }
     [Fact] public void ASeedAndInputsGiveTheSameDeadlinesAndDraws()
     {
