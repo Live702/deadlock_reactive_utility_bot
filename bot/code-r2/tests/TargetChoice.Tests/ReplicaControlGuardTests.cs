@@ -111,6 +111,14 @@ public class ReplicaControlGuardTests
   Assert.Contains("executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)",r);
   Assert.Contains("LeashingNativeController.ExecutorOf(handle)?.ToString()",r);Assert.DoesNotContain("Leashing",o);
  }
+ // n2 06:35: LastAbilityTime has no consumer in the replica, so it can neither trigger a yield nor shape a MOVE. Only its carrier, its range check and the row dictionary name it.
+ [Fact] public void LastAbilityTimeHasNoReaderInTheReplicaOrTheControl()
+ {
+  var dir=Path.Combine(Root(),"src","Utility","ValveReplica");
+  var users=Directory.GetFiles(dir,"*.cs").Where(f=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(f),@"//[^\n]*","").Contains("LastAbilityTime")).Select(Path.GetFileName).OrderBy(x=>x).ToArray();
+  Assert.Equal(new[]{"ValveNativeFields.cs","ValveNativePlausibility.cs"},users);
+  Assert.Single(Regex.Matches(Src("ReplicaControl.cs"),"LastAbilityTime"));   // only the declaration string on the order row
+ }
  [Fact] public void UnderControlTheLaneIsTheControllersAssignedLaneOnly()
  {
   var o=Src("NativeBrainObserver.cs");var r=Src("ReplicaControl.cs");
