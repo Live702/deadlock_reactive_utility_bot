@@ -82,7 +82,7 @@ internal static class ReplicaControl
     {
         if(s.EnemyState is not{} e)return new{steps=s.EnemySteps};
         var n=e.Snapshot;
-        return new{steps=s.EnemySteps,repicks=s.EnemyRepicks,held=n.Enemy,deadline=n.Deadline,dirty=n.Dirty,seed=n.Seed,interval=n.Interval,jitter=n.Jitter,draws=n.DrawCount,recentDraws=n.RecentDraws.TakeLast(4).Select(d=>new[]{d.Now,d.Value}),assumptions=EnemyAssumptions};
+        return new{steps=s.EnemySteps,repicks=s.EnemyRepicks,held=n.Enemy,deadline=n.Deadline,dirty=n.Dirty,seed=n.Seed,interval=n.Interval,jitter=n.Jitter,draws=n.DrawCount,lastChange=n.LastChange.ToString(),timeEnemyChanged=n.TimeEnemyChanged,recentDraws=n.RecentDraws.TakeLast(4).Select(d=>new[]{d.Now,d.Value}),assumptions=EnemyAssumptions};
     }
     // Called every think frame the actor is observed (cheap between deadlines: resolveHeld + Keep only; `perception` runs only at a re-pick).
     internal static void StepEnemy(uint handle,uint life,float now,bool alive,Vector3 eye,int team,ValveDifficulty difficulty,bool? obscured,
