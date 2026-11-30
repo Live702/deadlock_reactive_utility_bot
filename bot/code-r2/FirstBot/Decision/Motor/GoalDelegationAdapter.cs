@@ -56,6 +56,8 @@ public sealed class GoalDelegationAdapter
     // SAME goal is suppressed while the pawn is within ArriveReleaseRadius (2D) of it. R=250 is DECLARED (n2's proposal, matching n8's at-stand radius), not native.
     // A changed goal, urgent, owner or epoch change, threat override or a pawn farther than R still moves at once.
     public bool ArriveRelease {get;set;}
+    // n7 10:28 (run180): a new utility goal IDENTITY on the destination already being travelled to is not a goal change; with this on it re-sends nothing. Host choice, default OFF.
+    public bool SameGoalNoResend {get;set;}
     public const float ArriveReleaseRadius=250f;
     public long ArriveReleases {get;private set;}
     public long ResumeSuppressed {get;private set;}
@@ -151,7 +153,9 @@ public sealed class GoalDelegationAdapter
         }
         bool resume=Mode==DelegationMode.Hold;
         bool epochGoalChanged=epochChanged&&Vector3.Distance(requestedUtilityGoal,destination.Value)>profile.Tolerance;
-        bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||utilityGoalChanged||resume||Mode!=DelegationMode.Travel
+        bool identityOnly=SameGoalNoResend&&utilityGoalChanged&&!first&&!ownerChanged&&!epochGoalChanged&&!urgentChanged&&!resume&&Mode==DelegationMode.Travel
+            &&Vector3.Distance(requestedUtilityGoal,destination.Value)<profile.GoalChange;
+        bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||utilityGoalChanged&&!identityOnly||resume||Mode!=DelegationMode.Travel
             ||Vector3.Distance(requestedUtilityGoal,destination.Value)>=profile.GoalChange;
         if(ArriveRelease&&resume&&!first&&!ownerChanged&&!epochGoalChanged&&!urgentChanged&&!utilityGoalChanged&&!threatOverride&&!reacquire
             &&Vector3.Distance(requestedUtilityGoal,destination.Value)<profile.GoalChange
