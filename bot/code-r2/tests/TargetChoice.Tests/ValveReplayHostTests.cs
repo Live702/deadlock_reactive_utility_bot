@@ -119,6 +119,33 @@ public class ValveGroundDropTests
         var none=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>null);
         Assert.True(none.RaisedKept);Assert.Null(none.Fraction);Assert.Null(none.EndZ);Assert.Null(none.StartInSolid);
     }
+    // Candidate A (n1 178, 179 finding): the drop's trace must be able to ignore the structure the front was built from (every start-in-solid started at a guardian z + 136).
+    static readonly System.Collections.Generic.List<ValveReplayStructure> Towers=new(){
+        new(2,"patron",true,new(0,-9500,0)),new(3,"patron",true,new(0,9500,0)),
+        new(2,"guardian",true,new(0,-3000,0)),new(3,"guardian",true,new(0,3000,0))};
+    static readonly System.Collections.Generic.Dictionary<int,Vector3[]> Lane1=new(){[1]=Enumerable.Range(-10,21).Select(k=>new Vector3(0,k*1000,0)).ToArray()};
+    [Fact] public void IgnoringDrop_GetsTheStructureTheFrontWasBuiltFrom()
+    {
+        var seen=new System.Collections.Generic.List<Vector3?>();
+        var f=new ValveReplayHost(Lane1).Front(Towers,2,1,0,null,null,(p,s)=>{seen.Add(s);return p;});
+        Assert.Equal(new Vector3?(new(0,-3000,0)),seen.Single());Assert.Equal(-3000,f!.Value.Y,1);
+    }
+    [Fact] public void IgnoringDrop_NoStandingTowerMeansNoStructureToIgnore()
+    {
+        var seen=new System.Collections.Generic.List<Vector3?>();
+        var none=Towers.Where(x=>x.Role!="guardian"||x.Team!=2).ToList();
+        new ValveReplayHost(Lane1).Front(none,2,1,0,null,null,(p,s)=>{seen.Add(s);return p;});
+        Assert.Null(seen.Single());
+    }
+    [Fact] public void IgnoringDrop_AbsentKeepsTheOldDropPath()
+        =>Assert.Equal(new Vector3(0,-3000,77),new ValveReplayHost(Lane1).Front(Towers,2,1,0,null,p=>new(p.X,p.Y,77)));
+    [Fact] public void IgnoringDrop_FlagIsDefaultOffAndWiredToTheHostTrace()
+    {
+        string R(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+        Assert.Contains("FrontDropIgnoreStructure=NativeFrontDrop&&Environment.GetEnvironmentVariable(\"N5_VALVE_REPLICA_FRONT_DROP_IGNORE_STRUCTURE\")==\"1\"",R("ValveReplicaFlag.cs"));
+        Assert.Contains("FrontDropAt=MetaBot.ValveReplicaFlag.FrontDropIgnoreStructure?NativeFrontDrop.DropIgnoring:null",R("NativeBrainObserver.cs"));
+    }
+    static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
 }
 
 public class ValveFrontDropWiringTests

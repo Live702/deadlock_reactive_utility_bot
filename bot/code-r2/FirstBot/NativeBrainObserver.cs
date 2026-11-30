@@ -858,7 +858,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                 {PendingAbility=native.PendingAbilitySet,   // +0x1890 PROVISIONAL class A (row t), n6 30f2f3d
                  LaneObjective=!ctlLane&&native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
                  SpotWorld=SpotWorld(pawn,tick,mode,native),Reachable=p=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance)==true,
-                 FrontDrop=ValveReplicaFlag.NativeFrontDrop?NativeFrontDrop.Drop:null};   // objective and working lane = class A (pre-pass): current; rule 12 = n6 ValveZipFromBase (one implementation)
+                 FrontDrop=ValveReplicaFlag.NativeFrontDrop?NativeFrontDrop.Drop:null,FrontDropAt=MetaBot.ValveReplicaFlag.FrontDropIgnoreStructure?NativeFrontDrop.DropIgnoring:null};   // objective and working lane = class A (pre-pass): current; rule 12 = n6 ValveZipFromBase (one implementation)
             readOrderLists=lp is null?"noPrevFrame:t":"t-1";
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;

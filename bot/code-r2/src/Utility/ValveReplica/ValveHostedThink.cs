@@ -22,6 +22,7 @@ public readonly record struct ValveHostInputs(int? Team,int? Lane,Vector3? Pawn,
     public Func<Vector3,bool>? Reachable{get;init;}
     // N5_VALVE_REPLICA_NATIVE_FRONT_DROP: the host's ground drop for the lane front (ValveGroundDrop); null = the offline nearest-node-z substitute.
     public Func<Vector3,Vector3>? FrontDrop{get;init;}
+    public Func<Vector3,Vector3?,Vector3>? FrontDropAt{get;init;}
 }
 public static class ValveHostedThink
 {
@@ -30,7 +31,7 @@ public static class ValveHostedThink
         hosted=null;
         if(host is not null&&rng is not null)
         {
-            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints,x.CapturedStand,x.SpotWorld,x.Reachable,x.FrontDrop);
+            hosted=host.Host(x.Team,x.Lane,x.Pawn,x.GameTime,x.Structures,x.Heroes,d,rng,x.Self,x.Troopers,x.BasePoints,x.CapturedStand,x.SpotWorld,x.Reachable,x.FrontDrop,x.FrontDropAt);
             if(hosted.Value.OwnFront is{} of)o=o with{OwnFront=of};   // the attack leash gets the hosted front too
         }
         var hv=hosted;var obs=o;var xin=x;
