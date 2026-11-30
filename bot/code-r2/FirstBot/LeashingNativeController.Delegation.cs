@@ -49,7 +49,7 @@ internal static partial class LeashingNativeController
                 {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
                 var snap=Bot.Utility.ValveReplica.ReplicaGoalSnap.Resolve(order.Goal,MetaBot.ReplicaControlFlag.GoalNavSnap,g=>Nav.GetNearestPoint(g,maxDistance:500,hull:0));
                 var moveGoal=snap.Sent;
-                if(snap.Queried)a.SnapProbe=new NavSnapProbe(GlobalVars.CurTime,order.Goal,snap.Snapped,order.Reason.ToString());
+                if(snap.Queried)a.SnapProbe=new NavSnapProbe(GlobalVars.CurTime,MetaBot.ReplicaControlFlag.GoalNavSnap?a.Delegation.LegPreSnap:order.Goal,snap.Snapped,order.Reason.ToString());
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,moveGoal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)

@@ -49,6 +49,19 @@ public sealed class GoalDelegationAdapter
     public bool IsCompleted(Vector3 goal)=>completed&&Usable(goal)&&Vector3.Distance(goal,completedGoal)<=profile.Tolerance;
     public bool MayRetainIncumbent(PositionEstimate goal)=>initialized&&Mode==DelegationMode.Travel&&goal.HasValue&&Usable(goal.Value)&&!IsCompleted(goal.Value)&&Vector3.Distance(goal.Value,requestedUtilityGoal)<=profile.Tolerance;
     private bool initialized,requestedMove,holdExperiment,holdBlocked,holdExpired;
+    // N5_REPLICA_GOAL_NAV_SNAP (n2 08:17:21): when set, every geometry test (arrival, reacquire, leg, drift, progress) is made against the goal we SEND (the
+    // snapped point), while identity, change and completion stay on the caller's raw goal. null = OFF, and then nothing here runs.
+    public Func<Vector3,Vector3?>? GoalSnap {get;set;}
+    public Vector3 LegPreSnap {get;private set;}
+    private Vector3 snapIn,snapOut;private bool snapCached;
+    private Vector3 SnapGoal(Vector3 point,bool cache)
+    {
+        if(GoalSnap is null||!Usable(point))return point;
+        if(cache&&snapCached&&Vector3.DistanceSquared(point,snapIn)<1)return snapOut;
+        var q=GoalSnap(point);var result=q is{} v&&Usable(v)?v:point;
+        if(cache){snapIn=point;snapOut=result;snapCached=true;}
+        return result;
+    }
     public DelegationMode Mode {get;private set;}
     public GoalDelegationAdapter(GoalDelegationProfile? profile=null)
     {this.profile=profile??GoalDelegationProfile.Default;if(!this.profile.Valid)throw new ArgumentOutOfRangeException(nameof(profile));}
@@ -64,6 +77,7 @@ public sealed class GoalDelegationAdapter
             bool stop=requestedMove;initialized=false;requestedMove=false;completed=false;refused=false;Mode=DelegationMode.Released;
             return new(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,Mode,default,profile.Tolerance,0);
         }
+        var geo=destination.HasValue&&Usable(destination.Value)?SnapGoal(destination.Value,true):destination.Value;
         bool ownerChanged=initialized&&(life!=currentLife||brain!=currentBrain||now<lastTime||tick<lastTick);
         if(initialized&&!ownerChanged&&tick==lastTick)return Order(DelegationAction.None,DelegationReason.None,now);
         bool first=!initialized;
@@ -82,7 +96,7 @@ public sealed class GoalDelegationAdapter
         // forced-go task0, refusal suppression and adoption cadence remain protected.
         bool reacquire=!utilityOwnsGoalLifecycle&&!first&&!ownerChanged&&!requestedMove&&moveRequested&&!idleHoldExperiment
             &&native.Known&&native.FreeMovement&&!native.ForcedGo
-            &&Vector3.Distance(self.Value,destination.Value)>profile.StandReacquireDistance
+            &&Vector3.Distance(self.Value,geo)>profile.StandReacquireDistance
             &&now-lastMoveAt>=profile.ReassertIntervalSeconds;
         if(reacquire)completed=false;
         // A completed utility goal is an edge-triggered navigation request, not an
@@ -99,7 +113,7 @@ public sealed class GoalDelegationAdapter
         // explicit danger revisions bypass it, so a new danger response cannot inherit a hold.
         float arrival=Mode==DelegationMode.Hold&&!urgentChanged&&!threatOverride
             ?profile.Arrival+(profile.Arrival-profile.Tolerance):profile.Arrival;
-        bool arrived=moveRequested&&Vector3.Distance(self.Value,destination.Value)<=arrival;
+        bool arrived=moveRequested&&Vector3.Distance(self.Value,geo)<=arrival;
         bool holding=!moveRequested||arrived;
         if(holding)
         {
@@ -162,10 +176,11 @@ public sealed class GoalDelegationAdapter
         if(changed||reachedLeg||retry&&stalled&&!lost&&!drift&&distance>profile.LegLength)
         {
             requestedUtilityGoal=destination.Value;
-            var delta=destination.Value-self.Value;float length=delta.Length();
+            var delta=geo-self.Value;float length=delta.Length();
             if(!float.IsFinite(length))
             {initialized=false;bool stop=requestedMove;requestedMove=false;Mode=DelegationMode.Released;return Order(stop?DelegationAction.Stop:DelegationAction.None,DelegationReason.InvalidInput,now);}
-            leg=length>profile.LegLength?self.Value+delta/length*profile.LegLength:destination.Value;
+            leg=length>profile.LegLength?self.Value+delta/length*profile.LegLength:geo;
+            LegPreSnap=leg;if(length>profile.LegLength)leg=SnapGoal(leg,false);
         }
         if(retry||reacquire){failedReasserts++;Reassertions++;}
         if(reacquire)StandReacquisitions++;
