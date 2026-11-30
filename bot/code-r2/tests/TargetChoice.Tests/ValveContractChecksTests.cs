@@ -63,6 +63,19 @@ public class ObserverContractInputsTests
   Assert.NotEmpty(froms);Assert.Empty(froms.Where(f=>!names.Contains(f)).Distinct());
   Assert.Contains("orbTarget",names);
  }
+ [Fact] public void AChangedBrainWordIsSubstituteForItsReaders_n2_0539()
+ {
+  // +0x1890 and +0x1898 changed t-1 -> t (or t-1 unknown) are BNE; unchanged keeps native-read. The flag comes from the every-frame BrainWordsFrame.
+  var block=InputsBlock();var o=Obs;
+  Assert.Contains("_bwChanged[handle]=(",o);
+  Assert.Contains("bwc.P?new(\"pendingAbility\",native.PendingAbility,S",block);
+  Assert.Contains("bwc.R?new(\"reevaluate\",native.Reevaluate,S",block);
+  Assert.Contains("new(\"pendingAbility\",native.PendingAbility,N",block);
+  Assert.Contains("new(\"reevaluate\",native.Reevaluate,N",block);
+  // an unknown t-1 (no entry, new life) counts as changed, never as unchanged
+  Assert.Contains("!had||prev.Life!=life||prev.P!=p",o);
+  Assert.Contains("_bwChanged.TryGetValue(handle,out var bw0)?bw0:(true,true,true)",o);
+ }
  [Fact] public void TheWriterThrowsOnAnUnrecordedFromSoTheGuardMatters()
  {
   var bad=new ValveRowContractInput{Mode=ValveInputMode.Exact,Inputs=[new("safeSpotTests","Interpreted",ValveProvenance.Derived,["orbTarget"])]};

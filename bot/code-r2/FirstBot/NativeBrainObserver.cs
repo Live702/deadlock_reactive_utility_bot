@@ -402,6 +402,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         var N=Bot.Utility.ValveReplica.ValveProvenance.NativeRead;var D=Bot.Utility.ValveReplica.ValveProvenance.Derived;var S=Bot.Utility.ValveReplica.ValveProvenance.Substitute;var C=Bot.Utility.ValveReplica.ValveProvenance.CapturedRow;
         bool exact=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact;
+        (bool P,bool L,bool R) bwc=_bwChanged.TryGetValue(handle,out var bw0)?bw0:(true,true,true);   // brain words changed t-1 -> t (unknown t-1 counts as changed)
         var home=exact&&exactHome is not null?(exactHome,N,null as string):(HomeFor0(pawn.TeamNum),S,exact?"GameRules home read failed: "+string.Join(";",exactErrors):"FAIR mode: spawn centroid");
         var bse=exact&&exactBase is not null?(exactBase,N,null as string):(OwnPatron(pawn.TeamNum),S,exact?"GameRules base read failed: "+string.Join(";",exactErrors):"FAIR mode: own Patron");
         var mods=pawn.ModifierProp;
@@ -416,11 +417,12 @@ public sealed class NativeBrainObserver : N5PluginBase
             // n2 20:23: a respawn-frame row (dead at t-1, alive at t) is BASELINE-NOT-ESTABLISHED until the respawn order is decoded.
             respawnFrame?new("respawnFrame",true,S,null,"respawn frame: life-state read order not decoded (n2 20:23) -> BNE"):new("respawnFrame",false,N,null,"not a respawn frame"),
             native.PendingAbility is not null&&native.Skipped is null
-                ?new("pendingAbility",native.PendingAbility,N,null,"brain +0x1890")
+                ?(bwc.P?new("pendingAbility",native.PendingAbility,S,null,"brain +0x1890 changed t-1 -> t (or t-1 unknown): BNE (n2 05:39, n8 P2 same-think write)")
+                    :new("pendingAbility",native.PendingAbility,N,null,"brain +0x1890; unchanged from t-1"))
                 :new("pendingAbility",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             new("home",A(home.Item1),home.Item2,null,home.Item3),new("base",A(bse.Item1),bse.Item2,null,bse.Item3),
             new("homeDistance2D",Bot.Utility.ValveReplica.ValveHomeSubstitute.DistanceToHome2D(pawn.Position,home.Item1),D,["home","position"]),
-            native.Skipped is null&&native.Reevaluate is not null?new("reevaluate",native.Reevaluate,N,null,"brain +0x1898 (rule 05)"):new("reevaluate",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
+            native.Skipped is null&&native.Reevaluate is not null?(bwc.R?new("reevaluate",native.Reevaluate,S,null,"brain +0x1898 changed t-1 -> t (or t-1 unknown): BNE (n2 05:39)"):new("reevaluate",native.Reevaluate,N,null,"brain +0x1898 (rule 05); unchanged from t-1")):new("reevaluate",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             native.Skipped is null&&native.WorkingLane is not null?new("workingLane",native.WorkingLane,N,null,"m_pBot +0x4990"):new("workingLane",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             native.Skipped is null&&native.AssignedLane is not null?new("assignedLane",native.AssignedLane,N,null,"m_pBot +0x4994"):new("assignedLane",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             native.Skipped is null&&native.RecentDamage is not null?new("recentDamage",native.RecentDamage,N,null,"m_pBot +0x4a98"):new("recentDamage",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
@@ -552,12 +554,16 @@ public sealed class NativeBrainObserver : N5PluginBase
     // n2 19:13 (P2 / P3 test): the brain words are read EVERY frame; a "brain-words" row is written whenever any of the three
     // changes from the previous frame, carrying both frames' raw values, so the per-frame series is reconstructable exactly.
     private readonly Dictionary<uint,(int Tick,uint Life,int? P,float? L,int? R)> _brainWords=new();
+    private readonly Dictionary<uint,(bool P,bool L,bool R)> _bwChanged=new();   // this frame: word differs from t-1 (or t-1 unknown) -> BNE for its readers
     private readonly List<string> _bwErrors=new();   // reused every frame; a row copies it (same JSON)
     private void BrainWordsFrame(uint handle,uint life,int tick,CCitadelPlayerPawn pawn)
     {
         var errors=_bwErrors;errors.Clear();var (p,l,r)=NativeFieldReader.BrainWords(pawn,errors);
         bool had=_brainWords.TryGetValue(handle,out var prev);
         _brainWords[handle]=(tick,life,p,l,r);
+        // n2 05:39 (n8 P2): a P2 task write can land in the same think as Select, so a word that changed t-1 -> t cannot be trusted as
+        // what Select saw: any decision that reads it is BNE. Only a same-life, adjacent-frame t-1 can show "unchanged".
+        _bwChanged[handle]=(!had||prev.Life!=life||prev.P!=p,!had||prev.Life!=life||prev.L!=l,!had||prev.Life!=life||prev.R!=r);
         if(had&&prev.Life==life&&prev.P==p&&prev.L==l&&prev.R==r&&errors.Count==0)return;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="brain-words",actor=handle,life,tick,time=GlobalVars.CurTime,
             pendingAbility=p,pendingAbilityRaw=p is{} pv?$"0x{pv:x4}":null,lastAbilityTime=l,reevaluate=r,
