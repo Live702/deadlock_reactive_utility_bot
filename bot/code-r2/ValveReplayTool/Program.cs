@@ -14,6 +14,7 @@ for(int i=2;i+1<args.Length;i++)
     if(args[i]=="--native-lanes")markersLog=args[i+1];   // a diagnostics log with N5_NATIVE_LANE_MARKERS: Valve's map markers, not the recorded centerlines
     if(args[i]=="--confusion")confusion=int.Parse(args[i+1]);
     if(args[i]=="--exact-stand")exactStand=bool.Parse(args[i+1]);   // n7: n8 05.34 StandPoint / LaneFront relation (ValveStandPoint.ChooseExact)
+    if(args[i]=="--live-offset")Bot.Utility.ValveReplica.ValveReplay.LiveTimeOffset=float.Parse(args[i+1],System.Globalization.CultureInfo.InvariantCulture);
     if(args[i]=="--life-reselect")lifeReselect=bool.Parse(args[i+1]);
     if(args[i]=="--fountain-radius")fountain=float.Parse(args[i+1],System.Globalization.CultureInfo.InvariantCulture);
 }

@@ -69,7 +69,7 @@ public sealed record ValveReplayRow
     public bool Excluded{get;init;} public string? ExcludedReason{get;init;}
     // The previous native schedule of this actor was not Valve's choice (FORCED_GO): the re-selection follows OUR forcing.
     public bool AfterNotValveChoice{get;init;}
-    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;} public bool? HostedFlagF{get;init;} public bool? HostedDefendLane{get;init;} public float[]? HostedLaneFrontP{get;init;} public float[]? ReplicaGoalPreSnap{get;init;} public float[]? HostedEnemyFront{get;init;} public int? HostedLane{get;init;} public float[]? HostedPosition{get;init;}
+    public bool? HostedLaneGoal{get;init;} public string? HostedLaneVerdict{get;init;} public bool? HostedDefendBase{get;init;} public string? HostNote{get;init;} public float? HostedStandDistance2D{get;init;} public float[]? HostedOwnFront{get;init;} public bool? HostedFlagF{get;init;} public bool? HostedDefendLane{get;init;} public float[]? HostedLaneFrontP{get;init;} public float[]? ReplicaGoalPreSnap{get;init;} public float[]? HostedEnemyFront{get;init;} public int? HostedLane{get;init;} public float[]? HostedPosition{get;init;} public float[]? HostedFrontS{get;init;} public float[]? HostedFrontO{get;init;} public bool? HostedFrontBlend{get;init;} public float? HostedFrontR{get;init;}
     public bool Replay{get;init;}=true; public bool ObserveOnly{get;init;}=true; public int Commands{get;init;}
     public string? Source{get;init;}
 }
@@ -77,6 +77,7 @@ public sealed record ValveReplayRow
 // class A to row t; frames built from single rows mix them. The live shadow already applies the split (readOrder field).
 public static class ValveReplay
 {
+    public static float LiveTimeOffset=0;   // experiment: seconds added to the frame time before it reaches the front blend weight r (n7 06:2x)
     // Native schedules that are not Valve's own choice in our logs: FORCED_GO is OUR forcing (leash / run plans), so the
     // replica is never scored against it (n9 / n2: score only Valve-chosen schedules).
     public static readonly IReadOnlySet<string> NotValveChoice=new HashSet<string>{"SCHED_FORCED_GO"};
@@ -118,7 +119,7 @@ public static class ValveReplay
                 {Units=Units(f),ZiplineUsable=f.ZipUsable,Eye=V(f.Position) is{} pe?pe+new System.Numerics.Vector3(0,0,ValveReplayEye.EyeHeight):null,Team=f.Team};
             ValveRandom? rng=null;
             if(host is not null&&!rngs.TryGetValue(f.Actor,out rng))rngs[f.Actor]=rng=new ValveRandom(unchecked((int)f.Actor));
-            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.WorkingLane??f.BrainLane??f.Lane,V(f.Position),(float)f.Time,Structures(f),Heroes(f),f.Actor,Troopers(f)){ExactStand=exactStand,LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
+            var sh=ValveHostedThink.Think(d,o,host,rng,new(f.Team,f.WorkingLane??f.BrainLane??f.Lane,V(f.Position),(float)f.Time+LiveTimeOffset,Structures(f),Heroes(f),f.Actor,Troopers(f)){ExactStand=exactStand,LaneObjective=f.LaneObjective,PendingAbility=f.PendingAbility},out var hosted);   // brain lane first (n7)
             string strict=ValveSchedules.NativeName(sh.Strict.Schedule),assumed=ValveSchedules.NativeName(sh.Assumed.Schedule);
             yield return new ValveReplayRow
             {
@@ -130,6 +131,7 @@ public static class ValveReplay
                 ReplicaEnemy=sh.ReplicaEnemy,ReplicaEnemyReason=sh.ReplicaEnemyReason,
                 ReplicaRetreat=sh.Retreat.Retreat,ReplicaRetreatReason=sh.Retreat.Reason,
                 Excluded=excluded,ExcludedReason=excluded?"NotValveChoice:"+f.Schedule:null,AfterNotValveChoice=afterForced,Source=f.Source,
+                HostedFrontS=hosted is not null&&ValveReplayHost.DiagOwnForRow is{S:{} ds}?[ds.X,ds.Y,ds.Z]:null,HostedFrontO=hosted is not null&&ValveReplayHost.DiagOwnForRow is{} dO?[dO.O.X,dO.O.Y,dO.O.Z]:null,HostedFrontBlend=hosted is not null?ValveReplayHost.DiagOwnForRow?.Blend:null,HostedFrontR=hosted is not null?ValveReplayHost.DiagOwnForRow?.R:null,
                 HostedLaneGoal=hosted?.LaneGoal,HostedLaneVerdict=hosted?.Verdict?.ToString(),HostedDefendBase=hosted?.DefendBase,HostNote=hosted?.Note,HostedStandDistance2D=hosted?.StandDistance2D,HostedFlagF=hosted?.FlagF,HostedDefendLane=hosted?.DefendLane,HostedLaneFrontP=hosted?.LaneFrontP is{} lfp?[lfp.X,lfp.Y,lfp.Z]:null,ReplicaGoalPreSnap=reselect&&hosted?.GoalPreSnap is{} gps?[gps.X,gps.Y,gps.Z]:null,HostedEnemyFront=hosted?.EnemyFront is{} ef?[ef.X,ef.Y,ef.Z]:null,HostedLane=hosted?.Lane,HostedPosition=f.Position,HostedOwnFront=hosted?.OwnFront is{} hf?[hf.X,hf.Y,hf.Z]:null,
             };
         }
