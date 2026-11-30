@@ -24,6 +24,8 @@ internal static class ReplicaControl
         public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
         public int Selections,Yields,Holds,Moves;
+        public int FramesControlled,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
+        public string? LastNativeSchedule;
     }
     static readonly Dictionary<uint,State> Actors=new();
     static State Of(uint handle,uint life)
@@ -38,6 +40,19 @@ internal static class ReplicaControl
         if(!ReplicaControlFlag.Enabled||!Actors.TryGetValue(handle,out var s)||s.Life!=life||s.Order is not{} o)return false;
         order=o;return true;
     }
+    // n2 condition C3, measured per actor every frame: frames the replica controlled versus yielded, how often Valve's own schedule
+    // changed while we held an order (an ownership signal, not yet proven to be a loss), and how often m_hEnemy equals the replica pick.
+    internal static void Tally(uint handle,uint life,string? nativeSchedule,uint? nativeEnemy)
+    {
+        var s=Of(handle,life);
+        if(s.Order is not{} o){s.FramesNoOrder++;return;}
+        if(o.Action==ValveControlAction.Yield)s.FramesYielded++;else s.FramesControlled++;
+        if(nativeSchedule!=s.LastNativeSchedule){if(s.LastNativeSchedule is not null)s.NativeScheduleChanges++;s.LastNativeSchedule=nativeSchedule;}
+        if(o.Enemy is{} want&&want!=0){s.FramesEnemyCompared++;if(nativeEnemy==want)s.FramesEnemyAgrees++;}
+    }
+    // The per-actor totals as of each order row (frames after the last selection are not yet counted in the last row).
+    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
+        enemyCompared=s.FramesEnemyCompared,enemyAgrees=s.FramesEnemyAgrees};
     // One cheap test per frame: does the replica's scheduler end its schedule now? Called before the observer's emit gate.
     internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? reevaluate,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
     {
@@ -76,7 +91,7 @@ internal static class ReplicaControl
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=now,cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyReason=shadow.ReplicaEnemyReason,
-            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,nativeSchedule});
+            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
         return order;
     }
     // The command the delegation executor receives. MOVE hands it the replica's goal point; HOLD and YIELD ask for no travel, so the
