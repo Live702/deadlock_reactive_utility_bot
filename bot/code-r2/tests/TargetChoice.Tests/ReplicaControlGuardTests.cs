@@ -89,4 +89,19 @@ public class ReplicaControlGuardTests
   Assert.Contains("if(chosen is not{IsValid:true,IsAlive:true})chosen=null;",n);
   Assert.True(n.IndexOf("if(chosen is not{IsValid:true,IsAlive:true})chosen=null;",StringComparison.Ordinal)<n.IndexOf("a.NativeChosen=chosen is null?0:replicaOrder.Enemy!.Value",StringComparison.Ordinal));
  }
+ // n2 R3/R4: the enemy is the replica's own retention, stepped every frame, never Valve's m_hEnemy or enemy memory.
+ [Fact] public void TheEnemyIsTheReplicasOwnAndSteppedEveryFrame()
+ {
+  var r=Src("ReplicaControl.cs");var o=Src("NativeBrainObserver.cs");
+  Assert.Contains("order=o with{Enemy=s.EnemyNow};",r);
+  Assert.Contains("new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);",r);
+  Assert.DoesNotContain("shadow.ReplicaEnemy)",r.Replace("shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,",""));
+  Assert.Contains("if(ReplicaControlFlag.Enabled&&cNow is{} cenemy)ReplicaEnemyStep(",o);
+  Assert.True(o.IndexOf("ReplicaEnemyStep(handle",StringComparison.Ordinal)<o.IndexOf("ReplicaControl.Tally(",StringComparison.Ordinal));
+  int a=o.IndexOf("private void ReplicaEnemyStep(",StringComparison.Ordinal),b=o.IndexOf("private static Func<uint,bool?>? PickLosFor(",StringComparison.Ordinal);
+  var host=o.Substring(a,b-a);
+  foreach(var banned in new[]{"EnemyMemory","native.CurrentEnemy","RepickDeadline","EnemyChoiceDirty","ResolveMemory","memEntries","native.SeenGrace"})Assert.DoesNotContain(banned,host);
+  Assert.Contains("ReplicaControl.Sightings(",host);
+ }
+ [Fact] public void ControlNeedsTheOwnLosProbe(){Assert.Contains("N7_VALVE_PICK_LOS=1",Src("ReplicaControl.cs"));}
 }

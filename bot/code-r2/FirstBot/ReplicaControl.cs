@@ -10,7 +10,7 @@ internal static class ReplicaControlFlag
     // It reads values Valve's brain wrote (EXACT_INPUTS, CAPTURED_STAND) that a controlling replica no longer has, and it needs the
     // shadow's input gathering. Fail closed: refuse, and say why once.
     internal static readonly string? Refusal=!Requested?null:!ValveReplicaFlag.Enabled?"needs N5_VALVE_REPLICA=1"
-        :ValveReplicaFlag.ExactInputs?"refuses N5_VALVE_REPLICA_EXACT_INPUTS=1":ValveReplicaFlag.CapturedStand?"refuses N5_VALVE_REPLICA_CAPTURED_STAND=1":null;
+        :ValveReplicaFlag.ExactInputs?"refuses N5_VALVE_REPLICA_EXACT_INPUTS=1":ValveReplicaFlag.CapturedStand?"refuses N5_VALVE_REPLICA_CAPTURED_STAND=1":!NativePickLos.Enabled?"needs N7_VALVE_PICK_LOS=1 (the replica ranks enemies through its own LOS probe)":null;
     internal static readonly bool Enabled=Requested&&Refusal is null;
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
@@ -37,6 +37,7 @@ internal static class ReplicaControl
         public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
         public int Selections,Yields,Holds,Moves,MoveFailures,MoveTimeouts,Refusals;
+        public ReplicaEnemyState? EnemyState;public uint? EnemyNow;public bool? WasAlive;public readonly Dictionary<uint,float> Seen=new();public int EnemySteps,EnemyRepicks;
         public bool Refused;public Vector3 OrderPos;public int FramesHold,FramesHoldMoved;public float HoldMaxDisplacement;
         public int FramesControlled,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
         public string? LastNativeSchedule;public int PeekDisagreements;public bool NotDelegationNoted;
@@ -52,7 +53,7 @@ internal static class ReplicaControl
     {
         order=default;
         if(!ReplicaControlFlag.Enabled||!Actors.TryGetValue(handle,out var s)||s.Life!=life||s.Order is not{} o)return false;
-        order=o;return true;
+        order=o with{Enemy=s.EnemyNow};return true;
     }
     // n2 condition C3, measured per actor every frame: frames the replica controlled versus yielded, how often Valve's own schedule
     // changed while we held an order (an ownership signal, not yet proven to be a loss), and how often m_hEnemy equals the replica pick.
@@ -69,7 +70,38 @@ internal static class ReplicaControl
         }
         else s.FramesControlled++;
         if(nativeSchedule!=s.LastNativeSchedule){if(s.LastNativeSchedule is not null)s.NativeScheduleChanges++;s.LastNativeSchedule=nativeSchedule;}
-        if(o.Enemy is{} want&&want!=0){s.FramesEnemyCompared++;if(nativeEnemy==want)s.FramesEnemyAgrees++;}
+        if(s.EnemyNow is{} want&&want!=0){s.FramesEnemyCompared++;if(nativeEnemy==want)s.FramesEnemyAgrees++;}
+    }
+    // n2 R3/R4 (05:49, 05:53): the replica OWNS its enemy retention. ReplicaEnemyState holds its own last pick, its own seeded deadline
+    // and its own dirty events; its memory is built by the host from public entity state and our own LOS probe, never Valve's list.
+    internal const string EnemyAssumptions="EnemyMemory=public census+own LOS probe;SeenSampledAtRepick;SeenGrace=ValveBrainData.SeenGracePeriod(declared);RepickInterval=0.2s(declared,n8 unconfirmed);Jitter=0;Dirty=EnemyDied(resolve)+OwnDeath+OwnRespawn only;PickRange=brain VData constant";
+    static object EnemyRow(State s)
+    {
+        if(s.EnemyState is not{} e)return new{steps=s.EnemySteps};
+        var n=e.Snapshot;
+        return new{steps=s.EnemySteps,repicks=s.EnemyRepicks,held=n.Enemy,deadline=n.Deadline,dirty=n.Dirty,seed=n.Seed,interval=n.Interval,jitter=n.Jitter,draws=n.DrawCount,recentDraws=n.RecentDraws.TakeLast(4).Select(d=>new[]{d.Now,d.Value}),assumptions=EnemyAssumptions};
+    }
+    // Called every think frame the actor is observed (cheap between deadlines: resolveHeld + Keep only; `perception` runs only at a re-pick).
+    internal static void StepEnemy(uint handle,uint life,float now,bool alive,Vector3 eye,int team,ValveDifficulty difficulty,bool? obscured,
+        Func<IReadOnlyList<ValveMemoryEntry>?> perception,Func<uint,ValveMemoryEntry?> resolveHeld,Func<uint,bool?>? los,Vector3 origin)
+    {
+        var s=Of(handle,life);
+        s.EnemyState??=new ReplicaEnemyState(ValveRngStreams.Seed(0,handle,ValveSubsystem.Perturb));
+        if(s.WasAlive is{} was&&was!=alive)s.EnemyState.Notify(alive?ReplicaDirtyEvent.OwnRespawn:ReplicaDirtyEvent.OwnDeath);
+        s.WasAlive=alive;
+        if(!alive){s.EnemyNow=null;return;}
+        s.EnemySteps++;
+        int before=s.EnemyState.Snapshot.DrawCount;
+        s.EnemyState.Step(now,eye,team,perception,difficulty,resolveHeld,obscured,los,origin);
+        if(s.EnemyState.Snapshot.DrawCount!=before)s.EnemyRepicks++;
+        s.EnemyNow=s.EnemyState.Enemy;
+    }
+    // The replica's own sightings: a candidate the LOS probe sees now is stamped now; the map is the replica's memory, never Valve's.
+    internal static Dictionary<uint,float> Sightings(uint handle,uint life,float now)
+    {
+        var m=Of(handle,life).Seen;
+        foreach(var h in m.Where(kv=>now-kv.Value>2*(float)ValveBrainData.SeenGracePeriod).Select(kv=>kv.Key).ToList())m.Remove(h);
+        return m;
     }
     // The per-actor totals as of each order row (frames after the last selection are not yet counted in the last row).
     static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesHold=s.FramesHold,framesHoldMoved=s.FramesHoldMoved,holdMaxDisplacement=s.HoldMaxDisplacement,moveFailures=s.MoveFailures,moveTimeouts=s.MoveTimeouts,nativeRefusals=s.Refusals,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
@@ -114,11 +146,11 @@ internal static class ReplicaControl
         if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
         var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
-        var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),shadow.ReplicaEnemy);
+        var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         s.Order=order;s.OrderAt=now;s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=now,cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
-            action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyReason=shadow.ReplicaEnemyReason,
+            action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
             assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
         return order;
     }

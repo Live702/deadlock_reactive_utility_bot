@@ -74,6 +74,37 @@ public sealed class NativeBrainObserver : N5PluginBase
                 hero?Bot.Utility.ValveReplica.ValveUnitKind.Hero:Bot.Utility.ValveReplica.ValveUnitKind.Trooper,CandidateStates(e)){LaneStructure=lane,StructureState=state};
         }catch(Exception){return null;}
     }
+    // N5_REPLICA_CONTROL enemy host (n6): builds the replica's perception from PUBLIC state only (entity positions, alive, team, dormant,
+    // modifier states, lane-structure bytes) and our own LOS probe. The sightings map is the replica's own; Valve's enemy memory is never read.
+    private void ReplicaEnemyStep(uint handle,uint life,int tick,CCitadelPlayerPawn pawn,CFrame c)
+    {
+        var d=ValveDifficulty.ForNativeNameOrNull(pawn.BotDifficulty?.ToString())??ValveDifficulty.Easy;
+        float now=GlobalVars.CurTime;int team=pawn.TeamNum;
+        Func<uint,bool?>? los=null;var losErrors=new List<string>();var store=new Dictionary<uint,NativePickLos.Detail>();bool losBuilt=false;
+        Func<uint,bool?>? Los(){if(!losBuilt){losBuilt=true;try{los=PickLosFor(pawn,c.Native,losErrors,store);}catch{los=null;}}return los;}
+        IReadOnlyList<Bot.Utility.ValveReplica.ValveMemoryEntry>? Perception()
+        {
+            var see=Los();if(see is null)return null;                                  // no probe: the picker cannot rank, so it fails closed (null = native free)
+            var seen=ReplicaControl.Sightings(handle,life,now);var origin=pawn.Position;float range=c.Native.PickRange??float.MaxValue;
+            foreach(var h in ReplicaCandidateHandles(tick,team))
+            {
+                var e=CBaseEntity.FromHandle(h);if(e is not{IsValid:true,IsAlive:true}||System.Numerics.Vector3.Distance(e.Position,origin)>range)continue;
+                if(see(h)==true)seen[h]=now;
+            }
+            return Bot.Utility.ValveReplica.ValveMemoryResolve.Entries(seen.Select(kv=>(kv.Key,kv.Value)).ToList(),now,Bot.Utility.ValveReplica.ValveBrainData.SeenGracePeriod,ResolveOne);
+        }
+        ReplicaControl.StepEnemy(handle,life,now,c.Alive,pawn.EyePosition,team,d,c.Obscured,Perception,ResolveOne,Los(),pawn.Position);
+    }
+    // Enemy-team handles the replica may perceive: the public trooper and hero census plus the lane structures.
+    private IEnumerable<uint> ReplicaCandidateHandles(int tick,int team)
+    {
+        foreach(var u in TroopersAt(tick))if(u.Team!=team&&!u.Dormant)yield return u.Handle;
+        foreach(int category in HostStructureCategories)
+        foreach(var entity in category==NativeCandidateInventory.Guardian
+            ?NativeCandidateInventory.For(category).Concat(NativeCandidateInventory.For(NativeCandidateInventory.Trooper).Where(e=>e.Schema is Schema.CNPC_TrooperBoss)).DistinctBy(e=>e.EntityHandle)
+            :NativeCandidateInventory.For(category))
+            if(entity.IsValid&&entity.TeamNum is 2 or 3&&entity.TeamNum!=team)yield return entity.EntityHandle;
+    }
     private static Func<uint,bool?>? PickLosFor(CCitadelPlayerPawn pawn,ValveNativeFields native,List<string> errors,Dictionary<uint,NativePickLos.Detail> store)
     {
         var c=NativePickLos.Build(pawn,native.PickRange,errors);if(c is null)return null;
@@ -740,6 +771,9 @@ public sealed class NativeBrainObserver : N5PluginBase
         // N5_REPLICA_CONTROL (n6): the replica's own scheduler ends its schedule on THIS frame, so the think must run and select
         // even when Valve's brain did not re-select. A cheap peek per frame; the row is written like any think row.
         bool controlDue=ReplicaControlFlag.Enabled&&cNow is{} cc&&ReplicaControl.Due(handle,life,GlobalVars.CurTime,cc.Position,cc.Alive,cc.ZipUsable,cc.HoldingIdol,schedule);
+        // n2 R3/R4: the replica's own enemy, stepped on EVERY think frame from its own retention (never Valve's m_hEnemy, +0x1564 or +0x78).
+        if(ReplicaControlFlag.Enabled&&cNow is{} cenemy)ReplicaEnemyStep(handle,life,tick,pawn,cenemy);
+        // C3: totals are tallied AFTER the replica's enemy for this frame is known.
         if(ReplicaControlFlag.Enabled)ReplicaControl.Tally(handle,life,cNow?.Position??default,schedule,enemy);   // n2 C3: measured control, every frame
         bool emitRow=_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced);
         if(!emitRow&&!controlDue)return;
