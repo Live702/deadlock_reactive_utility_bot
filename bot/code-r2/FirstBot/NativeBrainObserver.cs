@@ -373,7 +373,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         ValveNativeFields native,System.Numerics.Vector3? exactHome,System.Numerics.Vector3? exactBase,List<string> exactErrors,ValveShadowResult shadow,
         Bot.Utility.ValveReplica.ValveReplayHosted? hosted,int? task,uint? enemy,CBaseEntity? e2,bool respawnFrame=false)
     {
-        var N=Bot.Utility.ValveReplica.ValveProvenance.NativeRead;var D=Bot.Utility.ValveReplica.ValveProvenance.Derived;var S=Bot.Utility.ValveReplica.ValveProvenance.Substitute;
+        var N=Bot.Utility.ValveReplica.ValveProvenance.NativeRead;var D=Bot.Utility.ValveReplica.ValveProvenance.Derived;var S=Bot.Utility.ValveReplica.ValveProvenance.Substitute;var C=Bot.Utility.ValveReplica.ValveProvenance.CapturedRow;
         bool exact=mode==Bot.Utility.ValveReplica.ValveInputMode.Exact;
         var home=exact&&exactHome is not null?(exactHome,N,null as string):(HomeFor0(pawn.TeamNum),S,exact?"GameRules home read failed: "+string.Join(";",exactErrors):"FAIR mode: spawn centroid");
         var bse=exact&&exactBase is not null?(exactBase,N,null as string):(OwnPatron(pawn.TeamNum),S,exact?"GameRules base read failed: "+string.Join(";",exactErrors):"FAIR mode: own Patron");
@@ -426,7 +426,8 @@ public sealed class NativeBrainObserver : N5PluginBase
                 ?new("safeSpotTests","Interpreted",D,["heroes","troopers","structures","ownFront","base","orbTarget"],"Interpreted: n8 19:51 / 19:53 score and masks WITHOUT the 20:06 corrections; z band, objective test and lane-structure count INTERPRETED (agreement)")
                 :new("safeSpotTests","AllPass",S,null,"FAIR mode (the queries read true positions = ORACLE) or no unit world: the host passes every sample"),
             // Split (a): with the captured stand, LaneGoal depends ONLY on Valve's G1 and the position (no laneNodes / SafeSpot).
-            new("stand",A(native.TargetSlot),native.TargetSlot is null?S:N,null,"brain +0x1714 (G1), read on the re-selection tick"),
+            // n2 05:33 ruling (b): G1 is Valve's OUTPUT of the same decision, never an input the replica read natively.
+            new("stand",A(native.TargetSlot),native.TargetSlot is null?S:C,null,"valve-output: brain +0x1714 G1 (split-a conditional), read on the re-selection tick"),
             hosted?.Note?.Contains("StandCaptured")==true
                 ?new("laneGoal",hosted?.LaneGoal,D,["stand","position"])
                 :new("laneGoal",hosted?.LaneGoal,D,["ownFront","enemyFront","position","laneNodes","base","safeSpotTests"]),
