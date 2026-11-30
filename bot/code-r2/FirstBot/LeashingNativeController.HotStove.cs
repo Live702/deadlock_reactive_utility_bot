@@ -8,7 +8,7 @@ using MetaBot.Decision.Scheduling;
 using MetaBot.Decision.Trace;
 internal static partial class LeashingNativeController
 {
-    internal static readonly bool HotStoveDpsReleaseEnabled=Environment.GetEnvironmentVariable("N5_HOT_STOVE_DPS_RELEASE")=="1";
+    internal static readonly bool HotStoveDpsReleaseEnabled=Environment.GetEnvironmentVariable("N5_HOT_STOVE_DPS_RELEASE")=="1"&&!MetaBot.ReplicaDisable.Abilities;
     private static HotStoveView ReadHotStove(Actor a,float now,float maximum,bool safe=false)
     {
         bool wasActive=a.HotView.Active;var view=a.HotStove.Read(now,maximum,safe);

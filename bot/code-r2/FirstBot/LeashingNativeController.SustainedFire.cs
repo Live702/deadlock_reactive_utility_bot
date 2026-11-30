@@ -24,7 +24,7 @@ internal static partial class LeashingNativeController
             e=>e.TeamNum!=a.Team&&e.IsAlive&&(e.Schema is DeadworksManaged.Game.Schema.CNPC_TrooperBoss or DeadworksManaged.Game.Schema.CNPC_Boss_Tier2),
             e=>Vector3.DistanceSquared(self,e.Position),TeamKnowledge.ObserverRange);
     }
-    private static readonly bool AbilityIntentEnabled=Environment.GetEnvironmentVariable("N5_UTILITY_ABILITY_INTENT")=="1";
+    private static readonly bool AbilityIntentEnabled=Environment.GetEnvironmentVariable("N5_UTILITY_ABILITY_INTENT")=="1"&&!MetaBot.ReplicaDisable.Abilities;
     private static MessageEnvelope DamageEnvelope(Actor a)
     {var now=UtilityNow();return new(a.UtilityGoals.Actor,now,new(now.Tick.Value+16),new(checked(++a.UtilityObservation)),new(1),new(0));}
     private static Fact<T> DamageFact<T>(MessageEnvelope e,T value)=>new(KnowledgeState.Known,new(true,value),default,
