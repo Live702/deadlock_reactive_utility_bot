@@ -808,7 +808,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             replicaScheduleThink=replicaSchedule,replicaScheduleAssumedThink=replicaScheduleAssumed,
             replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
-            retentionPrevFrame=reselect?prevPick is not null:(bool?)null,retentionPrevEnemy=reselect?prevPick?.Enemy:null,retentionPrevDeadline=reselect?prevPick?.Deadline:null,
+            retentionPrevFrame=reselect?prevPick is not null:(bool?)null,retentionPrevEnemy=reselect?prevPick?.Enemy:null,retentionPrevDeadline=reselect?prevPick?.Deadline:null,retentionPrevEnemyGone=reselect&&prevPick?.Enemy is{} gone?EntityGone(gone):(bool?)null,
             repickDeadline=reselect?native.RepickDeadline:null,enemyChoiceDirty=reselect?native.EnemyChoiceDirty:null,
             // n2 18:47: the replica's sort key per candidate on every pick (sorted order): priority, dist^2 from the bot, memory index.
             replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(k=>new{handle=k.Handle,priority=k.Priority,dist2=k.Dist2,memoryIndex=k.MemoryIndex}).ToArray():null,

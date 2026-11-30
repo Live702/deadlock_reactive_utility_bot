@@ -31,6 +31,7 @@ public class ValveEnemyGoneTests
     {
         var d=new DirectoryInfo(AppContext.BaseDirectory);while(d is not null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;
         var o=File.ReadAllText(Path.Combine(d!.FullName,"FirstBot","NativeBrainObserver.cs"));
+        Assert.Contains("retentionPrevEnemyGone=reselect&&prevPick?.Enemy is{} gone?EntityGone(gone):(bool?)null",o);   // the row logs it for n2's gone-vs-changed count
         Assert.Contains("CurrentEnemyGone=prevPick?.Enemy is{} cg?EntityGone(cg):null",o);
         int i=o.IndexOf("private static bool? EntityGone",StringComparison.Ordinal);var body=o.Substring(i,o.IndexOf("SimTime",i,StringComparison.Ordinal)-i);
         Assert.Contains("Refusal is not null)return null",body);      // a refusal is "cannot tell"
