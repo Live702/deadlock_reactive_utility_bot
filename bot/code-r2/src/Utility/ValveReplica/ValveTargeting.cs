@@ -158,6 +158,7 @@ public static class ValveEnemyRetention
 {
     public const string Retained="Retained:RepickDeadlineNotReached";
     public const string RetentionUnknown="BaselineNotEstablished:RetentionInputUnknown";
+    public const string PrevFrameMissing="BaselineNotEstablished:RetentionPrevFrameMissing";   // the t-1 inputs are not available
     // null -> re-pick; a pick -> keep (or BNE when an input is Unknown).
     public static ValveEnemyPick? Keep(uint? current,ValveMemoryEntry? currentFacts,int ourTeam,bool? botObscured,bool? dirty,float? deadline,float now)
     {

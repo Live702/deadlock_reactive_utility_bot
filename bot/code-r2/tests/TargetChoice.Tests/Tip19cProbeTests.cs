@@ -115,7 +115,7 @@ public class Tip19eMergePinTests
  [Fact] public void TheShadowKeepsEveryMergedInput()   // n4: a merge dropped these silently once (ef28372 -X theirs); pin them
  {
   var o=File.ReadAllText(Path.Combine(Root(),"FirstBot","NativeBrainObserver.cs"));
-  foreach(var f in new[]{"EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position","CurrentEnemy=enemy,CurrentEnemyFacts=","RepickDeadline=native.RepickDeadline,EnemyChoiceDirty=native.EnemyChoiceDirty",
+  foreach(var f in new[]{"EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position","CurrentEnemy=prevPick?.Enemy,CurrentEnemyFacts=","RepickDeadline=prevPick?.Deadline,EnemyChoiceDirty=prevPick?.Dirty",
    "BotObscured=cl.Obscured","SpotWorld=SpotWorld(pawn,tick,mode,native)","ReturnIdolHosted=ReturnIdolHosted(pawn,cu)","RetrieveIdol=RetrieveIdolDerived(pawn,handle,tick)","(native.Skipped is null?native.WorkingLane:null)??brainLane"})
    Assert.Contains(f,o);
  }
