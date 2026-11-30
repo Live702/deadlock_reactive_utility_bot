@@ -6,12 +6,17 @@ namespace Bot.Utility.ValveReplica;
 public static class ValveGroundDrop
 {
     public const float StartRaise=8f,Depth=2000f;
-    public readonly record struct Hit(float Fraction,Vector3 End);
+    public readonly record struct Hit(float Fraction,Vector3 End){public bool StartInSolid{get;init;}}
+    // Diagnostics of one drop. Fraction/StartInSolid/EndZ are null when the trace did not run.
+    public readonly record struct Result(Vector3 Point,float StartZ,float? Fraction,bool? StartInSolid,float? EndZ,bool RaisedKept);
     // trace(start,end) returns null when the trace did not run; that is a miss.
-    public static Vector3 Drop(Vector3 raised,Func<Vector3,Vector3,Hit?> trace)
+    public static Vector3 Drop(Vector3 raised,Func<Vector3,Vector3,Hit?> trace)=>Detail(raised,trace).Point;
+    public static Result Detail(Vector3 raised,Func<Vector3,Vector3,Hit?> trace)
     {
         var start=new Vector3(raised.X,raised.Y,raised.Z+StartRaise);
         var end=new Vector3(raised.X,raised.Y,start.Z-Depth);
-        return trace(start,end) is{} h&&h.Fraction<1f&&float.IsFinite(h.End.X)&&float.IsFinite(h.End.Y)&&float.IsFinite(h.End.Z)?h.End:raised;
+        if(trace(start,end) is not{} h)return new(raised,start.Z,null,null,null,true);
+        bool hit=h.Fraction<1f&&float.IsFinite(h.End.X)&&float.IsFinite(h.End.Y)&&float.IsFinite(h.End.Z);
+        return new(hit?h.End:raised,start.Z,h.Fraction,h.StartInSolid,h.End.Z,!hit);
     }
 }
