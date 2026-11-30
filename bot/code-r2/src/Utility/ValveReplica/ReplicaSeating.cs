@@ -1,7 +1,7 @@
 namespace Bot.Utility.ValveReplica;
-// n2 06:57 / n1 06:59 ruling: REPLICA_CONTROL applies only to actors on the Delegation executor, and until 167 no actor was ever there (164 to 166 were CONTROL NOT APPLIED).
+// n2 06:57 / n1 06:59 ruling: REPLICA_CONTROL applies only to actors on the Delegation executor (runs 164 to 166 ran with CONTROL NOT APPLIED because none was seated).
 // Native AI stays ON for everyone (N5_LEASH_NATIVE_AIM=1); team 2 alone is seated on Delegation; team 3 is added natively, unowned and unregistered, as the Valve reference.
-// This is the pure decision behind the launch refusal and the runtime guard, so it can be tested without the game.
+// This is the pure decision behind the launch refusal (LaunchRefusal) and the runtime guard (Check), so it can be tested without the game. It mirrors no Valve behaviour.
 public static class ReplicaSeating
 {
     public const double GraceSeconds=20.0;

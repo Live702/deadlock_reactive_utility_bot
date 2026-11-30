@@ -1,6 +1,7 @@
 namespace MetaBot;
-// N5_VALVE_REPLICA (USER 12:52): the pure re-implementation lives in src/Utility/ValveReplica; n6 owns the host adapter
-// and the schedule ladder (n1 12:56 split). Default OFF; nothing reads it yet.
+// N5_VALVE_REPLICA (USER 12:52): switches on the shadow replica of Valve's bot brain. The pure re-implementation lives in src/Utility/ValveReplica;
+// n6 owns the host adapter and the schedule ladder (n1 12:56 split). Default OFF. N5_REPLICA_CONTROL builds on it (ReplicaControlFlag.Refusal) and refuses
+// the two input modes below, because they read values Valve's own brain wrote.
 internal static class ValveReplicaFlag
 {
     internal static readonly bool Enabled=Environment.GetEnvironmentVariable("N5_VALVE_REPLICA")=="1";

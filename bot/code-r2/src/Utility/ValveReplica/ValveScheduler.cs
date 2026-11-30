@@ -9,6 +9,10 @@ namespace Bot.Utility.ValveReplica;
 // There is NO timer-driven re-selection, and no re-selection on HP, enemy or danger change mid-schedule (n8 13:29). That
 // is Valve's commitment: a leg runs to arrival unless an interrupt in its set fires. Reproduced literally: the
 // scheduler has no time-based end at all.
+// Two declared host-side deviations, both default OFF and both set by the host (ReplicaControl), neither a Valve behaviour:
+//  - CollapseCompletedTasks (N5_REPLICA_ARRIVAL_COMPLETES): when the decoded task inputs show the remaining tasks also complete, they complete in one step;
+//  - HostCompleteEndsSchedule (N5_REPLICA_YIELD_ENDS): a host Complete on a Yield ends the whole schedule, not one task of it.
+// Both exist because WouldEnd is true only on the LAST task, so a multi-task schedule whose end the host decides would otherwise never end.
 public enum ValveTaskStatus { Running, Complete, Failed }
 public enum ValveScheduleEnd { None, Completed, Failed, Interrupted }
 // Condition bits (n8 13:29; names from their initializers). HealthCritical, ObjectiveLost and OutOfAmmo appear in
