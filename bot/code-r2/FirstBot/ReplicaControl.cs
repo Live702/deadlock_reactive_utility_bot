@@ -189,6 +189,32 @@ internal static class ReplicaControl
     }
     // Control is applied to Delegation-executor actors only (a HOLD or YIELD means "release to Valve", which only that executor does).
     // A controlled-flag actor on another executor is told once per life, never silently left uncontrolled.
+    // n2 06:57 / n1 06:59: the seating guard. Launch: the fixture refuses to add anything while the configuration cannot seat team 2 on Delegation.
+    // Runtime: a seated-actors receipt once every expected team-2 actor is registered on Delegation, and N5_REPLICA_CONTROL_SKIPPED when the grace passes with none (or only some).
+    internal static string? SeatingRefusal()
+        =>ReplicaSeating.LaunchRefusal(LeashingNativeController.Enabled,LeashAiGuard.NativeAim,ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")));
+    static double _seatStart=double.NaN,_seatSkipNext;static bool _seatReceipted;
+    internal static void CheckSeating(double now)
+    {
+        if(!ReplicaControlFlag.Enabled||_seatReceipted)return;
+        if(double.IsNaN(_seatStart))_seatStart=now;
+        int expected=0;foreach(var seat in MetaBot.Decision.Fixtures.LeashingFixture.Seats)if(seat.Team==2)expected++;
+        var (seated,rows)=LeashingNativeController.SeatedReceipt();
+        var v=ReplicaSeating.Check(seated,expected,now-_seatStart);
+        if(v==ReplicaSeating.Verdict.Seated)
+        {
+            _seatReceipted=true;
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_SEATED",new{t=ReplicaRowJson.Fin(now),delegation=seated,expected,actors=rows,team3="native, unseated (Valve reference)",nativeAi="ON for everyone"});
+            Console.WriteLine("N5_REPLICA_CONTROL_SEATED delegation="+seated+" expected="+expected+" "+string.Join(",",rows));
+        }
+        else if((v==ReplicaSeating.Verdict.ZeroSeated||v==ReplicaSeating.Verdict.Partial)&&now>=_seatSkipNext)
+        {
+            _seatSkipNext=now+30;
+            var why=v==ReplicaSeating.Verdict.ZeroSeated?"zero actors on Delegation":"only "+seated+" of "+expected+" team-2 actors on Delegation";
+            EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_SKIPPED",new{t=ReplicaRowJson.Fin(now),why,delegation=seated,expected,actors=rows,scope="CONTROL is not applied; stop the run"});
+            Console.WriteLine("N5_REPLICA_CONTROL_SKIPPED "+why);
+        }
+    }
     internal static void NoteNotDelegation(uint handle,uint life,string executor)
     {
         var s=Of(handle,life);if(s.NotDelegationNoted)return;s.NotDelegationNoted=true;

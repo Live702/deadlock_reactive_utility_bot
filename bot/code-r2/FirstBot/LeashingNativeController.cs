@@ -120,6 +120,12 @@ internal static partial class LeashingNativeController
     private static readonly Dictionary<uint,Actor> Actors=new();
     // The movement executor this actor runs on, null when the actor is not registered (N5_REPLICA_CONTROL order row: applied or computed only).
     internal static MetaBot.Decision.Fixtures.LeashMovementExecutor? ExecutorOf(uint handle)=>Actors.TryGetValue(handle,out var a)?a.Executor:null;
+    // The seated-actors receipt: every registered actor's team and executor, and how many run on Delegation.
+    internal static (int Delegation,string[] Seated) SeatedReceipt()
+    {
+        var rows=Actors.Values.Select(a=>a.Handle+":t"+a.Team+":l"+a.Lane+":"+a.Executor).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+        return (Actors.Values.Count(a=>a.Executor==MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation),rows);
+    }
     private static readonly Dictionary<uint,(int Team,int Lane,uint Life)> Controllers=new();private static readonly WorkScheduler Scheduler=new(LeashingFixture.M1?12:6);
     private static DecisionTraceWriter? Trace;private static string TracePath="";private static long Started;private static ulong Receipt;private static int PumpTick=-1;
     internal static void Register(CCitadelPlayerPawn pawn,int lane)
@@ -129,7 +135,7 @@ internal static partial class LeashingNativeController
         using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("MetaBot.Persona."+name)??throw new InvalidOperationException("Missing persona");
         TracePath=Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")??throw new InvalidOperationException("Leash trace path required");
         Trace??=new(new NativeDecisionTraceSink(TracePath));Started=Started==0?Stopwatch.GetTimestamp():Started;
-        var executor=LeashingFixture.ExecutorForTeam(pawn.TeamNum,Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")??"ours",Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_EXECUTOR")??"valve");
+        var executor=LeashingFixture.ExecutorForTeam(pawn.TeamNum,MetaBot.ReplicaControlFlag.Enabled?Bot.Utility.ValveReplica.ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")):Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")??"ours",Environment.GetEnvironmentVariable("N5_LEASH_TEAM3_EXECUTOR")??"valve");
         if(executor==LeashMovementExecutor.Delegation&&!LeashAiGuard.NativeAim)throw new InvalidOperationException("Delegation requires labelled native-aim research mode");
         var actor=new Actor(JsonDocument.Parse(input),pawn.EntityHandle,TracePath+".faults.jsonl"){Team=pawn.TeamNum,Lane=lane,NextPlan=GlobalVars.CurTime+Actors.Count/32f,
             Executor=executor,

@@ -39,8 +39,13 @@ public sealed partial class FirstBot
 
         return plans;
     }
+    // REPLICA_CONTROL (n6, n1 06:59 ruling): native AI stays ON for everyone; team 2 is seated on Delegation, team 3 is added natively and left alone (the Valve reference).
+    private readonly HashSet<string> _nativeSeats=new();
+    private static bool NativeSeat(LeashingSeat seat)=>MetaBot.ReplicaControlFlag.Enabled&&seat.Team==3;
     private bool TryAddLeashingFixture()
     {
+        if(MetaBot.ReplicaControlFlag.Enabled&&MetaBot.ReplicaControl.SeatingRefusal() is{} why)
+        {Log("refused",new{reason="REPLICA_CONTROL cannot seat team 2 on Delegation: "+why});return false;}
         if(!LeashAiGuard.Verify(force:true))return false;
         if(Server.MapName!="dl_midtown")
         {Log("refused",new{reason="leashing fixture requires sourced dl_midtown map"});return false;}
@@ -50,11 +55,11 @@ public sealed partial class FirstBot
         if(!new[]{1,4,6}.All(LaneGeometryCatalog.Current.ContainsKey))
         {Log("refused",new{reason="three selected lane geometries required for both teams"});return false;}
 
-        var plans=PlanLeashSeats(LeashingFixture.Seats,LeashingFixture.M1,seat=>_owned.Values.Any(state=>state.Mode==seat.Mode));
+        var plans=PlanLeashSeats(LeashingFixture.Seats,LeashingFixture.M1,seat=>_owned.Values.Any(state=>state.Mode==seat.Mode)||_nativeSeats.Contains(seat.Mode));
         if(plans==null)return false;
 
         // Both embedded persona files must be present before mutating the fixture.
-        foreach(int team in new[]{2,3})
+        foreach(int team in MetaBot.ReplicaControlFlag.Enabled?new[]{2}:new[]{2,3})
         {
             using var profile=typeof(FirstBot).Assembly.GetManifestResourceStream("MetaBot.Persona."+LeashingFixture.PersonaForTeam(team));
             if(profile==null)throw new InvalidOperationException("Missing leashing persona for team"+team);
@@ -69,12 +74,20 @@ public sealed partial class FirstBot
             var seat=plan.Seat;
             var pawn=Bots.Add(Heroes.Inferno,seat.Team,plan.Spawn,BotDifficulty.Easy,assignLane:false);
             if(pawn==null){Log("refused",new{seat.Team,seat.Lane,reason="leashing native creation failed; existing seats retained for retry"});return false;}
+            if(NativeSeat(seat))
+            {
+                // Valve reference: native add and lane only; not owned, never registered, no commands. Its brain drives it exactly as in the observe fixture.
+                _nativeSeats.Add(seat.Mode);bool nativeAssigned=pawn.SetBotLane((LaneColor)seat.Lane);
+                Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Ordinal,seat.Faction,persona=(string?)null,hero="Infernus",
+                    assigned=nativeAssigned,observedBotLane=(int)pawn.BotLane,spawn=Point(plan.Spawn),executor="valve-native-unseated",setup="REPLICA_CONTROL reference: native add + lane only; not owned, not registered"});
+                continue;
+            }
             _owned[pawn.EntityHandle]=new Motion{Start=plan.Spawn,Goal=plan.WalkGoal,Mode=seat.Mode,IntendedLane=seat.Lane,
                 BestDistance=Vector3.Distance(plan.Spawn,plan.WalkGoal),LastProgress=GlobalVars.CurTime,Ready=_initialized.Contains(pawn.EntityHandle)};
             BotOwnership.Register(pawn.EntityHandle,_initialized.Contains(pawn.EntityHandle),BotDifficulty.Easy);
             bool assigned=pawn.SetBotLane((LaneColor)seat.Lane);
             Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Ordinal,seat.Faction,
-                persona=seat.Persona,personaResource="MetaBot.Persona."+seat.Persona,hero="Infernus",assigned,observedBotLane=(int)pawn.BotLane,
+                persona=seat.Persona,personaResource="MetaBot.Persona."+seat.Persona,executorSeat=MetaBot.ReplicaControlFlag.Enabled?"delegation":null,hero="Infernus",assigned,observedBotLane=(int)pawn.BotLane,
                 controllerLane=pawn.Controller==null?(int?)null:(int)pawn.Controller.AssignedLane,
                 ready=_initialized.Contains(pawn.EntityHandle),referenceBaseBirthPoint=Point(seat.BirthPoint),spawn=Point(plan.Spawn),walkGoal=Point(plan.WalkGoal),mapSourceLine=seat.BirthSourceLine,
                 setup="USER-approved initial native lane creation only; base exit deferred; no relocation, health, currency, item or ability writes"});
@@ -86,7 +99,7 @@ public sealed partial class FirstBot
                 Log("refused",new{seat.Team,seat.Lane,reason="native team/AI state disagrees with fixture"});return false;
             }
         }
-        bool complete=LeashingFixture.Seats.ToArray().All(seat=>_owned.Values.Count(state=>state.Mode==seat.Mode)==1);
+        bool complete=LeashingFixture.Seats.ToArray().All(seat=>NativeSeat(seat)?_nativeSeats.Contains(seat.Mode):_owned.Values.Count(state=>state.Mode==seat.Mode)==1);
         Log("leash-fixture-roster",new{complete,actors=_owned.Count,team2="Hidden King / Amber",team3="Archmother / Sapphire",
             lanes=new[]{1,4,6},nativeAI=Bots.AiEnabled,personas=new[]{LeashingFixture.PersonaForTeam(2),LeashingFixture.PersonaForTeam(3)},
             source="Bots.Add teams: pinned Deadworks Bots.cs:18; patrons: build6868 MAP245590-245619 / npc_units.vdata5633-5642,5828-5837",

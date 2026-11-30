@@ -21,7 +21,7 @@ public sealed class ConfigReceipt : N5PluginBase
             .OrderBy(k=>k,StringComparer.Ordinal).ToDictionary(k=>k,k=>Environment.GetEnvironmentVariable(k));
         return new{isReload,buildTip=Meta("N5BuildTip"),buildDirty=Meta("N5BuildDirty"),mvid=asm.ManifestModule.ModuleVersionId,dll=file,dllWrittenUtc=written,
             keys=Keys.ToDictionary(k=>k,k=>Environment.GetEnvironmentVariable(k)),
-            inProcess=new{observeFixture=ObserveFixture.Enabled,nativeBrainObserve=NativeBrainObserver.Enabled,replicaDisable=new{buy=MetaBot.ReplicaDisable.Buy,abilities=MetaBot.ReplicaDisable.Abilities},replicaControl=new{requested=MetaBot.ReplicaControlFlag.Requested,enabled=MetaBot.ReplicaControlFlag.Enabled,refusal=MetaBot.ReplicaControlFlag.Refusal},leash=LeashingNativeController.Enabled},
+            inProcess=new{observeFixture=ObserveFixture.Enabled,nativeBrainObserve=NativeBrainObserver.Enabled,replicaDisable=new{buy=MetaBot.ReplicaDisable.Buy,abilities=MetaBot.ReplicaDisable.Abilities},replicaControl=new{requested=MetaBot.ReplicaControlFlag.Requested,enabled=MetaBot.ReplicaControlFlag.Enabled,refusal=MetaBot.ReplicaControlFlag.Refusal,seatingRefusal=MetaBot.ReplicaControlFlag.Enabled?MetaBot.ReplicaControl.SeatingRefusal():null,team2Executor=MetaBot.ReplicaControlFlag.Enabled?Bot.Utility.ValveReplica.ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")):null},leash=LeashingNativeController.Enabled},
             allN5=env,scope="load-time config receipt: build tip + effective N5_* values; read-only"};
     }
     protected override void OnLoadCore(bool isReload)

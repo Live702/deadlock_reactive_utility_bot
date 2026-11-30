@@ -341,6 +341,7 @@ public sealed partial class FirstBot : N5PluginBase
     {
         int tick=GlobalVars.TickCount;bool controls=LeashAiGuard.NativeAim||!Bots.AiEnabled;
         if(LeashingNativeController.Enabled)ControllerHost.Pump();
+        if(MetaBot.ReplicaControlFlag.Enabled)MetaBot.ReplicaControl.CheckSeating(GlobalVars.CurTime);
         _compositionBudget.Begin();
         foreach(var entry in _owned.OrderByDescending(e=>_compositionBudget.Priority(e.Key,tick)))
         {
