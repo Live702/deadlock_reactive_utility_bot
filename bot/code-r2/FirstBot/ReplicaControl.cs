@@ -31,7 +31,7 @@ internal static class ReplicaControl
     // A running PUSH_LANE MOVE re-reads the replica's own lane goal this often (declared, not decoded). Without it the goal stays the point
     // chosen at the first selection (about 6 s in, creeps not out, spawn-side), the bot arrives there, the movement executor holds, and
     // Valve's native schedule walks the lane. The goal moves with the lane front; the executor re-requests when it moves GoalChange or more.
-    internal const double GoalRefreshSeconds=1.0;
+    internal const double GoalRefreshSeconds=ReplicaGoalRefresh.Seconds;
     // n2 R6: a "held" actor that travels farther than this from where the hold began was moved by Valve, not held.
     internal const float HoldDisplacementLimit=100f;
     // n2 R3: Valve's +0x1898 re-evaluate flag is a Valve-brain output; under control the replica declares it false and never reads it.
@@ -123,8 +123,7 @@ internal static class ReplicaControl
     static bool Ends(State s,double now,Vector3 pawn,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
         =>s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
     // A running PUSH_LANE MOVE whose goal has not been re-read for GoalRefreshSeconds: the host thinks again, the schedule is NOT re-selected.
-    static bool GoalRefreshDue(State s,double now)
-        =>s.Order is{Action:ValveControlAction.Move,Schedule:ValveSchedule.BotPushLane}&&now-s.GoalAt>=GoalRefreshSeconds;
+    static bool GoalRefreshDue(State s,double now)=>ReplicaGoalRefresh.Due(s.Order,s.GoalAt,now);
     // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
     // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
     static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
@@ -173,18 +172,13 @@ internal static class ReplicaControl
     static ValveControlOrder? RefreshGoal(State s,uint handle,uint life,int tick,double now,ValveReplayHosted? hosted,Vector3? retreatHome)
     {
         s.GoalAt=now;s.GoalRefreshes++;
-        if(s.Order is not{Goal:{} old}o0)return null;
-        var next=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
-        if(next.Action!=ValveControlAction.Move||next.Goal is not{} g||!float.IsFinite(g.X+g.Y+g.Z))return null;
-        float moved=Vector3.Distance(old,g);
+        if(s.Order is not{Goal:{} old})return null;
+        var plan=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
+        if(ReplicaGoalRefresh.Accept(plan) is not{} next||next.Goal is not{} g)return null;
         s.Order=next;s.Refused=false;
-        if(moved<GoalLogMinimum)return next;
-        s.GoalMoves++;
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_GOAL",new{actor=handle,life,tick,time=ReplicaRowJson.Fin(now),from=ReplicaRowJson.Fin3(old.X,old.Y,old.Z),to=ReplicaRowJson.Fin3(g.X,g.Y,g.Z),moved=ReplicaRowJson.Fin(moved),
-            refreshes=s.GoalRefreshes,goalMoves=s.GoalMoves,schedule=ValveSchedules.NativeName(next.Schedule),assumption="GoalRefresh=1.0s(declared)"});
+        if(ReplicaGoalRefresh.Row(handle,life,tick,now,old,g,s.GoalRefreshes,s.GoalMoves+1,ValveSchedules.NativeName(next.Schedule)) is{} row){s.GoalMoves++;EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_GOAL",row);}
         return next;
     }
-    const float GoalLogMinimum=50f;
     // n2 R5: the movement executor reported NativeRefused for the goal we handed it; the MOVE fails at the next peek.
     internal static void NoteRefused(uint handle,uint life)
     {

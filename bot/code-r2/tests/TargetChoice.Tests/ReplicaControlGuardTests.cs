@@ -126,7 +126,7 @@ public class ReplicaControlGuardTests
  [Fact] public void ARunningPushLaneMoveRefreshesItsGoalWithoutReselecting()
  {
   var r=Src("ReplicaControl.cs");
-  Assert.Contains("||GoalRefreshDue(s,now)",r);Assert.Contains("Schedule:ValveSchedule.BotPushLane}&&now-s.GoalAt>=GoalRefreshSeconds",r);
+  Assert.Contains("||GoalRefreshDue(s,now)",r);Assert.Contains("ReplicaGoalRefresh.Due(s.Order,s.GoalAt,now)",r);Assert.Contains("ReplicaGoalRefresh.Row(",r);
   Assert.Contains("return RefreshGoal(s,handle,life,tick,now,hosted,retreatHome)",r);Assert.Contains("N5_REPLICA_CONTROL_GOAL",r);Assert.Contains("GoalRefresh=1.0s(declared)",r);
   Assert.DoesNotContain("PeekDisagreements++;return null;}\n        var order",r);
  }
