@@ -23,6 +23,8 @@ public readonly record struct ValveShadowObservation(
     // for the RETREAT_ZIPLINE upgrade. Run 150: Valve chose RETREAT_ZIPLINE in 65 of 65 retreats with zipUsable true and
     // RETREAT_WALK in 46 of 46 with it false. null = not observed.
     public bool? ZiplineUsable{get;init;}
+    // n1 178 (1): default OFF. The Assumed20 retreat keeps the zipline upgrade when usable, node found and reachable all read true (no loop).
+    public bool Assumed20Zipline{get;init;}
     // D1 hosted (n8 17:58): the node finder's result and the nearest-nav projection of that node (null = Unknown).
     // Rule 13 hosted (ValveReturnIdol.Decide); null = not hosted (then holding -> Unknown as before).
     public bool? ReturnIdolHosted{get;init;}
@@ -127,7 +129,7 @@ public static class ValveShadow
         // D1: the ASSUMED reading takes the declared walk assumption ("08 Retreat: zipline ... = false (walk)"); STRICT keeps Unknown.
         if(assumed.Retreat is{} ar&&ar.VariantUnknown)assumed=assumed with{Retreat=ar with{VariantUnknown=false}};
         // RetreatUnknown (F not modelled, 15-20 %): ASSUMED takes the declared threshold 20 -> retreat (walk).
-        if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
+        if(assumed.Retreat is{} au&&au.RetreatUnknown)assumed=assumed with{Retreat=au with{Retreat=true,Schedule=o.Assumed20Zipline&&o.ZiplineUsable==true&&o.ZiplineNodeFound==true&&o.ZiplineReachable==true&&!(float.IsFinite(o.DistanceToHome2D??float.NaN)&&o.DistanceToHome2D<ValveRetreat.HomeRadius)?ValveSchedule.BotRetreatZipline:ValveSchedule.BotRetreatWalk,RetreatUnknown=false,Reason=au.Reason+";Assumed20"}};
         var L=ValveScheduleLadder.Decoded();
         // D2: the replica's own pick (nearest-first, n8 14:04), from the hosted units and the eye. The ATTACK row is dead on 6882.
         var keep=o.RetentionPrevFrame==false?new ValveEnemyPick(null,ValveEnemyRetention.PrevFrameMissing,0,false):o.Team is{} kt&&o.Now is{} now?ValveEnemyRetention.Keep(o.CurrentEnemy,o.CurrentEnemyFacts,kt,o.BotObscured,o.EnemyChoiceDirty,o.RepickDeadline,now)

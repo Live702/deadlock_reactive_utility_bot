@@ -29,6 +29,8 @@ internal static class ReplicaControlFlag
     internal static readonly bool NativeLaneInput=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_WORKING_LANE")=="1";
     // N5_REPLICA_YIELD_ENDS (n2 09:14:02): a Yield that has run its wait ends its whole (possibly multi-task) schedule, so the ladder reselects. See ValveScheduler.HostCompleteEndsSchedule.
     internal static readonly bool YieldEnds=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_YIELD_ENDS")=="1";
+    // n1 178 (1): the Assumed20 retreat keeps the zipline upgrade (no RETREAT_WALK/ZiplineUsable interrupt loop). Default OFF.
+    internal static readonly bool Assumed20Zipline=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ASSUMED20_ZIPLINE")=="1";
     // N5_REPLICA_GOAL_NAV_SNAP, DIAGNOSTIC (n2 07:43:44): snaps only the goal handed to RequestValveMove with the nav query FirstBot already uses (Nav.GetNearestPoint, 500 u, hull 0).
     // Not accepted as Valve's own snap until n8 shows PUSH_LANE uses the same query; the replica's schedule, goal and enemy are untouched.
     internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";

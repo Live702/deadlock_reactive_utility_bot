@@ -105,3 +105,24 @@ public class ValveZipLaneGateTests
   Assert.Equal(0x946,ValveNativeOffsets.ZipNodeDisabledForPlayers);
  }
 }
+// n1 178 priority 1 (run 177 loop: 2,807 same-goal RETREAT_WALK Moves at 0.02 s). F not modelled + HP% in [15,20) is RetreatUnknown; ASSUMED took
+// the declared threshold 20 and forced RETREAT_WALK even with the zipline usable, node found and reachable. The scheduler then raised ZiplineUsable
+// (level) every frame, interrupted the walk, and the ladder picked the same walk again. Flag Assumed20Zipline: the Assumed20 retreat keeps the Decide upgrade rule.
+public class ValveAssumed20ZiplineTests
+{
+ static ValveShadowObservation Obs(bool usable,bool flag)
+  =>new ValveShadowObservation(true,170,1000,null,false,false,false,9000,false,false,false,null,null,null){ZiplineUsable=usable,ZiplineNodeFound=usable,ZiplineReachable=usable,Assumed20Zipline=flag};
+ [Fact]public void Off_AssumedTwentyWalksEvenWithAUsableZipline_TheLoop()
+  =>Assert.Equal(ValveSchedule.BotRetreatWalk,ValveShadow.Think(ValveDifficulty.Easy,Obs(true,false)).Assumed.Schedule);
+ [Fact]public void On_AssumedTwentyUpgradesToTheZiplineWhenAllThreeFactsPass()
+  =>Assert.Equal(ValveSchedule.BotRetreatZipline,ValveShadow.Think(ValveDifficulty.Easy,Obs(true,true)).Assumed.Schedule);
+ [Fact]public void On_AssumedTwentyStillWalksWhenTheZiplineIsNotUsable()
+  =>Assert.Equal(ValveSchedule.BotRetreatWalk,ValveShadow.Think(ValveDifficulty.Easy,Obs(false,true)).Assumed.Schedule);
+ [Fact]public void TheFlagIsDefaultOffAndOnlyTheObserverFeedsIt()
+ {
+  string R(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+  Assert.Contains("Assumed20Zipline=Enabled&&Environment.GetEnvironmentVariable(\"N5_REPLICA_ASSUMED20_ZIPLINE\")==\"1\"",R("ReplicaControl.cs"));
+  Assert.Contains("Assumed20Zipline=ReplicaControlFlag.Assumed20Zipline,",R("NativeBrainObserver.cs"));
+ }
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+}
