@@ -74,6 +74,11 @@ public sealed class NativeBrainObserver : N5PluginBase
                 hero?Bot.Utility.ValveReplica.ValveUnitKind.Hero:Bot.Utility.ValveReplica.ValveUnitKind.Trooper,CandidateStates(e)){LaneStructure=lane,StructureState=state};
         }catch(Exception){return null;}
     }
+    // true only when the handle positively resolves to no entity (n2 06:02); a refusal or an exception is "cannot tell" (null), never gone.
+    private static bool? EntityGone(uint h)
+    {
+        try{if(NativeFieldReader.Refusal is not null)return null;var e=CBaseEntity.FromHandle(h);return e is not{IsValid:true};}catch(Exception){return null;}
+    }
     private static float? SimTime(uint h)
     {
         try{var e=CBaseEntity.FromHandle(h);return e is{IsValid:true}?SchemaObject.At<Schema.CBaseEntity>(e.Handle).m_flSimulationTime:null;}catch(Exception){return null;}
@@ -744,7 +749,7 @@ public sealed class NativeBrainObserver : N5PluginBase
                     ZipFromBaseProjects=zfind.Node is{} zbn?NavProjection.Projects(new System.Numerics.Vector3(zbn.Position.X,zbn.Position.Y,cu.Position.Z),pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance):null,Eye=pawn.EyePosition,Team=pawn.TeamNum,BotObscured=cl.Obscured,
                  EnemyMemory=memEntries,PickLos=pickLos,BotOrigin=pawn.Position,
                  RetentionPrevFrame=prevPick is not null,
-                 CurrentEnemy=prevPick?.Enemy,CurrentEnemyFacts=prevPick?.Enemy is{} cur?ResolveOne(cur):null,RepickDeadline=prevPick?.Deadline,EnemyChoiceDirty=prevPick?.Dirty,Now=GlobalVars.CurTime};   // n7 c5e25ac retention (class A); Obscured: modifier state, class A per n6 ef28372   // D2: the replica's own enemy pick (n7)
+                 CurrentEnemy=prevPick?.Enemy,CurrentEnemyFacts=prevPick?.Enemy is{} cur?ResolveOne(cur):null,CurrentEnemyGone=prevPick?.Enemy is{} cg?EntityGone(cg):null,RepickDeadline=prevPick?.Deadline,EnemyChoiceDirty=prevPick?.Dirty,Now=GlobalVars.CurTime};   // n7 c5e25ac retention (class A); Obscured: modifier state, class A per n6 ef28372   // D2: the replica's own enemy pick (n7)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
             var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
