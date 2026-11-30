@@ -24,7 +24,7 @@ internal static partial class LeashingNativeController
         // is not a physical pose we may use as a goal.
         bool poseKnown=pawn.BodyComponent?.SceneNode!=null;
         var self=poseKnown?OwnPosition(pawn):default;
-        bool threatOverride=a.DelegationThreatOverride; // Shared Utility decision, not adapter-local sensing.
+        bool threatOverride=!MetaBot.ReplicaControlFlag.Enabled&&a.DelegationThreatOverride;   // n2 B3: the persona's threat override never cancels a replica Move // Shared Utility decision, not adapter-local sensing.
         // Current own-brain readback only. Cached/relative navigator coordinates
         // are UNKNOWN and cannot become a mismatched world-goal trigger.
         var ownership=ReadDelegationState(brain);

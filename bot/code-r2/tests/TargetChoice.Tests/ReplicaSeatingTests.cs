@@ -34,3 +34,30 @@ public class ReplicaSeatingTests
   Assert.DoesNotContain("_owned[pawn.EntityHandle]",f.Substring(f.IndexOf("if(NativeSeat(seat))"),f.IndexOf("continue;",f.IndexOf("if(NativeSeat(seat))"))-f.IndexOf("if(NativeSeat(seat))")));
  }
 }
+// n2 07:04 B1-B3 on 4f6c7cf.
+public class ReplicaSeatingBlockersTests
+{
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+ static string Src(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Directory.GetFiles(Path.Combine(Root(),"FirstBot"),f,SearchOption.AllDirectories).Single()),@"//[^\n]*","");
+ [Fact] public void B1TheObserverReadsTheTeam3ReferenceSeatsAtEverySite()
+ {
+  var o=Src("NativeBrainObserver.cs");
+  Assert.Equal(2,System.Text.RegularExpressions.Regex.Matches(o,@"Concat\(ObserveFixture\.Handles\)\.Concat\(ObserveFixture\.ReferenceSeats\)").Count);
+  Assert.Contains("!ObserveFixture.ReferenceSeats.Contains(handle)",o);
+  Assert.Contains("ObserveFixture.ReferenceSeats.Add(pawn.EntityHandle)",Src("FirstBot.LeashingFixture.cs"));
+ }
+ [Fact] public void B2NoOrderFramesTakeTheYieldFormAndThePersonaCancelsNothing()
+ {
+  var n=Src("LeashingNativeController.NativeAim.cs");var d=Src("LeashingNativeController.Delegation.cs");
+  Assert.Contains("MetaBot.ReplicaControl.NoOrderCommand(intent,a.Handle,GlobalVars.TickCount,a.Port.Parameters.Epoch)",n);
+  Assert.Contains("bool utilityCancellation=!MetaBot.ReplicaControlFlag.Enabled&&",n);
+  Assert.Contains("a.HotCancelNative&&!StopSeamEnabled&&!MetaBot.ReplicaControlFlag.Enabled",n);
+  Assert.Contains("bool threatOverride=!MetaBot.ReplicaControlFlag.Enabled&&a.DelegationThreatOverride",d);
+ }
+ [Fact] public void B3TheBypassEnvRefusesTheLaunchAndIsOnTheReceipt()
+ {
+  Assert.Contains("ReplicaBypassEnv.Refusal(Environment.GetEnvironmentVariable)??",Src("ReplicaControl.cs"));
+  Assert.Contains("ReplicaBypassEnv.Receipt(Environment.GetEnvironmentVariable)",Src("ConfigReceipt.cs"));
+  Assert.Contains("MoveTimeout=120s(declared,not native)",Src("ReplicaControl.cs"));
+ }
+}

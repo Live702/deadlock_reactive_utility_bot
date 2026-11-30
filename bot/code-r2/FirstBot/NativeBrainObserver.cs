@@ -163,7 +163,7 @@ public sealed class NativeBrainObserver : N5PluginBase
     {
         if(tick==_hostHeroesTick)return _hostHeroes;
         var list=new List<Bot.Utility.ValveReplica.ValveReplayHero>();
-        foreach(var h in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct())
+        foreach(var h in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Concat(ObserveFixture.ReferenceSeats).Distinct())
         {
             var p=CBaseEntity.FromHandle<CCitadelPlayerPawn>(h);if(p is not{IsValid:true})continue;
             list.Add(new(h,p.TeamNum,p.IsAlive,p.Position,p.Controller is{} c?(int)c.AssignedLane:null));
@@ -511,7 +511,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         ObserverProfile.Add(ObserverProfile.S.GameStateIdol,t0);
         _listsPrev=_listsCur;   // READ ORDER (n2 19:06): class-C census lists from the PREVIOUS frame
         t0=ObserverProfile.Now;try{CrateProbe(tick);}catch{}ObserverProfile.Add(ObserverProfile.S.CrateProbe,t0);   // n8 19:18 / n1: the post-entity-think read-order probe, EVERY frame
-        foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
+        foreach(var handle in BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Concat(ObserveFixture.ReferenceSeats).Distinct()) // owned bots, plus the UNOWNED observe-fixture seats
         {
             long b0=ObserverProfile.Now;_emitStart=0;
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
@@ -608,7 +608,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             if(e.Event is not(EModifierEvent.AbilityCastStarted or EModifierEvent.AbilityExecuted)||e.Ability is not{} cast||cast.Caster is not{} caster)return;
             uint handle=caster.EntityHandle;
-            if(!BotOwnership.Contains(handle)&&!ObserveFixture.Lanes.ContainsKey(handle))return;
+            if(!BotOwnership.Contains(handle)&&!ObserveFixture.Lanes.ContainsKey(handle)&&!ObserveFixture.ReferenceSeats.Contains(handle))return;
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
             string? schedule=null;int? task=null;
             if(pawn?.BotBrain is{IsValid:true} brain){schedule=brain.Schedule;if(brain.Schema is Schema.CAI_BaseNPC schema)task=schema.m_Scheduler.m_ScheduleState.m_nCurTask;}

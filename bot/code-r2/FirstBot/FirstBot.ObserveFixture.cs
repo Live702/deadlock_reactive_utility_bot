@@ -19,6 +19,8 @@ internal static class ObserveFixture
     internal static readonly Dictionary<uint,int> Lanes=new();          // handle -> intended lane (for the hero-ready lane call)
     internal static readonly HashSet<string> SeatsAdded=new();
     internal static uint[] Handles=>Lanes.Keys.ToArray();
+    // REPLICA_CONTROL reference seats (team 3, native, unowned): the observer reads them like observe-fixture seats so team 2's replica sees enemy heroes and n9 has a Valve reference.
+    internal static readonly HashSet<uint> ReferenceSeats=new();
     internal static void Reset(){Lanes.Clear();SeatsAdded.Clear();}
 }
 public sealed partial class FirstBot

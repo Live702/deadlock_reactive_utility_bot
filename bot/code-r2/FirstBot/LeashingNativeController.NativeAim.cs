@@ -97,7 +97,7 @@ internal static partial class LeashingNativeController
         PlanRuneMelee(a,pawn);PlanMidBossFire(a,pawn);PlanAbility(a,pawn);
         PlanLevelUp(a,pawn);
         bool hotOrderCancelled=false;
-        bool utilityCancellation=a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;
+        bool utilityCancellation=!MetaBot.ReplicaControlFlag.Enabled&&a.AppliedUtilityUrgency!=a.UtilityGoals.UrgentRevision;   // n2 B2: under CONTROL the persona cancels nothing
         if(utilityCancellation)
         {
             // OFF preserves L5's original pre-runner cancellation. With the seam
@@ -106,7 +106,7 @@ internal static partial class LeashingNativeController
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.Follower=null;a.BootstrapActive=false;a.NeedsJump=false;a.NextPath=GlobalVars.CurTime;
             if(!StopSeamEnabled)a.AppliedUtilityUrgency=a.UtilityGoals.UrgentRevision;
         }
-        if(a.HotCancelNative&&!StopSeamEnabled)
+        if(a.HotCancelNative&&!StopSeamEnabled&&!MetaBot.ReplicaControlFlag.Enabled)
         {
             if(!hotOrderCancelled&&pawn.BotBrain is{IsValid:true}){StopNative(pawn);hotOrderCancelled=true;}
             a.NativeOrder.Clear();a.NativeFacingOrder.Clear();a.HotCancelNative=false;
@@ -115,6 +115,7 @@ internal static partial class LeashingNativeController
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
         if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaIntent))intent=MetaBot.ReplicaControl.Command(intent,replicaIntent,a.Handle,GlobalVars.TickCount,a.Port.Parameters.Epoch);   // N5_REPLICA_CONTROL: the replica's goal replaces the utility stand
+        else if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation)intent=MetaBot.ReplicaControl.NoOrderCommand(intent,a.Handle,GlobalVars.TickCount,a.Port.Parameters.Epoch);   // n2 B2: no persona goal before the first order or at a new life
         if(StopSeamEnabled||OwnNullLegDelegationEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;

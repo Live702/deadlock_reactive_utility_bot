@@ -31,7 +31,7 @@ internal static class ReplicaControl
     // n2 R6: a "held" actor that travels farther than this from where the hold began was moved by Valve, not held.
     internal const float HoldDisplacementLimit=100f;
     // n2 R3: Valve's +0x1898 re-evaluate flag is a Valve-brain output; under control the replica declares it false and never reads it.
-    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s;MwgWait=RandomFloat(1,2)(seeded,n8 06:53);GoalRefresh=event-driven(selection only,n8 06:53);Reevaluate=false(declared)";
+    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s(declared,not native);MwgWait=RandomFloat(1,2)(seeded,n8 06:53);GoalRefresh=event-driven(selection only,n8 06:53);Reevaluate=false(declared)";
     sealed class State
     {
         public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
@@ -192,7 +192,7 @@ internal static class ReplicaControl
     // n2 06:57 / n1 06:59: the seating guard. Launch: the fixture refuses to add anything while the configuration cannot seat team 2 on Delegation.
     // Runtime: a seated-actors receipt once every expected team-2 actor is registered on Delegation, and N5_REPLICA_CONTROL_SKIPPED when the grace passes with none (or only some).
     internal static string? SeatingRefusal()
-        =>ReplicaSeating.LaunchRefusal(LeashingNativeController.Enabled,LeashAiGuard.NativeAim,ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")));
+        =>ReplicaBypassEnv.Refusal(Environment.GetEnvironmentVariable)??ReplicaSeating.LaunchRefusal(LeashingNativeController.Enabled,LeashAiGuard.NativeAim,ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")));
     static double _seatStart=double.NaN,_seatSkipNext;static bool _seatReceipted;
     internal static void CheckSeating(double now)
     {
@@ -225,6 +225,9 @@ internal static class ReplicaControl
     // n6 06:5x: the command is STAMPED with this frame's actor, tick and epoch. The utility activity writes default(Actor 0, Tick 0) on every Deferred or
     // Invalidated frame; the executor accepts a request only when intent.Actor and intent.Tick match (ApplyDelegatedMovement), so an unstamped replica
     // MOVE was silently turned into a Stop on those frames and the bot was handed back to Valve.
+    // n2 B2: a Delegation actor with no order yet (before the first selection, or at a new life) takes the Yield form, stamped, so the persona's Stand never reaches the executor.
+    internal static MetaBot.Decision.Activities.LeashCommand NoOrderCommand(in MetaBot.Decision.Activities.LeashCommand c,uint actor,int tick,ulong epoch)
+        =>c with{Actor=actor,Tick=tick,Epoch=epoch,Stand=default,MoveRequested=false,HoldOnly=false};
     internal static MetaBot.Decision.Activities.LeashCommand Command(in MetaBot.Decision.Activities.LeashCommand c,in ValveControlOrder o,uint actor,int tick,ulong epoch)
         =>o.Action==ValveControlAction.Move&&o.Goal is{} g
             ?c with{Actor=actor,Tick=tick,Epoch=epoch,Stand=MetaBot.Decision.PositionEstimate.From(g,MetaBot.Decision.SourceId.Replica),MoveRequested=true,HoldOnly=false}

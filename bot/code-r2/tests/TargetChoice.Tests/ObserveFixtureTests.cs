@@ -44,7 +44,7 @@ public class ObserveFixtureTests
   Assert.Contains("SetBotLane",block);Assert.DoesNotContain("_owned",block);Assert.DoesNotContain("Register",block);
  }
  [Fact] public void TheObserverReadsTheUnownedSeats()
-  =>Assert.Contains("BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Distinct()",Read("FirstBot","NativeBrainObserver.cs"));
+  =>Assert.Contains("BotOwnership.Snapshot().Concat(ObserveFixture.Handles).Concat(ObserveFixture.ReferenceSeats).Distinct()",Read("FirstBot","NativeBrainObserver.cs"));
  [Fact] public void NativeAiIsEnabledAtMostOnceTrueOnlyAfterTheBoundedPreMatchWaitAndLogged()
  {
   var s=Fixture;

@@ -77,7 +77,7 @@ public sealed partial class FirstBot
             if(NativeSeat(seat))
             {
                 // Valve reference: native add and lane only; not owned, never registered, no commands. Its brain drives it exactly as in the observe fixture.
-                _nativeSeats.Add(seat.Mode);bool nativeAssigned=pawn.SetBotLane((LaneColor)seat.Lane);
+                _nativeSeats.Add(seat.Mode);ObserveFixture.ReferenceSeats.Add(pawn.EntityHandle);bool nativeAssigned=pawn.SetBotLane((LaneColor)seat.Lane);
                 Log("leash-fixture-created",new{handle=pawn.EntityHandle,team=pawn.TeamNum,intendedTeam=seat.Team,lane=seat.Lane,seat.Ordinal,seat.Faction,persona=(string?)null,hero="Infernus",
                     assigned=nativeAssigned,observedBotLane=(int)pawn.BotLane,spawn=Point(plan.Spawn),executor="valve-native-unseated",setup="REPLICA_CONTROL reference: native add + lane only; not owned, not registered"});
                 continue;
