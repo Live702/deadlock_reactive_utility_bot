@@ -14,13 +14,22 @@ public class ReplicaSeatingTests
   Assert.Null(ReplicaSeating.LaunchRefusal(true,true,"delegation"));
  }
  [Fact] public void Team2DefaultsToDelegationUnderControl(){Assert.Equal("delegation",ReplicaSeating.Team2Executor(null));Assert.Equal("delegation",ReplicaSeating.Team2Executor(""));Assert.Equal("ours",ReplicaSeating.Team2Executor("ours"));}
- [Fact] public void ZeroSeatedAfterTheGraceIsReportedNotSilent()
+ [Fact] public void TheGraceRunsFromTheRosterNotFromPluginLoad()
  {
-  Assert.Equal(ReplicaSeating.Verdict.Waiting,ReplicaSeating.Check(0,6,5));
-  Assert.Equal(ReplicaSeating.Verdict.ZeroSeated,ReplicaSeating.Check(0,6,20));
-  Assert.Equal(ReplicaSeating.Verdict.Partial,ReplicaSeating.Check(4,6,25));
-  Assert.Equal(ReplicaSeating.Verdict.Seated,ReplicaSeating.Check(6,6,1));
-  Assert.NotEqual(ReplicaSeating.Verdict.Seated,ReplicaSeating.Check(0,0,100));  // zero expected never counts as seated
+  Assert.Equal(ReplicaSeating.Verdict.Waiting,ReplicaSeating.Check(0,6,null,25));         // run 167: 21 s after load, no bot yet: must NOT say zero seated
+  Assert.Equal(ReplicaSeating.Verdict.Waiting,ReplicaSeating.Check(0,6,5,200));
+  Assert.Equal(ReplicaSeating.Verdict.ZeroSeated,ReplicaSeating.Check(0,6,20,200));
+  Assert.Equal(ReplicaSeating.Verdict.Partial,ReplicaSeating.Check(4,6,25,200));
+  Assert.Equal(ReplicaSeating.Verdict.Seated,ReplicaSeating.Check(6,6,null,1));
+  Assert.Equal(ReplicaSeating.Verdict.NoFixture,ReplicaSeating.Check(0,6,null,61));       // the fixture never ran: its own, named verdict
+  Assert.NotEqual(ReplicaSeating.Verdict.Seated,ReplicaSeating.Check(0,0,3,100));
+ }
+ [Fact] public void ARegisterThatCannotRunIsRefusedAtLaunch(){Assert.NotNull(ReplicaSeating.LaunchRefusal(true,true,"delegation",false));}
+ [Fact] public void ControlStartsTheLeashFixtureItselfAndTheRosterStartsTheGrace()
+ {
+  Assert.Contains("MetaBot.ReplicaControlFlag.Enabled&&LeashingNativeController.Enabled",Src("FirstBot.cs"));
+  Assert.Contains("MetaBot.ReplicaControl.NoteRoster(GlobalVars.CurTime)",Src("FirstBot.LeashingFixture.cs"));
+  Assert.Contains("N5_LEASH_TRACE_FILE",Src("ReplicaControl.cs"));
  }
  // The real path: the leash fixture adds team 3 natively and unregistered, the receipt reads the real Actors map, the guard runs every frame, ExecutorOf is the lookup.
  [Fact] public void TheFixtureSeatsTeam2OnlyAndTheReceiptReadsTheRealActorMap()

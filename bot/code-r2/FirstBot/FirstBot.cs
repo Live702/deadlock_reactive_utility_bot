@@ -402,7 +402,7 @@ public sealed partial class FirstBot : N5PluginBase
         if(LeashingNativeController.Enabled&&GameRules.IsValid&&!LeashAiGuard.Verify())
         {_inputs.Clear();return;}
         TickObserveFixture();
-        if (!_autostartDone && Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1" &&
+        if (!_autostartDone && (Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1"||(MetaBot.ReplicaControlFlag.Enabled&&LeashingNativeController.Enabled)) &&   // run 167: CONTROL implies the leash fixture autostart; nothing else started it
             GameRules.IsValid && GlobalVars.CurTime >= _nextAttempt)
         {
             _nextAttempt = GlobalVars.CurTime + 5f;

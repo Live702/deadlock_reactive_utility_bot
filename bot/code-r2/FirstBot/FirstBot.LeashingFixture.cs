@@ -100,6 +100,7 @@ public sealed partial class FirstBot
             }
         }
         bool complete=LeashingFixture.Seats.ToArray().All(seat=>NativeSeat(seat)?_nativeSeats.Contains(seat.Mode):_owned.Values.Count(state=>state.Mode==seat.Mode)==1);
+        if(complete&&MetaBot.ReplicaControlFlag.Enabled)MetaBot.ReplicaControl.NoteRoster(GlobalVars.CurTime);
         Log("leash-fixture-roster",new{complete,actors=_owned.Count,team2="Hidden King / Amber",team3="Archmother / Sapphire",
             lanes=new[]{1,4,6},nativeAI=Bots.AiEnabled,personas=new[]{LeashingFixture.PersonaForTeam(2),LeashingFixture.PersonaForTeam(3)},
             source="Bots.Add teams: pinned Deadworks Bots.cs:18; patrons: build6868 MAP245590-245619 / npc_units.vdata5633-5642,5828-5837",

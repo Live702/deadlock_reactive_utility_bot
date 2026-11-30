@@ -192,25 +192,27 @@ internal static class ReplicaControl
     // n2 06:57 / n1 06:59: the seating guard. Launch: the fixture refuses to add anything while the configuration cannot seat team 2 on Delegation.
     // Runtime: a seated-actors receipt once every expected team-2 actor is registered on Delegation, and N5_REPLICA_CONTROL_SKIPPED when the grace passes with none (or only some).
     internal static string? SeatingRefusal()
-        =>ReplicaBypassEnv.Refusal(Environment.GetEnvironmentVariable)??ReplicaSeating.LaunchRefusal(LeashingNativeController.Enabled,LeashAiGuard.NativeAim,ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")));
-    static double _seatStart=double.NaN,_seatSkipNext;static bool _seatReceipted;
+        =>ReplicaBypassEnv.Refusal(Environment.GetEnvironmentVariable)??ReplicaSeating.LaunchRefusal(LeashingNativeController.Enabled,LeashAiGuard.NativeAim,ReplicaSeating.Team2Executor(Environment.GetEnvironmentVariable("N5_LEASH_TEAM2_EXECUTOR")),!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("N5_LEASH_TRACE_FILE")));
+    static double _seatStart=double.NaN,_rosterAt=double.NaN,_seatSkipNext;static bool _seatReceipted;
+    // The fixture reports its roster complete: the seating grace starts here, not at plugin load.
+    internal static void NoteRoster(double now){if(double.IsNaN(_rosterAt))_rosterAt=now;}
     internal static void CheckSeating(double now)
     {
         if(!ReplicaControlFlag.Enabled||_seatReceipted)return;
         if(double.IsNaN(_seatStart))_seatStart=now;
         int expected=0;foreach(var seat in MetaBot.Decision.Fixtures.LeashingFixture.Seats)if(seat.Team==2)expected++;
         var (seated,rows)=LeashingNativeController.SeatedReceipt();
-        var v=ReplicaSeating.Check(seated,expected,now-_seatStart);
+        var v=ReplicaSeating.Check(seated,expected,double.IsNaN(_rosterAt)?null:now-_rosterAt,now-_seatStart);
         if(v==ReplicaSeating.Verdict.Seated)
         {
             _seatReceipted=true;
             EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_SEATED",new{t=ReplicaRowJson.Fin(now),delegation=seated,expected,actors=rows,team3="native, unseated (Valve reference)",nativeAi="ON for everyone"});
             Console.WriteLine("N5_REPLICA_CONTROL_SEATED delegation="+seated+" expected="+expected+" "+string.Join(",",rows));
         }
-        else if((v==ReplicaSeating.Verdict.ZeroSeated||v==ReplicaSeating.Verdict.Partial)&&now>=_seatSkipNext)
+        else if((v==ReplicaSeating.Verdict.ZeroSeated||v==ReplicaSeating.Verdict.Partial||v==ReplicaSeating.Verdict.NoFixture)&&now>=_seatSkipNext)
         {
             _seatSkipNext=now+30;
-            var why=v==ReplicaSeating.Verdict.ZeroSeated?"zero actors on Delegation":"only "+seated+" of "+expected+" team-2 actors on Delegation";
+            var why=v==ReplicaSeating.Verdict.NoFixture?"the leash fixture never completed its roster (is N5_PROBE_AUTOSTART=1 or the CONTROL autostart running?)":v==ReplicaSeating.Verdict.ZeroSeated?"zero actors on Delegation":"only "+seated+" of "+expected+" team-2 actors on Delegation";
             EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_SKIPPED",new{t=ReplicaRowJson.Fin(now),why,delegation=seated,expected,actors=rows,scope="CONTROL is not applied; stop the run"});
             Console.WriteLine("N5_REPLICA_CONTROL_SKIPPED "+why);
         }
