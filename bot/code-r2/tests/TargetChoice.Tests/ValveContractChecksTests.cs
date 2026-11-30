@@ -73,7 +73,10 @@ public class ObserverContractInputsTests
   Assert.Contains("new(\"pendingAbility\",native.PendingAbility,N",block);
   Assert.Contains("new(\"reevaluate\",native.Reevaluate,N",block);
   // an unknown t-1 (no entry, new life) counts as changed, never as unchanged
-  Assert.Contains("!had||prev.Life!=life||prev.P!=p",o);
+  // n2 05:55: adjacency. An equal word across a skipped frame (prev.Tick != tick-1) or a new life is "changed", never native-read.
+  Assert.Contains("bool adj=had&&prev.Life==life&&prev.Tick==tick-1;",o);
+  Assert.Contains("_bwChanged[handle]=(!adj||prev.P!=p,!adj||prev.L!=l,!adj||prev.R!=r);",o);
+  Assert.DoesNotContain("!had||prev.Life!=life||prev.P!=p",o);
   Assert.Contains("_bwChanged.TryGetValue(handle,out var bw0)?bw0:(true,true,true)",o);
  }
  [Fact] public void TheWriterThrowsOnAnUnrecordedFromSoTheGuardMatters()
