@@ -141,8 +141,7 @@ public class ValveLiveMemoryWiringTests
  {
   var root=new DirectoryInfo(AppContext.BaseDirectory);while(root!=null&&!File.Exists(Path.Combine(root.FullName,"FirstBot","EvidenceJournalWorker.cs")))root=root.Parent;
   var o=File.ReadAllText(Path.Combine(root!.FullName,"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("pq.Tick==tick-1&&pq.Life==life?pq:null;",o);
-  Assert.True(o.IndexOf("prevPick=_prevPick.TryGetValue",StringComparison.Ordinal)<o.IndexOf("_prevPick[handle]=(tick,life,enemy,",StringComparison.Ordinal));   // read t-1 BEFORE storing t
+  Assert.Contains("_retentionPrev.Step(handle,tick,life,enemy,",o);   // n2 05:36: the t-1 store (ValveRetentionPrev, tested in ValveRetentionPrevTests) is fed on every frame
   ValveMemoryEntry M(uint h,float x)=>new(h,3,new(x,0,0),true,false,ValveUnitKind.Hero,new(false,false,false,false,false,false,false));
   var b=new ValveShadowObservation(true,900,1000,null,false,false,false,9000,false,false,false,null,null,null)
    {Eye=Vector3.Zero,Team=2,EnemyMemory=[M(7,100)],PickLos=_=>true,BotOrigin=Vector3.Zero,Now=10.1f};

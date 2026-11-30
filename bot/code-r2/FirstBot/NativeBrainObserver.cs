@@ -737,10 +737,10 @@ public sealed class NativeBrainObserver : N5PluginBase
             hostedLaneVerdictNext=h?.Verdict?.ToString(),standDistanceNext2D=h?.StandDistance2D,standSource="captured-G1 (+0x1714) read one tick after the re-selection",
             observeOnly=true,policyInput=false,commands=0});
     }
-    // n1 / n9 20:32 (157: D2 circular): retention's inputs come from the PREVIOUS frame (tick - 1, same life): Valve's enemy and
-    // the re-pick deadline / dirty flag as the brain think left them, never row t's enemy (an OUTPUT of this tick's decision).
-    // Stored on every Observe call; a gap or a new life -> the inputs are Unknown (BNE).
-    private readonly Dictionary<uint,(int Tick,uint Life,uint? Enemy,float? Deadline,bool? Dirty)> _prevPick=new();
+    // n1 / n9 20:32 (157: D2 circular), n2 05:36 break-look: retention's inputs come from the PREVIOUS frame (tick - 1, same life):
+    // Valve's enemy and the re-pick deadline / dirty flag as the brain think left them, never row t's enemy (an OUTPUT of this
+    // tick's decision). Fed on EVERY frame above ShouldEmit (rows are coalesced); a gap or a new life -> Unknown (BNE).
+    private readonly Bot.Utility.ValveReplica.ValveRetentionPrev _retentionPrev=new();
     private void Observe(uint handle,int tick)
     {
         var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(handle);
@@ -774,6 +774,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         long c0=ObserverProfile.Now;
         if(ValveReplicaFlag.Enabled){_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;}
         ObserverProfile.Add(ObserverProfile.S.CaptureC,c0);
+        // RETENTION t-1 (n2 05:36): every frame, BEFORE the emit decision; the source is this frame's post-think capture (cNow.Native).
+        Bot.Utility.ValveReplica.ValveRetentionPrev.Entry? prevPick=cNow is null?null:_retentionPrev.Step(handle,tick,life,enemy,cNow.Native.RepickDeadline,cNow.Native.EnemyChoiceDirty);
         if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
         _emitStart=ObserverProfile.Now;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
@@ -781,8 +783,6 @@ public sealed class NativeBrainObserver : N5PluginBase
         // read: same pawn, same frame, nothing simulated in between. Reused instead of reading twice. IdentityCheck re-reads and
         // compares the two serialised records.
         var native=cNow?.Native??NativeFieldReader.Read(pawn);
-        (int Tick,uint Life,uint? Enemy,float? Deadline,bool? Dirty)? prevPick=_prevPick.TryGetValue(handle,out var pq)&&pq.Tick==tick-1&&pq.Life==life?pq:null;
-        _prevPick[handle]=(tick,life,enemy,native.RepickDeadline,native.EnemyChoiceDirty);   // read by the NEXT frame only
         if(IdentityCheck&&cNow is not null)
             ObserverProfile.Identity(System.Text.Json.JsonSerializer.Serialize(native)==System.Text.Json.JsonSerializer.Serialize(NativeFieldReader.Read(pawn,resolvePerGroup:true)));   // tip19f: against the OLD per-group resolution
         var pickLosErrors=new List<string>();
