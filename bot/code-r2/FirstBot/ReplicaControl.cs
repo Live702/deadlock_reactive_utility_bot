@@ -82,7 +82,7 @@ internal static class ReplicaControl
     {
         if(s.EnemyState is not{} e)return new{steps=s.EnemySteps};
         var n=e.Snapshot;
-        return new{steps=s.EnemySteps,repicks=s.EnemyRepicks,held=n.Enemy,deadline=n.Deadline,dirty=n.Dirty,seed=n.Seed,interval=n.Interval,jitter=n.Jitter,draws=n.DrawCount,lastChange=n.LastChange.ToString(),timeEnemyChanged=n.TimeEnemyChanged,recentDraws=n.RecentDraws.TakeLast(4).Select(d=>new[]{d.Now,d.Value}),assumptions=EnemyAssumptions};
+        return ReplicaRowJson.Enemy(n,s.EnemySteps,s.EnemyRepicks,EnemyAssumptions);
     }
     // Called every think frame the actor is observed (cheap between deadlines: resolveHeld + Keep only; `perception` runs only at a re-pick).
     internal static void StepEnemy(uint handle,uint life,float now,bool alive,Vector3 eye,int team,ValveDifficulty difficulty,bool? obscured,
@@ -107,7 +107,7 @@ internal static class ReplicaControl
         return m;
     }
     // The per-actor totals as of each order row (frames after the last selection are not yet counted in the last row).
-    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesHold=s.FramesHold,framesHoldMoved=s.FramesHoldMoved,holdMaxDisplacement=s.HoldMaxDisplacement,moveFailures=s.MoveFailures,moveTimeouts=s.MoveTimeouts,nativeRefusals=s.Refusals,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
+    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesHold=s.FramesHold,framesHoldMoved=s.FramesHoldMoved,holdMaxDisplacement=ReplicaRowJson.Fin(s.HoldMaxDisplacement),moveFailures=s.MoveFailures,moveTimeouts=s.MoveTimeouts,nativeRefusals=s.Refusals,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
         enemyCompared=s.FramesEnemyCompared,enemyAgrees=s.FramesEnemyAgrees,peekDisagreements=s.PeekDisagreements};
     // One cheap test per frame: does the replica's scheduler end its schedule now? Called before the observer's emit gate.
     internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
@@ -152,8 +152,8 @@ internal static class ReplicaControl
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         s.Order=order;s.OrderAt=now;s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
-        EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=now,cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
-            action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=ReplicaRowJson.Fin(now),cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
+            action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?ReplicaRowJson.Fin3(g.X,g.Y,g.Z):null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
             assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule});
         return order;
     }
