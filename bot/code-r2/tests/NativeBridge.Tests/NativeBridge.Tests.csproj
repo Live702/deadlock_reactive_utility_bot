@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsTestProject>true</IsTestProject>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Pure production files: no Deadworks types. -->
+    <Compile Include="../../FirstBot/NativeBridge/NativeBridgeGuard.cs" Link="Production/NativeBridgeGuard.cs" />
+    <Compile Include="../../FirstBot/NativeBridge/NativeBridgeSettings.cs" Link="Production/NativeBridgeSettings.cs" />
+    <!-- Host source, pinned by FirstBotYieldTests. -->
+    <EmbeddedResource Include="../../FirstBot/FirstBot.cs" LogicalName="Fixture.FirstBotSource" />
+  </ItemGroup>
+</Project>

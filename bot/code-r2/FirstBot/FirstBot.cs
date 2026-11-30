@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Diagnostics;
 using System.Text.Json;
 using DeadworksManaged.Api;
+using MetaBot.NativeBridge;
 
 // Headless adaptation of the source-checked FirstBot exercise. This is a probe,
 // not a claim that the gameplay policy or server compatibility has passed.
@@ -68,6 +69,9 @@ public sealed partial class FirstBot : N5PluginBase
         Console.WriteLine("N5_PHASE_CONFIG "+JsonSerializer.Serialize(new{enabled=LeashingNativeController.PhaseGateEnabled,endingWalkerCount=2,walkerScope="both teams development default",phaseSets="cumulative",sideCampSeconds=120,runeSeconds=300}));
         Console.WriteLine("N5_RUN58_FLAGS "+JsonSerializer.Serialize(new{targetChoice=LeashingNativeController.TargetChoiceActive,holdDelivery=Environment.GetEnvironmentVariable("N5_HOLD_DELIVERY"),arrivalInhibit=Environment.GetEnvironmentVariable("N5_OWN_ARRIVAL_INHIBIT"),w1=Environment.GetEnvironmentVariable("N5_HOLD_RETASK_W1")}));
         Console.WriteLine("N5_SEAM_CONFIG "+JsonSerializer.Serialize(LeashingNativeController.SeamConfiguration));
+        if(NativeBridgeSeats.YieldEnabled)
+            Console.WriteLine("N1_FIRSTBOT_YIELD "+JsonSerializer.Serialize(new{yieldsSeats=true,
+                scope="FirstBot seats bots and runs its AI-off guard; it composes, orders, aims and writes input for none of its seats"}));
         Log("load", new { candidate = "firstbot-headless-1", framework = "v0.6.5", isReload,
             autostart = Environment.GetEnvironmentVariable("N5_PROBE_AUTOSTART") == "1",
             thresholds = new { WaypointRadius, ArrivalRadius3D, MinimumTravel3D, BrakeDistance3D,
@@ -238,6 +242,7 @@ public sealed partial class FirstBot : N5PluginBase
     protected override void OnProcessUsercmdsCore(ProcessUsercmdsEvent e)
     {
         if(e.Paused || !_inputs.TryGetValue(e.PlayerSlot,out var input))return;
+        if(NativeBridgeSeats.FirstBotYields(input.Actor))return;   // the native bridge drives this seat
         int tick=PluginFrameCosts.MeasuredTick; // Clock already captured by measurement wrapper; no native query here.
         if(LeashAiGuard.NativeAim)
         {
@@ -345,6 +350,7 @@ public sealed partial class FirstBot : N5PluginBase
         _compositionBudget.Begin();
         foreach(var entry in _owned.OrderByDescending(e=>_compositionBudget.Priority(e.Key,tick)))
         {
+            if(NativeBridgeSeats.FirstBotYields(entry.Key))continue;   // the native bridge drives this seat: no intent, no leash registration
             var pawn=CBaseEntity.FromHandle<CCitadelPlayerPawn>(entry.Key);
             if(pawn is not {IsValid:true,IsAlive:true} || !entry.Value.Ready || pawn.Controller is not{} controller)continue;
             if(controls && !_compositionBudget.Admit(entry.Key,tick))
@@ -530,6 +536,7 @@ public sealed partial class FirstBot : N5PluginBase
         finally { _hostServices.Dispose(); }
     }    public sealed override void OnAbilityAttempt(AbilityAttemptEvent e)
     {
+        if(NativeBridgeSeats.YieldEnabled&&e.Controller?.GetHeroPawn() is{} seat&&NativeBridgeSeats.FirstBotYields(seat.EntityHandle))return;   // the native bridge drives this seat
         LeashingNativeController.ObserveNativeZipline(e);LeashingNativeController.ApplyLevelUpButtons(e);LeashingNativeController.ApplyHoldMantleBlock(e);LeashingNativeController.ApplyRuneMeleePort(e);LeashingNativeController.ApplyAbilityPort(e);LeashingNativeController.ApplyMidBossFirePort(e);LeashingNativeController.ApplyZiplineTravelPort(e);
         if(!LeashingNativeController.OwnArrivalDiagnosticsEnabled)return;
         using var cost=PluginFrameCosts.Measure(Name,"OnAbilityAttempt");
