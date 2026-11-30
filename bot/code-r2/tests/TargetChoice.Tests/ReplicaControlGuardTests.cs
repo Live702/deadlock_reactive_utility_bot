@@ -105,10 +105,16 @@ public class ReplicaControlGuardTests
  }
  [Fact] public void ControlNeedsTheOwnLosProbe(){Assert.Contains("N7_VALVE_PICK_LOS=1",Src("ReplicaControl.cs"));}
  // n6 audit: the Valve-brain fields that still reach control are named on every order row, never silent.
+ [Fact] public void UnderControlTheLaneIsTheControllersAssignedLaneOnly()
+ {
+  var o=Src("NativeBrainObserver.cs");var r=Src("ReplicaControl.cs");
+  Assert.Contains("ctlLane?(pawn.Controller is{} oc0?(int)oc0.AssignedLane:null)",o);Assert.Contains("LaneObjective=!ctlLane&&native.Skipped is null",o);
+  Assert.DoesNotContain("WorkingLane",r);Assert.DoesNotContain("LaneObjective",r);
+ }
  [Fact] public void ValveBrainInputsStillReadAreDeclaredOnTheRow()
  {
   var r=Src("ReplicaControl.cs");var raw=File.ReadAllText(Path.Combine(Root(),"FirstBot","ReplicaControl.cs"));
   Assert.Contains("valveBrainInputsStillRead=ValveBrainInputsStillRead",r);
-  foreach(var f in new[]{"PendingAbility","WorkingLane","LaneObjective","Takeover","BrainDisabled","LastAbilityTime"})Assert.Contains(f,raw);
+  foreach(var f in new[]{"PendingAbility","Takeover","BrainDisabled","LastAbilityTime"})Assert.Contains(f,raw);
  }
 }

@@ -851,10 +851,12 @@ public sealed class NativeBrainObserver : N5PluginBase
                  RetentionPrevFrame=prevPick is not null,
                  CurrentEnemy=prevPick?.Enemy,CurrentEnemyFacts=prevPick?.Enemy is{} cur?ResolveOne(cur):null,RepickDeadline=prevPick?.Deadline,EnemyChoiceDirty=prevPick?.Dirty,Now=GlobalVars.CurTime};   // n7 c5e25ac retention (class A); Obscured: modifier state, class A per n6 ef28372   // D2: the replica's own enemy pick (n7)
             var lp=_listsPrev is{} l0&&l0.Tick==tick-1?l0:(ValueTuple<int,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayHero>,IReadOnlyList<Bot.Utility.ValveReplica.ValveReplayTrooper>>?)null;
-            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
+            // N5_REPLICA_CONTROL (n1 06:3x, n9 WorkingLane!=Assigned on 1,151 rows): under control the lane is OUR controller's AssignedLane only; Valve's WorkingLane/LaneObjective/brain lane never feed it.
+            bool ctlLane=MetaBot.ReplicaControlFlag.Enabled;
+            var hin=new Bot.Utility.ValveReplica.ValveHostInputs(pawn.TeamNum,ctlLane?(pawn.Controller is{} oc0?(int)oc0.AssignedLane:null):(native.Skipped is null?native.WorkingLane:null)??brainLane??(pawn.Controller is{} oc?(int)oc.AssignedLane:null),cu.Position,GameRules.GameClock,host is null?null:HostStructures(),
                     host is null?null:lp?.Item2??HostHeroes(tick),handle,host is null?null:lp?.Item3??HostTroopers(tick))
                 {PendingAbility=native.PendingAbilitySet,   // +0x1890 PROVISIONAL class A (row t), n6 30f2f3d
-                 LaneObjective=native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
+                 LaneObjective=!ctlLane&&native.Skipped is null?native.LaneObjective:null,BasePoints=ExactBasePoints(mode,exactErrors),
                  SpotWorld=SpotWorld(pawn,tick,mode,native),Reachable=p=>NavProjection.Projects(p,pawn,Bot.Utility.ValveReplica.ValveZiplineFinder.ReachMaxDistance)==true};   // objective and working lane = class A (pre-pass): current; rule 12 = n6 ValveZipFromBase (one implementation)
             readOrderLists=lp is null?"noPrevFrame:t":"t-1";
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
