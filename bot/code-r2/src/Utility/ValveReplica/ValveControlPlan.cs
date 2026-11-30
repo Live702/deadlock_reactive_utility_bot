@@ -12,13 +12,16 @@ public readonly record struct ValveControlOrder(ValveControlAction Action,ValveS
 public static class ValveControlPlan
 {
     // The schedules the first demo controls with a hosted goal. Everything else is named here, once, so a reader sees it.
-    static readonly HashSet<ValveSchedule> HoldSchedules=[ValveSchedule.None,ValveSchedule.BotIdle,ValveSchedule.WaitForReevaluate,ValveSchedule.MoveWithoutGoal,ValveSchedule.Fail];
+    static readonly HashSet<ValveSchedule> HoldSchedules=[ValveSchedule.None,ValveSchedule.BotIdle,ValveSchedule.WaitForReevaluate,ValveSchedule.Fail];
     public static ValveControlOrder Plan(ValveSchedule schedule,string rule,in ValveControlGoals goals,uint? enemy)
     {
         ValveControlOrder Make(ValveControlAction a,Vector3? g,string c)=>new(a,schedule,rule,g,enemy,c);
         if(HoldSchedules.Contains(schedule))return Make(ValveControlAction.Hold,null,"NoTravel");
         switch(schedule)
         {
+            // MOVE_WITHOUT_GOAL travels (Valve walks with no goal point); the replica hosts no such goal, so it yields, never holds (n2 05:38).
+            case ValveSchedule.MoveWithoutGoal:
+                return Make(ValveControlAction.Yield,null,"MoveWithoutGoalTravels");
             case ValveSchedule.BotPushLane:
                 return goals.PushGoal is{} p&&Usable(p)?Make(ValveControlAction.Move,p,"PushGoalHosted"):Make(ValveControlAction.Yield,null,"PushGoalUnhosted");
             case ValveSchedule.BotRetreatWalk:
@@ -27,5 +30,6 @@ public static class ValveControlPlan
                 return Make(ValveControlAction.Yield,null,"NotHosted:"+schedule);
         }
     }
-    static bool Usable(Vector3 v)=>float.IsFinite(v.X)&&float.IsFinite(v.Y)&&float.IsFinite(v.Z);
+    // A goal is usable when finite and not the zero or default vector, which is what an unhosted or failed read looks like (n2 05:38).
+    static bool Usable(Vector3 v)=>float.IsFinite(v.X)&&float.IsFinite(v.Y)&&float.IsFinite(v.Z)&&v!=Vector3.Zero;
 }

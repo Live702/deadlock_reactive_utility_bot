@@ -13,7 +13,7 @@ public class ValveControlPlanTests
   Assert.Equal(Home,P(ValveSchedule.BotRetreatWalk,home:Home).Goal);
   Assert.Equal(ValveControlAction.Yield,P(ValveSchedule.BotRetreatWalk,push:Goal).Action);   // the push goal is not the retreat goal
  }
- [Theory] [InlineData(ValveSchedule.BotIdle)] [InlineData(ValveSchedule.WaitForReevaluate)] [InlineData(ValveSchedule.MoveWithoutGoal)] [InlineData(ValveSchedule.Fail)] [InlineData(ValveSchedule.None)]
+ [Theory] [InlineData(ValveSchedule.BotIdle)] [InlineData(ValveSchedule.WaitForReevaluate)] [InlineData(ValveSchedule.Fail)] [InlineData(ValveSchedule.None)]
  public void NoTravelSchedulesHold(ValveSchedule s){var o=P(s,push:Goal,home:Home);Assert.Equal(ValveControlAction.Hold,o.Action);Assert.Null(o.Goal);}
  [Theory] [InlineData(ValveSchedule.BotUseAbility)] [InlineData(ValveSchedule.BotUseZiplineFromBase)] [InlineData(ValveSchedule.BotRetreatZipline)] [InlineData(ValveSchedule.BotRetrieveIdol)]
  [InlineData(ValveSchedule.BotReturnIdol)] [InlineData(ValveSchedule.BotDefendObjective)] [InlineData(ValveSchedule.BotDefendBase)] [InlineData(ValveSchedule.BotAttackEnemy)] [InlineData(ValveSchedule.BotTakeoverSupportAlly)]
@@ -22,6 +22,15 @@ public class ValveControlPlanTests
  {
   Assert.Equal(ValveControlAction.Yield,P(ValveSchedule.BotPushLane,push:new Vector3(float.NaN,0,0)).Action);
   Assert.Equal(ValveControlAction.Yield,P(ValveSchedule.BotRetreatWalk,home:new Vector3(0,float.PositiveInfinity,0)).Action);
+ }
+ // n2 05:38 R1: MOVE_WITHOUT_GOAL is travel (Valve walks with no goal point), so it yields with its own cause and never holds.
+ [Fact] public void MoveWithoutGoalYieldsBecauseItTravels(){var o=P(ValveSchedule.MoveWithoutGoal,push:Goal,home:Home);Assert.Equal(ValveControlAction.Yield,o.Action);Assert.Null(o.Goal);Assert.Equal("MoveWithoutGoalTravels",o.Cause);}
+ // n2 05:38 R1: a zero or default goal is what an unhosted read looks like; it must never become a destination.
+ [Fact] public void AZeroGoalYieldsForBothTravellingSchedules()
+ {
+  Assert.Equal(ValveControlAction.Yield,P(ValveSchedule.BotPushLane,push:Vector3.Zero).Action);
+  Assert.Equal(ValveControlAction.Yield,P(ValveSchedule.BotRetreatWalk,home:default(Vector3)).Action);
+  Assert.Equal("PushGoalUnhosted",P(ValveSchedule.BotPushLane,push:Vector3.Zero).Cause);
  }
  [Fact] public void EnemyAndRuleRideEveryOrder(){var o=ValveControlPlan.Plan(ValveSchedule.BotPushLane,"18 PushLane",new(Goal,null),77u);Assert.Equal(77u,o.Enemy);Assert.Equal("18 PushLane",o.Rule);Assert.Equal(ValveSchedule.BotPushLane,o.Schedule);}
 }
