@@ -9,5 +9,7 @@ internal static class ValveReplicaFlag
     internal static readonly bool ExactInputs=Environment.GetEnvironmentVariable("N5_VALVE_REPLICA_EXACT_INPUTS")=="1";
     // Split (a) (n2 / n8 18:01): Valve's captured stand G1 (+0x1714) is the replica's stand input. Default OFF.
     internal static readonly bool CapturedStand=Environment.GetEnvironmentVariable("N5_VALVE_REPLICA_CAPTURED_STAND")=="1";
+    // N5_VALVE_REPLICA_NATIVE_FRONT_DROP (n2 09:29:56): the lane front is dropped to the floor as native does (z+128, trace from z+8 down 2000, a miss keeps the raised point) instead of taking the nearest lane node's z. Default OFF.
+    internal static readonly bool NativeFrontDrop=Environment.GetEnvironmentVariable("N5_VALVE_REPLICA_NATIVE_FRONT_DROP")=="1";
     internal static Bot.Utility.ValveReplica.ValveInputMode Mode=>ExactInputs?Bot.Utility.ValveReplica.ValveInputMode.Exact:Bot.Utility.ValveReplica.ValveInputMode.Fair;
 }
