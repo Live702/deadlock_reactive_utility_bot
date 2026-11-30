@@ -105,6 +105,12 @@ public class ReplicaControlGuardTests
  }
  [Fact] public void ControlNeedsTheOwnLosProbe(){Assert.Contains("N7_VALVE_PICK_LOS=1",Src("ReplicaControl.cs"));}
  // n6 audit: the Valve-brain fields that still reach control are named on every order row, never silent.
+ [Fact] public void TheOrderRowSaysWhetherItWasAppliedAndOnWhichExecutor()
+ {
+  var r=Src("ReplicaControl.cs");var o=Src("NativeBrainObserver.cs");
+  Assert.Contains("executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)",r);
+  Assert.Contains("LeashingNativeController.ExecutorOf(handle)?.ToString()",r);Assert.DoesNotContain("Leashing",o);
+ }
  [Fact] public void UnderControlTheLaneIsTheControllersAssignedLaneOnly()
  {
   var o=Src("NativeBrainObserver.cs");var r=Src("ReplicaControl.cs");
