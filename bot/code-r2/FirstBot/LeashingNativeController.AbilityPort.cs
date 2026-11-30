@@ -6,7 +6,7 @@ internal static partial class LeashingNativeController
 {
     // Default OFF. ON: utility emits an AbilityIntent; the adapter presses it through
     // the pre-AbilityThink button masks and blocks Valve's own ability presses.
-    internal static readonly bool AbilityPortEnabled=Environment.GetEnvironmentVariable("N5_ABILITY_PORT")=="1";
+    internal static readonly bool AbilityPortEnabled=Environment.GetEnvironmentVariable("N5_ABILITY_PORT")=="1"&&!MetaBot.ReplicaDisable.Abilities;
     private sealed class AbilityPortState
     {
         internal readonly Bot.Utility.AbilityCastPolicy Policy=new(new(Enabled:true));

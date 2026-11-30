@@ -5,8 +5,8 @@ using DeadworksManaged.Api;
 public sealed partial class PurchasePortIntegration : N5PluginBase
 {
     public override string Name=>"PurchasePortIntegration";
-    internal static readonly bool InterceptEnabled=Environment.GetEnvironmentVariable("N5_BUY_INTERCEPT")=="1";
-    internal static readonly bool CommandEnabled=Environment.GetEnvironmentVariable("N5_BUY")=="1";
+    internal static readonly bool InterceptEnabled=Environment.GetEnvironmentVariable("N5_BUY_INTERCEPT")=="1"&&!MetaBot.ReplicaDisable.Buy;
+    internal static readonly bool CommandEnabled=Environment.GetEnvironmentVariable("N5_BUY")=="1"&&!MetaBot.ReplicaDisable.Buy;
     internal static bool Enabled=>InterceptEnabled||CommandEnabled;
     #if N5_NATIVE_PURCHASE_PATCH
     internal const bool PatchedApi=true;
