@@ -11,11 +11,13 @@ public static class ValveGroundDrop
     public readonly record struct Result(Vector3 Point,float StartZ,float? Fraction,bool? StartInSolid,float? EndZ,bool RaisedKept);
     // trace(start,end) returns null when the trace did not run; that is a miss.
     public static Vector3 Drop(Vector3 raised,Func<Vector3,Vector3,Hit?> trace)=>Detail(raised,trace).Point;
-    public static Result Detail(Vector3 raised,Func<Vector3,Vector3,Hit?> trace)
+    public static Result Detail(Vector3 raised,Func<Vector3,Vector3,Hit?> trace,bool solidIsHit=false)
     {
         var start=new Vector3(raised.X,raised.Y,raised.Z+StartRaise);
         var end=new Vector3(raised.X,raised.Y,start.Z-Depth);
         if(trace(start,end) is not{} h)return new(raised,start.Z,null,null,null,true);
+        // solidIsHit (candidate B): a start-in-solid trace reads fraction 0 natively, so it is a hit at the start point.
+        if(solidIsHit&&h.StartInSolid)return new(start,start.Z,h.Fraction,true,start.Z,false);
         bool hit=h.Fraction<1f&&float.IsFinite(h.End.X)&&float.IsFinite(h.End.Y)&&float.IsFinite(h.End.Z);
         return new(hit?h.End:raised,start.Z,h.Fraction,h.StartInSolid,h.End.Z,!hit);
     }

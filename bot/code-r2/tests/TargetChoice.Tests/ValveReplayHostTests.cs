@@ -119,6 +119,26 @@ public class ValveGroundDropTests
         var none=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>null);
         Assert.True(none.RaisedKept);Assert.Null(none.Fraction);Assert.Null(none.EndZ);Assert.Null(none.StartInSolid);
     }
+    // Candidate B (n1 178, 179 finding): a start-in-solid trace is a HIT at the start point (z+8), not a miss. Native "hit fraction < 1" reads fraction 0 for a solid start.
+    [Fact] public void SolidIsHit_StartInSolidReturnsTheStartPoint()
+    {
+        var d=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>new(1f,a){StartInSolid=true},solidIsHit:true);
+        Assert.False(d.RaisedKept);Assert.Equal(Raised.Z+8,d.Point.Z);Assert.Equal(Raised.X,d.Point.X);Assert.True(d.StartInSolid);
+    }
+    [Fact] public void SolidIsHit_OffKeepsTheRaisedPoint_AndANormalHitIsUnchanged()
+    {
+        var off=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>new(1f,a){StartInSolid=true});
+        Assert.True(off.RaisedKept);Assert.Equal(Raised,off.Point);
+        var hit=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>new(0.4f,new(-63,-1853,380)),solidIsHit:true);
+        Assert.Equal(380f,hit.Point.Z);Assert.False(hit.RaisedKept);
+    }
+    [Fact] public void SolidIsHit_FlagIsDefaultOffAndWiredThroughTheHostTrace()
+    {
+        string R(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+        Assert.Contains("FrontDropSolidIsHit=NativeFrontDrop&&Environment.GetEnvironmentVariable(\"N5_VALVE_REPLICA_FRONT_DROP_SOLID_IS_HIT\")==\"1\"",R("ValveReplicaFlag.cs"));
+        Assert.Contains("ValveGroundDrop.Detail(raised,Trace1,MetaBot.ValveReplicaFlag.FrontDropSolidIsHit)",R("NativeFrontDrop.cs"));
+    }
+    static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
 }
 
 public class ValveFrontDropWiringTests
