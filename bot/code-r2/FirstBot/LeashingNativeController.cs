@@ -487,8 +487,9 @@ internal static partial class LeashingNativeController
     {
         if(!Enabled)return false;if(!Actors.TryGetValue(pawn.EntityHandle,out var a))return true;Own(a,pawn);ExpireUtilityTarget(a);ExpireHeroIntent(a);
         if(!pawn.IsAlive){if(a.WasAlive){Emit(a,TraceRowType.Death,[],reason:0);a.WasAlive=false;}a.Runner.Yield(Context(a));return true;}a.WasAlive=true;
-        if(CurseWaveEmergency(a,pawn,cmd))return true; // N5_CURSE_WAVE_EMERGENCY: preempts every ordinary objective
-        if(TowerAggroEmergency(a,pawn,cmd))return true; // N5_TOWER_AGGRO_ESCAPE: instant step-out of tower fire
+        // N5_REPLICA_CONTROL (n2 Q2): our own emergencies are off while the replica controls, so the control is the replica's alone.
+        if(!MetaBot.ReplicaControlFlag.Enabled&&CurseWaveEmergency(a,pawn,cmd))return true; // N5_CURSE_WAVE_EMERGENCY: preempts every ordinary objective
+        if(!MetaBot.ReplicaControlFlag.Enabled&&TowerAggroEmergency(a,pawn,cmd))return true; // N5_TOWER_AGGRO_ESCAPE: instant step-out of tower fire
         if(LeashAiGuard.NativeAim){long perfCmd=PerfStages.Start();bool applied=ApplyNativeAim(a,pawn,cmd);PerfStages.Mark(PerfStages.Stage.Usercmd,ref perfCmd);PerfStages.UsercmdDone();return applied;}
         FiringLease proof=new(){AdmissionDenial=FireDenial.Invalid};
         if(a.Focus!=0&&CBaseEntity.FromHandle(a.Focus) is{IsValid:true} target)

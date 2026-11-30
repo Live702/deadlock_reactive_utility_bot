@@ -30,4 +30,15 @@ public class ReplicaControlGuardTests
   Assert.Contains("if(controlDue)ReplicaControl.Select(",o);
   Assert.Contains("observeOnly=!ReplicaControlFlag.Enabled,policyInput=ReplicaControlFlag.Enabled",o);   // a controlling run never claims observe-only
  }
+ [Fact] public void OurEmergenciesAreOffWhileTheReplicaControls()
+ {
+  var c=Src("LeashingNativeController.cs");
+  Assert.Contains("!MetaBot.ReplicaControlFlag.Enabled&&CurseWaveEmergency(a,pawn,cmd)",c);
+  Assert.Contains("!MetaBot.ReplicaControlFlag.Enabled&&TowerAggroEmergency(a,pawn,cmd)",c);
+ }
+ [Fact] public void ControlIsMeasuredEveryFrameBehindTheFlag()
+ {
+  Assert.Contains("if(ReplicaControlFlag.Enabled)ReplicaControl.Tally(",Src("NativeBrainObserver.cs"));
+  Assert.Contains("totals=Totals(s)",Src("ReplicaControl.cs"));
+ }
 }

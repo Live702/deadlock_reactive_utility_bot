@@ -785,6 +785,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         // N5_REPLICA_CONTROL (n6): the replica's own scheduler ends its schedule on THIS frame, so the think must run and select
         // even when Valve's brain did not re-select. A cheap peek per frame; the row is written like any think row.
         bool controlDue=ReplicaControlFlag.Enabled&&cNow is{} cc&&ReplicaControl.Due(handle,life,GlobalVars.CurTime,cc.Position,cc.Alive,pfNow.Reevaluate,cc.ZipUsable,cc.HoldingIdol,schedule);
+        if(ReplicaControlFlag.Enabled)ReplicaControl.Tally(handle,life,schedule,enemy);   // n2 C3: measured control, every frame
         bool emitRow=_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced);
         if(!emitRow&&!controlDue)return;
         _emitStart=ObserverProfile.Now;
