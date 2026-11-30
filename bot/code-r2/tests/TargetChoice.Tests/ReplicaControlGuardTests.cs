@@ -1,0 +1,33 @@
+using System.Text.RegularExpressions;
+using Xunit;
+// N5_REPLICA_CONTROL source guards (the FirstBot host cannot be loaded here): default OFF, refusals, and that every hook
+// into the controller and observer sits behind the flag, so a run with the flag unset is unchanged.
+public class ReplicaControlGuardTests
+{
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+ static string Src(string f)=>Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+ [Fact] public void TheFlagIsOffUnlessSetAndRefusesTheCapturedModes()
+ {
+  var s=Src("ReplicaControl.cs");
+  Assert.Contains("GetEnvironmentVariable(\"N5_REPLICA_CONTROL\")==\"1\"",s);
+  Assert.Contains("Enabled=Requested&&Refusal is null",s);
+  foreach(var r in new[]{"ValveReplicaFlag.Enabled","ValveReplicaFlag.ExactInputs","ValveReplicaFlag.CapturedStand"})Assert.Contains(r,s);
+ }
+ [Fact] public void EveryControllerHookIsBehindTheFlag()
+ {
+  var s=Src("LeashingNativeController.NativeAim.cs");
+  foreach(Match m in Regex.Matches(s,@"MetaBot\.ReplicaControl\.(TryOrder|Command)"))
+  {
+   int line=s.LastIndexOf('\n',m.Index);string text=s.Substring(line+1,s.IndexOf('\n',m.Index)-line-1);
+   Assert.Contains("MetaBot.ReplicaControlFlag.Enabled&&",text);
+  }
+  Assert.Equal(2,Regex.Matches(s,@"MetaBot\.ReplicaControl\.TryOrder").Count);
+ }
+ [Fact] public void TheObserverHooksAreBehindTheFlagAndTheRowIsHonest()
+ {
+  var o=Src("NativeBrainObserver.cs");
+  Assert.Contains("bool controlDue=ReplicaControlFlag.Enabled&&",o);
+  Assert.Contains("if(controlDue)ReplicaControl.Select(",o);
+  Assert.Contains("observeOnly=!ReplicaControlFlag.Enabled,policyInput=ReplicaControlFlag.Enabled",o);   // a controlling run never claims observe-only
+ }
+}
