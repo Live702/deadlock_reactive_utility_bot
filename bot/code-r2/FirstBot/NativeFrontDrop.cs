@@ -12,11 +12,11 @@ internal static class NativeFrontDrop
     // Pending: the drops of the think in progress (own front, foe front), taken by the observer row (think thread only).
     static readonly List<ValveGroundDrop.Result> Pending=new();
     internal static int Count{get;private set;}
-    internal static Vector3 Drop(Vector3 raised){var r=ValveGroundDrop.Detail(raised,Trace1);if(Pending.Count<8)Pending.Add(r);Count++;return r.Point;}
+    internal static Vector3 Drop(Vector3 raised){var r=ValveGroundDrop.Detail(raised,Trace1,MetaBot.ValveReplicaFlag.FrontDropUpTrace);if(Pending.Count<8)Pending.Add(r);Count++;return r.Point;}
     internal static object? Take()
     {
         if(Pending.Count==0)return null;
-        var o=Pending.Select(r=>new{startZ=r.StartZ,fraction=r.Fraction,startInSolid=r.StartInSolid,endZ=r.EndZ,raisedKept=r.RaisedKept,pointZ=r.Point.Z}).ToArray();
+        var o=Pending.Select(r=>new{startZ=r.StartZ,fraction=r.Fraction,startInSolid=r.StartInSolid,endZ=r.EndZ,raisedKept=r.RaisedKept,usedUp=r.UsedUp,pointZ=r.Point.Z}).ToArray();
         Pending.Clear();return new{drops=o,total=Count};
     }
     static unsafe ValveGroundDrop.Hit? Trace1(Vector3 start,Vector3 end)

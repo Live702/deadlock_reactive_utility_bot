@@ -11,5 +11,7 @@ internal static class ValveReplicaFlag
     internal static readonly bool CapturedStand=Environment.GetEnvironmentVariable("N5_VALVE_REPLICA_CAPTURED_STAND")=="1";
     // N5_VALVE_REPLICA_NATIVE_FRONT_DROP (n2 09:29:56): the lane front is dropped to the floor as native does (z+128, trace from z+8 down 2000, a miss keeps the raised point) instead of taking the nearest lane node's z. Default OFF.
     internal static readonly bool NativeFrontDrop=Environment.GetEnvironmentVariable("N5_VALVE_REPLICA_NATIVE_FRONT_DROP")=="1";
+    // n8 10:09 (0xc65da0): the native drop also traces UP 2000 and keeps the nearer hit. Needs NativeFrontDrop. Default OFF.
+    internal static readonly bool FrontDropUpTrace=NativeFrontDrop&&Environment.GetEnvironmentVariable("N5_VALVE_REPLICA_FRONT_DROP_UP_TRACE")=="1";
     internal static Bot.Utility.ValveReplica.ValveInputMode Mode=>ExactInputs?Bot.Utility.ValveReplica.ValveInputMode.Exact:Bot.Utility.ValveReplica.ValveInputMode.Fair;
 }

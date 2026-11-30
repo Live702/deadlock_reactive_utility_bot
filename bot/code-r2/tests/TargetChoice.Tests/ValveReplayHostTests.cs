@@ -119,6 +119,42 @@ public class ValveGroundDropTests
         var none=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>null);
         Assert.True(none.RaisedKept);Assert.Null(none.Fraction);Assert.Null(none.EndZ);Assert.Null(none.StartInSolid);
     }
+    // n8 10:09 spec (0xc65da0): start z+8, DOWN 2000 then UP 2000 from the same start; an up hit replaces the down hit only if strictly nearer (|dz|); double miss returns the input point.
+    static ValveGroundDrop.Hit? Surf(Vector3 a,Vector3 b,float z)
+    {
+        bool down=b.Z<a.Z;float lo=Math.Min(a.Z,b.Z),hi=Math.Max(a.Z,b.Z);
+        return z>=lo&&z<=hi?new(Math.Abs(a.Z-z)/Math.Abs(b.Z-a.Z),new(a.X,a.Y,z)):new(1f,b);
+    }
+    [Fact] public void UpTrace_ANearerSurfaceAboveReplacesTheDownHit()
+    {
+        // start = raised+8 = 1274; down surface at 380 (894 away), up surface at 1500 (226 away): the up hit is nearer
+        var d=ValveGroundDrop.Detail(Raised,(a,b)=>b.Z<a.Z?Surf(a,b,380):Surf(a,b,1500),upTrace:true);
+        Assert.Equal(1500f,d.Point.Z);Assert.False(d.RaisedKept);
+    }
+    [Fact] public void UpTrace_ANearerDownHitKeepsTheDownHit_AndATieKeepsTheDownHit()
+    {
+        Assert.Equal(1200f,ValveGroundDrop.Detail(Raised,(a,b)=>b.Z<a.Z?Surf(a,b,1200):Surf(a,b,1500),upTrace:true).Point.Z);
+        Assert.Equal(1200f,ValveGroundDrop.Detail(Raised,(a,b)=>b.Z<a.Z?Surf(a,b,1200):Surf(a,b,1348),upTrace:true).Point.Z);   // 74 down vs 74 up: strictly nearer replaces, a tie does not
+    }
+    [Fact] public void UpTrace_OffIsTheDownOnlyDrop_AndADoubleMissKeepsTheRaisedPoint()
+    {
+        Assert.Equal(380f,ValveGroundDrop.Detail(Raised,(a,b)=>b.Z<a.Z?Surf(a,b,380):Surf(a,b,1500)).Point.Z);
+        var miss=ValveGroundDrop.Detail(Raised,(a,b)=>new(1f,b),upTrace:true);Assert.True(miss.RaisedKept);Assert.Equal(Raised,miss.Point);
+        Assert.Equal(1500f,ValveGroundDrop.Detail(Raised,(a,b)=>b.Z<a.Z?new(1f,b):Surf(a,b,1500),upTrace:true).Point.Z);   // down misses, up hits
+    }
+    [Fact] public void UpTrace_TheUpRayRunsFromTheSameStartByTheSameDepth()
+    {
+        var calls=new System.Collections.Generic.List<(Vector3,Vector3)>();
+        ValveGroundDrop.Detail(Raised,(a,b)=>{calls.Add((a,b));return new(1f,b);},upTrace:true);
+        Assert.Equal(2,calls.Count);Assert.Equal(calls[0].Item1,calls[1].Item1);Assert.Equal(calls[0].Item1.Z-2000,calls[0].Item2.Z);Assert.Equal(calls[1].Item1.Z+2000,calls[1].Item2.Z);
+    }
+    [Fact] public void UpTrace_FlagIsDefaultOffAndWired()
+    {
+        string R(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+        Assert.Contains("FrontDropUpTrace=NativeFrontDrop&&Environment.GetEnvironmentVariable(\"N5_VALVE_REPLICA_FRONT_DROP_UP_TRACE\")==\"1\"",R("ValveReplicaFlag.cs"));
+        Assert.Contains("ValveGroundDrop.Detail(raised,Trace1,MetaBot.ValveReplicaFlag.FrontDropUpTrace)",R("NativeFrontDrop.cs"));
+    }
+    static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
 }
 
 public class ValveFrontDropWiringTests
