@@ -790,7 +790,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         // n2 R3/R4: the replica's own enemy, stepped on EVERY think frame from its own retention (never Valve's m_hEnemy, +0x1564 or +0x78).
         if(ReplicaControlFlag.Enabled&&cNow is{} cenemy)ReplicaEnemyStep(handle,life,tick,pawn,cenemy);
         // C3: totals are tallied AFTER the replica's enemy for this frame is known.
-        if(ReplicaControlFlag.Enabled)ReplicaControl.Tally(handle,life,cNow?.Position??default,schedule,enemy);   // n2 C3: measured control, every frame
+        if(ReplicaControlFlag.Enabled)ReplicaControl.Tally(handle,life,GlobalVars.CurTime,cNow?.Position??default,schedule,enemy);   // n2 C3: measured control, every frame
         bool emitRow=_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced);
         if(!emitRow&&!controlDue)return;
         _emitStart=ObserverProfile.Now;

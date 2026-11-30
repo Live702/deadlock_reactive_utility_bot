@@ -114,7 +114,7 @@ internal static partial class LeashingNativeController
         }
         ReactHotStoveFromCopiedPoints(a,pawn);
         SetNativeEnemy(a,pawn,GlobalVars.TickCount,"frame");a.Runner.Tick(Context(a),Channel.None);var intent=a.Port.Command;
-        if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaIntent))intent=MetaBot.ReplicaControl.Command(intent,replicaIntent);   // N5_REPLICA_CONTROL: the replica's goal replaces the utility stand
+        if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaIntent))intent=MetaBot.ReplicaControl.Command(intent,replicaIntent,a.Handle,GlobalVars.TickCount,a.Port.Parameters.Epoch);   // N5_REPLICA_CONTROL: the replica's goal replaces the utility stand
         if(StopSeamEnabled||OwnNullLegDelegationEnabled)
         {
             if(a.OwnArrivalIntentLife!=a.Life)a.OwnArrivalLifeStartedTick=GlobalVars.TickCount;

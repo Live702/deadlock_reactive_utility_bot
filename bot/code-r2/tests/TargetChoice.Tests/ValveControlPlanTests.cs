@@ -73,4 +73,25 @@ public class ValveSchedulerFailedMoveTests
   Assert.False(s.WouldEnd(1,ValveTaskStatus.Running,ValveCondition.None));
   Assert.True(s.WouldEnd(1,ValveTaskStatus.Failed,ValveCondition.None));
  }
+ // n2 06:47 FINDING: the decoded PUSH_LANE task status REPLACED a host Failed (the control's 120 s timeout or a refusal), so a MOVE that never arrived never ended.
+ // With the task inputs the control really passes (goal given, path built unknown), a host Failed must still end the schedule, and a host Running must not.
+ [Fact] public void AHostFailedSurvivesTheDecodedPushLaneStatusWhenTheBotHasNotArrived()
+ {
+  var goal=new System.Numerics.Vector3(1000,0,0);var far=new ValveTaskInputs(goal,System.Numerics.Vector3.Zero,null);
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,new ValveBrainFacts{LaneGoal=true},far);
+  Assert.Equal(ValveSchedule.BotPushLane,s.Current);
+  Assert.False(s.WouldEnd(121,ValveTaskStatus.Running,ValveCondition.None,far));           // not arrived, not failed: keeps going
+  Assert.True(s.WouldEnd(121,ValveTaskStatus.Failed,ValveCondition.None,far));            // the timeout or a refusal must end it
+  var step=s.Tick(121,ValveTaskStatus.Failed,ValveCondition.None,new ValveBrainFacts{LaneGoal=true},far);
+  Assert.Equal(ValveScheduleEnd.Failed,step.Ended);Assert.Equal("TaskFailed",step.Cause);
+  Assert.Equal(ValveSchedule.Fail,s.Current);
+ }
+ [Fact] public void ArrivalStillCompletesAPushLaneWhileTheHostSaysRunning()
+ {
+  var goal=new System.Numerics.Vector3(1000,0,0);var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,new ValveBrainFacts{LaneGoal=true},new ValveTaskInputs(goal,System.Numerics.Vector3.Zero,null));
+  var near=new ValveTaskInputs(goal,new System.Numerics.Vector3(950,0,0),null);
+  Assert.False(s.WouldEnd(5,ValveTaskStatus.Running,ValveCondition.None,near));            // the first task completes; the schedule has a second task
+ }
 }

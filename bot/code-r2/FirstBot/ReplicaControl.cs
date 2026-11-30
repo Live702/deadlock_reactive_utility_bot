@@ -25,17 +25,13 @@ internal static class ReplicaControl
 {
     // Control-only timings the decode does not give (declared, logged on every order row as `assumptions`):
     // a hold or yielded stretch re-selects after this many seconds; a leg counts as arrived inside Valve's own 100 u.
-    internal const double HoldRecheckSeconds=2.0;
+    internal const double HoldRecheckSeconds=2.0,StateRowSeconds=10.0;
     // n2 R5: a MOVE that neither arrives nor is refused ends as Failed after this long (declared, not decoded).
     internal const double MoveTimeoutSeconds=120.0;
-    // A running PUSH_LANE MOVE re-reads the replica's own lane goal this often (declared, not decoded). Without it the goal stays the point
-    // chosen at the first selection (about 6 s in, creeps not out, spawn-side), the bot arrives there, the movement executor holds, and
-    // Valve's native schedule walks the lane. The goal moves with the lane front; the executor re-requests when it moves GoalChange or more.
-    internal const double GoalRefreshSeconds=ReplicaGoalRefresh.Seconds;
     // n2 R6: a "held" actor that travels farther than this from where the hold began was moved by Valve, not held.
     internal const float HoldDisplacementLimit=100f;
     // n2 R3: Valve's +0x1898 re-evaluate flag is a Valve-brain output; under control the replica declares it false and never reads it.
-    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s;GoalRefresh=1.0s(declared);Reevaluate=false(declared)";
+    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s;MwgWait=RandomFloat(1,2)(seeded,n8 06:53);GoalRefresh=event-driven(selection only,n8 06:53);Reevaluate=false(declared)";
     sealed class State
     {
         public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
@@ -43,8 +39,8 @@ internal static class ReplicaControl
         public int Selections,Yields,Holds,Moves,MoveFailures,MoveTimeouts,Refusals;
         public ReplicaEnemyState? EnemyState;public uint? EnemyNow;public bool? WasAlive;public readonly Dictionary<uint,float> Seen=new();public int EnemySteps,EnemyRepicks;
         public bool Refused;public Vector3 OrderPos;public int FramesHold,FramesHoldMoved;public float HoldMaxDisplacement;
-        public int FramesControlled,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
-        public string? LastNativeSchedule;public int PeekDisagreements;public bool NotDelegationNoted;public double GoalAt;public int GoalRefreshes,GoalMoves;
+        public int FramesControlled,FramesControlledMoved,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
+        public string? LastNativeSchedule;public int PeekDisagreements;public bool NotDelegationNoted;public double YieldWait=HoldRecheckSeconds;public int YieldWaits;public int FramesComputedNotApplied;public float GoalDistance,GoalDistanceMax;public double StateRowAt;public string? Executor;
     }
     static readonly Dictionary<uint,State> Actors=new();
     static State Of(uint handle,uint life)
@@ -61,10 +57,15 @@ internal static class ReplicaControl
     }
     // n2 condition C3, measured per actor every frame: frames the replica controlled versus yielded, how often Valve's own schedule
     // changed while we held an order (an ownership signal, not yet proven to be a loss), and how often m_hEnemy equals the replica pick.
-    internal static void Tally(uint handle,uint life,Vector3 pawn,string? nativeSchedule,uint? nativeEnemy)
+    // n2 06:47: a frame counts as CONTROLLED only when the order was applicable (a Delegation executor), so a computed order on another executor is never
+    // read as control; those frames are framesComputedNotApplied. Distance to the current goal is kept for every MOVE frame, and a state row is written about
+    // every 10 s so a held-but-unfollowed MOVE is visible: goalDistance, its maximum, the native schedule and the executor.
+    internal static void Tally(uint handle,uint life,double now,Vector3 pawn,string? nativeSchedule,uint? nativeEnemy)
     {
         var s=Of(handle,life);
         if(s.Order is not{} o){s.FramesNoOrder++;return;}
+        s.Executor=LeashingNativeController.ExecutorOf(handle)?.ToString();
+        bool applied=s.Executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation);
         if(o.Action==ValveControlAction.Yield)s.FramesYielded++;
         else if(o.Action==ValveControlAction.Hold)
         {
@@ -72,7 +73,21 @@ internal static class ReplicaControl
             s.FramesHold++;float d=Vector3.Distance(pawn,s.OrderPos);s.HoldMaxDisplacement=MathF.Max(s.HoldMaxDisplacement,d);
             if(d>HoldDisplacementLimit)s.FramesHoldMoved++;
         }
-        else s.FramesControlled++;
+        else if(!applied)s.FramesComputedNotApplied++;
+        else
+        {
+            s.FramesControlled++;
+            if(o.Goal is{} g)
+            {
+                float d=Vector3.Distance(pawn,g);s.GoalDistance=d;s.GoalDistanceMax=MathF.Max(s.GoalDistanceMax,d);
+                if(d<ValveTaskSemantics.PushLaneTolerance)s.FramesControlledMoved++;   // within the arrival tolerance of the current goal
+                if(now-s.StateRowAt>=StateRowSeconds)
+                {
+                    s.StateRowAt=now;
+                    EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_STATE",new{actor=handle,life,t=ReplicaRowJson.Fin(now),executor=s.Executor,schedule=o.Schedule.ToString(),goal=ReplicaRowJson.Fin3(g.X,g.Y,g.Z),pawn=ReplicaRowJson.Fin3(pawn.X,pawn.Y,pawn.Z),goalDistance=ReplicaRowJson.Fin(d),goalDistanceMax=ReplicaRowJson.Fin(s.GoalDistanceMax),nativeSchedule,orderAge=ReplicaRowJson.Fin(now-s.OrderAt),totals=Totals(s)});
+                }
+            }
+        }
         if(nativeSchedule!=s.LastNativeSchedule){if(s.LastNativeSchedule is not null)s.NativeScheduleChanges++;s.LastNativeSchedule=nativeSchedule;}
         if(s.EnemyNow is{} want&&want!=0){s.FramesEnemyCompared++;if(nativeEnemy==want)s.FramesEnemyAgrees++;}
     }
@@ -111,19 +126,17 @@ internal static class ReplicaControl
         return m;
     }
     // The per-actor totals as of each order row (frames after the last selection are not yet counted in the last row).
-    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesHold=s.FramesHold,framesHoldMoved=s.FramesHoldMoved,holdMaxDisplacement=ReplicaRowJson.Fin(s.HoldMaxDisplacement),moveFailures=s.MoveFailures,moveTimeouts=s.MoveTimeouts,nativeRefusals=s.Refusals,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
+    static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesWithinGoal=s.FramesControlledMoved,framesComputedNotApplied=s.FramesComputedNotApplied,goalDistance=ReplicaRowJson.Fin(s.GoalDistance),goalDistanceMax=ReplicaRowJson.Fin(s.GoalDistanceMax),framesYielded=s.FramesYielded,framesHold=s.FramesHold,framesHoldMoved=s.FramesHoldMoved,holdMaxDisplacement=ReplicaRowJson.Fin(s.HoldMaxDisplacement),moveFailures=s.MoveFailures,moveTimeouts=s.MoveTimeouts,nativeRefusals=s.Refusals,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
         enemyCompared=s.FramesEnemyCompared,enemyAgrees=s.FramesEnemyAgrees,peekDisagreements=s.PeekDisagreements};
     // One cheap test per frame: does the replica's scheduler end its schedule now? Called before the observer's emit gate.
     internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
     {
         var s=Of(handle,life);
         if(!alive)return false;                                          // a dead bot has no order; the first frame alive selects
-        return Ends(s,now,pawn,nativeSchedule,zipUsable,holdingIdol)||GoalRefreshDue(s,now);
+        return Ends(s,now,pawn,nativeSchedule,zipUsable,holdingIdol);
     }
     static bool Ends(State s,double now,Vector3 pawn,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
         =>s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
-    // A running PUSH_LANE MOVE whose goal has not been re-read for GoalRefreshSeconds: the host thinks again, the schedule is NOT re-selected.
-    static bool GoalRefreshDue(State s,double now)=>ReplicaGoalRefresh.Due(s.Order,s.GoalAt,now);
     // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
     // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
     static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
@@ -145,7 +158,7 @@ internal static class ReplicaControl
             return s.Refused||now-s.OrderAt>=MoveTimeoutSeconds?ValveTaskStatus.Failed:ValveTaskStatus.Running;
         }
         bool nativeMoved=o.Action==ValveControlAction.Yield&&nativeSchedule is not null&&s.NativeScheduleAtOrder is not null&&nativeSchedule!=s.NativeScheduleAtOrder;
-        return nativeMoved||now-s.OrderAt>=HoldRecheckSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+        return nativeMoved||now-s.OrderAt>=s.YieldWait?ValveTaskStatus.Complete:ValveTaskStatus.Running;
     }
     // Called on a Due frame, after the hosted think ran on the same inputs: re-select with the replica's own facts and store the order.
     internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
@@ -156,28 +169,17 @@ internal static class ReplicaControl
         var executor=LeashingNativeController.ExecutorOf(handle)?.ToString();   // the observer may not name the controller; the row says applied or computed only
         var ending=s.Order is{Action:ValveControlAction.Move}?Status(s,now,pawn,nativeSchedule):ValveTaskStatus.Running;
         if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
-        if(GoalRefreshDue(s,now)&&!Ends(s,now,pawn,nativeSchedule,zipUsable,holdingIdol))return RefreshGoal(s,handle,life,tick,now,hosted,retreatHome);
         var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
-        s.Order=order;s.OrderAt=now;s.GoalAt=now;s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
+        s.Order=order;s.OrderAt=now;s.YieldWait=order.Schedule==ValveSchedule.MoveWithoutGoal?ReplicaWait.MoveWithoutGoal(handle,life,s.YieldWaits++):HoldRecheckSeconds;   // n8 06:53: MOVE_WITHOUT_GOAL waits RandomFloat(1,2) s, no interrupts
+        s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=ReplicaRowJson.Fin(now),cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?ReplicaRowJson.Fin3(g.X,g.Y,g.Z):null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
-            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule,
+            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,yieldWait=ReplicaRowJson.Fin(s.YieldWait),selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule,
             executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)});   // applied: the order is applied only on the Delegation executor; any other actor's row is computed, not applied (n2 06:35)
         return order;
-    }
-    // Keeps the schedule and the order's identity; only the goal point is re-read from the replica's own hosted lane goal. A MOVE with no goal keeps the old one.
-    static ValveControlOrder? RefreshGoal(State s,uint handle,uint life,int tick,double now,ValveReplayHosted? hosted,Vector3? retreatHome)
-    {
-        s.GoalAt=now;s.GoalRefreshes++;
-        if(s.Order is not{Goal:{} old})return null;
-        var plan=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
-        if(ReplicaGoalRefresh.Accept(plan) is not{} next||next.Goal is not{} g)return null;
-        s.Order=next;s.Refused=false;
-        if(ReplicaGoalRefresh.Row(handle,life,tick,now,old,g,s.GoalRefreshes,s.GoalMoves+1,ValveSchedules.NativeName(next.Schedule)) is{} row){s.GoalMoves++;EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_GOAL",row);}
-        return next;
     }
     // n2 R5: the movement executor reported NativeRefused for the goal we handed it; the MOVE fails at the next peek.
     internal static void NoteRefused(uint handle,uint life)
@@ -194,8 +196,11 @@ internal static class ReplicaControl
     }
     // The command the delegation executor receives. MOVE hands it the replica's goal point; HOLD and YIELD ask for no travel, so the
     // delegation releases its request and Valve's brain moves the bot natively. Everything else in the command is left as it was.
-    internal static MetaBot.Decision.Activities.LeashCommand Command(in MetaBot.Decision.Activities.LeashCommand c,in ValveControlOrder o)
+    // n6 06:5x: the command is STAMPED with this frame's actor, tick and epoch. The utility activity writes default(Actor 0, Tick 0) on every Deferred or
+    // Invalidated frame; the executor accepts a request only when intent.Actor and intent.Tick match (ApplyDelegatedMovement), so an unstamped replica
+    // MOVE was silently turned into a Stop on those frames and the bot was handed back to Valve.
+    internal static MetaBot.Decision.Activities.LeashCommand Command(in MetaBot.Decision.Activities.LeashCommand c,in ValveControlOrder o,uint actor,int tick,ulong epoch)
         =>o.Action==ValveControlAction.Move&&o.Goal is{} g
-            ?c with{Stand=MetaBot.Decision.PositionEstimate.From(g,MetaBot.Decision.SourceId.Replica),MoveRequested=true,HoldOnly=false}
-            :c with{Stand=default,MoveRequested=false,HoldOnly=false};
+            ?c with{Actor=actor,Tick=tick,Epoch=epoch,Stand=MetaBot.Decision.PositionEstimate.From(g,MetaBot.Decision.SourceId.Replica),MoveRequested=true,HoldOnly=false}
+            :c with{Actor=actor,Tick=tick,Epoch=epoch,Stand=default,MoveRequested=false,HoldOnly=false};
 }

@@ -92,8 +92,8 @@ public sealed class ValveScheduler
     // One tick: apply the current task's status and the live conditions, then re-select if the schedule ended.
     public ValveSchedulerStep Tick(double now,ValveTaskStatus status,ValveCondition conditions,ValveBrainFacts facts,ValveTaskInputs? task=null)
     {
-        // I-10: PUSH_LANE's decoded task semantics replace the host's status when the task inputs are given.
-        if(task is{} ti&&CurrentTask is{} ct&&ValveTaskSemantics.Status(Current,ct,ti) is{} decoded)status=decoded;
+        // I-10: PUSH_LANE's decoded task semantics replace the host's Running or Complete when the task inputs are given; a host Failed stands.
+        if(status!=ValveTaskStatus.Failed&&task is{} ti&&CurrentTask is{} ct&&ValveTaskSemantics.Status(Current,ct,ti) is{} decoded)status=decoded;   // a host Failed (the control's timeout, a refusal) is never overwritten by the decode (n2 06:47)
         var previous=Current;var ended=ValveScheduleEnd.None;string cause="";
         // The decoded TASK_WAIT of SCHED_BOT_IDLE: its status comes from its own 2.0 s timer, not from the host.
         if(Current==ValveSchedule.BotIdle&&CurrentTask==ValveTask.Wait)status=now-TaskStartedAt>=IdleWaitSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
@@ -122,7 +122,7 @@ public sealed class ValveScheduler
     // frame after), so it counts as an end here too. Changes no state.
     public bool WouldEnd(double now,ValveTaskStatus status,ValveCondition conditions,ValveTaskInputs? task=null)
     {
-        if(task is{} ti&&CurrentTask is{} ct&&ValveTaskSemantics.Status(Current,ct,ti) is{} decoded)status=decoded;
+        if(status!=ValveTaskStatus.Failed&&task is{} ti&&CurrentTask is{} ct&&ValveTaskSemantics.Status(Current,ct,ti) is{} decoded)status=decoded;   // a host Failed (the control's timeout, a refusal) is never overwritten by the decode (n2 06:47)
         if(Current==ValveSchedule.BotIdle&&CurrentTask==ValveTask.Wait)status=now-TaskStartedAt>=IdleWaitSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
         if(Current==ValveSchedule.None||Current==ValveSchedule.Fail)return true;
         if(interrupts.TryGetValue(Current,out var mask)&&(mask&conditions)!=0)return true;

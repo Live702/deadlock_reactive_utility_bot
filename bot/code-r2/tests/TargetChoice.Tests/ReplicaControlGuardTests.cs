@@ -122,13 +122,33 @@ public class ReplicaControlGuardTests
   Assert.Equal(new[]{"ValveNativeFields.cs","ValveNativePlausibility.cs"},users);
   Assert.Single(Regex.Matches(Src("ReplicaControl.cs"),"LastAbilityTime"));   // only the declaration string on the order row
  }
- // The first selection fixes the goal at about 6 s (spawn-side). A running PUSH_LANE MOVE re-reads the replica's own lane goal and keeps the schedule.
- [Fact] public void ARunningPushLaneMoveRefreshesItsGoalWithoutReselecting()
+ // n8 06:53 (static, 6883): the native goal is re-read on schedule end, task failure and ability pick, never mid-leg; the control keeps the goal fixed between selections.
+ [Fact] public void TheGoalIsReReadOnSelectionOnlyAndNoFixedRefreshRemains()
  {
   var r=Src("ReplicaControl.cs");
-  Assert.Contains("||GoalRefreshDue(s,now)",r);Assert.Contains("ReplicaGoalRefresh.Due(s.Order,s.GoalAt,now)",r);Assert.Contains("ReplicaGoalRefresh.Row(",r);
-  Assert.Contains("return RefreshGoal(s,handle,life,tick,now,hosted,retreatHome)",r);Assert.Contains("N5_REPLICA_CONTROL_GOAL",r);Assert.Contains("GoalRefresh=1.0s(declared)",r);
-  Assert.DoesNotContain("PeekDisagreements++;return null;}\n        var order",r);
+  Assert.DoesNotContain("GoalRefreshDue",r);Assert.DoesNotContain("RefreshGoal",r);Assert.DoesNotContain("s.Refused=false;s.Order=next",r);
+  Assert.Contains("MwgWait=RandomFloat(1,2)(seeded",r);Assert.Contains("ReplicaWait.MoveWithoutGoal(handle,life,s.YieldWaits++)",r);
+ }
+ // n2 06:47: a refused or timed-out MOVE must end; the refusal flag is cleared only by a new selection.
+ [Fact] public void ARefusalOrTimeoutIsNotClearedByAnythingButANewSelection()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Single(Regex.Matches(r,@"Refused=false"));
+  Assert.Contains("s.Refused||now-s.OrderAt>=MoveTimeoutSeconds",r);
+ }
+ // n6 06:5x: the replica command is stamped with the frame's actor, tick and epoch so the executor's validity test cannot turn it into a Stop.
+ [Fact] public void TheReplicaCommandIsStampedWithActorTickAndEpoch()
+ {
+  var r=Src("ReplicaControl.cs");var n=Src("LeashingNativeController.NativeAim.cs");
+  Assert.Contains("c with{Actor=actor,Tick=tick,Epoch=epoch,Stand=MetaBot",r);
+  Assert.Contains("ReplicaControl.Command(intent,replicaIntent,a.Handle,GlobalVars.TickCount,a.Port.Parameters.Epoch)",n);
+ }
+ // n2 06:47: only applied (Delegation) frames count as controlled; distance to the goal and a periodic state row make an unfollowed MOVE visible.
+ [Fact] public void ControlledFramesAreAppliedFramesAndTheGoalDistanceIsLogged()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Contains("else if(!applied)s.FramesComputedNotApplied++;",r);Assert.Contains("N5_REPLICA_CONTROL_STATE",r);
+  Assert.Contains("goalDistanceMax=",r);Assert.Contains("framesWithinGoal=",r);
  }
  [Fact] public void UnderControlTheLaneIsTheControllersAssignedLaneOnly()
  {
