@@ -10,7 +10,7 @@ internal static partial class LeashingNativeController
     // The `upgrade_ability` console route is DEAD on 6875 (unregistered) and is no longer used.
     // The input route is static-supported and UNPROVEN live, so every attempt is confirmed only by a
     // real AP debit plus a purchased-bit (UpgradeBits tier) increase within 32 ticks.
-    internal static readonly bool AbilityLevelUpEnabled=Environment.GetEnvironmentVariable("N5_ABILITY_LEVELUP")=="1";
+    internal static readonly bool AbilityLevelUpEnabled=Environment.GetEnvironmentVariable("N5_ABILITY_LEVELUP")=="1"&&!MetaBot.ReplicaDisable.Abilities;
     private sealed class LevelUpState
     {
         internal readonly Bot.Utility.AbilityLevelUpPolicy Policy=new(new(Enabled:true));

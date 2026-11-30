@@ -41,4 +41,12 @@ public class ReplicaControlGuardTests
   Assert.Contains("if(ReplicaControlFlag.Enabled)ReplicaControl.Tally(",Src("NativeBrainObserver.cs"));
   Assert.Contains("totals=Totals(s)",Src("ReplicaControl.cs"));
  }
+ [Fact] public void TheDemoSwitchesAreOffByDefaultAndGateEachExistingSwitchAtItsSource()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Contains("GetEnvironmentVariable(\"REPLICA_DISABLE_BUY\")==\"1\"",r);Assert.Contains("GetEnvironmentVariable(\"REPLICA_DISABLE_ABILITIES\")==\"1\"",r);
+  Assert.Contains("&&!MetaBot.ReplicaDisable.Buy;",Src("PurchasePortIntegration.cs"));
+  Assert.Contains("&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.AbilityPort.cs"));
+  Assert.Contains("&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.AbilityLevelUp.cs"));
+ }
 }

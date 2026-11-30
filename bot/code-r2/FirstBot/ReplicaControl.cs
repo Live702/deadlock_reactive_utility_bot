@@ -13,6 +13,14 @@ internal static class ReplicaControlFlag
         :ValveReplicaFlag.ExactInputs?"refuses N5_VALVE_REPLICA_EXACT_INPUTS=1":ValveReplicaFlag.CapturedStand?"refuses N5_VALVE_REPLICA_CAPTURED_STAND=1":null;
     internal static readonly bool Enabled=Requested&&Refusal is null;
 }
+// Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
+// switched off at the source of each existing gate. They do NOT stop Valve's native brain from casting an ability it schedules
+// (the replica yields ability schedules to it) or from buying natively if the game does so; stopping that needs a native hook.
+internal static class ReplicaDisable
+{
+    internal static readonly bool Buy=Environment.GetEnvironmentVariable("REPLICA_DISABLE_BUY")=="1";
+    internal static readonly bool Abilities=Environment.GetEnvironmentVariable("REPLICA_DISABLE_ABILITIES")=="1";
+}
 internal static class ReplicaControl
 {
     // Control-only timings the decode does not give (declared, logged on every order row as `assumptions`):
