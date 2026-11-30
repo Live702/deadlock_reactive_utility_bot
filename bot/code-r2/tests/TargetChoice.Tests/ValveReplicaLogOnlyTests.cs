@@ -13,7 +13,8 @@ public class ValveReplicaLogOnlyTests
  {
   var readers=Directory.GetFiles(Path.Combine(Root(),"FirstBot"),"*.cs",SearchOption.AllDirectories)
    .Where(f=>File.ReadAllText(f).Contains("ValveReplicaFlag.Enabled")).Select(f=>Path.GetFileName(f)!).ToArray();
-  Assert.Equal(new[]{"NativeBrainObserver.cs"},readers);
+  // N5_REPLICA_CONTROL (n6) reads the flag in ReplicaControlFlag to refuse itself without the shadow; it never gathers or thinks.
+  Assert.Equal(new[]{"NativeBrainObserver.cs","ReplicaControl.cs"},readers.OrderBy(x=>x,StringComparer.Ordinal).ToArray());
   var users=Directory.GetFiles(Path.Combine(Root(),"FirstBot"),"*.cs",SearchOption.AllDirectories)
    .Where(f=>Regex.IsMatch(File.ReadAllText(f),@"\b(ValveShadow|ValveHostedThink)\.Think\b")).Select(f=>Path.GetFileName(f)!).ToArray();
   Assert.Equal(new[]{"NativeBrainObserver.cs"},users);

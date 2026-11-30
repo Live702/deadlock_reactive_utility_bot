@@ -1,0 +1,88 @@
+using System.Numerics;
+using Bot.Utility.ValveReplica;
+namespace MetaBot;
+// N5_REPLICA_CONTROL (n6; design 2026.11.30-05.33_plan_replica-control-design.md). Default OFF. When on, the replica's own
+// schedule, goal point and enemy drive the bot through our movement executor and the existing native-aim path, in place of the
+// utility policy's. Valve's brain keeps running underneath and still owns path finding, steering, view, aim and fire.
+internal static class ReplicaControlFlag
+{
+    internal static readonly bool Requested=Environment.GetEnvironmentVariable("N5_REPLICA_CONTROL")=="1";
+    // It reads values Valve's brain wrote (EXACT_INPUTS, CAPTURED_STAND) that a controlling replica no longer has, and it needs the
+    // shadow's input gathering. Fail closed: refuse, and say why once.
+    internal static readonly string? Refusal=!Requested?null:!ValveReplicaFlag.Enabled?"needs N5_VALVE_REPLICA=1"
+        :ValveReplicaFlag.ExactInputs?"refuses N5_VALVE_REPLICA_EXACT_INPUTS=1":ValveReplicaFlag.CapturedStand?"refuses N5_VALVE_REPLICA_CAPTURED_STAND=1":null;
+    internal static readonly bool Enabled=Requested&&Refusal is null;
+}
+internal static class ReplicaControl
+{
+    // Control-only timings the decode does not give (declared, logged on every order row as `assumptions`):
+    // a hold or yielded stretch re-selects after this many seconds; a leg counts as arrived inside Valve's own 100 u.
+    internal const double HoldRecheckSeconds=2.0;
+    internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown";
+    sealed class State
+    {
+        public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
+        public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
+        public int Selections,Yields,Holds,Moves;
+    }
+    static readonly Dictionary<uint,State> Actors=new();
+    static State Of(uint handle,uint life)
+    {
+        if(!Actors.TryGetValue(handle,out var s)||s.Life!=life)Actors[handle]=s=new State{Life=life};
+        return s;
+    }
+    // The order the controller should apply this frame, null when none is in force (flag off, dead, nothing selected yet).
+    internal static bool TryOrder(uint handle,uint life,out ValveControlOrder order)
+    {
+        order=default;
+        if(!ReplicaControlFlag.Enabled||!Actors.TryGetValue(handle,out var s)||s.Life!=life||s.Order is not{} o)return false;
+        order=o;return true;
+    }
+    // One cheap test per frame: does the replica's scheduler end its schedule now? Called before the observer's emit gate.
+    internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? reevaluate,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
+    {
+        var s=Of(handle,life);
+        if(!alive)return false;                                          // a dead bot has no order; the first frame alive selects
+        var cond=ValveConditions.Gather(new ValveConditionFacts(reevaluate==true,false,false,zipUsable,null,holdingIdol),out _);
+        return s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),cond,TaskInputs(s,pawn));
+    }
+    static ValveTaskInputs? TaskInputs(State s,Vector3 pawn)
+        =>s.Order is{Action:ValveControlAction.Move,Goal:{} g}?new ValveTaskInputs(g,pawn,null):null;
+    // The current task's status from what we observe. MOVE: ValveTaskSemantics (arrival inside 100 u) via TaskInputs; HOLD and
+    // YIELD complete after the declared recheck, and a YIELD also when Valve's own native schedule moves on.
+    static ValveTaskStatus Status(State s,double now,Vector3 pawn,string? nativeSchedule)
+    {
+        if(s.Order is not{} o)return ValveTaskStatus.Running;
+        if(o.Action==ValveControlAction.Move)
+        {
+            // PUSH_LANE is decoded by ValveTaskSemantics through TaskInputs. Any other travelling schedule (RETREAT_WALK) is declared:
+            // arrival inside the same 100 u completes the task, nothing else does (never a guessed completion).
+            if(o.Schedule==ValveSchedule.BotPushLane)return ValveTaskStatus.Running;
+            return o.Goal is{} g&&Vector3.Distance(pawn,g)<ValveTaskSemantics.PushLaneTolerance?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+        }
+        bool nativeMoved=o.Action==ValveControlAction.Yield&&nativeSchedule is not null&&s.NativeScheduleAtOrder is not null&&nativeSchedule!=s.NativeScheduleAtOrder;
+        return nativeMoved||now-s.OrderAt>=HoldRecheckSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+    }
+    // Called on a Due frame, after the hosted think ran on the same inputs: re-select with the replica's own facts and store the order.
+    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule)
+    {
+        if(shadow.AssumedFacts is not{} facts)return null;                 // fail closed: no facts, no order
+        var s=Of(handle,life);
+        var cond=ValveConditions.Gather(new ValveConditionFacts(facts.ReevaluateFlag==true,false,false,null,null,null),out _);
+        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),cond,facts,TaskInputs(s,pawn));
+        if(step.Ended==ValveScheduleEnd.None&&s.Order is not null)return null;
+        var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),shadow.ReplicaEnemy);
+        s.Order=order;s.OrderAt=now;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
+        switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
+        EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=now,cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
+            action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?new[]{g.X,g.Y,g.Z}:null,enemy=order.Enemy,enemyReason=shadow.ReplicaEnemyReason,
+            assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,nativeSchedule});
+        return order;
+    }
+    // The command the delegation executor receives. MOVE hands it the replica's goal point; HOLD and YIELD ask for no travel, so the
+    // delegation releases its request and Valve's brain moves the bot natively. Everything else in the command is left as it was.
+    internal static MetaBot.Decision.Activities.LeashCommand Command(in MetaBot.Decision.Activities.LeashCommand c,in ValveControlOrder o)
+        =>o.Action==ValveControlAction.Move&&o.Goal is{} g
+            ?c with{Stand=MetaBot.Decision.PositionEstimate.From(g,MetaBot.Decision.SourceId.Replica),MoveRequested=true,HoldOnly=false}
+            :c with{Stand=default,MoveRequested=false,HoldOnly=false};
+}

@@ -737,7 +737,11 @@ public sealed class NativeBrainObserver : N5PluginBase
         long c0=ObserverProfile.Now;
         if(ValveReplicaFlag.Enabled){_cPrev.TryGetValue(handle,out cPrevious);cNow=CaptureC(pawn,tick,alive);_cPrev[handle]=cNow;}
         ObserverProfile.Add(ObserverProfile.S.CaptureC,c0);
-        if(!_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced))return;
+        // N5_REPLICA_CONTROL (n6): the replica's own scheduler ends its schedule on THIS frame, so the think must run and select
+        // even when Valve's brain did not re-select. A cheap peek per frame; the row is written like any think row.
+        bool controlDue=ReplicaControlFlag.Enabled&&cNow is{} cc&&ReplicaControl.Due(handle,life,GlobalVars.CurTime,cc.Position,cc.Alive,pfNow.Reevaluate,cc.ZipUsable,cc.HoldingIdol,schedule);
+        bool emitRow=_sampler.ShouldEmit(handle,tick,new(life,schedule,task,enemy),out bool changed,out long coalesced);
+        if(!emitRow&&!controlDue)return;
         _emitStart=ObserverProfile.Now;
         // n8 16:41 native fields, read-only and version-guarded (NativeFieldReader); logged on native re-selection rows.
         // n4 tip19d (same capture, cheaper): on an emitted row the class-C capture of THIS frame (cNow) already holds this exact
@@ -804,6 +808,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,obs,host,rng,hin with{CapturedStand=standNow},out hosted);
+            if(controlDue)ReplicaControl.Select(handle,life,tick,GlobalVars.CurTime,pawn.Position,shadow.Value,hosted,Home(pawn.TeamNum),schedule);   // N5_REPLICA_CONTROL
             // TIMING (n9 18:03: 112 stale-G1 rows): on a native re-selection, keep these inputs and re-read +0x1714 on the NEXT
             // tick, after Valve's SelectSchedule has written it; the follow-up row carries the captured-stand decision on that G1.
             if(reselect&&ValveReplicaFlag.CapturedStand)_goalFollowUp[handle]=new(tick,life,schedule,task,enemy,difficulty,obs,hin,standNow,host,rng);
@@ -891,7 +896,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             brainWords=new{pendingAbility=native.PendingAbility,pendingAbilityRaw=native.PendingAbility is{} pa?$"0x{pa:x4}":null,lastAbilityTime=native.LastAbilityTime,
                 reevaluate=native.Reevaluate,skipped=native.Skipped,errors=native.Errors.Count>0?native.Errors:null,source="brain +0x1890 / +0x1880 / +0x1898 (NativeFieldReader, version-guarded)"},
             brainModifierCount=BrainModifierCount(pawn),
-            observeOnly=true,policyInput=false,commands=0,
+            observeOnly=!ReplicaControlFlag.Enabled,policyInput=ReplicaControlFlag.Enabled,controlSelect=controlDue,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."};
         // TIP16 ROW CONTRACT (n2 16:56 / 17:06): on re-selection rows the ONE writer adds n9's required fields + provenance.
         if(reselect&&shadow is{} cs)row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null,respawnFrame:respawnFrameLogged));

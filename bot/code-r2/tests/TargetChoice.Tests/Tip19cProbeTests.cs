@@ -15,7 +15,7 @@ public class Tip19cProbeTests
   var o=Src("NativeBrainObserver.cs");
   int frame=o.IndexOf("protected override void OnGameFrameCore");Assert.True(frame>0);
   Assert.True(o.IndexOf("CrateProbe(tick)",frame)>frame&&o.IndexOf("CrateProbe(tick)",frame)<o.IndexOf("foreach(var handle",frame));   // once per frame, before the bots
-  Assert.True(o.IndexOf("BrainWordsFrame(handle,life,tick,pawn);")<o.IndexOf("if(!_sampler.ShouldEmit("));                         // before the sampler can skip
+  Assert.True(o.IndexOf("BrainWordsFrame(handle,life,tick,pawn);")<o.IndexOf("_sampler.ShouldEmit(handle"));                         // before the sampler can skip
   Assert.Contains("checkIdleTimerTimestamp=idleTimer,checkIdleTimerDuration=idleDuration",o);Assert.Contains("curTime=GlobalVars.CurTime",o);
   Assert.Contains("brainWords=new{",o);Assert.Contains("brainModifierCount=BrainModifierCount(pawn)",o);
   Assert.DoesNotContain("reselect?new{pendingAbility",o);
