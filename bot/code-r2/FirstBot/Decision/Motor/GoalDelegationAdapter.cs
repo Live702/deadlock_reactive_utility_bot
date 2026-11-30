@@ -52,6 +52,13 @@ public sealed class GoalDelegationAdapter
     // N5_REPLICA_GOAL_NAV_SNAP (n2 08:17:21): when set, every geometry test (arrival, reacquire, leg, drift, progress) is made against the goal we SEND (the
     // snapped point), while identity, change and completion stay on the caller's raw goal. null = OFF, and then nothing here runs.
     public Func<Vector3,Vector3?>? GoalSnap {get;set;}
+    // N5_REPLICA_ARRIVE_RELEASE (default OFF, n2 08:32:39): arrival sends no Stop (the finished FORCED_GO is left to native's reselect), and a Resume to the
+    // SAME goal is suppressed while the pawn is within ArriveReleaseRadius (2D) of it. R=250 is DECLARED (n2's proposal, matching n8's at-stand radius), not native.
+    // A changed goal, urgent, owner or epoch change, threat override or a pawn farther than R still moves at once.
+    public bool ArriveRelease {get;set;}
+    public const float ArriveReleaseRadius=250f;
+    public long ArriveReleases {get;private set;}
+    public long ResumeSuppressed {get;private set;}
     public Vector3 LegPreSnap {get;private set;}
     private Vector3 snapIn,snapOut;private bool snapCached;
     private Vector3 SnapGoal(Vector3 point,bool cache)
@@ -135,6 +142,7 @@ public sealed class GoalDelegationAdapter
             if(!idleHoldExperiment||blocked)
             {
                 bool stop=requestedMove;requestedMove=false;
+                if(ArriveRelease&&stop&&arrived&&!blocked){stop=false;ArriveReleases++;}
                 return Order(stop?DelegationAction.Stop:DelegationAction.None,transition?blocked?DelegationReason.HoldOverride:reason:DelegationReason.None,now);
             }
             if(!transition&&now-lastIdleAt<profile.IdleRefreshSeconds)return Order(DelegationAction.None,DelegationReason.None,now);
@@ -145,6 +153,10 @@ public sealed class GoalDelegationAdapter
         bool epochGoalChanged=epochChanged&&Vector3.Distance(requestedUtilityGoal,destination.Value)>profile.Tolerance;
         bool changed=first||ownerChanged||epochGoalChanged||urgentChanged||utilityGoalChanged||resume||Mode!=DelegationMode.Travel
             ||Vector3.Distance(requestedUtilityGoal,destination.Value)>=profile.GoalChange;
+        if(ArriveRelease&&resume&&!first&&!ownerChanged&&!epochGoalChanged&&!urgentChanged&&!utilityGoalChanged&&!threatOverride&&!reacquire
+            &&Vector3.Distance(requestedUtilityGoal,destination.Value)<profile.GoalChange
+            &&Vector2.Distance(new Vector2(self.Value.X,self.Value.Y),new Vector2(geo.X,geo.Y))<=ArriveReleaseRadius)
+        {ResumeSuppressed++;return Order(DelegationAction.None,DelegationReason.None,now);}
         float distance=Vector3.Distance(self.Value,leg);
         bool reachedLeg=!changed&&distance<=profile.Arrival;
         if(!changed)

@@ -83,7 +83,7 @@ internal static partial class LeashingNativeController
         internal long OwnArrivalAttemptUnknown;
         internal long OwnArrivalAttemptObservations,OwnArrivalJumpAttempts,OwnArrivalMantleAttempts,OwnArrivalInnate1Attempts;
         internal ulong OwnArrivalLastAttemptBits;
-        internal readonly GoalDelegationAdapter Delegation=new(){GoalSnap=MetaBot.ReplicaControlFlag.GoalNavSnap?(g=>Nav.GetNearestPoint(g,maxDistance:500,hull:0)):null};internal float NextDelegationReadback;
+        internal readonly GoalDelegationAdapter Delegation=new(){ArriveRelease=MetaBot.ReplicaControlFlag.ArriveRelease,GoalSnap=MetaBot.ReplicaControlFlag.GoalNavSnap?(g=>Nav.GetNearestPoint(g,maxDistance:500,hull:0)):null};internal float NextDelegationReadback;
         internal ulong DelegationUrgentRevision=>UtilityGoals.UrgentRevision;internal long DelegationMoveRequests,DelegationStopRequests;internal float DelegationMeasuredAt=-1;internal NavSnapProbe? SnapProbe;
         internal bool DelegationThreatOverride=>UtilityGoals.ThreatOverride;
         internal LeashMovementExecutor Executor;
