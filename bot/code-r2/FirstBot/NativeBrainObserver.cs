@@ -406,7 +406,11 @@ public sealed class NativeBrainObserver : N5PluginBase
             new("structureEntities",_hostStructures.Count,N,null,"WorldSnapshot categories via the API"),
             new("structures",_hostStructures.Count,D,["structureEntities"],"role = our NativeTargetFacts classifier"),
             new("heroes",_hostHeroes.Count,N),new("troopers",_troopers.Count,N),
-            new("laneNodes",LaneGeometryCatalog.Current.Count,S,null,"lane-selected.json centerlines; Valve's lane node table (0xc3f1a0) is not read"),
+            // n9 / n2 20:33: the label follows the geometry the host ACTUALLY uses; the agreement test (FlagRequires) checks it
+            // against N7_VALVE_EXACT_LANE_PATHS.
+            Host()?.LaneProvenance==Bot.Utility.ValveReplica.ValveLanePathTable.Provenance
+                ?new("laneNodes",Bot.Utility.ValveReplica.ValveLanePathTable.Paths.Length,N,null,"EXACT lane_marker_path table from the 6883 map copy (n7 77f25c5 / 7377d39): "+Bot.Utility.ValveReplica.ValveLanePathTable.Provenance)
+                :new("laneNodes",LaneGeometryCatalog.Current.Count,S,null,"lane-selected.json centerlines; Valve's lane node table (0xc3f1a0) is not read"),
             new("ownFront",A(hosted?.OwnFront),D,["structures","base","gameClock","laneNodes"]),
             new("enemyFront",A(hosted?.EnemyFront),D,["structures","base","gameClock","laneNodes"]),
             new("defendBase",hosted?.DefendBase,D,["heroes","troopers","base"]),
@@ -433,6 +437,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             ReplicaCommit=BuildTip,ReplicaGameBuild=NativeFieldReader.ServerVersion,Mode=mode,ReplicaUnknown=shadow.Strict.UnknownSkipped,Inputs=inputs,
             ReplicaTask=Bot.Utility.ValveReplica.ValveRowContract.FirstTask(picked),ReplicaGoal=goal,ReplicaEnemy=shadow.ReplicaEnemy,
             NativeTask=task,NativeEnemy=enemy,NativeGoalSlot=A(native.TargetSlot),NotStored=NotStoredOnce(native),
+            FlagRequires=new Dictionary<string,Bot.Utility.ValveReplica.ValveProvenance>{["laneNodes"]=ExactLanePaths?N:S},
         });
     }
     private System.Numerics.Vector3? HomeFor0(int team)=>Home(team);

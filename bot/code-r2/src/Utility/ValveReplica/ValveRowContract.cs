@@ -27,6 +27,9 @@ public sealed record ValveRowContractInput
     public IReadOnlyList<string>? RandomNeeded{get;init;}   // null = not enumerated (then only randomRead=false is written)
     // n1 / n2 18:2x: native fields the reader READ (no skip, no error) but whose value is null in the record = a lost store.
     public IReadOnlyList<string> NotStored{get;init;}=[];
+    // n2 20:33 AGREEMENT: the provenance each named input MUST carry under the active run flags (e.g. laneNodes = native-read
+    // when N7_VALVE_EXACT_LANE_PATHS=1, substitute otherwise). A label that disagrees with its flag fails the row contract.
+    public IReadOnlyDictionary<string,ValveProvenance> FlagRequires{get;init;}=new Dictionary<string,ValveProvenance>();
 }
 public static class ValveRowContract
 {
@@ -55,6 +58,13 @@ public static class ValveRowContract
             return i;
         }).ToList();
         foreach(var n in x.NotStored)violations.Add("NotStored:"+n);
+        inputs=inputs.Select(i=>
+        {
+            if(x.FlagRequires.TryGetValue(i.Name,out var need)&&i.Source!=need)
+            {violations.Add($"ProvenanceFlagMismatch:{i.Name}({Word(i.Source)}!={Word(need)})");return i with{Source=ValveProvenance.Substitute,Note="CONTRACT VIOLATION: label "+Word(i.Source)+" disagrees with the active flag ("+Word(need)+")"};}
+            return i;
+        }).ToList();
+        foreach(var n in x.FlagRequires.Keys)if(!names.Contains(n))violations.Add("ProvenanceFlagMismatch:"+n+"(absent)");
         x=x with{Inputs=inputs};
         var substitutes=x.Inputs.Where(i=>i.Source==ValveProvenance.Substitute).Select(i=>i.Name).ToArray();
         var prov=new Dictionary<string,object?>();

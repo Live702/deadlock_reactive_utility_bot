@@ -30,3 +30,16 @@ public class ValveContractChecksTests
   Assert.Contains("NotStored:workingLane",(string[])row["contractViolations"]!);
  }
 }
+public class ValveFlagAgreementTests
+{
+ static ValveRowContractInput In(params ValveInputRecord[] r)=>new(){Inputs=r,Mode=ValveInputMode.Exact};
+ [Fact] public void ALabelThatDisagreesWithItsFlagFailsTheRow()   // n2 20:33 (157: flag on, label substitute)
+ {
+  var bad=ValveRowContract.Write(In(new ValveInputRecord("laneNodes",12,ValveProvenance.Substitute)) with{FlagRequires=new Dictionary<string,ValveProvenance>{["laneNodes"]=ValveProvenance.NativeRead}});
+  Assert.Contains("ProvenanceFlagMismatch:laneNodes(substitute!=native-read)",(string[])bad["contractViolations"]!);
+  var ok=ValveRowContract.Write(In(new ValveInputRecord("laneNodes",12,ValveProvenance.NativeRead)) with{FlagRequires=new Dictionary<string,ValveProvenance>{["laneNodes"]=ValveProvenance.NativeRead}});
+  Assert.DoesNotContain((string[])ok["contractViolations"]!,v=>v.StartsWith("ProvenanceFlag"));
+  var off=ValveRowContract.Write(In(new ValveInputRecord("laneNodes",3,ValveProvenance.Substitute)) with{FlagRequires=new Dictionary<string,ValveProvenance>{["laneNodes"]=ValveProvenance.Substitute}});
+  Assert.DoesNotContain((string[])off["contractViolations"]!,v=>v.StartsWith("ProvenanceFlag"));
+ }
+}
