@@ -25,8 +25,19 @@ internal struct BotcoreBotState
 {
     public int Slot;
     public uint PawnHandle;
+    public int Team;
+    public uint Flags;
     public BotcoreVec3 Position;
+    public BotcoreVec3 EyePosition;
     public BotcoreVec3 EyeAngles;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct BotcoreHero
+{
+    public uint Handle;
+    public int Team;
+    public BotcoreVec3 Position;
     public uint Flags;
 }
 
@@ -67,11 +78,14 @@ internal unsafe struct BotcoreHostTable
     public delegate* unmanaged<int, byte*, int, int> GetSchedule;
     public delegate* unmanaged<int, BotcoreVec3*, BotcoreUsercmd*, int> ApplyMovement;
     public delegate* unmanaged<byte*, byte*, void> EmitReceipt;
+    public delegate* unmanaged<BotcoreHero*, int, int> GetHeroes;
+    public delegate* unmanaged<int, void**, void**, int> GetNativeObjects;
+    public delegate* unmanaged<int, uint, int> SetEnemy;
 }
 
 internal static class BotcoreAbi
 {
-    public const uint Version = 1;
+    public const uint Version = 2;
 
     public const int Ok = 0;
     public const int ErrorAbiVersion = -1;
@@ -86,11 +100,16 @@ internal static class BotcoreAbi
     public const uint BotAlive = 0x1;
     public const uint BotHasBrain = 0x2;
 
+    public const uint HeroAlive = 0x1;
+
+    public const uint NoHandle = 0xFFFFFFFF;
+
     public const uint FrameSimulating = 0x1;
     public const uint FrameFirstTick = 0x2;
     public const uint FrameLastTick = 0x4;
 
     public const uint ConfigMoveToTestGoal = 0x1;
+    public const uint ConfigNativeAim = 0x2;
 
     public const int ApplyNotInUsercmd = -1;
 
@@ -108,16 +127,20 @@ internal static class BotcoreAbi
     public static unsafe void ValidateLayout()
     {
         Expect(sizeof(BotcoreVec3), 12, nameof(BotcoreVec3));
-        Expect(sizeof(BotcoreBotState), 36, nameof(BotcoreBotState));
+        Expect(sizeof(BotcoreBotState), 52, nameof(BotcoreBotState));
+        Expect(sizeof(BotcoreHero), 24, nameof(BotcoreHero));
         Expect(sizeof(BotcoreFrame), 20, nameof(BotcoreFrame));
         Expect(sizeof(BotcoreUsercmd), 48, nameof(BotcoreUsercmd));
-        Expect(sizeof(BotcoreHostTable), 88, nameof(BotcoreHostTable));
+        Expect(sizeof(BotcoreHostTable), 112, nameof(BotcoreHostTable));
         BotcoreUsercmd cmd = default;
         Expect((int)((byte*)&cmd.ButtonState1 - (byte*)&cmd), 24, "BotcoreUsercmd.ButtonState1");
         BotcoreHostTable table = default;
         Expect((int)((byte*)&table.Log - (byte*)&table), 24, "BotcoreHostTable.Log");
         Expect((int)((byte*)&table.ApplyMovement - (byte*)&table), 72, "BotcoreHostTable.ApplyMovement");
         Expect((int)((byte*)&table.EmitReceipt - (byte*)&table), 80, "BotcoreHostTable.EmitReceipt");
+        Expect((int)((byte*)&table.SetEnemy - (byte*)&table), 104, "BotcoreHostTable.SetEnemy");
+        BotcoreBotState bot = default;
+        Expect((int)((byte*)&bot.EyeAngles - (byte*)&bot), 40, "BotcoreBotState.EyeAngles");
 
         static void Expect(int actual, int expected, string what)
         {

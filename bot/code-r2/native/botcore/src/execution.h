@@ -27,10 +27,20 @@ struct Vec3 {
 struct BotState {
     std::int32_t slot = -1;
     std::uint32_t pawnHandle = 0;
+    std::int32_t team = 0;
     Vec3 position;
+    Vec3 eyePosition;
     Vec3 eyeAngles;  // pitch, yaw, roll in degrees
     bool alive = false;
     bool hasBrain = false;
+};
+
+// Any hero pawn on the map, ours or not.
+struct HeroInfo {
+    std::uint32_t handle = 0;
+    std::int32_t team = 0;
+    Vec3 position;
+    bool alive = false;
 };
 
 // The movement and input part of one usercmd.
@@ -74,6 +84,48 @@ struct ScheduleReadback {
     ScheduleName name;  // empty between schedules
 };
 
+// One call of Valve's aim routine for one bot (see valve_aim.h).
+struct AimRequest {
+    std::optional<std::uint32_t> target;  // our chosen enemy; nullopt clears the brain's enemy
+    bool fire = false;                    // our fire decision for this tick
+    float frameTime = 0.0f;
+    bool seed = false;                    // first call of this life: start from the pawn's view
+    Vec3 seedAngles;
+};
+
+enum class AimSkip {
+    None,
+    Disabled,             // binding not resolved or switched off
+    NoNativeObjects,      // no brain or pawn for the slot
+    NullPawn,             // brain +0x1868
+    PawnMismatch,         // brain +0x1868 is not the slot's pawn
+    NullVData,            // brain +0x320
+    NullBot,              // brain +0x1870
+    NoTargetPathMissing,  // the no-target branch would dereference a missing path node
+    Fault,                // AimUpdate raised an exception; the binding is now disabled
+};
+
+enum class AimVerdict {
+    NotCalled,
+    Accepted,     // AimUpdate aimed at our target
+    Rejected,     // +0x176c == -1: Valve's admission refused the target (range, LOS, schedule)
+    Substituted,  // AimUpdate aimed at another entity (for example a soul orb)
+    NoTarget,     // we supplied no target
+};
+
+struct AimReadback {
+    bool called = false;
+    AimSkip skip = AimSkip::Disabled;
+    bool seeded = false;
+    bool enemySet = false;
+    std::optional<std::uint32_t> enemyReadback;  // the brain's enemy after SetEnemy
+    std::optional<bool> suppressedBefore;        // +0x17b8 before we cleared it
+    std::optional<bool> noTargetPathAvailable;
+    std::uint32_t aimedTarget = 0xffffffffu;     // +0x176c after the call
+    AimVerdict verdict = AimVerdict::NotCalled;
+    std::optional<Vec3> angles;                  // finite output, pitch clamped to +-89
+};
+
 enum class LogLevel : std::int32_t { Info = 0, Warning = 1, Error = 2 };
 
 class IValveExecution {
@@ -87,6 +139,9 @@ public:
 
     // The bots this core drives. The span stays valid until the next call.
     virtual std::span<const BotState> OwnedBots() = 0;
+
+    // Every hero pawn on the map. The span stays valid until the next call.
+    virtual std::span<const HeroInfo> Heroes() = 0;
 
     // A route from the game's path finder, on the hull of the bot in `slot`.
     virtual std::optional<PathSummary> FindPath(std::int32_t slot, const Vec3& start, const Vec3& goal) = 0;
@@ -104,6 +159,10 @@ public:
     // usercmd being processed for `slot`. A null `lookAt` faces the direction of travel.
     // Returns true when `cmd` now carries the executor's output.
     virtual bool ApplyMovement(std::int32_t slot, const Vec3* lookAt, Usercmd& cmd) = 0;
+
+    // Runs Valve's aim routine (AimUpdate) for the bot in `slot` with our target and fire
+    // decision, and returns the view it computed. Call once per bot per tick.
+    virtual AimReadback UpdateAim(std::int32_t slot, const AimRequest& request) = 0;
 };
 
 }  // namespace botcore

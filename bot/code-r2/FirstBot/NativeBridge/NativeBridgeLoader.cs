@@ -66,6 +66,7 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
             reason = guard.Reason,
             moveToTestGoal = _settings.MoveToTestGoal,
             testGoal = Point(_settings.TestGoal),
+            nativeAim = _settings.NativeAim,
             firstBotYieldsSeats = _settings.FirstBotYieldsSeats,
             isReload,
         });

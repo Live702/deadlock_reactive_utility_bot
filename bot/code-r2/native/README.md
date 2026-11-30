@@ -5,17 +5,18 @@ The bot core is plain C++20 in its own DLL, `botcore.dll`, loaded into the Deadl
 ## Layering
 
 ```
-bot core (BotCore, C++)                       decides: goals, when to order, when to hold
+bot core (BotCore, C++)                       decides: goals, targets, when to order, when to hold
   -> execution interface (IValveExecution)    the Valve routines the core may call, nothing else
      -> host table (HostTableExecution)       development implementation: C function pointers
         -> loader plugin (NativeBridgeHost)   [UnmanagedCallersOnly] C# wrappers over Deadworks
-           -> Deadworks managed API            CAI_BaseNPC.MoveTo, CCitadelPlayerBotNPCBrain.ApplyMovement, Nav.FindPath
+           -> Deadworks managed API            CAI_BaseNPC.MoveTo/SetEnemy, CCitadelPlayerBotNPCBrain.ApplyMovement, Nav.FindPath
               -> Valve server.dll              navigator, movement executor, pawn physics
+     -> ValveAim (in the DLL)                 Valve's AimUpdate, resolved by signature, called directly
 ```
 
 `native/botcore/src/execution.h` is the seam. The core includes only that header; it never sees the C ABI or Deadworks. An in-tree implementation of `IValveExecution` would call `CAI_BaseNPC`, `CCitadelPlayerBotNPCBrain` and the nav mesh directly, and the core would compile unchanged.
 
-Movement uses Valve's navigator and movement executor. The core picks a goal and calls `MoveTo`; the navigator plans and follows the path; `ApplyMovement` turns the path into the usercmd's axes, view and traversal keys. The core contains no steering or aim math.
+Movement uses Valve's navigator and movement executor. The core picks a goal and calls `MoveTo`; the navigator plans and follows the path; `ApplyMovement` turns the path into the usercmd's axes, view and traversal keys. Aim uses Valve's `AimUpdate` (below). The core contains no steering or aim math. Its one piece of geometry turns Valve's aim angles into a look point for `ApplyMovement`, so that the path is projected onto the view the usercmd will carry.
 
 ## The brain-off invariant
 
@@ -33,9 +34,20 @@ With the flag off the brain entity still thinks. When a move order ends by failu
 
 FirstBot's leash fixture still seats the bots and runs its own AI-off guard (`LeashAiGuard`). With `N1_NATIVE_BRIDGE=1` every seat belongs to the bridge, and FirstBot composes, orders, aims and writes input for none of them (`FirstBot/NativeBridge/NativeBridgeSeats.cs`, gates in `FirstBot.PlanCommandIntents`, `OnProcessUsercmdsCore` and `OnAbilityAttempt`). `N1_FIRSTBOT_YIELD=1` gives the same hand-over without loading the bridge.
 
+## Valve's aim routine
+
+With `N1_NATIVE_AIM=1` the core aims each owned bot with Valve's own `AimUpdate` (server.dll RVA `0x8705d0` on 6883 and 6882), following `2026.11.30-12.20_effort_bot-system-docs/native-bridge/aim-routine-6883.md` ("the spec"). The core chooses the target (the nearest living enemy hero within 3000 u) and the fire decision (always off in this skeleton); Valve computes the view.
+
+1. **Binding.** At init the DLL scans the executable sections of the loaded `server.dll` for the spec's signature. It binds only if the signature matches exactly once and five instructions inside the matched body still use the fields the binding touches (`+0x1868`, `+0x176c`, `+0xef8`, `+0x17ac`, `+0x17a8`). Otherwise it prints `N1_NATIVE_AIM_ABORT {...}` and aim stays off; movement is unaffected. No address is a constant.
+2. **Brain fields.** Every read and write of brain memory goes through `BrainAimFields` (`src/valve_aim.h`), whose named offsets each cite the instruction that uses them.
+3. **Call sequence** (`ValveAim::Run`, spec section 4), once per bot per simulated tick on the game thread: check brain, pawn (and that it is the slot's pawn), VData and bot pointers; seed the aim state from the pawn's view once per life; `SetEnemy` through the host table and read the brain's enemy back; clear the suppression byte `+0x17b8`; set bit 0 of `+0x1730` from our fire decision; skip the call (keeping last tick's angles) if the no-target branch's path lookup would fail, the crash case C4; call; read `+0x17a8`/`+0x17ac`, rejecting non-finite values and clamping pitch to ±89; read `+0x176c` to see which entity Valve actually aimed at.
+4. **Fault containment.** An access violation inside `AimUpdate` disables the binding for the session and is logged, rather than taking the server down. This is a development safeguard.
+
+The usercmd carries pitch and yaw from `AimUpdate`, roll 0. Each call prints one `N1_NATIVE_AIM` receipt: our target, the enemy read back, the suppression byte before clearing, the path-lookup result, whether the call ran or why it was skipped, the entity `AimUpdate` aimed at, the verdict (`accepted`, `rejected` when `+0x176c` is -1, `substituted` when Valve aimed at something else such as a soul orb, `no-target`) and the output angles. These rows answer the spec's runtime unknowns A1 to A6.
+
 ## ABI
 
-The contract is `native/botcore/include/botcore_abi.h`, version 1, mirrored in `FirstBot/NativeBridge/BotcoreAbi.cs`. Struct sizes are pinned on both sides (`static_assert` in `exports.cpp`, `BotcoreAbi.ValidateLayout`). Any layout or meaning change needs a new `BOTCORE_ABI_VERSION`.
+The contract is `native/botcore/include/botcore_abi.h`, version 2, mirrored in `FirstBot/NativeBridge/BotcoreAbi.cs`. Struct sizes are pinned on both sides (`static_assert` in `exports.cpp`, `BotcoreAbi.ValidateLayout`). Any layout or meaning change needs a new `BOTCORE_ABI_VERSION`.
 
 | Export | Purpose |
 |---|---|
@@ -45,7 +57,7 @@ The contract is `native/botcore/include/botcore_abi.h`, version 1, mirrored in `
 | `int32_t botcore_usercmd(int32_t slot, BotcoreUsercmd*)` | Once per usercmd of an owned bot; nonzero means write the command back |
 | `void botcore_shutdown(void)` | Stops outstanding move orders; idempotent |
 
-The host table carries the configuration (test-goal flag and goal) and these services: `log`, `emit_receipt`, `get_owned_bots`, `find_path`, `move_to`, `stop`, `get_schedule`, `apply_movement`. All calls happen on the game thread. No C++ exception crosses the boundary.
+The host table carries the configuration (test-goal flag and goal, native-aim flag) and these services: `log`, `emit_receipt`, `get_owned_bots`, `get_heroes`, `find_path`, `move_to`, `stop`, `get_schedule`, `apply_movement`, `get_native_objects` (brain and pawn pointers for the aim binding), `set_enemy`. All calls happen on the game thread. No C++ exception crosses the boundary.
 
 ## Building and testing
 
@@ -59,7 +71,11 @@ native/botcore/build.sh          # from WSL; runs build.cmd through cmd.exe, whi
 native\botcore\build.cmd         :: from a Windows prompt
 ```
 
-Both compile `build\botcore.dll` (`/std:c++20 /W4 /WX /MT`) and `build\signature_scan_test.exe`, then run the scanner tests. The tree must sit on a Windows drive so `cl.exe` can reach it.
+Both compile `build\botcore.dll` (`/std:c++20 /W4 /WX /MT`), `build\signature_scan_test.exe` and `build\valve_aim_test.exe`, then run both tests. The tree must sit on a Windows drive so `cl.exe` can reach it. `valve_aim_test.exe` also takes `server.dll` file paths as arguments and resolves `AimUpdate` in each (files are only read):
+
+```bash
+native/botcore/build/valve_aim_test.exe "$(wslpath -w <copy of 6883 server.dll>)" "$(wslpath -w <copy of 6882 server.dll>)"
+```
 
 ```bash
 # Plugin, 0 errors and 0 warnings
@@ -79,6 +95,7 @@ dotnet.exe tests/NativeBridgeHarness/bin/Release/net10.0/NativeBridgeHarness.dll
 | `N1_NATIVE_BRIDGE_DLL` | Absolute Windows path of `botcore.dll`; keep it outside the server tree |
 | `N1_NATIVE_BRIDGE_MOVE=1` | Sends every owned bot to the test goal |
 | `N1_NATIVE_BRIDGE_GOAL=x,y,z` | The test goal, world units |
+| `N1_NATIVE_AIM=1` | Aims owned bots with Valve's `AimUpdate`. Default off. |
 | `N1_FIRSTBOT_YIELD=1` | FirstBot yields its seats without the bridge (bots stand idle) |
 
 Server log lines:
@@ -90,12 +107,14 @@ Server log lines:
 | `N1_NATIVE_BRIDGE_ABORT {...}` | Valve's brain was on; the bridge stopped |
 | `N1_NATIVE_BRIDGE_CORE {"level":...,"message":...}` | Core log: init, path receipts, orders, schedule transitions, heartbeat every 10 s, shutdown |
 | `N1_NATIVE_MOVE {...}` | One per usercmd of an owned bot: schedule, whether the executor ran and produced non-zero axes, goal distance, and `leak` (goal unreached under a schedule we did not install) |
+| `N1_NATIVE_AIM {...}` | `{"event":"bound",...}` once at init with the resolved RVA, then one row per aim call (see above) |
+| `N1_NATIVE_AIM_ABORT {...}` | `AimUpdate` was not bound: signature not found exactly once, or a field anchor moved |
 | `N1_FIRSTBOT_YIELD {...}` | FirstBot's confirmation that it yields its seats |
 
 ## Not done yet
 
-1. The binding to Valve's aim routine. `src/signature_scan.h` (pattern parsing, unique-match search over a module's executable sections) is in place for it.
+1. Firing. The core's fire decision is always off, so `AimUpdate`'s per-shot error path (Attack bit set) has not run, and no Attack button is pressed. Targets are the nearest enemy hero only; the ability-aim hold (`+0x1880`, `+0x1892`) is left to its stale values.
 2. Fix c of the scheduler leak (`OnNpcSelectSchedule` veto) and any stop-without-`Stop` hold; the core still calls `Stop` at shutdown.
 3. Goals beyond about 3000 u of path: `MoveTo` mostly fails there. The core logs a warning from its path receipt but does not split the trip into legs.
 4. Anything beyond movement to one fixed goal: targets, fire, abilities, purchases, ziplines and unstick are not in the core.
-5. An in-game run. Everything above is tested offline only; no part has run inside the server.
+5. An in-game run. Everything above is tested offline only; no part has run inside the server. The aim binding's runtime assumptions (spec section 4.1, A1 to A8) are open until then.

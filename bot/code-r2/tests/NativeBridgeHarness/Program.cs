@@ -17,7 +17,7 @@ const int Stranger = 9;   // not owned
 
 using (BotcoreLibrary library = BotcoreLibrary.Load(args[0]))
 {
-    checks.Equal(BotcoreAbi.Version, library.AbiVersion, "DLL reports ABI version 1");
+    checks.Equal(BotcoreAbi.Version, library.AbiVersion, "DLL reports the loader's ABI version");
 
     BotcoreHostTable table = FakeHost.Table(goal, move: true);
     checks.Equal(BotcoreAbi.ErrorAbiVersion, library.Init(table, abiVersion: 99), "init rejects another ABI version");
@@ -33,7 +33,7 @@ using (BotcoreLibrary library = BotcoreLibrary.Load(args[0]))
     FakeHost.AddBot(Arrived, goal + new Vector3(30, 0, 0));
     checks.Equal(BotcoreAbi.Ok, library.Init(table), "init succeeds");
     checks.Equal(BotcoreAbi.ErrorAlreadyInitialized, library.Init(table), "second init is refused");
-    checks.True(FakeHost.Logs.Any(l => l.Contains("init abi=1 moveToTestGoal=true")), "init is logged");
+    checks.True(FakeHost.Logs.Any(l => l.Contains($"init abi={BotcoreAbi.Version} moveToTestGoal=true")), "init is logged");
 
     // Frame: the far bot gets a path receipt and one MoveTo; the bot at the goal gets none.
     library.Frame(BotcoreAbi.NewFrame(tick: 100, curTime: 0f, frameTime: 1 / 64f, BotcoreAbi.FrameSimulating));
@@ -108,7 +108,7 @@ using (BotcoreLibrary library = BotcoreLibrary.Load(args[0]))
     // Shutdown releases the outstanding order and stops the core.
     library.Shutdown();
     checks.Equal(new[] { Mover }, FakeHost.Stops.ToArray(), "shutdown stops only bots with an outstanding order");
-    checks.True(FakeHost.Logs.Any(l => l.Contains("shutdown frames=6")), "shutdown reports the frame count");
+    checks.True(FakeHost.Logs.Any(l => l.Contains("shutdown frames=6 aimCalls=0")), "shutdown reports the frame count");
     int ordersBefore = FakeHost.MoveOrders.Count;
     library.Frame(BotcoreAbi.NewFrame(170, 2f, 1 / 64f, BotcoreAbi.FrameSimulating));
     cmd = Input();
@@ -119,6 +119,19 @@ using (BotcoreLibrary library = BotcoreLibrary.Load(args[0]))
     checks.Equal(BotcoreAbi.Ok, library.Init(FakeHost.Table(goal, move: false)), "re-init after shutdown");
     cmd = Input();
     checks.True(!library.Usercmd(Mover, ref cmd), "movement disabled: usercmds are left alone");
+    library.Shutdown();
+
+    // Native aim without server.dll in the process: refused loudly, the rest keeps running.
+    FakeHost.Receipts.Clear();
+    checks.Equal(BotcoreAbi.Ok, library.Init(FakeHost.Table(goal, move: true, aim: true)), "init with native aim requested");
+    string? abort = FakeHost.Receipts.FirstOrDefault(r => r.StartsWith("N1_NATIVE_AIM_ABORT "));
+    checks.True(abort is not null && abort.Contains("\"signature\":\"not-found\"") && abort.Contains("server.dll is not loaded"),
+        "unresolved AimUpdate is refused with an abort receipt");
+    library.Frame(BotcoreAbi.NewFrame(200, 3f, 1 / 64f, BotcoreAbi.FrameSimulating));
+    checks.True(!FakeHost.Receipts.Any(r => r.StartsWith("N1_NATIVE_AIM ")), "no aim calls after the refusal");
+    checks.Equal(0, FakeHost.EnemiesSet.Count, "no SetEnemy after the refusal");
+    cmd = Input();
+    checks.True(library.Usercmd(Mover, ref cmd), "movement still runs with aim refused");
 }
 
 Console.WriteLine($"NativeBridgeHarness: {checks.Passed} checks passed, {checks.Failed} failed");

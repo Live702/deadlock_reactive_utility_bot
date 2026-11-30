@@ -17,7 +17,15 @@ public sealed class NativeBridgeSettingsTests
         Assert.False(settings.Enabled);
         Assert.False(settings.MoveToTestGoal);
         Assert.False(settings.FirstBotYieldsSeats);
+        Assert.False(settings.NativeAim);
         Assert.Empty(settings.Problems);
+    }
+
+    [Fact]
+    public void NativeAimIsItsOwnSwitch()
+    {
+        Assert.True(Parse(("N1_NATIVE_AIM", "1")).NativeAim);
+        Assert.False(Parse(("N1_NATIVE_BRIDGE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll")).NativeAim);
     }
 
     [Fact]

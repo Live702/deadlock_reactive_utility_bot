@@ -1,11 +1,12 @@
 // Unit tests for the signature scanner, on synthetic buffers and a synthetic PE image.
 
-#include <cstdio>
 #include <cstring>
 #include <initializer_list>
 #include <vector>
 
+#include "check.h"
 #include "signature_scan.h"
+#include "synthetic_image.h"
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -17,19 +18,6 @@ using namespace botcore::sigscan;
 
 namespace {
 
-int g_failures = 0;
-int g_checks = 0;
-
-void Check(bool condition, const char* expression, int line) {
-    ++g_checks;
-    if (!condition) {
-        ++g_failures;
-        std::printf("FAIL line %d: %s\n", line, expression);
-    }
-}
-
-#define CHECK(expr) Check((expr), #expr, __LINE__)
-
 std::vector<std::byte> Bytes(std::initializer_list<int> values) {
     std::vector<std::byte> out;
     for (int v : values) out.push_back(static_cast<std::byte>(v));
@@ -38,12 +26,8 @@ std::vector<std::byte> Bytes(std::initializer_list<int> values) {
 
 Pattern MustParse(const char* text) {
     auto pattern = Pattern::Parse(text);
-    if (!pattern) {
-        std::printf("FAIL: could not parse '%s'\n", text);
-        ++g_failures;
-        return *Pattern::Parse("00");
-    }
-    return *pattern;
+    CHECK(pattern.has_value());
+    return pattern ? *pattern : *Pattern::Parse("00");
 }
 
 void TestParse() {
@@ -97,67 +81,15 @@ void TestUnique() {
     CHECK(FindUnique(Bytes({0xAA, 0xAA, 0xAA}), MustParse("AA AA")).status == ScanStatus::Ambiguous);
 }
 
-// A 64-bit PE image with one code section and one data section, laid out as the loader
-// would map it.
-class SyntheticImage {
-public:
-    static constexpr std::size_t kSize = 0x3000;
-    static constexpr std::size_t kCodeRva = 0x1000;
-    static constexpr std::size_t kDataRva = 0x2000;
-    static constexpr std::size_t kSectionSize = 0x200;
-
-    SyntheticImage() : bytes_(kSize) {
-        constexpr std::size_t ntOffset = 0x80;
-        constexpr std::size_t fileHeader = ntOffset + 4;
-        constexpr std::size_t optionalHeader = fileHeader + 20;
-        constexpr std::uint16_t optionalHeaderSize = 240;
-        constexpr std::size_t sectionTable = optionalHeader + optionalHeaderSize;
-
-        Write<std::uint16_t>(0, 0x5A4D);
-        Write<std::int32_t>(0x3C, ntOffset);
-        Write<std::uint32_t>(ntOffset, 0x00004550);
-        Write<std::uint16_t>(fileHeader, 0x8664);
-        Write<std::uint16_t>(fileHeader + 2, 2);
-        Write<std::uint16_t>(fileHeader + 16, optionalHeaderSize);
-        Write<std::uint16_t>(optionalHeader, 0x20B);
-        Write<std::uint32_t>(optionalHeader + 56, kSize);
-
-        WriteSection(sectionTable, ".text", kCodeRva, 0x60000020);       // code | execute | read
-        WriteSection(sectionTable + 40, ".data", kDataRva, 0xC0000040);  // initialized data | read | write
-    }
-
-    void Place(std::size_t rva, std::initializer_list<int> values) {
-        std::size_t at = rva;
-        for (int v : values) bytes_[at++] = static_cast<std::byte>(v);
-    }
-
-    const std::byte* Base() const { return bytes_.data(); }
-
-private:
-    template <class T>
-    void Write(std::size_t offset, T value) {
-        std::memcpy(bytes_.data() + offset, &value, sizeof(T));
-    }
-
-    void WriteSection(std::size_t header, const char* name, std::size_t rva, std::uint32_t characteristics) {
-        std::memcpy(bytes_.data() + header, name, std::strlen(name));
-        Write<std::uint32_t>(header + 8, kSectionSize);
-        Write<std::uint32_t>(header + 12, static_cast<std::uint32_t>(rva));
-        Write<std::uint32_t>(header + 36, characteristics);
-    }
-
-    std::vector<std::byte> bytes_;
-};
-
 void TestImageScan() {
     SyntheticImage image;
     image.Place(SyntheticImage::kCodeRva + 0x40, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9});
-    image.Place(SyntheticImage::kDataRva + 0x10, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9});
+    image.Place(image.DataRva() + 0x10, {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x8B, 0xD9});
 
     const auto sections = ExecutableSections(image.Base());
     CHECK(sections.size() == 1);
     CHECK(sections.size() == 1 && sections[0].data() == image.Base() + SyntheticImage::kCodeRva);
-    CHECK(sections.size() == 1 && sections[0].size() == SyntheticImage::kSectionSize);
+    CHECK(sections.size() == 1 && sections[0].size() == image.SectionSize());
 
     // The copy in the data section is ignored: signatures name code.
     const ModuleScanResult found = FindUniqueInImage(image.Base(), MustParse("40 53 48 83 EC ?? 48 8B D9"));
@@ -169,7 +101,7 @@ void TestImageScan() {
     CHECK(FindUniqueInImage(image.Base(), MustParse("40 53 48 83 EC 28")).status == ScanStatus::Unique);
     CHECK(FindUniqueInImage(image.Base(), MustParse("CC CC 90 90")).status == ScanStatus::NotFound);
 
-    std::vector<std::byte> notAnImage(SyntheticImage::kSize);
+    std::vector<std::byte> notAnImage(0x3000);
     CHECK(ExecutableSections(notAnImage.data()).empty());
     CHECK(ExecutableSections(nullptr).empty());
 }
@@ -202,10 +134,5 @@ int main() {
 #ifdef _WIN32
     TestLoadedModule();
 #endif
-    if (g_failures != 0) {
-        std::printf("signature_scan_test: %d of %d checks FAILED\n", g_failures, g_checks);
-        return 1;
-    }
-    std::printf("signature_scan_test: all %d checks passed\n", g_checks);
-    return 0;
+    return testing::Report("signature_scan_test");
 }

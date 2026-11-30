@@ -11,12 +11,15 @@ internal sealed record NativeBridgeSettings
     public const string MoveVariable = "N1_NATIVE_BRIDGE_MOVE";
     public const string GoalVariable = "N1_NATIVE_BRIDGE_GOAL";
     public const string YieldVariable = "N1_FIRSTBOT_YIELD";
+    public const string AimVariable = "N1_NATIVE_AIM";
 
     public bool Enabled { get; init; }
     public string? DllPath { get; init; }
     // Send owned bots to TestGoal; requires a goal.
     public bool MoveToTestGoal { get; init; }
     public Vector3? TestGoal { get; init; }
+    // Aim owned bots with Valve's AimUpdate, bound by signature in server.dll.
+    public bool NativeAim { get; init; }
     // FirstBot keeps seating its bots and guarding the AI flag but drives none of them.
     // The bridge implies it, so a seat never has two drivers; set alone it gives seated
     // bots that nobody drives.
@@ -54,6 +57,7 @@ internal sealed record NativeBridgeSettings
             DllPath = dll,
             MoveToTestGoal = move,
             TestGoal = goal,
+            NativeAim = read(AimVariable) == "1",
             FirstBotYieldsSeats = enabled || read(YieldVariable) == "1",
             Problems = problems,
         };

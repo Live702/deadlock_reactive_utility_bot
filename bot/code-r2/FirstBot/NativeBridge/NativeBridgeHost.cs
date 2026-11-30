@@ -28,7 +28,8 @@ internal static unsafe class NativeBridgeHost
     public static BotcoreHostTable CreateTable(NativeBridgeSettings settings) => new()
     {
         StructSize = (uint)sizeof(BotcoreHostTable),
-        ConfigFlags = settings.MoveToTestGoal ? BotcoreAbi.ConfigMoveToTestGoal : 0,
+        ConfigFlags = (settings.MoveToTestGoal ? BotcoreAbi.ConfigMoveToTestGoal : 0) |
+                      (settings.NativeAim ? BotcoreAbi.ConfigNativeAim : 0),
         TestGoal = new BotcoreVec3(settings.TestGoal ?? Vector3.Zero),
         Log = &Log,
         GetOwnedBots = &GetOwnedBots,
@@ -38,6 +39,9 @@ internal static unsafe class NativeBridgeHost
         GetSchedule = &GetSchedule,
         ApplyMovement = &ApplyMovement,
         EmitReceipt = &EmitReceipt,
+        GetHeroes = &GetHeroes,
+        GetNativeObjects = &GetNativeObjects,
+        SetEnemy = &SetEnemy,
     };
 
     // The bridge owns every bot FirstBot's fixtures seated (BotOwnership); FirstBot yields
@@ -168,14 +172,15 @@ internal static unsafe class NativeBridgeHost
                 total++;
                 if (written >= capacity)
                     continue;
-                Vector3 angles = pawn.EyeAngles;
                 output[written++] = new BotcoreBotState
                 {
                     Slot = slot,
                     PawnHandle = pawn.EntityHandle,
-                    Position = new BotcoreVec3(pawn.Position),
-                    EyeAngles = new BotcoreVec3(angles),
+                    Team = pawn.TeamNum,
                     Flags = (pawn.IsAlive ? BotcoreAbi.BotAlive : 0) | (pawn.BotBrain is not null ? BotcoreAbi.BotHasBrain : 0),
+                    Position = new BotcoreVec3(pawn.Position),
+                    EyePosition = new BotcoreVec3(pawn.EyePosition),
+                    EyeAngles = new BotcoreVec3(pawn.EyeAngles),
                 };
             }
             return total;
@@ -184,6 +189,82 @@ internal static unsafe class NativeBridgeHost
         {
             Fault(nameof(GetOwnedBots), error);
             return 0;
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static int GetHeroes(BotcoreHero* output, int capacity)
+    {
+        try
+        {
+            int total = 0;
+            foreach (CCitadelPlayerPawn pawn in Players.GetAllPawns())
+            {
+                if (!pawn.IsValid)
+                    continue;
+                if (total < capacity)
+                {
+                    output[total] = new BotcoreHero
+                    {
+                        Handle = pawn.EntityHandle,
+                        Team = pawn.TeamNum,
+                        Position = new BotcoreVec3(pawn.Position),
+                        Flags = pawn.IsAlive ? BotcoreAbi.HeroAlive : 0,
+                    };
+                }
+                total++;
+            }
+            return total;
+        }
+        catch (Exception error)
+        {
+            Fault(nameof(GetHeroes), error);
+            return 0;
+        }
+    }
+
+    // The brain and pawn objects the native aim binding works on. Re-resolved on every call.
+    [UnmanagedCallersOnly]
+    private static int GetNativeObjects(int slot, void** brain, void** pawn)
+    {
+        try
+        {
+            *brain = null;
+            *pawn = null;
+            if (!Driving || HeroPawn(slot) is not { IsValid: true } hero || hero.BotBrain is not { IsValid: true } botBrain)
+                return Refused;
+            nint brainPointer = botBrain.Handle;
+            nint pawnPointer = hero.Handle;
+            if (brainPointer == 0 || pawnPointer == 0)
+                return Refused;
+            *brain = (void*)brainPointer;
+            *pawn = (void*)pawnPointer;
+            return Issued;
+        }
+        catch (Exception error)
+        {
+            Fault(nameof(GetNativeObjects), error);
+            return Refused;
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static int SetEnemy(int slot, uint enemyHandle)
+    {
+        try
+        {
+            if (!Driving || Brain(slot) is not { } brain)
+                return Refused;
+            CBaseEntity? enemy = enemyHandle == BotcoreAbi.NoHandle ? null : CBaseEntity.FromHandle(enemyHandle);
+            if (enemyHandle != BotcoreAbi.NoHandle && enemy is not { IsValid: true })
+                return Refused;
+            brain.SetEnemy(enemy!);
+            return Issued;
+        }
+        catch (Exception error)
+        {
+            Fault(nameof(SetEnemy), error);
+            return Refused;
         }
     }
 

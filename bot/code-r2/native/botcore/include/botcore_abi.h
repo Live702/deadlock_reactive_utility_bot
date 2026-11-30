@@ -1,5 +1,5 @@
 /*
- * botcore C ABI, version 1.
+ * botcore C ABI, version 2.
  *
  * This is the only contract between the bot core DLL and the process that loads it.
  * During development the loader is a Deadworks plugin that implements the host table
@@ -27,7 +27,7 @@ extern "C" {
 #define BOTCORE_API
 #endif
 
-#define BOTCORE_ABI_VERSION 1u
+#define BOTCORE_ABI_VERSION 2u
 
 /* Status codes returned by botcore_init. */
 #define BOTCORE_OK 0
@@ -45,6 +45,12 @@ extern "C" {
 #define BOTCORE_BOT_ALIVE 0x1u
 #define BOTCORE_BOT_HAS_BRAIN 0x2u
 
+/* BotcoreHero.flags */
+#define BOTCORE_HERO_ALIVE 0x1u
+
+/* An entity handle that names no entity. */
+#define BOTCORE_NO_HANDLE 0xFFFFFFFFu
+
 /* BotcoreFrame.flags, from the game-frame callback. */
 #define BOTCORE_FRAME_SIMULATING 0x1u
 #define BOTCORE_FRAME_FIRST_TICK 0x2u
@@ -52,6 +58,7 @@ extern "C" {
 
 /* BotcoreHostTable.configFlags */
 #define BOTCORE_CONFIG_MOVE_TO_TEST_GOAL 0x1u
+#define BOTCORE_CONFIG_NATIVE_AIM 0x2u /* bind Valve's AimUpdate; see native/botcore/src/valve_aim.h */
 
 /* apply_movement result when called outside the usercmd dispatch for that slot. */
 #define BOTCORE_APPLY_NOT_IN_USERCMD (-1)
@@ -66,10 +73,20 @@ typedef struct BotcoreVec3 {
 typedef struct BotcoreBotState {
     int32_t slot;
     uint32_t pawnHandle;
-    BotcoreVec3 position;
-    BotcoreVec3 eyeAngles;
+    int32_t team;
     uint32_t flags;
+    BotcoreVec3 position;
+    BotcoreVec3 eyePosition;
+    BotcoreVec3 eyeAngles;
 } BotcoreBotState;
+
+/* Any hero pawn on the map. */
+typedef struct BotcoreHero {
+    uint32_t handle;
+    int32_t team;
+    BotcoreVec3 position;
+    uint32_t flags;
+} BotcoreHero;
 
 typedef struct BotcoreFrame {
     uint32_t structSize; /* sizeof(BotcoreFrame) */
@@ -144,6 +161,18 @@ typedef struct BotcoreHostTable {
 
     /* Writes one diagnostic receipt line: `tag`, a space, then the JSON object `json`. */
     void (*emit_receipt)(const char* tag, const char* json);
+
+    /* Writes up to `capacity` hero pawns to `out` and returns how many exist in total. */
+    int32_t (*get_heroes)(BotcoreHero* out, int32_t capacity);
+
+    /*
+     * Native object pointers of the bot in `slot`, for the aim binding: its brain
+     * (CCitadelPlayerBotNPCBrain) and its pawn. Returns 1 when both are set.
+     */
+    int32_t (*get_native_objects)(int32_t slot, void** brain, void** pawn);
+
+    /* Sets the brain's enemy (CAI_BaseNPC::SetEnemy); BOTCORE_NO_HANDLE clears it. Returns 1 when issued. */
+    int32_t (*set_enemy)(int32_t slot, uint32_t enemyHandle);
 } BotcoreHostTable;
 
 /* Returns BOTCORE_ABI_VERSION of the DLL; safe to call before botcore_init. */

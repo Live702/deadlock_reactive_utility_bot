@@ -2,9 +2,16 @@
 // core types, and keep C++ exceptions from crossing into the host.
 
 #include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <format>
 #include <memory>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 #include "abi_convert.h"
 #include "botcore_abi.h"
@@ -12,25 +19,58 @@
 #include "host_table_execution.h"
 
 static_assert(sizeof(BotcoreVec3) == 12);
-static_assert(sizeof(BotcoreBotState) == 36);
-static_assert(offsetof(BotcoreBotState, flags) == 32);
+static_assert(sizeof(BotcoreBotState) == 52);
+static_assert(offsetof(BotcoreBotState, eyeAngles) == 40);
+static_assert(sizeof(BotcoreHero) == 24);
 static_assert(sizeof(BotcoreFrame) == 20);
 static_assert(sizeof(BotcoreUsercmd) == 48);
 static_assert(offsetof(BotcoreUsercmd, buttonState1) == 24);
-static_assert(sizeof(BotcoreHostTable) == 88);
+static_assert(sizeof(BotcoreHostTable) == 112);
 static_assert(offsetof(BotcoreHostTable, log) == 24);
 static_assert(offsetof(BotcoreHostTable, apply_movement) == 72);
 static_assert(offsetof(BotcoreHostTable, emit_receipt) == 80);
+static_assert(offsetof(BotcoreHostTable, set_enemy) == 104);
 
 namespace {
 
+// Binds Valve's AimUpdate when the host asks for it. Any doubt about the binding (signature
+// not found exactly once, a field anchor out of place) refuses it with an
+// N1_NATIVE_AIM_ABORT receipt; the rest of the core runs without aim.
+bool BindValveAim(botcore::HostTableExecution& execution) {
+#ifdef _WIN32
+    const botcore::AimUpdateResolution resolution = botcore::ResolveAimUpdateInServer();
+    const auto module = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(L"server.dll"));
+#else
+    const botcore::AimUpdateResolution resolution{};
+    const std::uintptr_t module = 0;
+#endif
+    const char* status = resolution.status == botcore::sigscan::ScanStatus::Unique      ? "unique"
+                         : resolution.status == botcore::sigscan::ScanStatus::Ambiguous ? "ambiguous"
+                                                                                        : "not-found";
+    if (resolution.status != botcore::sigscan::ScanStatus::Unique || !resolution.fieldsVerified) {
+        execution.Receipt("N1_NATIVE_AIM_ABORT",
+                          std::format("{{\"signature\":\"{}\",\"reason\":\"{}\",\"action\":\"native aim disabled\"}}",
+                                      status, resolution.failure));
+        return false;
+    }
+    execution.EnableValveAim(reinterpret_cast<botcore::AimUpdateFunction>(resolution.address));
+    execution.Receipt("N1_NATIVE_AIM",
+                      std::format("{{\"event\":\"bound\",\"signature\":\"unique\",\"fieldsVerified\":true,"
+                                  "\"rva\":\"0x{:x}\"}}",
+                                  resolution.address - module));
+    return true;
+}
+
 struct Instance {
-    explicit Instance(const BotcoreHostTable& host)
-        : execution(host),
-          core(execution, botcore::BotCoreOptions{
-                              (host.configFlags & BOTCORE_CONFIG_MOVE_TO_TEST_GOAL) != 0,
-                              botcore::FromAbi(host.testGoal),
-                          }) {}
+    explicit Instance(const BotcoreHostTable& host) : execution(host), core(execution, Options(host, execution)) {}
+
+    static botcore::BotCoreOptions Options(const BotcoreHostTable& host, botcore::HostTableExecution& execution) {
+        botcore::BotCoreOptions options;
+        options.moveToTestGoal = (host.configFlags & BOTCORE_CONFIG_MOVE_TO_TEST_GOAL) != 0;
+        options.testGoal = botcore::FromAbi(host.testGoal);
+        options.nativeAim = (host.configFlags & BOTCORE_CONFIG_NATIVE_AIM) != 0 && BindValveAim(execution);
+        return options;
+    }
 
     botcore::HostTableExecution execution;
     botcore::BotCore core;
@@ -82,10 +122,11 @@ BOTCORE_API int32_t botcore_init(const BotcoreHostTable* host, uint32_t abiVersi
     try {
         g_instance = std::make_unique<Instance>(*host);
         const bool move = (host->configFlags & BOTCORE_CONFIG_MOVE_TO_TEST_GOAL) != 0;
+        const bool aim = (host->configFlags & BOTCORE_CONFIG_NATIVE_AIM) != 0;
         g_instance->execution.Log(
             botcore::LogLevel::Info,
-            std::format("init abi={} moveToTestGoal={} testGoal=({:.1f}, {:.1f}, {:.1f})", BOTCORE_ABI_VERSION,
-                        move, host->testGoal.x, host->testGoal.y, host->testGoal.z));
+            std::format("init abi={} moveToTestGoal={} testGoal=({:.1f}, {:.1f}, {:.1f}) nativeAim={}",
+                        BOTCORE_ABI_VERSION, move, host->testGoal.x, host->testGoal.y, host->testGoal.z, aim));
         return BOTCORE_OK;
     } catch (...) {
         g_instance.reset();

@@ -20,10 +20,12 @@ internal static unsafe class FakeHost
     // What the fake movement executor writes.
     public static BotcoreUsercmd ExecutorOutput;
 
-    public static BotcoreHostTable Table(Vector3 goal, bool move) => new()
+    public static readonly List<uint> EnemiesSet = [];
+
+    public static BotcoreHostTable Table(Vector3 goal, bool move, bool aim = false) => new()
     {
         StructSize = (uint)sizeof(BotcoreHostTable),
-        ConfigFlags = move ? BotcoreAbi.ConfigMoveToTestGoal : 0,
+        ConfigFlags = (move ? BotcoreAbi.ConfigMoveToTestGoal : 0) | (aim ? BotcoreAbi.ConfigNativeAim : 0),
         TestGoal = new BotcoreVec3(goal),
         Log = &Log,
         GetOwnedBots = &GetOwnedBots,
@@ -33,15 +35,20 @@ internal static unsafe class FakeHost
         GetSchedule = &GetSchedule,
         ApplyMovement = &ApplyMovement,
         EmitReceipt = &EmitReceipt,
+        GetHeroes = &GetHeroes,
+        GetNativeObjects = &GetNativeObjects,
+        SetEnemy = &SetEnemy,
     };
 
     public static void AddBot(int slot, Vector3 position) => Bots[slot] = new BotcoreBotState
     {
         Slot = slot,
         PawnHandle = (uint)(0x1000 + slot),
-        Position = new BotcoreVec3(position),
-        EyeAngles = new BotcoreVec3(new Vector3(0, 45, 0)),
+        Team = 2,
         Flags = BotcoreAbi.BotAlive | BotcoreAbi.BotHasBrain,
+        Position = new BotcoreVec3(position),
+        EyePosition = new BotcoreVec3(position + new Vector3(0, 0, 64)),
+        EyeAngles = new BotcoreVec3(new Vector3(0, 45, 0)),
     };
 
     public static void MoveBot(int slot, Vector3 position)
@@ -57,6 +64,25 @@ internal static unsafe class FakeHost
     [UnmanagedCallersOnly]
     private static void EmitReceipt(byte* tag, byte* json) =>
         Receipts.Add(Marshal.PtrToStringUTF8((nint)tag) + " " + Marshal.PtrToStringUTF8((nint)json));
+
+    [UnmanagedCallersOnly]
+    private static int GetHeroes(BotcoreHero* output, int capacity) => 0;
+
+    // A process without server.dll has no brain to hand out.
+    [UnmanagedCallersOnly]
+    private static int GetNativeObjects(int slot, void** brain, void** pawn)
+    {
+        *brain = null;
+        *pawn = null;
+        return 0;
+    }
+
+    [UnmanagedCallersOnly]
+    private static int SetEnemy(int slot, uint enemyHandle)
+    {
+        EnemiesSet.Add(enemyHandle);
+        return 1;
+    }
 
     [UnmanagedCallersOnly]
     private static int GetOwnedBots(BotcoreBotState* output, int capacity)
