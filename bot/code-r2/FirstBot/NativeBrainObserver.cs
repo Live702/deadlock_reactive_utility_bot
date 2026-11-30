@@ -562,7 +562,8 @@ public sealed class NativeBrainObserver : N5PluginBase
         _brainWords[handle]=(tick,life,p,l,r);
         // n2 05:39 (n8 P2): a P2 task write can land in the same think as Select, so a word that changed t-1 -> t cannot be trusted as
         // what Select saw: any decision that reads it is BNE. Only a same-life, adjacent-frame t-1 can show "unchanged".
-        _bwChanged[handle]=(!had||prev.Life!=life||prev.P!=p,!had||prev.Life!=life||prev.L!=l,!had||prev.Life!=life||prev.R!=r);
+        bool adj=had&&prev.Life==life&&prev.Tick==tick-1;   // n2 05:55: an equal value across a skipped frame proves nothing
+        _bwChanged[handle]=(!adj||prev.P!=p,!adj||prev.L!=l,!adj||prev.R!=r);
         if(had&&prev.Life==life&&prev.P==p&&prev.L==l&&prev.R==r&&errors.Count==0)return;
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",new{@event="brain-words",actor=handle,life,tick,time=GlobalVars.CurTime,
             pendingAbility=p,pendingAbilityRaw=p is{} pv?$"0x{pv:x4}":null,lastAbilityTime=l,reevaluate=r,
@@ -905,7 +906,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             replicaScheduleThink=replicaSchedule,replicaScheduleAssumedThink=replicaScheduleAssumed,
             replicaAssumptions=shadow is null?null:"ValveShadow.AssumptionTable",
             replicaEnemy=shadow?.ReplicaEnemy,replicaEnemyReason=shadow?.ReplicaEnemyReason,
-            retentionPrevFrame=reselect?prevPick is not null:(bool?)null,retentionPrevEnemy=reselect?prevPick?.Enemy:null,retentionPrevDeadline=reselect?prevPick?.Deadline:null,
+            retentionPrevFrame=reselect?prevPick is not null:(bool?)null,retentionPrevEnemy=reselect?prevPick?.Enemy:null,retentionPrevDeadline=reselect?prevPick?.Deadline:null,retentionPrevDirty=reselect?prevPick?.Dirty:null,
             repickDeadline=reselect?native.RepickDeadline:null,enemyChoiceDirty=reselect?native.EnemyChoiceDirty:null,
             // n2 18:47: the replica's sort key per candidate on every pick (sorted order): priority, dist^2 from the bot, memory index.
             replicaEnemyOrder=reselect?shadow?.EnemyOrder?.Select(k=>new{handle=k.Handle,priority=k.Priority,dist2=k.Dist2,memoryIndex=k.MemoryIndex}).ToArray():null,
