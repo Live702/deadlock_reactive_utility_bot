@@ -52,7 +52,7 @@ public class ReplicaControlGuardTests
  [Fact] public void ThePeekAndTheSelectionBuildTheirConditionsInOnePlace()
  {
   var r=Src("ReplicaControl.cs");
-  Assert.Equal(1,Regex.Matches(r,@"ValveConditions\.Gather\(").Count);                 // one builder: Due and Select cannot disagree
+  Assert.Single(Regex.Matches(r,@"ValveConditions\.Gather\("));                 // one builder: Due and Select cannot disagree
   Assert.Equal(2,Regex.Matches(r,@"Conditions\(reevaluate,zipUsable,holdingIdol\)").Count);
   Assert.Contains("peekDisagreements=",r);
   Assert.Contains("pfNow.Reevaluate,cl.ZipUsable,cl.HoldingIdol);",Src("NativeBrainObserver.cs"));
