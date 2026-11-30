@@ -52,6 +52,8 @@ public sealed class GoalDelegationAdapter
     // N5_REPLICA_GOAL_NAV_SNAP (n2 08:17:21): when set, every geometry test (arrival, reacquire, leg, drift, progress) is made against the goal we SEND (the
     // snapped point), while identity, change and completion stay on the caller's raw goal. null = OFF, and then nothing here runs.
     public Func<Vector3,Vector3?>? GoalSnap {get;set;}
+    // N5_REPLICA_GOAL_FLOOR_RETRY: the pawn's z while set; a goal the snap cannot find is retried once at this z (ReplicaGoalSnap.Query). The host sets it each update.
+    public float? FloorZ {get;set;}
     // N5_REPLICA_ARRIVE_RELEASE (default OFF, n2 08:32:39): arrival sends no Stop (the finished FORCED_GO is left to native's reselect), and a Resume to the
     // SAME goal is suppressed while the pawn is within ArriveReleaseRadius (2D) of it. R=250 is DECLARED (n2's proposal, matching n8's at-stand radius), not native.
     // A changed goal, urgent, owner or epoch change, threat override or a pawn farther than R still moves at once.
@@ -65,7 +67,8 @@ public sealed class GoalDelegationAdapter
     {
         if(GoalSnap is null||!Usable(point))return point;
         if(cache&&snapCached&&Vector3.DistanceSquared(point,snapIn)<1)return snapOut;
-        var q=GoalSnap(point);var result=q is{} v&&Usable(v)?v:point;
+        // The floor retry is the same rule as ReplicaGoalSnap.Query (this file is linked into check projects that do not see src/Utility).
+        var q=GoalSnap(point)??(FloorZ is{} fz&&float.IsFinite(fz)?GoalSnap(new Vector3(point.X,point.Y,fz)):null);var result=q is{} v&&Usable(v)?v:point;
         if(cache){snapIn=point;snapOut=result;snapCached=true;}
         return result;
     }

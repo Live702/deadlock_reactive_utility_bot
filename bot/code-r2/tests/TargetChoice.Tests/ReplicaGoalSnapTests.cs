@@ -48,3 +48,52 @@ public class ReplicaGoalSnapTests
   }
  }
 }
+
+// N5_REPLICA_GOAL_FLOOR_RETRY: a goal far above the floor is out of the 500 u snap range; retry once at the pawn's floor z.
+public class ReplicaGoalFloorRetryTests
+{
+    static readonly System.Numerics.Vector3 Goal=new(100,200,1138);
+    // a nav mesh whose only area is the floor at z 380: a query finds it only within 500 u of that z
+    static System.Numerics.Vector3? Mesh(System.Numerics.Vector3 q)=>System.Math.Abs(q.Z-380)<=500?new System.Numerics.Vector3(q.X,q.Y,380):null;
+    [Fact] public void OffMeshGoalRetriesAtTheFloorZ_TheFailingFirstPin()
+    {
+        Assert.Null(Mesh(Goal));
+        Assert.Equal(new System.Numerics.Vector3(100,200,380),Bot.Utility.ValveReplica.ReplicaGoalSnap.Query(Goal,400f,Mesh));
+    }
+    [Fact] public void ARetryOnlyHappensWhenTheFirstQueryFailed()
+    {
+        int calls=0;var r=Bot.Utility.ValveReplica.ReplicaGoalSnap.Query(new(100,200,380),400f,q=>{calls++;return Mesh(q);});
+        Assert.Equal(1,calls);Assert.Equal(380f,r!.Value.Z);
+    }
+    [Fact] public void NoFloorZMeansNoRetry()
+    {
+        int calls=0;Assert.Null(Bot.Utility.ValveReplica.ReplicaGoalSnap.Query(Goal,null,q=>{calls++;return Mesh(q);}));
+        Assert.Equal(1,calls);
+    }
+    [Fact] public void RetryKeepsXyAndStillNullWhenTheFloorHasNoMesh()
+    {
+        var seen=new System.Collections.Generic.List<System.Numerics.Vector3>();
+        Assert.Null(Bot.Utility.ValveReplica.ReplicaGoalSnap.Query(Goal,5000f,q=>{seen.Add(q);return null;}));
+        Assert.Equal(2,seen.Count);Assert.Equal(new System.Numerics.Vector3(100,200,5000),seen[1]);
+    }
+    [Fact] public void NonFiniteFloorZIsNotRetried()
+    {
+        int calls=0;Bot.Utility.ValveReplica.ReplicaGoalSnap.Query(Goal,float.NaN,q=>{calls++;return null;});
+        Assert.Equal(1,calls);
+    }
+}
+
+// Wiring pins (source-guard, like the other FirstBot guards): the flag, the adapter's retry and the host's floor z are all present, and the flag needs the snap.
+public class ReplicaGoalFloorRetryWiringTests
+{
+    static string Src(string rel){var d=new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);while(d!=null&&!System.IO.Directory.Exists(System.IO.Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return System.IO.File.ReadAllText(System.IO.Path.Combine(d!.FullName,rel));}
+    [Fact] public void FlagNeedsControlAndTheNavSnap()
+    {var r=Src("FirstBot/ReplicaControl.cs");Assert.Contains("GoalFloorRetry=Enabled&&Environment.GetEnvironmentVariable(\"N5_REPLICA_GOAL_FLOOR_RETRY\")==\"1\"&&Environment.GetEnvironmentVariable(\"N5_REPLICA_GOAL_NAV_SNAP\")==\"1\"",r);}
+    [Fact] public void AdapterAndHostUseTheRetry()
+    {
+        Assert.Contains("GoalSnap(point)??(FloorZ is{} fz&&float.IsFinite(fz)?GoalSnap(new Vector3(point.X,point.Y,fz)):null)",Src("FirstBot/Decision/Motor/GoalDelegationAdapter.cs"));
+        var h=Src("FirstBot/LeashingNativeController.Delegation.cs");
+        Assert.Contains("a.Delegation.FloorZ=MetaBot.ReplicaControlFlag.GoalFloorRetry&&valid?self.Value.Z:null;",h);
+        Assert.Contains("ReplicaGoalSnap.Query(g,a.Delegation.FloorZ,",h);
+    }
+}

@@ -33,6 +33,7 @@ internal static partial class LeashingNativeController
         var receipt=new DelegationNativeReceipt(ownership.Schedule!=null,ownership.Schedule=="SCHED_FORCED_GO",
             ownership.TaskIndex??-1,worldGoal,ownedVelocity??default,ownedVelocity.HasValue,ownership.Schedule=="SCHED_MOVE_WITHOUT_GOAL");
         bool activeRequestBefore=a.Delegation.HasActiveRequest;float sinceMoveBefore=a.Delegation.SecondsSinceMove(GlobalVars.CurTime);
+        a.Delegation.FloorZ=MetaBot.ReplicaControlFlag.GoalFloorRetry&&valid?self.Value.Z:null;
         var order=a.Delegation.Update(a.Life,brain is{IsValid:true}?brain.EntityHandle:0,intent.Epoch,GlobalVars.TickCount,GlobalVars.CurTime,
             valid?self:default,intent.Stand,intent.MoveRequested,DelegationHoldExperiment,a.DelegationUrgentRevision,threatOverride,receipt,utilityOwnsGoalLifecycle:true,currentUtilityGoalIdentity:a.UtilityGoals.Current.HasValue?a.UtilityGoals.Current.Value.Goal.Value:0);
         if(MetaBot.ReplicaControlFlag.Enabled&&order.Reason==DelegationReason.NativeRefused)MetaBot.ReplicaControl.NoteRefused(a.Handle,a.Life);   // n2 R5
@@ -48,7 +49,7 @@ internal static partial class LeashingNativeController
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
                 {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
-                var snap=Bot.Utility.ValveReplica.ReplicaGoalSnap.Resolve(order.Goal,MetaBot.ReplicaControlFlag.GoalNavSnap,g=>Nav.GetNearestPoint(g,maxDistance:500,hull:0));
+                var snap=Bot.Utility.ValveReplica.ReplicaGoalSnap.Resolve(order.Goal,MetaBot.ReplicaControlFlag.GoalNavSnap,g=>Bot.Utility.ValveReplica.ReplicaGoalSnap.Query(g,a.Delegation.FloorZ,h=>Nav.GetNearestPoint(h,maxDistance:500,hull:0)));
                 var moveGoal=snap.Sent;
                 if(snap.Queried)a.SnapProbe=new NavSnapProbe(GlobalVars.CurTime,MetaBot.ReplicaControlFlag.GoalNavSnap?a.Delegation.LegPreSnap:order.Goal,snap.Snapped,order.Reason.ToString());
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,moveGoal,run:true,tolerance:order.Tolerance);

@@ -31,6 +31,9 @@ internal static class ReplicaControlFlag
     internal static readonly bool YieldEnds=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_YIELD_ENDS")=="1";
     // N5_REPLICA_GOAL_NAV_SNAP, DIAGNOSTIC (n2 07:43:44): snaps only the goal handed to RequestValveMove with the nav query FirstBot already uses (Nav.GetNearestPoint, 500 u, hull 0).
     // Not accepted as Valve's own snap until n8 shows PUSH_LANE uses the same query; the replica's schedule, goal and enemy are untouched.
+    // N5_REPLICA_GOAL_FLOOR_RETRY (n1, 175 reason-17): with the nav snap on, a goal the 500 u query cannot find (z far above the floor) is retried once at the pawn's z.
+    // Needs GOAL_NAV_SNAP (the retry is part of that query). Our host choice, not a Valve behaviour: not shown that Valve snaps to the floor.
+    internal static readonly bool GoalFloorRetry=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_FLOOR_RETRY")=="1"&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
     internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
