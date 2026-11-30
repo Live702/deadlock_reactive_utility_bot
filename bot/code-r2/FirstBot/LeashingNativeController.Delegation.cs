@@ -47,13 +47,9 @@ internal static partial class LeashingNativeController
                 // rather than waiting for that goal to finish under damage.
                 if(order.CancelBeforeMove(threatOverride))
                 {if(!hotOrderCancelled)CancelNativeOrder(a,pawn);cancelledBeforeMove=true;}
-                var moveGoal=order.Goal;
-                if(MetaBot.ReplicaControlFlag.GoalNavSnap)
-                {
-                    var snapped=Nav.GetNearestPoint(order.Goal,maxDistance:500,hull:0);
-                    if(snapped is{} sp&&PositionEstimate.Finite(sp))moveGoal=sp;
-                    a.SnapProbe=new NavSnapProbe(GlobalVars.CurTime,order.Goal,snapped is{} s2&&PositionEstimate.Finite(s2)?s2:null,order.Reason.ToString());
-                }
+                var snap=Bot.Utility.ValveReplica.ReplicaGoalSnap.Resolve(order.Goal,MetaBot.ReplicaControlFlag.GoalNavSnap,g=>Nav.GetNearestPoint(g,maxDistance:500,hull:0));
+                var moveGoal=snap.Sent;
+                if(snap.Queried)a.SnapProbe=new NavSnapProbe(GlobalVars.CurTime,order.Goal,snap.Snapped,order.Reason.ToString());
                 request=ValveAimResearchAdapter.RequestValveMove(pawn,moveGoal,run:true,tolerance:order.Tolerance);
             }
             else if(order.Action==DelegationAction.Stop)

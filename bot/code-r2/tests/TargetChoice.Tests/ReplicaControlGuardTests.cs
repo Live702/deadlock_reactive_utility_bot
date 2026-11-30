@@ -168,8 +168,8 @@ public class ReplicaControlGuardTests
   var f=Src("ReplicaControl.cs");
   Assert.Contains("GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable(\"N5_REPLICA_GOAL_NAV_SNAP\")==\"1\"",f);   // OFF unless exactly "1", and only under CONTROL
   var d=Src("LeashingNativeController.Delegation.cs");
-  Assert.Contains("if(MetaBot.ReplicaControlFlag.GoalNavSnap)",d);
-  Assert.Contains("Nav.GetNearestPoint(order.Goal,maxDistance:500,hull:0)",d);
+  Assert.Contains("ReplicaGoalSnap.Resolve(order.Goal,MetaBot.ReplicaControlFlag.GoalNavSnap,",d);
+  Assert.Contains("Nav.GetNearestPoint(g,maxDistance:500,hull:0)",d);
   Assert.Contains("RequestValveMove(pawn,moveGoal,",d);
   Assert.Contains("snapNull=p.Snapped is null",d);   // a null snap keeps the pre-snap goal and says so
   Assert.Contains("goalNavSnap=MetaBot.ReplicaControlFlag.GoalNavSnap",Src("ConfigReceipt.cs"));
