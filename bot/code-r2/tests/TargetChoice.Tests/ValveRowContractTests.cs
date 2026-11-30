@@ -47,7 +47,7 @@ public class ValveRowContractTests
  [Fact] public void TheLiveObserverUsesTheOneWriterOnReselectionRows()
  {
   var o=File.ReadAllText(Path.Combine(Root().FullName,"FirstBot","NativeBrainObserver.cs"));
-  Assert.Contains("if(reselect&&shadow is{} cs)row=Merge(row,RowContract(",o);Assert.Contains("Bot.Utility.ValveReplica.ValveRowContract.Write(new()",o);
+  Assert.Contains("if(reselect&&shadow is{} cs)",o);Assert.Contains("try{row=Merge(row,RowContract(",o);   // n4 2026.11.30: the one call is now guarded so a writer fault cannot lose the rowAssert.Contains("Bot.Utility.ValveReplica.ValveRowContract.Write(new()",o);
   Assert.Contains("new(\"laneNodes\",LaneGeometryCatalog.Current.Count,S,",o);                                   // our polylines are a substitute, honestly
   Assert.DoesNotContain("replicaHostInputs=reselect",o);                                                         // no second partial input map
  }

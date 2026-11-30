@@ -402,6 +402,9 @@ public sealed class NativeBrainObserver : N5PluginBase
             native.Skipped is null&&native.LastLaneChangeTime is not null?new("lastLaneChangeTime",native.LastLaneChangeTime,N,null,"m_pBot +0x4988 (GameTime)"):new("lastLaneChangeTime",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             new("lane",brainLane??(pawn.Controller is{} c?(int)c.AssignedLane:null),N,null,brainLane is not null?"brain lane":"controller AssignedLane"),
             new("gameClock",GameRules.GameClock,N),
+            // n4 2026.11.30 (run 158 abort): safeSpotTests names orbTarget in its FROM list, so the writer needs the input recorded. Without it
+            // ValveRowContract.Write threw on EVERY re-selection row and the swallowed exception lost the row (run 158: 0 reselect rows).
+            native.Skipped is null&&native.OrbTargetHandle is not null?new("orbTarget",native.OrbTargetHandle,N,null,"m_pBot +0x4af8 (raw handle; SafeSpot orb input)"):new("orbTarget",null,S,null,"not read: "+(native.Skipped??string.Join(";",native.Errors))),
             ZipNodes() is{} zn?new("ziplineNodes",zn.Count,N,null,"zipline node table (n6 D1 cache), rule 12 finder"):new("ziplineNodes",null,S,null,"zipline node table not read"),
             new("structureEntities",_hostStructures.Count,N,null,"WorldSnapshot categories via the API"),
             new("structures",_hostStructures.Count,D,["structureEntities"],"role = our NativeTargetFacts classifier"),
@@ -893,7 +896,13 @@ public sealed class NativeBrainObserver : N5PluginBase
             observeOnly=true,policyInput=false,commands=0,
             scope="OBSERVE-ONLY native-brain read for the true-Valve reference; no hooks, writes or commands. Field names match N5_ZIPLINE_NATIVE.schedule / N5_NATIVE_TARGET_RECEIPT.enemy."};
         // TIP16 ROW CONTRACT (n2 16:56 / 17:06): on re-selection rows the ONE writer adds n9's required fields + provenance.
-        if(reselect&&shadow is{} cs)row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null,respawnFrame:respawnFrameLogged));
+        if(reselect&&shadow is{} cs)
+        {
+            // A writer fault must never lose the re-selection row silently (run 158): the row goes out with the fault named, and step 0 of
+            // the comparator fails it through contractViolations.
+            try{row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null,respawnFrame:respawnFrameLogged));}
+            catch(Exception ex){row=Merge(row,new Dictionary<string,object?>{["rowContractError"]=ex.GetType().Name+": "+ex.Message,["contractViolations"]=new[]{"RowContractWriterThrew"}});}
+        }
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",row);
     }
 }
