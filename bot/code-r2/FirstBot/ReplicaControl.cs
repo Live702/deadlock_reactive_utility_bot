@@ -16,6 +16,8 @@ internal static class ReplicaControlFlag
     // Not accepted as Valve's own snap until n8 shows PUSH_LANE uses the same query; the replica's schedule, goal and enemy are untouched.
     // n2 08:32:39: default OFF; arrival sends no Stop and a same-goal Resume is suppressed inside the declared 250 u (2D).
     internal static readonly bool ArriveRelease=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVE_RELEASE")=="1";
+    // n2 08:41:49: default OFF; the adapter's Arrived completes the replica's Move (and a two-task schedule's remaining tasks) so OUR ladder reselects.
+    internal static readonly bool ArrivalCompletes=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVAL_COMPLETES")=="1";
     internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
@@ -39,7 +41,7 @@ internal static class ReplicaControl
     internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s(declared,not native);MwgWait=RandomFloat(1,2)(seeded,n8 06:53);GoalRefresh=event-driven(selection only,n8 06:53);Reevaluate=false(declared)";
     sealed class State
     {
-        public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded());
+        public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded()){CollapseCompletedTasks=MetaBot.ReplicaControlFlag.ArrivalCompletes};public bool Arrived;
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
         public int Selections,Yields,Holds,Moves,MoveFailures,MoveTimeouts,Refusals;
         public ReplicaEnemyState? EnemyState;public uint? EnemyNow;public bool? WasAlive;public readonly Dictionary<uint,float> Seen=new();public int EnemySteps,EnemyRepicks;
@@ -147,7 +149,7 @@ internal static class ReplicaControl
     static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
         =>ValveConditions.Gather(new ValveConditionFacts(false,false,false,zipUsable,null,holdingIdol),out _);
     static ValveTaskInputs? TaskInputs(State s,Vector3 pawn)
-        =>s.Order is{Action:ValveControlAction.Move,Goal:{} g}?new ValveTaskInputs(g,pawn,null):null;
+        =>s.Order is{Action:ValveControlAction.Move,Goal:{} g}?new ValveTaskInputs(g,s.Arrived?g:pawn,null):null;   // Arrived (flag ON only): the adapter reached the goal it SENT, so the pawn counts as at g
     // The current task's status from what we observe. MOVE: ValveTaskSemantics (arrival inside 100 u) via TaskInputs; HOLD and
     // YIELD complete after the declared recheck, and a YIELD also when Valve's own native schedule moves on.
     static ValveTaskStatus Status(State s,double now,Vector3 pawn,string? nativeSchedule)
@@ -158,6 +160,7 @@ internal static class ReplicaControl
             // PUSH_LANE is decoded by ValveTaskSemantics through TaskInputs. Any other travelling schedule (RETREAT_WALK) is declared:
             // arrival inside the same 100 u completes the task, nothing else does (never a guessed completion).
             bool arrived=o.Goal is{} g&&Vector3.Distance(pawn,g)<ValveTaskSemantics.PushLaneTolerance;
+            if(s.Arrived)return ValveTaskStatus.Complete;
             if(arrived)return o.Schedule==ValveSchedule.BotPushLane?ValveTaskStatus.Running:ValveTaskStatus.Complete;   // PUSH_LANE arrival is decoded in TaskInputs
             // n2 R5: an unreachable goal must not hold one schedule for the match. The adapter's NativeRefused or the declared timeout fails it.
             return s.Refused||now-s.OrderAt>=MoveTimeoutSeconds?ValveTaskStatus.Failed:ValveTaskStatus.Running;
@@ -178,15 +181,23 @@ internal static class ReplicaControl
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         s.Order=order;s.OrderAt=now;s.YieldWait=order.Schedule==ValveSchedule.MoveWithoutGoal?ReplicaWait.MoveWithoutGoal(handle,life,s.YieldWaits++):HoldRecheckSeconds;   // n8 06:53: MOVE_WITHOUT_GOAL waits RandomFloat(1,2) s, no interrupts
+        bool byArrival=s.Arrived;s.Arrived=false;
         s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=ReplicaRowJson.Fin(now),cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?ReplicaRowJson.Fin3(g.X,g.Y,g.Z):null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
             assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,yieldWait=ReplicaRowJson.Fin(s.YieldWait),selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule,
-            executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)});   // applied: the order is applied only on the Delegation executor; any other actor's row is computed, not applied (n2 06:35)
+            arrivalCompletes=byArrival,executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)});   // applied: the order is applied only on the Delegation executor; any other actor's row is computed, not applied (n2 06:35)
         return order;
     }
     // n2 R5: the movement executor reported NativeRefused for the goal we handed it; the MOVE fails at the next peek.
+    // N5_REPLICA_ARRIVAL_COMPLETES: the movement executor reached the goal it was handed; the replica's Move completes on the next peek.
+    internal static void NoteArrived(uint handle,uint life)
+    {
+        if(!MetaBot.ReplicaControlFlag.ArrivalCompletes)return;
+        var s=Of(handle,life);
+        if(s.Order is{Action:ValveControlAction.Move})s.Arrived=true;
+    }
     internal static void NoteRefused(uint handle,uint life)
     {
         var s=Of(handle,life);

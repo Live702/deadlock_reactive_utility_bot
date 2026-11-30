@@ -88,6 +88,16 @@ public sealed class ValveScheduler
     public const double IdleWaitSeconds=2.0;
     public double TaskStartedAt{get;private set;}=double.NaN;
     public string LastCause{get;private set;}="";
+    // N5_REPLICA_ARRIVAL_COMPLETES (default OFF, n2 08:41:49): without this a two-task schedule (PUSH_LANE = GET_PATH, WAIT_FOR_MOVEMENT) never ends by arrival, because
+    // WouldEnd is false on a non-last task and Tick only runs on frames WouldEnd says yes, so TaskIndex never advances. ON: when the decoded task inputs show the
+    // remaining tasks also complete (arrival inside the tolerance completes every PUSH_LANE task), they complete in the same step. Declared collapse, not a native timing.
+    public bool CollapseCompletedTasks{get;set;}
+    bool RestComplete(in ValveTaskInputs ti)
+    {
+        if(!ValveSchedules.Tasks.TryGetValue(Current,out var t))return false;
+        for(int i=TaskIndex+1;i<t.Length;i++)if(ValveTaskSemantics.Status(Current,t[i],ti)!=ValveTaskStatus.Complete)return false;
+        return true;
+    }
 
     // One tick: apply the current task's status and the live conditions, then re-select if the schedule ended.
     public ValveSchedulerStep Tick(double now,ValveTaskStatus status,ValveCondition conditions,ValveBrainFacts facts,ValveTaskInputs? task=null)
@@ -104,6 +114,8 @@ public sealed class ValveScheduler
         else if(status==ValveTaskStatus.Complete)
         {
             var finished=CurrentTask;TaskIndex++;TaskStartedAt=now;
+            if(CollapseCompletedTasks&&task is{} cti&&ValveSchedules.Tasks.TryGetValue(Current,out var ct2))
+                while(TaskIndex<ct2.Length&&ValveTaskSemantics.Status(Current,ct2[TaskIndex],cti)==ValveTaskStatus.Complete)TaskIndex++;
             if(!ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex>=t.Length)
             {ended=ValveScheduleEnd.Completed;cause=Current==ValveSchedule.BotIdle&&finished==ValveTask.Wait?"IdleWait2s":"Completed";}
         }
@@ -128,7 +140,8 @@ public sealed class ValveScheduler
         if(interrupts.TryGetValue(Current,out var mask)&&(mask&conditions)!=0)return true;
         if(status==ValveTaskStatus.Failed)return true;
         if(status!=ValveTaskStatus.Complete)return false;
-        return !ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex+1>=t.Length;
+        if(!ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex+1>=t.Length)return true;
+        return CollapseCompletedTasks&&task is{} wti&&RestComplete(wti);
     }
     void Begin(ValveSchedule s,double now,string rule){Current=s;TaskIndex=0;StartedAt=now;TaskStartedAt=now;Rule=rule;}
 }
