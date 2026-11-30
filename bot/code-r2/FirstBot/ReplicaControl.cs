@@ -20,6 +20,8 @@ internal static class ReplicaControlFlag
     internal static readonly bool ArrivalCompletes=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ARRIVAL_COMPLETES")=="1";
     // n1 08:2x (n8: native reads the working lane +0x4990, n9: it differs from AssignedLane on 1,151 rows): default OFF; the stand's lane input is the observer's already-read, plausibility-checked working lane (the controller's lane when unread). No new hook, no native write.
     internal static readonly bool NativeLaneInput=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_WORKING_LANE")=="1";
+    // n2 09:14:02: default OFF; a Yield that has run its wait ends its (possibly multi-task) schedule so the ladder reselects. n6/yield-ends.
+    internal static readonly bool YieldEnds=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_YIELD_ENDS")=="1";
     internal static readonly bool GoalNavSnap=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_GOAL_NAV_SNAP")=="1";
 }
 // Demo switches (both default OFF) for a run-105-style replica demo: our own purchases and our own ability planning and level-up are
@@ -144,8 +146,10 @@ internal static class ReplicaControl
         if(!alive)return false;                                          // a dead bot has no order; the first frame alive selects
         return Ends(s,now,pawn,nativeSchedule,zipUsable,holdingIdol);
     }
+    // N5_REPLICA_YIELD_ENDS: the host's end of a Yield ends the whole schedule (see ValveScheduler.HostCompleteEndsSchedule); set only while the order is a Yield.
+    static State YieldEnds(State s){s.Scheduler.HostCompleteEndsSchedule=MetaBot.ReplicaControlFlag.YieldEnds&&s.Order is{Action:ValveControlAction.Yield};return s;}
     static bool Ends(State s,double now,Vector3 pawn,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
-        =>s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
+        =>YieldEnds(s).Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
     // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
     // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
     static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
@@ -179,7 +183,7 @@ internal static class ReplicaControl
         var executor=LeashingNativeController.ExecutorOf(handle)?.ToString();   // the observer may not name the controller; the row says applied or computed only
         var ending=s.Order is{Action:ValveControlAction.Move}?Status(s,now,pawn,nativeSchedule):ValveTaskStatus.Running;
         if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
-        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
+        var step=YieldEnds(s).Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         s.Order=order;s.OrderAt=now;s.YieldWait=order.Schedule==ValveSchedule.MoveWithoutGoal?ReplicaWait.MoveWithoutGoal(handle,life,s.YieldWaits++):HoldRecheckSeconds;   // n8 06:53: MOVE_WITHOUT_GOAL waits RandomFloat(1,2) s, no interrupts

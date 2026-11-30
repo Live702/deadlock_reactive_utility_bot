@@ -92,6 +92,10 @@ public sealed class ValveScheduler
     // WouldEnd is false on a non-last task and Tick only runs on frames WouldEnd says yes, so TaskIndex never advances. ON: when the decoded task inputs show the
     // remaining tasks also complete (arrival inside the tolerance completes every PUSH_LANE task), they complete in the same step. Declared collapse, not a native timing.
     public bool CollapseCompletedTasks{get;set;}
+    // N5_REPLICA_YIELD_ENDS (default OFF, n2 09:14:02): a Yield order's Complete (YieldWait elapsed, or native moved) is the HOST's end of the whole schedule, not one task of a
+    // multi-task schedule (SCHED_BOT_USE_ABILITY = AIM, USE). Without it WouldEnd is false on the first task, Tick never runs and the Yield holds until death.
+    // The host sets it only while its order is a Yield.
+    public bool HostCompleteEndsSchedule{get;set;}
     bool RestComplete(in ValveTaskInputs ti)
     {
         if(!ValveSchedules.Tasks.TryGetValue(Current,out var t))return false;
@@ -114,6 +118,7 @@ public sealed class ValveScheduler
         else if(status==ValveTaskStatus.Complete)
         {
             var finished=CurrentTask;TaskIndex++;TaskStartedAt=now;
+            if(HostCompleteEndsSchedule&&ValveSchedules.Tasks.TryGetValue(Current,out var all))TaskIndex=all.Length;
             if(CollapseCompletedTasks&&task is{} cti&&ValveSchedules.Tasks.TryGetValue(Current,out var ct2))
                 while(TaskIndex<ct2.Length&&ValveTaskSemantics.Status(Current,ct2[TaskIndex],cti)==ValveTaskStatus.Complete)TaskIndex++;
             if(!ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex>=t.Length)
@@ -141,7 +146,7 @@ public sealed class ValveScheduler
         if(status==ValveTaskStatus.Failed)return true;
         if(status!=ValveTaskStatus.Complete)return false;
         if(!ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex+1>=t.Length)return true;
-        return CollapseCompletedTasks&&task is{} wti&&RestComplete(wti);
+        return HostCompleteEndsSchedule||CollapseCompletedTasks&&task is{} wti&&RestComplete(wti);
     }
     void Begin(ValveSchedule s,double now,string rule){Current=s;TaskIndex=0;StartedAt=now;TaskStartedAt=now;Rule=rule;}
 }
