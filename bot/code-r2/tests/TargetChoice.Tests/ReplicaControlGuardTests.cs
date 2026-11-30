@@ -119,6 +119,14 @@ public class ReplicaControlGuardTests
   Assert.Equal(new[]{"ValveNativeFields.cs","ValveNativePlausibility.cs"},users);
   Assert.Single(Regex.Matches(Src("ReplicaControl.cs"),"LastAbilityTime"));   // only the declaration string on the order row
  }
+ // The first selection fixes the goal at about 6 s (spawn-side). A running PUSH_LANE MOVE re-reads the replica's own lane goal and keeps the schedule.
+ [Fact] public void ARunningPushLaneMoveRefreshesItsGoalWithoutReselecting()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Contains("||GoalRefreshDue(s,now)",r);Assert.Contains("Schedule:ValveSchedule.BotPushLane}&&now-s.GoalAt>=GoalRefreshSeconds",r);
+  Assert.Contains("return RefreshGoal(s,handle,life,tick,now,hosted,retreatHome)",r);Assert.Contains("N5_REPLICA_CONTROL_GOAL",r);Assert.Contains("GoalRefresh=1.0s(declared)",r);
+  Assert.DoesNotContain("PeekDisagreements++;return null;}\n        var order",r);
+ }
  [Fact] public void UnderControlTheLaneIsTheControllersAssignedLaneOnly()
  {
   var o=Src("NativeBrainObserver.cs");var r=Src("ReplicaControl.cs");
