@@ -9,7 +9,16 @@ using Bot.Utility.ValveReplica;
 internal static class NativeFrontDrop
 {
     internal const uint Mask=0x3011;
-    internal static Vector3 Drop(Vector3 raised)=>ValveGroundDrop.Drop(raised,Trace1);
+    // Pending: the drops of the think in progress (own front, foe front), taken by the observer row (think thread only).
+    static readonly List<ValveGroundDrop.Result> Pending=new();
+    internal static int Count{get;private set;}
+    internal static Vector3 Drop(Vector3 raised){var r=ValveGroundDrop.Detail(raised,Trace1);if(Pending.Count<8)Pending.Add(r);Count++;return r.Point;}
+    internal static object? Take()
+    {
+        if(Pending.Count==0)return null;
+        var o=Pending.Select(r=>new{startZ=r.StartZ,fraction=r.Fraction,startInSolid=r.StartInSolid,endZ=r.EndZ,raisedKept=r.RaisedKept,pointZ=r.Point.Z}).ToArray();
+        Pending.Clear();return new{drops=o,total=Count};
+    }
     static unsafe ValveGroundDrop.Hit? Trace1(Vector3 start,Vector3 end)
     {
         try
@@ -21,7 +30,7 @@ internal static class NativeFrontDrop
             var tr=CGameTrace.Create();
             Trace.TraceShape(start,end,ray,filter,ref tr);
             if(tr.StartPos==Vector3.Zero&&tr.EndPos==Vector3.Zero)return null;
-            return new ValveGroundDrop.Hit(tr.StartInSolid?1f:tr.Fraction,tr.EndPos);
+            return new ValveGroundDrop.Hit(tr.StartInSolid?1f:tr.Fraction,tr.EndPos){StartInSolid=tr.StartInSolid};
         }
         catch(Exception){return null;}
     }

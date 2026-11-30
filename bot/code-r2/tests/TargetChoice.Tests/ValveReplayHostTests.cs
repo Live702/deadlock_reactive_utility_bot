@@ -104,6 +104,21 @@ public class ValveGroundDropTests
         var f=Bot.Utility.ValveReplica.ValveDirectorFront.Compute(s,b,o,0,p=>System.Numerics.Vector3.Zero,p=>{seen=p.Z;return Bot.Utility.ValveReplica.ValveGroundDrop.Drop(p,(a,c)=>new(0.2f,new(p.X,p.Y,380)));});
         Assert.Equal(628f,seen);Assert.Equal(380f,f.Front.Z);
     }
+    // n1 178: per-drop diagnostics (start z, hit fraction, StartInSolid, end z, raised point kept).
+    [Fact] public void DetailReportsAHit()
+    {
+        var d=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>new(0.4f,new(-63,-1853,380)){StartInSolid=false});
+        Assert.Equal(Raised.Z+8,d.StartZ);Assert.Equal(0.4f,d.Fraction);Assert.False(d.StartInSolid);Assert.Equal(380f,d.EndZ);Assert.False(d.RaisedKept);Assert.Equal(380f,d.Point.Z);
+    }
+    [Fact] public void DetailReportsAMissAndAStartInSolidAndATraceThatDidNotRun()
+    {
+        var miss=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>new(1f,b));
+        Assert.True(miss.RaisedKept);Assert.Equal(Raised,miss.Point);Assert.Equal(1f,miss.Fraction);
+        var solid=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>new(1f,a){StartInSolid=true});
+        Assert.True(solid.StartInSolid);Assert.True(solid.RaisedKept);
+        var none=Bot.Utility.ValveReplica.ValveGroundDrop.Detail(Raised,(a,b)=>null);
+        Assert.True(none.RaisedKept);Assert.Null(none.Fraction);Assert.Null(none.EndZ);Assert.Null(none.StartInSolid);
+    }
 }
 
 public class ValveFrontDropWiringTests

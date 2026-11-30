@@ -936,6 +936,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             scheduleTimeStarted,readCurTime=GlobalVars.CurTime,tickInterval=GlobalVars.IntervalPerTick,
             scheduleStartLag=scheduleTimeStarted is{} st?GlobalVars.CurTime-st:(float?)null,
             state89=StateBits(pawn,89),
+            frontDrop=ValveReplicaFlag.NativeFrontDrop?NativeFrontDrop.Take():null,   // n1 178: per-drop diagnostics
             zipFinder=ValveReplicaFlag.Enabled?ZipFinderReceipt(pawn,native):null,   // D1 inputs (n8 17:58)   // UsingZipline in each modifier mask (rule 11 diagnostic)   // Valve's m_eGameState (schema; 6 = PreGameWait), rule 03's input
             laneGoalIfValveStand=reselect&&native.TargetSlot is{} vs2?MathF.Sqrt((vs2.X-pawn.Position.X)*(vs2.X-pawn.Position.X)+(vs2.Y-pawn.Position.Y)*(vs2.Y-pawn.Position.Y))>=Bot.Utility.ValveReplica.ValveBrainData.MinLanePathDistance:(bool?)null,hostedFlagF=hosted?.FlagF,hostedDefendLane=hosted?.DefendLane,liveHosted=hosted is not null,
             // DIFFERENTIAL (USER 16:38): at Valve's re-selection, the EXACT captured facts the replica ladder evaluated (after
