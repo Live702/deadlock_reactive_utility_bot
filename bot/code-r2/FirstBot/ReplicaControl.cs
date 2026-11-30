@@ -33,7 +33,7 @@ internal static class ReplicaControl
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
         public int Selections,Yields,Holds,Moves;
         public int FramesControlled,FramesYielded,FramesNoOrder,FramesEnemyAgrees,FramesEnemyCompared,NativeScheduleChanges;
-        public string? LastNativeSchedule;
+        public string? LastNativeSchedule;public int PeekDisagreements;
     }
     static readonly Dictionary<uint,State> Actors=new();
     static State Of(uint handle,uint life)
@@ -60,15 +60,18 @@ internal static class ReplicaControl
     }
     // The per-actor totals as of each order row (frames after the last selection are not yet counted in the last row).
     static object Totals(State s)=>new{framesControlled=s.FramesControlled,framesYielded=s.FramesYielded,framesNoOrder=s.FramesNoOrder,nativeScheduleChanges=s.NativeScheduleChanges,
-        enemyCompared=s.FramesEnemyCompared,enemyAgrees=s.FramesEnemyAgrees};
+        enemyCompared=s.FramesEnemyCompared,enemyAgrees=s.FramesEnemyAgrees,peekDisagreements=s.PeekDisagreements};
     // One cheap test per frame: does the replica's scheduler end its schedule now? Called before the observer's emit gate.
     internal static bool Due(uint handle,uint life,double now,Vector3 pawn,bool alive,bool? reevaluate,bool? zipUsable,bool? holdingIdol,string? nativeSchedule)
     {
         var s=Of(handle,life);
         if(!alive)return false;                                          // a dead bot has no order; the first frame alive selects
-        var cond=ValveConditions.Gather(new ValveConditionFacts(reevaluate==true,false,false,zipUsable,null,holdingIdol),out _);
-        return s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),cond,TaskInputs(s,pawn));
+        return s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(reevaluate,zipUsable,holdingIdol),TaskInputs(s,pawn));
     }
+    // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
+    // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
+    static ValveCondition Conditions(bool? reevaluate,bool? zipUsable,bool? holdingIdol)
+        =>ValveConditions.Gather(new ValveConditionFacts(reevaluate==true,false,false,zipUsable,null,holdingIdol),out _);
     static ValveTaskInputs? TaskInputs(State s,Vector3 pawn)
         =>s.Order is{Action:ValveControlAction.Move,Goal:{} g}?new ValveTaskInputs(g,pawn,null):null;
     // The current task's status from what we observe. MOVE: ValveTaskSemantics (arrival inside 100 u) via TaskInputs; HOLD and
@@ -87,13 +90,12 @@ internal static class ReplicaControl
         return nativeMoved||now-s.OrderAt>=HoldRecheckSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
     }
     // Called on a Due frame, after the hosted think ran on the same inputs: re-select with the replica's own facts and store the order.
-    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule)
+    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule,bool? reevaluate,bool? zipUsable,bool? holdingIdol)
     {
         if(shadow.AssumedFacts is not{} facts)return null;                 // fail closed: no facts, no order
         var s=Of(handle,life);
-        var cond=ValveConditions.Gather(new ValveConditionFacts(facts.ReevaluateFlag==true,false,false,null,null,null),out _);
-        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),cond,facts,TaskInputs(s,pawn));
-        if(step.Ended==ValveScheduleEnd.None&&s.Order is not null)return null;
+        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(reevaluate,zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
+        if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),shadow.ReplicaEnemy);
         s.Order=order;s.OrderAt=now;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
         switch(order.Action){case ValveControlAction.Move:s.Moves++;break;case ValveControlAction.Hold:s.Holds++;break;default:s.Yields++;break;}

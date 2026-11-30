@@ -49,4 +49,12 @@ public class ReplicaControlGuardTests
   Assert.Contains("&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.AbilityPort.cs"));
   Assert.Contains("&&!MetaBot.ReplicaDisable.Abilities;",Src("LeashingNativeController.AbilityLevelUp.cs"));
  }
+ [Fact] public void ThePeekAndTheSelectionBuildTheirConditionsInOnePlace()
+ {
+  var r=Src("ReplicaControl.cs");
+  Assert.Equal(1,Regex.Matches(r,@"ValveConditions\.Gather\(").Count);                 // one builder: Due and Select cannot disagree
+  Assert.Equal(2,Regex.Matches(r,@"Conditions\(reevaluate,zipUsable,holdingIdol\)").Count);
+  Assert.Contains("peekDisagreements=",r);
+  Assert.Contains("pfNow.Reevaluate,cl.ZipUsable,cl.HoldingIdol);",Src("NativeBrainObserver.cs"));
+ }
 }
