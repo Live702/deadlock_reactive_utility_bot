@@ -80,3 +80,40 @@ public class ValveReplayHostTests
   Assert.Equal(1,c[("A","A")]);Assert.Equal(2,c[("A","B")]);Assert.Equal(2,c.Count);
  }
 }
+
+// N5_VALVE_REPLICA_NATIVE_FRONT_DROP (n2 09:29:56, n8 09:29 spec): the front's ground drop matches native: +128, trace from z+8 down 2000, a hit returns the hit point, a miss the raised point.
+public class ValveGroundDropTests
+{
+    static readonly System.Numerics.Vector3 Raised=new(-63,-1853,1138+128);
+    [Fact] public void HitReturnsTheHitPoint_AndTheTraceRunsFromZPlus8DownBy2000()
+    {
+        System.Numerics.Vector3 s=default,e=default;
+        var r=Bot.Utility.ValveReplica.ValveGroundDrop.Drop(Raised,(a,b)=>{s=a;e=b;return new(0.4f,new(-63,-1853,380));});
+        Assert.Equal(380f,r.Z);Assert.Equal(Raised.Z+8,s.Z);Assert.Equal(s.Z-2000,e.Z);Assert.Equal(Raised.X,s.X);Assert.Equal(Raised.Y,e.Y);
+    }
+    [Fact] public void MissReturnsTheRaisedPoint()
+    {
+        Assert.Equal(Raised,Bot.Utility.ValveReplica.ValveGroundDrop.Drop(Raised,(a,b)=>new(1f,b)));
+        Assert.Equal(Raised,Bot.Utility.ValveReplica.ValveGroundDrop.Drop(Raised,(a,b)=>null));
+        Assert.Equal(Raised,Bot.Utility.ValveReplica.ValveGroundDrop.Drop(Raised,(a,b)=>new(0.5f,new(float.NaN,0,0))));
+    }
+    [Fact] public void DirectorFrontUsesTheDropAfterTheRaise_ButTheOldNodeZSubstituteIgnoredIt()
+    {
+        var s=new System.Numerics.Vector3(0,-3000,500);var b=new System.Numerics.Vector3(0,-7000,500);var o=new System.Numerics.Vector3(0,3000,500);
+        float seen=float.NaN;
+        var f=Bot.Utility.ValveReplica.ValveDirectorFront.Compute(s,b,o,0,p=>System.Numerics.Vector3.Zero,p=>{seen=p.Z;return Bot.Utility.ValveReplica.ValveGroundDrop.Drop(p,(a,c)=>new(0.2f,new(p.X,p.Y,380)));});
+        Assert.Equal(628f,seen);Assert.Equal(380f,f.Front.Z);
+    }
+}
+
+public class ValveFrontDropWiringTests
+{
+    static string Src(string rel){var d=new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);while(d!=null&&!System.IO.Directory.Exists(System.IO.Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return System.IO.File.ReadAllText(System.IO.Path.Combine(d!.FullName,rel));}
+    [Fact] public void HostUsesTheSuppliedDropElseTheNodeZSubstitute_AndTheFlagIsDefaultOff()
+    {
+        var h=Src("src/Utility/ValveReplica/ValveReplayHost.cs");
+        Assert.Contains("drop??(p=>new Vector3(p.X,p.Y,path[Nearest(path,p)].Z))",h);
+        Assert.Contains("FrontDrop=ValveReplicaFlag.NativeFrontDrop?NativeFrontDrop.Drop:null",Src("FirstBot/NativeBrainObserver.cs"));
+        Assert.Contains("NativeFrontDrop=Environment.GetEnvironmentVariable(\"N5_VALVE_REPLICA_NATIVE_FRONT_DROP\")==\"1\"",Src("FirstBot/ValveReplicaFlag.cs"));
+    }
+}
