@@ -121,15 +121,16 @@ internal static class ReplicaControl
         return Ends(s,now,pawn,nativeSchedule,zipUsable,holdingIdol)||GoalRefreshDue(s,now);
     }
     static bool Ends(State s,double now,Vector3 pawn,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
-        =>s.Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
+    {
+        var host=Status(s,now,pawn,nativeSchedule);
+        return s.Scheduler.WouldEnd(now,host,Conditions(zipUsable,holdingIdol),ReplicaMoveFailure.Inputs(s.Order,host,pawn));   // n2 R5: a host Failed survives the PUSH_LANE decode
+    }
     // A running PUSH_LANE MOVE whose goal has not been re-read for GoalRefreshSeconds: the host thinks again, the schedule is NOT re-selected.
     static bool GoalRefreshDue(State s,double now)=>ReplicaGoalRefresh.Due(s.Order,s.GoalAt,now);
     // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
     // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
     static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
         =>ValveConditions.Gather(new ValveConditionFacts(false,false,false,zipUsable,null,holdingIdol),out _);
-    static ValveTaskInputs? TaskInputs(State s,Vector3 pawn)
-        =>s.Order is{Action:ValveControlAction.Move,Goal:{} g}?new ValveTaskInputs(g,pawn,null):null;
     // The current task's status from what we observe. MOVE: ValveTaskSemantics (arrival inside 100 u) via TaskInputs; HOLD and
     // YIELD complete after the declared recheck, and a YIELD also when Valve's own native schedule moves on.
     static ValveTaskStatus Status(State s,double now,Vector3 pawn,string? nativeSchedule)
@@ -157,7 +158,8 @@ internal static class ReplicaControl
         var ending=s.Order is{Action:ValveControlAction.Move}?Status(s,now,pawn,nativeSchedule):ValveTaskStatus.Running;
         if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
         if(GoalRefreshDue(s,now)&&!Ends(s,now,pawn,nativeSchedule,zipUsable,holdingIdol))return RefreshGoal(s,handle,life,tick,now,hosted,retreatHome);
-        var step=s.Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
+        var host=Status(s,now,pawn,nativeSchedule);
+        var step=s.Scheduler.Tick(now,host,Conditions(zipUsable,holdingIdol),facts,ReplicaMoveFailure.Inputs(s.Order,host,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         s.Order=order;s.OrderAt=now;s.GoalAt=now;s.OrderPos=pawn;s.Refused=false;s.NativeScheduleAtOrder=nativeSchedule;s.Selections++;
@@ -175,7 +177,7 @@ internal static class ReplicaControl
         if(s.Order is not{Goal:{} old})return null;
         var plan=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         if(ReplicaGoalRefresh.Accept(plan) is not{} next||next.Goal is not{} g)return null;
-        s.Order=next;s.Refused=false;
+        s.Order=next;   // n2 06:51: a refusal is cleared only by a new selection, never by a goal refresh
         if(ReplicaGoalRefresh.Row(handle,life,tick,now,old,g,s.GoalRefreshes,s.GoalMoves+1,ValveSchedules.NativeName(next.Schedule)) is{} row){s.GoalMoves++;EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_GOAL",row);}
         return next;
     }
