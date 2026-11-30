@@ -67,6 +67,7 @@ internal static partial class LeashingNativeController
         if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor==LeashMovementExecutor.Delegation&&MetaBot.ReplicaControl.TryOrder(a.Handle,a.Life,out var replicaOrder))
         {
             chosen=replicaOrder.Enemy is{} replicaEnemy&&replicaEnemy!=0?CBaseEntity.FromHandle(replicaEnemy):null;
+            if(chosen is not{IsValid:true,IsAlive:true})chosen=null;   // n2 R4: every frame a valid, living enemy or null (Valve picks natively)
             a.NativeChosen=chosen is null?0:replicaOrder.Enemy!.Value;
         }
         else if(MetaBot.ReplicaControlFlag.Enabled&&a.Executor!=LeashMovementExecutor.Delegation)MetaBot.ReplicaControl.NoteNotDelegation(a.Handle,a.Life,a.Executor.ToString());

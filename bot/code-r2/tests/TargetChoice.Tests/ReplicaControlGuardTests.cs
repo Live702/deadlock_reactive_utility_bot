@@ -82,4 +82,11 @@ public class ReplicaControlGuardTests
   Assert.Contains("s.FramesHold++",r);Assert.Contains("d>HoldDisplacementLimit",r);Assert.Contains("framesHoldMoved=",r);Assert.Contains("holdMaxDisplacement=",r);
   Assert.Contains("HoldDisplacementLimit=100f",r);
  }
+ // n2 R4 (seam half): the enemy handed to native aim is checked valid and alive on every frame; failing that it is null.
+ [Fact] public void TheSeamSendsAValidLivingEnemyOrNull()
+ {
+  var n=Src("LeashingNativeController.NativeAim.cs");
+  Assert.Contains("if(chosen is not{IsValid:true,IsAlive:true})chosen=null;",n);
+  Assert.True(n.IndexOf("if(chosen is not{IsValid:true,IsAlive:true})chosen=null;",StringComparison.Ordinal)<n.IndexOf("a.NativeChosen=chosen is null?0:replicaOrder.Enemy!.Value",StringComparison.Ordinal));
+ }
 }
