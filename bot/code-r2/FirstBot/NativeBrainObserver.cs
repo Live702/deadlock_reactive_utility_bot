@@ -862,7 +862,7 @@ public sealed class NativeBrainObserver : N5PluginBase
             // Split (a): same-tick captured G1 (+0x1714 read on THIS frame) when the flag is on.
             var standNow=ValveReplicaFlag.CapturedStand&&native.TargetSlot is{} g1&&g1!=System.Numerics.Vector3.Zero?g1:(System.Numerics.Vector3?)null;
             shadow=Bot.Utility.ValveReplica.ValveHostedThink.Think(difficulty,obs,host,rng,hin with{CapturedStand=standNow},out hosted);
-            if(controlDue)ReplicaControl.Select(handle,life,tick,GlobalVars.CurTime,pawn.Position,shadow.Value,hosted,Home(pawn.TeamNum),schedule,cl.ZipUsable,cl.HoldingIdol);   // N5_REPLICA_CONTROL: same conditions as the Due peek
+            if(controlDue)ReplicaControl.Select(handle,life,tick,GlobalVars.CurTime,pawn.Position,shadow.Value,hosted,Home(pawn.TeamNum),schedule,cl.ZipUsable,cl.HoldingIdol,zf.NodeFound,zf.Reachable,NativeObserveExtras.ZipFacts(pawn).CooldownEnd);   // N5_REPLICA_CONTROL: same conditions as the Due peek
             // TIMING (n9 18:03: 112 stale-G1 rows): on a native re-selection, keep these inputs and re-read +0x1714 on the NEXT
             // tick, after Valve's SelectSchedule has written it; the follow-up row carries the captured-stand decision on that G1.
             if(reselect&&ValveReplicaFlag.CapturedStand)_goalFollowUp[handle]=new(tick,life,schedule,task,enemy,difficulty,obs,hin,standNow,host,rng);

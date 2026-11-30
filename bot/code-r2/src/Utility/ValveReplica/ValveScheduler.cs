@@ -37,6 +37,9 @@ public sealed class ValveReevaluateFlag
 public readonly record struct ValveConditionFacts(bool ReevaluatePending,bool GroundDashing,bool AirDashing,bool? ZiplineUsable,bool? Silenced,bool? HoldingIdol);
 public static class ValveConditions
 {
+    // N5_REPLICA_ZIPLINE_CONDITION_ALIGN (n2 09:56:39), OURS, a declared deviation: Valve raises the interrupt from usable alone (n8 09:55:35, level); this raises it only
+    // when usable AND node AND reachable. Unknown usable stays unknown; a missing node or reachability does not raise.
+    public static bool? GatedZiplineUsable(bool? usable,bool? nodeFound,bool? reachable)=>usable==true?nodeFound==true&&reachable==true:usable;
     public static ValveCondition Gather(in ValveConditionFacts f,out bool reevaluateConsumed)
     {
         var c=ValveCondition.None;

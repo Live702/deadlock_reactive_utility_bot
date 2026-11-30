@@ -105,3 +105,37 @@ public class ValveZipLaneGateTests
   Assert.Equal(0x946,ValveNativeOffsets.ZipNodeDisabledForPlayers);
  }
 }
+// n1 178 ruling (n2's fallback): raise the ZiplineUsable interrupt only when usable AND node found AND reachable. DEVIATION from Valve until n8 finds the interrupt
+// comparison: n8 09:55 shows Valve sets the condition from slot-9 cooldown==0 alone (level) and the chooser re-checks. No damage lockout.
+public class ValveZiplineInterruptGateTests
+{
+ [Theory]
+ [InlineData(true,true,true,true)][InlineData(true,false,true,false)][InlineData(true,true,false,false)][InlineData(true,null,true,false)][InlineData(true,true,null,false)][InlineData(false,true,true,false)]
+ public void RaisedOnlyWhenAllThreePass(bool usable,bool? node,bool? reach,bool expected)=>Assert.Equal(expected,ValveConditions.GatedZiplineUsable(usable,node,reach));
+ [Fact]public void UnknownUsableStaysUnknown()=>Assert.Null(ValveConditions.GatedZiplineUsable(null,true,true));
+ [Fact]public void AWalkRetreatIsNotInterruptedWhenTheNodeIsMissing()
+ {
+  var f=new ValveConditionFacts(false,false,false,ValveConditions.GatedZiplineUsable(true,false,true),null,null);
+  Assert.Equal(ValveCondition.None,ValveConditions.Gather(f,out _));
+ }
+ // n2's red-first bar: usable true, node false, retreat active -> one RETREAT_WALK selection, then no Interrupt:ZiplineUsable re-select while the facts hold.
+ static int EndsOver200Frames(bool? usable)
+ {
+  var f=new ValveBrainFacts{Retreat=new ValveRetreatDecision(true,ValveSchedule.BotRetreatWalk,"BelowThreshold",10,20)};
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,f);Assert.Equal(ValveSchedule.BotRetreatWalk,s.Current);
+  int ends=0;
+  for(int i=1;i<=200;i++)
+   if(s.Tick(i*0.02,ValveTaskStatus.Running,ValveConditions.Gather(new ValveConditionFacts(false,false,false,usable,null,null),out _),f).Ended!=ValveScheduleEnd.None)ends++;
+  return ends;
+ }
+ [Fact]public void UngatedUsableAloneInterruptsTheWalkEveryFrame_TheLoopShape()=>Assert.Equal(200,EndsOver200Frames(true));
+ [Fact]public void GatedWithTheNodeMissingTheWalkIsNeverInterrupted()=>Assert.Equal(0,EndsOver200Frames(ValveConditions.GatedZiplineUsable(true,false,true)));
+ [Fact]public void TheFlagIsDefaultOffAndTheObserverFeedsNodeAndReach()
+ {
+  string R(string f)=>System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Root(),"FirstBot",f)),@"//[^\n]*","");
+  Assert.Contains("ZipInterruptGate=Enabled&&Environment.GetEnvironmentVariable(\"N5_REPLICA_ZIPLINE_CONDITION_ALIGN\")==\"1\"",R("ReplicaControl.cs"));
+  Assert.Contains("cl.ZipUsable,cl.HoldingIdol,zf.NodeFound,zf.Reachable,",R("NativeBrainObserver.cs"));
+ }
+ static string Root(){var d=new DirectoryInfo(AppContext.BaseDirectory);while(d!=null&&!Directory.Exists(Path.Combine(d.FullName,"FirstBot")))d=d.Parent;return d!.FullName;}
+}

@@ -27,6 +27,8 @@ internal static class ReplicaControlFlag
     // N5_REPLICA_WORKING_LANE (n1; n8: native reads the working lane m_pBot+0x4990, n9: it differs from AssignedLane on 1,151 rows): the stand's lane input is the
     // observer's already-read, plausibility-checked working lane (the controller's lane when unread). No new hook, no native write. See ValveLaneInput.
     internal static readonly bool NativeLaneInput=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_WORKING_LANE")=="1";
+    // N5_REPLICA_ZIPLINE_CONDITION_ALIGN (n2 09:56:39), OURS, default OFF: the ZiplineUsable interrupt is raised only when usable AND node AND reachable (Valve: usable alone, level; n8 09:55:35).
+    internal static readonly bool ZipInterruptGate=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_ZIPLINE_CONDITION_ALIGN")=="1";
     // N5_REPLICA_YIELD_ENDS (n2 09:14:02): a Yield that has run its wait ends its whole (possibly multi-task) schedule, so the ladder reselects. See ValveScheduler.HostCompleteEndsSchedule.
     internal static readonly bool YieldEnds=Enabled&&Environment.GetEnvironmentVariable("N5_REPLICA_YIELD_ENDS")=="1";
     // N5_REPLICA_GOAL_NAV_SNAP, DIAGNOSTIC (n2 07:43:44): snaps only the goal handed to RequestValveMove with the nav query FirstBot already uses (Nav.GetNearestPoint, 500 u, hull 0).
@@ -55,7 +57,7 @@ internal static class ReplicaControl
     internal const string Assumptions="HoldRecheck=2.0s;RetreatArrival=100u(as PUSH_LANE);RetreatHome=substitute;PathBuilt=unknown;MoveTimeout=120s(declared,not native);MwgWait=RandomFloat(1,2)(seeded,n8 06:53);GoalRefresh=event-driven(selection only,n8 06:53);Reevaluate=false(declared)";
     sealed class State
     {
-        public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded()){CollapseCompletedTasks=MetaBot.ReplicaControlFlag.ArrivalCompletes};public bool Arrived;
+        public bool? ZipUsableRaw,ZipNode,ZipReach;public float? ZipCooldownEnd;public uint Life;public ValveScheduler Scheduler=new(ValveScheduleLadder.Decoded()){CollapseCompletedTasks=MetaBot.ReplicaControlFlag.ArrivalCompletes};public bool Arrived;
         public ValveControlOrder? Order;public double OrderAt;public string? NativeScheduleAtOrder;
         public int Selections,Yields,Holds,Moves,MoveFailures,MoveTimeouts,Refusals;
         public ReplicaEnemyState? EnemyState;public uint? EnemyNow;public bool? WasAlive;public readonly Dictionary<uint,float> Seen=new();public int EnemySteps,EnemyRepicks;
@@ -158,8 +160,10 @@ internal static class ReplicaControl
     }
     // Sets the scheduler's YIELD_ENDS switch for the next peek or tick: on only while the flag is on AND the current order is a Yield. Returns s for chaining.
     static State YieldEnds(State s){s.Scheduler.HostCompleteEndsSchedule=MetaBot.ReplicaControlFlag.YieldEnds&&s.Order is{Action:ValveControlAction.Yield};return s;}
-    static bool Ends(State s,double now,Vector3 pawn,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
-        =>YieldEnds(s).Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),TaskInputs(s,pawn));
+    static bool Ends(State s,double now,Vector3 pawn,string? nativeSchedule,bool? zipUsable,bool? holdingIdol,bool? zipNode=null,bool? zipReach=null,float? zipCooldownEnd=null)
+        =>YieldEnds(s).Scheduler.WouldEnd(now,Status(s,now,pawn,nativeSchedule),Conditions(Gate(s,zipUsable),holdingIdol),TaskInputs(s,pawn));
+    // The facts the gate uses are the ones stored at the last think (Due peeks every frame, before the finder runs).
+    static bool? Gate(State s,bool? zipUsable)=>MetaBot.ReplicaControlFlag.ZipInterruptGate?ValveConditions.GatedZiplineUsable(zipUsable,s.ZipNode,s.ZipReach):zipUsable;
     // The ONE place the interrupt conditions are built, so the per-frame peek (Due) and the selection (Select) cannot disagree about
     // whether a schedule ends; a disagreement would run the full think every frame without ever selecting.
     static ValveCondition Conditions(bool? zipUsable,bool? holdingIdol)
@@ -187,15 +191,16 @@ internal static class ReplicaControl
     }
     // Called on a Due frame, after the hosted think ran on the same inputs: ticks the scheduler (which re-selects through the ladder), maps the new schedule to one
     // order with ValveControlPlan, stores it, and writes the N5_REPLICA_CONTROL_ORDER row. Returns null when the facts are missing (fail closed) or the peek and tick disagreed.
-    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule,bool? zipUsable,bool? holdingIdol)
+    internal static ValveControlOrder? Select(uint handle,uint life,int tick,double now,Vector3 pawn,ValveShadowResult shadow,ValveReplayHosted? hosted,Vector3? retreatHome,string? nativeSchedule,bool? zipUsable,bool? holdingIdol,bool? zipNode=null,bool? zipReach=null,float? zipCooldownEnd=null)
     {
         if(shadow.AssumedFacts is not{} shadowFacts)return null;
         var facts=shadowFacts with{ReevaluateFlag=false};                  // R3: never Valve's +0x1898 (a Valve-brain output)
         var s=Of(handle,life);
+        s.ZipUsableRaw=zipUsable;s.ZipNode=zipNode;s.ZipReach=zipReach;s.ZipCooldownEnd=zipCooldownEnd;
         var executor=LeashingNativeController.ExecutorOf(handle)?.ToString();   // the observer may not name the controller; the row says applied or computed only
         var ending=s.Order is{Action:ValveControlAction.Move}?Status(s,now,pawn,nativeSchedule):ValveTaskStatus.Running;
         if(ending==ValveTaskStatus.Failed){s.MoveFailures++;if(!s.Refused)s.MoveTimeouts++;}
-        var step=YieldEnds(s).Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(zipUsable,holdingIdol),facts,TaskInputs(s,pawn));
+        var step=YieldEnds(s).Scheduler.Tick(now,Status(s,now,pawn,nativeSchedule),Conditions(Gate(s,zipUsable),holdingIdol),facts,TaskInputs(s,pawn));
         if(step.Ended==ValveScheduleEnd.None&&s.Order is not null){s.PeekDisagreements++;return null;}   // Due said yes, Tick said no: counted, never silent
         var order=ValveControlPlan.Plan(s.Scheduler.Current,s.Scheduler.Rule,new ValveControlGoals(hosted?.GoalPreSnap,retreatHome),s.EnemyNow);
         s.Order=order;s.OrderAt=now;s.YieldWait=order.Schedule==ValveSchedule.MoveWithoutGoal?ReplicaWait.MoveWithoutGoal(handle,life,s.YieldWaits++):HoldRecheckSeconds;   // n8 06:53: MOVE_WITHOUT_GOAL waits RandomFloat(1,2) s, no interrupts
@@ -205,7 +210,7 @@ internal static class ReplicaControl
         EvidenceJournalWorker.EnqueueDiagnostic("N5_REPLICA_CONTROL_ORDER",new{actor=handle,life,tick,time=ReplicaRowJson.Fin(now),cause=step.Cause,schedule=ValveSchedules.NativeName(order.Schedule),rule=order.Rule,
             action=order.Action.ToString(),why=order.Cause,goal=order.Goal is{} g?ReplicaRowJson.Fin3(g.X,g.Y,g.Z):null,enemy=order.Enemy,enemyState=EnemyRow(s),shadowEnemyForComparisonOnly=shadow.ReplicaEnemy,shadowEnemyReason=shadow.ReplicaEnemyReason,
             assumedInputs=shadow.Assumptions,controlAssumptions=Assumptions,valveBrainInputsStillRead=ValveBrainInputsStillRead,yieldWait=ReplicaRowJson.Fin(s.YieldWait),selections=s.Selections,moves=s.Moves,holds=s.Holds,yields=s.Yields,totals=Totals(s),nativeSchedule,
-            arrivalCompletes=byArrival,executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)});   // applied: the order is applied only on the Delegation executor; any other actor's row is computed, not applied (n2 06:35)
+            arrivalCompletes=byArrival,zipFacts=new{usable=s.ZipUsableRaw,node=s.ZipNode,reachable=s.ZipReach,cooldownEnd=ReplicaRowJson.Fin(s.ZipCooldownEnd??float.NaN),gatedRaise=Gate(s,s.ZipUsableRaw),align=MetaBot.ReplicaControlFlag.ZipInterruptGate},executor,applied=executor==nameof(MetaBot.Decision.Fixtures.LeashMovementExecutor.Delegation)});   // applied: the order is applied only on the Delegation executor; any other actor's row is computed, not applied (n2 06:35)
         return order;
     }
     // N5_REPLICA_ARRIVAL_COMPLETES: the movement executor reached the goal it was handed; the replica's Move completes on the next peek.

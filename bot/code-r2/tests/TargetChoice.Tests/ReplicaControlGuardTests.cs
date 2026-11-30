@@ -56,9 +56,9 @@ public class ReplicaControlGuardTests
  {
   var r=Src("ReplicaControl.cs");
   Assert.Single(Regex.Matches(r,@"ValveConditions\.Gather\("));                 // one builder: Due and Select cannot disagree
-  Assert.Equal(2,Regex.Matches(r,@"Conditions\(zipUsable,holdingIdol\)").Count);
+  Assert.Equal(2,Regex.Matches(r,@"Conditions\(Gate\(s,zipUsable\),holdingIdol\)").Count);
   Assert.Contains("peekDisagreements=",r);
-  Assert.Contains("schedule,cl.ZipUsable,cl.HoldingIdol);",Src("NativeBrainObserver.cs"));
+  Assert.Contains("schedule,cl.ZipUsable,cl.HoldingIdol,zf.NodeFound,zf.Reachable,",Src("NativeBrainObserver.cs"));
  }
  // n2 R3: Valve's +0x1898 is never a control input; the replica declares reevaluate false and says so on the row.
  [Fact] public void ReevaluateIsDeclaredFalseNeverValves()
