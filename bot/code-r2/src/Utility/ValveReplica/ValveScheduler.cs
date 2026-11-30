@@ -116,5 +116,19 @@ public sealed class ValveScheduler
         if(ended!=ValveScheduleEnd.None)LastCause=cause;
         return new(Current,TaskIndex,CurrentTask,ended,previous,Rule){Cause=ended==ValveScheduleEnd.None?null:cause};
     }
+    // REPLICA_CONTROL (n6): would Tick(now,status,conditions,...) end the schedule this frame? A pure peek with the same ladder
+    // of causes as Tick (first selection, after-fail, interrupt, failed task, last task complete), so a host can run the costly
+    // think only on the frames that re-select. Failed ends the schedule (the next schedule is SCHED_FAIL, selected again on the
+    // frame after), so it counts as an end here too. Changes no state.
+    public bool WouldEnd(double now,ValveTaskStatus status,ValveCondition conditions,ValveTaskInputs? task=null)
+    {
+        if(task is{} ti&&CurrentTask is{} ct&&ValveTaskSemantics.Status(Current,ct,ti) is{} decoded)status=decoded;
+        if(Current==ValveSchedule.BotIdle&&CurrentTask==ValveTask.Wait)status=now-TaskStartedAt>=IdleWaitSeconds?ValveTaskStatus.Complete:ValveTaskStatus.Running;
+        if(Current==ValveSchedule.None||Current==ValveSchedule.Fail)return true;
+        if(interrupts.TryGetValue(Current,out var mask)&&(mask&conditions)!=0)return true;
+        if(status==ValveTaskStatus.Failed)return true;
+        if(status!=ValveTaskStatus.Complete)return false;
+        return !ValveSchedules.Tasks.TryGetValue(Current,out var t)||TaskIndex+1>=t.Length;
+    }
     void Begin(ValveSchedule s,double now,string rule){Current=s;TaskIndex=0;StartedAt=now;TaskStartedAt=now;Rule=rule;}
 }

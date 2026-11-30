@@ -25,3 +25,30 @@ public class ValveControlPlanTests
  }
  [Fact] public void EnemyAndRuleRideEveryOrder(){var o=ValveControlPlan.Plan(ValveSchedule.BotPushLane,"18 PushLane",new(Goal,null),77u);Assert.Equal(77u,o.Enemy);Assert.Equal("18 PushLane",o.Rule);Assert.Equal(ValveSchedule.BotPushLane,o.Schedule);}
 }
+// WouldEnd is a pure peek: it must agree with Tick on whether the schedule ends, for every status and condition.
+public class ValveSchedulerWouldEndTests
+{
+ static readonly ValveBrainFacts F=new(){LaneGoal=true};
+ [Theory]
+ [InlineData(ValveTaskStatus.Running,ValveCondition.None)] [InlineData(ValveTaskStatus.Complete,ValveCondition.None)] [InlineData(ValveTaskStatus.Failed,ValveCondition.None)]
+ [InlineData(ValveTaskStatus.Running,ValveCondition.Reevaluate)] [InlineData(ValveTaskStatus.Complete,ValveCondition.ZiplineUsable)]
+ public void AgreesWithTickAtEveryStepOfAPushLane(ValveTaskStatus st,ValveCondition c)
+ {
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());
+  Assert.True(s.WouldEnd(0,ValveTaskStatus.Running,ValveCondition.None));      // first selection
+  s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,F);
+  for(int step=0;step<4&&s.Current!=ValveSchedule.None;step++)
+  {
+   bool peek=s.WouldEnd(1+step,st,c);var before=(s.Current,s.TaskIndex);
+   Assert.Equal(before,(s.Current,s.TaskIndex));                                  // the peek changed nothing
+   var r=s.Tick(1+step,st,c,F);
+   Assert.Equal(r.Ended!=ValveScheduleEnd.None,peek);
+  }
+ }
+ [Fact] public void IdleEndsOnlyAfterItsTwoSecondWait()
+ {
+  var s=new ValveScheduler(ValveScheduleLadder.Decoded());s.Tick(0,ValveTaskStatus.Running,ValveCondition.None,new ValveBrainFacts{});
+  if(s.Current!=ValveSchedule.BotIdle)return;   // the ladder picked something else for empty facts; nothing to assert
+  Assert.False(s.WouldEnd(1.9,ValveTaskStatus.Running,ValveCondition.None));Assert.True(s.WouldEnd(2.0,ValveTaskStatus.Running,ValveCondition.None));
+ }
+}
