@@ -46,6 +46,14 @@ With `N1_NATIVE_AIM=1` the core aims each owned bot with Valve's own `AimUpdate`
 
 When the output is applied, the usercmd carries pitch and yaw from `AimUpdate`, roll 0. Each call can print one `N1_NATIVE_AIM` row (throttled; see Server log lines): running counts of attempts and completed calls, our target, the enemy read back, the suppression byte before clearing, the path-lookup result, whether the call ran or why it was skipped, the entity `AimUpdate` aimed at, the verdict (`accepted`, `rejected` when `+0x176c` is -1, `substituted` when Valve aimed at something else such as a soul orb, `no-target`), whether the output was applied or the hold reason, the output angles, and the geometry for an offline error metric (the bot's eye, the target's origin and eye, and the aimed entity's origin when it is not our target). Every 10 s of game time `N1_NATIVE_AIM_SUMMARY` totals attempts, completed calls, accepted-and-applied, rejected, substituted, no-target, other holds, path-lookup skips, other skips and faults, so a run shows whether the routine actually ran. These rows answer the spec's runtime unknowns A1 to A6.
 
+## Movement reconstruction and its comparison mode
+
+`src/reconstructed_movement.{h,cpp}` is our C++ reconstruction of Valve's 6883 movement step: `UpdateMovement` 0x854810 (gate, early exits, view projection, keys, traversal Mantle), the direction helper 0x82ab70, and the bot motor's ground 0x847b40 and climb 0x8479b0 waypoint steps. They are pure functions over explicit input structs; nothing reads game memory. Scope, evidence and open steps: `2026.11.30-12.20_effort_bot-system-docs/native-bridge/movement-reconstruction-6883.md`.
+
+`reference/` proves them offline against Valve's original instructions: `extract_movement_reference.py` copies the audited functions from a server.dll into a generated header kept outside the repository, and `movement_reference_test.cpp` runs those instructions in a standalone address space beside the reconstruction and compares every output bit (`reference/build_reference.cmd <reference folder>`). 1,000,000 scenarios: 0 mismatches under MSVC and GCC.
+
+`N1_MOVE_RECONSTRUCT_COMPARE=1` (default off) runs the comparison on pure-Valve benchmark bots: the FirstBot plugin `MovementReconstructCompare` passes each bot's usercmd and brain pointer to `botcore_move_compare_observe` (`include/botcore_move_compare.h`, its own ABI version 1), which reads the brain read-only (`src/movement_reader.cpp`), runs the reconstruction and logs `N1_MOVE_RECON` rows and `N1_MOVE_RECON_SUMMARY` every 10 s of game time. It needs `N1_NATIVE_BRIDGE_DLL` and refuses to run with `N1_NATIVE_BRIDGE=1`. `N1_MOVE_RECONSTRUCT_COMPARE_ROWS=all` logs every usercmd.
+
 ## ABI
 
 The contract is `native/botcore/include/botcore_abi.h`, version 3, mirrored in `FirstBot/NativeBridge/BotcoreAbi.cs`. Struct sizes are pinned on both sides (`static_assert` in `exports.cpp`, `BotcoreAbi.ValidateLayout`). Any layout or meaning change needs a new `BOTCORE_ABI_VERSION`.
@@ -72,7 +80,7 @@ native/botcore/build.sh          # from WSL; runs build.cmd through cmd.exe, whi
 native\botcore\build.cmd         :: from a Windows prompt
 ```
 
-Both compile `build\botcore.dll` (`/std:c++20 /W4 /WX /MT`) and three test programs, then run them: `signature_scan_test.exe`, `valve_aim_test.exe` (the call sequence on a fake brain block, a real access violation, resolution on synthetic images) and `bot_core_test.exe` (the core against a scripted execution: aim output ownership, fault latch, counters, per-bot goals). The tree must sit on a Windows drive so `cl.exe` can reach it. `valve_aim_test.exe` also takes `server.dll` file paths as arguments and resolves `AimUpdate` in each (files are only read):
+Both compile `build\botcore.dll` (`/std:c++20 /W4 /WX /MT`) and four test programs, then run them: `movement_test.exe` (the movement reconstruction, its reader and the comparison logger; it also takes server.dll paths and resolves the reader's binding in each), `signature_scan_test.exe`, `valve_aim_test.exe` (the call sequence on a fake brain block, a real access violation, resolution on synthetic images) and `bot_core_test.exe` (the core against a scripted execution: aim output ownership, fault latch, counters, per-bot goals). The tree must sit on a Windows drive so `cl.exe` can reach it. `valve_aim_test.exe` also takes `server.dll` file paths as arguments and resolves `AimUpdate` in each (files are only read):
 
 ```bash
 native/botcore/build/valve_aim_test.exe "$(wslpath -w <copy of 6883 server.dll>)" "$(wslpath -w <copy of 6882 server.dll>)"
