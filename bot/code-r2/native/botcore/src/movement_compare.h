@@ -61,6 +61,19 @@ struct CompareRow {
     float angleDifference = -1.0f;  // degrees; negative when either axis pair is zero
 };
 
+// The motor step check: the direction the path follower left in the motor entry against
+// GroundStep/ClimbStep recomputed from the snapshot's origin and motor waypoint. The motor
+// ran in the brain's physics step, earlier than the snapshot, so exactness also needs the
+// origin not to have moved since; angle differences measure that.
+struct MotorCheck {
+    bool compared = false;
+    bool exact = false;
+    std::string_view kind;    // "ground", "climb", or why it was skipped
+    Vec3 predicted;
+    float angleDifference = -1.0f;  // degrees between predicted and observed directions
+};
+MotorCheck CheckMotorStep(const MovementSnapshot& snapshot) noexcept;
+
 // Classifies one observation; pure (no logging, no state). `previousCommandNumber` is the
 // +0x17c8 value read at the bot's previous usercmd, when known.
 CompareRow CompareOne(const MovementSnapshot& snapshot, const HostMovementValues& host, const ValveCommand& valve,
@@ -86,6 +99,9 @@ public:
         std::uint64_t mantleCompared = 0, mantleAgree = 0, mantleUndetermined = 0, valveMantle = 0;
         std::unordered_map<std::string, std::uint64_t> exclusions, mismatchReasons, exits, sources;
         std::vector<float> axisDifferences, angleDifferences;
+        std::uint64_t motorCompared = 0, motorExact = 0;
+        std::unordered_map<std::string, std::uint64_t> motorKinds;
+        std::vector<float> motorAngleDifferences;
         int mismatchRowsLogged = 0;
         double start = -1.0;
     };

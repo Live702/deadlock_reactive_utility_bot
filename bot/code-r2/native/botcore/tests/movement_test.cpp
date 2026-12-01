@@ -385,7 +385,7 @@ struct FakeBrain {
     std::vector<std::byte> schedule = std::vector<std::byte>(0x20), tasks = std::vector<std::byte>(0x60);
     std::vector<std::byte> motor = std::vector<std::byte>(0x80), entries = std::vector<std::byte>(0x40);
     std::vector<std::byte> ids = std::vector<std::byte>(0x10), entry = std::vector<std::byte>(0x40);
-    std::vector<std::byte> nav = std::vector<std::byte>(0x100), path = std::vector<std::byte>(0x40);
+    std::vector<std::byte> nav = std::vector<std::byte>(0x1000), path = std::vector<std::byte>(0x80);
     std::vector<std::byte> waypoint = std::vector<std::byte>(0x20);
 
     template <class T>
@@ -543,6 +543,33 @@ void TestCompareOne() {
     CHECK(mv::CompareOne(s, host, valve, math).reason == "parity-unknown");
 }
 
+void TestMotorCheck() {
+    mv::MovementSnapshot s;
+    s.ok = true;
+    s.motorEntryFound = true;
+    s.hasMotorWaypoint = true;
+    s.origin = {0.0f, 0.0f, 0.0f};
+    s.motorWaypointPosition = {0.0f, 30.0f, 40.0f};
+    s.motorStatus = 0;
+    s.motorWaypointType = 0;
+    s.motorDirection = {0.0f, 0.6f, 0.8f};
+    mv::MotorCheck check = mv::CheckMotorStep(s);
+    CHECK(check.compared && check.kind == "ground" && check.angleDifference < 0.01f);
+    s.motorDirection = check.predicted;  // the bits the ground step writes
+    CHECK(mv::CheckMotorStep(s).exact);
+    s.motorDirection = {0.0f, 1.0f, 0.0f};
+    check = mv::CheckMotorStep(s);
+    CHECK(check.compared && !check.exact && check.angleDifference > 50.0f);
+    s.motorStatus = 2;
+    s.motorWaypointType = 3;
+    CHECK(mv::CheckMotorStep(s).kind == "climb");
+    s.motorStatus = 1;
+    s.motorWaypointType = 1;
+    CHECK(!mv::CheckMotorStep(s).compared);
+    s.hasMotorWaypoint = false;
+    CHECK(mv::CheckMotorStep(s).kind == "no-waypoint");
+}
+
 void TestCompareLogger() {
     std::vector<std::string> rows, summaries;
     mv::CompareConfig config;
@@ -579,6 +606,7 @@ void TestCompareLogger() {
         CHECK(summary.find("\"mismatches\":8") != std::string::npos);
         CHECK(summary.find("\"axisDiff\":{\"p50\":0,") != std::string::npos);
         CHECK(summary.find("\"observeOnly\":true") != std::string::npos);
+        CHECK(summary.find("\"motor\":{\"compared\":0") != std::string::npos);
     }
     CHECK(mv::Percentile({4.0f, 1.0f, 3.0f, 2.0f}, 0.5) == 2.0f);
     CHECK(mv::Percentile({4.0f, 1.0f, 3.0f, 2.0f}, 1.0) == 4.0f);
@@ -651,6 +679,7 @@ int main(int argc, char** argv) {
     TestJumpStep();
     TestBindingAndReader();
     TestCompareOne();
+    TestMotorCheck();
     TestCompareLogger();
     for (int i = 1; i < argc; ++i) {
         TestServerFile(argv[i]);

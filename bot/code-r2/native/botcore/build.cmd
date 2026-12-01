@@ -8,7 +8,8 @@ rem Override the Visual Studio location with BOTCORE_VS_DIR.
 setlocal EnableExtensions
 
 set "ROOT=%~dp0"
-set "OUT=%ROOT%build"
+rem BOTCORE_OUT overrides the output folder (for example while a server holds build\botcore.dll).
+if defined BOTCORE_OUT (set "OUT=%BOTCORE_OUT%") else (set "OUT=%ROOT%build")
 set "OBJ=%OUT%\obj"
 if not defined BOTCORE_VS_DIR set "BOTCORE_VS_DIR=C:\Program Files\Microsoft Visual Studio\18\Community"
 

@@ -97,6 +97,13 @@ struct MovementSnapshot {
     bool groundEntity = false;
     std::uint64_t buttons = 0;
     std::uint64_t buttons2 = 0;
+    // The motor step's view (CAI_MotorPath slot +0x8, 0x6503a0): the navigator's override
+    // waypoint [nav+0x990] when set, else path+0x68, else path+0x10.
+    std::int32_t motorStatus = 0;       // motor entry +0x10: 0 ground, 1 jump, 2 climb
+    bool hasMotorWaypoint = false;
+    bool motorWaypointOverridden = false;
+    std::int32_t motorWaypointType = 0;
+    Vec3 motorWaypointPosition;
 };
 
 // Reads the snapshot. Faults are caught (Windows SEH) and reported as !ok.

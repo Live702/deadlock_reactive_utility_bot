@@ -169,6 +169,7 @@ void ReadInto(const MovementBinding& binding, const std::byte* brain, MovementSn
     const std::byte* entry = MotorEntry(At<const std::byte*>(brain, Off::kMotor));
     s.motorEntryFound = entry != nullptr;
     if (entry != nullptr) {
+        s.motorStatus = At<std::int32_t>(entry, 0x10);
         s.motorDirection = VecAt(entry, 0x20);
         s.mantleTimer = At<float>(entry, 0x2c);
         s.entryOwnerResolves = ResolveHandle(binding, At<std::uint32_t>(entry, 0x8)) != nullptr;
@@ -204,6 +205,22 @@ void ReadInto(const MovementBinding& binding, const std::byte* brain, MovementSn
     if (waypoint != nullptr) {
         s.waypointPosition = VecAt(waypoint, 0x0);
         s.waypointType = At<std::int32_t>(waypoint, 0x10);
+    }
+    if (navigator != nullptr) {
+        const auto* overrideSlot = At<const std::byte*>(navigator, 0x990);
+        const std::byte* motorWaypoint = overrideSlot != nullptr ? At<const std::byte*>(overrideSlot, 0x0) : nullptr;
+        s.motorWaypointOverridden = motorWaypoint != nullptr;
+        if (motorWaypoint == nullptr && path != nullptr) {
+            motorWaypoint = At<const std::byte*>(path, 0x68);
+            if (motorWaypoint == nullptr) {
+                motorWaypoint = waypoint;
+            }
+        }
+        s.hasMotorWaypoint = motorWaypoint != nullptr;
+        if (motorWaypoint != nullptr) {
+            s.motorWaypointPosition = VecAt(motorWaypoint, 0x0);
+            s.motorWaypointType = At<std::int32_t>(motorWaypoint, 0x10);
+        }
     }
     s.groundEntity = ResolveHandle(binding, At<std::uint32_t>(pawn, Off::kPawnGroundHandle)) != nullptr;
     s.ok = true;

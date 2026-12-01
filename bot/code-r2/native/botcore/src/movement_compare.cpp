@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cfloat>
 #include <cmath>
 #include <format>
 
@@ -71,6 +72,47 @@ float Percentile(std::vector<float> values, double fraction) {
     const double rank = std::ceil(fraction * static_cast<double>(values.size()));
     const std::size_t index = rank < 1.0 ? 0 : std::min(values.size() - 1, static_cast<std::size_t>(rank) - 1);
     return values[index];
+}
+
+MotorCheck CheckMotorStep(const MovementSnapshot& s) noexcept {
+    MotorCheck check;
+    if (!s.ok || !s.motorEntryFound) {
+        check.kind = "no-entry";
+        return check;
+    }
+    if (!s.hasMotorWaypoint) {
+        check.kind = "no-waypoint";
+        return check;
+    }
+    if (s.motorStatus == 0 && s.motorWaypointType == 0) {
+        GroundStepInput in;
+        in.ownerOrigin = s.origin;
+        in.waypoint = s.motorWaypointPosition;
+        in.segmentStart = {FLT_MAX, FLT_MAX, FLT_MAX};
+        check.predicted = GroundStep(in).direction;
+        check.kind = "ground";
+    } else if (s.motorStatus == 2 && s.motorWaypointType == 3) {
+        ClimbStepInput in;
+        in.ownerOrigin = s.origin;
+        in.waypoint = s.motorWaypointPosition;
+        in.status = 2;
+        check.predicted = ClimbStep(in).direction;
+        check.kind = "climb";
+    } else {
+        check.kind = s.motorStatus == 1 ? "jump-anchor-unread" : "other-state";
+        return check;
+    }
+    check.compared = true;
+    const Vec3& o = s.motorDirection;
+    const Vec3& p = check.predicted;
+    check.exact = SameBits(o.x, p.x) && SameBits(o.y, p.y) && SameBits(o.z, p.z);
+    const float dot = o.x * p.x + o.y * p.y + o.z * p.z;
+    const float no = std::sqrt(o.x * o.x + o.y * o.y + o.z * o.z);
+    const float np = std::sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
+    if (no > 0.0f && np > 0.0f) {
+        check.angleDifference = std::acos(std::clamp(dot / (no * np), -1.0f, 1.0f)) * 57.2957795f;
+    }
+    return check;
 }
 
 CompareRow CompareOne(const MovementSnapshot& s, const HostMovementValues& host, const ValveCommand& valve,
@@ -176,6 +218,15 @@ void MovementCompare::Observe(int slot, int tick, double time, const MovementSna
 
     Window& w = window_;
     ++w.rows;
+    const MotorCheck motor = CheckMotorStep(snapshot);
+    ++w.motorKinds[std::string(motor.kind)];
+    if (motor.compared) {
+        ++w.motorCompared;
+        w.motorExact += motor.exact ? 1 : 0;
+        if (motor.angleDifference >= 0.0f) {
+            w.motorAngleDifferences.push_back(motor.angleDifference);
+        }
+    }
     ++w.exits[ToString(row.ours.exit)];
     ++w.sources[ToString(row.ours.source)];
     if (row.mantleCompared) {
@@ -222,20 +273,23 @@ void MovementCompare::Observe(int slot, int tick, double time, const MovementSna
 void MovementCompare::EmitRow(int slot, int tick, double time, const MovementSnapshot& s, const ValveCommand& valve,
                               const CompareRow& row) {
     const UpdateMovementOutput& o = row.ours;
+    const MotorCheck motor = CheckMotorStep(s);
     const std::string json = std::format(
         "{{\"slot\":{},\"tick\":{},\"time\":{:.3f},\"verdict\":\"{}\",\"reason\":\"{}\",\"task\":\"{}\","
         "\"exit\":\"{}\",\"source\":\"{}\",\"traversal\":{},"
         "\"ours\":{{\"f\":{},\"l\":{},\"fBits\":\"{:08x}\",\"lBits\":\"{:08x}\",\"keys\":{},\"mantle\":\"{}\"}},"
         "\"valve\":{{\"f\":{},\"l\":{},\"fBits\":\"{:08x}\",\"lBits\":\"{:08x}\",\"keys\":{},\"mantle\":{}}},"
         "\"axisDiff\":{},\"angleDiff\":{},\"dir\":{},\"view\":{},\"origin\":{},\"waypoint\":{},\"waypointType\":{},"
-        "\"command\":{},\"observeOnly\":true}}",
+        "\"command\":{},\"motor\":{{\"kind\":\"{}\",\"exact\":{},\"angleDiff\":{},\"observed\":{},"
+        "\"predicted\":{}}},\"observeOnly\":true}}",
         slot, tick, time, VerdictName(row.verdict), row.reason, TaskName(s.task), ToString(o.exit), ToString(o.source),
         o.traversal ? "true" : "false", F(row.expectedForward), F(row.expectedLeft),
         std::bit_cast<std::uint32_t>(row.expectedForward), std::bit_cast<std::uint32_t>(row.expectedLeft),
         row.expectedKeys, row.mantleCompared ? ToString(o.mantle) : "undetermined", F(valve.forward), F(valve.left),
         std::bit_cast<std::uint32_t>(valve.forward), std::bit_cast<std::uint32_t>(valve.left), row.valveKeys,
         row.valveMantle ? "true" : "false", F(row.axisDifference), F(row.angleDifference), V(o.direction), V(s.view),
-        V(s.origin), s.hasWaypoint ? V(s.waypointPosition) : std::string("null"), s.waypointType, s.commandNumber);
+        V(s.origin), s.hasWaypoint ? V(s.waypointPosition) : std::string("null"), s.waypointType, s.commandNumber,
+        motor.kind, motor.exact ? "true" : "false", F(motor.angleDifference), V(s.motorDirection), V(motor.predicted));
     log_(kRowTag, json);
 }
 
@@ -265,10 +319,12 @@ void MovementCompare::Summarize(double time) {
         "{{\"window\":{},\"from\":{:.3f},\"to\":{:.3f},\"bots\":{},\"rows\":{},\"compared\":{},\"exact\":{},"
         "\"exactRate\":{:.6f},\"keysMatch\":{},\"mismatches\":{},\"mismatchReasons\":{},\"excluded\":{},"
         "\"exclusions\":{},\"axisDiff\":{},\"angleDiffDeg\":{},\"mantle\":{{\"compared\":{},\"agree\":{},"
-        "\"undetermined\":{},\"valvePressed\":{}}},\"exits\":{},\"sources\":{},\"observeOnly\":true}}",
+        "\"undetermined\":{},\"valvePressed\":{}}},\"exits\":{},\"sources\":{},"
+        "\"motor\":{{\"compared\":{},\"exact\":{},\"kinds\":{},\"angleDiffDeg\":{}}},\"observeOnly\":true}}",
         windowIndex_, w.start, time, bots_.size(), w.rows, w.compared, w.exact, rate, w.keysMatch, w.mismatches,
         map(w.mismatchReasons), w.excluded, map(w.exclusions), pct(w.axisDifferences), pct(w.angleDifferences),
-        w.mantleCompared, w.mantleAgree, w.mantleUndetermined, w.valveMantle, map(w.exits), map(w.sources));
+        w.mantleCompared, w.mantleAgree, w.mantleUndetermined, w.valveMantle, map(w.exits), map(w.sources),
+        w.motorCompared, w.motorExact, map(w.motorKinds), pct(w.motorAngleDifferences));
     log_(kSummaryTag, json);
     ++windowIndex_;
     window_ = Window{};
