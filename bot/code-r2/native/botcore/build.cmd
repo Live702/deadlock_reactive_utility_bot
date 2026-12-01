@@ -1,7 +1,9 @@
 @echo off
 rem Builds botcore.dll and its native unit tests with MSVC (x64), then runs the tests.
-rem Output: native\botcore\build\botcore.dll, botcore.pdb, signature_scan_test.exe, valve_aim_test.exe, bot_core_test.exe
-rem valve_aim_test.exe also accepts server.dll file paths and resolves AimUpdate in each.
+rem Output: native\botcore\build\botcore.dll, botcore.pdb, signature_scan_test.exe, valve_aim_test.exe, bot_core_test.exe,
+rem movement_test.exe
+rem valve_aim_test.exe and movement_test.exe also accept server.dll file paths and resolve their bindings in each.
+rem The bit-exact benchmark against Valve's original code is separate: reference\build_reference.cmd.
 rem Override the Visual Studio location with BOTCORE_VS_DIR.
 setlocal EnableExtensions
 
@@ -29,7 +31,11 @@ cl %CXXFLAGS% /DBOTCORE_BUILDING_DLL /Fo"%OBJ%\dll\\" /Fd"%OBJ%\dll\vc.pdb" /c ^
     "%ROOT%src\bot_core.cpp" ^
     "%ROOT%src\host_table_execution.cpp" ^
     "%ROOT%src\signature_scan.cpp" ^
-    "%ROOT%src\valve_aim.cpp"
+    "%ROOT%src\valve_aim.cpp" ^
+    "%ROOT%src\reconstructed_movement.cpp" ^
+    "%ROOT%src\movement_reader.cpp" ^
+    "%ROOT%src\movement_compare.cpp" ^
+    "%ROOT%src\move_compare_exports.cpp"
 if errorlevel 1 exit /b 1
 link %LINKFLAGS% /DLL /OUT:"%OUT%\botcore.dll" /PDB:"%OUT%\botcore.pdb" /IMPLIB:"%OBJ%\botcore.lib" "%OBJ%\dll\*.obj"
 if errorlevel 1 exit /b 1
@@ -38,6 +44,7 @@ echo [botcore] compiling native unit tests
 if not exist "%OBJ%\test\scan" mkdir "%OBJ%\test\scan"
 if not exist "%OBJ%\test\aim" mkdir "%OBJ%\test\aim"
 if not exist "%OBJ%\test\core" mkdir "%OBJ%\test\core"
+if not exist "%OBJ%\test\move" mkdir "%OBJ%\test\move"
 cl %CXXFLAGS% /Fo"%OBJ%\test\scan\\" /Fd"%OBJ%\test\scan\vc.pdb" /c ^
     "%ROOT%tests\signature_scan_test.cpp" ^
     "%ROOT%src\signature_scan.cpp"
@@ -57,6 +64,15 @@ cl %CXXFLAGS% /Fo"%OBJ%\test\core\\" /Fd"%OBJ%\test\core\vc.pdb" /c ^
 if errorlevel 1 exit /b 1
 link %LINKFLAGS% /OUT:"%OUT%\bot_core_test.exe" /PDB:"%OUT%\bot_core_test.pdb" "%OBJ%\test\core\*.obj"
 if errorlevel 1 exit /b 1
+cl %CXXFLAGS% /Fo"%OBJ%\test\move\\" /Fd"%OBJ%\test\move\vc.pdb" /c ^
+    "%ROOT%tests\movement_test.cpp" ^
+    "%ROOT%src\reconstructed_movement.cpp" ^
+    "%ROOT%src\movement_reader.cpp" ^
+    "%ROOT%src\movement_compare.cpp" ^
+    "%ROOT%src\signature_scan.cpp"
+if errorlevel 1 exit /b 1
+link %LINKFLAGS% /OUT:"%OUT%\movement_test.exe" /PDB:"%OUT%\movement_test.pdb" "%OBJ%\test\move\*.obj"
+if errorlevel 1 exit /b 1
 
 echo [botcore] running native unit tests
 "%OUT%\signature_scan_test.exe"
@@ -64,6 +80,8 @@ if errorlevel 1 exit /b 1
 "%OUT%\valve_aim_test.exe"
 if errorlevel 1 exit /b 1
 "%OUT%\bot_core_test.exe"
+if errorlevel 1 exit /b 1
+"%OUT%\movement_test.exe"
 if errorlevel 1 exit /b 1
 
 echo [botcore] OK: %OUT%\botcore.dll
