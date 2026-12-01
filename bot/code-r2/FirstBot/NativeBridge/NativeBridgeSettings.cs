@@ -16,6 +16,7 @@ internal sealed record NativeBridgeSettings
     public const string AimCompareVariable = "N1_AIM_RECONSTRUCT_COMPARE";
     public const string AimDriveVariable = "N1_AIM_RECONSTRUCT_DRIVE";
     public const string AimObserveVariable = "N1_AIM_RECONSTRUCT_OBSERVE";
+    public const string AimDrawCaptureVariable = "N1_AIM_RECONSTRUCT_DRAW_CAPTURE";
 
     public bool Enabled { get; init; }
     public string? DllPath { get; init; }
@@ -32,6 +33,9 @@ internal sealed record NativeBridgeSettings
     // NativeAim and exclude each other.
     public bool AimReconstructCompare { get; init; }
     public bool AimReconstructDrive { get; init; }
+    // With compare: swap server.dll's RandomFloat import slot for a forwarding recorder so the
+    // draws are replayed and checked. Off, compare patches nothing in Valve's memory.
+    public bool AimReconstructDrawCapture { get; init; }
     // Pure-Valve runs: the bridge stays off (N1_NATIVE_BRIDGE unset), the DLL is loaded to
     // observe and compare each of Valve's own AimUpdate calls, and drives nothing.
     public bool AimReconstructObserve { get; init; }
@@ -65,6 +69,9 @@ internal sealed record NativeBridgeSettings
         bool compare = read(AimCompareVariable) == "1";
         bool drive = read(AimDriveVariable) == "1";
         bool observe = read(AimObserveVariable) == "1";
+        bool drawCapture = read(AimDrawCaptureVariable) == "1";
+        if (drawCapture && !compare)
+            problems.Add($"{AimDrawCaptureVariable} needs {AimCompareVariable}=1");
         if ((enabled || observe) && string.IsNullOrWhiteSpace(dll))
             problems.Add($"{DllVariable} is required");
         if ((compare || drive) && !nativeAim)
@@ -99,6 +106,7 @@ internal sealed record NativeBridgeSettings
             AimReconstructCompare = compare,
             AimReconstructDrive = drive,
             AimReconstructObserve = observe,
+            AimReconstructDrawCapture = drawCapture,
             FirstBotYieldsSeats = enabled || read(YieldVariable) == "1",
             Problems = problems,
         };

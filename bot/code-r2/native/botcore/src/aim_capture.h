@@ -65,6 +65,9 @@ struct CapturedAimCall {
     std::uint32_t otherDraws = 0;
     bool drawOverflow = false;
     std::uint32_t mxcsr = 0x1f80;
+    // False when no draw recorder was installed (the hook-free compare): draws then cannot
+    // be replayed or checked, and the comparison falls back to the masked form below.
+    bool drawsCaptured = true;
 };
 
 // The brain fields compared, in this order.
@@ -84,6 +87,14 @@ struct AimComparison {
     std::uint32_t drawsRequested = 0;
     bool anglesFromValveStep = false;  // ability hold or per-shot error: angles are Valve's
     bool exact = false;                // stateExact && drawsMatch && no overflow
+    // Fields that took part. All ten when draws were captured. Without capture: the wander
+    // draws are taken from Valve's own goal fields (which hold the raw RandomFloat values),
+    // so those two goal fields are not compared; any other draw cannot be recovered, and the
+    // fields depending on it (the angles, after the miss roll or per-shot error) are not
+    // compared. Calls that draw nothing are compared in full.
+    std::array<bool, 10> compared{};
+    bool drawsRecovered = false;  // wander draws taken from Valve's goal fields
+    bool masked = false;          // some field was not compared
 };
 
 // Runs our reconstruction on the capture (under the captured MXCSR) and compares.
@@ -136,6 +147,10 @@ public:
         // [0, 250), [250, 500), [500, 1000), [1000, 2000), 2000 and beyond.
         std::array<std::uint64_t, 5> callsByRange{};
         std::array<std::uint64_t, 5> exactByRange{};
+        // Hook-free compare: calls without draws (compared in full) and calls with draws
+        // (compared on the fields that do not depend on an unrecoverable draw).
+        std::uint64_t uncapturedFull = 0;
+        std::uint64_t uncapturedMasked = 0;
     };
     const Totals& Total() const noexcept { return total_; }
     const Totals& Window() const noexcept { return window_; }

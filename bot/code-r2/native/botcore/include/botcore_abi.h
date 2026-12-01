@@ -66,6 +66,10 @@ extern "C" {
 #define BOTCORE_CONFIG_AIM_RECONSTRUCT_COMPARE 0x8u  /* bridge bots: Valve drives, ours is compared */
 #define BOTCORE_CONFIG_AIM_RECONSTRUCT_DRIVE 0x10u   /* bridge bots: ours drives, Valve's is not called */
 #define BOTCORE_CONFIG_AIM_RECONSTRUCT_OBSERVE 0x20u /* Valve's own bots: compare each AimUpdate call */
+/* With COMPARE: also swap server.dll's RandomFloat import slot for a forwarding recorder so
+ * every draw is replayed and checked. Without it the compare mode patches nothing and
+ * compares the fields that do not depend on an unrecoverable draw. */
+#define BOTCORE_CONFIG_AIM_RECONSTRUCT_DRAW_CAPTURE 0x40u
 
 /* apply_movement result when called outside the usercmd dispatch for that slot. */
 #define BOTCORE_APPLY_NOT_IN_USERCMD (-1)

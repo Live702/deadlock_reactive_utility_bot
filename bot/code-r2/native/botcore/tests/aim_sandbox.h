@@ -42,6 +42,9 @@ struct SandboxReport {
     std::uint64_t helperCases = 0;
     std::uint64_t helperMismatches = 0;
     std::uint64_t stepCounts[7] = {};
+    std::uint64_t uncapturedCalls = 0;       // the hook-free comparison of the same calls
+    std::uint64_t uncapturedMasked = 0;      // of which some field was left out
+    std::uint64_t uncapturedMismatches = 0;  // must be 0
     std::uint64_t controlCalls = 0;       // negative control: an arc sine off by one ulp
     std::uint64_t controlMismatches = 0;  // must be well above zero
     bool trace = false;  // print each iteration's index (to locate a crash)

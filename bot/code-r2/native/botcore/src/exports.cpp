@@ -59,7 +59,9 @@ std::unique_ptr<botcore::IAimCallStage> ReconstructionStage(botcore::HostTableEx
     if (drive) {
         return std::make_unique<botcore::AimDriveStage>(callees.callees);
     }
-    if (!botcore::aim::DrawRecorder::Install(callees.callees.randomFloatSlot, entry,
+    // The recorder patches server.dll's import slot; only on its own explicit flag.
+    if ((flags & BOTCORE_CONFIG_AIM_RECONSTRUCT_DRAW_CAPTURE) != 0 &&
+        !botcore::aim::DrawRecorder::Install(callees.callees.randomFloatSlot, entry,
                                              entry + botcore::kAimUpdateBodySize, failure)) {
         return nullptr;
     }
@@ -97,7 +99,9 @@ bool BindValveAim(botcore::HostTableExecution& execution, std::uint32_t flags) {
         return false;
     }
     const char* engine = (flags & BOTCORE_CONFIG_AIM_RECONSTRUCT_DRIVE) != 0     ? "reconstructed"
-                         : (flags & BOTCORE_CONFIG_AIM_RECONSTRUCT_COMPARE) != 0 ? "valve+compare"
+                         : (flags & BOTCORE_CONFIG_AIM_RECONSTRUCT_COMPARE) != 0
+                             ? ((flags & BOTCORE_CONFIG_AIM_RECONSTRUCT_DRAW_CAPTURE) != 0 ? "valve+compare+draw-capture"
+                                                                                           : "valve+compare")
                                                                                  : "valve";
     execution.EnableValveAim(reinterpret_cast<botcore::AimUpdateFunction>(resolution.address), std::move(stage));
     execution.Receipt("N1_NATIVE_AIM",
@@ -185,9 +189,9 @@ BOTCORE_API int32_t botcore_init(const BotcoreHostTable* host, uint32_t abiVersi
         g_instance = std::make_unique<Instance>(*host);
         const bool move = (host->configFlags & BOTCORE_CONFIG_MOVE_TO_TEST_GOAL) != 0;
         const bool aim = (host->configFlags & BOTCORE_CONFIG_NATIVE_AIM) != 0;
-        const std::uint32_t reconstruct = host->configFlags & (BOTCORE_CONFIG_AIM_RECONSTRUCT_COMPARE |
-                                                              BOTCORE_CONFIG_AIM_RECONSTRUCT_DRIVE |
-                                                              BOTCORE_CONFIG_AIM_RECONSTRUCT_OBSERVE);
+        const std::uint32_t reconstruct =
+            host->configFlags & (BOTCORE_CONFIG_AIM_RECONSTRUCT_COMPARE | BOTCORE_CONFIG_AIM_RECONSTRUCT_DRIVE |
+                                 BOTCORE_CONFIG_AIM_RECONSTRUCT_OBSERVE | BOTCORE_CONFIG_AIM_RECONSTRUCT_DRAW_CAPTURE);
         g_instance->execution.Log(
             botcore::LogLevel::Info,
             std::format("init abi={} moveToTestGoal={} testGoal=({:.1f}, {:.1f}, {:.1f}) nativeAim={} "

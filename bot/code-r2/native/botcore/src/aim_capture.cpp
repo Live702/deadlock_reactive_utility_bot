@@ -91,23 +91,28 @@ bool WriteSlot(std::uintptr_t slot, void* value) noexcept {
 
 // ---- Replay -----------------------------------------------------------------------
 
+// Hands out `values` in order, then NaN; records every request.
 class ReplayDraws final : public AimDraws {
 public:
-    explicit ReplayDraws(const CapturedAimCall& call) : call_(call) {}
+    explicit ReplayDraws(std::vector<float> values) : values_(std::move(values)) {}
     float Draw(float low, float high) override {
         requested.push_back({low, high, 0.0f});
-        if (next_ < call_.drawCount) {
-            return call_.draws[next_++].value;
-        }
-        ++next_;
-        return std::numeric_limits<float>::quiet_NaN();
+        return next_ < values_.size() ? values_[next_++] : std::numeric_limits<float>::quiet_NaN();
     }
     std::vector<RecordedDraw> requested;
 
 private:
-    const CapturedAimCall& call_;
-    std::uint32_t next_ = 0;
+    std::vector<float> values_;
+    std::size_t next_ = 0;
 };
+
+std::vector<float> CapturedValues(const CapturedAimCall& call) {
+    std::vector<float> values;
+    for (std::uint32_t i = 0; i < call.drawCount && i < DrawRecorder::kCapacity; ++i) {
+        values.push_back(call.draws[i].value);
+    }
+    return values;
+}
 
 // The steps outside the slice return Valve's own result.
 class ReplaySteps final : public AimValveSteps {
@@ -138,7 +143,7 @@ bool SameFloat(float a, float b) noexcept {
 
 // ---- Serialization ----------------------------------------------------------------
 
-constexpr std::uint8_t kFormat = 1;
+constexpr std::uint8_t kFormat = 2;
 
 class Writer {
 public:
@@ -295,6 +300,15 @@ std::string Array(const std::array<float, 10>& values) {
     return out + "]";
 }
 
+// "1111111111": one digit per compared float, 0 where it took no part.
+std::string Mask(const std::array<bool, 10>& compared) {
+    std::string out;
+    for (const bool b : compared) {
+        out += b ? '1' : '0';
+    }
+    return out;
+}
+
 std::string Handle(std::uint32_t h) { return h == kNoEntity ? std::string("-1") : std::to_string(h); }
 
 float Percentile(std::vector<float>& values, float q) {
@@ -364,6 +378,7 @@ std::size_t DrawRecorder::End(std::array<RecordedDraw, kCapacity>& out, std::uin
 
 bool BeginCapture(const std::byte* brain, CapturedAimCall& call) noexcept {
     call.mxcsr = _mm_getcsr();
+    call.drawsCaptured = DrawRecorder::Installed();
     const bool read = ReadBrainInputsGuarded(brain, call.inputs);
     if (DrawRecorder::Installed()) {
         DrawRecorder::Begin();
@@ -388,12 +403,34 @@ GatherResult EndCapture(std::byte* brain, const AimUpdateCallees& callees, Captu
 
 AimComparison CompareCapturedCall(const CapturedAimCall& call, const AimMath& math) {
     AimComparison c;
-    ReplayDraws draws(call);
-    ReplaySteps steps(call.valveAfter);
+    c.compared.fill(true);
     const unsigned int saved = _mm_getcsr();
     _mm_setcsr(call.mxcsr);
+    std::vector<float> values;
+    if (call.drawsCaptured) {
+        values = CapturedValues(call);
+    } else {
+        // A first pass tells whether the call rolls the wander; if it does, its two draws
+        // (yaw, then pitch) are the values Valve stored in its goal fields.
+        ReplayDraws probe({});
+        ReplaySteps probeSteps(call.valveAfter);
+        if (ReconstructAimUpdate(call.inputs, math, probe, probeSteps).wanderRolled) {
+            values = {call.valveAfter.wanderGoal.y, call.valveAfter.wanderGoal.x};
+            c.drawsRecovered = true;
+        }
+    }
+    ReplayDraws draws(values);
+    ReplaySteps steps(call.valveAfter);
     c.ours = ReconstructAimUpdate(call.inputs, math, draws, steps);
     _mm_setcsr(saved);
+    if (!call.drawsCaptured) {
+        if (c.drawsRecovered) {
+            c.compared[4] = c.compared[5] = false;  // the goal fields are the recovered draws
+        }
+        if (draws.requested.size() > values.size()) {
+            c.compared[0] = c.compared[1] = c.compared[2] = false;  // angles after an unrecoverable draw
+        }
+    }
 
     c.valve = Flatten(call.valveAfter);
     c.mine = Flatten(c.ours.state);
@@ -401,14 +438,16 @@ AimComparison CompareCapturedCall(const CapturedAimCall& call, const AimMath& ma
     for (std::size_t i = 0; i < c.valve.size(); ++i) {
         c.equal[i] = SameFloat(c.mine[i], c.valve[i]);
         c.diff[i] = c.mine[i] - c.valve[i];
-        all = all && c.equal[i];
+        all = all && (c.equal[i] || !c.compared[i]);
+        c.masked = c.masked || !c.compared[i];
     }
     c.handleEqual = c.ours.state.aimedHandle == call.valveAfter.aimedHandle;
     c.stateExact = all && c.handleEqual;
 
     c.drawsRequested = static_cast<std::uint32_t>(draws.requested.size());
-    c.drawsMatch = c.drawsRequested == call.drawCount;
-    for (std::uint32_t i = 0; c.drawsMatch && i < call.drawCount; ++i) {
+    // Without capture the draws cannot be checked; that is stated by drawsCaptured=false.
+    c.drawsMatch = !call.drawsCaptured || c.drawsRequested == call.drawCount;
+    for (std::uint32_t i = 0; call.drawsCaptured && c.drawsMatch && i < call.drawCount; ++i) {
         c.drawsMatch = SameFloat(draws.requested[i].low, call.draws[i].low) &&
                        SameFloat(draws.requested[i].high, call.draws[i].high);
     }
@@ -431,6 +470,7 @@ std::vector<std::uint8_t> Serialize(const CapturedAimCall& call) {
     w.U32(call.otherDraws);
     w.B(call.drawOverflow);
     w.U32(call.mxcsr);
+    w.B(call.drawsCaptured);
     return w.bytes;
 }
 
@@ -454,6 +494,7 @@ std::optional<CapturedAimCall> Deserialize(const std::vector<std::uint8_t>& byte
     call.otherDraws = r.U32();
     call.drawOverflow = r.B();
     call.mxcsr = r.U32();
+    call.drawsCaptured = r.B();
     if (!r.ok || !r.AtEnd()) {
         return std::nullopt;
     }
@@ -526,6 +567,9 @@ void AimComparisonLog::Count(Totals& t, const CapturedAimCall& call, const AimCo
     if (call.mxcsr != 0x1f80) {
         ++t.mxcsrNonDefault;
     }
+    if (!call.drawsCaptured) {
+        ++(c.masked ? t.uncapturedMasked : t.uncapturedFull);
+    }
     if (c.ours.step == AimStep::Target || c.ours.step == AimStep::TargetPerturbed) {
         const float dx = call.inputs.targetOrigin.x - call.inputs.brainOrigin.x;
         const float dy = call.inputs.targetOrigin.y - call.inputs.brainOrigin.y;
@@ -535,7 +579,7 @@ void AimComparisonLog::Count(Totals& t, const CapturedAimCall& call, const AimCo
         t.exactByRange[band] += c.exact ? 1 : 0;
     }
     for (std::size_t i = 0; i < c.diff.size(); ++i) {
-        const float d = c.equal[i] ? 0.0f : std::fabs(c.diff[i]);
+        const float d = (c.equal[i] || !c.compared[i]) ? 0.0f : std::fabs(c.diff[i]);
         if (!(d <= t.maxAbsDiff[i])) {  // NaN differences propagate as NaN
             t.maxAbsDiff[i] = d;
         }
@@ -562,9 +606,13 @@ void AimComparisonLog::Record(std::uint64_t botKey, std::string_view bot, std::i
     Advance(tick, time);
     Count(total_, call, c);
     Count(window_, call, c);
-    if (c.equal[0] || std::isfinite(c.diff[0])) windowAbsDiff_[0].push_back(c.equal[0] ? 0.0f : std::fabs(c.diff[0]));
-    if (c.equal[1] || std::isfinite(c.diff[1])) windowAbsDiff_[1].push_back(c.equal[1] ? 0.0f : std::fabs(c.diff[1]));
-    if (c.equal[3] || std::isfinite(c.diff[3])) windowAbsDiff_[2].push_back(c.equal[3] ? 0.0f : std::fabs(c.diff[3]));
+    const std::array<std::size_t, 3> fields{0, 1, 3};  // pitch, yaw, tracked pitch
+    for (std::size_t k = 0; k < fields.size(); ++k) {
+        const std::size_t i = fields[k];
+        if (c.compared[i] && (c.equal[i] || std::isfinite(c.diff[i]))) {
+            windowAbsDiff_[k].push_back(c.equal[i] ? 0.0f : std::fabs(c.diff[i]));
+        }
+    }
 
     BotThrottle& throttle = bots_[botKey];
     std::string extra;
@@ -593,11 +641,13 @@ void AimComparisonLog::Record(std::uint64_t botKey, std::string_view bot, std::i
                       "\"inputHash\":\"{:016x}\",\"fields\":[\"pitch\",\"yaw\",\"roll\",\"tracked\",\"goalP\","
                       "\"goalY\",\"goalR\",\"curP\",\"curY\",\"curR\"],\"valve\":{},\"ours\":{},\"diff\":{},"
                       "\"handle\":[{},{}],\"draws\":{},\"drawsRequested\":{},\"drawsMatch\":{},\"otherDraws\":{},"
-                      "\"anglesFromValveStep\":{},\"mxcsr\":\"0x{:x}\",\"suppressed\":{}{}}}",
+                      "\"anglesFromValveStep\":{},\"drawsCaptured\":{},\"drawsRecovered\":{},\"compared\":\"{}\","
+                      "\"mxcsr\":\"0x{:x}\",\"suppressed\":{}{}}}",
                       mode_, bot, tick, Num(time), ToString(c.ours.step), c.exact, InputHash(call.inputs),
                       Array(c.valve), Array(c.mine), Array(c.diff), Handle(call.valveAfter.aimedHandle),
                       Handle(c.ours.state.aimedHandle), draws, c.drawsRequested, c.drawsMatch, call.otherDraws,
-                      c.anglesFromValveStep, call.mxcsr, throttle.suppressed, extra));
+                      c.anglesFromValveStep, call.drawsCaptured, c.drawsRecovered, Mask(c.compared), call.mxcsr,
+                      throttle.suppressed, extra));
     throttle.suppressed = 0;
 }
 
@@ -642,14 +692,15 @@ void AimComparisonLog::EmitSummary(std::int32_t tick) {
           std::format("{{\"mode\":\"{}\",\"tick\":{},\"window\":{{\"calls\":{},\"exact\":{},\"mismatches\":{},"
                       "\"failures\":{},\"byStep\":{},\"maxAbsDiff\":{},\"absDiffP50P90P99\":{},"
                       "\"handleMismatches\":{},\"drawMismatches\":{},\"otherDraws\":{},\"mxcsrNonDefault\":{},"
-                      "\"mismatchRowsDropped\":{},\"byRange\":{}}},\"total\":{{\"calls\":{},\"exact\":{},\"mismatches\":{},"
-                      "\"failures\":{},\"byStep\":{},\"maxAbsDiff\":{},\"byRange\":{}}}}}",
+                      "\"mismatchRowsDropped\":{},\"byRange\":{},\"uncapturedFull\":{},\"uncapturedMasked\":{}}},\"total\":{{\"calls\":{},\"exact\":{},\"mismatches\":{},"
+                      "\"failures\":{},\"byStep\":{},\"maxAbsDiff\":{},\"byRange\":{},\"uncapturedFull\":{},"
+                      "\"uncapturedMasked\":{}}}}}",
                       mode_, tick, window_.calls, window_.exact, window_.mismatches, window_.failures,
                       stepCounts(window_), maxDiff(window_), percentiles, window_.handleMismatches,
                       window_.drawMismatches, window_.otherDraws, window_.mxcsrNonDefault, windowMismatchRowsDropped_,
-                      ranges(window_),
+                      ranges(window_), window_.uncapturedFull, window_.uncapturedMasked,
                       total_.calls, total_.exact, total_.mismatches, total_.failures, stepCounts(total_),
-                      maxDiff(total_), ranges(total_)));
+                      maxDiff(total_), ranges(total_), total_.uncapturedFull, total_.uncapturedMasked));
     window_ = Totals{};
     windowMismatchRows_ = 0;
     windowMismatchRowsDropped_ = 0;

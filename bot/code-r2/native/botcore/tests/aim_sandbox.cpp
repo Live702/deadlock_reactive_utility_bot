@@ -565,6 +565,20 @@ void RunIteration(World& w, Rng& rng, botcore::AimUpdateFunction aimUpdate, cons
         }
     }
 
+    // 1b. The hook-free comparison on the same call: no recorded draws.
+    CapturedAimCall uncaptured = call;
+    uncaptured.drawsCaptured = false;
+    uncaptured.drawCount = 0;
+    const AimComparison masked = CompareCapturedCall(uncaptured, AimMath{&CrtAtan2, &CrtAsin});
+    ++report.uncapturedCalls;
+    report.uncapturedMasked += masked.masked ? 1 : 0;
+    if (!masked.exact) {
+        ++report.uncapturedMismatches;
+        if (printed++ < 10) {
+            std::printf("sandbox: hook-free comparison differs, step=%s\n", std::string(ToString(step)).c_str());
+        }
+    }
+
     // 2. AimUpdate wrote only its own fields.
     const Snapshot after = Take(w);
     bool writeSetOk = true;

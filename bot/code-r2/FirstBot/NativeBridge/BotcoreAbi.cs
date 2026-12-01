@@ -119,6 +119,7 @@ internal static class BotcoreAbi
     public const uint ConfigAimReconstructCompare = 0x8;
     public const uint ConfigAimReconstructDrive = 0x10;
     public const uint ConfigAimReconstructObserve = 0x20;
+    public const uint ConfigAimReconstructDrawCapture = 0x40;
 
     public const int ApplyNotInUsercmd = -1;
 

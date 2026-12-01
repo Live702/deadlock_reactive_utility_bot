@@ -55,6 +55,9 @@ public sealed class NativeBridgeSettingsTests
             p => p.Contains("exclude each other"));
         Assert.Contains(Parse(("N1_NATIVE_BRIDGE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll"), ("N1_AIM_RECONSTRUCT_DRIVE", "1")).Problems,
             p => p.Contains("N1_NATIVE_AIM"));
+        Assert.False(compare.AimReconstructDrawCapture);  // compare patches nothing unless asked
+        Assert.True(Parse([.. bridge, ("N1_AIM_RECONSTRUCT_COMPARE", "1"), ("N1_AIM_RECONSTRUCT_DRAW_CAPTURE", "1")]).AimReconstructDrawCapture);
+        Assert.Contains(Parse([.. bridge, ("N1_AIM_RECONSTRUCT_DRAW_CAPTURE", "1")]).Problems, p => p.Contains("N1_AIM_RECONSTRUCT_COMPARE"));
     }
 
     [Fact]

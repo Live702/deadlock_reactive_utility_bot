@@ -580,6 +580,45 @@ void TestComparison() {
     CHECK(_mm_getcsr() == before && c.exact);
 }
 
+void TestUncapturedComparison() {
+    // Hook-free compare: the wander draws come back from Valve's goal fields.
+    CapturedAimCall call = SelfConsistentCapture();
+    call.drawsCaptured = false;
+    call.drawCount = 0;
+    AimComparison c = CompareCapturedCall(call, kMath);
+    CHECK(c.exact && c.drawsRecovered && c.masked);
+    CHECK(!c.compared[4] && !c.compared[5] && c.compared[0] && c.compared[1] && c.compared[7] && c.compared[8]);
+    CapturedAimCall off = call;
+    off.valveAfter.wanderCurrent.y += 0.5f;  // downstream of the draws: still checked
+    CHECK(!CompareCapturedCall(off, kMath).exact);
+    off = call;
+    off.valveAfter.angles.x = std::nextafter(off.valveAfter.angles.x, 100.0f);
+    CHECK(!CompareCapturedCall(off, kMath).exact);
+
+    // No draws at all: every field compared.
+    CapturedAimCall plain;
+    plain.inputs = TargetAhead();
+    plain.drawsCaptured = false;
+    ScriptedDraws none;
+    ScriptedSteps steps;
+    plain.valveAfter = ReconstructAimUpdate(plain.inputs, kMath, none, steps).state;
+    c = CompareCapturedCall(plain, kMath);
+    CHECK(c.exact && !c.masked && !c.drawsRecovered);
+
+    // A miss roll cannot be recovered: the angles drop out, the rest stays strict.
+    CapturedAimCall miss;
+    miss.inputs = TargetAhead();
+    miss.inputs.attackHeld = true;
+    miss.inputs.targetIsPlayerPawn = true;
+    miss.drawsCaptured = false;
+    ScriptedDraws roll({0.25f});
+    miss.valveAfter = ReconstructAimUpdate(miss.inputs, kMath, roll, steps).state;
+    c = CompareCapturedCall(miss, kMath);
+    CHECK(c.exact && !c.compared[0] && !c.compared[1] && !c.compared[2] && c.compared[3]);
+    miss.valveAfter.trackedPitch += 1.0f;
+    CHECK(!CompareCapturedCall(miss, kMath).exact);
+}
+
 void TestSerialization() {
     CapturedAimCall call = SelfConsistentCapture();
     call.otherDraws = 3;
@@ -713,6 +752,7 @@ int main(int argc, char** argv) {
     TestReaderLayout();
     TestDrive();
     TestComparison();
+    TestUncapturedComparison();
     TestSerialization();
     TestLog();
     TestDrawRecorder();
@@ -735,6 +775,9 @@ int main(int argc, char** argv) {
             std::printf(" %s=%llu", std::string(ToString(static_cast<AimStep>(i))).c_str(),
                         static_cast<unsigned long long>(r.stepCounts[i]));
         }
+        std::printf("\n  hook-free comparison: %llu calls, %llu masked, %llu mismatches",
+                    static_cast<unsigned long long>(r.uncapturedCalls), static_cast<unsigned long long>(r.uncapturedMasked),
+                    static_cast<unsigned long long>(r.uncapturedMismatches));
         std::printf("\n  helper cases %llu, mismatches %llu\n  negative control: %llu of %llu calls differ\n",
                     static_cast<unsigned long long>(r.helperCases), static_cast<unsigned long long>(r.helperMismatches),
                     static_cast<unsigned long long>(r.controlMismatches),
@@ -742,6 +785,7 @@ int main(int argc, char** argv) {
         CHECK(r.mapped && r.iterations == iterations);
         CHECK(r.mismatches == 0 && r.writeSetViolations == 0 && r.driveMismatches == 0);
         CHECK(r.faultPredictionErrors == 0 && r.unexpectedFaults == 0 && r.helperMismatches == 0);
+        CHECK(r.uncapturedMismatches == 0);
         CHECK(r.controlCalls == 0 || r.controlMismatches * 10 > r.controlCalls);  // the control is seen
     }
     return testing::Report("reconstructed_aim_test");

@@ -102,6 +102,7 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
             nativeAim = _settings.NativeAim,
             aimReconstructCompare = _settings.AimReconstructCompare,
             aimReconstructDrive = _settings.AimReconstructDrive,
+            aimReconstructDrawCapture = _settings.AimReconstructDrawCapture,
             firstBotYieldsSeats = _settings.FirstBotYieldsSeats,
             isReload,
         });
@@ -159,6 +160,7 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
             NativeAim = false,
             AimReconstructCompare = false,
             AimReconstructDrive = false,
+            AimReconstructDrawCapture = false,
         };
         int status = _library.Init(NativeBridgeHost.CreateTable(observeOnly));
         if (status != BotcoreAbi.Ok)
