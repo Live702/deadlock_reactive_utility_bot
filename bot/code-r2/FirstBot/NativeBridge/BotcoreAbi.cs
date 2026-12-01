@@ -89,7 +89,7 @@ internal unsafe struct BotcoreHostTable
 
 internal static class BotcoreAbi
 {
-    public const uint Version = 3;
+    public const uint Version = 4;
 
     public const int Ok = 0;
     public const int ErrorAbiVersion = -1;
@@ -116,6 +116,9 @@ internal static class BotcoreAbi
     public const uint ConfigMoveToTestGoal = 0x1;
     public const uint ConfigNativeAim = 0x2;
     public const uint ConfigGoalsFromHost = 0x4;
+    public const uint ConfigAimReconstructCompare = 0x8;
+    public const uint ConfigAimReconstructDrive = 0x10;
+    public const uint ConfigAimReconstructObserve = 0x20;
 
     public const int ApplyNotInUsercmd = -1;
 

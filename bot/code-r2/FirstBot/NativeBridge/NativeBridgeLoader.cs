@@ -16,6 +16,12 @@ namespace MetaBot.NativeBridge;
 // unloads the core and stays inert for the rest of the session. It never writes the AI
 // flag.
 //
+// N1_AIM_RECONSTRUCT_OBSERVE=1 (with the bridge off) loads the same DLL for a pure-Valve
+// run instead: Valve's brain drives every bot, the loader owns no seat, forwards only the
+// game frame, and the core compares each of Valve's own AimUpdate calls with our
+// reconstruction (native/botcore/src/aim_observe_hook.h). Nothing is driven; the host's
+// actuating entries refuse because Driving stays false.
+//
 // It derives from DeadworksPluginBase rather than N5PluginBase on purpose: the N5 base
 // requires the evidence journal and stops frames when the frame-cost window closes, and
 // neither may decide whether the bridge runs.
@@ -30,12 +36,18 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
     private BridgeVerdict? _lastVerdict;
     private LaneGoals? _laneGoals;
     private bool _laneMapChecked;
+    private bool _observeOnly;
 
     public override string Name => "NativeBridgeLoader";
 
     public override void OnLoad(bool isReload)
     {
         _settings = NativeBridgeSettings.FromEnvironment();
+        if (!_settings.Enabled && _settings.AimReconstructObserve)
+        {
+            LoadObserveOnly(isReload);
+            return;
+        }
         if (!_settings.Enabled)
             return;
         if (_settings.Problems.Count > 0)
@@ -88,6 +100,8 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
             laneGeometryMap = _laneGoals?.Map,
             laneGoals = _laneGoals?.Goals.ToDictionary(goal => goal.Key.ToString(), goal => Point(goal.Value)),
             nativeAim = _settings.NativeAim,
+            aimReconstructCompare = _settings.AimReconstructCompare,
+            aimReconstructDrive = _settings.AimReconstructDrive,
             firstBotYieldsSeats = _settings.FirstBotYieldsSeats,
             isReload,
         });
@@ -112,6 +126,50 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         }
     }
 
+    // Pure-Valve observe mode: load, check the ABI, init with the observe flag alone.
+    private void LoadObserveOnly(bool isReload)
+    {
+        const string tag = "N1_AIM_RECONSTRUCT_OBSERVE";
+        if (_settings.Problems.Count > 0)
+        {
+            Emit(tag, new { @event = "refused", problems = _settings.Problems });
+            return;
+        }
+        try
+        {
+            _library = BotcoreLibrary.Load(_settings.DllPath!);
+        }
+        catch (Exception error)
+        {
+            Emit(tag, new { @event = "refused", dll = _settings.DllPath, error = error.Message });
+            return;
+        }
+        var (aiEnabled, soloBotMatch) = ReadBrainFlags();
+        Emit(tag, new { @event = "load", dll = _library.Path, abiVersion = _library.AbiVersion, hostAbiVersion = BotcoreAbi.Version, aiEnabled, soloBotMatch, isReload });
+        if (_library.AbiVersion != BotcoreAbi.Version)
+        {
+            Emit(tag, new { @event = "refused", error = $"DLL ABI {_library.AbiVersion}, loader ABI {BotcoreAbi.Version}" });
+            Unload();
+            return;
+        }
+        NativeBridgeSettings observeOnly = _settings with
+        {
+            MoveToTestGoal = false,
+            GoalMode = BridgeGoalMode.Fixed,
+            NativeAim = false,
+            AimReconstructCompare = false,
+            AimReconstructDrive = false,
+        };
+        int status = _library.Init(NativeBridgeHost.CreateTable(observeOnly));
+        if (status != BotcoreAbi.Ok)
+        {
+            Emit(tag, new { @event = "refused", error = "botcore_init: " + BotcoreAbi.DescribeStatus(status) });
+            Unload();
+            return;
+        }
+        _observeOnly = true;
+    }
+
     public override void OnUnload() => Unload();
 
     public override void OnStartupServer()
@@ -125,6 +183,12 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
 
     public override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
     {
+        if (_observeOnly && _library is { Initialized: true })
+        {
+            _library.Frame(BotcoreAbi.NewFrame(GlobalVars.TickCount, GlobalVars.CurTime, GlobalVars.FrameTime,
+                simulating ? BotcoreAbi.FrameSimulating : 0));
+            return;
+        }
         if (_library is not { Initialized: true } || !CheckGuard())
             return;
         ApplyLaneGoalsForMap();
@@ -138,7 +202,7 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
 
     public override void OnProcessUsercmds(ProcessUsercmdsEvent e)
     {
-        if (_library is not { Initialized: true } || e.Paused || !NativeBridgeHost.IsOwned(e.PlayerSlot) || !CheckGuard())
+        if (_observeOnly || _library is not { Initialized: true } || e.Paused || !NativeBridgeHost.IsOwned(e.PlayerSlot) || !CheckGuard())
             return;
         foreach (CCitadelUserCmdPB cmd in e.Usercmds)
         {
@@ -238,6 +302,7 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         // Shut the core down while Driving still reflects the guard, so it can release its orders.
         _library?.Dispose();
         _library = null;
+        _observeOnly = false;
         NativeBridgeHost.Reset();
         NativeBridgeHost.LaneGoals = null;
     }

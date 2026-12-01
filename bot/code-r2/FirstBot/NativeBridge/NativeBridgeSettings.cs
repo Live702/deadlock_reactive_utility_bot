@@ -13,6 +13,9 @@ internal sealed record NativeBridgeSettings
     public const string YieldVariable = "N1_FIRSTBOT_YIELD";
     public const string AimVariable = "N1_NATIVE_AIM";
     public const string GoalModeVariable = "N1_NATIVE_BRIDGE_GOAL_MODE";
+    public const string AimCompareVariable = "N1_AIM_RECONSTRUCT_COMPARE";
+    public const string AimDriveVariable = "N1_AIM_RECONSTRUCT_DRIVE";
+    public const string AimObserveVariable = "N1_AIM_RECONSTRUCT_OBSERVE";
 
     public bool Enabled { get; init; }
     public string? DllPath { get; init; }
@@ -23,6 +26,15 @@ internal sealed record NativeBridgeSettings
     public Vector3? TestGoal { get; init; }
     // Aim owned bots with Valve's AimUpdate, bound by signature in server.dll.
     public bool NativeAim { get; init; }
+    // Aim reconstruction (native/botcore/src/reconstructed_aim.h). Compare: Valve's AimUpdate
+    // drives the bridge's bots and ours is compared call by call. Drive: ours drives them and
+    // Valve's is not called; only after the comparison has shown the two equal. Both need
+    // NativeAim and exclude each other.
+    public bool AimReconstructCompare { get; init; }
+    public bool AimReconstructDrive { get; init; }
+    // Pure-Valve runs: the bridge stays off (N1_NATIVE_BRIDGE unset), the DLL is loaded to
+    // observe and compare each of Valve's own AimUpdate calls, and drives nothing.
+    public bool AimReconstructObserve { get; init; }
     // FirstBot keeps seating its bots and guarding the AI flag but drives none of them.
     // The bridge implies it, so a seat never has two drivers; set alone it gives seated
     // bots that nobody drives.
@@ -49,8 +61,18 @@ internal sealed record NativeBridgeSettings
                 problems.Add($"{GoalVariable} must be x,y,z");
         }
 
-        if (enabled && string.IsNullOrWhiteSpace(dll))
+        bool nativeAim = read(AimVariable) == "1";
+        bool compare = read(AimCompareVariable) == "1";
+        bool drive = read(AimDriveVariable) == "1";
+        bool observe = read(AimObserveVariable) == "1";
+        if ((enabled || observe) && string.IsNullOrWhiteSpace(dll))
             problems.Add($"{DllVariable} is required");
+        if ((compare || drive) && !nativeAim)
+            problems.Add($"{AimCompareVariable} and {AimDriveVariable} need {AimVariable}=1");
+        if (compare && drive)
+            problems.Add($"{AimCompareVariable} and {AimDriveVariable} exclude each other");
+        if (observe && enabled)
+            problems.Add($"{AimObserveVariable} is for pure-Valve runs; it excludes {EnabledVariable}=1");
         BridgeGoalMode mode = BridgeGoalMode.Fixed;
         switch (read(GoalModeVariable))
         {
@@ -73,7 +95,10 @@ internal sealed record NativeBridgeSettings
             MoveToTestGoal = move,
             GoalMode = mode,
             TestGoal = goal,
-            NativeAim = read(AimVariable) == "1",
+            NativeAim = nativeAim,
+            AimReconstructCompare = compare,
+            AimReconstructDrive = drive,
+            AimReconstructObserve = observe,
             FirstBotYieldsSeats = enabled || read(YieldVariable) == "1",
             Problems = problems,
         };

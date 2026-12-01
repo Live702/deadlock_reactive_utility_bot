@@ -41,6 +41,36 @@ public sealed class NativeBridgeSettingsTests
     }
 
     [Fact]
+    public void AimReconstructionFlagsAreOffByDefaultAndChecked()
+    {
+        NativeBridgeSettings none = Parse();
+        Assert.False(none.AimReconstructCompare || none.AimReconstructDrive || none.AimReconstructObserve);
+
+        var bridge = new[] { ("N1_NATIVE_BRIDGE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll"), ("N1_NATIVE_AIM", "1") };
+        NativeBridgeSettings compare = Parse([.. bridge, ("N1_AIM_RECONSTRUCT_COMPARE", "1")]);
+        Assert.True(compare.AimReconstructCompare);
+        Assert.Empty(compare.Problems);
+        Assert.True(Parse([.. bridge, ("N1_AIM_RECONSTRUCT_DRIVE", "1")]).AimReconstructDrive);
+        Assert.Contains(Parse([.. bridge, ("N1_AIM_RECONSTRUCT_COMPARE", "1"), ("N1_AIM_RECONSTRUCT_DRIVE", "1")]).Problems,
+            p => p.Contains("exclude each other"));
+        Assert.Contains(Parse(("N1_NATIVE_BRIDGE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll"), ("N1_AIM_RECONSTRUCT_DRIVE", "1")).Problems,
+            p => p.Contains("N1_NATIVE_AIM"));
+    }
+
+    [Fact]
+    public void ObserveIsForPureValveRuns()
+    {
+        NativeBridgeSettings observe = Parse(("N1_AIM_RECONSTRUCT_OBSERVE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll"));
+        Assert.True(observe.AimReconstructObserve);
+        Assert.False(observe.Enabled);
+        Assert.False(observe.FirstBotYieldsSeats);  // Valve keeps driving every seat
+        Assert.Empty(observe.Problems);
+        Assert.Contains(Parse(("N1_AIM_RECONSTRUCT_OBSERVE", "1")).Problems, p => p.Contains("N1_NATIVE_BRIDGE_DLL"));
+        Assert.Contains(Parse(("N1_AIM_RECONSTRUCT_OBSERVE", "1"), ("N1_NATIVE_BRIDGE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll")).Problems,
+            p => p.Contains("pure-Valve"));
+    }
+
+    [Fact]
     public void EnabledBridgeRequiresADllPath()
     {
         NativeBridgeSettings settings = Parse(("N1_NATIVE_BRIDGE", "1"));

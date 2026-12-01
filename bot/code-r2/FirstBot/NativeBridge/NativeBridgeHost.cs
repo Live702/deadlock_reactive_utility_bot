@@ -33,7 +33,10 @@ internal static unsafe class NativeBridgeHost
         StructSize = (uint)sizeof(BotcoreHostTable),
         ConfigFlags = (settings.MoveToTestGoal ? BotcoreAbi.ConfigMoveToTestGoal : 0) |
                       (settings.NativeAim ? BotcoreAbi.ConfigNativeAim : 0) |
-                      (settings.GoalMode == BridgeGoalMode.Lane ? BotcoreAbi.ConfigGoalsFromHost : 0),
+                      (settings.GoalMode == BridgeGoalMode.Lane ? BotcoreAbi.ConfigGoalsFromHost : 0) |
+                      (settings.AimReconstructCompare ? BotcoreAbi.ConfigAimReconstructCompare : 0) |
+                      (settings.AimReconstructDrive ? BotcoreAbi.ConfigAimReconstructDrive : 0) |
+                      (settings.AimReconstructObserve ? BotcoreAbi.ConfigAimReconstructObserve : 0),
         TestGoal = new BotcoreVec3(settings.TestGoal ?? Vector3.Zero),
         Log = &Log,
         GetOwnedBots = &GetOwnedBots,

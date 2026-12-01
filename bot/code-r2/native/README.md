@@ -46,9 +46,17 @@ With `N1_NATIVE_AIM=1` the core aims each owned bot with Valve's own `AimUpdate`
 
 When the output is applied, the usercmd carries pitch and yaw from `AimUpdate`, roll 0. Each call can print one `N1_NATIVE_AIM` row (throttled; see Server log lines): running counts of attempts and completed calls, our target, the enemy read back, the suppression byte before clearing, the path-lookup result, whether the call ran or why it was skipped, the entity `AimUpdate` aimed at, the verdict (`accepted`, `rejected` when `+0x176c` is -1, `substituted` when Valve aimed at something else such as a soul orb, `no-target`), whether the output was applied or the hold reason, the output angles, and the geometry for an offline error metric (the bot's eye, the target's origin and eye, and the aimed entity's origin when it is not our target). Every 10 s of game time `N1_NATIVE_AIM_SUMMARY` totals attempts, completed calls, accepted-and-applied, rejected, substituted, no-target, other holds, path-lookup skips, other skips and faults, so a run shows whether the routine actually ran. These rows answer the spec's runtime unknowns A1 to A6.
 
+## Our reconstruction of AimUpdate
+
+`native/botcore/src/reconstructed_aim.{h,cpp}` is AimUpdate rewritten in C++ as a pure function over an explicit input record, with its five math helpers; `aim_native` reads the inputs from the game, `aim_capture` captures one call of Valve's routine and compares ours with it bit for bit. The reconstruction, its scope and the proof standard are in `2026.11.30-12.20_effort_bot-system-docs/native-bridge/aim-reconstruction-6883.md`. Three flags, all default off:
+
+1. `N1_AIM_RECONSTRUCT_COMPARE=1` (needs `N1_NATIVE_AIM=1`): Valve's AimUpdate still drives the bridge's bots. Each call is captured (brain state before, every RandomFloat draw through the import slot, MXCSR, Valve's result, the world read right after) and ours runs on the captured copy.
+2. `N1_AIM_RECONSTRUCT_DRIVE=1` (needs `N1_NATIVE_AIM=1`, excludes compare): ours runs in Valve's place on the bridge's own target and its angles drive the bot; Valve's AimUpdate is not called. Calls that reach the ability-aim hold or the per-shot error hold the view (outside the reconstructed slice). Use only after the comparison has shown equality.
+3. `N1_AIM_RECONSTRUCT_OBSERVE=1` with `N1_NATIVE_BRIDGE` unset and `N1_NATIVE_BRIDGE_DLL` set: a pure-Valve run. The DLL loads to observe only, owns no seat, and patches AimUpdate's first 14 bytes to a wrapper that captures each of Valve's own calls around the unchanged routine; comparison and receipts run on the next game frame. The patch and the RandomFloat import-slot swap are undone at shutdown.
+
 ## ABI
 
-The contract is `native/botcore/include/botcore_abi.h`, version 3, mirrored in `FirstBot/NativeBridge/BotcoreAbi.cs`. Struct sizes are pinned on both sides (`static_assert` in `exports.cpp`, `BotcoreAbi.ValidateLayout`). Any layout or meaning change needs a new `BOTCORE_ABI_VERSION`.
+The contract is `native/botcore/include/botcore_abi.h`, version 4, mirrored in `FirstBot/NativeBridge/BotcoreAbi.cs`. Struct sizes are pinned on both sides (`static_assert` in `exports.cpp`, `BotcoreAbi.ValidateLayout`). Any layout or meaning change needs a new `BOTCORE_ABI_VERSION`.
 
 | Export | Purpose |
 |---|---|
@@ -72,7 +80,7 @@ native/botcore/build.sh          # from WSL; runs build.cmd through cmd.exe, whi
 native\botcore\build.cmd         :: from a Windows prompt
 ```
 
-Both compile `build\botcore.dll` (`/std:c++20 /W4 /WX /MT`) and three test programs, then run them: `signature_scan_test.exe`, `valve_aim_test.exe` (the call sequence on a fake brain block, a real access violation, resolution on synthetic images) and `bot_core_test.exe` (the core against a scripted execution: aim output ownership, fault latch, counters, per-bot goals). The tree must sit on a Windows drive so `cl.exe` can reach it. `valve_aim_test.exe` also takes `server.dll` file paths as arguments and resolves `AimUpdate` in each (files are only read):
+Both compile `build\botcore.dll` (`/std:c++20 /W4 /WX /MT`) and four test programs, then run them: `signature_scan_test.exe`, `valve_aim_test.exe` (the call sequence on a fake brain block, a real access violation, resolution on synthetic images), `bot_core_test.exe` (the core against a scripted execution: aim output ownership, fault latch, counters, per-bot goals) and `reconstructed_aim_test.exe` (the reconstruction on hand-built cases, the reader's layout, drive mode, comparison, serialization, receipts, the draw recorder). `reconstructed_aim_test.exe --valve-dll <server.dll> [calls] [helperCases]` also runs the offline benchmark against Valve's original instructions, and `--replay <capture>` replays a mismatch row. The tree must sit on a Windows drive so `cl.exe` can reach it. `valve_aim_test.exe` also takes `server.dll` file paths as arguments and resolves `AimUpdate` in each (files are only read):
 
 ```bash
 native/botcore/build/valve_aim_test.exe "$(wslpath -w <copy of 6883 server.dll>)" "$(wslpath -w <copy of 6882 server.dll>)"
@@ -99,6 +107,9 @@ dotnet.exe tests/NativeBridgeHarness/bin/Release/net10.0/NativeBridgeHarness.dll
 | `N1_NATIVE_BRIDGE_GOAL=x,y,z` | The single goal for `fixed` mode, world units |
 | `N1_NATIVE_AIM=1` | Aims owned bots with Valve's `AimUpdate`. Default off. |
 | `N1_FIRSTBOT_YIELD=1` | FirstBot yields its seats without the bridge (bots stand idle) |
+| `N1_AIM_RECONSTRUCT_COMPARE=1` | Compare our AimUpdate with Valve's on every call; Valve's drives. Needs `N1_NATIVE_AIM=1` |
+| `N1_AIM_RECONSTRUCT_DRIVE=1` | Our AimUpdate drives; Valve's is not called. Needs `N1_NATIVE_AIM=1` |
+| `N1_AIM_RECONSTRUCT_OBSERVE=1` | Pure-Valve run: compare each of Valve's own AimUpdate calls. Excludes `N1_NATIVE_BRIDGE=1`; needs `N1_NATIVE_BRIDGE_DLL` |
 
 Server log lines:
 
@@ -115,6 +126,10 @@ Server log lines:
 | `N1_NATIVE_AIM_FAULT {...}` | The first fault inside `AimUpdate`; aim is off for the session after it |
 | `N1_NATIVE_AIM_ABORT {...}` | `AimUpdate` was not bound: signature not found exactly once, or a field anchor moved |
 | `N1_FIRSTBOT_YIELD {...}` | FirstBot's confirmation that it yields its seats |
+| `N1_AIM_RECONSTRUCT {...}` | Compare and observe: one row per mismatch (at most 64 per 10 s, with the replayable `capture`), matches at most every 0.25 s per bot; the ten compared floats for Valve and ours, their differences, the aimed handles, Valve's draws, `step`, `exact` |
+| `N1_AIM_RECONSTRUCT_SUMMARY {...}` | Every 10 s of game time: calls, exact, mismatches, failures, counts by step, max and p50/p90/p99 differences, draw and handle mismatches, non-default MXCSR, and running totals |
+| `N1_AIM_RECONSTRUCT_FAILURE {...}`, `N1_AIM_RECONSTRUCT_ABORT {...}` | A call that could not be captured; the observe binding refused |
+| `N1_AIM_RECONSTRUCT_OBSERVE {"event":...}` | Observe-mode load receipt and refusals |
 
 ## Not done yet
 
