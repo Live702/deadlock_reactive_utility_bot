@@ -519,6 +519,17 @@ void TestCompareOne() {
     s.ok = false;
     CHECK(mv::CompareOne(s, host, valve, math).reason == "read-error");
 
+    // Run 187: exact axes, no keys in the usercmd protobuf. Not a mismatch; keys are
+    // measured against the brain's button state 1 (+0x1838) and reported separately.
+    s = SnapshotFor(in);
+    s.buttonState1 = expected.buttons & mv::kMovementKeys;
+    valve = {expected.forward, expected.left, 0, 0, false};
+    row = mv::CompareOne(s, host, valve, math);
+    CHECK(row.verdict == mv::CompareVerdict::Exact && row.keysMatchBrain && !row.keysMatchUsercmd);
+    s.buttonState1 = 0;
+    row = mv::CompareOne(s, host, valve, math);
+    CHECK(row.verdict == mv::CompareVerdict::Exact && !row.keysMatchBrain);
+
     // Zero axes are encoded as +0 by the command builder.
     s = SnapshotFor(in);
     s.motorDirection = {0.0f, 0.0f, 9.0f};
@@ -531,8 +542,9 @@ void TestCompareOne() {
     s.waypointType = 3;
     s.waypointPosition = {in.brainOrigin.x, in.brainOrigin.y + 50.0f, 40.0f};
     s.groundEntity = true;
+    s.buttonState3 = mv::kMantle;  // Mantle is judged against the brain's button state 3
     host.previousCommandNumber = 8;
-    valve = {0.0f, 0.0f, 0, mv::kMantle};
+    valve = {0.0f, 0.0f, 0, 0};
     row = mv::CompareOne(s, host, valve, math);
     CHECK(row.verdict == mv::CompareVerdict::Excluded && row.reason == "view-overwritten");
     CHECK(row.mantleCompared && row.mantleAgrees);
@@ -566,6 +578,21 @@ void TestMotorCheck() {
     s.motorStatus = 1;
     s.motorWaypointType = 1;
     CHECK(!mv::CheckMotorStep(s).compared);
+    // The step wrote the direction toward the old waypoint, then advanced (run 187).
+    s.motorStatus = 0;
+    s.motorWaypointType = 0;
+    const Vec3 old{0.0f, -30.0f, 40.0f};
+    {
+        mv::GroundStepInput g;
+        g.waypoint = old;
+        g.segmentStart = {FLT_MAX, FLT_MAX, FLT_MAX};
+        s.motorDirection = mv::GroundStep(g).direction;
+    }
+    check = mv::CheckMotorStep(s, &old);
+    CHECK(check.exact && check.kind == "ground-advanced");
+    CHECK(!mv::CheckMotorStep(s).exact);  // without the previous waypoint it is a miss
+    const Vec3 unrelated{500.0f, 0.0f, 0.0f};
+    CHECK(mv::CheckMotorStep(s, &unrelated).kind == "ground");
     s.hasMotorWaypoint = false;
     CHECK(mv::CheckMotorStep(s).kind == "no-waypoint");
 }

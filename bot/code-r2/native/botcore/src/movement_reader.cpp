@@ -195,6 +195,8 @@ void ReadInto(const MovementBinding& binding, const std::byte* brain, MovementSn
     s.view = VecAt(brain, Off::kView);
     s.aimSuppressed = At<std::uint8_t>(brain, Off::kAimSuppressed);
     s.commandNumber = At<std::int32_t>(brain, Off::kCommandNumber);
+    s.buttonState1 = At<std::uint64_t>(brain, Off::kButtonState + 0x8);
+    s.buttonState3 = At<std::uint64_t>(brain, Off::kButtonState + 0x18);
 
     // Navigator path waypoint (0x5f8e80, nav interface slot +0x20 = 0x686f80, CAI_Path +0x10).
     const auto* navigator = At<const std::byte*>(brain, Off::kNavigator);

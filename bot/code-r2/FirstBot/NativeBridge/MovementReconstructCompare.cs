@@ -23,7 +23,8 @@ public sealed unsafe class MovementReconstructCompare : DeadworksPluginBase
     public const string EnabledVariable = "N1_MOVE_RECONSTRUCT_COMPARE";
     public const string RowsVariable = "N1_MOVE_RECONSTRUCT_COMPARE_ROWS";
     private const string ReceiptTag = "N1_MOVE_RECON_BIND";
-    private const uint AbiVersion = 1;
+    private const uint AbiVersion = 2;
+    private const uint ButtonsPresent = 0x1;
     private const uint AllRows = 0x1;
     private const float DefaultStepHeight = 24.0f;  // 0xb911a0 without hero VData: see the scope doc, section 6
 
@@ -37,7 +38,7 @@ public sealed unsafe class MovementReconstructCompare : DeadworksPluginBase
         public float StepHeight;
         public float ForwardMove;
         public float LeftMove;
-        public uint Reserved;
+        public uint Flags;
         public ulong ButtonState1;
         public ulong ButtonState3;
         public ulong Brain;
@@ -134,6 +135,7 @@ public sealed unsafe class MovementReconstructCompare : DeadworksPluginBase
                     LeftMove = input?.Leftmove ?? 0f,
                     ButtonState1 = input?.ButtonsPb?.Buttonstate1 ?? 0,
                     ButtonState3 = input?.ButtonsPb?.Buttonstate3 ?? 0,
+                    Flags = input?.ButtonsPb is not null ? ButtonsPresent : 0,
                     Brain = (ulong)brain.Handle,
                     Pawn = (ulong)pawn.Handle,
                 };

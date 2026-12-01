@@ -1,5 +1,5 @@
 /*
- * botcore movement comparison C ABI, version 1. Separate from the bridge ABI
+ * botcore movement comparison C ABI, version 2 (2: reserved became flags). Separate from the bridge ABI
  * (botcore_abi.h): it is used only by the comparison plugin on pure-Valve benchmark bots
  * (N1_MOVE_RECONSTRUCT_COMPARE=1), never by the driving bridge, and it never writes game
  * state. Managed mirror: FirstBot/NativeBridge/MovementReconstructCompare.cs.
@@ -13,10 +13,13 @@
 extern "C" {
 #endif
 
-#define BOTCORE_MOVE_COMPARE_ABI_VERSION 1u
+#define BOTCORE_MOVE_COMPARE_ABI_VERSION 2u
 
 /* Start flags. */
 #define BOTCORE_MOVE_COMPARE_ALL_ROWS 0x1u /* one row per usercmd instead of mismatches + 4 Hz samples */
+
+/* Observation flags. */
+#define BOTCORE_MOVE_OBSERVATION_BUTTONS_PRESENT 0x1u /* the usercmd carried a ButtonsPb */
 
 /* botcore_move_compare_start results. */
 #define BOTCORE_MOVE_COMPARE_OK 0
@@ -35,7 +38,7 @@ typedef struct BotcoreMoveObservation {
     float stepHeight;      /* the hero's step height (0xb911a0); 24 when unknown */
     float forwardMove;     /* CBaseUserCmdPB.forwardmove */
     float leftMove;        /* CBaseUserCmdPB.leftmove */
-    uint32_t reserved;
+    uint32_t flags;        /* BOTCORE_MOVE_OBSERVATION_* */
     uint64_t buttonState1; /* CInButtonStatePB.buttonstate1 */
     uint64_t buttonState3; /* CInButtonStatePB.buttonstate3 */
     uint64_t brain;        /* CCitadelPlayerBotNPCBrain* */

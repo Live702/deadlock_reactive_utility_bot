@@ -122,7 +122,8 @@ BOTCORE_API void botcore_move_compare_observe(const BotcoreMoveObservation* o) {
                 snapshot.error = "pawn mismatch";
             }
         }
-        const mv::ValveCommand valve{o->forwardMove, o->leftMove, o->buttonState1, o->buttonState3};
+        const mv::ValveCommand valve{o->forwardMove, o->leftMove, o->buttonState1, o->buttonState3,
+                                     (o->flags & BOTCORE_MOVE_OBSERVATION_BUTTONS_PRESENT) != 0};
         g_session->compare->Observe(o->slot, o->tick, o->time, snapshot, o->stepHeight, valve);
     } catch (const std::exception& error) {
         Emit(g_session->log, "N1_MOVE_RECON_BIND", std::format("{{\"event\":\"fault\",\"what\":\"{}\"}}", error.what()));

@@ -58,6 +58,7 @@ struct BrainMovementOffsets {
     static constexpr std::size_t kView = 0x17a8;          // pitch, yaw, roll
     static constexpr std::size_t kAimSuppressed = 0x17b8;
     static constexpr std::size_t kCommandNumber = 0x17c8; // written by the command builder 0x8092c0
+    static constexpr std::size_t kButtonState = 0x1830;   // CInButtonState: +0x8, +0x10, +0x18 states 1-3
     static constexpr std::size_t kPawn = 0x1868;
     static constexpr std::size_t kPawnLifeState = 0x2d8;  // pawn slot +0x530 tests == 0
     static constexpr std::size_t kPawnMoveType = 0x2f5;   // 5: velocity from physics (unsupported here)
@@ -97,6 +98,11 @@ struct MovementSnapshot {
     bool groundEntity = false;
     std::uint64_t buttons = 0;
     std::uint64_t buttons2 = 0;
+    // The command's button state the builder 0x8092c0 writes through 0x18111f760: +0x1730
+    // into state 1 (+0x1838), +0x1738 into state 3 (+0x1848). Bits absent from those words
+    // are left as they were, so stale bits are possible (CANDIDATE source for Valve's keys).
+    std::uint64_t buttonState1 = 0;
+    std::uint64_t buttonState3 = 0;
     // The motor step's view (CAI_MotorPath slot +0x8, 0x6503a0): the navigator's override
     // waypoint [nav+0x990] when set, else path+0x68, else path+0x10.
     std::int32_t motorStatus = 0;       // motor entry +0x10: 0 ground, 1 jump, 2 climb
