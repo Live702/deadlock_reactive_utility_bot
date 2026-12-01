@@ -91,6 +91,9 @@ private:
     std::byte* brain_;
 };
 
+// AimUpdate's body, 0x1808705d0-0x180870ed7 (spec §1 summary item 1).
+inline constexpr std::size_t kAimUpdateBodySize = 0x907;
+
 // Locates AimUpdate by signature in a mapped image and checks that the fields it uses are
 // where the spec says (spec §3, "Field offsets to verify").
 struct AimUpdateResolution {
@@ -105,10 +108,30 @@ AimUpdateResolution ResolveAimUpdateInImage(const std::byte* imageBase) noexcept
 AimUpdateResolution ResolveAimUpdateInServer() noexcept;  // server.dll in this process
 #endif
 
+// Calls AimUpdate, catching an access violation (development safeguard). False on a fault.
+bool CallAimUpdateGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault& fault) noexcept;
+
+// What runs at step 6 of the call sequence when not plain Valve: the side-by-side
+// comparison or our reconstruction (aim_reconstruct_stage.h).
+struct AimStageOutcome {
+    bool faulted = false;            // `fault` is filled; the binding latches off
+    AimSkip skip = AimSkip::None;    // non-None: no output this call
+    bool reconstructed = false;
+    std::optional<bool> reconstructionExact;
+};
+
+class IAimCallStage {
+public:
+    virtual ~IAimCallStage() = default;
+    virtual AimStageOutcome Run(AimUpdateFunction aimUpdate, std::byte* brain, const AimRequest& request,
+                                AimFault& fault) = 0;
+};
+
 // The spec §4 call sequence for one bot and one tick.
 class ValveAim {
 public:
-    explicit ValveAim(AimUpdateFunction aimUpdate) noexcept : aimUpdate_(aimUpdate) {}
+    explicit ValveAim(AimUpdateFunction aimUpdate, IAimCallStage* stage = nullptr) noexcept
+        : aimUpdate_(aimUpdate), stage_(stage) {}
 
     // `brain` and `pawn` are the native objects of the bot (re-resolved every tick, C6).
     // `setEnemy` installs the request's target through the host (step 2). Must run on the
@@ -118,6 +141,7 @@ public:
 
 private:
     AimUpdateFunction aimUpdate_;
+    IAimCallStage* stage_;
 };
 
 }  // namespace botcore

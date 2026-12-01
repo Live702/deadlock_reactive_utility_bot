@@ -36,12 +36,15 @@ constexpr std::array kFieldAnchors{
     FieldAnchor{0x8b3, "F3 0F 11 87 A8 17 00 00", "+0x17a8 pitch output"},        // 0x870e83 movss [rdi+0x17a8],xmm0
 };
 
-constexpr std::size_t kAimUpdateSize = 0x870ed7 - 0x8705d0;  // spec §1 summary item 1
+constexpr std::size_t kAimUpdateSize = kAimUpdateBodySize;
 constexpr float kPitchLimit = 89.0f;                         // spec step 7
 
 bool AllFinite(const Vec3& v) noexcept { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 
+}  // namespace
+
 #ifdef _WIN32
+namespace {
 // Handles access violations only, recording what the exception record says.
 int CaptureAccessViolation(const EXCEPTION_POINTERS* info, AimFault& fault) noexcept {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
@@ -53,11 +56,12 @@ int CaptureAccessViolation(const EXCEPTION_POINTERS* info, AimFault& fault) noex
     fault.dataAddress = record->NumberParameters >= 2 ? record->ExceptionInformation[1] : 0;
     return EXCEPTION_EXECUTE_HANDLER;
 }
+}  // namespace
 
 // AimUpdate is Valve's code running on state we prepared. If it raises an access
 // violation, return the evidence instead of taking the server down; the caller then
 // latches the binding off for the session. Development-only safeguard.
-bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault& fault) noexcept {
+bool CallAimUpdateGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault& fault) noexcept {
     __try {
         aimUpdate(brain, frameTime);
         return true;
@@ -66,13 +70,11 @@ bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimF
     }
 }
 #else
-bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault&) noexcept {
+bool CallAimUpdateGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault&) noexcept {
     aimUpdate(brain, frameTime);
     return true;
 }
 #endif
-
-}  // namespace
 
 template <class T>
 T BrainAimFields::Read(std::size_t offset) const noexcept {
@@ -253,10 +255,23 @@ AimReadback ValveAim::Run(std::byte* brain, const void* pawn, const AimRequest& 
         return result;
     }
 
-    // Step 6.
+    // Step 6: Valve's routine, or the comparison stage around it, or ours in its place.
     AimFault fault;
     fault.aimUpdateEntry = reinterpret_cast<std::uintptr_t>(aimUpdate_);
-    if (!CallGuarded(aimUpdate_, brain, request.frameTime, fault)) {
+    if (stage_ != nullptr) {
+        const AimStageOutcome stage = stage_->Run(aimUpdate_, brain, request, fault);
+        if (stage.faulted) {
+            result.skip = AimSkip::Fault;
+            result.fault = fault;
+            return result;
+        }
+        if (stage.skip != AimSkip::None) {
+            result.skip = stage.skip;
+            return result;
+        }
+        result.reconstructed = stage.reconstructed;
+        result.reconstructionExact = stage.reconstructionExact;
+    } else if (!CallAimUpdateGuarded(aimUpdate_, brain, request.frameTime, fault)) {
         result.skip = AimSkip::Fault;
         result.fault = fault;
         return result;

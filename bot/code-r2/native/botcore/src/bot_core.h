@@ -74,6 +74,12 @@ private:
         std::uint64_t pathLookupWouldFail = 0;
         std::uint64_t otherSkips = 0;
         std::uint64_t faults = 0;
+        // Aim reconstruction (aim_reconstruct_stage.h)
+        std::uint64_t reconstructed = 0;          // drive: our angles produced
+        std::uint64_t outsideSlice = 0;           // drive: held, step not reconstructed
+        std::uint64_t notReconstructed = 0;       // drive: held, inputs or target unusable
+        std::uint64_t reconstructionExact = 0;    // compare: ours equalled Valve's
+        std::uint64_t reconstructionMismatch = 0; // compare: ours differed
     };
 
     // One receipt stream of one bot: a row is due when its key changes or the interval has passed.

@@ -99,6 +99,10 @@ struct AimRequest {
     float frameTime = 0.0f;
     bool seed = false;                    // first call of this life: start from the pawn's view
     Vec3 seedAngles;
+    // Identify the call in the reconstruction receipts (aim_reconstruct_stage.h).
+    std::int32_t slot = -1;
+    std::int32_t tick = 0;
+    float curTime = 0.0f;
 };
 
 enum class AimSkip {
@@ -111,6 +115,8 @@ enum class AimSkip {
     NullBot,              // brain +0x1870
     NoTargetPathMissing,  // the no-target branch would dereference a missing path node
     Fault,                // AimUpdate raised an access violation; the binding is now disabled
+    OutsideSlice,         // drive mode reached a step we have not reconstructed; view held
+    NotReconstructed,     // drive mode could not run our routine (inputs, target, or a Valve fault path)
 };
 
 // Evidence of an access violation inside AimUpdate.
@@ -141,6 +147,8 @@ struct AimReadback {
     AimVerdict verdict = AimVerdict::NotCalled;
     std::optional<Vec3> angles;                  // finite output, pitch clamped to +-89
     std::optional<AimFault> fault;               // set with AimSkip::Fault
+    bool reconstructed = false;                  // the angles are our reconstruction's (drive mode)
+    std::optional<bool> reconstructionExact;     // compare mode: ours equalled Valve's on this call
 };
 
 enum class LogLevel : std::int32_t { Info = 0, Warning = 1, Error = 2 };

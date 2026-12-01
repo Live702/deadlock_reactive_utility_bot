@@ -4,6 +4,7 @@
 // function table the host handed to botcore_init. Only this class and exports.cpp see
 // the C ABI types.
 
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -34,7 +35,9 @@ public:
     AimReadback UpdateAim(std::int32_t slot, const AimRequest& request) override;
 
     // Binds UpdateAim to a resolved AimUpdate. Without it UpdateAim reports Disabled.
-    void EnableValveAim(AimUpdateFunction aimUpdate);
+    // `stage` (optional) runs step 6 instead of the plain call: the reconstruction's
+    // comparison or drive mode (aim_reconstruct_stage.h).
+    void EnableValveAim(AimUpdateFunction aimUpdate, std::unique_ptr<IAimCallStage> stage = nullptr);
 
 private:
     BotcoreHostTable table_;
@@ -42,6 +45,7 @@ private:
     std::vector<BotState> bots_;
     std::vector<BotcoreHero> rawHeroes_;
     std::vector<HeroInfo> heroes_;
+    std::unique_ptr<IAimCallStage> aimStage_;
     std::optional<ValveAim> valveAim_;
     std::vector<BotcoreVec3> waypoints_;
 };

@@ -115,6 +115,8 @@ std::string_view ToString(AimSkip skip) noexcept {
         case AimSkip::NullBot: return "null-bot";
         case AimSkip::NoTargetPathMissing: return "path-lookup-would-fail";
         case AimSkip::Fault: return "fault";
+        case AimSkip::OutsideSlice: return "outside-reconstructed-slice";
+        case AimSkip::NotReconstructed: return "not-reconstructed";
     }
     return "unknown";
 }
@@ -345,6 +347,9 @@ void BotCore::UpdateAim(const BotState& bot, BotRecord& record, const FrameInfo&
     request.frameTime = frame.frameTime;
     request.seed = !record.aimSeeded;
     request.seedAngles = bot.eyeAngles;
+    request.slot = bot.slot;
+    request.tick = frame.tick;
+    request.curTime = frame.curTime;
 
     ++aimStats_.attempts;
     const AimReadback aim = execution_.UpdateAim(bot.slot, request);
@@ -365,6 +370,12 @@ void BotCore::UpdateAim(const BotState& bot, BotRecord& record, const FrameInfo&
 }
 
 void BotCore::CountAim(const AimReadback& aim, const AimDecision& decision) {
+    if (aim.reconstructed) {
+        ++aimStats_.reconstructed;
+    }
+    if (aim.reconstructionExact) {
+        ++(*aim.reconstructionExact ? aimStats_.reconstructionExact : aimStats_.reconstructionMismatch);
+    }
     if (aim.called) {
         ++aimStats_.called;
         if (decision.apply) {
@@ -382,6 +393,10 @@ void BotCore::CountAim(const AimReadback& aim, const AimDecision& decision) {
         ++aimStats_.pathLookupWouldFail;
     } else if (aim.skip == AimSkip::Fault) {
         ++aimStats_.faults;
+    } else if (aim.skip == AimSkip::OutsideSlice) {
+        ++aimStats_.outsideSlice;
+    } else if (aim.skip == AimSkip::NotReconstructed) {
+        ++aimStats_.notReconstructed;
     } else {
         ++aimStats_.otherSkips;
     }
@@ -492,7 +507,8 @@ void BotCore::EmitAimReceipt(const BotState& bot, BotRecord& record, const Frame
                     "\"seeded\":{},\"enemySet\":{},\"enemyReadback\":{},\"suppressedBefore\":{},"
                     "\"noTargetPath\":{},\"called\":{},\"skip\":\"{}\",\"aimedTarget\":{},\"verdict\":\"{}\","
                     "\"applied\":{},\"holdReason\":{},\"angles\":{},\"eye\":{},\"targetOrigin\":{},"
-                    "\"targetEye\":{},\"aimedOrigin\":{},\"suppressed\":{}}}",
+                    "\"targetEye\":{},\"aimedOrigin\":{},\"engine\":\"{}\",\"reconstructionExact\":{},"
+                    "\"suppressed\":{}}}",
                     bot.slot, frame.tick, aimStats_.attempts, aimStats_.called, JsonHandle(request.target),
                     request.fire, aim.seeded, aim.enemySet, JsonHandle(aim.enemyReadback),
                     JsonBool(aim.suppressedBefore), JsonBool(aim.noTargetPathAvailable), aim.called,
@@ -500,7 +516,8 @@ void BotCore::EmitAimReceipt(const BotState& bot, BotRecord& record, const Frame
                     ToString(aim.verdict), decision.apply,
                     decision.apply ? std::string("null") : std::format("\"{}\"", decision.holdReason),
                     JsonVec(aim.angles), JsonVec(bot.eyePosition), JsonVec(targetOrigin), JsonVec(targetEye),
-                    JsonVec(aimedOrigin), suppressed));
+                    JsonVec(aimedOrigin), aim.reconstructed ? "reconstructed" : "valve",
+                    JsonBool(aim.reconstructionExact), suppressed));
 }
 
 void BotCore::EmitAimSummary(const FrameInfo& frame) {
@@ -509,9 +526,12 @@ void BotCore::EmitAimSummary(const FrameInfo& frame) {
         "N1_NATIVE_AIM_SUMMARY",
         std::format("{{\"tick\":{},\"active\":{},\"attempts\":{},\"called\":{},\"acceptedApplied\":{},"
                     "\"rejected\":{},\"substituted\":{},\"noTarget\":{},\"heldOther\":{},"
-                    "\"pathLookupWouldFail\":{},\"otherSkips\":{},\"faults\":{}}}",
+                    "\"pathLookupWouldFail\":{},\"otherSkips\":{},\"faults\":{},\"reconstructed\":{},"
+                    "\"outsideSlice\":{},\"notReconstructed\":{},\"reconstructionExact\":{},"
+                    "\"reconstructionMismatch\":{}}}",
                     frame.tick, options_.nativeAim, s.attempts, s.called, s.applied, s.rejected, s.substituted,
-                    s.noTarget, s.heldOther, s.pathLookupWouldFail, s.otherSkips, s.faults));
+                    s.noTarget, s.heldOther, s.pathLookupWouldFail, s.otherSkips, s.faults, s.reconstructed,
+                    s.outsideSlice, s.notReconstructed, s.reconstructionExact, s.reconstructionMismatch));
 }
 
 void BotCore::LogHeartbeat(const FrameInfo& frame) {

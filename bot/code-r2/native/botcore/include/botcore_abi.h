@@ -1,5 +1,5 @@
 /*
- * botcore C ABI, version 3.
+ * botcore C ABI, version 4.
  *
  * This is the only contract between the bot core DLL and the process that loads it.
  * During development the loader is a Deadworks plugin that implements the host table
@@ -27,7 +27,7 @@ extern "C" {
 #define BOTCORE_API
 #endif
 
-#define BOTCORE_ABI_VERSION 3u
+#define BOTCORE_ABI_VERSION 4u
 
 /* Status codes returned by botcore_init. */
 #define BOTCORE_OK 0
@@ -61,6 +61,11 @@ extern "C" {
 #define BOTCORE_CONFIG_MOVE_TO_TEST_GOAL 0x1u
 #define BOTCORE_CONFIG_NATIVE_AIM 0x2u /* bind Valve's AimUpdate; see native/botcore/src/valve_aim.h */
 #define BOTCORE_CONFIG_GOALS_FROM_HOST 0x4u /* move each bot to its own BotcoreBotState.goal, not testGoal */
+/* Aim reconstruction (native/botcore/src/reconstructed_aim.h). COMPARE and DRIVE need
+ * NATIVE_AIM and exclude each other; OBSERVE is for pure-Valve runs with no owned bots. */
+#define BOTCORE_CONFIG_AIM_RECONSTRUCT_COMPARE 0x8u  /* bridge bots: Valve drives, ours is compared */
+#define BOTCORE_CONFIG_AIM_RECONSTRUCT_DRIVE 0x10u   /* bridge bots: ours drives, Valve's is not called */
+#define BOTCORE_CONFIG_AIM_RECONSTRUCT_OBSERVE 0x20u /* Valve's own bots: compare each AimUpdate call */
 
 /* apply_movement result when called outside the usercmd dispatch for that slot. */
 #define BOTCORE_APPLY_NOT_IN_USERCMD (-1)

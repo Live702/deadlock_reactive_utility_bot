@@ -134,7 +134,10 @@ bool HostTableExecution::ApplyMovement(std::int32_t slot, const Vec3* lookAt, Us
     return true;
 }
 
-void HostTableExecution::EnableValveAim(AimUpdateFunction aimUpdate) { valveAim_.emplace(aimUpdate); }
+void HostTableExecution::EnableValveAim(AimUpdateFunction aimUpdate, std::unique_ptr<IAimCallStage> stage) {
+    aimStage_ = std::move(stage);
+    valveAim_.emplace(aimUpdate, aimStage_.get());
+}
 
 AimReadback HostTableExecution::UpdateAim(std::int32_t slot, const AimRequest& request) {
     if (!valveAim_) {
