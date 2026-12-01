@@ -48,9 +48,9 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         {
             try
             {
-                using Stream geometry = Assembly.GetExecutingAssembly().GetManifestResourceStream(LaneGoals.ResourceName)
-                    ?? throw new InvalidDataException($"resource {LaneGoals.ResourceName} is missing");
-                _laneGoals = LaneGoals.FromGeometry(geometry);
+                using Stream geometry = Resource(LaneGoals.GeometryResource);
+                using Stream guardians = Resource(LaneGoals.GuardianResource);
+                _laneGoals = LaneGoals.FromResources(geometry, guardians);
             }
             catch (Exception error)
             {
@@ -241,6 +241,9 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         NativeBridgeHost.Reset();
         NativeBridgeHost.LaneGoals = null;
     }
+
+    private static Stream Resource(string name) => Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
+        ?? throw new InvalidDataException($"resource {name} is missing");
 
     private static object? Point(Vector3? value) => value is { } p ? new[] { p.X, p.Y, p.Z } : null;
 

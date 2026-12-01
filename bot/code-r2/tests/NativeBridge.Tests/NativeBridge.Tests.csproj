@@ -17,6 +17,8 @@
     <Compile Include="../../FirstBot/NativeBridge/NativeBridgeSettings.cs" Link="Production/NativeBridgeSettings.cs" />
     <Compile Include="../../FirstBot/NativeBridge/LaneGoals.cs" Link="Production/LaneGoals.cs" />
     <EmbeddedResource Include="../../config/lane-selected.json" LogicalName="Fixture.LaneGeometry" />
+    <EmbeddedResource Include="../../config/classifier-ground-reference-v3.json" LogicalName="Fixture.GuardianReference" />
+    <EmbeddedResource Include="../../config/approved-ground-fixture.json" LogicalName="Fixture.ApprovedGround" />
     <!-- Host source, pinned by FirstBotYieldTests. -->
     <EmbeddedResource Include="../../FirstBot/FirstBot.cs" LogicalName="Fixture.FirstBotSource" />
   </ItemGroup>

@@ -4,19 +4,21 @@ using System.Text.Json;
 namespace MetaBot.NativeBridge;
 
 // Per-lane movement goals for N1_NATIVE_BRIDGE_GOAL_MODE=lane: for each lane, the vertex of
-// its ground centerline (config/lane-selected.json) nearest the map centre. The map centre
-// is the horizontal mean of every centerline vertex of every lane. Vertices are recorded
-// ground positions, so a goal is always a point the lane actually passes. This only picks
-// the goal; Valve's navigator plans and follows the path.
+// its ground centerline (config/lane-selected.json) nearest the horizontal midpoint between
+// that lane's two guardians (config/classifier-ground-reference-v3.json). The fixture seats
+// both teams near their own guardian, so this goal sits between the two seats of a lane.
+// Vertices are recorded ground positions, so a goal is always a point the lane actually
+// passes. This only picks the goal; Valve's navigator plans and follows the path.
 internal sealed record LaneGoals(string Map, IReadOnlyDictionary<int, Vector3> Goals)
 {
-    public const string ResourceName = "MetaBot.SelectedLaneGeometry";
+    public const string GeometryResource = "MetaBot.SelectedLaneGeometry";
+    public const string GuardianResource = "MetaBot.ClassifierGroundReference";
 
-    // Parses selected-lane-geometry-v1. Throws on any other protocol or a lane without points.
-    public static LaneGoals FromGeometry(Stream json)
+    // Parses selected-lane-geometry-v1 centerlines and the per-lane guardian positions.
+    public static LaneGoals FromResources(Stream geometry, Stream guardianReference)
     {
-        using JsonDocument document = JsonDocument.Parse(json);
-        JsonElement root = document.RootElement;
+        using JsonDocument geometryDocument = JsonDocument.Parse(geometry);
+        JsonElement root = geometryDocument.RootElement;
         string protocol = root.GetProperty("protocol").GetString() ?? "";
         if (protocol != "selected-lane-geometry-v1")
             throw new InvalidDataException($"unexpected lane geometry protocol '{protocol}'");
@@ -27,30 +29,41 @@ internal sealed record LaneGoals(string Map, IReadOnlyDictionary<int, Vector3> G
         {
             if (lane.GetProperty("kind").GetString() != "ground-lane-centerline")
                 continue;
-            Vector3[] points = lane.GetProperty("points").EnumerateArray()
-                .Select(p => new Vector3(p.GetProperty("x").GetSingle(), p.GetProperty("y").GetSingle(), p.GetProperty("z").GetSingle()))
-                .ToArray();
-            centerlines.Add(lane.GetProperty("lane").GetInt32(), points);
+            centerlines.Add(lane.GetProperty("lane").GetInt32(), lane.GetProperty("points").EnumerateArray().Select(Point).ToArray());
         }
-        return new LaneGoals(map, Select(centerlines));
-    }
 
-    public static IReadOnlyDictionary<int, Vector3> Select(IReadOnlyDictionary<int, IReadOnlyList<Vector3>> centerlines)
-    {
-        if (centerlines.Count == 0 || centerlines.Values.Any(points => points.Count == 0))
-            throw new InvalidDataException("every lane needs at least one centerline point");
-
-        Vector2 centre = Vector2.Zero;
-        int count = 0;
-        foreach (Vector3 point in centerlines.Values.SelectMany(points => points))
+        using JsonDocument guardianDocument = JsonDocument.Parse(guardianReference);
+        var guardians = new Dictionary<int, (Vector3 Team2, Vector3 Team3)>();
+        foreach (JsonElement lane in guardianDocument.RootElement.GetProperty("lanes").EnumerateArray())
         {
-            centre += new Vector2(point.X, point.Y);
-            count++;
+            var byTeam = lane.GetProperty("guardians").EnumerateArray()
+                .ToDictionary(g => g.GetProperty("team").GetInt32(), g => Point(g.GetProperty("position")));
+            if (byTeam.Count != 2 || !byTeam.ContainsKey(2) || !byTeam.ContainsKey(3))
+                throw new InvalidDataException($"lane {lane.GetProperty("lane").GetInt32()} needs one guardian per team");
+            guardians.Add(lane.GetProperty("lane").GetInt32(), (byTeam[2], byTeam[3]));
         }
-        centre /= count;
-
-        return centerlines.ToDictionary(
-            lane => lane.Key,
-            lane => lane.Value.MinBy(point => Vector2.DistanceSquared(new Vector2(point.X, point.Y), centre)));
+        return new LaneGoals(map, Select(centerlines, guardians));
     }
+
+    public static IReadOnlyDictionary<int, Vector3> Select(
+        IReadOnlyDictionary<int, IReadOnlyList<Vector3>> centerlines,
+        IReadOnlyDictionary<int, (Vector3 Team2, Vector3 Team3)> guardians)
+    {
+        var goals = new Dictionary<int, Vector3>();
+        foreach (var (lane, points) in centerlines)
+        {
+            if (points.Count == 0)
+                throw new InvalidDataException($"lane {lane} has no centerline points");
+            if (!guardians.TryGetValue(lane, out var pair))
+                throw new InvalidDataException($"lane {lane} has no guardian pair");
+            Vector2 midpoint = (Horizontal(pair.Team2) + Horizontal(pair.Team3)) / 2;
+            goals.Add(lane, points.MinBy(point => Vector2.DistanceSquared(Horizontal(point), midpoint)));
+        }
+        return goals;
+    }
+
+    private static Vector2 Horizontal(Vector3 point) => new(point.X, point.Y);
+
+    private static Vector3 Point(JsonElement p) =>
+        new(p.GetProperty("x").GetSingle(), p.GetProperty("y").GetSingle(), p.GetProperty("z").GetSingle());
 }

@@ -95,7 +95,7 @@ dotnet.exe tests/NativeBridgeHarness/bin/Release/net10.0/NativeBridgeHarness.dll
 | `N1_NATIVE_BRIDGE=1` | Enables the loader and the FirstBot seat hand-over. Default off. |
 | `N1_NATIVE_BRIDGE_DLL` | Absolute Windows path of `botcore.dll`; keep it outside the server tree |
 | `N1_NATIVE_BRIDGE_MOVE=1` | Moves every owned bot to a goal |
-| `N1_NATIVE_BRIDGE_GOAL_MODE=lane` | Each bot's goal is the vertex of its own lane's centerline (`config/lane-selected.json`, embedded as `MetaBot.SelectedLaneGeometry`) nearest the map centre, using the bot's `BotLane`. Used only on the map the geometry names. Default `fixed`. |
+| `N1_NATIVE_BRIDGE_GOAL_MODE=lane` | Each bot's goal is the vertex of its own lane's centerline (`config/lane-selected.json`) nearest the midpoint between that lane's two guardians (`config/classifier-ground-reference-v3.json`), using the bot's `BotLane`. On dl_midtown the goals are about 1,800 to 2,500 u from every seat. Used only on the map the geometry names. Default `fixed`. |
 | `N1_NATIVE_BRIDGE_GOAL=x,y,z` | The single goal for `fixed` mode, world units |
 | `N1_NATIVE_AIM=1` | Aims owned bots with Valve's `AimUpdate`. Default off. |
 | `N1_FIRSTBOT_YIELD=1` | FirstBot yields its seats without the bridge (bots stand idle) |
