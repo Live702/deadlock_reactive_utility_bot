@@ -4,6 +4,8 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 
 #include "aim_policy.h"
@@ -38,8 +40,10 @@ struct BotCoreOptions {
 // SCHED_MOVE_WITHOUT_GOAL, whose direction is Valve's choice. The core therefore runs the
 // movement executor only while the brain holds the SCHED_FORCED_GO schedule our order
 // installed, holds still otherwise, and re-issues the order while the goal is not reached.
-// Every usercmd of an owned bot yields one N1_NATIVE_MOVE receipt and every aim call one
-// N1_NATIVE_AIM receipt, so a game run can measure both bindings.
+// Per bot, N1_NATIVE_MOVE (usercmds) and N1_NATIVE_AIM (aim calls) receipts are written on
+// every change of their key fields and otherwise at most once per kReceiptInterval of game
+// time; each row counts the rows it stands for, and the 10 s summaries count every call. Run
+// 184 printed one row per usercmd and per call and ran at half speed.
 //
 // Valve's aim output drives the view only when the call aimed at exactly our target
 // (aim_policy.h); otherwise the bot holds its current view. The first fault inside the
@@ -72,6 +76,17 @@ private:
         std::uint64_t faults = 0;
     };
 
+    // One receipt stream of one bot: a row is due when its key changes or the interval has passed.
+    struct ReceiptThrottle {
+        std::string lastKey;
+        float lastTime = -std::numeric_limits<float>::infinity();
+        std::uint64_t suppressed = 0;  // rows not written since the last one
+        bool written = false;
+
+        // Returns true when a row is due now, and then resets the suppressed count into `skipped`.
+        bool Due(std::string_view key, float now, float interval, std::uint64_t& skipped);
+    };
+
     struct BotRecord {
         std::uint32_t pawnHandle = 0;
         bool alive = false;
@@ -96,6 +111,10 @@ private:
         bool aimSeeded = false;
         std::int32_t lastAimTick = std::numeric_limits<std::int32_t>::min();
         std::optional<Vec3> aimView;  // this tick's applied aim output; empty means hold the current view
+
+        // Receipt throttle: the last written row's key and game time, and the rows not written since.
+        ReceiptThrottle moveReceipts;
+        ReceiptThrottle aimReceipts;
     };
 
     void Track(const BotState& bot, BotRecord& record);
@@ -109,9 +128,9 @@ private:
     void LatchAimFault(std::int32_t slot, const FrameInfo& frame, const AimFault& fault);
     void ReconcileOwned(std::span<const BotState> bots);
     void LogHeartbeat(const FrameInfo& frame);
-    void EmitMovementReceipt(std::int32_t slot, const BotRecord& record, const ScheduleReadback& schedule,
+    void EmitMovementReceipt(std::int32_t slot, BotRecord& record, const ScheduleReadback& schedule,
                              bool applied, const Usercmd& cmd);
-    void EmitAimReceipt(const BotState& bot, const FrameInfo& frame, const AimRequest& request,
+    void EmitAimReceipt(const BotState& bot, BotRecord& record, const FrameInfo& frame, const AimRequest& request,
                         const AimReadback& aim, const AimDecision& decision, std::span<const HeroInfo> heroes);
     void EmitAimSummary(const FrameInfo& frame);
 
@@ -120,6 +139,7 @@ private:
     std::unordered_map<std::int32_t, BotRecord> bots_;
     std::uint64_t frameCount_ = 0;
     std::int32_t lastTick_ = 0;
+    float lastCurTime_ = 0.0f;
     float nextHeartbeat_ = 0.0f;
     bool aimRequested_ = false;  // aim was bound at start; stays set after a fault latch
     AimStats aimStats_;

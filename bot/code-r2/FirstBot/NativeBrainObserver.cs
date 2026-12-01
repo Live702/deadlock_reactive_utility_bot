@@ -515,6 +515,7 @@ public sealed class NativeBrainObserver : N5PluginBase
         {
             long b0=ObserverProfile.Now;_emitStart=0;
             try{Observe(handle,tick);}catch{} // a read failure must never affect the game
+            if(ValveAimObserve.Enabled){try{ValveAimObserve.Sample(handle,tick);}catch{}}   // N1_VALVE_AIM_OBSERVE: read-only aim geometry, <= 4 Hz per bot
             if(_emitStart!=0)ObserverProfile.Add(ObserverProfile.S.EmitPath,_emitStart);
             ObserverProfile.Add(ObserverProfile.S.BotTotal,b0);
         }
@@ -962,6 +963,12 @@ public sealed class NativeBrainObserver : N5PluginBase
             // the comparator fails it through contractViolations.
             try{row=Merge(row,RowContract(pawn,handle,tick,brainLane,mode,native,exactHome,exactBase,exactErrors,cs,hosted,task,enemy,e2:enemy is{} eh2?CBaseEntity.FromHandle(eh2):null,respawnFrame:respawnFrameLogged));}
             catch(Exception ex){row=Merge(row,new Dictionary<string,object?>{["rowContractError"]=ex.GetType().Name+": "+ex.Message,["contractViolations"]=new[]{"RowContractWriterThrew"}});}
+        }
+        // N1_VALVE_AIM_OBSERVE: Valve's aim output and geometry on the think row (read-only; absent when the flag is off).
+        if(ValveAimObserve.Enabled)
+        {
+            try{row=Merge(row,new Dictionary<string,object?>{["valveAim"]=ValveAimObserve.Read(pawn,enemy)});}
+            catch(Exception ex){row=Merge(row,new Dictionary<string,object?>{["valveAimError"]=ex.GetType().Name});}
         }
         EvidenceJournalWorker.EnqueueDiagnostic("N5_NATIVE_BRAIN_OBSERVE",row);
     }

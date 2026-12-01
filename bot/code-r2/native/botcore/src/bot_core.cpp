@@ -23,6 +23,7 @@ constexpr float kHeartbeatInterval = 10.0f;  // seconds of game time between hea
 constexpr std::uint32_t kTransitionLogLimit = 32;  // schedule-transition lines per bot life
 constexpr float kAimTargetRange = 3000.0f;   // enemy heroes farther than this are not chosen
 constexpr float kLookDistance = 1000.0f;     // distance of the look point handed to ApplyMovement
+constexpr float kReceiptInterval = 0.25f;    // game seconds between unchanged receipt rows of one bot
 
 template <class... Args>
 void Logf(IValveExecution& execution, LogLevel level, std::format_string<Args...> format, Args&&... args) {
@@ -134,12 +135,27 @@ std::string_view ToString(AimVerdict verdict) noexcept {
 BotCore::BotCore(IValveExecution& execution, BotCoreOptions options)
     : execution_(execution), options_(options), aimRequested_(options.nativeAim) {}
 
+bool BotCore::ReceiptThrottle::Due(std::string_view key, float now, float interval, std::uint64_t& skipped) {
+    const bool due = !written || key != lastKey || now - lastTime >= interval || now < lastTime;
+    if (!due) {
+        ++suppressed;
+        return false;
+    }
+    skipped = suppressed;
+    suppressed = 0;
+    written = true;
+    lastKey.assign(key);
+    lastTime = now;
+    return true;
+}
+
 void BotCore::OnFrame(const FrameInfo& frame) {
     if (shutDown_) {
         return;
     }
     ++frameCount_;
     lastTick_ = frame.tick;
+    lastCurTime_ = frame.curTime;
     if (options_.moveToTestGoal || options_.nativeAim) {
         const std::span<const BotState> bots = execution_.OwnedBots();
         const std::span<const HeroInfo> heroes = options_.nativeAim ? execution_.Heroes() : std::span<const HeroInfo>{};
@@ -342,7 +358,7 @@ void BotCore::UpdateAim(const BotState& bot, BotRecord& record, const FrameInfo&
     // Only verified output becomes the view; any other result holds the current view.
     record.aimView = decision.apply ? std::optional<Vec3>(Vec3{aim.angles->x, aim.angles->y, 0.0f}) : std::nullopt;
     CountAim(aim, decision);
-    EmitAimReceipt(bot, frame, request, aim, decision, heroes);
+    EmitAimReceipt(bot, record, frame, request, aim, decision, heroes);
     if (aim.skip == AimSkip::Fault && aim.fault) {
         LatchAimFault(bot.slot, frame, *aim.fault);
     }
@@ -416,7 +432,7 @@ void BotCore::ReconcileOwned(std::span<const BotState> bots) {
     });
 }
 
-void BotCore::EmitMovementReceipt(std::int32_t slot, const BotRecord& record, const ScheduleReadback& schedule,
+void BotCore::EmitMovementReceipt(std::int32_t slot, BotRecord& record, const ScheduleReadback& schedule,
                                   bool applied, const Usercmd& cmd) {
     const bool forcedGo = IsForcedGo(schedule);
     // The leak case: our goal is not reached and the brain holds a schedule we did not install.
@@ -428,17 +444,30 @@ void BotCore::EmitMovementReceipt(std::int32_t slot, const BotRecord& record, co
                         : applied         ? "moving"
                                           : "no-executor-output";
     const float distance = std::isfinite(record.goalDistance) ? record.goalDistance : -1.0f;
+    const std::string scheduleJson =
+        schedule.hasBrain ? std::format("\"{}\"", JsonEscape(schedule.name.View())) : std::string("null");
+    std::uint64_t suppressed = 0;
+    if (!record.moveReceipts.Due(std::format("{}|{}|{}|{}|{}", state, scheduleJson, applied, nonZeroAxes, leak),
+                                 lastCurTime_, kReceiptInterval, suppressed)) {
+        return;
+    }
     execution_.Receipt(
         "N1_NATIVE_MOVE",
         std::format("{{\"slot\":{},\"tick\":{},\"state\":\"{}\",\"schedule\":{},\"ordered\":{},\"applied\":{},"
-                    "\"nonZeroAxes\":{},\"forward\":{:.3f},\"left\":{:.3f},\"goalDistance\":{:.1f},\"leak\":{}}}",
-                    slot, lastTick_, state,
-                    schedule.hasBrain ? std::format("\"{}\"", JsonEscape(schedule.name.View())) : std::string("null"),
-                    record.ordered, applied, nonZeroAxes, cmd.forwardMove, cmd.leftMove, distance, leak));
+                    "\"nonZeroAxes\":{},\"forward\":{:.3f},\"left\":{:.3f},\"goalDistance\":{:.1f},\"leak\":{},"
+                    "\"suppressed\":{}}}",
+                    slot, lastTick_, state, scheduleJson, record.ordered, applied, nonZeroAxes, cmd.forwardMove,
+                    cmd.leftMove, distance, leak, suppressed));
 }
 
-void BotCore::EmitAimReceipt(const BotState& bot, const FrameInfo& frame, const AimRequest& request,
+void BotCore::EmitAimReceipt(const BotState& bot, BotRecord& record, const FrameInfo& frame, const AimRequest& request,
                              const AimReadback& aim, const AimDecision& decision, std::span<const HeroInfo> heroes) {
+    std::uint64_t suppressed = 0;
+    if (!record.aimReceipts.Due(std::format("{}|{}|{}|{}", ToString(aim.verdict), ToString(aim.skip), decision.apply,
+                                            JsonHandle(request.target)),
+                                frame.curTime, kReceiptInterval, suppressed)) {
+        return;
+    }
     // Geometry for an offline error metric: the eye, our target, and what Valve aimed at.
     std::optional<Vec3> targetOrigin;
     std::optional<Vec3> targetEye;
@@ -463,7 +492,7 @@ void BotCore::EmitAimReceipt(const BotState& bot, const FrameInfo& frame, const 
                     "\"seeded\":{},\"enemySet\":{},\"enemyReadback\":{},\"suppressedBefore\":{},"
                     "\"noTargetPath\":{},\"called\":{},\"skip\":\"{}\",\"aimedTarget\":{},\"verdict\":\"{}\","
                     "\"applied\":{},\"holdReason\":{},\"angles\":{},\"eye\":{},\"targetOrigin\":{},"
-                    "\"targetEye\":{},\"aimedOrigin\":{}}}",
+                    "\"targetEye\":{},\"aimedOrigin\":{},\"suppressed\":{}}}",
                     bot.slot, frame.tick, aimStats_.attempts, aimStats_.called, JsonHandle(request.target),
                     request.fire, aim.seeded, aim.enemySet, JsonHandle(aim.enemyReadback),
                     JsonBool(aim.suppressedBefore), JsonBool(aim.noTargetPathAvailable), aim.called,
@@ -471,7 +500,7 @@ void BotCore::EmitAimReceipt(const BotState& bot, const FrameInfo& frame, const 
                     ToString(aim.verdict), decision.apply,
                     decision.apply ? std::string("null") : std::format("\"{}\"", decision.holdReason),
                     JsonVec(aim.angles), JsonVec(bot.eyePosition), JsonVec(targetOrigin), JsonVec(targetEye),
-                    JsonVec(aimedOrigin)));
+                    JsonVec(aimedOrigin), suppressed));
 }
 
 void BotCore::EmitAimSummary(const FrameInfo& frame) {

@@ -277,6 +277,48 @@ void TestPerBotGoals() {
     CHECK(execution.moveOrders.size() == 2 && execution.moveOrders[1].second == (Vec3{-1500.0f, 0.0f, 10.0f}));
 }
 
+// Unchanged rows are written at most every 0.25 s of game time per bot; a change is written at once.
+void TestReceiptThrottle() {
+    int n = 0;
+    AimFixture f([&n](std::int32_t, const AimRequest& q) {
+        ++n;
+        if (n <= 32) return Accepted(q);
+        auto r = Accepted(q);
+        r.verdict = AimVerdict::Rejected;
+        r.aimedTarget = kNoEntity;
+        return r;
+    });
+    for (std::int32_t tick = 1; tick <= 32; ++tick) f.core.OnFrame(Frame(tick));
+    CHECK(f.execution.Count("N1_NATIVE_AIM {") == 2);  // ticks 1 and 17
+    CHECK(f.execution.Last("N1_NATIVE_AIM {").find("\"suppressed\":15") != std::string::npos);
+    f.core.OnFrame(Frame(33));  // the verdict changes
+    CHECK(f.execution.Count("N1_NATIVE_AIM {") == 3);
+    CHECK(f.execution.Last("N1_NATIVE_AIM {").find("\"verdict\":\"rejected\"") != std::string::npos);
+    f.core.OnFrame(Frame(34));
+    CHECK(f.execution.Count("N1_NATIVE_AIM {") == 3);
+    f.core.OnFrame(Frame(64 * 11));
+    CHECK(f.execution.Last("N1_NATIVE_AIM_SUMMARY ").find("\"attempts\":35,\"called\":35") != std::string::npos);
+
+    FakeExecution execution;
+    BotCoreOptions options;
+    options.moveToTestGoal = true;
+    options.testGoal = Vec3{5000.0f, 0.0f, 0.0f};
+    BotCore core(execution, options);
+    execution.bots = {Bot(3)};
+    for (std::int32_t tick = 1; tick <= 32; ++tick) {
+        core.OnFrame(Frame(tick));
+        Usercmd cmd;
+        CHECK(core.OnUsercmd(3, cmd));
+    }
+    CHECK(execution.Count("N1_NATIVE_MOVE {\"slot\"") == 2);
+    execution.schedule = "SCHED_BOT_IDLE";  // the state changes to held-foreign-schedule
+    core.OnFrame(Frame(33));
+    Usercmd cmd;
+    CHECK(core.OnUsercmd(3, cmd));
+    CHECK(execution.Count("N1_NATIVE_MOVE {\"slot\"") == 3);
+    CHECK(execution.Last("N1_NATIVE_MOVE {\"slot\"").find("\"state\":\"held-foreign-schedule\"") != std::string::npos);
+}
+
 }  // namespace
 
 int main() {
@@ -286,5 +328,6 @@ int main() {
     TestFaultLatch();
     TestSummary();
     TestPerBotGoals();
+    TestReceiptThrottle();
     return testing::Report("bot_core_test");
 }
