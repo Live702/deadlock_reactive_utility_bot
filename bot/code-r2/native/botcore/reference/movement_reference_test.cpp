@@ -63,6 +63,8 @@ struct Replay {
     void* ziplineNodeEntity = nullptr;
     void* nextWaypoint = nullptr;  // what CAI_Path +0x10 becomes after an advance
     void* path = nullptr;          // the CAI_Path the advance stub updates
+    void* moveParent = nullptr;    // what the scene-node parent resolves to
+    int moveParentCalls = 0;
     // Recorded calls.
     int stepHeightCalls = 0, timeCalls = 0, readinessCalls = 0, ziplineCalls = 0, distanceCalls = 0,
         conVarCalls = 0, notifyCalls = 0, minimumDistanceCalls = 0, groundCalls = 0, segmentCalls = 0,
@@ -90,6 +92,7 @@ ORIGINAL_ABI int StubTeam(int team) { return team; }
 ORIGINAL_ABI float StubDistance(void*, const float*, void*, void*) { ++g.distanceCalls; return g.distance; }
 ORIGINAL_ABI float StubConVarFloat(void*) { ++g.conVarCalls; return g.toleranceConVar; }
 ORIGINAL_ABI void StubNavNotify(void*, int) { ++g.notifyCalls; }
+ORIGINAL_ABI void* StubMoveParent(void*) { ++g.moveParentCalls; return g.moveParent; }
 ORIGINAL_ABI void StubSceneRecompute(void*) { Unexpected("scene node recompute 0x181cca360"); }
 ORIGINAL_ABI void StubVelocityRecompute(void*) { Unexpected("velocity recompute 0x181d6a4a0"); }
 ORIGINAL_ABI void StubNegativeSqrt() { Unexpected("negative sqrt"); }
@@ -188,6 +191,7 @@ public:
             {0x1d6a4a0, reinterpret_cast<void*>(&StubVelocityRecompute)},
             {0x28ffc88, reinterpret_cast<void*>(&StubNegativeSqrt)},
             {0x290097c, reinterpret_cast<void*>(&StubNegativeSqrt)},
+            {0x1cd1810, reinterpret_cast<void*>(&StubMoveParent)},
         };
         static_assert(sizeof(trampolines) / sizeof(trampolines[0]) == sizeof(reference_stubs) / sizeof(reference_stubs[0]));
         for (const auto& t : trampolines) {
@@ -371,7 +375,7 @@ struct Counters {
     std::uint64_t cases = 0, mismatches = 0;
     std::uint64_t byExit[8] = {}, bySource[5] = {}, mantleByCause[4] = {}, traversal = 0;
     std::uint64_t groundCases = 0, groundAdvanced = 0, climbCases = 0, climbAdvanced = 0, climbTimerSet = 0;
-    std::uint64_t directionCases = 0;
+    std::uint64_t directionCases = 0, jumpCases = 0, jumpLanded = 0, jumpTimerSet = 0;
     void Fail(const char* what, std::uint64_t scenario, std::uint32_t expected, std::uint32_t actual) {
         ++mismatches;
         if (mismatches <= 20)
@@ -699,6 +703,58 @@ void RunClimb(const Region& region, Counters& c, Rng& r, std::uint64_t scenario)
     c.Same("climb time consulted", scenario, g.timeCalls, out.timeRead ? 1 : 0);
 }
 
+// The jump waypoint step 0x847dc0 with the move-parent getter 0xe3bf80.
+void RunJump(const Region& region, Counters& c, Rng& r, std::uint64_t scenario) {
+    World w;
+    w.Build(region);
+    g = Replay{};
+    g.path = w.path.p();
+    mv::JumpStepInput in;
+    in.ownerOrigin = {r.Range(-8000, 8000), r.Range(-8000, 8000), r.Range(-500, 1500)};
+    w.brainNode.SetVec(0xc8, in.ownerOrigin);
+    in.waypoint = {in.ownerOrigin.x + r.Range(-300, 300), in.ownerOrigin.y + r.Range(-300, 300), in.ownerOrigin.z + r.Range(-100, 300)};
+    w.waypoint.SetVec(0x0, in.waypoint);
+    w.waypoint.Set<std::int32_t>(0x10, 1);
+    w.path.Set<void*>(0x10, w.waypoint.p());
+    in.pathAnchor = r.Chance(0.05f) ? in.ownerOrigin : Vec3{in.ownerOrigin.x + Component(r), in.ownerOrigin.y + Component(r), in.ownerOrigin.z + Component(r)};
+    g.segment = in.pathAnchor;
+    in.hasMoveParent = r.Chance(0.8f);
+    w.brainNode.Set<void*>(0x38, in.hasMoveParent ? w.pawnNode.p() : nullptr);
+    g.moveParent = w.pawn.p();
+    in.parentFlags = r.Next();
+    if (r.Chance(0.5f)) in.parentFlags &= ~1u;
+    w.pawn.Set<std::uint32_t>(0x390, in.parentFlags);
+    in.minimumDistance = r.Range(0.0f, 200.0f);
+    if (r.Chance(0.1f)) in.minimumDistance = in.waypoint.z - in.ownerOrigin.z;
+    g.minimumDistance = in.minimumDistance;
+    in.now = r.Range(10.0f, 1000.0f);
+    g.now = in.now;
+    in.status = 7;
+    in.direction = {9.0f, 9.0f, 9.0f};
+    in.mantleTimer = r.Range(0.0f, 50.0f);
+    w.entry.Set<std::int32_t>(0x10, in.status);
+    w.entry.SetVec(0x20, in.direction);
+    w.entry.Set(0x2c, in.mantleTimer);
+    g.nextWaypoint = nullptr;
+    region.At<void(ORIGINAL_ABI*)(void*, void*)>(0x847dc0)(w.entry.p(), w.motorPath.p());
+    const mv::JumpStepOutput out = mv::JumpStep(in);
+    ++c.cases;
+    ++c.jumpCases;
+    if (out.landed) ++c.jumpLanded;
+    if (out.timeRead) ++c.jumpTimerSet;
+    c.Same("jump status", scenario, w.entry.Get<std::uint32_t>(0x10), static_cast<std::uint32_t>(out.status));
+    const Vec3 dir = w.entry.GetVec(0x20);
+    c.Bits("jump dir x", scenario, dir.x, out.direction.x);
+    c.Bits("jump dir y", scenario, dir.y, out.direction.y);
+    c.Bits("jump dir z", scenario, dir.z, out.direction.z);
+    c.Bits("jump timer", scenario, w.entry.Get<float>(0x2c), out.mantleTimer);
+    c.Same("jump advance", scenario, g.advanceCalls, out.advanced ? 1 : 0);
+    c.Same("jump notify", scenario, g.notifyCalls, out.navigatorNotified ? 1 : 0);
+    c.Same("jump anchor consulted", scenario, g.segmentCalls, out.anchorRead ? 1 : 0);
+    c.Same("jump minimum distance consulted", scenario, g.minimumDistanceCalls, out.minimumDistanceRead ? 1 : 0);
+    c.Same("jump time consulted", scenario, g.timeCalls, out.timeRead ? 1 : 0);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -720,6 +776,8 @@ int main(int argc, char** argv) {
     for (std::uint64_t i = 0; i < perKind; ++i) RunUpdateMovement(region, c, r, i);
     g_phase = "ground";
     for (std::uint64_t i = 0; i < perKind; ++i) RunGround(region, c, r, i);
+    g_phase = "jump";
+    for (std::uint64_t i = 0; i < perKind; ++i) RunJump(region, c, r, i);
     g_phase = "climb";
     for (std::uint64_t i = 0; i < perKind; ++i) RunClimb(region, c, r, i);
     auto u = [](std::uint64_t v) { return static_cast<unsigned long long>(v); };
@@ -733,6 +791,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 5; ++i) std::printf(" %s=%llu", sources[i], u(c.bySource[i]));
     std::printf("\ntraversal=%llu mantle: none=%llu ground=%llu timer=%llu ready=%llu\n", u(c.traversal),
                 u(c.mantleByCause[0]), u(c.mantleByCause[1]), u(c.mantleByCause[2]), u(c.mantleByCause[3]));
+    std::printf("jump step %llu: landed=%llu timer set=%llu\n", u(c.jumpCases), u(c.jumpLanded), u(c.jumpTimerSet));
     std::printf("ground advanced=%llu climb advanced=%llu climb timer set=%llu\n", u(c.groundAdvanced),
                 u(c.climbAdvanced), u(c.climbTimerSet));
     std::printf("MXCSR at end 0x%x\n", _mm_getcsr());

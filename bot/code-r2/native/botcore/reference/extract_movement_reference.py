@@ -50,6 +50,8 @@ CODE = [
     ('motorpath_reached', 0x6531e0, 0x65324b, '48895c2408'),
     ('ground_step', 0x847b40, 0x847db8, '4055535657'),
     ('climb_step', 0x8479b0, 0x847b3c, '48895c2410'),
+    ('jump_step', 0x847dc0, 0x847ffd, '48895c2410'),
+    ('move_parent', 0xe3bf80, 0xe3bf97, '488b8170020000'),
     ('segment_closest', 0x25ed730, 0x25ed81e, '4883ec38'),
 ]
 
@@ -68,6 +70,7 @@ STUBS = {
     0x1d6a4a0: 'velocity recompute (must not run)',
     0x28ffc88: 'sqrtf of a negative value (must not run)',
     0x290097c: 'sqrt of a negative double (must not run)',
+    0x1cd1810: 'scene-node parent to owner entity (engine)',
 }
 
 # Read-only constant ranges: (name, begin, end)

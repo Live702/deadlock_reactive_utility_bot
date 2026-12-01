@@ -293,6 +293,31 @@ void TestClimbStep() {
     CHECK(out.advanced && !out.navigatorNotified && out.mantleTimer == 3.0f);
 }
 
+void TestJumpStep() {
+    mv::JumpStepInput in;
+    in.ownerOrigin = {0.0f, 0.0f, 0.0f};
+    in.waypoint = {50.0f, 0.0f, 80.0f};
+    in.pathAnchor = {0.0f, -20.0f, 0.0f};
+    in.hasMoveParent = true;
+    in.parentFlags = 0x1;  // on the ground: the jump is over
+    in.status = 5;
+    in.mantleTimer = 3.0f;
+    mv::JumpStepOutput out = mv::JumpStep(in);
+    CHECK(out.landed && out.advanced && out.navigatorNotified && out.status == 5 && out.mantleTimer == 3.0f);
+    in.parentFlags = 0x2;
+    in.minimumDistance = 64.0f;
+    in.now = 42.0f;
+    out = mv::JumpStep(in);
+    CHECK(!out.landed && out.status == 1 && out.direction.y == -1.0f);  // toward the path anchor
+    CHECK(out.timeRead && out.mantleTimer == 42.0f);                     // 80 above, more than 64
+    in.minimumDistance = 80.0f;                                           // not strictly above
+    CHECK(!mv::JumpStep(in).timeRead);
+    in.hasMoveParent = false;  // no parent: never "landed"
+    in.parentFlags = 0x1;
+    CHECK(!mv::JumpStep(in).landed);
+    CHECK(mv::PathStatus(true, true) == 0 && mv::PathStatus(false, true) == 1 && mv::PathStatus(false, false) == 2);
+}
+
 // ---- Reader: binding on a synthetic image, reads on a synthetic brain ---------------------
 
 struct Fixture {
@@ -623,6 +648,7 @@ int main(int argc, char** argv) {
     TestTraversal();
     TestGroundStep();
     TestClimbStep();
+    TestJumpStep();
     TestBindingAndReader();
     TestCompareOne();
     TestCompareLogger();

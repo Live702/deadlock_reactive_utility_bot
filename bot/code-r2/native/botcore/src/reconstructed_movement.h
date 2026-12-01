@@ -78,8 +78,9 @@ struct GroundStepInput {
     Vec3 ownerOrigin;   // brain abs origin, 0xe39490 on the entity behind E+0x8
     Vec3 waypoint;      // CAI_MotorPath slot +0x8: current waypoint position
     bool reached = false;  // WaypointReached for that waypoint
-    // CAI_MotorPath slot +0x38 (CAI_Path slot +0xb0): the segment start; all three FLT_MAX
-    // means none.
+    // CAI_MotorPath slot +0x38 (CAI_Path slot +0xb0, 0x6d6fd0 -> 0x182005340 on the object at
+    // path+0x20, a switch on its kind byte): the anchor the segment test runs from. Its
+    // meaning is UNKNOWN; all three FLT_MAX means none.
     Vec3 segmentStart;
 };
 
@@ -126,6 +127,40 @@ struct ClimbStepOutput {
 // 0x8479b0, climb waypoint: direction, the delayed-Mantle timer (now + 0.2 s) and the
 // advance once inside the advance radius.
 ClimbStepOutput ClimbStep(const ClimbStepInput& in) noexcept;
+
+struct JumpStepInput {
+    Vec3 ownerOrigin;
+    Vec3 waypoint;             // CAI_MotorPath slot +0x8
+    Vec3 pathAnchor;           // CAI_MotorPath slot +0x38 (CAI_Path slot +0xb0); see GroundStepInput
+    bool hasMoveParent = false;  // 0xe3bf80: the brain's move parent (the pawn)
+    std::uint32_t parentFlags = 0;  // move parent +0x390; bit 0 read (FL_ONGROUND, ASSUMED name)
+    float minimumDistance = 0.0f;   // brain slot +0xe38: VData +0x354
+    float now = 0.0f;
+    std::int32_t status = 0;        // E+0x10 before
+    Vec3 direction;                 // E+0x20 before
+    float mantleTimer = 0.0f;       // E+0x2c before
+};
+
+struct JumpStepOutput {
+    bool landed = false;            // parent on ground: advance and notify, nothing else written
+    std::int32_t status = 0;
+    Vec3 direction;
+    float mantleTimer = 0.0f;
+    bool advanced = false;
+    bool navigatorNotified = false;
+    bool anchorRead = false;
+    bool minimumDistanceRead = false;
+    bool timeRead = false;
+};
+
+// 0x847dc0, jump waypoint: on landing advance; otherwise status 1, direction toward the
+// path anchor, and the Mantle timer set to now when the waypoint is more than the minimum
+// distance above the owner.
+JumpStepOutput JumpStep(const JumpStepInput& in) noexcept;
+
+// CAI_Path slot +0x48 (0x6cc960): 0 when the path is disabled (+0x2ed), 1 while a current
+// waypoint exists, 2 when there is none.
+std::int32_t PathStatus(bool disabled, bool hasCurrentWaypoint) noexcept;
 
 // ---- The direction helper 0x82ab70 ----------------------------------------------------
 

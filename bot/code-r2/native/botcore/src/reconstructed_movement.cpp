@@ -212,6 +212,38 @@ ClimbStepOutput ClimbStep(const ClimbStepInput& in) noexcept {
     return out;
 }
 
+JumpStepOutput JumpStep(const JumpStepInput& in) noexcept {
+    JumpStepOutput out;
+    out.status = in.status;
+    out.direction = in.direction;
+    out.mantleTimer = in.mantleTimer;
+    if (in.hasMoveParent && (in.parentFlags & 1u) != 0) {
+        out.landed = true;
+        out.advanced = true;
+        out.navigatorNotified = true;
+        return out;
+    }
+    out.status = 1;
+    out.anchorRead = true;
+    Vec3 d{in.pathAnchor.x - in.ownerOrigin.x, in.pathAnchor.y - in.ownerOrigin.y, in.pathAnchor.z - in.ownerOrigin.z};
+    // 0x847ec6-0x847ef0: (z*z + y*y) + x*x.
+    NormalizeWithSquaredLength(d, (d.z * d.z + d.y * d.y) + d.x * d.x);
+    out.direction = d;
+    out.minimumDistanceRead = true;
+    if (in.waypoint.z - in.ownerOrigin.z > in.minimumDistance) {
+        out.timeRead = true;
+        out.mantleTimer = in.now;
+    }
+    return out;
+}
+
+std::int32_t PathStatus(bool disabled, bool hasCurrentWaypoint) noexcept {
+    if (disabled) {
+        return 0;
+    }
+    return hasCurrentWaypoint ? 1 : 2;
+}
+
 DirectionResult ComputeDirection(const DirectionInput& in) noexcept {
     DirectionResult result;
     if (in.task == TaskKind::ExecuteZipline && in.ziplineNodeFound) {
