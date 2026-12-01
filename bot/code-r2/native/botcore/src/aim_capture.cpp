@@ -526,6 +526,14 @@ void AimComparisonLog::Count(Totals& t, const CapturedAimCall& call, const AimCo
     if (call.mxcsr != 0x1f80) {
         ++t.mxcsrNonDefault;
     }
+    if (c.ours.step == AimStep::Target || c.ours.step == AimStep::TargetPerturbed) {
+        const float dx = call.inputs.targetOrigin.x - call.inputs.brainOrigin.x;
+        const float dy = call.inputs.targetOrigin.y - call.inputs.brainOrigin.y;
+        const float range = std::sqrt(dx * dx + dy * dy);
+        const std::size_t band = range < 250.0f ? 0 : range < 500.0f ? 1 : range < 1000.0f ? 2 : range < 2000.0f ? 3 : 4;
+        ++t.callsByRange[band];
+        t.exactByRange[band] += c.exact ? 1 : 0;
+    }
     for (std::size_t i = 0; i < c.diff.size(); ++i) {
         const float d = c.equal[i] ? 0.0f : std::fabs(c.diff[i]);
         if (!(d <= t.maxAbsDiff[i])) {  // NaN differences propagate as NaN
@@ -614,6 +622,13 @@ void AimComparisonLog::EmitSummary(std::int32_t tick) {
         return out + "}";
     };
     const auto maxDiff = [](const Totals& t) { return Array(t.maxAbsDiff); };
+    const auto ranges = [](const Totals& t) {
+        std::string out = "[";
+        for (std::size_t i = 0; i < t.callsByRange.size(); ++i) {
+            out += std::format("{}[{},{}]", i ? "," : "", t.callsByRange[i], t.exactByRange[i]);
+        }
+        return out + "]";
+    };
     std::string percentiles = "{";
     const std::array<std::string_view, 3> names{"pitch", "yaw", "tracked"};
     for (std::size_t i = 0; i < 3; ++i) {
@@ -627,13 +642,14 @@ void AimComparisonLog::EmitSummary(std::int32_t tick) {
           std::format("{{\"mode\":\"{}\",\"tick\":{},\"window\":{{\"calls\":{},\"exact\":{},\"mismatches\":{},"
                       "\"failures\":{},\"byStep\":{},\"maxAbsDiff\":{},\"absDiffP50P90P99\":{},"
                       "\"handleMismatches\":{},\"drawMismatches\":{},\"otherDraws\":{},\"mxcsrNonDefault\":{},"
-                      "\"mismatchRowsDropped\":{}}},\"total\":{{\"calls\":{},\"exact\":{},\"mismatches\":{},"
-                      "\"failures\":{},\"byStep\":{},\"maxAbsDiff\":{}}}}}",
+                      "\"mismatchRowsDropped\":{},\"byRange\":{}}},\"total\":{{\"calls\":{},\"exact\":{},\"mismatches\":{},"
+                      "\"failures\":{},\"byStep\":{},\"maxAbsDiff\":{},\"byRange\":{}}}}}",
                       mode_, tick, window_.calls, window_.exact, window_.mismatches, window_.failures,
                       stepCounts(window_), maxDiff(window_), percentiles, window_.handleMismatches,
                       window_.drawMismatches, window_.otherDraws, window_.mxcsrNonDefault, windowMismatchRowsDropped_,
+                      ranges(window_),
                       total_.calls, total_.exact, total_.mismatches, total_.failures, stepCounts(total_),
-                      maxDiff(total_)));
+                      maxDiff(total_), ranges(total_)));
     window_ = Totals{};
     windowMismatchRows_ = 0;
     windowMismatchRowsDropped_ = 0;

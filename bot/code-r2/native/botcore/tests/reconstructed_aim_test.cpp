@@ -624,17 +624,19 @@ void TestLog() {
     CHECK(rows[2].second.find("\"suppressed\":0") != std::string::npos);
     CHECK(log.Total().calls == 4 && log.Total().exact == 3 && log.Total().mismatches == 1);
     CHECK(log.Total().maxAbsDiff[0] == 1.0f);
+    CHECK(log.Total().callsByRange[0] == 4 && log.Total().exactByRange[0] == 3);  // target 100 u away
 
     log.RecordFailure(2, "\"slot\":2", 14, 1.0f, "test");
     CHECK(rows.back().first == "N1_AIM_RECONSTRUCT_FAILURE");
     log.Record(1, "\"slot\":1", 700, 10.5f, good, match);  // window closes
-    bool summary = false;
+    std::string summary;
     for (const auto& [tag, json] : rows) {
         if (tag == "N1_AIM_RECONSTRUCT_SUMMARY") {
-            summary = json.find("\"window\":{\"calls\":4,\"exact\":3,\"mismatches\":1,\"failures\":1") != std::string::npos;
+            summary = json;
         }
     }
-    CHECK(summary);
+    CHECK(summary.find("\"window\":{\"calls\":4,\"exact\":3,\"mismatches\":1,\"failures\":1") != std::string::npos);
+    CHECK(summary.find("\"byRange\":[[4,3],[0,0],[0,0],[0,0],[0,0]]") != std::string::npos);
     CHECK(log.Window().calls == 1);
 
     // A mismatch row replays to the same comparison offline.

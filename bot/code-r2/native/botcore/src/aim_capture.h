@@ -132,6 +132,10 @@ public:
         std::uint64_t drawMismatches = 0;
         std::uint64_t otherDraws = 0;
         std::uint64_t mxcsrNonDefault = 0;
+        // Target and target-perturbed calls by 2D range from the brain to the target:
+        // [0, 250), [250, 500), [500, 1000), [1000, 2000), 2000 and beyond.
+        std::array<std::uint64_t, 5> callsByRange{};
+        std::array<std::uint64_t, 5> exactByRange{};
     };
     const Totals& Total() const noexcept { return total_; }
     const Totals& Window() const noexcept { return window_; }
