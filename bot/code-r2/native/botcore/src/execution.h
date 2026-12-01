@@ -18,19 +18,26 @@
 
 namespace botcore {
 
+// An entity handle that names no entity.
+inline constexpr std::uint32_t kNoEntity = 0xffffffffu;
+
 struct Vec3 {
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
+
+    friend bool operator==(const Vec3&, const Vec3&) = default;
 };
 
 struct BotState {
     std::int32_t slot = -1;
     std::uint32_t pawnHandle = 0;
     std::int32_t team = 0;
+    std::int32_t lane = 0;
     Vec3 position;
     Vec3 eyePosition;
     Vec3 eyeAngles;  // pitch, yaw, roll in degrees
+    std::optional<Vec3> goal;  // the host's goal for this bot, when it assigns one
     bool alive = false;
     bool hasBrain = false;
 };
@@ -40,6 +47,7 @@ struct HeroInfo {
     std::uint32_t handle = 0;
     std::int32_t team = 0;
     Vec3 position;
+    Vec3 eyePosition;
     bool alive = false;
 };
 
@@ -102,7 +110,15 @@ enum class AimSkip {
     NullVData,            // brain +0x320
     NullBot,              // brain +0x1870
     NoTargetPathMissing,  // the no-target branch would dereference a missing path node
-    Fault,                // AimUpdate raised an exception; the binding is now disabled
+    Fault,                // AimUpdate raised an access violation; the binding is now disabled
+};
+
+// Evidence of an access violation inside AimUpdate.
+struct AimFault {
+    std::uint32_t code = 0;                // exception code
+    std::uintptr_t instructionAddress = 0; // where it was raised
+    std::uintptr_t dataAddress = 0;        // the address that could not be accessed
+    std::uintptr_t aimUpdateEntry = 0;     // the bound AimUpdate, to place the instruction
 };
 
 enum class AimVerdict {
@@ -121,9 +137,10 @@ struct AimReadback {
     std::optional<std::uint32_t> enemyReadback;  // the brain's enemy after SetEnemy
     std::optional<bool> suppressedBefore;        // +0x17b8 before we cleared it
     std::optional<bool> noTargetPathAvailable;
-    std::uint32_t aimedTarget = 0xffffffffu;     // +0x176c after the call
+    std::uint32_t aimedTarget = kNoEntity;       // +0x176c after the call
     AimVerdict verdict = AimVerdict::NotCalled;
     std::optional<Vec3> angles;                  // finite output, pitch clamped to +-89
+    std::optional<AimFault> fault;               // set with AimSkip::Fault
 };
 
 enum class LogLevel : std::int32_t { Info = 0, Warning = 1, Error = 2 };
@@ -142,6 +159,9 @@ public:
 
     // Every hero pawn on the map. The span stays valid until the next call.
     virtual std::span<const HeroInfo> Heroes() = 0;
+
+    // The origin of any entity, or nullopt when the handle names none.
+    virtual std::optional<Vec3> EntityPosition(std::uint32_t handle) = 0;
 
     // A route from the game's path finder, on the hull of the bot in `slot`.
     virtual std::optional<PathSummary> FindPath(std::int32_t slot, const Vec3& start, const Vec3& goal) = 0;

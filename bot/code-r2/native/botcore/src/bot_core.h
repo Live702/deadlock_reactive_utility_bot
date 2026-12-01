@@ -6,6 +6,7 @@
 #include <span>
 #include <unordered_map>
 
+#include "aim_policy.h"
 #include "execution.h"
 
 namespace botcore {
@@ -18,8 +19,10 @@ struct FrameInfo {
 };
 
 struct BotCoreOptions {
-    // Sends every owned bot to `testGoal` through Valve's navigator.
+    // Sends every owned bot to a goal through Valve's navigator: its own host-assigned goal
+    // (BotState::goal) when goalsFromHost is set, otherwise `testGoal`.
     bool moveToTestGoal = false;
+    bool goalsFromHost = false;
     Vec3 testGoal;
     // Aims every owned bot with Valve's aim routine at the nearest enemy hero.
     bool nativeAim = false;
@@ -37,6 +40,10 @@ struct BotCoreOptions {
 // installed, holds still otherwise, and re-issues the order while the goal is not reached.
 // Every usercmd of an owned bot yields one N1_NATIVE_MOVE receipt and every aim call one
 // N1_NATIVE_AIM receipt, so a game run can measure both bindings.
+//
+// Valve's aim output drives the view only when the call aimed at exactly our target
+// (aim_policy.h); otherwise the bot holds its current view. The first fault inside the
+// aim routine switches aim off for every bot for the rest of the session.
 class BotCore {
 public:
     BotCore(IValveExecution& execution, BotCoreOptions options);
@@ -52,10 +59,26 @@ public:
     std::uint64_t FrameCount() const noexcept { return frameCount_; }
 
 private:
+    struct AimStats {
+        std::uint64_t attempts = 0;
+        std::uint64_t called = 0;
+        std::uint64_t applied = 0;        // accepted, verified, written to the view
+        std::uint64_t rejected = 0;
+        std::uint64_t substituted = 0;
+        std::uint64_t noTarget = 0;
+        std::uint64_t heldOther = 0;      // called but held for another reason
+        std::uint64_t pathLookupWouldFail = 0;
+        std::uint64_t otherSkips = 0;
+        std::uint64_t faults = 0;
+    };
+
     struct BotRecord {
         std::uint32_t pawnHandle = 0;
         bool alive = false;
         Vec3 eyePosition;
+        Vec3 eyeAngles;
+        std::optional<Vec3> goal;  // nullopt: no goal (the host assigned none)
+        bool goalAssigned = false;
 
         // Movement
         bool ordered = false;  // our MoveTo is outstanding
@@ -72,21 +95,25 @@ private:
         // Aim
         bool aimSeeded = false;
         std::int32_t lastAimTick = std::numeric_limits<std::int32_t>::min();
-        std::optional<Vec3> aimAngles;  // Valve's latest valid output for this life
+        std::optional<Vec3> aimView;  // this tick's applied aim output; empty means hold the current view
     };
 
     void Track(const BotState& bot, BotRecord& record);
+    void AssignGoal(const BotState& bot, BotRecord& record);
     void UpdateMovement(const BotState& bot, BotRecord& record, const FrameInfo& frame);
     void Order(const BotState& bot, BotRecord& record, const FrameInfo& frame);
     void ReportPath(const BotState& bot, BotRecord& record);
     void UpdateAim(const BotState& bot, BotRecord& record, const FrameInfo& frame, std::span<const HeroInfo> heroes);
-    void MoveForUsercmd(std::int32_t slot, BotRecord& record, Usercmd& cmd);
+    void MoveForUsercmd(std::int32_t slot, BotRecord& record, Usercmd& cmd, const Vec3* view);
+    void CountAim(const AimReadback& aim, const AimDecision& decision);
+    void LatchAimFault(std::int32_t slot, const FrameInfo& frame, const AimFault& fault);
     void ReconcileOwned(std::span<const BotState> bots);
     void LogHeartbeat(const FrameInfo& frame);
     void EmitMovementReceipt(std::int32_t slot, const BotRecord& record, const ScheduleReadback& schedule,
                              bool applied, const Usercmd& cmd);
-    void EmitAimReceipt(std::int32_t slot, const FrameInfo& frame, const AimRequest& request,
-                        const AimReadback& aim);
+    void EmitAimReceipt(const BotState& bot, const FrameInfo& frame, const AimRequest& request,
+                        const AimReadback& aim, const AimDecision& decision, std::span<const HeroInfo> heroes);
+    void EmitAimSummary(const FrameInfo& frame);
 
     IValveExecution& execution_;
     BotCoreOptions options_;
@@ -94,7 +121,8 @@ private:
     std::uint64_t frameCount_ = 0;
     std::int32_t lastTick_ = 0;
     float nextHeartbeat_ = 0.0f;
-    std::uint64_t aimCalls_ = 0;
+    bool aimRequested_ = false;  // aim was bound at start; stays set after a fault latch
+    AimStats aimStats_;
     bool shutDown_ = false;
 };
 

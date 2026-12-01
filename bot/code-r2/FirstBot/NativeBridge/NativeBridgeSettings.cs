@@ -12,11 +12,14 @@ internal sealed record NativeBridgeSettings
     public const string GoalVariable = "N1_NATIVE_BRIDGE_GOAL";
     public const string YieldVariable = "N1_FIRSTBOT_YIELD";
     public const string AimVariable = "N1_NATIVE_AIM";
+    public const string GoalModeVariable = "N1_NATIVE_BRIDGE_GOAL_MODE";
 
     public bool Enabled { get; init; }
     public string? DllPath { get; init; }
-    // Send owned bots to TestGoal; requires a goal.
+    // Send owned bots to a goal: TestGoal for everyone (GoalMode.Fixed, requires the goal),
+    // or each bot's lane goal (GoalMode.Lane, see LaneGoals).
     public bool MoveToTestGoal { get; init; }
+    public BridgeGoalMode GoalMode { get; init; }
     public Vector3? TestGoal { get; init; }
     // Aim owned bots with Valve's AimUpdate, bound by signature in server.dll.
     public bool NativeAim { get; init; }
@@ -48,14 +51,27 @@ internal sealed record NativeBridgeSettings
 
         if (enabled && string.IsNullOrWhiteSpace(dll))
             problems.Add($"{DllVariable} is required");
-        if (move && goal is null)
-            problems.Add($"{MoveVariable}=1 requires {GoalVariable}=x,y,z");
+        BridgeGoalMode mode = BridgeGoalMode.Fixed;
+        switch (read(GoalModeVariable))
+        {
+            case null or "" or "fixed":
+                break;
+            case "lane":
+                mode = BridgeGoalMode.Lane;
+                break;
+            case var other:
+                problems.Add($"{GoalModeVariable} must be fixed or lane, not '{other}'");
+                break;
+        }
+        if (move && mode == BridgeGoalMode.Fixed && goal is null)
+            problems.Add($"{MoveVariable}=1 requires {GoalVariable}=x,y,z or {GoalModeVariable}=lane");
 
         return new NativeBridgeSettings
         {
             Enabled = enabled,
             DllPath = dll,
             MoveToTestGoal = move,
+            GoalMode = mode,
             TestGoal = goal,
             NativeAim = read(AimVariable) == "1",
             FirstBotYieldsSeats = enabled || read(YieldVariable) == "1",
@@ -80,6 +96,12 @@ internal sealed record NativeBridgeSettings
         value = new Vector3(components[0], components[1], components[2]);
         return true;
     }
+}
+
+internal enum BridgeGoalMode
+{
+    Fixed,
+    Lane,
 }
 
 // Who drives a bot seated by FirstBot's fixtures.

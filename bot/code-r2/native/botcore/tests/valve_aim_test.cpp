@@ -266,6 +266,25 @@ void TestOutputValidation() {
     CHECK(!Run(fake, Target(42)).angles.has_value());
 }
 
+#ifdef _WIN32
+// Writes to an address in the never-mapped first page: a real access violation.
+void FaultingAimUpdate(void*, float) { *reinterpret_cast<volatile int*>(std::uintptr_t{0x10}) = 1; }
+
+void TestFaultCapture() {
+    FakeBrain fake;
+    const AimReadback r =
+        ValveAim(&FaultingAimUpdate).Run(fake.Brain(), &fake.pawn, Target(1), [](std::uint32_t) { return true; });
+    CHECK(r.skip == AimSkip::Fault && !r.called && !r.angles.has_value());
+    CHECK(r.fault.has_value());
+    if (r.fault) {
+        CHECK(r.fault->code == 0xC0000005u);
+        CHECK(r.fault->dataAddress == 0x10);
+        CHECK(r.fault->aimUpdateEntry == reinterpret_cast<std::uintptr_t>(&FaultingAimUpdate));
+        CHECK(r.fault->instructionAddress != 0);
+    }
+}
+#endif
+
 // Signature bytes with the wildcard (a rel32 jump) filled in.
 constexpr std::array<int, 51> kAimUpdatePrologue{
     0x40, 0x55, 0x57, 0x48, 0x8D, 0x6C, 0x24, 0xB1, 0x48, 0x81, 0xEC, 0xE8, 0x00, 0x00, 0x00, 0x80, 0xB9,
@@ -372,6 +391,9 @@ int main(int argc, char** argv) {
     TestCallSequence();
     TestVerdicts();
     TestOutputValidation();
+#ifdef _WIN32
+    TestFaultCapture();
+#endif
     TestResolution();
     for (int i = 1; i < argc; ++i) {
         TestServerFile(argv[i]);

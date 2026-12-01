@@ -15,6 +15,8 @@
     <!-- Pure production files: no Deadworks types. -->
     <Compile Include="../../FirstBot/NativeBridge/NativeBridgeGuard.cs" Link="Production/NativeBridgeGuard.cs" />
     <Compile Include="../../FirstBot/NativeBridge/NativeBridgeSettings.cs" Link="Production/NativeBridgeSettings.cs" />
+    <Compile Include="../../FirstBot/NativeBridge/LaneGoals.cs" Link="Production/LaneGoals.cs" />
+    <EmbeddedResource Include="../../config/lane-selected.json" LogicalName="Fixture.LaneGeometry" />
     <!-- Host source, pinned by FirstBotYieldTests. -->
     <EmbeddedResource Include="../../FirstBot/FirstBot.cs" LogicalName="Fixture.FirstBotSource" />
   </ItemGroup>

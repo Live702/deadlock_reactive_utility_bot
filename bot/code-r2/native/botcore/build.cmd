@@ -1,6 +1,6 @@
 @echo off
 rem Builds botcore.dll and its native unit tests with MSVC (x64), then runs the tests.
-rem Output: native\botcore\build\botcore.dll, botcore.pdb, signature_scan_test.exe, valve_aim_test.exe
+rem Output: native\botcore\build\botcore.dll, botcore.pdb, signature_scan_test.exe, valve_aim_test.exe, bot_core_test.exe
 rem valve_aim_test.exe also accepts server.dll file paths and resolves AimUpdate in each.
 rem Override the Visual Studio location with BOTCORE_VS_DIR.
 setlocal EnableExtensions
@@ -37,6 +37,7 @@ if errorlevel 1 exit /b 1
 echo [botcore] compiling native unit tests
 if not exist "%OBJ%\test\scan" mkdir "%OBJ%\test\scan"
 if not exist "%OBJ%\test\aim" mkdir "%OBJ%\test\aim"
+if not exist "%OBJ%\test\core" mkdir "%OBJ%\test\core"
 cl %CXXFLAGS% /Fo"%OBJ%\test\scan\\" /Fd"%OBJ%\test\scan\vc.pdb" /c ^
     "%ROOT%tests\signature_scan_test.cpp" ^
     "%ROOT%src\signature_scan.cpp"
@@ -50,11 +51,19 @@ cl %CXXFLAGS% /Fo"%OBJ%\test\aim\\" /Fd"%OBJ%\test\aim\vc.pdb" /c ^
 if errorlevel 1 exit /b 1
 link %LINKFLAGS% /OUT:"%OUT%\valve_aim_test.exe" /PDB:"%OUT%\valve_aim_test.pdb" "%OBJ%\test\aim\*.obj"
 if errorlevel 1 exit /b 1
+cl %CXXFLAGS% /Fo"%OBJ%\test\core\\" /Fd"%OBJ%\test\core\vc.pdb" /c ^
+    "%ROOT%tests\bot_core_test.cpp" ^
+    "%ROOT%src\bot_core.cpp"
+if errorlevel 1 exit /b 1
+link %LINKFLAGS% /OUT:"%OUT%\bot_core_test.exe" /PDB:"%OUT%\bot_core_test.pdb" "%OBJ%\test\core\*.obj"
+if errorlevel 1 exit /b 1
 
 echo [botcore] running native unit tests
 "%OUT%\signature_scan_test.exe"
 if errorlevel 1 exit /b 1
 "%OUT%\valve_aim_test.exe"
+if errorlevel 1 exit /b 1
+"%OUT%\bot_core_test.exe"
 if errorlevel 1 exit /b 1
 
 echo [botcore] OK: %OUT%\botcore.dll

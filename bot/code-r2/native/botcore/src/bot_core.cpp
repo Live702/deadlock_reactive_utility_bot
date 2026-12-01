@@ -99,6 +99,10 @@ std::string JsonBool(std::optional<bool> value) {
     return value ? std::string(*value ? "true" : "false") : std::string("null");
 }
 
+std::string JsonVec(const std::optional<Vec3>& v) {
+    return v ? std::format("[{:.2f},{:.2f},{:.2f}]", v->x, v->y, v->z) : std::string("null");
+}
+
 std::string_view ToString(AimSkip skip) noexcept {
     switch (skip) {
         case AimSkip::None: return "none";
@@ -128,7 +132,7 @@ std::string_view ToString(AimVerdict verdict) noexcept {
 }  // namespace
 
 BotCore::BotCore(IValveExecution& execution, BotCoreOptions options)
-    : execution_(execution), options_(options) {}
+    : execution_(execution), options_(options), aimRequested_(options.nativeAim) {}
 
 void BotCore::OnFrame(const FrameInfo& frame) {
     if (shutDown_) {
@@ -163,13 +167,19 @@ bool BotCore::OnUsercmd(std::int32_t slot, Usercmd& cmd) {
         return false;
     }
     BotRecord& record = found->second;
+    // While aiming, the view is this tick's applied aim output, or else the bot's current
+    // view held as it is. Without aim, movement decides the view.
+    std::optional<Vec3> view;
+    if (options_.nativeAim) {
+        view = record.aimView.value_or(Vec3{record.eyeAngles.x, record.eyeAngles.y, 0.0f});
+    }
     if (options_.moveToTestGoal) {
-        MoveForUsercmd(slot, record, cmd);
+        MoveForUsercmd(slot, record, cmd, view ? &*view : nullptr);
     } else {
         Hold(cmd);
     }
-    if (record.aimAngles) {
-        cmd.viewAngles = {record.aimAngles->x, record.aimAngles->y, 0.0f};
+    if (view) {
+        cmd.viewAngles = *view;
     }
     return true;
 }
@@ -183,7 +193,7 @@ void BotCore::Shutdown() {
             execution_.Stop(slot);
         }
     }
-    Logf(execution_, LogLevel::Info, "shutdown frames={} aimCalls={}", frameCount_, aimCalls_);
+    Logf(execution_, LogLevel::Info, "shutdown frames={} aimCalls={}", frameCount_, aimStats_.called);
     bots_.clear();
     shutDown_ = true;
 }
@@ -197,14 +207,42 @@ void BotCore::Track(const BotState& bot, BotRecord& record) {
         // A new life starts from scratch: no order, and Valve's aim state is seeded again.
         record.ordered = false;
         record.aimSeeded = false;
-        record.aimAngles.reset();
+        record.aimView.reset();
     }
     record.alive = bot.alive && bot.hasBrain;
     record.eyePosition = bot.eyePosition;
+    record.eyeAngles = bot.eyeAngles;
+    if (options_.moveToTestGoal) {
+        AssignGoal(bot, record);
+    }
+}
+
+void BotCore::AssignGoal(const BotState& bot, BotRecord& record) {
+    const std::optional<Vec3> goal = options_.goalsFromHost ? bot.goal : std::optional<Vec3>(options_.testGoal);
+    if (record.goalAssigned && goal == record.goal) {
+        return;
+    }
+    // A new goal: start the movement state over and record the choice once.
+    record.goalAssigned = true;
+    record.goal = goal;
+    record.ordered = false;
+    record.arrived = false;
+    record.pathReported = false;
+    record.lastOrderTime = -std::numeric_limits<float>::infinity();
+    record.orders = 0;
+    record.transitionsLogged = 0;
+    execution_.Receipt(
+        "N1_NATIVE_MOVE",
+        std::format("{{\"event\":\"goal\",\"slot\":{},\"tick\":{},\"lane\":{},\"source\":\"{}\",\"goal\":{}}}",
+                    bot.slot, lastTick_, bot.lane, options_.goalsFromHost ? "host" : "fixed", JsonVec(goal)));
 }
 
 void BotCore::UpdateMovement(const BotState& bot, BotRecord& record, const FrameInfo& frame) {
-    const float distance = HorizontalDistance(bot.position, options_.testGoal);
+    if (!record.goal) {
+        record.goalDistance = std::numeric_limits<float>::infinity();
+        return;
+    }
+    const float distance = HorizontalDistance(bot.position, *record.goal);
     record.goalDistance = distance;
     if (!record.alive) {
         return;
@@ -217,7 +255,7 @@ void BotCore::UpdateMovement(const BotState& bot, BotRecord& record, const Frame
     } else if (distance <= kArrivalRadius) {
         record.arrived = true;
         record.ordered = false;
-        Logf(execution_, LogLevel::Info, "slot {} reached the test goal ({:.0f} u) after {} orders", bot.slot,
+        Logf(execution_, LogLevel::Info, "slot {} reached its goal ({:.0f} u) after {} orders", bot.slot,
              distance, record.orders);
         return;
     }
@@ -249,30 +287,30 @@ void BotCore::Order(const BotState& bot, BotRecord& record, const FrameInfo& fra
         ReportPath(bot, record);
     }
     record.lastOrderTime = frame.curTime;
-    record.ordered = execution_.MoveTo(bot.slot, options_.testGoal, /*run=*/true, kOrderTolerance);
+    record.ordered = execution_.MoveTo(bot.slot, *record.goal, /*run=*/true, kOrderTolerance);
     if (!record.ordered) {
         Logf(execution_, LogLevel::Warning, "slot {} MoveTo refused by the host", bot.slot);
         return;
     }
     ++record.orders;
     if (record.orders == 1) {
-        Logf(execution_, LogLevel::Info, "slot {} ordered to the test goal ({:.0f} u away)", bot.slot,
-             HorizontalDistance(bot.position, options_.testGoal));
+        Logf(execution_, LogLevel::Info, "slot {} ordered to its goal ({:.0f} u away)", bot.slot,
+             HorizontalDistance(bot.position, *record.goal));
     }
 }
 
 void BotCore::ReportPath(const BotState& bot, BotRecord& record) {
     record.pathReported = true;
-    const std::optional<PathSummary> path = execution_.FindPath(bot.slot, bot.position, options_.testGoal);
+    const std::optional<PathSummary> path = execution_.FindPath(bot.slot, bot.position, *record.goal);
     if (!path) {
-        Logf(execution_, LogLevel::Warning, "slot {} path receipt: no nav path to the test goal", bot.slot);
+        Logf(execution_, LogLevel::Warning, "slot {} path receipt: no nav path to its goal", bot.slot);
         return;
     }
     Logf(execution_, LogLevel::Info, "slot {} path receipt: {} waypoints, {:.0f} u", bot.slot,
          path->waypointCount, path->length);
     if (path->length > kLongPathWarning) {
         Logf(execution_, LogLevel::Warning,
-             "slot {} test goal is {:.0f} u of path away; MoveTo orders beyond {:.0f} u mostly fail", bot.slot,
+             "slot {} goal is {:.0f} u of path away; MoveTo orders beyond {:.0f} u mostly fail", bot.slot,
              path->length, kLongPathWarning);
     }
 }
@@ -292,27 +330,70 @@ void BotCore::UpdateAim(const BotState& bot, BotRecord& record, const FrameInfo&
     request.seed = !record.aimSeeded;
     request.seedAngles = bot.eyeAngles;
 
+    ++aimStats_.attempts;
     const AimReadback aim = execution_.UpdateAim(bot.slot, request);
     if (aim.skip == AimSkip::Disabled) {
         options_.nativeAim = false;
         Logf(execution_, LogLevel::Error, "native aim binding unavailable; aim stays off for this session");
         return;
     }
-    ++aimCalls_;
     record.aimSeeded = record.aimSeeded || aim.seeded;
-    if (aim.angles) {
-        record.aimAngles = aim.angles;  // a skipped call keeps last tick's angles (spec step 5)
+    const AimDecision decision = DecideAimOutput(request, aim);
+    // Only verified output becomes the view; any other result holds the current view.
+    record.aimView = decision.apply ? std::optional<Vec3>(Vec3{aim.angles->x, aim.angles->y, 0.0f}) : std::nullopt;
+    CountAim(aim, decision);
+    EmitAimReceipt(bot, frame, request, aim, decision, heroes);
+    if (aim.skip == AimSkip::Fault && aim.fault) {
+        LatchAimFault(bot.slot, frame, *aim.fault);
     }
-    EmitAimReceipt(bot.slot, frame, request, aim);
 }
 
-void BotCore::MoveForUsercmd(std::int32_t slot, BotRecord& record, Usercmd& cmd) {
+void BotCore::CountAim(const AimReadback& aim, const AimDecision& decision) {
+    if (aim.called) {
+        ++aimStats_.called;
+        if (decision.apply) {
+            ++aimStats_.applied;
+        } else if (aim.verdict == AimVerdict::Rejected) {
+            ++aimStats_.rejected;
+        } else if (aim.verdict == AimVerdict::Substituted) {
+            ++aimStats_.substituted;
+        } else if (aim.verdict == AimVerdict::NoTarget) {
+            ++aimStats_.noTarget;
+        } else {
+            ++aimStats_.heldOther;
+        }
+    } else if (aim.skip == AimSkip::NoTargetPathMissing) {
+        ++aimStats_.pathLookupWouldFail;
+    } else if (aim.skip == AimSkip::Fault) {
+        ++aimStats_.faults;
+    } else {
+        ++aimStats_.otherSkips;
+    }
+}
+
+// The routine may have left the brain half-updated, so retrying is not a recovery: aim
+// stops for every bot for the rest of the session.
+void BotCore::LatchAimFault(std::int32_t slot, const FrameInfo& frame, const AimFault& fault) {
+    options_.nativeAim = false;
+    for (auto& [ownedSlot, record] : bots_) {
+        record.aimView.reset();
+    }
+    execution_.Receipt(
+        "N1_NATIVE_AIM_FAULT",
+        std::format("{{\"slot\":{},\"tick\":{},\"code\":\"0x{:08x}\",\"instructionAddress\":\"0x{:x}\","
+                    "\"dataAddress\":\"0x{:x}\",\"aimUpdateEntry\":\"0x{:x}\",\"instructionOffsetFromEntry\":{},"
+                    "\"action\":\"native aim disabled for all bots for the rest of the session\"}}",
+                    slot, frame.tick, fault.code, fault.instructionAddress, fault.dataAddress, fault.aimUpdateEntry,
+                    static_cast<long long>(fault.instructionAddress) - static_cast<long long>(fault.aimUpdateEntry)));
+}
+
+void BotCore::MoveForUsercmd(std::int32_t slot, BotRecord& record, Usercmd& cmd, const Vec3* view) {
     const ScheduleReadback schedule = execution_.Schedule(slot);
     bool applied = false;
     if (record.ordered && IsForcedGo(schedule)) {
-        // Project the path onto the view this usercmd will carry: Valve's aim view when aiming.
+        // Project the path onto the view this usercmd will carry when aim sets it.
         const std::optional<Vec3> lookAt =
-            record.aimAngles ? std::optional<Vec3>(LookPoint(record.eyePosition, *record.aimAngles)) : std::nullopt;
+            view ? std::optional<Vec3>(LookPoint(record.eyePosition, *view)) : std::nullopt;
         applied = execution_.ApplyMovement(slot, lookAt ? &*lookAt : nullptr, cmd);
     } else if (record.ordered) {
         // Leak guard: never run the movement executor under a schedule the brain chose.
@@ -356,19 +437,52 @@ void BotCore::EmitMovementReceipt(std::int32_t slot, const BotRecord& record, co
                     record.ordered, applied, nonZeroAxes, cmd.forwardMove, cmd.leftMove, distance, leak));
 }
 
-void BotCore::EmitAimReceipt(std::int32_t slot, const FrameInfo& frame, const AimRequest& request,
-                             const AimReadback& aim) {
-    const std::string angles =
-        aim.angles ? std::format("[{:.3f},{:.3f},{:.3f}]", aim.angles->x, aim.angles->y, aim.angles->z) : "null";
+void BotCore::EmitAimReceipt(const BotState& bot, const FrameInfo& frame, const AimRequest& request,
+                             const AimReadback& aim, const AimDecision& decision, std::span<const HeroInfo> heroes) {
+    // Geometry for an offline error metric: the eye, our target, and what Valve aimed at.
+    std::optional<Vec3> targetOrigin;
+    std::optional<Vec3> targetEye;
+    if (request.target) {
+        for (const HeroInfo& hero : heroes) {
+            if (hero.handle == *request.target) {
+                targetOrigin = hero.position;
+                targetEye = hero.eyePosition;
+                break;
+            }
+        }
+    }
+    std::optional<Vec3> aimedOrigin;
+    const bool aimedElsewhere = aim.called && aim.aimedTarget != kNoEntity &&
+                                (!request.target || aim.aimedTarget != *request.target);
+    if (aimedElsewhere) {
+        aimedOrigin = execution_.EntityPosition(aim.aimedTarget);
+    }
     execution_.Receipt(
         "N1_NATIVE_AIM",
-        std::format("{{\"slot\":{},\"tick\":{},\"target\":{},\"fire\":{},\"seeded\":{},\"enemySet\":{},"
-                    "\"enemyReadback\":{},\"suppressedBefore\":{},\"noTargetPath\":{},\"called\":{},\"skip\":\"{}\","
-                    "\"aimedTarget\":{},\"verdict\":\"{}\",\"angles\":{}}}",
-                    slot, frame.tick, JsonHandle(request.target), request.fire, aim.seeded, aim.enemySet,
-                    JsonHandle(aim.enemyReadback), JsonBool(aim.suppressedBefore),
-                    JsonBool(aim.noTargetPathAvailable), aim.called, ToString(aim.skip),
-                    aim.called ? JsonHandle(aim.aimedTarget) : std::string("null"), ToString(aim.verdict), angles));
+        std::format("{{\"slot\":{},\"tick\":{},\"attempts\":{},\"calls\":{},\"target\":{},\"fire\":{},"
+                    "\"seeded\":{},\"enemySet\":{},\"enemyReadback\":{},\"suppressedBefore\":{},"
+                    "\"noTargetPath\":{},\"called\":{},\"skip\":\"{}\",\"aimedTarget\":{},\"verdict\":\"{}\","
+                    "\"applied\":{},\"holdReason\":{},\"angles\":{},\"eye\":{},\"targetOrigin\":{},"
+                    "\"targetEye\":{},\"aimedOrigin\":{}}}",
+                    bot.slot, frame.tick, aimStats_.attempts, aimStats_.called, JsonHandle(request.target),
+                    request.fire, aim.seeded, aim.enemySet, JsonHandle(aim.enemyReadback),
+                    JsonBool(aim.suppressedBefore), JsonBool(aim.noTargetPathAvailable), aim.called,
+                    ToString(aim.skip), aim.called ? JsonHandle(aim.aimedTarget) : std::string("null"),
+                    ToString(aim.verdict), decision.apply,
+                    decision.apply ? std::string("null") : std::format("\"{}\"", decision.holdReason),
+                    JsonVec(aim.angles), JsonVec(bot.eyePosition), JsonVec(targetOrigin), JsonVec(targetEye),
+                    JsonVec(aimedOrigin)));
+}
+
+void BotCore::EmitAimSummary(const FrameInfo& frame) {
+    const AimStats& s = aimStats_;
+    execution_.Receipt(
+        "N1_NATIVE_AIM_SUMMARY",
+        std::format("{{\"tick\":{},\"active\":{},\"attempts\":{},\"called\":{},\"acceptedApplied\":{},"
+                    "\"rejected\":{},\"substituted\":{},\"noTarget\":{},\"heldOther\":{},"
+                    "\"pathLookupWouldFail\":{},\"otherSkips\":{},\"faults\":{}}}",
+                    frame.tick, options_.nativeAim, s.attempts, s.called, s.applied, s.rejected, s.substituted,
+                    s.noTarget, s.heldOther, s.pathLookupWouldFail, s.otherSkips, s.faults));
 }
 
 void BotCore::LogHeartbeat(const FrameInfo& frame) {
@@ -392,7 +506,10 @@ void BotCore::LogHeartbeat(const FrameInfo& frame) {
     }
     Logf(execution_, LogLevel::Info,
          "heartbeat frames={} tick={} bots={} ordered={} arrived={} leakFrames={} heldUsercmds={} aimCalls={}",
-         frameCount_, frame.tick, bots_.size(), ordered, arrived, leakFrames, heldUsercmds, aimCalls_);
+         frameCount_, frame.tick, bots_.size(), ordered, arrived, leakFrames, heldUsercmds, aimStats_.called);
+    if (aimRequested_) {
+        EmitAimSummary(frame);
+    }
 }
 
 }  // namespace botcore

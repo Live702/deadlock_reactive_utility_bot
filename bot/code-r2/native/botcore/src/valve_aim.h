@@ -54,7 +54,7 @@ public:
     static constexpr std::size_t kPathEntryIds = 0x10;
     static constexpr std::int32_t kNoTargetPathId = 0;        // xor edx,edx at 0x870dfe
 
-    static constexpr std::uint32_t kNoHandle = 0xffffffffu;
+    static constexpr std::uint32_t kNoHandle = kNoEntity;
 
     explicit BrainAimFields(std::byte* brain) noexcept : brain_(brain) {}
 

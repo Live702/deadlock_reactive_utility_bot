@@ -25,6 +25,7 @@ public:
     void Receipt(std::string_view tag, std::string_view json) override;
     std::span<const BotState> OwnedBots() override;
     std::span<const HeroInfo> Heroes() override;
+    std::optional<Vec3> EntityPosition(std::uint32_t handle) override;
     std::optional<PathSummary> FindPath(std::int32_t slot, const Vec3& start, const Vec3& goal) override;
     bool MoveTo(std::int32_t slot, const Vec3& goal, bool run, float tolerance) override;
     bool Stop(std::int32_t slot) override;

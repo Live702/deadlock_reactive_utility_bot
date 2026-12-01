@@ -23,13 +23,17 @@ internal static unsafe class NativeBridgeHost
 
     public static bool Driving { get; set; }
 
+    // Lane id to goal, for N1_NATIVE_BRIDGE_GOAL_MODE=lane; null in fixed mode.
+    public static IReadOnlyDictionary<int, Vector3>? LaneGoals { get; set; }
+
     public static IReadOnlyList<int> Owned => OwnedSlots;
 
     public static BotcoreHostTable CreateTable(NativeBridgeSettings settings) => new()
     {
         StructSize = (uint)sizeof(BotcoreHostTable),
         ConfigFlags = (settings.MoveToTestGoal ? BotcoreAbi.ConfigMoveToTestGoal : 0) |
-                      (settings.NativeAim ? BotcoreAbi.ConfigNativeAim : 0),
+                      (settings.NativeAim ? BotcoreAbi.ConfigNativeAim : 0) |
+                      (settings.GoalMode == BridgeGoalMode.Lane ? BotcoreAbi.ConfigGoalsFromHost : 0),
         TestGoal = new BotcoreVec3(settings.TestGoal ?? Vector3.Zero),
         Log = &Log,
         GetOwnedBots = &GetOwnedBots,
@@ -42,6 +46,7 @@ internal static unsafe class NativeBridgeHost
         GetHeroes = &GetHeroes,
         GetNativeObjects = &GetNativeObjects,
         SetEnemy = &SetEnemy,
+        GetEntityPosition = &GetEntityPosition,
     };
 
     // The bridge owns every bot FirstBot's fixtures seated (BotOwnership); FirstBot yields
@@ -172,15 +177,20 @@ internal static unsafe class NativeBridgeHost
                 total++;
                 if (written >= capacity)
                     continue;
+                int lane = (int)pawn.BotLane;
+                bool hasGoal = LaneGoals is { } goals && goals.ContainsKey(lane);
                 output[written++] = new BotcoreBotState
                 {
                     Slot = slot,
                     PawnHandle = pawn.EntityHandle,
                     Team = pawn.TeamNum,
-                    Flags = (pawn.IsAlive ? BotcoreAbi.BotAlive : 0) | (pawn.BotBrain is not null ? BotcoreAbi.BotHasBrain : 0),
+                    Flags = (pawn.IsAlive ? BotcoreAbi.BotAlive : 0) | (pawn.BotBrain is not null ? BotcoreAbi.BotHasBrain : 0) |
+                            (hasGoal ? BotcoreAbi.BotHasGoal : 0),
+                    Lane = lane,
                     Position = new BotcoreVec3(pawn.Position),
                     EyePosition = new BotcoreVec3(pawn.EyePosition),
                     EyeAngles = new BotcoreVec3(pawn.EyeAngles),
+                    Goal = hasGoal ? new BotcoreVec3(LaneGoals![lane]) : default,
                 };
             }
             return total;
@@ -209,6 +219,7 @@ internal static unsafe class NativeBridgeHost
                         Handle = pawn.EntityHandle,
                         Team = pawn.TeamNum,
                         Position = new BotcoreVec3(pawn.Position),
+                        EyePosition = new BotcoreVec3(pawn.EyePosition),
                         Flags = pawn.IsAlive ? BotcoreAbi.HeroAlive : 0,
                     };
                 }
@@ -264,6 +275,23 @@ internal static unsafe class NativeBridgeHost
         catch (Exception error)
         {
             Fault(nameof(SetEnemy), error);
+            return Refused;
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static int GetEntityPosition(uint handle, BotcoreVec3* output)
+    {
+        try
+        {
+            if (handle == BotcoreAbi.NoHandle || CBaseEntity.FromHandle(handle) is not { IsValid: true } entity)
+                return Refused;
+            *output = new BotcoreVec3(entity.Position);
+            return Issued;
+        }
+        catch (Exception error)
+        {
+            Fault(nameof(GetEntityPosition), error);
             return Refused;
         }
     }

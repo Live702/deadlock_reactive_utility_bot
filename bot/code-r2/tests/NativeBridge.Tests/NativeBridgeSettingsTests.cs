@@ -22,6 +22,18 @@ public sealed class NativeBridgeSettingsTests
     }
 
     [Fact]
+    public void LaneGoalModeNeedsNoFixedGoal()
+    {
+        NativeBridgeSettings settings = Parse(
+            ("N1_NATIVE_BRIDGE", "1"), ("N1_NATIVE_BRIDGE_DLL", "x.dll"),
+            ("N1_NATIVE_BRIDGE_MOVE", "1"), ("N1_NATIVE_BRIDGE_GOAL_MODE", "lane"));
+        Assert.Empty(settings.Problems);
+        Assert.Equal(BridgeGoalMode.Lane, settings.GoalMode);
+        Assert.Equal(BridgeGoalMode.Fixed, Parse().GoalMode);
+        Assert.Contains(Parse(("N1_NATIVE_BRIDGE_GOAL_MODE", "nearest")).Problems, p => p.Contains("N1_NATIVE_BRIDGE_GOAL_MODE"));
+    }
+
+    [Fact]
     public void NativeAimIsItsOwnSwitch()
     {
         Assert.True(Parse(("N1_NATIVE_AIM", "1")).NativeAim);

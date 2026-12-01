@@ -24,7 +24,7 @@ HostTableExecution::HostTableExecution(const BotcoreHostTable& table) : table_(t
 bool HostTableExecution::IsComplete(const BotcoreHostTable& table) noexcept {
     return table.log && table.get_owned_bots && table.find_path && table.move_to && table.stop &&
            table.get_schedule && table.apply_movement && table.emit_receipt && table.get_heroes &&
-           table.get_native_objects && table.set_enemy;
+           table.get_native_objects && table.set_enemy && table.get_entity_position;
 }
 
 void HostTableExecution::Log(LogLevel level, std::string_view message) {
@@ -53,9 +53,13 @@ std::span<const BotState> HostTableExecution::OwnedBots() {
         bot.slot = raw.slot;
         bot.pawnHandle = raw.pawnHandle;
         bot.team = raw.team;
+        bot.lane = raw.lane;
         bot.position = FromAbi(raw.position);
         bot.eyePosition = FromAbi(raw.eyePosition);
         bot.eyeAngles = FromAbi(raw.eyeAngles);
+        if ((raw.flags & BOTCORE_BOT_HAS_GOAL) != 0) {
+            bot.goal = FromAbi(raw.goal);
+        }
         bot.alive = (raw.flags & BOTCORE_BOT_ALIVE) != 0;
         bot.hasBrain = (raw.flags & BOTCORE_BOT_HAS_BRAIN) != 0;
         bots_.push_back(bot);
@@ -74,9 +78,18 @@ std::span<const HeroInfo> HostTableExecution::Heroes() {
     heroes_.clear();
     for (std::size_t i = 0; i < count; ++i) {
         const BotcoreHero& raw = rawHeroes_[i];
-        heroes_.push_back({raw.handle, raw.team, FromAbi(raw.position), (raw.flags & BOTCORE_HERO_ALIVE) != 0});
+        heroes_.push_back({raw.handle, raw.team, FromAbi(raw.position), FromAbi(raw.eyePosition),
+                           (raw.flags & BOTCORE_HERO_ALIVE) != 0});
     }
     return heroes_;
+}
+
+std::optional<Vec3> HostTableExecution::EntityPosition(std::uint32_t handle) {
+    BotcoreVec3 position{};
+    if (table_.get_entity_position(handle, &position) != 1) {
+        return std::nullopt;
+    }
+    return FromAbi(position);
 }
 
 std::optional<PathSummary> HostTableExecution::FindPath(std::int32_t slot, const Vec3& start, const Vec3& goal) {

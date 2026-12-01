@@ -42,19 +42,31 @@ constexpr float kPitchLimit = 89.0f;                         // spec step 7
 bool AllFinite(const Vec3& v) noexcept { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 
 #ifdef _WIN32
-// AimUpdate is Valve's code running on state we prepared. If it faults, report it and
-// stop calling it rather than take the server down; the binding is development-only.
-bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime) noexcept {
+// Handles access violations only, recording what the exception record says.
+int CaptureAccessViolation(const EXCEPTION_POINTERS* info, AimFault& fault) noexcept {
+    const EXCEPTION_RECORD* record = info->ExceptionRecord;
+    if (record->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    fault.code = record->ExceptionCode;
+    fault.instructionAddress = reinterpret_cast<std::uintptr_t>(record->ExceptionAddress);
+    fault.dataAddress = record->NumberParameters >= 2 ? record->ExceptionInformation[1] : 0;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// AimUpdate is Valve's code running on state we prepared. If it raises an access
+// violation, return the evidence instead of taking the server down; the caller then
+// latches the binding off for the session. Development-only safeguard.
+bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault& fault) noexcept {
     __try {
         aimUpdate(brain, frameTime);
         return true;
-    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER
-                                                                   : EXCEPTION_CONTINUE_SEARCH) {
+    } __except (CaptureAccessViolation(GetExceptionInformation(), fault)) {
         return false;
     }
 }
 #else
-bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime) noexcept {
+bool CallGuarded(AimUpdateFunction aimUpdate, void* brain, float frameTime, AimFault&) noexcept {
     aimUpdate(brain, frameTime);
     return true;
 }
@@ -242,8 +254,11 @@ AimReadback ValveAim::Run(std::byte* brain, const void* pawn, const AimRequest& 
     }
 
     // Step 6.
-    if (!CallGuarded(aimUpdate_, brain, request.frameTime)) {
+    AimFault fault;
+    fault.aimUpdateEntry = reinterpret_cast<std::uintptr_t>(aimUpdate_);
+    if (!CallGuarded(aimUpdate_, brain, request.frameTime, fault)) {
         result.skip = AimSkip::Fault;
+        result.fault = fault;
         return result;
     }
     result.called = true;

@@ -22,10 +22,11 @@ internal static unsafe class FakeHost
 
     public static readonly List<uint> EnemiesSet = [];
 
-    public static BotcoreHostTable Table(Vector3 goal, bool move, bool aim = false) => new()
+    public static BotcoreHostTable Table(Vector3 goal, bool move, bool aim = false, bool goalsFromHost = false) => new()
     {
         StructSize = (uint)sizeof(BotcoreHostTable),
-        ConfigFlags = (move ? BotcoreAbi.ConfigMoveToTestGoal : 0) | (aim ? BotcoreAbi.ConfigNativeAim : 0),
+        ConfigFlags = (move ? BotcoreAbi.ConfigMoveToTestGoal : 0) | (aim ? BotcoreAbi.ConfigNativeAim : 0) |
+                      (goalsFromHost ? BotcoreAbi.ConfigGoalsFromHost : 0),
         TestGoal = new BotcoreVec3(goal),
         Log = &Log,
         GetOwnedBots = &GetOwnedBots,
@@ -38,6 +39,7 @@ internal static unsafe class FakeHost
         GetHeroes = &GetHeroes,
         GetNativeObjects = &GetNativeObjects,
         SetEnemy = &SetEnemy,
+        GetEntityPosition = &GetEntityPosition,
     };
 
     public static void AddBot(int slot, Vector3 position) => Bots[slot] = new BotcoreBotState
@@ -50,6 +52,15 @@ internal static unsafe class FakeHost
         EyePosition = new BotcoreVec3(position + new Vector3(0, 0, 64)),
         EyeAngles = new BotcoreVec3(new Vector3(0, 45, 0)),
     };
+
+    public static void SetGoal(int slot, int lane, Vector3 goal)
+    {
+        BotcoreBotState bot = Bots[slot];
+        bot.Lane = lane;
+        bot.Goal = new BotcoreVec3(goal);
+        bot.Flags |= BotcoreAbi.BotHasGoal;
+        Bots[slot] = bot;
+    }
 
     public static void MoveBot(int slot, Vector3 position)
     {
@@ -76,6 +87,9 @@ internal static unsafe class FakeHost
         *pawn = null;
         return 0;
     }
+
+    [UnmanagedCallersOnly]
+    private static int GetEntityPosition(uint handle, BotcoreVec3* output) => 0;
 
     [UnmanagedCallersOnly]
     private static int SetEnemy(int slot, uint enemyHandle)

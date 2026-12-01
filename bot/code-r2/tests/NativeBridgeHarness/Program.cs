@@ -40,7 +40,7 @@ using (BotcoreLibrary library = BotcoreLibrary.Load(args[0]))
     checks.Equal(1, FakeHost.PathQueries.Count(s => s == Mover), "path receipt queried once for the mover");
     checks.Equal(1, FakeHost.MoveOrders.Count, "one MoveTo issued");
     checks.Equal(new FakeHost.MoveOrder(Mover, goal, 1, 40f), FakeHost.MoveOrders[0], "MoveTo carries slot, goal, run and tolerance");
-    checks.True(FakeHost.Logs.Any(l => l.Contains($"slot {Arrived} reached the test goal")), "bot at the goal is marked arrived");
+    checks.True(FakeHost.Logs.Any(l => l.Contains($"slot {Arrived} reached its goal")), "bot at the goal is marked arrived");
     checks.True(FakeHost.Logs.Any(l => l.Contains("heartbeat frames=1")), "first frame logs a heartbeat");
 
     // Usercmd under our FORCED_GO order: Valve's executor output is copied back untouched.
@@ -132,6 +132,18 @@ using (BotcoreLibrary library = BotcoreLibrary.Load(args[0]))
     checks.Equal(0, FakeHost.EnemiesSet.Count, "no SetEnemy after the refusal");
     cmd = Input();
     checks.True(library.Usercmd(Mover, ref cmd), "movement still runs with aim refused");
+    library.Shutdown();
+
+    // Per-bot goals from the host (N1_NATIVE_BRIDGE_GOAL_MODE=lane) cross the ABI intact.
+    var laneGoal = new Vector3(-500.5f, 250.25f, 7f);
+    FakeHost.SetGoal(Mover, lane: 4, laneGoal);
+    FakeHost.MoveOrders.Clear();
+    FakeHost.Receipts.Clear();
+    checks.Equal(BotcoreAbi.Ok, library.Init(FakeHost.Table(goal, move: true, goalsFromHost: true)), "init with host goals");
+    library.Frame(BotcoreAbi.NewFrame(300, 4f, 1 / 64f, BotcoreAbi.FrameSimulating));
+    checks.True(FakeHost.MoveOrders.Count == 1 && FakeHost.MoveOrders[0].Goal == laneGoal, "MoveTo uses the bot's own goal");
+    checks.True(FakeHost.Receipts.Any(r => r.StartsWith("N1_NATIVE_MOVE {\"event\":\"goal\"") && r.Contains("\"lane\":4") &&
+        r.Contains("\"goal\":[-500.50,250.25,7.00]")), "goal row records lane and goal");
 }
 
 Console.WriteLine($"NativeBridgeHarness: {checks.Passed} checks passed, {checks.Failed} failed");

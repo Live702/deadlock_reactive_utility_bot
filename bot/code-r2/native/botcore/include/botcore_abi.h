@@ -1,5 +1,5 @@
 /*
- * botcore C ABI, version 2.
+ * botcore C ABI, version 3.
  *
  * This is the only contract between the bot core DLL and the process that loads it.
  * During development the loader is a Deadworks plugin that implements the host table
@@ -27,7 +27,7 @@ extern "C" {
 #define BOTCORE_API
 #endif
 
-#define BOTCORE_ABI_VERSION 2u
+#define BOTCORE_ABI_VERSION 3u
 
 /* Status codes returned by botcore_init. */
 #define BOTCORE_OK 0
@@ -44,6 +44,7 @@ extern "C" {
 /* BotcoreBotState.flags */
 #define BOTCORE_BOT_ALIVE 0x1u
 #define BOTCORE_BOT_HAS_BRAIN 0x2u
+#define BOTCORE_BOT_HAS_GOAL 0x4u /* BotcoreBotState.goal is the host's goal for this bot */
 
 /* BotcoreHero.flags */
 #define BOTCORE_HERO_ALIVE 0x1u
@@ -59,6 +60,7 @@ extern "C" {
 /* BotcoreHostTable.configFlags */
 #define BOTCORE_CONFIG_MOVE_TO_TEST_GOAL 0x1u
 #define BOTCORE_CONFIG_NATIVE_AIM 0x2u /* bind Valve's AimUpdate; see native/botcore/src/valve_aim.h */
+#define BOTCORE_CONFIG_GOALS_FROM_HOST 0x4u /* move each bot to its own BotcoreBotState.goal, not testGoal */
 
 /* apply_movement result when called outside the usercmd dispatch for that slot. */
 #define BOTCORE_APPLY_NOT_IN_USERCMD (-1)
@@ -75,9 +77,11 @@ typedef struct BotcoreBotState {
     uint32_t pawnHandle;
     int32_t team;
     uint32_t flags;
+    int32_t lane; /* the bot's lane (Deadworks LaneColor), 0 when none */
     BotcoreVec3 position;
     BotcoreVec3 eyePosition;
     BotcoreVec3 eyeAngles;
+    BotcoreVec3 goal; /* valid with BOTCORE_BOT_HAS_GOAL */
 } BotcoreBotState;
 
 /* Any hero pawn on the map. */
@@ -85,6 +89,7 @@ typedef struct BotcoreHero {
     uint32_t handle;
     int32_t team;
     BotcoreVec3 position;
+    BotcoreVec3 eyePosition;
     uint32_t flags;
 } BotcoreHero;
 
@@ -173,6 +178,9 @@ typedef struct BotcoreHostTable {
 
     /* Sets the brain's enemy (CAI_BaseNPC::SetEnemy); BOTCORE_NO_HANDLE clears it. Returns 1 when issued. */
     int32_t (*set_enemy)(int32_t slot, uint32_t enemyHandle);
+
+    /* Writes the origin of any entity. Returns 1 when the handle names a live entity. */
+    int32_t (*get_entity_position)(uint32_t handle, BotcoreVec3* out);
 } BotcoreHostTable;
 
 /* Returns BOTCORE_ABI_VERSION of the DLL; safe to call before botcore_init. */

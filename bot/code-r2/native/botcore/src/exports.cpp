@@ -19,13 +19,13 @@
 #include "host_table_execution.h"
 
 static_assert(sizeof(BotcoreVec3) == 12);
-static_assert(sizeof(BotcoreBotState) == 52);
-static_assert(offsetof(BotcoreBotState, eyeAngles) == 40);
-static_assert(sizeof(BotcoreHero) == 24);
+static_assert(sizeof(BotcoreBotState) == 68);
+static_assert(offsetof(BotcoreBotState, goal) == 56);
+static_assert(sizeof(BotcoreHero) == 36);
 static_assert(sizeof(BotcoreFrame) == 20);
 static_assert(sizeof(BotcoreUsercmd) == 48);
 static_assert(offsetof(BotcoreUsercmd, buttonState1) == 24);
-static_assert(sizeof(BotcoreHostTable) == 112);
+static_assert(sizeof(BotcoreHostTable) == 120);
 static_assert(offsetof(BotcoreHostTable, log) == 24);
 static_assert(offsetof(BotcoreHostTable, apply_movement) == 72);
 static_assert(offsetof(BotcoreHostTable, emit_receipt) == 80);
@@ -67,6 +67,7 @@ struct Instance {
     static botcore::BotCoreOptions Options(const BotcoreHostTable& host, botcore::HostTableExecution& execution) {
         botcore::BotCoreOptions options;
         options.moveToTestGoal = (host.configFlags & BOTCORE_CONFIG_MOVE_TO_TEST_GOAL) != 0;
+        options.goalsFromHost = (host.configFlags & BOTCORE_CONFIG_GOALS_FROM_HOST) != 0;
         options.testGoal = botcore::FromAbi(host.testGoal);
         options.nativeAim = (host.configFlags & BOTCORE_CONFIG_NATIVE_AIM) != 0 && BindValveAim(execution);
         return options;

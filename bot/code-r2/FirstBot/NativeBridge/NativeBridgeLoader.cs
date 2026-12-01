@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Reflection;
 using System.Text.Json;
 using DeadworksManaged.Api;
 
@@ -27,6 +28,8 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
     private BotcoreLibrary? _library;
     private ConVar? _soloBotMatch;
     private BridgeVerdict? _lastVerdict;
+    private LaneGoals? _laneGoals;
+    private bool _laneMapChecked;
 
     public override string Name => "NativeBridgeLoader";
 
@@ -39,6 +42,21 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         {
             Emit(ReceiptTag, new { @event = "refused", problems = _settings.Problems });
             return;
+        }
+
+        if (_settings.MoveToTestGoal && _settings.GoalMode == BridgeGoalMode.Lane)
+        {
+            try
+            {
+                using Stream geometry = Assembly.GetExecutingAssembly().GetManifestResourceStream(LaneGoals.ResourceName)
+                    ?? throw new InvalidDataException($"resource {LaneGoals.ResourceName} is missing");
+                _laneGoals = LaneGoals.FromGeometry(geometry);
+            }
+            catch (Exception error)
+            {
+                Emit(ReceiptTag, new { @event = "refused", goalMode = "lane", error = error.Message });
+                return;
+            }
         }
 
         try
@@ -65,7 +83,10 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
             verdict = guard.Verdict.ToString(),
             reason = guard.Reason,
             moveToTestGoal = _settings.MoveToTestGoal,
+            goalMode = _settings.GoalMode.ToString(),
             testGoal = Point(_settings.TestGoal),
+            laneGeometryMap = _laneGoals?.Map,
+            laneGoals = _laneGoals?.Goals.ToDictionary(goal => goal.Key.ToString(), goal => Point(goal.Value)),
             nativeAim = _settings.NativeAim,
             firstBotYieldsSeats = _settings.FirstBotYieldsSeats,
             isReload,
@@ -98,12 +119,15 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         // Player slots do not survive a map change. Ownership and Driving are re-established
         // on the next game frame.
         NativeBridgeHost.Reset();
+        NativeBridgeHost.LaneGoals = null;
+        _laneMapChecked = false;
     }
 
     public override void OnGameFrame(bool simulating, bool firstTick, bool lastTick)
     {
         if (_library is not { Initialized: true } || !CheckGuard())
             return;
+        ApplyLaneGoalsForMap();
         if (NativeBridgeHost.RefreshOwned())
             Emit(ReceiptTag, new { @event = "owned", slots = NativeBridgeHost.Owned, tick = GlobalVars.TickCount });
         uint flags = (simulating ? BotcoreAbi.FrameSimulating : 0) |
@@ -192,12 +216,30 @@ public sealed class NativeBridgeLoader : DeadworksPluginBase
         Unload();
     }
 
+    // Lane goals are used only on the map their geometry was recorded on.
+    private void ApplyLaneGoalsForMap()
+    {
+        if (_laneGoals is null || _laneMapChecked)
+            return;
+        _laneMapChecked = true;
+        string map = Server.MapName;
+        if (map != _laneGoals.Map)
+        {
+            NativeBridgeHost.LaneGoals = null;
+            Emit(ReceiptTag, new { @event = "refused", goalMode = "lane", error = $"lane geometry is for {_laneGoals.Map}, the map is {map}; no bot gets a goal" });
+            return;
+        }
+        NativeBridgeHost.LaneGoals = _laneGoals.Goals;
+        Emit(ReceiptTag, new { @event = "lane-goals", map, tick = GlobalVars.TickCount });
+    }
+
     private void Unload()
     {
         // Shut the core down while Driving still reflects the guard, so it can release its orders.
         _library?.Dispose();
         _library = null;
         NativeBridgeHost.Reset();
+        NativeBridgeHost.LaneGoals = null;
     }
 
     private static object? Point(Vector3? value) => value is { } p ? new[] { p.X, p.Y, p.Z } : null;
