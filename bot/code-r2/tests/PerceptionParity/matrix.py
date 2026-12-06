@@ -1,12 +1,12 @@
 """All mm34 rows stay listed. Mutation happens only in a verified disposable copy."""
 from pathlib import Path
-import sys,argparse,json,subprocess,tempfile,os
+import sys,argparse,json,subprocess,tempfile,os,shutil
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from MutationSandbox import require_disposable
 p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--only',nargs='*');p.add_argument('--suite',choices=['mm34','identity'],default='mm34');a=p.parse_args()
 require_disposable(__file__)
 r=Path(__file__).resolve().parents[2];here=Path(__file__).resolve().parent;scratch=Path(tempfile.mkdtemp(prefix='mm34-results-'))
-env=dict(os.environ,DOTNET_CLI_HOME='/tmp/n7-twelve-build-cli',DOTNET_CLI_TELEMETRY_OPTOUT='1');dotnet='/home/{username}/.dotnet/dotnet'
+env=dict(os.environ,DOTNET_CLI_HOME='/tmp/n7-twelve-build-cli',DOTNET_CLI_TELEMETRY_OPTOUT='1');dotnet=os.environ.get('DOTNET') or shutil.which('dotnet') or os.path.expanduser('~/.dotnet/dotnet')
 def call(args):return subprocess.run(args,cwd=r,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 rows=json.loads((here/('mm34-v1.json' if a.suite=='mm34' else 'identity-mm-v1.json')).read_text())['rows'];selected=[x for x in rows if not a.only or x['id'] in a.only]
 replay=r/'tests/Replay/bin/Release/net10.0/Replay.dll'

@@ -49,10 +49,19 @@ public class ValveVersionProbeTests
    Assert.Equal(6884,p.Version);Assert.Equal("ServerVersion6884NotAllowed",ValveVersionGuard.Refusal(p.Version));    // found, still refused
   }finally{Directory.Delete(l2.Root,true);}
  }
+ // The staged mod-v1 tree: DEADLOCK_CONTEXT_ROOT if set, else <ancestor>/context/<mod-v1> found above the test binary.
+ static string? ModRoot()
+ {
+  var env=Environment.GetEnvironmentVariable("DEADLOCK_CONTEXT_ROOT");if(!string.IsNullOrEmpty(env))return env;
+  for(var d=new DirectoryInfo(AppContext.BaseDirectory);d!=null;d=d.Parent)
+  {var c=Path.Combine(d.FullName,"context","2026.11.24-18.08_deadlock-bot-mod-v1");if(Directory.Exists(c))return c;}
+  return null;
+ }
  [Fact] public void TheRealStagedServerResolves()
  {
   // The actual fixed-path layout on this machine (read-only check; skipped when absent).
-  var exe="/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/bin/win64/deadworks.exe";
+  var mod=ModRoot();if(mod==null)return;
+  var exe=Path.Combine(mod,"bot","server","game","bin","win64","deadworks.exe");
   if(!Directory.Exists(Path.GetDirectoryName(exe)))return;
   var p=ValveVersionGuard.Resolve(exe,null,"",File.Exists,File.ReadAllText);
   Assert.NotNull(p.Version);Assert.EndsWith(Path.Combine("game","citadel","steam.inf"),p.Path);   // found and read; at rest bot\server is
@@ -60,7 +69,8 @@ public class ValveVersionProbeTests
  }
  [Fact] public void TheStaged6883TreeResolvesAndIsAllowed()
  {
-  var exe="/mnt/c/Users/{username}/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6883/server/game/bin/win64/deadworks.exe";
+  var mod=ModRoot();if(mod==null)return;
+  var exe=Path.Combine(mod,"bot-6883","server","game","bin","win64","deadworks.exe");
   if(!File.Exists(Path.Combine(Path.GetDirectoryName(exe)!,"..","..","citadel","steam.inf")))return;
   var p=ValveVersionGuard.Resolve(exe,null,"",File.Exists,File.ReadAllText);
   Assert.Equal(6883,p.Version);Assert.Null(ValveVersionGuard.Refusal(p.Version));

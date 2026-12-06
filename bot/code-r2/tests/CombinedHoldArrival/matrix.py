@@ -1,10 +1,10 @@
 """Run semantic faults on isolated commit archives; errors never count as kills."""
-import argparse, hashlib, io, json, os, subprocess, tarfile
+import argparse, hashlib, io, json, os, shutil, subprocess, tarfile
 from pathlib import Path
 
 p=argparse.ArgumentParser()
 p.add_argument('--scratch-root',required=True)
-p.add_argument('--dotnet',default='/home/{username}/.local/bin/dotnet')
+p.add_argument('--dotnet',default=os.environ.get('DOTNET') or shutil.which('dotnet') or os.path.expanduser('~/.local/bin/dotnet'))
 p.add_argument('--ids',default='')
 p.add_argument('--suite',choices=['seam','w1'],default='seam')
 a=p.parse_args()
