@@ -1,0 +1,39 @@
+{
+  "commit": "6b57a8a79501c4eca3c2ee6c0fa1e0e752292e7a",
+  "worktree": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run187-6b57a8a-2026.11.30-18.28.29",
+  "targetChoice": [
+    "Passed!  - Failed:     0, Passed:  1865, Skipped:     0, Total:  1865, Duration: 32 s - TargetChoice.Tests.dll (net10.0)"
+  ],
+  "build": "0 warnings, 0 errors",
+  "bundle": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run92-bundle/bundle-6b57a8a-6883",
+  "managed": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6883/server/game/bin/win64/managed",
+  "pluginSHA256": "bbbb4cf589fa3fc19c34566b8d2f1264de929e7484afd3b210e1ea8303bb929d",
+  "toolingCommit": "206ef04a60ffb57133e8083408393da8f1cd11dd",
+  "profile": "6v6",
+  "brainOff": {
+    "N5_LEASH_NATIVE_AIM": "0",
+    "N5_LEASH_TEAM2_EXECUTOR": "valve",
+    "N5_LEASH_TEAM3_EXECUTOR": "valve"
+  },
+  "extraFlags": {
+    "N5_NATIVE_BRAIN_OBSERVE": "1",
+    "N5_OBSERVE_FIXTURE": "1",
+    "N5_OBSERVE_FIXTURE_SEATS": "12",
+    "N5_VALVE_REPLICA": "1",
+    "N5_VALVE_REPLICA_EXACT_INPUTS": "1",
+    "N5_NATIVE_OBSERVE_EXTRA": "1",
+    "N5_NATIVE_LANE_MARKERS": "1",
+    "N7_VALVE_PICK_LOS": "1",
+    "N7_VALVE_EXACT_LANE_PATHS": "1",
+    "N4_SAMPLER_IDENTITY_CHECK": "1",
+    "N5_PROBE_AUTOSTART": "0",
+    "N5_LANE_AUTOSTART": "0",
+    "N5_LEASHING_SLICE": "0",
+    "N5_RUN_SECONDS": "600",
+    "N1_VALVE_AIM_OBSERVE": "1",
+    "N1_MOVE_RECONSTRUCT_COMPARE": "1",
+    "N1_NATIVE_BRIDGE_DLL": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\_scratch\\n1-move-reconstruct\\native\\botcore\\build\\botcore.dll"
+  },
+  "provenance": "run 187 = pure-Valve benchmark on 6b57a8a (Valve AI on, observe only) with N1_MOVE_RECONSTRUCT_COMPARE; 600 game s",
+  "inputMode": "exact"
+}

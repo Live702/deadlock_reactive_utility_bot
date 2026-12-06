@@ -1,0 +1,7 @@
+SCORECARD run 187  (commit 6b57a8a)  built 2026.12.01 by n5 from the run's own logs
+WHAT THIS IS: the run's speed and log-integrity card only (speed.py by n5, computed from the server log). NO behaviour scoring exists for this run in this package.
+WHAT IT DOES NOT SHOW: rule (A) is NOT SHOWN. This is a REF-label run with N5_VALVE_REPLICA=1 and both teams on Valve's executor (N5_LEASH_TEAM2_EXECUTOR=valve, N5_LEASH_TEAM3_EXECUTOR=valve; SUPPORTED by plan.json). It is the same kind as the rule-A audit runs 154 to 161, but n9's rule-A scorer was NOT run on 187 by me and I know of no n9 score for it: result UNKNOWN. score_control.py does not apply (no controlled team).
+END: ran to game ~602 s (the harness bar was 600 s); launcher exit 0, comparison-exit runtimeExit 0 gateExit 0, QUEUE-EXIT 0 at 2026-12-01 02:54 UTC. Game ran at 0.57 of wall speed (1052 s wall for 597 game s).
+================ speed.py ================
+speed: game 5.0->601.7 s over wall 1051.8 s = ratio 0.567 (50663 points)
+integrity: think rows 14467, malformed 0, actors 12, rows/game-s 24.32, max per-actor gap 1.00 s at (3155037111, 511.35938, 512.3594)

@@ -1,0 +1,26 @@
+[
+  {
+    "path": "/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/steam.inf",
+    "relative": "game/citadel/steam.inf",
+    "sha256": null,
+    "size": 185,
+    "mtime_ns": 1796063340578197500,
+    "verification": "metadata-only"
+  },
+  {
+    "path": "/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/gameinfo.gi",
+    "relative": "game/citadel/gameinfo.gi",
+    "sha256": null,
+    "size": 18808,
+    "mtime_ns": 1795040015038412300,
+    "verification": "metadata-only"
+  },
+  {
+    "path": "/mnt/c/Program Files (x86)/Steam/steamapps/common/Deadlock/game/citadel/bin/win64/server.dll",
+    "relative": "game/citadel/bin/win64/server.dll",
+    "sha256": null,
+    "size": 64806040,
+    "mtime_ns": 1796063338351515800,
+    "verification": "metadata-only"
+  }
+]

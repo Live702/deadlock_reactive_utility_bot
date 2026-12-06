@@ -1,0 +1,79 @@
+﻿{
+    "utc":  "2026-11-30T18:43:12.1991884Z",
+    "expectedExecutable":  "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+    "passed":  true,
+    "rules":  [
+                  {
+                      "name":  "TCP Query User{BBD7B701-DE74-40F4-96C9-44551152BA26}C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+                      "displayName":  "deadworks.exe",
+                      "enabled":  "True",
+                      "direction":  "Inbound",
+                      "action":  "Allow",
+                      "profile":  "Public",
+                      "program":  "C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+                      "protocol":  "TCP",
+                      "localPort":  "Any",
+                      "remotePort":  "Any",
+                      "localAddress":  "Any",
+                      "remoteAddress":  "Any",
+                      "service":  "Any",
+                      "interfaceType":  "Any",
+                      "primaryStatus":  "OK",
+                      "policyStoreSource":  "PersistentStore",
+                      "qualifyingBlock":  false
+                  },
+                  {
+                      "name":  "UDP Query User{C70AFB71-B4EF-4FE6-A93F-0F7CB85F7992}C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+                      "displayName":  "deadworks.exe",
+                      "enabled":  "True",
+                      "direction":  "Inbound",
+                      "action":  "Allow",
+                      "profile":  "Public",
+                      "program":  "C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+                      "protocol":  "UDP",
+                      "localPort":  "Any",
+                      "remotePort":  "Any",
+                      "localAddress":  "Any",
+                      "remoteAddress":  "Any",
+                      "service":  "Any",
+                      "interfaceType":  "Any",
+                      "primaryStatus":  "OK",
+                      "policyStoreSource":  "PersistentStore",
+                      "qualifyingBlock":  false
+                  },
+                  {
+                      "name":  "{88D9930A-A92D-46AB-B6CE-468FDA94EE09}",
+                      "displayName":  "block deadworks inbound",
+                      "enabled":  "True",
+                      "direction":  "Inbound",
+                      "action":  "Block",
+                      "profile":  "Any",
+                      "program":  "C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+                      "protocol":  "Any",
+                      "localPort":  "Any",
+                      "remotePort":  "Any",
+                      "localAddress":  "Any",
+                      "remoteAddress":  "Any",
+                      "service":  "Any",
+                      "interfaceType":  "Any",
+                      "primaryStatus":  "OK",
+                      "policyStoreSource":  "PersistentStore",
+                      "qualifyingBlock":  true
+                  }
+              ],
+    "clients":  [
+
+                ],
+    "servers":  [
+
+                ],
+    "error":  null,
+    "scope":  "read-only firewall and process pre-launch guard; never changes a rule",
+    "liveClients":  [
+                        {
+                            "ProcessId":  20132,
+                            "Name":  "deadlock.exe",
+                            "ExecutablePath":  "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock\\game\\bin\\win64\\deadlock.exe"
+                        }
+                    ]
+}

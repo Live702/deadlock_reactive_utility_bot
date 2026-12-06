@@ -1,0 +1,97 @@
+SCORECARD run 182  (commit 40a1370)  built 2026.12.01 by n5 from the run's own logs
+WHAT THIS IS: raw output of three scripts that read this run's logs (score_control.py by n9, tally.py by n2, speed.py by n5) under the run's logs/ folder. The scripts are not in this package; the numbers are COMPUTED (tested as computation, rerunnable only with the origin tree), and what they mean is SUPPORTED, not proven.
+WHAT IT DOES NOT SHOW: rule (A), identical behaviour to Valve's native brain, is NOT SHOWN by this run. This is a CONTROL run: our replica steered team 2 with Valve's native aim and movement execution driving the bots. Read the toward-goal figures as a diagnostic, not as replication.
+END: ran past the 540 s bar to game ~687 s because the stop monitor was late; tally.py is cut at game 540, score_control.py and speed.py cover the whole 687 s
+================ score_control.py --ctl-team 2 --cp 30 ================
+RUN run182-CONTROL-6v6-40a1370-6883-1x  game end 687s  controlled team 2  errors {}
+
+== 1 CHECKPOINT game 30 s (n1: >=5 of 6 ctl-team bots applied with executor, 0 on other team)
+ctl-team bots ours by 35s: 6 of 6; other-team bots ours: 0; VERDICT PASS
+
+== 2 ORDER ROWS by team: action x (applied, executor)
+2 1935 {('Move', False): 6, ('Move', True): 725, ('Yield', True): 1150, ('Hold', True): 54}
+3 347 {('Move', False): 62, ('Yield', False): 267, ('Hold', False): 18}
+
+== 3 MOVE/HOLD vs YIELD, ours-only. (a) seconds under each order = until next ORDER row of the bot/life (last: to game end); (b) frame totals from each bot's last ORDER row
+(2, 'NOT-APPLIED Move') 4 s
+(2, 'OURS Hold') 37 s
+(2, 'OURS Move') 5140 s
+(2, 'OURS Yield') 1371 s
+(3, 'NOT-APPLIED Hold') 12 s
+(3, 'NOT-APPLIED Move') 11364 s
+(3, 'NOT-APPLIED Yield') 442 s
+2 framesControlled 81534 framesHold 920 (HoldMoved 218) | Move/Hold = 82454 (61%) | Yield 52154 (39%) | NoOrder 6  [last-row totals, may lag the run end]
+other framesControlled 0 framesHold 1 (HoldMoved 0) | Move/Hold = 1 (0%) | Yield 3180 (100%) | NoOrder 6  [last-row totals, may lag the run end]
+
+== 3b STEERING SPLIT, team 2 (n2 07:45 ruling). Columns: (1) replica-steered = frame inside an ours Move whose latest native Schedule sample is SCHED_FORCED_GO; (2) native-steered inside a Move = any other Schedule; (3) released = Hold, Yield, no order, or unapplied. Schedule sample = latest N5_DELEGATION_RECEIPT ownershipBefore or native 'think' row at or before the frame (coarse: samples are sparse, so bin by sample).
+snapshot frames team 2: replica-steered 2028 (50%) | native-steered inside Move 696 (17%) {'SCHED_MOVE_WITHOUT_GOAL': 669, 'SCHED_BOT_PUSH_LANE': 22, 'SCHED_BOT_USE_ZIPLINE_FROM_BASE': 3, 'SCHED_BOT_DEFEND_BASE': 2} | released/no order 1296 (32%)
+
+== 3c n2 JANK NUMBERS (per ctl-team actor): FORCED_GO dwell, cycles per minute, share of moving time heading toward the order goal
+  700320467: FORCED_GO dwell samples 2276 median 2.49s | Reason-17 re-asserts 110 = 9.6/min over 685s | toward-goal (within 60 deg) 360/630 moving steps
+  1469024973: FORCED_GO dwell samples 2228 median 1.59s | Reason-17 re-asserts 76 = 6.7/min over 685s | toward-goal (within 60 deg) 350/668 moving steps
+  1649838809: FORCED_GO dwell samples 2514 median 2.61s | Reason-17 re-asserts 50 = 4.4/min over 685s | toward-goal (within 60 deg) 337/660 moving steps
+  1754860252: FORCED_GO dwell samples 2386 median 1.28s | Reason-17 re-asserts 273 = 23.9/min over 685s | toward-goal (within 60 deg) 287/615 moving steps
+  2089683664: FORCED_GO dwell samples 2238 median 1.91s | Reason-17 re-asserts 82 = 7.2/min over 685s | toward-goal (within 60 deg) 330/630 moving steps
+  3687713494: FORCED_GO dwell samples 2588 median 2.37s | Reason-17 re-asserts 75 = 6.6/min over 685s | toward-goal (within 60 deg) 371/665 moving steps
+
+== 3d TOWARD-GOAL with yardsticks (n2 08:00): step heading within 60 deg of the order goal direction, speed>=1 u per snapshot step. Team 3 = unseated Valve against the replica SHADOW goal in its ORDER rows (a goal it never received). Shuffle = same headings against the goal of a random other step of the same bot (chance).
+  team 2 (replica Move): toward-goal 2035/3868 = 53%; shuffled chance 1323/3868 = 34%
+  reference teams (shadow goal): toward-goal 1281/3551 = 36%; shuffled chance 1081/3551 = 30%
+
+== 3e FORCED_GO dwell with censoring (my definition: run of consecutive FORCED_GO samples; dwell = first sample to next non-FORCED_GO sample; CENSORED = run reaches the actor's last sample / is followed by a new FORCED_GO-issuing receipt Action 1 first). Median of uncensored is biased low; floor set by sample pitch.
+  instances 1938: uncensored 1938, censored 0; observed dwell median <= 0.000s p90 3.609s (floor, not 'FORCED_GO lasts that long')
+  Reason-17 re-asserts team 2: 666 over 687s game = per actor per minute 9.7
+
+== 4 GOAL DISTANCE (ctl-team, ours bots, frames under a Move order): distance from pawn to the CURRENT goal (latest GOAL row, else the order goal)
+frames 2722 median 583 p90 1477 within 100u 5% within 300u 26%
+  1469024973 n 393 median 416 last 154
+  2089683664 n 397 median 496 last 785
+  700320467 n 479 median 592 last 332
+  3687713494 n 484 median 710 last 544
+  1649838809 n 376 median 475 last 1518
+  1754860252 n 593 median 1006 last 2072
+GOAL rows by ctl-team bot: {}
+
+== 5 TEAM BASELINE (same measures both teams; team != 2 is Valve reference)
+2 moving share median 0.98 deaths 8 zip/teleport steps>=1500u 2 souls(last, median) 278.0
+  native schedules: [('SCHED_FORCED_GO', 12167), ('SCHED_BOT_DEFEND_BASE', 3497), ('SCHED_MOVE_WITHOUT_GOAL', 2153), ('SCHED_BOT_PUSH_LANE', 1143), ('SCHED_BOT_USE_ABILITY', 587), ('SCHED_BOT_IDLE', 172)]
+3 moving share median 0.98 deaths 32 zip/teleport steps>=1500u 99 souls(last, median) 328.0
+  native schedules: [('SCHED_BOT_PUSH_LANE', 8855), ('SCHED_MOVE_WITHOUT_GOAL', 2122), ('SCHED_BOT_IDLE', 887), ('SCHED_BOT_USE_ABILITY', 656), ('SCHED_BOT_ZIPLINING', 647), ('SCHED_BOT_RETREAT_ZIPLINE', 356)]
+
+== 6 JANK checks: format/skipped errors above; ctl-team ORDER rows with applied false: 6 ; other-team ORDER rows: 347 (other-team rows that are ours = C4 question)
+
+== 7 NAV_SNAP (172 only; n2 08:12 defect). DECLARED CONFOUND: 172 = 53595ef + 2ba7d29 (seating grace, leash-fixture start; not the Move path, supported by reading, not tested) + NAV_SNAP, and match state differs from 170.
+rows 2007 snapNull 29 | snapDz median 0 (pre-snap goal above the mesh)
+by reason: pawn (snapshot at or before the row) to SNAPPED goal 2D median / within 50 u; to PRE-SNAP goal 3D median
+  GoalChanged: rows 889, 2D to snapped median 590 u, within 50 u 2, 3D to pre-snap median 622 u
+  ForcedGoEndedNativeReselect: rows 543, 2D to snapped median 837 u, within 50 u 2, 3D to pre-snap median 890 u
+  FirstGoal: rows 235, 2D to snapped median 486 u, within 50 u 5, 3D to pre-snap median 488 u
+  DriftRetry: rows 133, 2D to snapped median 465 u, within 50 u 3, 3D to pre-snap median 481 u
+  Resume: rows 103, 2D to snapped median 921 u, within 50 u 0, 3D to pre-snap median 928 u
+  NextLeg: rows 90, 2D to snapped median 552 u, within 50 u 0, 3D to pre-snap median 564 u
+  StallRetry: rows 13, 2D to snapped median 143 u, within 50 u 1, 3D to pre-snap median 284 u
+  UrgentIntent: rows 1, 2D to snapped median 947 u, within 50 u 0, 3D to pre-snap median 1000 u
+team 2 Reason-17 re-asserts 666 in 687s = 9.7 per actor per minute (170: 21.8; n2 at 200 s: about 47)
+snapNull Moves (go to the OFF group): 29
+PIN: longest stretch within 30 u (team 2), per actor:
+   700320467 6 s
+   1469024973 4 s
+   1649838809 8 s
+   1754860252 22 s
+   2089683664 11 s
+   3687713494 2 s
+
+================ tally.py <diagnostics log> 540 ================
+MoveTo by reason {1: 287, 3: 1967, 4: 116, 8: 97, 9: 17, 10: 4, 16: 139, 17: 527} total 3154
+Stop by reason {5: 181, 11: 197, 18: 28} total 406
+700320467 Resume 23 Arrived-Stop 30 r17 57 GoalChanged 275
+1469024973 Resume 20 Arrived-Stop 35 r17 35 GoalChanged 245
+1649838809 Resume 32 Arrived-Stop 49 r17 48 GoalChanged 417
+1754860252 Resume 6 Arrived-Stop 10 r17 257 GoalChanged 380
+2089683664 Resume 13 Arrived-Stop 25 r17 59 GoalChanged 316
+3687713494 Resume 22 Arrived-Stop 32 r17 71 GoalChanged 334
+Resume pawn-goal 2D n 116 p10/25/50/75/90 311.3 417.8 696.3 999.8 1009.9
+
+================ speed.py ================
+speed: game 5.0->687.1 s over wall 845.9 s = ratio 0.806 (2686 points)
+integrity: think rows 22118, malformed 0, actors 12, rows/game-s 32.22, max per-actor gap 1.00 s at (432442085, 511.35938, 512.3594)

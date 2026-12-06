@@ -1,0 +1,39 @@
+{
+  "commit": "b4e6ca26af761991a67ab88d0c81da0af3fe2b33",
+  "worktree": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run177-b4e6ca2-2026.11.30-09.19.51",
+  "targetChoice": [
+    "Passed!  - Failed:     0, Passed:  1850, Skipped:     0, Total:  1850, Duration: 10 s - TargetChoice.Tests.dll (net10.0)"
+  ],
+  "build": "0 warnings, 0 errors",
+  "bundle": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run92-bundle/bundle-b4e6ca2-6883",
+  "managed": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/bin/win64/managed",
+  "pluginSHA256": "dcccf412be7e60517420b1184fdaf17fa2e23db09ce398c1c000ee812c20a114",
+  "toolingCommit": "206ef04a60ffb57133e8083408393da8f1cd11dd",
+  "profile": "6v6",
+  "brainOff": {},
+  "extraFlags": {
+    "N5_NATIVE_BRAIN_OBSERVE": "1",
+    "N5_VALVE_REPLICA": "1",
+    "N5_REPLICA_CONTROL": "1",
+    "N7_VALVE_PICK_LOS": "1",
+    "N5_NATIVE_OBSERVE_EXTRA": "1",
+    "N5_NATIVE_LANE_MARKERS": "1",
+    "N5_LEASH_NATIVE_AIM": "1",
+    "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+    "N5_LEASH_TEAM3_EXECUTOR": "valve",
+    "N5_PROBE_AUTOSTART": "1",
+    "N5_LANE_AUTOSTART": "0",
+    "N5_LEASHING_SLICE": "1",
+    "REPLICA_DISABLE_BUY": "1",
+    "REPLICA_DISABLE_ABILITIES": "1",
+    "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run177-CONTROL-6v6-b4e6ca2-6883-1x-leash-trace.jsonl",
+    "N5_LEASH_TEAM2_PERSONA": "leash-aggressive",
+    "N5_LEASH_TEAM3_PERSONA": "leash-cautious",
+    "N5_REPLICA_GOAL_NAV_SNAP": "1",
+    "N5_REPLICA_ARRIVAL_COMPLETES": "1",
+    "N5_REPLICA_WORKING_LANE": "1",
+    "N5_REPLICA_YIELD_ENDS": "1"
+  },
+  "provenance": "run 177 = arrival-fix test on b4e6ca2 (n6 build; flags: N5_REPLICA_GOAL_NAV_SNAP=1 N5_REPLICA_ARRIVAL_COMPLETES=1 N5_REPLICA_WORKING_LANE=1 N5_REPLICA_YIELD_ENDS=1). Env identical to the 172 plan 08.02.39 except label, TRACE_FILE and N5_REPLICA_GOAL_NAV_SNAP=1 N5_REPLICA_ARRIVAL_COMPLETES=1 N5_REPLICA_WORKING_LANE=1 N5_REPLICA_YIELD_ENDS=1. TEAM-3 REFERENCE IS A CHANGED BOT SET: both teams are Inferno Easy bots from the leash fixture; team 3 native not owned. Bar per n2 08:17:21: dwell median, own-vs-decoy gap, longest hold, and re-asserts per minute below 170 (21.8). Stop rules (n2 07:37:58 as corrected 07:57:11): SKIPPED row; seating or launch refusal (receipt replicaControl.refusal or seatingRefusal non-null, or a SeatingRefusal row; the per-order 'native refused' rows are jank, not a stop); server-log exception naming Register, ResolvePersona or LeashingFixture; no N5_PROBE kind=trigger row in the DIAGNOSTICS log by game 15 s; game 540 s. Checkpoint game 30 s: SEATED, at least 5 of 6 team-2 applied:true executor Delegation, team 3 0 applied. Report leads with jank.",
+  "inputMode": "fair"
+}

@@ -1,0 +1,458 @@
+{
+  "schema": "n5-settled-held-run-v1",
+  "role": "post-landing",
+  "runNumber": 187,
+  "numberProvisional": false,
+  "label": "run187-REF-6v6-6b57a8a-6883-1x",
+  "status": "USER_APPROVED",
+  "launchAuthorized": true,
+  "source": {
+    "root": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run187-6b57a8a-2026.11.30-18.28.29",
+    "commit": "6b57a8a79501c4eca3c2ee6c0fa1e0e752292e7a",
+    "pluginSHA256": "bbbb4cf589fa3fc19c34566b8d2f1264de929e7484afd3b210e1ea8303bb929d",
+    "configSHA256": {
+      "config/approved-ground-fixture.json": "106ce33c4ea13eb69d7de54261cf917d24682fd5f757e1b0b83259ca434bc3d3",
+      "config/classifier-acceptance-pins.json": "cf7eefb602979bc5f642d201ad9d95682cfeb4c1527e8fb145c18291c113e0a3",
+      "config/classifier-ground-reference-v3.json": "1574d1cbda9d9d5a1ef7d3a4dbc810ee22a25180571713f9045833433e6270e5",
+      "config/classifier-ground-reference.json": "fd1126092ddbcc89974b3358e7224f00c262413434b552eede3ae4eeba752222",
+      "config/decision-trace-schema-v1.json": "e04b1fec9271d0e713b54fbc8b0490633b56984ef9a793cb489e4a4885868fb9",
+      "config/hero-engagement-weights.json": "62b5940b609d13c565ee690c2cead4a90d7567503167cf3dbac868623c9af507",
+      "config/lane-movement-proposal.json": "d6a74aec1f0dd1e488056f17e9e295f544a101ed7dd4157fea6eeb61cbb76b5c",
+      "config/lane-selected.json": "7a64327c9cf26b34922427358cc6936393638e471e0a0e9b8e644697651b0193",
+      "config/lane-trajectories.json": "7586ab74988ab1c2c9a5f19d75bb63409b0b8cd38a1bac37ddbf424772a9ca7e",
+      "config/native-prices.json": "df07d7eb810cb2666070b1121f8db19f6515269b68f6a4ea6a0354fb82db5d2a",
+      "config/personas/leash-aggressive.json": "d14c823b2530c91b8cd25d076638bfb6e80e4e5c28d1a9966515e5ba48c2885c",
+      "config/personas/leash-cautious.json": "8280102d2f71ecd4aa3956485e2809e37c3a8213b2d5872391d5f277ceab950b",
+      "config/run8-observation-envelopes.json": "a9b46c20b9a9a1964887dfc513df9f0770d37843257def26a098a93beb5d9c37",
+      "config/travel-reference-inputs.json": "4ca6fa2bd6ceddd29fced08d661c001960bc81a28b1447f805a93de820fa68c4"
+    }
+  },
+  "runtime": {
+    "root": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot",
+    "build": 6883,
+    "executable": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/bin/win64/deadworks.exe",
+    "executableWindows": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe"
+  },
+  "staging": {
+    "receipt": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/staging-receipt.json",
+    "receiptSHA256": "946151e8695ffc915c268e4e737d21bee4b9bf7e1876bb7deba10879f9aa7d75",
+    "filePreflight": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/file_preflight.py",
+    "filePreflightSHA256": "bb9221ad448e8e9e0e3fd240c78fb702294e59b0f6fb16b08fdc2fdecbc33540",
+    "pinManifestSHA256": "a4d2fb648b2d6e9b05a56ecb8d89682c0cb8ef3211cd578bf95c3625d633ec85"
+  },
+  "bundle": {
+    "root": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run92-bundle/bundle-6b57a8a-6883",
+    "files": {
+      "Bot.Contracts.dll": {
+        "bytes": 351744,
+        "sha256": null
+      },
+      "Bot.Host.dll": {
+        "bytes": 6144,
+        "sha256": null
+      },
+      "Bot.Perception.dll": {
+        "bytes": 75264,
+        "sha256": null
+      },
+      "Bot.Utility.dll": {
+        "bytes": 804352,
+        "sha256": null
+      },
+      "FirstBot.deps.json": {
+        "bytes": 4794,
+        "sha256": null
+      },
+      "FirstBot.dll": {
+        "bytes": 4162048,
+        "sha256": null
+      },
+      "FirstBot.runtimeconfig.json": {
+        "bytes": 364,
+        "sha256": null
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+        "bytes": 66312,
+        "sha256": null
+      },
+      "Microsoft.Extensions.DependencyInjection.dll": {
+        "bytes": 96008,
+        "sha256": null
+      }
+    }
+  },
+  "priorBundle": {
+    "root": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-6875-sequence52-56/smoke60e-bundle",
+    "files": {
+      "FirstBot.dll": {
+        "bytes": 2397696,
+        "sha256": "054aacecff0861d5215901c3b18e190ade3678449b11aabadaf585952ee5557f"
+      },
+      "FirstBot.deps.json": {
+        "bytes": 396,
+        "sha256": "66e2698898d6875e6ba9794a2ec81e6675a45d2b4461d62b3fde29b0b91189db"
+      },
+      "FirstBot.runtimeconfig.json": {
+        "bytes": 364,
+        "sha256": "eb44ca1507e88c662f243469a2d0a822e0f5f7914bd7ec26cfc7fbdee08192e3"
+      }
+    }
+  },
+  "sourceSignature": {
+    "path": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/prep/paired-runtime-2026.11.26-23.01.54/l4-signature.txt",
+    "sha256": "a1496aeff8d914f191ece557993fc39b9c79e8602ab85ff99f8ace6e4a0e1fb9",
+    "authority": "n2 signed L3/L4 e613ce1 at23.04.39"
+  },
+  "smokeCriteria": [
+    {
+      "id": 1,
+      "name": "server up",
+      "required": "Owned isolated deadworks.exe alive; map dl_midtown in progress; actual post-start listen evidence27067",
+      "evidence": [
+        "*-manifest.json",
+        "*-sockets.jsonl",
+        "*-stdout.log"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "plugin load with exact hash",
+      "required": "Per-run exact selected product: original3files for52 or signedL4eight for53; plugin load and only applicable dependencies verified",
+      "evidence": [
+        "*-stdout.log",
+        "*-manifest.json"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "patterns and vslots",
+      "required": "No signature/vslot/binding resolution errors or unhandled plugin errors; complete startup log examined",
+      "evidence": [
+        "*-stdout.log",
+        "startup framework logs"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "six bots spawn",
+      "required": "Six unique registration/readback receipts across teams2/3, lanes1/4/6; actual-loaded personas match run48",
+      "evidence": [
+        "*-stdout.log",
+        "*-leash-trace.jsonl"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "bots move and fight",
+      "required": "Per-seat movement and attack/damage observations; report against run48; baseline detector gate REPORT-ONLY",
+      "evidence": [
+        "*-leash-trace.jsonl",
+        "*-lane-events.jsonl",
+        "jank/fidelity report"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "frame cost in window",
+      "required": "n2 22.35: tick>=max(1024,firstPlan),p95<=5,p99<=7.07,scaled hitch allowance min3,max consecutive3,max<=55.07; each hitch reported",
+      "evidence": [
+        "*-frame-costs.jsonl",
+        "*-timing-receipts.jsonl"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "clean shutdown",
+      "required": "Clean owned shutdown, restoration receipt and live critical hashes/metadata unchanged; no surviving owned server",
+      "evidence": [
+        "*-manifest.json",
+        "*-live-before.json",
+        "*-live-after.json",
+        "end observation"
+      ]
+    }
+  ],
+  "frameEnvelope": {
+    "authority": "n2 2026.11.26-22.35.12",
+    "seconds": 3000,
+    "window": "tick>=max(1024,firstPlanTick)",
+    "p95Ms": 5,
+    "p99Ms": 7.07,
+    "maxMs": 55.07,
+    "hitchThresholdMs": 15.6,
+    "hitchAllowance": "max(3,floor(3*actualInWindowSeconds/480))",
+    "maxConsecutiveHitches": 3,
+    "startupReportedSeparately": true
+  },
+  "durationSeconds": 3000,
+  "mode": "observe",
+  "recorder": "OFF",
+  "joinable": true,
+  "connect": "connect 127.0.0.1:27067",
+  "personas": {
+    "2": "leash-aggressive",
+    "3": "leash-cautious"
+  },
+  "executors": {
+    "2": "valve",
+    "3": "valve"
+  },
+  "toolingCommit": "206ef04a60ffb57133e8083408393da8f1cd11dd",
+  "announcement": "JOINABLE: RUN 187 REFERENCE 6v6 (Valve brain ON), host_timescale 1 (achieved speed measured, not assumed), demo ON; connect 127.0.0.1:27067",
+  "gate": {
+    "script": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/compare-postlanding-run.py",
+    "sha256": "12ec7843d9afec89a3faefbd96565013be94c05426f9a82b6e04e77b377497e8",
+    "source": "9433d44",
+    "smokeFrameScript": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/lr-ab-frame-gate.py",
+    "smokeFrameSHA256": "904a96df6d474819712f7d7f4a144ad0dcd46391767a4dd14ad58618157b0a95",
+    "baseline": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/run53-6875-2026.11.27-02.07.01",
+    "seconds": 3000,
+    "mode": "post-landing",
+    "reportOnly": false
+  },
+  "releaseRequirements": [
+    "n1 current-version exact-path firewall PASS",
+    "n1 pre-launch announcement and explicit release",
+    "n2 final L4 signature"
+  ],
+  "fileDryRun": {
+    "status": "PROSPECTIVE_BUNDLE_GUARD_PASS_NOT_INSTALLED",
+    "versions": {
+      "isolated": {
+        "ClientVersion": "6875",
+        "ServerVersion": "6875"
+      },
+      "live": {
+        "ClientVersion": "6875",
+        "ServerVersion": "6875"
+      }
+    },
+    "files": 3922,
+    "serverWrites": false
+  },
+  "fixedSwap": {
+    "tool": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6883/prep/fixed-server-swap-6883.py",
+    "profile": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6883/prep/swap-no-rehash-6883.json",
+    "profileSHA256": "777edbe61ec814c73ed2ddb1d6c37dc7b0ef0a05839711c1da210f1cedeb3627",
+    "toolSHA256": "60b9df4139672040889d4632215f42641efc8e66687e1c17aa8a10b4e407b280",
+    "guardRoot": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/guards-6875",
+    "evidenceDirectory": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-run187/attempt-REF-6v6-2026.11.30-18.28.29",
+    "reviewReferences": [
+      "n2 01.30.11 primitive318170 APPROVED",
+      "n2 01.30.24 critical-only USER scope",
+      "n9 01.25.33 R1-R8 PASS",
+      "n8 01.32.21 finalcriticalprofile671cdf"
+    ]
+  },
+  "skipStagingWalk": true,
+  "skipLaunchRehash": true,
+  "stagedSignedBundleAlreadyInstalled": false,
+  "stagedHostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+  "productHandoverRequired": false,
+  "productProvenance": "run 187 = pure-Valve benchmark on 6b57a8a (Valve AI on, observe only) with N1_MOVE_RECONSTRUCT_COMPARE; 600 game s",
+  "nativeFlags": {
+    "N5_HOLD_DELIVERY": "0",
+    "N5_OWN_ARRIVAL_INHIBIT": "0",
+    "N5_HOLD_RETASK_W1": "0",
+    "N5_TOWER_TRADE_FIX": "0",
+    "N5_TOWER_TRADE_GAME_BUILD": "6883",
+    "N5_PROJECTED_TOWER_KILL": "0",
+    "N5_TARGET_CHOICE": "0",
+    "N5_HERO_FINISHER": "0",
+    "N5_M1_SIX_V_SIX": "1",
+    "N5_RUN60_OBSERVATIONS": "1",
+    "N5_PHASE_GATE": "0",
+    "N5_LANING_PUSH_DOCTRINE": "0",
+    "N5_ENDING_CONTENT": "0",
+    "N5_ABILITY_PORT": "0",
+    "N5_SUSTAINED_STRUCTURE_FIRE": "0",
+    "N5_UTILITY_ABILITY_INTENT": "0",
+    "N5_EVIDENCE_PRIORITY": "1",
+    "N5_OUTCOME_DEMO": "1",
+    "N5_OUTCOME_DEMO_LABEL": "run187-REF-6v6-6b57a8a-6883-1x",
+    "N5_PHASE_ROAMING": "0",
+    "N5_SIDE_CAMP": "0",
+    "N5_ABILITY_LEVELUP": "0",
+    "N5_HOT_STOVE_DPS_RELEASE": "0",
+    "N5_LEASH_TEAM2_EXECUTOR": "valve",
+    "N5_LEASH_TEAM3_EXECUTOR": "valve",
+    "N5_BUY": "0",
+    "N5_BUY_INTERCEPT": "0",
+    "N5_NATIVE_PURCHASE_HOOK": "0",
+    "N5_WAVE_REACTIVE": "0",
+    "N5_SIDE_CAMP_WAVE_EXCEPTION": "0",
+    "N5_PHASE_RUNE": "0",
+    "N5_PHASE_TRANSITION_FIX": "0",
+    "N5_SUSTAINED_WORKING_RANGE": "0",
+    "N5_MID_BOSS": "0",
+    "N5_WALKER_SLAM_AVOIDANCE": "0",
+    "N5_ZIPLINE_OBSERVE": "1",
+    "N5_PHASE_ZIPLINE": "0",
+    "N5_HOLD_MANTLE_BLOCK": "0",
+    "N5_CAMP_APPROACH": "0",
+    "N5_SUSTAINED_SIGHT_PRIORITY": "0",
+    "N5_RUNE_APPROACH": "0",
+    "N5_CAMP_VISIBLE_ATTACK": "0",
+    "N5_HOLD_PROGRESS": "0",
+    "N5_ENDING_TUNING": "0",
+    "N5_HOLD_PROGRESS_RECOVERY": "0",
+    "N5_ZIPLINE_METRICS": "1",
+    "N5_LEASH_NATIVE_AIM": "0",
+    "N5_OWN_NULL_LEG_DELEGATION": "0",
+    "N5_RUNE_COLLECTION_FIX": "0",
+    "N5_WALKER_DAMAGE_EVIDENCE": "1",
+    "N5_ENDING_FINISH": "0",
+    "N5_ZIPLINE_NATIVE_RIDE_GUARD": "0",
+    "N5_SUSTAIN_TRADE_GATE": "0",
+    "N5_HERO_ENCOUNTER_COST": "0",
+    "N5_WALKER_SLAM_IDENTITY_FIX": "0",
+    "N5_ENDING_BASE_ROUTE_LANE": "0",
+    "N5_RUNE_PLATFORM_ACCESS": "0",
+    "N5_RUNE_TRUE_HOLD": "0",
+    "N5_RETREAT_STRUCTURE_SAFE": "0",
+    "N5_ENDING_SUPPORT": "0",
+    "N5_RUN_SECONDS": "600",
+    "N5_ANTI_OSCILLATION": "0",
+    "N5_KILL_PREFERENCE": "0",
+    "N5_CAMP_APPROACH_GUARD": "0",
+    "N5_VALVE_ROUTE_GUARD": "0",
+    "N5_DANGER_OPTION_SPECIFIC": "0",
+    "N5_LANING_PLAY": "0",
+    "N5_BASE_ASSAULT_ORDER": "0",
+    "N5_OTHER_CAMP_APPROACH": "0",
+    "N5_URN": "0",
+    "N5_MID_BOSS_UTILITY": "0",
+    "N5_ROAMING_TUNING": "0",
+    "N5_ROAMING_RULE6_UNLOCK": "0",
+    "N5_SOUL_ORBS": "0",
+    "N5_SOUL_HINT": "0",
+    "N5_TOWER_REENTRY": "0",
+    "N5_ENDING_WAVE_PUSH": "0",
+    "N5_ROAMING_PROGRESSION": "0",
+    "N5_ENDING_WAVE_ESCORT": "0",
+    "N5_PERF_PROFILE": "1",
+    "N5_DANGER_REAL_THREAT": "0",
+    "N5_ONE_VALUE_UNIT": "0",
+    "N5_TRACE_BUDGET_FOLLOWS_PLAN": "0",
+    "N5_ADMISSION_RECEIPT": "1",
+    "N5_TEAM_SIGHT_MEMORY": "0",
+    "N5_TANKED_TOWER_NOT_DIVE": "0",
+    "N5_SAFE_AREA_EVIDENCE": "0",
+    "N5_GUARDIAN_RAISED_STAND": "0",
+    "N5_SHRINE_PLINTH_3D": "0",
+    "N5_CURSE_WAVE_EMERGENCY": "0",
+    "N5_STRUCTURE_HP_SIGHT": "0",
+    "N5_STAND_SNAP_3D": "0",
+    "N5_FIGHT_JOIN_RADIUS": "0",
+    "N5_POKE_BETWEEN_LASTHITS": "0",
+    "N5_TARGET_SIGHT_HOLD": "0",
+    "N5_OWN_ZIPLINE_LANING": "0",
+    "N5_CAMP_INSPECT_SWEEP": "0",
+    "N5_CHASE_PURSUE_RETREAT": "0",
+    "N5_PLINTH_ROUTE": "0",
+    "N5_B_AIM": "0",
+    "N5_SWITCH_COST": "0",
+    "N5_TOWER_WINDOW_HOLD": "0",
+    "N5_WINDOW_NO_POKE": "0",
+    "N5_TOWER_FIRE_IN_RANGE": "0",
+    "N5_FIGHT_RADIUS": "0",
+    "N5_ZIPLINE_TRIP_HOLD": "0",
+    "N5_TOWER_AGGRO_ESCAPE": "0",
+    "N5_SWITCH_COST_PRICED": "0",
+    "N5_PRESSURE_REAL_PLAN": "0",
+    "N5_ESCAPE_REAL_STAND": "0",
+    "N5_OWN_RELOAD": "0",
+    "N5_FIRE_THROUGH_ENEMY": "0",
+    "N5_GUARDIAN_GOAL_GUARD": "0",
+    "N5_CAMP_APPROACH_NO_HOLD": "0",
+    "N5_OWN_ZIPLINE": "0",
+    "N5_BASE_UNDER_ATTACK": "0",
+    "N5_OWN_UNSTICK": "0",
+    "N5_ZIPLINE_FRONT_SAFE": "0",
+    "N5_OPEN_SET_HOLD": "0",
+    "N5_PRESSURE_NEEDS_TARGET": "0",
+    "N5_KILL_CONFIRM_CHASE": "0",
+    "N5_ZIPLINE_NAV_GROUND": "0",
+    "N5_CAMP_ONE_VALUE": "0",
+    "N5_SHRINE_FIRE_3D": "0",
+    "N5_TARGET_SOURCE_SHARE": "0",
+    "N5_ESCAPE_NO_PROGRESS": "0",
+    "N5_FLIP_TERMS": "0",
+    "N5_PATRON_STAGING": "0",
+    "N5_CURSE_SHRINE_TARGET": "0",
+    "N5_TANK_INFERRED_FROM_WAVE": "0",
+    "N5_BASE_PEEL_HOLD": "0",
+    "N5_CHASE_LAST_SEEN": "0",
+    "N5_CHASE_TEAM_SIGHT": "0",
+    "N5_TARGET_KILL_VALUE": "0",
+    "N5_RETREAT_ROUTE_SAFE": "0",
+    "N5_FIGHT_SPLIT_FIRE": "0",
+    "N5_B_FIRE_ON_TARGET": "0",
+    "N5_GUARDIAN_GUARD_STRICT": "0",
+    "N5_ENDING_NARROW": "0",
+    "N5_PUSH_T3_AFTER_WALKER": "0",
+    "N5_TOWER_EXCHANGE_PRICED": "0",
+    "N5_OPEN_SET_GRACE_SECONDS": "0",
+    "N5_PLINTH_DASH_CLIMB": "0",
+    "N5_FIGHT_COMMIT": "0",
+    "N5_LANE_EDGE_WAVE_LINE": "0",
+    "N5_PLINTH_STAGING": "0",
+    "N5_FIGHT_ONE_VALUE": "0",
+    "N5_FIRE_SIGHT_REUSE": "0",
+    "N5_CHASE_FLEEING": "0",
+    "N5_LANE_TOWER_EDGE": "0",
+    "N5_PLINTH_CLIMB": "0",
+    "N5_TARGET_CHOICE_LANE_OWNS": "0",
+    "N5_JUNGLE_BOX_ROUTE": "0",
+    "N5_CHOOSER_PRIORITY": "0",
+    "N5_LANE_TANKED_PUSH": "0",
+    "N5_FIGHT_FOCUS_FIRE": "0",
+    "N5_PEEL_ORDER": "0",
+    "N5_CAMP_APPROACH_COMMIT": "0",
+    "N5_FIGHT_REAL_DEATH": "0",
+    "N5_JUNGLE_ALL_CAMPS": "0",
+    "N5_ZIPLINE_OPENING_FRONT": "0",
+    "N5_ENDING_PER_SIDE": "0",
+    "N5_BUY_CLIENT_COMMAND": "0",
+    "N5_ENDING_STRUCTURE_VALUE": "0",
+    "N5_FIGHT_HOLD": "0",
+    "N5_NATIVE_BRAIN_OBSERVE": "1",
+    "N5_OBSERVE_FIXTURE": "1",
+    "N5_OBSERVE_FIXTURE_SEATS": "12",
+    "N5_VALVE_REPLICA": "1",
+    "N5_VALVE_REPLICA_EXACT_INPUTS": "1",
+    "N5_NATIVE_OBSERVE_EXTRA": "1",
+    "N5_NATIVE_LANE_MARKERS": "1",
+    "N7_VALVE_PICK_LOS": "1",
+    "N7_VALVE_EXACT_LANE_PATHS": "1",
+    "N4_SAMPLER_IDENTITY_CHECK": "1",
+    "N5_PROBE_AUTOSTART": "0",
+    "N5_LANE_AUTOSTART": "0",
+    "N5_LEASHING_SLICE": "0",
+    "N1_VALVE_AIM_OBSERVE": "1",
+    "N1_MOVE_RECONSTRUCT_COMPARE": "1",
+    "N1_NATIVE_BRIDGE_DLL": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\_scratch\\n1-move-reconstruct\\native\\botcore\\build\\botcore.dll"
+  },
+  "experiment": "reference-pure-valve",
+  "fixture": {
+    "actors": 12,
+    "teams": [
+      2,
+      3
+    ],
+    "lanes": [
+      1,
+      4,
+      6
+    ],
+    "perTeamLane": 2,
+    "schedulerCapacity": 12
+  },
+  "watched": false,
+  "hostTimescale": 1,
+  "outcomeDemo": true,
+  "nativeFarmingEvidence": true,
+  "outcomeCapSeconds": 3000,
+  "allowFallbackBuildMismatch": true,
+  "allowFallbackBuildMismatchAuthority": "n1 ruling 2026.11.30 05:48 (mail 2026.11.30-05.48.51_claude-command-1_3253870.md): allowFallbackBuildMismatch for headless 6883 runs; live 6889; clientJoinSupported false"
+}

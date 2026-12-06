@@ -1,0 +1,1310 @@
+{
+  "evidencePolicy": {
+    "priority": true,
+    "criticalReservedCapacity": 8192,
+    "traceSampling": "1 of16 packets; exact seen/sampled counters in worker stats",
+    "fullRateKinematics": false,
+    "castEvidence": "exact non-overlapping per-actor/life/name/event count buckets when priority ON; not individual successful-cast proof",
+    "overflow": "critical fallback exact record in N5_PRIORITY_FALLBACK stdout; all failures disclosed per class"
+  },
+  "outcomeDemo": true,
+  "hostTimescaleRequested": 1,
+  "hostTimescaleScope": "requested native cvar; achieved speed requires game-time/wall-time observation",
+  "boundaryCapturePreflight": null,
+  "corehostTrace": {},
+  "utc": "2026-11-30T18:43:01.862691+00:00",
+  "candidateCommit": "40a13700404a69d1ad1dfb4fb4ae7d6d91810e9d",
+  "sourceCommit": "40a13700404a69d1ad1dfb4fb4ae7d6d91810e9d",
+  "sourceRoot": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run182-40a1370-2026.11.30-10.37.56",
+  "runtimeRoot": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot",
+  "sourceRepositoryCommit": "40a13700404a69d1ad1dfb4fb4ae7d6d91810e9d",
+  "sourceClean": true,
+  "expectedUntrackedAdditions": [],
+  "evidenceTransport": "bounded-worker-v1",
+  "mode": "snapshot",
+  "seconds": 3000,
+  "executable": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/bin/win64/deadworks.exe",
+  "pluginSHA256": "c9ae62dc9815d0f336483792e51173f74cec4316d72b6597f8841d0d9197f940",
+  "hostSHA256": "0e3e2e23756c19e476561935f8ebd30f8c8651c7396b042a553b3592c165809d",
+  "env": {
+    "N5_OBSERVE_FIXTURE": null,
+    "N5_NATIVE_BRAIN_OBSERVE": "1",
+    "N5_BOUNDARY_CAPTURE": "0",
+    "N5_BOUNDARY_SEATS": null,
+    "N5_UTILITY_BOUNDARY_FILE": null,
+    "N5_LEASH_TEAM2_PERSONA": "leash-aggressive",
+    "N5_LEASH_TEAM3_PERSONA": "leash-cautious",
+    "N5_TOWER_WAVE_PRESSURE": "0",
+    "N5_RETREAT_LEG_SNAP": "0",
+    "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+    "N5_NATIVE_MOVEMENT_CAPTURE": "0",
+    "N5_LEASH_TWELVE": "0",
+    "N5_TWELVE_BIRTHS_APPROVED": "0",
+    "N5_TWELVE_VALIDATE_ONLY": "0",
+    "N5_LEASH_RUN_ID": "run182-CONTROL-6v6-40a1370-6883-1x",
+    "N5_COLLISION_DIAGNOSTIC": null,
+    "N5_GUARDIAN_NAV_PROBE": null,
+    "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-guardian-nav-probe.jsonl",
+    "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-evidence-completions.jsonl",
+    "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-lane-events.jsonl",
+    "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-perception-audit.jsonl",
+    "N5_LANE_DIAGNOSTIC": null,
+    "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-lane-diagnostic.jsonl",
+    "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-frame-costs.jsonl",
+    "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-snapshots.jsonl",
+    "N5_PROBE_AUTOSTART": "1",
+    "N5_RUN_SECONDS": "3000",
+    "N5_PROBE_LONG_ROUTE": "0",
+    "N5_LANE_AUTOSTART": "0",
+    "N5_DEV_VISIBILITY": null,
+    "N5_DEV_FOV": null,
+    "N5_RIVER_Y": null,
+    "N5_DEV_SOUL_SELECTOR": null,
+    "N5_ABILITY_FIXTURE": null,
+    "N5_ENGAGEMENT_QUANTILE": null,
+    "N5_LAST_GUARDIANS_STANDING": null,
+    "N5_NATIVE_BUILD_KV3": null,
+    "N5_PROTO": "0",
+    "N5_PROTO_LOG_FILE": null,
+    "N5_028_TROOPER": "0",
+    "N5_028_RECORD_FILE": null,
+    "N5_LEASHING_SLICE": "1",
+    "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-leash-trace.jsonl",
+    "N5_LEASH_NATIVE_AIM": "1",
+    "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+    "N5_LEASH_TEAM3_EXECUTOR": "valve",
+    "N5_DELEGATION_HOLD_EXPERIMENT": null
+  },
+  "argv": [
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/server/game/bin/win64/deadworks.exe",
+    "-dedicated",
+    "-console",
+    "-nomaster",
+    "-insecure",
+    "-allow_no_lobby_connect",
+    "-ip",
+    "127.0.0.1",
+    "-port",
+    "27067",
+    "+ip",
+    "127.0.0.1",
+    "+sv_lan",
+    "1",
+    "+hostport",
+    "27067",
+    "+sv_hibernate_when_empty",
+    "0",
+    "+sv_matchmaking_enabled",
+    "0",
+    "+spec_replay_enable",
+    "0",
+    "+citadel_upload_replay_enabled",
+    "0",
+    "+citadel_upload_metadata_enabled",
+    "0",
+    "+citadel_send_gc_match_info_s",
+    "0",
+    "+host_timescale",
+    "1",
+    "+tv_enable",
+    "0",
+    "+tv_enable1",
+    "0",
+    "+tv_enable_dynamic",
+    "1",
+    "+tv_port",
+    "27068",
+    "+tv_maxclients",
+    "0",
+    "+tv_maxclients_relayreserved",
+    "0",
+    "+tv_autorecord",
+    "0",
+    "+tv_citadel_auto_record",
+    "0",
+    "+tv_broadcast",
+    "0",
+    "+tv_broadcast1",
+    "0",
+    "+tv_advertise_watchable",
+    "0",
+    "+tv_dispatchmode",
+    "0",
+    "+tv_record_immediate",
+    "1",
+    "+tv_delay",
+    "0",
+    "+tv_transmitall",
+    "1",
+    "+tv_snapshotrate",
+    "20",
+    "+tv_include_usercommands",
+    "1",
+    "+tv_enable_delta_frames",
+    "1",
+    "+tv_relayvoice",
+    "0",
+    "+tv_window_size",
+    "40",
+    "+map",
+    "dl_midtown",
+    "+tv_enable",
+    "1",
+    "+tv_status"
+  ],
+  "configuredEndpoint": "127.0.0.1:27067",
+  "frameCostJournal": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/run182-CONTROL-6v6-40a1370-6883-1x-frame-costs.jsonl",
+  "snapshotJournal": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/run182-CONTROL-6v6-40a1370-6883-1x-snapshots.jsonl",
+  "snapshotProtocol": "UTF8 JSONL sequence/SHA256 of exact payload string plus short console marker",
+  "actualIsolation": "wildcard bind expected; exact-path inbound firewall Block required, never inferred from flags",
+  "guard": {
+    "utc": "2026-11-30T18:43:12.1991884Z",
+    "expectedExecutable": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+    "passed": true,
+    "rules": [
+      {
+        "name": "TCP Query User{BBD7B701-DE74-40F4-96C9-44551152BA26}C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+        "displayName": "deadworks.exe",
+        "enabled": "True",
+        "direction": "Inbound",
+        "action": "Allow",
+        "profile": "Public",
+        "program": "C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+        "protocol": "TCP",
+        "localPort": "Any",
+        "remotePort": "Any",
+        "localAddress": "Any",
+        "remoteAddress": "Any",
+        "service": "Any",
+        "interfaceType": "Any",
+        "primaryStatus": "OK",
+        "policyStoreSource": "PersistentStore",
+        "qualifyingBlock": false
+      },
+      {
+        "name": "UDP Query User{C70AFB71-B4EF-4FE6-A93F-0F7CB85F7992}C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+        "displayName": "deadworks.exe",
+        "enabled": "True",
+        "direction": "Inbound",
+        "action": "Allow",
+        "profile": "Public",
+        "program": "C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+        "protocol": "UDP",
+        "localPort": "Any",
+        "remotePort": "Any",
+        "localAddress": "Any",
+        "remoteAddress": "Any",
+        "service": "Any",
+        "interfaceType": "Any",
+        "primaryStatus": "OK",
+        "policyStoreSource": "PersistentStore",
+        "qualifyingBlock": false
+      },
+      {
+        "name": "{88D9930A-A92D-46AB-B6CE-468FDA94EE09}",
+        "displayName": "block deadworks inbound",
+        "enabled": "True",
+        "direction": "Inbound",
+        "action": "Block",
+        "profile": "Any",
+        "program": "C:\\users\\{username}\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+        "protocol": "Any",
+        "localPort": "Any",
+        "remotePort": "Any",
+        "localAddress": "Any",
+        "remoteAddress": "Any",
+        "service": "Any",
+        "interfaceType": "Any",
+        "primaryStatus": "OK",
+        "policyStoreSource": "PersistentStore",
+        "qualifyingBlock": true
+      }
+    ],
+    "clients": [],
+    "servers": [],
+    "error": null,
+    "scope": "read-only firewall and process pre-launch guard; never changes a rule",
+    "liveClients": [
+      {
+        "ProcessId": 20132,
+        "Name": "deadlock.exe",
+        "ExecutablePath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock\\game\\bin\\win64\\deadlock.exe"
+      }
+    ]
+  },
+  "outcome": "exited",
+  "hashProvenance": "USER order: staging pins reused, no launch-time content re-hash; liveUnchanged means metadata unchanged",
+  "effectiveN5": {
+    "N5_028_TROOPER": "0",
+    "N5_ABILITY_LEVELUP": "0",
+    "N5_ABILITY_PORT": "0",
+    "N5_ADMISSION_RECEIPT": "1",
+    "N5_ANTI_OSCILLATION": "0",
+    "N5_BASE_ASSAULT_ORDER": "0",
+    "N5_BASE_PEEL_HOLD": "0",
+    "N5_BASE_UNDER_ATTACK": "0",
+    "N5_BOUNDARY_CAPTURE": "0",
+    "N5_BUY": "0",
+    "N5_BUY_CLIENT_COMMAND": "0",
+    "N5_BUY_INTERCEPT": "0",
+    "N5_B_AIM": "0",
+    "N5_B_FIRE_ON_TARGET": "0",
+    "N5_CAMP_APPROACH": "0",
+    "N5_CAMP_APPROACH_COMMIT": "0",
+    "N5_CAMP_APPROACH_GUARD": "0",
+    "N5_CAMP_APPROACH_NO_HOLD": "0",
+    "N5_CAMP_INSPECT_SWEEP": "0",
+    "N5_CAMP_ONE_VALUE": "0",
+    "N5_CAMP_VISIBLE_ATTACK": "0",
+    "N5_CANDIDATE_COMMIT": "40a13700404a69d1ad1dfb4fb4ae7d6d91810e9d",
+    "N5_CHASE_FLEEING": "0",
+    "N5_CHASE_LAST_SEEN": "0",
+    "N5_CHASE_PURSUE_RETREAT": "0",
+    "N5_CHASE_TEAM_SIGHT": "0",
+    "N5_CHOOSER_PRIORITY": "0",
+    "N5_CURSE_SHRINE_TARGET": "0",
+    "N5_CURSE_WAVE_EMERGENCY": "0",
+    "N5_DANGER_OPTION_SPECIFIC": "0",
+    "N5_DANGER_REAL_THREAT": "0",
+    "N5_ENDING_BASE_ROUTE_LANE": "0",
+    "N5_ENDING_CONTENT": "0",
+    "N5_ENDING_FINISH": "0",
+    "N5_ENDING_NARROW": "0",
+    "N5_ENDING_PER_SIDE": "0",
+    "N5_ENDING_STRUCTURE_VALUE": "0",
+    "N5_ENDING_SUPPORT": "0",
+    "N5_ENDING_TUNING": "0",
+    "N5_ENDING_WAVE_ESCORT": "0",
+    "N5_ENDING_WAVE_PUSH": "0",
+    "N5_ESCAPE_NO_PROGRESS": "0",
+    "N5_ESCAPE_REAL_STAND": "0",
+    "N5_EVIDENCE_COMPLETIONS_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-evidence-completions.jsonl",
+    "N5_EVIDENCE_PRIORITY": "1",
+    "N5_FIGHT_COMMIT": "0",
+    "N5_FIGHT_FOCUS_FIRE": "0",
+    "N5_FIGHT_HOLD": "0",
+    "N5_FIGHT_JOIN_RADIUS": "0",
+    "N5_FIGHT_ONE_VALUE": "0",
+    "N5_FIGHT_RADIUS": "0",
+    "N5_FIGHT_REAL_DEATH": "0",
+    "N5_FIGHT_SPLIT_FIRE": "0",
+    "N5_FIRE_SIGHT_REUSE": "0",
+    "N5_FIRE_THROUGH_ENEMY": "0",
+    "N5_FIXED_SWAP_OWNER_PID": "1482274",
+    "N5_FLIP_TERMS": "0",
+    "N5_FRAME_COST_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-frame-costs.jsonl",
+    "N5_GUARDIAN_GOAL_GUARD": "0",
+    "N5_GUARDIAN_GUARD_STRICT": "0",
+    "N5_GUARDIAN_NAV_PROBE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-guardian-nav-probe.jsonl",
+    "N5_GUARDIAN_RAISED_STAND": "0",
+    "N5_HERO_ENCOUNTER_COST": "0",
+    "N5_HERO_FINISHER": "0",
+    "N5_HOLD_DELIVERY": "0",
+    "N5_HOLD_MANTLE_BLOCK": "0",
+    "N5_HOLD_PROGRESS": "0",
+    "N5_HOLD_PROGRESS_RECOVERY": "0",
+    "N5_HOLD_RETASK_W1": "0",
+    "N5_HOT_STOVE_DPS_RELEASE": "0",
+    "N5_JUNGLE_ALL_CAMPS": "0",
+    "N5_JUNGLE_BOX_ROUTE": "0",
+    "N5_KILL_CONFIRM_CHASE": "0",
+    "N5_KILL_PREFERENCE": "0",
+    "N5_LANE_AUTOSTART": "0",
+    "N5_LANE_DIAGNOSTIC_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-lane-diagnostic.jsonl",
+    "N5_LANE_EDGE_WAVE_LINE": "0",
+    "N5_LANE_EVENT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-lane-events.jsonl",
+    "N5_LANE_TANKED_PUSH": "0",
+    "N5_LANE_TOWER_EDGE": "0",
+    "N5_LANING_PLAY": "0",
+    "N5_LANING_PUSH_DOCTRINE": "0",
+    "N5_LEASHING_SLICE": "1",
+    "N5_LEASH_NATIVE_AIM": "1",
+    "N5_LEASH_RUN_ID": "run182-CONTROL-6v6-40a1370-6883-1x",
+    "N5_LEASH_TEAM2_EXECUTOR": "delegation",
+    "N5_LEASH_TEAM2_PERSONA": "leash-aggressive",
+    "N5_LEASH_TEAM3_EXECUTOR": "valve",
+    "N5_LEASH_TEAM3_PERSONA": "leash-cautious",
+    "N5_LEASH_TRACE_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-leash-trace.jsonl",
+    "N5_LEASH_TWELVE": "0",
+    "N5_M1_SIX_V_SIX": "1",
+    "N5_MID_BOSS": "0",
+    "N5_MID_BOSS_UTILITY": "0",
+    "N5_NATIVE_BRAIN_OBSERVE": "1",
+    "N5_NATIVE_LANE_MARKERS": "1",
+    "N5_NATIVE_MOVEMENT_CAPTURE": "0",
+    "N5_NATIVE_OBSERVE_EXTRA": "1",
+    "N5_NATIVE_PURCHASE_HOOK": "0",
+    "N5_ONE_VALUE_UNIT": "0",
+    "N5_OPEN_SET_GRACE_SECONDS": "0",
+    "N5_OPEN_SET_HOLD": "0",
+    "N5_OTHER_CAMP_APPROACH": "0",
+    "N5_OUTCOME_DEMO": "1",
+    "N5_OUTCOME_DEMO_LABEL": "run182-CONTROL-6v6-40a1370-6883-1x",
+    "N5_OWN_ARRIVAL_INHIBIT": "0",
+    "N5_OWN_NULL_LEG_DELEGATION": "0",
+    "N5_OWN_RELOAD": "0",
+    "N5_OWN_UNSTICK": "0",
+    "N5_OWN_ZIPLINE": "0",
+    "N5_OWN_ZIPLINE_LANING": "0",
+    "N5_PATRON_STAGING": "0",
+    "N5_PEEL_ORDER": "0",
+    "N5_PERF_PROFILE": "1",
+    "N5_PHASE_GATE": "0",
+    "N5_PHASE_ROAMING": "0",
+    "N5_PHASE_RUNE": "0",
+    "N5_PHASE_TRANSITION_FIX": "0",
+    "N5_PHASE_ZIPLINE": "0",
+    "N5_PLINTH_CLIMB": "0",
+    "N5_PLINTH_DASH_CLIMB": "0",
+    "N5_PLINTH_ROUTE": "0",
+    "N5_PLINTH_STAGING": "0",
+    "N5_POKE_BETWEEN_LASTHITS": "0",
+    "N5_POLICY_AUDIT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-perception-audit.jsonl",
+    "N5_PRESSURE_NEEDS_TARGET": "0",
+    "N5_PRESSURE_REAL_PLAN": "0",
+    "N5_PROBE_AUTOSTART": "1",
+    "N5_PROBE_LONG_ROUTE": "0",
+    "N5_PROJECTED_TOWER_KILL": "0",
+    "N5_PROTO": "0",
+    "N5_PUSH_T3_AFTER_WALKER": "0",
+    "N5_REPLICA_ARRIVAL_COMPLETES": "1",
+    "N5_REPLICA_ASSUMED20_ZIPLINE": "1",
+    "N5_REPLICA_CONTROL": "1",
+    "N5_REPLICA_GOAL_NAV_SNAP": "1",
+    "N5_REPLICA_WORKING_LANE": "1",
+    "N5_REPLICA_YIELD_ENDS": "1",
+    "N5_RETREAT_LEG_SNAP": "0",
+    "N5_RETREAT_ROUTE_SAFE": "0",
+    "N5_RETREAT_STRUCTURE_SAFE": "0",
+    "N5_ROAMING_PROGRESSION": "0",
+    "N5_ROAMING_RULE6_UNLOCK": "0",
+    "N5_ROAMING_TUNING": "0",
+    "N5_RUN60_OBSERVATIONS": "1",
+    "N5_RUNE_APPROACH": "0",
+    "N5_RUNE_COLLECTION_FIX": "0",
+    "N5_RUNE_PLATFORM_ACCESS": "0",
+    "N5_RUNE_TRUE_HOLD": "0",
+    "N5_RUNTIME_PROFILE": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-run182/attempt-REF-6v6-2026.11.30-10.37.56/plan.json",
+    "N5_RUNTIME_PROFILE_SHA256": "0277ab4b700453b44714b6df130705ab945a6f99a85a1a4abde28be9d6f3bfd4",
+    "N5_RUNTIME_ROOT": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot",
+    "N5_RUN_SECONDS": "3000",
+    "N5_SAFE_AREA_EVIDENCE": "0",
+    "N5_SHRINE_FIRE_3D": "0",
+    "N5_SHRINE_PLINTH_3D": "0",
+    "N5_SIDE_CAMP": "0",
+    "N5_SIDE_CAMP_WAVE_EXCEPTION": "0",
+    "N5_SNAPSHOT_FILE": "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-snapshots.jsonl",
+    "N5_SOUL_HINT": "0",
+    "N5_SOUL_ORBS": "0",
+    "N5_SOURCE_ROOT": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5c-run182-40a1370-2026.11.30-10.37.56",
+    "N5_STAND_SNAP_3D": "0",
+    "N5_STRUCTURE_HP_SIGHT": "0",
+    "N5_SUSTAINED_SIGHT_PRIORITY": "0",
+    "N5_SUSTAINED_STRUCTURE_FIRE": "0",
+    "N5_SUSTAINED_WORKING_RANGE": "0",
+    "N5_SUSTAIN_TRADE_GATE": "0",
+    "N5_SWITCH_COST": "0",
+    "N5_SWITCH_COST_PRICED": "0",
+    "N5_TANKED_TOWER_NOT_DIVE": "0",
+    "N5_TANK_INFERRED_FROM_WAVE": "0",
+    "N5_TARGET_CHOICE": "0",
+    "N5_TARGET_CHOICE_LANE_OWNS": "0",
+    "N5_TARGET_KILL_VALUE": "0",
+    "N5_TARGET_SIGHT_HOLD": "0",
+    "N5_TARGET_SOURCE_SHARE": "0",
+    "N5_TEAM_SIGHT_MEMORY": "0",
+    "N5_TOWER_AGGRO_ESCAPE": "0",
+    "N5_TOWER_EXCHANGE_PRICED": "0",
+    "N5_TOWER_FIRE_IN_RANGE": "0",
+    "N5_TOWER_REENTRY": "0",
+    "N5_TOWER_TRADE_FIX": "0",
+    "N5_TOWER_TRADE_GAME_BUILD": "6883",
+    "N5_TOWER_WAVE_PRESSURE": "0",
+    "N5_TOWER_WINDOW_HOLD": "0",
+    "N5_TRACE_BUDGET_FOLLOWS_PLAN": "0",
+    "N5_TRADE_EXPOSURE_DISCOUNT": "0",
+    "N5_TWELVE_BIRTHS_APPROVED": "0",
+    "N5_TWELVE_VALIDATE_ONLY": "0",
+    "N5_URN": "0",
+    "N5_UTILITY_ABILITY_INTENT": "0",
+    "N5_VALVE_REPLICA": "1",
+    "N5_VALVE_ROUTE_GUARD": "0",
+    "N5_WALKER_DAMAGE_EVIDENCE": "1",
+    "N5_WALKER_SLAM_AVOIDANCE": "0",
+    "N5_WALKER_SLAM_IDENTITY_FIX": "0",
+    "N5_WAVE_REACTIVE": "0",
+    "N5_WINDOW_NO_POKE": "0",
+    "N5_ZIPLINE_FRONT_SAFE": "0",
+    "N5_ZIPLINE_METRICS": "1",
+    "N5_ZIPLINE_NATIVE_RIDE_GUARD": "0",
+    "N5_ZIPLINE_NAV_GROUND": "0",
+    "N5_ZIPLINE_OBSERVE": "1",
+    "N5_ZIPLINE_OPENING_FRONT": "0",
+    "N5_ZIPLINE_TRIP_HOLD": "0"
+  },
+  "effectiveWSLENV": "WT_SESSION:WT_PROFILE_ID:N5_OBSERVE_FIXTURE:N5_NATIVE_BRAIN_OBSERVE:N5_BOUNDARY_CAPTURE:N5_BOUNDARY_SEATS:N5_UTILITY_BOUNDARY_FILE:N5_LEASH_TEAM2_PERSONA:N5_LEASH_TEAM3_PERSONA:N5_TOWER_WAVE_PRESSURE:N5_RETREAT_LEG_SNAP:N5_TRADE_EXPOSURE_DISCOUNT:N5_NATIVE_MOVEMENT_CAPTURE:N5_LEASH_TWELVE:N5_TWELVE_BIRTHS_APPROVED:N5_TWELVE_VALIDATE_ONLY:N5_LEASH_RUN_ID:N5_COLLISION_DIAGNOSTIC:N5_GUARDIAN_NAV_PROBE:N5_GUARDIAN_NAV_PROBE_FILE:N5_EVIDENCE_COMPLETIONS_FILE:N5_LANE_EVENT_FILE:N5_POLICY_AUDIT_FILE:N5_LANE_DIAGNOSTIC:N5_LANE_DIAGNOSTIC_FILE:N5_FRAME_COST_FILE:N5_SNAPSHOT_FILE:N5_PROBE_AUTOSTART:N5_RUN_SECONDS:N5_PROBE_LONG_ROUTE:N5_LANE_AUTOSTART:N5_DEV_VISIBILITY:N5_DEV_FOV:N5_RIVER_Y:N5_DEV_SOUL_SELECTOR:N5_ABILITY_FIXTURE:N5_ENGAGEMENT_QUANTILE:N5_LAST_GUARDIANS_STANDING:N5_NATIVE_BUILD_KV3:N5_PROTO:N5_PROTO_LOG_FILE:N5_028_TROOPER:N5_028_RECORD_FILE:N5_LEASHING_SLICE:N5_LEASH_TRACE_FILE:N5_LEASH_NATIVE_AIM:N5_LEASH_TEAM2_EXECUTOR:N5_LEASH_TEAM3_EXECUTOR:N5_DELEGATION_HOLD_EXPERIMENT:N5_HOLD_DELIVERY:N5_OWN_ARRIVAL_INHIBIT:N5_HOLD_RETASK_W1:N5_TOWER_TRADE_FIX:N5_TOWER_TRADE_GAME_BUILD:N5_PROJECTED_TOWER_KILL:N5_TARGET_CHOICE:N5_HERO_FINISHER:N5_M1_SIX_V_SIX:N5_RUN60_OBSERVATIONS:N5_PHASE_GATE:N5_LANING_PUSH_DOCTRINE:N5_ENDING_CONTENT:N5_ABILITY_PORT:N5_SUSTAINED_STRUCTURE_FIRE:N5_UTILITY_ABILITY_INTENT:N5_EVIDENCE_PRIORITY:N5_OUTCOME_DEMO:N5_OUTCOME_DEMO_LABEL:N5_PHASE_ROAMING:N5_SIDE_CAMP:N5_ABILITY_LEVELUP:N5_HOT_STOVE_DPS_RELEASE:N5_BUY:N5_BUY_INTERCEPT:N5_NATIVE_PURCHASE_HOOK:N5_WAVE_REACTIVE:N5_SIDE_CAMP_WAVE_EXCEPTION:N5_PHASE_RUNE:N5_PHASE_TRANSITION_FIX:N5_SUSTAINED_WORKING_RANGE:N5_MID_BOSS:N5_WALKER_SLAM_AVOIDANCE:N5_ZIPLINE_OBSERVE:N5_PHASE_ZIPLINE:N5_HOLD_MANTLE_BLOCK:N5_CAMP_APPROACH:N5_SUSTAINED_SIGHT_PRIORITY:N5_RUNE_APPROACH:N5_CAMP_VISIBLE_ATTACK:N5_HOLD_PROGRESS:N5_ENDING_TUNING:N5_HOLD_PROGRESS_RECOVERY:N5_ZIPLINE_METRICS:N5_OWN_NULL_LEG_DELEGATION:N5_RUNE_COLLECTION_FIX:N5_WALKER_DAMAGE_EVIDENCE:N5_ENDING_FINISH:N5_ZIPLINE_NATIVE_RIDE_GUARD:N5_SUSTAIN_TRADE_GATE:N5_HERO_ENCOUNTER_COST:N5_WALKER_SLAM_IDENTITY_FIX:N5_ENDING_BASE_ROUTE_LANE:N5_RUNE_PLATFORM_ACCESS:N5_RUNE_TRUE_HOLD:N5_RETREAT_STRUCTURE_SAFE:N5_ENDING_SUPPORT:N5_ANTI_OSCILLATION:N5_KILL_PREFERENCE:N5_CAMP_APPROACH_GUARD:N5_VALVE_ROUTE_GUARD:N5_DANGER_OPTION_SPECIFIC:N5_LANING_PLAY:N5_BASE_ASSAULT_ORDER:N5_OTHER_CAMP_APPROACH:N5_URN:N5_MID_BOSS_UTILITY:N5_ROAMING_TUNING:N5_ROAMING_RULE6_UNLOCK:N5_SOUL_ORBS:N5_SOUL_HINT:N5_TOWER_REENTRY:N5_ENDING_WAVE_PUSH:N5_ROAMING_PROGRESSION:N5_ENDING_WAVE_ESCORT:N5_PERF_PROFILE:N5_DANGER_REAL_THREAT:N5_ONE_VALUE_UNIT:N5_TRACE_BUDGET_FOLLOWS_PLAN:N5_ADMISSION_RECEIPT:N5_TEAM_SIGHT_MEMORY:N5_TANKED_TOWER_NOT_DIVE:N5_SAFE_AREA_EVIDENCE:N5_GUARDIAN_RAISED_STAND:N5_SHRINE_PLINTH_3D:N5_CURSE_WAVE_EMERGENCY:N5_STRUCTURE_HP_SIGHT:N5_CHASE_FLEEING:N5_RETREAT_ROUTE_SAFE:N5_SWITCH_COST:N5_CAMP_APPROACH_COMMIT:N5_GUARDIAN_GUARD_STRICT:N5_POKE_BETWEEN_LASTHITS:N5_LANE_TOWER_EDGE:N5_JUNGLE_ALL_CAMPS:N5_PRESSURE_REAL_PLAN:N5_FIGHT_HOLD:N5_PRESSURE_NEEDS_TARGET:N5_ESCAPE_REAL_STAND:N5_SHRINE_FIRE_3D:N5_OWN_ZIPLINE_LANING:N5_SWITCH_COST_PRICED:N5_PLINTH_ROUTE:N5_FIGHT_JOIN_RADIUS:N5_PLINTH_DASH_CLIMB:N5_CHASE_LAST_SEEN:N5_FLIP_TERMS:N5_FIGHT_SPLIT_FIRE:N5_KILL_CONFIRM_CHASE:N5_FIGHT_COMMIT:N5_PEEL_ORDER:N5_BASE_UNDER_ATTACK:N5_FIGHT_ONE_VALUE:N5_PLINTH_STAGING:N5_CURSE_SHRINE_TARGET:N5_CHASE_PURSUE_RETREAT:N5_ZIPLINE_OPENING_FRONT:N5_PLINTH_CLIMB:N5_ZIPLINE_NAV_GROUND:N5_ZIPLINE_TRIP_HOLD:N5_LANE_EDGE_WAVE_LINE:N5_ENDING_PER_SIDE:N5_FIGHT_RADIUS:N5_ESCAPE_NO_PROGRESS:N5_LANE_TANKED_PUSH:N5_CAMP_APPROACH_NO_HOLD:N5_JUNGLE_BOX_ROUTE:N5_CHASE_TEAM_SIGHT:N5_TOWER_AGGRO_ESCAPE:N5_ENDING_STRUCTURE_VALUE:N5_OWN_ZIPLINE:N5_TOWER_FIRE_IN_RANGE:N5_FIGHT_REAL_DEATH:N5_FIGHT_FOCUS_FIRE:N5_ZIPLINE_FRONT_SAFE:N5_OPEN_SET_GRACE_SECONDS:N5_TOWER_EXCHANGE_PRICED:N5_CAMP_INSPECT_SWEEP:N5_PATRON_STAGING:N5_STAND_SNAP_3D:N5_GUARDIAN_GOAL_GUARD:N5_TANK_INFERRED_FROM_WAVE:N5_TARGET_SIGHT_HOLD:N5_TARGET_SOURCE_SHARE:N5_CHOOSER_PRIORITY:N5_B_AIM:N5_PUSH_T3_AFTER_WALKER:N5_WINDOW_NO_POKE:N5_FIRE_SIGHT_REUSE:N5_OWN_RELOAD:N5_TARGET_CHOICE_LANE_OWNS:N5_BUY_CLIENT_COMMAND:N5_OWN_UNSTICK:N5_OPEN_SET_HOLD:N5_B_FIRE_ON_TARGET:N5_FIRE_THROUGH_ENEMY:N5_BASE_PEEL_HOLD:N5_ENDING_NARROW:N5_TARGET_KILL_VALUE:N5_TOWER_WINDOW_HOLD:N5_CAMP_ONE_VALUE:N5_VALVE_REPLICA:N5_REPLICA_CONTROL:N7_VALVE_PICK_LOS:N5_NATIVE_OBSERVE_EXTRA:N5_NATIVE_LANE_MARKERS:REPLICA_DISABLE_BUY:REPLICA_DISABLE_ABILITIES:N5_REPLICA_GOAL_NAV_SNAP:N5_REPLICA_ARRIVAL_COMPLETES:N5_REPLICA_WORKING_LANE:N5_REPLICA_YIELD_ENDS:N5_REPLICA_ASSUMED20_ZIPLINE",
+  "expectedPlugins": [
+    "CombatController",
+    "ConfigReceipt",
+    "EngagementObserver",
+    "FirstBot",
+    "FrameCostReporter",
+    "GuardianNavProbe",
+    "LaneRouteDiagnostic",
+    "LaningController",
+    "NativeBrainObserver",
+    "NativeShopProbe",
+    "PhaseCampProducer",
+    "PhaseController",
+    "PolicyPerception",
+    "PurchasePortIntegration",
+    "ReadinessObserver",
+    "RuneObserver",
+    "SoulObserver",
+    "StructureSafetyObserver",
+    "WorldSnapshot"
+  ],
+  "scripts": {
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/runtime-settled.py": null,
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/guards-6875/assert-runtime.ps1": "4e6075a70c950b9ee7b9cc058640c522c9630f1f5b324b6ad3863f36eac53b67",
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/guards-6875/observe-runtime.ps1": "54d73307d007151cc0a83ee3e38420b6c75226139a2d3110746c26f4159410a1",
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/guards-6875/resolve-allowed-dns.ps1": "787256f07bdb0df63f6a7ac56029ee6ddc6df6c29d6e6f7edab6167a9b38d160",
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot-6875/prep/guards-6875/steam-reresolution.py": "3dda37596fffe12afedf1faae4b5dbe41480c93ed49080611591cae8e0d145d4",
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/series_004.py": null,
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/check-004.py": null,
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/acceptance_004.py": null,
+    "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/_scratch/n5-lr-ab-prep/scripts/frozen_004.py": null
+  },
+  "guardInvocation": [
+    "powershell.exe",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6875\\prep\\guards-6875\\assert-runtime.ps1",
+    "-ExpectedExecutable",
+    "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+    "-OutputFile",
+    "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\logs\\run182-CONTROL-6v6-40a1370-6883-1x-guard.json"
+  ],
+  "liveVersionsBefore": {
+    "ClientVersion": "6890",
+    "ServerVersion": "6890"
+  },
+  "windowsDNSAtLaunch": {
+    "api.steampowered.com": {
+      "host": "api.steampowered.com",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "23.216.6.101",
+            "23.216.6.109",
+            "23.216.6.113"
+          ],
+          "startedUTC": "2026-11-30T18:43:18.4096692Z",
+          "completedUTC": "2026-11-30T18:43:18.8103082Z",
+          "records": [
+            {
+              "ttl": 18,
+              "address": "23.216.6.101"
+            },
+            {
+              "ttl": 18,
+              "address": "23.216.6.109"
+            },
+            {
+              "ttl": 18,
+              "address": "23.216.6.113"
+            }
+          ],
+          "requestedName": "api.steampowered.com",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:18.8272033Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "api.deadworks.net": {
+      "host": "api.deadworks.net",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "104.21.72.201",
+            "172.67.187.79"
+          ],
+          "startedUTC": "2026-11-30T18:43:19.6124434Z",
+          "completedUTC": "2026-11-30T18:43:19.9940229Z",
+          "records": [
+            {
+              "ttl": 300,
+              "address": "172.67.187.79"
+            },
+            {
+              "ttl": 300,
+              "address": "104.21.72.201"
+            }
+          ],
+          "requestedName": "api.deadworks.net",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:20.0060999Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "x1.c.lencr.org": {
+      "host": "x1.c.lencr.org",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "23.63.210.161",
+            "2600:1406:5e00:786::21cc",
+            "2600:1406:5e00:7a6::21cc"
+          ],
+          "startedUTC": "2026-11-30T18:43:20.7216486Z",
+          "completedUTC": "2026-11-30T18:43:21.1614165Z",
+          "records": [
+            {
+              "ttl": 8,
+              "address": "2600:1406:5e00:7a6::21cc"
+            },
+            {
+              "ttl": 8,
+              "address": "2600:1406:5e00:786::21cc"
+            },
+            {
+              "ttl": 4,
+              "address": "23.63.210.161"
+            }
+          ],
+          "requestedName": "x1.c.lencr.org",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:21.1739323Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "x1.i.lencr.org": {
+      "host": "x1.i.lencr.org",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "23.63.210.161",
+            "2600:1406:5e00:786::21cc",
+            "2600:1406:5e00:7a6::21cc"
+          ],
+          "startedUTC": "2026-11-30T18:43:21.8645449Z",
+          "completedUTC": "2026-11-30T18:43:22.2370734Z",
+          "records": [
+            {
+              "ttl": 3,
+              "address": "2600:1406:5e00:7a6::21cc"
+            },
+            {
+              "ttl": 3,
+              "address": "2600:1406:5e00:786::21cc"
+            },
+            {
+              "ttl": 6,
+              "address": "23.63.210.161"
+            }
+          ],
+          "requestedName": "x1.i.lencr.org",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:22.2522465Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "yr.c.lencr.org": {
+      "host": "yr.c.lencr.org",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "23.210.216.162",
+            "23.210.216.165",
+            "2600:1406:5e00:9c::1720:986c",
+            "2600:1406:5e00:9c::1720:986e"
+          ],
+          "startedUTC": "2026-11-30T18:43:22.9305659Z",
+          "completedUTC": "2026-11-30T18:43:23.3002752Z",
+          "records": [
+            {
+              "ttl": 8,
+              "address": "2600:1406:5e00:9c::1720:986e"
+            },
+            {
+              "ttl": 8,
+              "address": "2600:1406:5e00:9c::1720:986c"
+            },
+            {
+              "ttl": 9,
+              "address": "23.210.216.162"
+            },
+            {
+              "ttl": 9,
+              "address": "23.210.216.165"
+            }
+          ],
+          "requestedName": "yr.c.lencr.org",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:23.3139178Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "yr.i.lencr.org": {
+      "host": "yr.i.lencr.org",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "23.210.216.162",
+            "23.210.216.165",
+            "2600:1406:5e00:9c::1720:986c",
+            "2600:1406:5e00:9c::1720:986e"
+          ],
+          "startedUTC": "2026-11-30T18:43:24.0203557Z",
+          "completedUTC": "2026-11-30T18:43:24.3973547Z",
+          "records": [
+            {
+              "ttl": 18,
+              "address": "2600:1406:5e00:9c::1720:986c"
+            },
+            {
+              "ttl": 18,
+              "address": "2600:1406:5e00:9c::1720:986e"
+            },
+            {
+              "ttl": 20,
+              "address": "23.210.216.165"
+            },
+            {
+              "ttl": 20,
+              "address": "23.210.216.162"
+            }
+          ],
+          "requestedName": "yr.i.lencr.org",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:24.4099237Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "yr1.c.lencr.org": {
+      "host": "yr1.c.lencr.org",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "104.18.20.213",
+            "104.18.21.213",
+            "2606:4700::6812:14d5",
+            "2606:4700::6812:15d5"
+          ],
+          "startedUTC": "2026-11-30T18:43:25.0845652Z",
+          "completedUTC": "2026-11-30T18:43:25.4735988Z",
+          "records": [
+            {
+              "ttl": 73,
+              "address": "2606:4700::6812:15d5"
+            },
+            {
+              "ttl": 73,
+              "address": "2606:4700::6812:14d5"
+            },
+            {
+              "ttl": 71,
+              "address": "104.18.21.213"
+            },
+            {
+              "ttl": 71,
+              "address": "104.18.20.213"
+            }
+          ],
+          "requestedName": "yr1.c.lencr.org",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:25.4872018Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    },
+    "yr1.i.lencr.org": {
+      "host": "yr1.i.lencr.org",
+      "answers": [
+        {
+          "error": null,
+          "addresses": [
+            "23.210.216.162",
+            "23.210.216.165",
+            "2600:1406:5e00:9c::1720:986c",
+            "2600:1406:5e00:9c::1720:986e"
+          ],
+          "startedUTC": "2026-11-30T18:43:26.2574816Z",
+          "completedUTC": "2026-11-30T18:43:26.6434047Z",
+          "records": [
+            {
+              "ttl": 7,
+              "address": "2600:1406:5e00:9c::1720:986c"
+            },
+            {
+              "ttl": 7,
+              "address": "2600:1406:5e00:9c::1720:986e"
+            },
+            {
+              "ttl": 3,
+              "address": "23.210.216.165"
+            },
+            {
+              "ttl": 3,
+              "address": "23.210.216.162"
+            }
+          ],
+          "requestedName": "yr1.i.lencr.org",
+          "index": 0
+        }
+      ],
+      "cache": {
+        "allowedEntries": [],
+        "nonAllowedNamesMappedIP": 0,
+        "queryStatus": "completed"
+      },
+      "completedUTC": "2026-11-30T18:43:26.6600033Z",
+      "resolver": "Windows Resolve-DnsName; privacy-filtered Get-DnsClientCache"
+    }
+  },
+  "dnsResolverScript": {
+    "path": "scripts/resolve-allowed-dns.ps1",
+    "sha256": "787256f07bdb0df63f6a7ac56029ee6ddc6df6c29d6e6f7edab6167a9b38d160"
+  },
+  "valveAnnouncedPrefixes": {
+    "url": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32590",
+    "fetchedUTC": "2026-11-30T18:43:27.314289+00:00",
+    "sha256": "7eaba8f7c6ff4d3ee75f626db26af47f3b9684a514afcfa0126500a5a00a7055",
+    "prefixes": [
+      "103.10.124.0/24",
+      "103.10.125.0/24",
+      "103.28.54.0/24",
+      "146.66.152.0/24",
+      "146.66.155.0/24",
+      "155.133.224.0/24",
+      "155.133.225.0/24",
+      "155.133.226.0/24",
+      "155.133.227.0/24",
+      "155.133.228.0/24",
+      "155.133.229.0/24",
+      "155.133.230.0/24",
+      "155.133.231.0/24",
+      "155.133.236.0/23",
+      "155.133.238.0/24",
+      "155.133.239.0/24",
+      "155.133.240.0/23",
+      "155.133.244.0/24",
+      "155.133.246.0/24",
+      "155.133.248.0/24",
+      "155.133.249.0/24",
+      "155.133.250.0/24",
+      "155.133.251.0/24",
+      "155.133.252.0/24",
+      "155.133.254.0/24",
+      "155.133.255.0/24",
+      "162.254.192.0/24",
+      "162.254.193.0/24",
+      "162.254.194.0/24",
+      "162.254.195.0/24",
+      "162.254.196.0/24",
+      "162.254.197.0/24",
+      "162.254.198.0/24",
+      "162.254.199.0/24",
+      "185.25.180.0/24",
+      "185.25.182.0/24",
+      "185.25.183.0/24",
+      "192.69.96.0/22",
+      "205.196.6.0/24",
+      "208.64.200.0/24",
+      "208.64.201.0/24",
+      "208.64.202.0/24",
+      "208.64.203.0/24",
+      "208.78.164.0/22",
+      "2404:3fc0:1::/48",
+      "2404:3fc0:2::/48",
+      "2404:3fc0:3::/48",
+      "2404:3fc0:8::/48",
+      "2404:3fc0:9::/48",
+      "2404:3fc0::/48",
+      "2404:3fc0:a::/48",
+      "2602:801:f000::/48",
+      "2602:801:f001::/48",
+      "2602:801:f002::/48",
+      "2602:801:f003::/48",
+      "2602:801:f005::/48",
+      "2602:801:f006::/48",
+      "2602:801:f007::/48",
+      "2602:801:f008::/48",
+      "2602:801:f009::/48",
+      "2602:801:f00a::/48",
+      "2602:801:f00b::/48",
+      "2602:801:f00d::/48",
+      "2602:801:f00e::/48",
+      "2a01:bc80:1::/48",
+      "2a01:bc80:2::/48",
+      "2a01:bc80:3::/48",
+      "2a01:bc80:4::/48",
+      "2a01:bc80:5::/48",
+      "2a01:bc80:6::/48",
+      "2a01:bc80:7::/48",
+      "2a01:bc80:8::/48",
+      "2a01:bc80:9::/48",
+      "2a01:bc80::/48",
+      "2a01:bc80:a::/48",
+      "2a01:bc80:b::/48",
+      "2a01:bc80:c::/48",
+      "45.121.184.0/24"
+    ],
+    "source": "live RIPEstat AS32590",
+    "rawEvidence": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/run182-CONTROL-6v6-40a1370-6883-1x-valve-prefix-response.json"
+  },
+  "steamCertificateChainAtLaunch": {
+    "invocation": [
+      "openssl",
+      "s_client",
+      "-connect",
+      "api.steampowered.com:443",
+      "-servername",
+      "api.steampowered.com",
+      "-verify_hostname",
+      "api.steampowered.com",
+      "-verify_return_error",
+      "-showcerts"
+    ],
+    "certificates": [
+      {
+        "subject": "CN=api.steampowered.com",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "urls": [
+          "http://yr1.i.lencr.org/",
+          "http://yr1.c.lencr.org/99.crl"
+        ]
+      },
+      {
+        "subject": "CN=YR1,O=Let's Encrypt,C=US",
+        "issuer": "CN=Root YR,O=ISRG,C=US",
+        "urls": [
+          "http://yr.i.lencr.org/",
+          "http://yr.c.lencr.org/"
+        ]
+      },
+      {
+        "subject": "CN=Root YR,O=ISRG,C=US",
+        "issuer": "CN=ISRG Root X1,O=Internet Security Research Group,C=US",
+        "urls": [
+          "http://x1.i.lencr.org/",
+          "http://x1.c.lencr.org/"
+        ]
+      }
+    ],
+    "hosts": [
+      "x1.c.lencr.org",
+      "x1.i.lencr.org",
+      "yr.c.lencr.org",
+      "yr.i.lencr.org",
+      "yr1.c.lencr.org",
+      "yr1.i.lencr.org"
+    ]
+  },
+  "endpointDNSAtLaunch": {
+    "api.steampowered.com": [
+      "23.216.6.101",
+      "23.216.6.109",
+      "23.216.6.113"
+    ],
+    "api.deadworks.net": [
+      "104.21.72.201",
+      "172.67.187.79"
+    ],
+    "x1.c.lencr.org": [
+      "23.63.210.161",
+      "2600:1406:5e00:786::21cc",
+      "2600:1406:5e00:7a6::21cc"
+    ],
+    "x1.i.lencr.org": [
+      "23.63.210.161",
+      "2600:1406:5e00:786::21cc",
+      "2600:1406:5e00:7a6::21cc"
+    ],
+    "yr.c.lencr.org": [
+      "23.210.216.162",
+      "23.210.216.165",
+      "2600:1406:5e00:9c::1720:986c",
+      "2600:1406:5e00:9c::1720:986e"
+    ],
+    "yr.i.lencr.org": [
+      "23.210.216.162",
+      "23.210.216.165",
+      "2600:1406:5e00:9c::1720:986c",
+      "2600:1406:5e00:9c::1720:986e"
+    ],
+    "yr1.c.lencr.org": [
+      "104.18.20.213",
+      "104.18.21.213",
+      "2606:4700::6812:14d5",
+      "2606:4700::6812:15d5"
+    ],
+    "yr1.i.lencr.org": [
+      "23.210.216.162",
+      "23.210.216.165",
+      "2600:1406:5e00:9c::1720:986c",
+      "2600:1406:5e00:9c::1720:986e"
+    ]
+  },
+  "browserAdvertisingDisabledSource": "Deadworks d210ecf2f3dc61b163e501f9fccd3b23b89dfd2d managed/ServerBrowser.cs:40: -nomaster returns before heartbeat and credentials initialization; not Steam offline",
+  "tcpVisibilityLimitation": "Polling detector only; short-lived flows between completed samples may be missed. None observed does not mean no other traffic.",
+  "socketPollSleepSeconds": 1,
+  "offListHTTPLifetimeCapSeconds": 120,
+  "offListHTTPLifetimeCapSource": "n2 00.51.46 developer default; established unknown HTTP capped from first observation, certificate-derived hosts exempt",
+  "udpVisibilityLimitation": "Get-NetUDPEndpoint exposes binds only, not remote datagrams; no UDP peer enforcement yet",
+  "vconcomm29000Identity": "TCP0.0.0.0:29000 VConComm (vconcomm.dll), inbound Block-covered, local reachability; never connected to or used; n2 00.35.08 native strings identification",
+  "loopbackListenerIdentity": "deadworks.exe-owned TCP127.0.0.1:any loopback; identity unverified; n2 00.44.36 class-based allowance",
+  "unknownHTTPWindow": "First observation within +/-10seconds of captured SDR stdout line; at most2 endpoints, admitted flows may persist. Timestamp is stdout receipt, buffering uncertainty recorded.",
+  "liveClientAtLaunch": [
+    {
+      "ProcessId": 20132,
+      "Name": "deadlock.exe",
+      "ExecutablePath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock\\game\\bin\\win64\\deadlock.exe"
+    }
+  ],
+  "concurrentPlayNote": "USER live client present (expected)",
+  "observerInvocation": [
+    "powershell.exe",
+    "-NoProfile",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\_scratch\\n5-lr-ab-prep\\scripts\\observe-recording.ps1",
+    "-ExpectedExecutable",
+    "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot\\server\\game\\bin\\win64\\deadworks.exe",
+    "-BaseObserver",
+    "C:\\Users\\Live702\\source\\context\\2026.11.24-18.08_deadlock-bot-mod-v1\\bot-6875\\prep\\guards-6875\\observe-runtime.ps1"
+  ],
+  "startUTC": "2026-11-30T18:43:27.314866+00:00",
+  "startMonotonic": 491585.003361589,
+  "reResolutionRule": {
+    "host": "api.steampowered.com",
+    "port": 443,
+    "attempts": 5,
+    "seconds": 2,
+    "cap": 4,
+    "resolver": "Windows Resolve-DnsName for launch and fresh checks",
+    "cache": "allowed names only; other names counted, never logged",
+    "ttl": "Windows TTL where provided; null otherwise"
+  },
+  "frameReceiptEvidence": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/run182-CONTROL-6v6-40a1370-6883-1x-timing-receipts.jsonl",
+  "launcherPID": 1494373,
+  "wallBackstopSeconds": 5300.0,
+  "sdrFetchCapture": {
+    "monotonic": 491593.620239573,
+    "utc": "2026-11-30T18:43:35.931774+00:00",
+    "precision": "host stdout line receipt; native buffering delay unknown"
+  },
+  "serverExit": 255,
+  "dnsReResolution": [],
+  "liveVersionsAfter": {
+    "ClientVersion": "6890",
+    "ServerVersion": "6890"
+  },
+  "endObservation": {
+    "utc": "2026-11-30T18:58:01.8966481Z",
+    "owned": [],
+    "clients": [],
+    "liveClients": [
+      {
+        "ProcessId": 20132,
+        "Name": "deadlock.exe",
+        "ExecutablePath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock\\game\\bin\\win64\\deadlock.exe"
+      }
+    ],
+    "hostCpuLoadPercent": 79,
+    "udp": [],
+    "tcp": [],
+    "unexpected": [],
+    "stopped": [],
+    "expected": "Python applies USER/n2 endpoint policy; UDP remote peers unavailable from Get-NetUDPEndpoint; USER live clients listing only",
+    "recordingGuardMode": "non-admin-sockets",
+    "recordingPortUdp": [],
+    "recordingPortTcp": [],
+    "firewallPromptWindows": [],
+    "firewallObservationMs": 298.7294,
+    "firewallObservationScope": "Non-admin TV port owner/address listing and FirewallUXBroker process-name polling only. No title access, no firewall policy reads or mutations. Policy changes and missed/transient prompts UNKNOWN; zero spectator capacity separately checked from tv_maxclients=0 readback, not a measured connected-client count."
+  },
+  "liveClientAtEnd": [
+    {
+      "ProcessId": 20132,
+      "Name": "deadlock.exe",
+      "ExecutablePath": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Deadlock\\game\\bin\\win64\\deadlock.exe"
+    }
+  ],
+  "remoteEndpointsFirstSeen": [
+    {
+      "address": "162.254.194.57",
+      "port": 27018,
+      "firstSeenUTC": "2026-11-30T18:43:39.9896952Z",
+      "lastSeenUTC": "2026-11-30T18:44:04.3919423Z"
+    },
+    {
+      "address": "162.254.194.56",
+      "port": 443,
+      "firstSeenUTC": "2026-11-30T18:43:39.9896952Z",
+      "lastSeenUTC": "2026-11-30T18:44:04.3919423Z"
+    },
+    {
+      "address": "162.254.195.69",
+      "port": 443,
+      "firstSeenUTC": "2026-11-30T18:43:39.9896952Z",
+      "lastSeenUTC": "2026-11-30T18:57:52.1994513Z"
+    },
+    {
+      "address": "162.254.194.56",
+      "port": 27018,
+      "firstSeenUTC": "2026-11-30T18:43:39.9896952Z",
+      "lastSeenUTC": "2026-11-30T18:44:04.3919423Z"
+    },
+    {
+      "address": "23.206.188.29",
+      "port": 80,
+      "firstSeenUTC": "2026-11-30T18:43:39.9896952Z",
+      "lastSeenUTC": "2026-11-30T18:44:04.3919423Z"
+    },
+    {
+      "address": "23.216.6.109",
+      "port": 443,
+      "firstSeenUTC": "2026-11-30T18:43:39.9896952Z",
+      "lastSeenUTC": "2026-11-30T18:44:04.3919423Z"
+    }
+  ],
+  "pollObservedGapsMs": [
+    5025.473,
+    4733.825000000001,
+    5124.156,
+    4807.44,
+    4863.504,
+    4873.322,
+    4906.572,
+    4848.316,
+    4981.414,
+    4959.920999999999,
+    4598.419,
+    4903.011,
+    5069.0,
+    4804.37,
+    4994.049999999999,
+    4790.365000000001,
+    4743.474,
+    4724.893,
+    4861.547,
+    4603.258000000001,
+    4925.835,
+    4795.4400000000005,
+    4768.595,
+    4650.362,
+    4797.275,
+    4740.893,
+    5071.122,
+    4800.099999999999,
+    4888.656,
+    4917.547,
+    4883.793,
+    4815.823,
+    4670.547,
+    4687.148999999999,
+    4818.968,
+    4708.96,
+    4962.901,
+    4741.29,
+    4655.105,
+    4833.646,
+    4831.182,
+    4780.186,
+    4776.447,
+    4613.302,
+    4704.841,
+    4849.812,
+    4958.8679999999995,
+    4893.803,
+    4763.027,
+    4741.758,
+    4886.5509999999995,
+    4808.039,
+    4769.8460000000005,
+    4699.438,
+    4780.763999999999,
+    4857.1410000000005,
+    5078.517,
+    4940.724,
+    4763.329,
+    4838.482,
+    4592.42,
+    4784.838,
+    4782.932,
+    4758.41,
+    4805.61,
+    4777.816,
+    4895.224,
+    4829.492,
+    4762.784,
+    4710.1990000000005,
+    4664.517,
+    4999.985,
+    4698.095,
+    4901.248,
+    4905.567999999999,
+    4893.071,
+    4864.281,
+    4912.455,
+    4912.7919999999995,
+    4887.349,
+    4807.145,
+    5021.204,
+    4975.141,
+    4966.934,
+    5010.099,
+    4861.466,
+    4783.978,
+    4653.338,
+    4794.773,
+    4925.138,
+    4676.383000000001,
+    4749.376,
+    4854.179,
+    4808.375,
+    5013.8949999999995,
+    5443.489,
+    5284.81,
+    4975.653,
+    4972.526,
+    4931.544,
+    4873.996,
+    4761.946,
+    4801.121,
+    4887.183,
+    4972.134,
+    4950.472000000001,
+    5076.949,
+    5204.927,
+    5289.944,
+    5372.857,
+    5428.118,
+    4853.807,
+    5034.2570000000005,
+    4982.562,
+    5006.129,
+    5003.607,
+    4977.803,
+    5096.852,
+    5128.84,
+    5107.478999999999,
+    5073.502,
+    5051.441,
+    5068.836,
+    5133.860000000001,
+    4969.991,
+    4897.687,
+    5013.009,
+    4871.42,
+    4931.072999999999,
+    4804.401000000001,
+    4887.273,
+    5005.973,
+    4995.904,
+    4927.584000000001,
+    4943.737999999999,
+    5246.385,
+    4980.3769999999995,
+    5255.892,
+    5354.759999999999,
+    4950.724,
+    5612.504000000001,
+    5344.898999999999,
+    5105.6900000000005,
+    5599.405,
+    4983.999,
+    5200.505999999999,
+    5218.726000000001,
+    5089.938,
+    5276.7480000000005,
+    4957.8,
+    4951.28,
+    4842.202,
+    5019.474,
+    5087.996999999999,
+    5103.651,
+    5319.186000000001,
+    5079.754,
+    5228.776,
+    5100.273999999999,
+    5267.789,
+    5776.374,
+    5260.327,
+    5100.227,
+    4999.138,
+    5079.282,
+    4963.928,
+    4978.603,
+    5459.812999999999,
+    5599.295,
+    5365.661,
+    5367.259,
+    5128.803,
+    5056.182,
+    4935.9349999999995
+  ],
+  "effectiveRate": {
+    "gameTimeAtEnd": 685.7031,
+    "hostTimescale": 1,
+    "wallSeconds": 870.8,
+    "effectiveRate": 0.787,
+    "scope": "last N5_CLOCK_READBACK game time over launcher wall seconds since process start; startup included"
+  },
+  "endUTC": "2026-11-30T18:58:02.769700+00:00",
+  "elapsedMonotonic": 875.4548479010118,
+  "liveUnchanged": true,
+  "sawListenSocket": true
+}

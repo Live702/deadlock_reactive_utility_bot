@@ -1,0 +1,145 @@
+[
+ {
+  "run": 154,
+  "kind": "rule-a",
+  "labels": [
+   "run154-REF-6v6-74bda43-6883-1x"
+  ],
+  "files": 20,
+  "bytes": 1711093137,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run154-*"
+ },
+ {
+  "run": 155,
+  "kind": "rule-a",
+  "labels": [
+   "run155-REF-6v6-74bda43-6883-4x"
+  ],
+  "files": 20,
+  "bytes": 1522582579,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run155-*"
+ },
+ {
+  "run": 156,
+  "kind": "rule-a",
+  "labels": [
+   "run156-REF-6v6-6bb4968-6883-ts4"
+  ],
+  "files": 20,
+  "bytes": 2471278234,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run156-*"
+ },
+ {
+  "run": 157,
+  "kind": "rule-a",
+  "labels": [
+   "run157-REF-6v6-189398e-6883-ts4"
+  ],
+  "files": 20,
+  "bytes": 1785326135,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run157-*"
+ },
+ {
+  "run": 161,
+  "kind": "rule-a",
+  "labels": [
+   "run161-REF-6v6-bc9a64d-6883-ts4"
+  ],
+  "files": 20,
+  "bytes": 1142734710,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run161-*"
+ },
+ {
+  "run": 168,
+  "kind": "control",
+  "labels": [
+   "run168-CONTROL-6v6-53595ef-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 36594498,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run168-*"
+ },
+ {
+  "run": 170,
+  "kind": "control",
+  "labels": [
+   "run170-CONTROL-6v6-53595ef-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 1105985292,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run170-*"
+ },
+ {
+  "run": 172,
+  "kind": "control",
+  "labels": [
+   "run172-CONTROL-6v6-df10e53-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 1193709770,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run172-*"
+ },
+ {
+  "run": 173,
+  "kind": "control",
+  "labels": [
+   "run173-CONTROL-6v6-533ec7b-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 1203129033,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run173-*"
+ },
+ {
+  "run": 174,
+  "kind": "control",
+  "labels": [
+   "run174-CONTROL-6v6-d691c1e-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 1099149949,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run174-*"
+ },
+ {
+  "run": 175,
+  "kind": "control",
+  "labels": [
+   "run175-CONTROL-6v6-2bd3d3d-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 1110762881,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run175-*"
+ },
+ {
+  "run": 176,
+  "kind": "control",
+  "labels": [
+   "run176-CONTROL-6v6-70b0c94-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 1009351137,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run176-*"
+ },
+ {
+  "run": 179,
+  "kind": "control-stopped",
+  "labels": [
+   "run179-CONTROL-6v6-77b287d-6883-1x"
+  ],
+  "files": 21,
+  "bytes": 175521694,
+  "diagnostics_log": true,
+  "full_logs_at": "<source-root>/bot/logs/run179-*"
+ }
+]

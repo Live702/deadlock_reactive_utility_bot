@@ -1,0 +1,21 @@
+sent -> /mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/command/mailbox/to-claude/2026.11.30-10.17.33_codex-servitor-5_1262998.md
+sent -> /mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/command/mailbox/to-claude/2026.11.30-10.18.16_codex-servitor-5_1270094.md
+{"run": "run180-CONTROL-6v6-40a1370-6883-1x", "outcome": "exited", "exit": 255, "liveUnchanged": true, "socketSamples": 69}
+{
+  "schema": "n5-native-farming-evidence-v1",
+  "prefix": "/mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/bot/logs/run180-CONTROL-6v6-40a1370-6883-1x",
+  "untilGameSeconds": null,
+  "throughGameTime": 254.73438,
+  "clockOffset": 1.2656200000000126,
+  "malformedSelectedRecords": 0,
+  "markers": {
+    "N5_GAME_STATE": 5,
+    "N5_CLOCK_READBACK": 256,
+    "N5_STRUCTURE_STATE": 7674
+  },
+  "campStateTransitions": {},
+  "campTransitionReasons": {},
+  "farmingStateReceiptCount": 0
+}
+NATIVE_FARMING_READER_EXIT 0
+sent -> /mnt/c/Users/Live702/source/context/2026.11.24-18.08_deadlock-bot-mod-v1/command/mailbox/to-claude/2026.11.30-10.23.01_codex-servitor-5_1314066.md

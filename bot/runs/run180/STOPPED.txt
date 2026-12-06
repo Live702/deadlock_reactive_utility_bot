@@ -1,0 +1,1 @@
+stopped 10:22:47 by n5: n2 180 rule: more than 20 Interrupt:ZiplineUsable order rows in first 300 s (count 22)
